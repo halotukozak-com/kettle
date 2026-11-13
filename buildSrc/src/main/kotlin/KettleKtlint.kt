@@ -5,6 +5,7 @@ import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
@@ -26,7 +27,6 @@ import java.nio.file.Path
 import javax.inject.Inject
 import kotlin.io.path.invariantSeparatorsPathString
 
-private const val KTLINT_MAIN_CLASS = "com.pinterest.ktlint.Main"
 private const val UNPARSEABLE_LIST_PATH = "config/ktlint/unparseable.txt"
 private const val BASELINE_PATH = "config/ktlint/baseline.xml"
 private const val MAX_ARGUMENT_CHARACTERS = 60_000
@@ -47,6 +47,9 @@ class KtlintRun(
 abstract class KtlintTask : DefaultTask() {
     @get:Classpath
     abstract val ktlintClasspath: ConfigurableFileCollection
+
+    @get:Input
+    abstract val mainClass: Property<String>
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -108,7 +111,7 @@ abstract class KtlintTask : DefaultTask() {
             val err = ByteArrayOutputStream()
             val result = execOperations.javaexec {
                 classpath(ktlintClasspath)
-                mainClass.set(KTLINT_MAIN_CLASS)
+                mainClass.set(this@KtlintTask.mainClass)
                 workingDir = rootFile()
                 args(listOf("--relative", "--reporter=plain") + options + chunk)
                 standardOutput = out
@@ -244,9 +247,35 @@ abstract class KtlintUnparseableListTask : KtlintTask() {
     }
 }
 
+/**
+ * ktlint 2.0 moved its entry point from `com.pinterest.ktlint.Main` to `io.github.ktlint.core.Main`.
+ * The pre-release numbering ("2.0.0-ALPHA-4") still starts with the major version.
+ */
+private fun ktlintMainClass(version: String): String =
+    if (version.substringBefore('.').toIntOrNull()?.let { it >= 2 } == true) {
+        "io.github.ktlint.core.Main"
+    } else {
+        "com.pinterest.ktlint.Main"
+    }
+
 fun registerKtlintTasks(project: Project, version: String) = with(project) {
+    // The self-executing `ktlint` asset of the GitHub release is a complete jar (shell preamble + zip); on the
+    // classpath it behaves like the old `ktlint-cli:<version>:all` Maven artifact. It is fetched from GitHub rather
+    // than Maven Central because Central rate-limits (HTTP 429) the shared CI runner IP and lags behind pre-releases.
+    repositories.exclusiveContent {
+        forRepository {
+            repositories.ivy {
+                name = "ktlintGithubReleases"
+                url = uri("https://github.com/pinterest/ktlint/releases/download")
+                patternLayout { artifact("[revision]/ktlint") }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeModule("com.pinterest.ktlint", "ktlint-release") }
+    }
     val ktlintCli = detachedJarProbe("ktlintCli")
-    dependencies.add(ktlintCli.name, "com.pinterest.ktlint:ktlint-cli:$version:all")
+    dependencies.add(ktlintCli.name, "com.pinterest.ktlint:ktlint-release:$version")
+    val mainClassName = ktlintMainClass(version)
 
     val kotlinSources = fileTree(layout.projectDirectory) {
         include("*/src/**/*.kt", "examples/**/*.kt")
@@ -260,6 +289,7 @@ fun registerKtlintTasks(project: Project, version: String) = with(project) {
     tasks.withType<KtlintTask>().configureEach {
         group = "verification"
         ktlintClasspath.from(ktlintCli)
+        mainClass.set(mainClassName)
         sources.from(kotlinSources)
         editorConfig.from(layout.projectDirectory.file(".editorconfig"))
         if (this !is KtlintUnparseableListTask) {
