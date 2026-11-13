@@ -35,6 +35,7 @@ class MillPluginSubstitutionTest {
 
     @Test
     @Timeout(value = 30, unit = TimeUnit.MINUTES)
+    @Suppress("ktlint:standard:max-line-length")
     fun `a bare KettleModule consumer gets the derived jar on BOTH compileClasspath and runClasspath and executes it on a real JVM`(
         @TempDir temp: Path,
     ) {

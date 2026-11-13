@@ -89,7 +89,9 @@ class ShadowMavenRepoProbeTest {
         } else {
             val classifiedFailurePattern =
                 Regex("not found|unresolved|error downloading|checksum", RegexOption.IGNORE_CASE)
-            withClue("sbt export failed with an UNCLASSIFIED error -- this is not a measurement, it is a broken probe") {
+            withClue(
+                "sbt export failed with an UNCLASSIFIED error -- this is not a measurement, it is a broken probe",
+            ) {
                 result.output shouldContain classifiedFailurePattern
             }
             winner = "RESOLUTION-FAILED"
@@ -254,7 +256,9 @@ class ShadowMavenRepoProbeTest {
         coldRunResult.requireSuccess("warm-cache cold run")
 
         val csrEntriesAfterColdRun = Files.list(warmCache).use { it.toList() }
-        withClue("the coursier cache dir $warmCache is empty after the cold run -- the warm-up never genuinely populated it") {
+        withClue(
+            "the coursier cache dir $warmCache is empty after the cold run -- the warm-up never genuinely populated it",
+        ) {
             csrEntriesAfterColdRun.shouldNotBeEmpty()
         }
 

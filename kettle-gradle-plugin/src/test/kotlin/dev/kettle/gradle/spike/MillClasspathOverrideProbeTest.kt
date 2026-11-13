@@ -150,7 +150,8 @@ class MillClasspathOverrideProbeTest {
 
             val deferredQuestion =
                 "OPEN QUESTION: Does a forked os.proc/Jvm.callProcess invocation of ConsumerMain from a Mill\n" +
-                    "task keep ASM/kotlin-metadata-jvm out of the Mill daemon's classloader, given a conflicting version\n" +
+                    "task keep ASM/kotlin-metadata-jvm out of the Mill daemon's classloader, " +
+                    "given a conflicting version\n" +
                     "present as another module's mvnDeps?"
 
             val deltaSection = if (chosenLine == MillScratchProject.MILL_0_12_INSTALLED) {

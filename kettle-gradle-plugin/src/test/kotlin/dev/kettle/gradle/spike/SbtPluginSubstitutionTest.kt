@@ -32,6 +32,7 @@ import java.util.concurrent.TimeUnit
 class SbtPluginSubstitutionTest {
     @Test
     @Timeout(value = 25, unit = TimeUnit.MINUTES)
+    @Suppress("ktlint:standard:max-line-length")
     fun `a bare addSbtPlugin consumer gets the derived jar on BOTH Compile and Runtime, compiles TASTY-only Scala 3, and runs on a real JVM`(
         @TempDir temp: Path,
     ) {
@@ -134,7 +135,9 @@ class SbtPluginSubstitutionTest {
         val runtimeCp = extractClasspathLine(runtimeCpResult.output)
 
         val kotlinStdlibProbeJar = Path.of(
-            System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
+            System
+                .getProperty("kettle.kotlinStdlibProbe.jar")
+                .shouldNotBeNull()
                 .substringBefore(File.pathSeparatorChar),
         )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)

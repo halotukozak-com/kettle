@@ -1,15 +1,15 @@
 package dev.kettle.gradle
 
-import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleSampleProject
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.testing.shouldBeUpToDate
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.paths.shouldExist
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test

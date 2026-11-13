@@ -90,7 +90,8 @@ class SbtMajorVersionSplitProbeTest {
                 evidence.appendLine(
                     "sbt-2.x launcher: ${
                         extractWelcomeLine(result2x.output)
-                            ?: "NOT FOUND -- bootstrap of the sbt 2.x engine binary itself failed before a launcher banner " +
+                            ?: "NOT FOUND -- bootstrap of the sbt 2.x engine binary itself failed before " +
+                            "a launcher banner " +
                             "was printed; see 26-03-fc15-sbt2x-environment-blocked.txt for the raw captured output"
                     }",
                 )

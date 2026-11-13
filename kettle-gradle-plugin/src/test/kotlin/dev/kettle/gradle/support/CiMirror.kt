@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:chain-method-continuation")
+
 package dev.kettle.gradle.support
 
 /**
