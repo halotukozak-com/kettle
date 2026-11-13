@@ -876,7 +876,7 @@ Plans:
 - [ ] 151-47-PLAN.md — lift UNNAMED_PACKAGE (empty-package TASTY shape) and delete its enum entry (wave 12, after 25 and 45)
 - [ ] 151-48-PLAN.md — lift value class with a bare type-parameter return (wave 11, after 03 and 26)
 - [ ] 151-49-PLAN.md — lift suspend functions that return a value class, delete SUSPEND_VALUE_CLASS_COMPOUNDING (wave 19, after 11 and 48)
-- [ ] 151-50-PLAN.md — lift reified type parameters the body never uses (marker scan; user un-deferred) (wave 20, after 09 and 36)
+- [x] 151-50-PLAN.md — lift reified type parameters the body never uses (marker scan; user un-deferred) (wave 20, after 09 and 36)
 - [ ] 151-51-PLAN.md — lift non-identifier-name functions with vararg, value-class or direct Result signatures (wave 21, after 15, 16, 18, 29)
 - [ ] 151-52-PLAN.md — measure and lift (or prove) nested class with a non-identifier name (wave 19, after 21 and 46)
 - [ ] 151-53-PLAN.md — lift object/data object inside a hosted nested class (finishes 46; owner threading in pickler and spec builders) (wave 20, after 40 and 46)
