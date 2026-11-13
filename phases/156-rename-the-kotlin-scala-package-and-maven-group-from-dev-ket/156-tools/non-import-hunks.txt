@@ -1,0 +1,18 @@
+-        { "expected an entry ending with \"$suffix\" but none of ${entries.size} entries did:\n${entries.joinToString("\n")}" },
++        {
++            "expected an entry ending with \"$suffix\" but none of ${entries.size} entries did:\n${entries.joinToString(
++                "\n",
++            )}"
++        },
+-        { "expected exactly one entry containing \"$needle\" but found $matching among:\n${entries.joinToString("\n")}" },
+-        { "expected no single entry containing \"$needle\" but found exactly one among:\n${entries.joinToString("\n")}" },
++        {
++            "expected exactly one entry containing \"$needle\" but found $matching among:\n${entries.joinToString(
++                "\n",
++            )}"
++        },
++        {
++            "expected no single entry containing \"$needle\" but found exactly one among:\n${entries.joinToString(
++                "\n",
++            )}"
++        },
