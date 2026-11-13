@@ -99,6 +99,15 @@ before any batch is migrated.
   [`.planning/milestones/v2.11-ROADMAP.md`](milestones/v2.11-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
 
+- 📋 **v2.13 Repository Move, Rename & Tooling (PLANNED, scope not yet approved; drafted 2026-11-13)** — starts only after v2.12 closes
+  (audit, complete, cleanup, green CI). Draft scope, in this order, all taken from the Backlog section below and
+  all still BACKLOG (nothing is planned, numbered or started): 999.1 transfer to `halotukozak-com`; 999.6 package
+  and group rename to `halotukozak.kettle` / `com.halotukozak`; 999.8 stop requiring experimental Kotlin compiler
+  flags in published modules; 999.9 scalafmt; 999.7 move `.planning` to its own branch and purge it from master's
+  history (always last). 999.10 (ktlint 2.0 bump and empty unparseable list) belongs to v2.12 as the close of
+  Phase 148, or moves here if v2.12 should not wait for it. The user approves the final scope before
+  `/gsd:new-milestone` runs.
+
 ## Phases
 
 <details>
