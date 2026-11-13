@@ -47,6 +47,7 @@ kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMemberBridgeA
 kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ValueClassMemberPositionAcceptanceTest.kt
 kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/VarargIrProbeTest.kt
 kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixture.kt
+kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/fixture/PluginDeriveFixtureFactoryTest.kt
 kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KModuleNormalizer.kt
 kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/support/KettleCompilation.kt
 kettle-consumer-support/src/main/kotlin/dev/kettle/consumer/support/DerivedJarCache.kt
