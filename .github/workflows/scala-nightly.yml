@@ -1,0 +1,132 @@
+name: Scala nightly (manual)
+
+# Manual, informational run against unreleased Scala 3 nightlies. Never gating, started by hand only, and no document
+# may cite its outcome as support. Start it with: gh workflow run scala-nightly.yml -f line=all
+on:
+  workflow_dispatch:
+    inputs:
+      line:
+        description: Nightly line to run
+        type: choice
+        options: [ 3.3-nightly, 3.9-nightly, 3-nightly, all ]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scala-nightly
+  cancel-in-progress: false
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=4"
+
+jobs:
+  resolve:
+    name: resolve nightly versions
+    runs-on: self-hosted
+    timeout-minutes: 10
+    outputs:
+      legs: ${{ steps.gen.outputs.legs }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: gen
+        name: Resolve the chosen nightly lines
+        env:
+          LINE: ${{ inputs.line }}
+        run: |
+          set -euo pipefail
+          case "$LINE" in
+            3.3-nightly) kinds="nightly-3.3" ;;
+            3.9-nightly) kinds="nightly-3.9" ;;
+            3-nightly) kinds="nightly-main" ;;
+            all) kinds="nightly-3.3 nightly-3.9 nightly-main" ;;
+            *) echo "::error::unknown line '$LINE'"; exit 1 ;;
+          esac
+          {
+            echo "### Manual nightly run, informational only, no support claim"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          legs="[]"
+          for kind in $kinds; do
+            if version=$(python3 -I .github/scripts/scala_legs.py --properties gradle.properties resolve "$kind"); then
+              legs=$(KIND="$kind" VERSION="$version" LEGS="$legs" python3 -I -c '
+          import json, os
+          legs = json.loads(os.environ["LEGS"])
+          legs.append({"kind": os.environ["KIND"], "version": os.environ["VERSION"]})
+          print(json.dumps(legs))')
+              echo "- $kind: \`$version\`" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::$kind did not resolve to a nightly version and is omitted"
+              echo "- $kind: not resolved, omitted" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          if [ "$legs" = "[]" ]; then
+            echo "::error::none of the requested nightly lines resolved; check repo.scala-lang.org maven-nightlies"
+            exit 1
+          fi
+          echo "legs=$legs" >> "$GITHUB_OUTPUT"
+
+  suite:
+    name: test (${{ matrix.kind }})
+    needs: resolve
+    runs-on: self-hosted
+    timeout-minutes: 120
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.resolve.outputs.legs) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/maven-mirror
+        with:
+          url: ${{ vars.MAVEN_MIRROR_URL }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
+
+      # Offsets parallel legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
+      - name: Stagger legs
+        run: sleep $(( ${{ strategy.job-index }} * 45 ))
+
+      - name: Run the test suite on the nightly
+        id: gradle
+        continue-on-error: true
+        env:
+          NIGHTLY_VERSION: ${{ matrix.version }}
+        run: |
+          set -o pipefail
+          ./gradlew test --continue --console=plain "-PscalaTestVersion=$NIGHTLY_VERSION" -PkettleScalaNightlyRepo=true 2>&1 | tee gradle.log
+
+      - name: Summarize failing tests
+        if: always()
+        env:
+          KIND: ${{ matrix.kind }}
+          NIGHTLY_VERSION: ${{ matrix.version }}
+        run: |
+          {
+            echo "### $KIND ($NIGHTLY_VERSION): manual nightly run, informational only, no support claim"
+            python3 -I .github/scripts/failing_tests.py . gradle.log | tee failing-tests.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload nightly results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-${{ matrix.kind }}
+          path: |
+            failing-tests.txt
+            gradle.log
+            **/build/test-results/test/*.xml
+          if-no-files-found: ignore

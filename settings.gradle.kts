@@ -28,6 +28,17 @@ plugins {
 dependencyResolutionManagement {
     repositories {
         mavenCentral()
+        // Property-gated so default builds never see a third-party repository; only org.scala-lang
+        // NIGHTLY versions can come from it. Nested fixture builds with their own repositories are not covered.
+        if (providers.gradleProperty("kettleScalaNightlyRepo").orNull == "true") {
+            maven {
+                name = "scalaNightlies"
+                url = uri("https://repo.scala-lang.org/artifactory/maven-nightlies")
+                content {
+                    includeVersionByRegex("org\\.scala-lang", ".*", ".*-NIGHTLY")
+                }
+            }
+        }
     }
 }
 
