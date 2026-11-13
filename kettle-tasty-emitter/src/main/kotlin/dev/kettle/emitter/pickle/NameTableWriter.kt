@@ -19,6 +19,7 @@ class NameTableWriter {
         when {
             dottedName == null -> utf8(EMPTY_PACKAGE_NAME)
             '.' !in dottedName -> utf8(dottedName.toString())
+            interned[Key.Qualified(dottedName)] != null -> interned.getValue(Key.Qualified(dottedName))
             else -> {
                 val qualifierRef = callRecursive(NES(dottedName.toString().substringBeforeLast('.')))
                 val selectorRef = utf8(dottedName.toString().substringAfterLast('.'))

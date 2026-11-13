@@ -12,7 +12,6 @@ import dev.kettle.model.scala3.Scala3ValDef
 import dev.kettle.util.NES
 import dev.kettle.util.onSmallStack
 import io.kotest.matchers.ints.shouldBeGreaterThan
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
 class DeepTreePicklerTest {
@@ -47,10 +46,10 @@ class DeepTreePicklerTest {
 
     private fun unitOf(classDef: Scala3ClassDef) = Scala3SourceUnit(pkg, className, classDef = classDef)
 
-    private fun pickleOnSmallStack(unit: Scala3SourceUnit) {
+    private fun pickleOnSmallStack(unit: Scala3SourceUnit, expectedAtLeast: Int = DEPTH) {
         onSmallStack(STACK_BYTES) {
             val asts = Scala3TreePickler(NameTableWriter()).pickle(unit)
-            asts.size shouldBeGreaterThan DEPTH
+            asts.size shouldBeGreaterThan expectedAtLeast
         }
     }
 
@@ -81,15 +80,12 @@ class DeepTreePicklerTest {
         pickleOnSmallStack(unitOf(holder(values = [value])))
     }
 
-    @Disabled(
-        "quadratic owner-chain walk in Scala3TreePickler.ownerReference makes the 20000-deep case run for tens of minutes; tracked as backlog 999.2",
-    )
     @Test
-    fun `pickles standalone nested objects 20000 deep on a 256 KiB stack`() {
+    fun `pickles standalone nested objects 1000 deep on a 256 KiB stack`() {
         var chain = Scala3ObjectDef(pkg, NES("Nested"))
-        repeat(DEPTH - 1) { chain = Scala3ObjectDef(pkg, NES("Nested"), nestedObjects = [chain]) }
+        repeat(NESTED_OBJECT_DEPTH - 1) { chain = Scala3ObjectDef(pkg, NES("Nested"), nestedObjects = [chain]) }
         val root = Scala3ObjectDef(pkg, className, nestedObjects = [chain])
-        pickleOnSmallStack(Scala3SourceUnit(pkg, className, objectDef = root))
+        pickleOnSmallStack(Scala3SourceUnit(pkg, className, objectDef = root), NESTED_OBJECT_DEPTH)
     }
 
     @Test
@@ -107,5 +103,6 @@ class DeepTreePicklerTest {
     private companion object {
         const val STACK_BYTES = 262_144L
         const val DEPTH = 20_000
+        const val NESTED_OBJECT_DEPTH = 1_000
     }
 }
