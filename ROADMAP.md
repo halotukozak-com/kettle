@@ -888,10 +888,15 @@ Plans:
 
 ### Phase 159: CI-BASE-01 — Measured Baseline and CI-Time Guard
 
-**Milestone**: v0.29. **Goal**: Every later CI claim is measured: a script computes per-job and per-run wall-clock, queue wait and runner-minutes from `gh run view`, a baseline for the current layout is recorded, and `docs/CI.md` gets a before/after table.
+**Milestone**: v0.29. **Goal**: Every later CI claim is measured: a script (`.github/scripts/ci_timing.py`) computes per-job and per-run wall-clock, queue wait and runner-minutes from `gh run list` and the REST jobs endpoint, a baseline for the current layout is recorded, and `docs/CI.md` gets a before/after table.
 **Requirements**: CI-BASE-01
-**Plans:** 0 plans
-**Success Criteria**: (1) `scripts/ci_timing.py` (unit-tested) prints median and p90 wall-clock, queue wait and runner-minutes for the last N runs; (2) `159-BASELINE.md` holds the numbers with runner type, taken after PR #36 merged; (3) `docs/CI.md` has the table with a "before" column filled.
+**Plans:** 2 plans
+
+Plans:
+- [ ] 159-01-PLAN.md — ci_timing.py with fixture-based unit tests (TDD)
+- [ ] 159-02-PLAN.md — baseline run, 159-BASELINE.md, docs/CI.md before/after table, helper-test CI step
+
+**Success Criteria**: (1) `.github/scripts/ci_timing.py` (unit-tested) prints median and p90 wall-clock, queue wait and runner-minutes for the last N runs; (2) `159-BASELINE.md` holds the numbers with runner type, taken after PR #36 merged; (3) `docs/CI.md` has the table with a "before" column filled.
 
 ### Phase 160: CI-SELECT-01 — Selective Test Execution With a Safety Net
 
