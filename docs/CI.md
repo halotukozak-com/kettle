@@ -1,6 +1,6 @@
 # CI layout
 
-`.github/workflows/ci.yml` runs on every push to `main` and on every pull request. One run per ref is in flight at a time (a newer push cancels the older run on pull requests and work branches; on `main` a run in progress always finishes and only the newest waiting run is kept). The Gradle JVM runs with `-Xmx4g` and no daemon (`GRADLE_OPTS`).
+`.github/workflows/ci.yml` runs on every push to `main`, on every pull request, on a nightly schedule (03:17 UTC) and on manual `workflow_dispatch`. One run per ref is in flight at a time (a newer push cancels the older run on pull requests and work branches; on `main` a run in progress always finishes and only the newest waiting run is kept). The Gradle JVM runs with `-Xmx4g` and no daemon (`GRADLE_OPTS`).
 
 The repository lives at `halotukozak-com/kettle`; the self-hosted runners `ubuntu-1..3` and the repository variable
 `MAVEN_MIRROR_URL` are registered on it. The planning documents live on the separate `planning` branch (mounted at
@@ -16,13 +16,13 @@ The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` fr
 
 | job | what it runs | cache role |
 |-----|--------------|------------|
-| `matrix` | generates the Scala version list | none |
+| `matrix` | runs `unittest discover` over `.github/scripts`, generates the Scala version list and runs the changed-path selector | none |
 | `lint` | the guard steps: no Kotlin or Scala version literal outside `gradle.properties`, `COMPATIBILITY.md` lists every tested version, the requested Scala 3 version and the requested Kotlin version are actually resolved (Gradle dependency reports); plus `Kotlin style (ktlint)`: `./gradlew ktlintCheck`, Kotlin sources checked against `.editorconfig`, run in the first leg of the lint matrix only, not per leg. No tests. | read-only |
 | `build` | `./gradlew assemble testClasses` plus `testKt19Classes` to `testKt24Classes` of `:kettle-compiler-plugin`, `--continue`. A fast compile signal; no tests run. | writer on `main` (hosted runners only) |
 | `plugin on Kotlin <x.y>` (job id `test-kt`; Gradle task and artifact keep `Kt<N>`) | one leg per frozen Kotlin line (1.9, 2.0 to 2.4; `<N>` = 19 to 24): `./gradlew :kettle-compiler-plugin:testKt<N> --continue`. Runs the compiler-plugin suite against that older Kotlin compiler; CI-only, not part of `check`. Uploads `reports-test-kt<N>-scala-<ver>`. | read-only |
 | `test-plugin` | `./gradlew :kettle-compiler-plugin:test --continue`: the compiler-plugin suite on the default Kotlin line, the longest single task, alone on its runner. Uploads `reports-test-plugin-scala-<ver>`. | writer on `main` (hosted runners only) |
 | `test-rest` | `./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test`: assemble plus every other module's `test` and `check` on the default Kotlin line. Uploads `reports-test-rest-scala-<ver>`. | writer on `main` (hosted runners only) |
-| `test-gradle-plugin` | `./gradlew :kettle-gradle-plugin:test --continue`: the sbt/Mill spike tests, runs only the primary Scala leg on pull requests and every leg on `main`; the longest single task on a cold run (about 13 minutes of summed test time). Uploads `reports-test-gradle-plugin-scala-<ver>`. | writer on `main` (hosted runners only) |
+| `test-gradle-plugin` | `./gradlew :kettle-gradle-plugin:test --continue`: the sbt/Mill spike tests, runs only the primary Scala leg on pull requests and every leg on every other event; the longest single task on a cold run (about 13 minutes of summed test time). Uploads `reports-test-gradle-plugin-scala-<ver>`. | writer on `main` (hosted runners only) |
 | `showcase` | publishes the plugin modules to the job-local test repository (`build/kettle-test-repo`), then builds `examples/feature-showcase/kotlin-lib` and runs the Scala consumer with `scala-cli`. Uploads nothing. | read-only |
 | `collect-reports` | waits for `test-plugin`, `test-rest`, `test-gradle-plugin` and `test-kt` (runs even if they failed), merges all `reports-*-scala-<ver>` artifacts and re-uploads them as `test-reports-scala-<ver>`. | none |
 
@@ -30,9 +30,52 @@ Every Gradle test invocation passes `--continue` (one failing module does not hi
 
 Gradle caching: the self-hosted runners keep a persistent `~/.gradle` with the local build cache, so setup-gradle's Actions cache is switched off there (`cache-disabled: runner.environment == 'self-hosted'`); measured 2026-11-13 it never restored or saved on these runners. Cacheable tasks are served from the local build cache (`:kettle-compiler-plugin:test` is; `:kettle-gradle-plugin:test` and the `testKt<NN>` tasks are not). On a GitHub-hosted runner the Actions cache is on again and the writer jobs are `build`, `test-plugin` and `test-rest` on `main`.
 
+## Selective test execution
+
+On a pull request the `matrix` job runs `.github/scripts/select_tests.py` on the files the pull request changes (`git diff --name-only <base>...<head>`) and exposes one flag per job (`run-build`, `run-test-kt`, `run-test-plugin`, `run-test-rest`, `run-test-gradle-plugin`, `run-showcase`, `run-collect-reports`) plus a `reason`. A job whose flag is false is skipped, which shows as skipped and never as failed. `lint` always runs. `build` runs when any test job or `showcase` is selected, and `collect-reports` only when all four report producers are selected, so a skipped producer never leaves it with missing artifacts. A selected job therefore never depends on a skipped `build`.
+
+Only pull requests narrow. A push to `main`, the nightly schedule and `workflow_dispatch` run every job on every Scala leg. A git or script failure in the selector fails the `matrix` job instead of guessing.
+
+The selector runs everything when:
+
+- a path touches build scripts or their inputs: `buildSrc/`, `gradle/` (including `libs.versions.toml`), `gradle.properties` (version pins), `settings.gradle.kts`, `build.gradle.kts`, any `kettle-*/build.gradle.kts`, `.github/`, `scripts/` or `kettle-util`;
+- a path matches no rule, including any new top-level directory or new `kettle-*` module;
+- the changed path list is empty.
+
+Rule families, first match wins per path and the selections of all changed paths are unioned. `lint` is always selected and is left out of the table.
+
+| paths | jobs selected |
+|-------|---------------|
+| `docs/**`, root `*.md`, `renovate.json`, `.editorconfig`, `config/**`, `LICENSE*` | none |
+| `examples/**` | `showcase` |
+| `kettle-testkit/src/main`, `src/testFixtures`, `src/*Fixture*` | `test-plugin`, `test-kt`, `test-rest`, `test-gradle-plugin` |
+| `kettle-testkit/src/test` | `test-rest` |
+| `kettle-model`, `kettle-mapper`, `kettle-metadata-frontend`, `kettle-tasty-emitter`, `kettle-consumer` | every test job and `showcase` |
+| `kettle-consumer-support` | `test-rest`, `test-gradle-plugin`, `showcase` |
+| `kettle-compiler-plugin/src/test` | `test-plugin`, `test-kt` |
+| rest of `kettle-compiler-plugin` | `test-plugin`, `test-kt`, `test-gradle-plugin`, `showcase` |
+| `kettle-gradle-plugin/src/main` | `test-gradle-plugin`, `showcase` |
+| rest of `kettle-gradle-plugin`, `kettle-sbt-plugin`, `kettle-mill-plugin` | `test-gradle-plugin` |
+| `kettle-runtime` | `test-plugin`, `test-kt`, `test-rest` |
+| `kettle-coroutines-runtime` | `test-rest` |
+
+Markdown under a module (test resources, fixture READMEs) is not lint-only, because tests read it; it falls to its module's row, and a markdown file outside every rule selects everything.
+
+Preview a decision locally:
+
+```
+python3 -I .github/scripts/select_tests.py --event pull_request --git-range origin/main...HEAD
+```
+
+To add a module, remember that its paths select everything until a rule names them. Add the rule to `RULES` in `select_tests.py` and a row to `test_select_tests.py`. The tests also recompute, from the `project(":kettle-...")` production dependencies in each `kettle-*/build.gradle.kts`, which jobs a change to each module reaches and fail when a rule omits one. Dependencies declared through `project(mapOf(...))` (testkit fixture jars) are not visible to that check; the explicit rows cover them.
+
+The nightly run is the safety net. A red nightly next to green pull requests means a rule is too narrow: fix the rule table first, then the failure.
+
+If branch protection is ever enabled, require one job that always runs (`lint`), never a job from a matrix. Skipped matrix jobs appear under their unexpanded names, so a required matrix check would stay Expected forever.
+
 ## Manual Scala nightly run
 
-`.github/workflows/scala-nightly.yml` is started by hand only (`gh workflow run scala-nightly.yml -f line=all`; `line` is one of `3.3-nightly`, `3.9-nightly`, `3-nightly`, `all`). It is not part of `ci.yml`, has no automatic trigger and never gates anything.
+`.github/workflows/scala-nightly.yml` is started by hand only (`gh workflow run scala-nightly.yml -f line=all`; `line` is one of `3.3-nightly`, `3.9-nightly`, `3-nightly`, `all`). It is not part of `ci.yml`, has no automatic trigger and never gates anything. The nightly schedule of `ci.yml` is a different run: the full suite on the default Kotlin and frozen lines, not the Scala nightlies.
 
 - The `resolve` job asks `scala_legs.py resolve nightly-3.3 | nightly-3.9 | nightly-main` for the newest matching version in the `repo.scala-lang.org` `maven-nightlies` metadata (3.3.x, 3.9.x and the main line). A line that does not resolve is omitted with a warning; no resolved line fails the job.
 - The `suite` job runs `./gradlew test --continue -PscalaTestVersion=<resolved> -PkettleScalaNightlyRepo=true` per line, with `continue-on-error`, and uploads `nightly-<line>` (failing-test summary, Gradle log, JUnit XML). It does not run the `testKt<N>` tasks or the showcase.
