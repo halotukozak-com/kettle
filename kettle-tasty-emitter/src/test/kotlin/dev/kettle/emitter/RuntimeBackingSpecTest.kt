@@ -310,9 +310,12 @@ class RuntimeBackingSpecTest {
         RuntimeBackingSpec.parse(rendered) shouldBe mangledForwarderSpec
         // A pre-17-02 line with no trailing token still parses as EXACT.
         val legacy =
-            RuntimeBackingSpec.parse(rendered.replace(" static mangled", " static"))
+            RuntimeBackingSpec
+                .parse(rendered.replace(" static mangled", " static"))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
-        legacy.facade.forwarders.single().hostNameResolution shouldBe RuntimeBackingSpec.HostNameResolution.EXACT
+        legacy.facade.forwarders
+            .single()
+            .hostNameResolution shouldBe RuntimeBackingSpec.HostNameResolution.EXACT
     }
 
     @Test
@@ -414,7 +417,8 @@ class RuntimeBackingSpecTest {
         val rendered = RuntimeBackingSpec.render(spec)
         val line = rendered.lines().single { it.startsWith("defaultforward ") }
         line shouldBe
-            "defaultforward greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/GreetKt " + "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String; 1 none Ljava/lang/String;"
+            "defaultforward greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/GreetKt " +
+            "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String; 1 none Ljava/lang/String;"
         RuntimeBackingSpec.parse(rendered) shouldBe spec
     }
 
@@ -474,7 +478,8 @@ class RuntimeBackingSpecTest {
             "root kettle/sample/Greet",
             "module kettle/sample/Greet$",
             "simple Greet",
-            "defaultforward greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/GreetKt " + "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String; 1 none Ljava/lang/String;",
+            "defaultforward greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/GreetKt " +
+                "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String; 1 none Ljava/lang/String;",
         ].joinToString("\n", postfix = "\n")
         val parsed = RuntimeBackingSpec.parse(legacyText).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = parsed.facade.defaultForwarders.single()
@@ -533,11 +538,16 @@ class RuntimeBackingSpecTest {
             synthesis = Scala3DefaultForward(droppedParams = [Scala3Param(NES("from"), cfg)], mask = 1),
         )
         val classDef = Scala3ClassDef(pkg, NES("Cfg"), classParent = Scala3TypeRef.OBJECT, isAbstract = true)
-        val unit = Scala3SourceUnit(pkg, NES("Cfg"), classDef, Scala3ObjectDef(pkg, NES("Cfg"), methods = [full, reduced]))
+        val unit =
+            Scala3SourceUnit(pkg, NES("Cfg"), classDef, Scala3ObjectDef(pkg, NES("Cfg"), methods = [full, reduced]))
 
         val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
-        spec.facade.defaultForwarders.single().hostName shouldBe NES("Cfg")
-        spec.facade.forwarders.single { it.name == NES("apply") }.hostName shouldBe NES("Cfg")
+        spec.facade.defaultForwarders
+            .single()
+            .hostName shouldBe NES("Cfg")
+        spec.facade.forwarders
+            .single { it.name == NES("apply") }
+            .hostName shouldBe NES("Cfg")
     }
 
     @Test
@@ -627,6 +637,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `writeTo a plain class-object unit now writes a MODULE_FACADE sidecar for its companion -- companion-facade gap closed 2026-08-29`(
         @TempDir tmp: Path,
     ) {
@@ -679,6 +690,7 @@ class RuntimeBackingSpecTest {
     private val eitherUnit = Scala3SourceUnit(pkg, NES("Either"), eitherClassDef, eitherObjectDef)
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `allFor returns one CASE spec per nested case class, dollar-joined JVM names, plus the outer companion's own MODULE_FACADE spec`() {
         val specs = RuntimeBackingSpec.allFor(eitherUnit)
 
@@ -695,6 +707,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `of now returns the unit's OWN companion facade spec, never a nested one -- companion-facade gap closed 2026-08-29`() {
         // Before the companion-facade fix, eitherUnit's own classDef (neither case nor enum, no properties)
         // contributed no spec at all, so of() (allFor().firstOrNull()) fell through to the FIRST NESTED
@@ -857,7 +870,10 @@ class RuntimeBackingSpecTest {
                 RuntimeBackingSpec.Accessor(NES("y"), NES("I")),
             )
         spec.facade?.forwarders.orEmpty() shouldHaveSize 1
-        val forwarder = spec.facade?.forwarders.orEmpty().single()
+        val forwarder = spec.facade
+            ?.forwarders
+            .orEmpty()
+            .single()
         forwarder.name shouldBe NES("origin")
         withClue("a Kotlin fun's host name equals its own name, unlike a val's") {
             forwarder.hostName shouldBe NES("origin")
@@ -877,10 +893,14 @@ class RuntimeBackingSpecTest {
         // caseUnit's own companion (caseObjectDef) declares no extra methods -- regression guard that the
         // forwarders field stays genuinely empty, not silently populated from nothing.
         val spec = RuntimeBackingSpec.of(caseUnit).shouldBeInstanceOf<RuntimeBackingSpec.CaseClass>()
-        spec.facade?.forwarders.orEmpty().shouldBeEmpty()
+        spec.facade
+            ?.forwarders
+            .orEmpty()
+            .shouldBeEmpty()
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `FIDELITY-11 -- a plain class's own constructor property gets a PLAIN_ACCESSORS spec with no companion needed`() {
         // class Box<out T>(val value: T) -- no Kotlin companion object at all, exactly KotlinToScala3Mapper's
         // own shape for a plain class with no source companion (objectDef stays null).
@@ -944,6 +964,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `propertyNameBridges backs an interface's abstract property whose real getter name differs -- Continuation-context shape`() {
         // Real, measured kotlin-stdlib shape: kotlin.coroutines.Continuation declares `context`
         // (Kotlin-source name), compiled as the real, always-abstract `getContext()` JVM method.
@@ -972,6 +993,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `propertyNameBridges does NOT back an abstract CLASS's abstract override -- regression guard for AbstractList-size`() {
         // Real, measured regression: kotlin.collections.AbstractList's `abstract override val size`
         // (jvmGetterName="getSize") has a mismatched real getter name, exactly like Continuation.context,
@@ -1212,6 +1234,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend function's trailing-default overload forwards to a default method that takes the Continuation before the mask`() {
         val spec = suspendDefaultFacadeSpec()
 
@@ -1229,7 +1252,9 @@ class RuntimeBackingSpecTest {
     fun `a synthesized suspend default overload is not also backed as an ordinary suspend forwarder`() {
         val spec = suspendDefaultFacadeSpec()
 
-        spec.facade.suspendForwarders.single().descriptor shouldBe
+        spec.facade.suspendForwarders
+            .single()
+            .descriptor shouldBe
             NES("(Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
     }
 
@@ -1420,6 +1445,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `an ordinary class member method's trailing-default overload gets its own DEFAULT_FORWARD spec targeting the root class directly`() {
         val primary = Scala3DefDef(
             name = NES("resize"),
@@ -1459,6 +1485,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a plain class with no ctor properties still gets a DEFAULT_FORWARD spec when a method has a trailing default -- closes the pre-existing null gap`() {
         val primary = Scala3DefDef(
             name = NES("greet"),
@@ -1501,12 +1528,15 @@ class RuntimeBackingSpecTest {
             jvmFacadeInternalName = NES("kettle/sample/MixedKt"),
         )
         val unit = Scala3SourceUnit(pkg, NES($$"Mixed$package"), objectDef = objectDef)
-        return RuntimeBackingSpec.of(unit)
+        return RuntimeBackingSpec
+            .of(unit)
             .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
-            .facade.defaultForwarders.single()
+            .facade.defaultForwarders
+            .single()
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a non-trailing drop of a leading parameter keeps the real declaration order when the kept parameter is a FunctionN`() {
         // Same-typed permutations are invisible in a descriptor -- this fixture mixes types on purpose.
         val cache = Scala3TypeRef(pkg, NES("Cache"))
@@ -1760,6 +1790,7 @@ class RuntimeBackingSpecTest {
     // ---- Operator-alias forwarder runtime backing ----
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a plain object's own operator member function gets a MODULE_FACADE operatorAliases entry with GETSTATIC_INSTANCE receiver source`() {
         val vec = Scala3TypeRef(pkg, NES("Vec"))
         val plus = Scala3DefDef(
@@ -1787,6 +1818,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `an ordinary class member operator function gets its own OPERATOR_ALIAS spec targeting the root class directly`() {
         val vec = Scala3TypeRef(pkg, NES("Vec"))
         val plus = Scala3DefDef(
@@ -1844,7 +1876,10 @@ class RuntimeBackingSpecTest {
 
         val spec =
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.CaseClass>()
-        val opAlias = spec.facade?.operatorAliases.orEmpty().single()
+        val opAlias = spec.facade
+            ?.operatorAliases
+            .orEmpty()
+            .single()
         opAlias.name shouldBe NES("apply")
         opAlias.realMethodName shouldBe NES("invoke")
         opAlias.hostInternalName shouldBe NES($$"kettle/sample/Point$Companion")
@@ -1854,6 +1889,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a mixed alphanumeric-plus-symbolic alias name is encoded per character, the alphanumeric prefix left untouched`() {
         // unaryMinus -> "unary_-": only the trailing "-" is symbolic -- NameTransformer.encode's own
         // per-character behaviour, ground-truth measured (real scalac 3.x, OperatorOverloadAcceptanceTest)
@@ -1913,6 +1949,7 @@ class RuntimeBackingSpecTest {
     // each other on disk. ----
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `writeTo a class combining constructor properties and a defaulted member method writes TWO DISTINCT sidecars, not one overwriting the other`(
         @TempDir tmp: Path,
     ) {
@@ -1973,7 +2010,8 @@ class RuntimeBackingSpecTest {
         written shouldContain defaultForwardSidecar
 
         val accessorsSpec =
-            RuntimeBackingSpec.parse(Files.readString(accessorsSidecar))
+            RuntimeBackingSpec
+                .parse(Files.readString(accessorsSidecar))
                 .shouldBeInstanceOf<RuntimeBackingSpec.PlainAccessors>()
         accessorsSpec.accessors shouldBe
             listOf(
@@ -1982,7 +2020,8 @@ class RuntimeBackingSpecTest {
             )
 
         val defaultForwardSpecParsed =
-            RuntimeBackingSpec.parse(Files.readString(defaultForwardSidecar))
+            RuntimeBackingSpec
+                .parse(Files.readString(defaultForwardSidecar))
                 .shouldBeInstanceOf<RuntimeBackingSpec.DefaultForward>()
         defaultForwardSpecParsed.defaultForwarders.single().name shouldBe NES("handle")
     }
@@ -2022,6 +2061,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `allFor routes a getter-less, JvmField-hoisted companion val to fieldForwarders on the OUTER class -- COMPANION-01`() {
         val signalRef = Scala3TypeRef(NES("kettle.companion"), NES("Signal"))
         val companionObjectDef = Scala3ObjectDef(
@@ -2052,7 +2092,9 @@ class RuntimeBackingSpecTest {
         field.name shouldBe NES("READY")
         field.fieldOwnerInternalName shouldBe NES("kettle/companion/Signal")
         field.fieldName shouldBe NES("READY")
-        spec.facade.forwarders.filter { it.name == NES("READY") }.shouldBeEmpty()
+        spec.facade.forwarders
+            .filter { it.name == NES("READY") }
+            .shouldBeEmpty()
     }
 
     @Test
@@ -2083,6 +2125,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `allFor -- negative control, an ordinary getter-backed companion val stays on the unchanged FIDELITY-10 path`() {
         val signalRef = Scala3TypeRef(NES("kettle.companion"), NES("Signal"))
         val companionObjectDef = Scala3ObjectDef(
@@ -2138,7 +2181,10 @@ class RuntimeBackingSpecTest {
         val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithInvoke)
 
         val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.CaseClass>()
-        val forwarder = spec.facade?.forwarders.orEmpty().single { it.name == NES("invoke") }
+        val forwarder = spec.facade
+            ?.forwarders
+            .orEmpty()
+            .single { it.name == NES("invoke") }
         forwarder.hostName shouldBe NES("create")
     }
 
@@ -2161,11 +2207,15 @@ class RuntimeBackingSpecTest {
 
         val spec =
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.CaseClass>()
-        val forwarder = spec.facade?.forwarders.orEmpty().single { it.name == NES("create") }
+        val forwarder = spec.facade
+            ?.forwarders
+            .orEmpty()
+            .single { it.name == NES("create") }
         forwarder.hostName shouldBe NES("create")
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `COMPANION-02 -- the apply operator alias targets the real JvmName host method, not the Kotlin operator name`() {
         val invoke = Scala3DefDef(
             name = NES("invoke"),
@@ -2189,11 +2239,15 @@ class RuntimeBackingSpecTest {
 
         val spec =
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.CaseClass>()
-        val opAlias = spec.facade?.operatorAliases.orEmpty().single()
+        val opAlias = spec.facade
+            ?.operatorAliases
+            .orEmpty()
+            .single()
         opAlias.realMethodName shouldBe NES("create")
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `COMPANION-02 -- NEGATIVE CONTROL, a plain factory with no JvmName divergence keeps its own name as hostName`() {
         val plainFactory = Scala3DefDef(
             name = NES("plainFactory"),
@@ -2211,7 +2265,10 @@ class RuntimeBackingSpecTest {
         val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithPlainFactory)
 
         val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.CaseClass>()
-        val forwarder = spec.facade?.forwarders.orEmpty().single { it.name == NES("plainFactory") }
+        val forwarder = spec.facade
+            ?.forwarders
+            .orEmpty()
+            .single { it.name == NES("plainFactory") }
         forwarder.hostName shouldBe NES("plainFactory")
     }
 
@@ -2265,7 +2322,8 @@ class RuntimeBackingSpecTest {
             jvmOwnerIsStatic = true,
         )
         val spec =
-            RuntimeBackingSpec.of(facadeUnitForAll([noParams, nonVararg]))
+            RuntimeBackingSpec
+                .of(facadeUnitForAll([noParams, nonVararg]))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         spec.facade.forwarders.forAll { forwarder ->
             forwarder.hostDescriptor shouldBe forwarder.descriptor
@@ -2285,7 +2343,8 @@ class RuntimeBackingSpecTest {
             jvmOwnerIsStatic = true,
         )
         val spec =
-            RuntimeBackingSpec.of(facadeUnitForAll([primitiveVararg]))
+            RuntimeBackingSpec
+                .of(facadeUnitForAll([primitiveVararg]))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.forwarders.single()
         forwarder.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
@@ -2294,6 +2353,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `two same-named vararg overloads whose Seq-shaped descriptors collide, but whose elements differ, get renamed to distinct JVM names with no diagnostic`() {
         // Mirrors http4k's real routes(vararg RoutingHttpHandler) / routes(vararg Pair) shape -- both
         // Seq-shape to the SAME facade descriptor since only the repeated-parameter position differs.
@@ -2316,18 +2376,24 @@ class RuntimeBackingSpecTest {
             jvmOwnerIsStatic = true,
         )
         val spec =
-            RuntimeBackingSpec.of(facadeUnitForAll([routesByHandler, routesByPair]))
+            RuntimeBackingSpec
+                .of(facadeUnitForAll([routesByHandler, routesByPair]))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         spec.facade.forwarders shouldHaveSize 2
-        spec.facade.forwarders.map { it.name }.toSet() shouldBe
+        spec.facade.forwarders
+            .map { it.name }
+            .toSet() shouldBe
             setOf(NES($$"routes$vararg$RoutingHttpHandler"), NES($$"routes$vararg$Pair"))
         spec.facade.forwarders.forAll { forwarder ->
             withClue("a disambiguated overload keeps its Seq-shaped facade descriptor") {
-                forwarder.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)Lkettle/sample/RoutingHttpHandler;")
+                forwarder.descriptor shouldBe
+                    NES("(Lscala/collection/immutable/Seq;)Lkettle/sample/RoutingHttpHandler;")
             }
             forwarder.shouldHaveVarargElement()
         }
-        spec.facade.forwarders.map { it.hostDescriptor }.toSet() shouldBe
+        spec.facade.forwarders
+            .map { it.hostDescriptor }
+            .toSet() shouldBe
             setOf(
                 NES("([Lkettle/sample/RoutingHttpHandler;)Lkettle/sample/RoutingHttpHandler;"),
                 NES("([Lkotlin/Pair;)Lkettle/sample/RoutingHttpHandler;"),
@@ -2336,6 +2402,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `two same-named vararg overloads whose elements share a simple name decline disambiguation and both revert to their array descriptors, with a diagnostic`() {
         // a.Box and b.Box collapse to the same proposed name ("routes$vararg$Box") -- the disambiguation
         // declines rather than emit a genuinely ambiguous pair, leaving the pre-existing revert fallback
@@ -2358,7 +2425,8 @@ class RuntimeBackingSpecTest {
             jvmOwnerIsStatic = true,
         )
         val spec =
-            RuntimeBackingSpec.of(facadeUnitForAll([routesByBoxA, routesByBoxB]))
+            RuntimeBackingSpec
+                .of(facadeUnitForAll([routesByBoxA, routesByBoxB]))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         spec.facade.forwarders shouldHaveSize 2
         spec.facade.forwarders.forAll { forwarder ->
@@ -2370,7 +2438,9 @@ class RuntimeBackingSpecTest {
             }
             forwarder.shouldHaveNoVarargElement()
         }
-        spec.facade.forwarders.map { it.hostDescriptor }.toSet() shouldBe
+        spec.facade.forwarders
+            .map { it.hostDescriptor }
+            .toSet() shouldBe
             setOf(
                 NES("([La/Box;)Lkettle/sample/RoutingHttpHandler;"),
                 NES("([Lb/Box;)Lkettle/sample/RoutingHttpHandler;"),
@@ -2384,6 +2454,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `an @JvmName-renamed vararg forwarder gets a disambiguated facade name while hostName still targets the real @JvmName host method`() {
         val stringType = Scala3TypeRef.STRING
         val pairType = Scala3TypeRef(NES("kotlin"), NES("Pair"))
@@ -2398,10 +2469,13 @@ class RuntimeBackingSpecTest {
         )
 
         val spec =
-            RuntimeBackingSpec.of(facadeUnitForAll([mergeDef(stringType), mergeDef(pairType)]))
+            RuntimeBackingSpec
+                .of(facadeUnitForAll([mergeDef(stringType), mergeDef(pairType)]))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         spec.facade.forwarders shouldHaveSize 2
-        spec.facade.forwarders.map { it.name }.toSet() shouldBe
+        spec.facade.forwarders
+            .map { it.name }
+            .toSet() shouldBe
             setOf(NES($$"merge$vararg$String"), NES($$"merge$vararg$Pair"))
         spec.facade.forwarders.forAll { forwarder ->
             withClue("disambiguation renames only the facade-visible name, never hostName") {
@@ -2426,7 +2500,8 @@ class RuntimeBackingSpecTest {
         )
 
         val spec =
-            RuntimeBackingSpec.of(facadeUnitForAll(listOf(aliasDef(stringType), aliasDef(pairType))))
+            RuntimeBackingSpec
+                .of(facadeUnitForAll(listOf(aliasDef(stringType), aliasDef(pairType))))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         spec.facade.operatorAliases shouldHaveSize 2
         spec.facade.operatorAliases.forAll { alias ->
@@ -2471,6 +2546,7 @@ class RuntimeBackingSpecTest {
     // split (no vararg, no suspend direct-bridge) has no "vararg"/"directbridge" suffix to carry its
     // hostDescriptor through -- parse must still recover it, not silently fall back to the facade shape.
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `render-parse round-trips a Nothing-Void-only forwarder's hostDescriptor with no vararg or directbridge suffix`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
             rootInternalName = NES($$"kettle/nothing/NothingShapes$package"),
@@ -2493,13 +2569,16 @@ class RuntimeBackingSpecTest {
         rendered shouldContain "hostdesc (Ljava/lang/String;)Ljava/lang/Void;"
         val parsed = RuntimeBackingSpec.parse(rendered).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         parsed shouldBe spec
-        parsed.facade.forwarders.single().hostDescriptor shouldBe NES("(Ljava/lang/String;)Ljava/lang/Void;")
+        parsed.facade.forwarders
+            .single()
+            .hostDescriptor shouldBe NES("(Ljava/lang/String;)Ljava/lang/Void;")
     }
 
     @Test
     fun `parse still accepts a pre-existing 8-part mangled forwarder line unchanged, with no vararg fields`() {
         val line =
-            "forwarder scale scale-abc123 (D)D kettle/sample/Money static companion " + "kettle/sample/Money Companion mangled"
+            "forwarder scale scale-abc123 (D)D kettle/sample/Money static companion " +
+                "kettle/sample/Money Companion mangled"
         val text = listOf(
             "kettle-backing 1",
             "kind facade",
@@ -2535,7 +2614,8 @@ class RuntimeBackingSpecTest {
         val classDef = Scala3ClassDef(pkg, NES("Directory"), classParent = Scala3TypeRef.OBJECT, methods = [lookup])
         val unit = Scala3SourceUnit(pkg, NES("Directory"), classDef)
 
-        val spec = RuntimeBackingSpec.allFor(unit)
+        val spec = RuntimeBackingSpec
+            .allFor(unit)
             .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
             .single()
 

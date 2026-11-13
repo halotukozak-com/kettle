@@ -46,7 +46,9 @@ class ClassMemberSuspendRuntimeBackingTest {
     @IgnorableReturnValue
     private fun writeSidecar(tmp: Path, spec: RuntimeBackingSpec): Path {
         val file = tmp.resolve(
-            "${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(spec)}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
+            "${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(
+                spec,
+            )}.${RuntimeBackingSpec.SIDECAR_EXTENSION}",
         )
         Files.createDirectories(file.parent)
         Files.write(file, RuntimeBackingSpec.render(spec).toByteArray())
@@ -103,7 +105,8 @@ class ClassMemberSuspendRuntimeBackingTest {
         val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
-        val spec = specs.single()
+        val spec = specs
+            .single()
             .shouldBeInstanceOf<RuntimeBackingSpec.SuspendForward>()
             .shouldHaveRootAndModule("kettle/sample/Counter", null)
 

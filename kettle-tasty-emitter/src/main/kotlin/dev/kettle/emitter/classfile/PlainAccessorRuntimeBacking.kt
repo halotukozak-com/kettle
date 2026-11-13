@@ -51,6 +51,7 @@ internal object PlainAccessorRuntimeBacking {
     /** kotlinc erases a `Nothing`-typed property to `java.lang.Void` on the host, where scalac keeps `scala.runtime.Nothing$`. */
     private fun NonEmptyString.withHostNothing(): NonEmptyString =
         if (this == NES("Lscala/runtime/Nothing$;")) NES("Ljava/lang/Void;") else this
+
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
 
     /** Final, non-private instance methods declared anywhere up [rootClassBytes]' superclass chain, as far

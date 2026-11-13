@@ -27,7 +27,7 @@ import dev.kettle.util.reason
  * crash, never emit a call to a method that doesn't exist.
  */
 internal object OperatorAliasRuntimeBacking {
-    /** [apply]'s payload, for [RuntimeBackingSpec.OperatorAliasRoot] (patches a real root class directly).
+    /* [apply]'s payload, for [RuntimeBackingSpec.OperatorAliasRoot] (patches a real root class directly).
      *  `rootBytes` is the augmented root class. */
 
     /**
@@ -81,7 +81,11 @@ internal object OperatorAliasRuntimeBacking {
      * method's — no dummy values, no mask, no marker, unlike [DefaultForwarderRuntimeBacking.emitBody]), and
      * return its result directly (same return type, no conversion).
      */
-    fun emitBody(mv: MethodVisitor, alias: RuntimeBackingSpec.OperatorAlias, hostIsInterface: Boolean = false) = with(mv) {
+    fun emitBody(
+        mv: MethodVisitor,
+        alias: RuntimeBackingSpec.OperatorAlias,
+        hostIsInterface: Boolean = false
+    ) = with(mv) {
         when (alias.receiverSource) {
             DefaultReceiverSource.NONE -> {}
 
@@ -148,7 +152,10 @@ internal object OperatorAliasRuntimeBacking {
         rootClassBytes: ByteArray,
     ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
-        val ok = spec.operatorAliases.filterVerified(skipped) { verify(it, rootClassBytes) ?: alreadyDeclared(it, rootClassBytes) }
+        val ok = spec.operatorAliases.filterVerified(skipped) {
+            verify(it, rootClassBytes)
+                ?: alreadyDeclared(it, rootClassBytes)
+        }
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()

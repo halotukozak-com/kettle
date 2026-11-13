@@ -13,8 +13,11 @@ class AstMatchersTest {
     private val abstractFlag = TastyFormat.ABSTRACT()
     private val finalFlag = TastyFormat.FINAL()
 
-    private fun node(tag: Int, name: String? = null, children: List<AstNode> = []) =
-        AstNode(tag, TastyFormat.astTagToString(tag), null, null, name, children)
+    private fun node(
+        tag: Int,
+        name: String? = null,
+        children: List<AstNode> = []
+    ) = AstNode(tag, TastyFormat.astTagToString(tag), null, null, name, children)
 
     private fun bytes(vararg tags: Int) = ByteArray(tags.size) { tags[it].toByte() }
 
@@ -151,7 +154,8 @@ class AstMatchersTest {
         defDef shouldHaveChildTag finalFlag
         val message = failureOf { defDef shouldHaveChildTag TastyFormat.GIVEN() }
 
-        message shouldContain "expected a GIVEN child but children were [PARAM, EMPTYCLAUSE, SPLITCLAUSE, ABSTRACT, FINAL]"
+        message shouldContain
+            "expected a GIVEN child but children were [PARAM, EMPTYCLAUSE, SPLITCLAUSE, ABSTRACT, FINAL]"
         message shouldContain AstDecoder.render(defDef)
     }
 
@@ -164,7 +168,8 @@ class AstMatchersTest {
     fun `shouldNotHaveChildTag fails with the children and the node subtree`() {
         val message = failureOf { defDef shouldNotHaveChildTag abstractFlag }
 
-        message shouldContain "expected no ABSTRACT child but children were [PARAM, EMPTYCLAUSE, SPLITCLAUSE, ABSTRACT, FINAL]"
+        message shouldContain
+            "expected no ABSTRACT child but children were [PARAM, EMPTYCLAUSE, SPLITCLAUSE, ABSTRACT, FINAL]"
         message shouldContain AstDecoder.render(defDef)
     }
 
@@ -244,7 +249,8 @@ class AstMatchersTest {
     fun `shouldHaveFirstChildTag fails with a message on a node without children`() {
         val leaf = node(abstractFlag)
 
-        failureOf { leaf shouldHaveFirstChildTag finalFlag } shouldContain "expected first child FINAL but there were no children"
+        failureOf { leaf shouldHaveFirstChildTag finalFlag } shouldContain
+            "expected first child FINAL but there were no children"
     }
 
     @Test
@@ -260,7 +266,8 @@ class AstMatchersTest {
     fun `shouldHaveLastChildTag fails with a message on a node without children`() {
         val leaf = node(abstractFlag)
 
-        failureOf { leaf shouldHaveLastChildTag finalFlag } shouldContain "expected last child FINAL but there were no children"
+        failureOf { leaf shouldHaveLastChildTag finalFlag } shouldContain
+            "expected last child FINAL but there were no children"
     }
 
     @Test

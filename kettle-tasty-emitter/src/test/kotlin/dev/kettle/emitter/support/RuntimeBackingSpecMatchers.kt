@@ -5,7 +5,11 @@ import io.kotest.matchers.Matcher
 import io.kotest.matchers.MatcherResult
 import io.kotest.matchers.should
 
-fun haveNames(root: String, module: String?, simple: String): Matcher<RuntimeBackingSpec> = Matcher { spec ->
+fun haveNames(
+    root: String,
+    module: String?,
+    simple: String
+): Matcher<RuntimeBackingSpec> = Matcher { spec ->
     val actualModule = spec.moduleInternalName?.toString()
     MatcherResult(
         spec.rootInternalName.toString() == root && actualModule == module && spec.simpleName.toString() == simple,
@@ -31,8 +35,11 @@ fun haveRootAndModule(root: String, module: String?): Matcher<RuntimeBackingSpec
 
 /** Asserts the root and module internal names and the simple name; a null [module] means no module class. */
 @IgnorableReturnValue
-fun <T : RuntimeBackingSpec> T.shouldHaveNames(root: String, module: String?, simple: String): T =
-    apply { this should haveNames(root, module, simple) }
+fun <T : RuntimeBackingSpec> T.shouldHaveNames(
+    root: String,
+    module: String?,
+    simple: String
+): T = apply { this should haveNames(root, module, simple) }
 
 /** Asserts the root and module internal names; a null [module] means no module class. */
 @IgnorableReturnValue

@@ -39,14 +39,22 @@ internal object SuspendRuntimeBacking {
         val hostName = forwarder.hostName
         val exactKey = NES("$hostName${forwarder.hostDescriptor}")
         val effectiveName = when {
-            forwarder.hostNameResolution == RuntimeBackingSpec.HostNameResolution.EXACT || exactKey in table.methods -> hostName
+            forwarder.hostNameResolution == RuntimeBackingSpec.HostNameResolution.EXACT ||
+                exactKey in table.methods -> {
+                hostName
+            }
 
             else -> {
-                val candidates = table.mangledCandidates(forwarder.name, forwarder.hostDescriptor, forwarder.hostIsStatic)
+                val candidates = table.mangledCandidates(
+                    forwarder.name,
+                    forwarder.hostDescriptor,
+                    forwarder.hostIsStatic,
+                )
                 if (candidates.size != 1) {
                     return BackingResult.Skipped(
                         "kettle: suspend forwarder ${forwarder.name} on ${forwarder.hostInternalName}: expected " +
-                            "exactly one name-mangled method matching '${forwarder.name}-*${forwarder.hostDescriptor}', " +
+                            "exactly one name-mangled method matching '${forwarder.name}-*" +
+                            "${forwarder.hostDescriptor}', " +
                             "found ${candidates.size}: $candidates; skipped",
                     )
                 }

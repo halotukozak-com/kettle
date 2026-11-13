@@ -125,6 +125,7 @@ class MutableObjectRuntimeBackingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `assigning MixedMutableAndImmutableObjectFixture mutable compiles and executes, round-tripping the real assigned value`(
         @TempDir tmp: Path,
     ) {

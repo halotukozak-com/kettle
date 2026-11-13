@@ -51,166 +51,165 @@ class EnumRuntimeBackingTest {
     private fun stubColorBytes(
         entryNames: List<String> = ["RED", "GREEN", "BLUE"],
         withProperties: Boolean = false,
-    ): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            val internalName = "kettle/sample/Color"
-            val descriptor = "L$internalName;"
-            val arrayDescriptor = "[$descriptor"
-            visit(
-                ClassFileVersion.V1_8,
-                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER or AccessFlag.ENUM,
-                NES(internalName),
-                signature = "Ljava/lang/Enum<L$internalName;>;",
-                superName = NES("java/lang/Enum"),
-            )
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        val internalName = "kettle/sample/Color"
+        val descriptor = "L$internalName;"
+        val arrayDescriptor = "[$descriptor"
+        visit(
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER or AccessFlag.ENUM,
+            NES(internalName),
+            signature = "Ljava/lang/Enum<L$internalName;>;",
+            superName = NES("java/lang/Enum"),
+        )
 
-            entryNames.forEach { name ->
-                visitField(
-                    AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.ENUM,
-                    NES(name),
-                    NES(descriptor),
-                )
-            }
+        entryNames.forEach { name ->
             visitField(
-                AccessFlag.PRIVATE or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.SYNTHETIC,
-                NES($$"$VALUES"),
-                NES(arrayDescriptor),
+                AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.ENUM,
+                NES(name),
+                NES(descriptor),
             )
-            if (withProperties) {
-                visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("weight"), NES("I"))
-                with(
-                    visitMethod(AccessFlag.PUBLIC or AccessFlag.FINAL, NES("getLabel"), NES("()Ljava/lang/String;"))
-                        .shouldNotBeNull(),
-                ) {
-                    visitCode()
-                    visitLdcInsn("kotlin-label")
-                    visitInsn(Opcode.ARETURN)
-                    visitMaxs(0, 0)
-                    visitEnd()
-                }
-            }
-
-            // private <init>(String, int) — the mandatory java.lang.Enum constructor shape.
+        }
+        visitField(
+            AccessFlag.PRIVATE or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.SYNTHETIC,
+            NES($$"$VALUES"),
+            NES(arrayDescriptor),
+        )
+        if (withProperties) {
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("weight"), NES("I"))
             with(
-                visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("(Ljava/lang/String;I)V")).shouldNotBeNull(),
+                visitMethod(AccessFlag.PUBLIC or AccessFlag.FINAL, NES("getLabel"), NES("()Ljava/lang/String;"))
+                    .shouldNotBeNull(),
             ) {
                 visitCode()
-                visitVarInsn(Opcode.ALOAD, 0)
-                visitVarInsn(Opcode.ALOAD, 1)
-                visitVarInsn(Opcode.ILOAD, 2)
+                visitLdcInsn("kotlin-label")
+                visitInsn(Opcode.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+        }
+
+        // private <init>(String, int) — the mandatory java.lang.Enum constructor shape.
+        with(
+            visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("(Ljava/lang/String;I)V")).shouldNotBeNull(),
+        ) {
+            visitCode()
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitVarInsn(Opcode.ALOAD, 1)
+            visitVarInsn(Opcode.ILOAD, 2)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                NES("java/lang/Enum"),
+                NES("<init>"),
+                NES("(Ljava/lang/String;I)V"),
+                false,
+            )
+            visitInsn(Opcode.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+
+        with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
+            visitCode()
+            entryNames.forEachIndexed { index, name ->
+                visitTypeInsn(Opcode.NEW, NES(internalName))
+                visitInsn(Opcode.DUP)
+                visitLdcInsn(name)
+                visitLdcInsn(index)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Enum"),
+                    NES(internalName),
                     NES("<init>"),
                     NES("(Ljava/lang/String;I)V"),
                     false,
                 )
-                visitInsn(Opcode.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
-            with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
-                visitCode()
-                entryNames.forEachIndexed { index, name ->
-                    visitTypeInsn(Opcode.NEW, NES(internalName))
-                    visitInsn(Opcode.DUP)
-                    visitLdcInsn(name)
-                    visitLdcInsn(index)
-                    visitMethodInsn(
-                        Opcode.INVOKESPECIAL,
-                        NES(internalName),
-                        NES("<init>"),
-                        NES("(Ljava/lang/String;I)V"),
-                        false,
-                    )
-                    visitFieldInsn(
-                        Opcode.PUTSTATIC,
-                        NES(internalName),
-                        NES(name),
-                        NES(descriptor),
-                    )
-                }
-                visitLdcInsn(entryNames.size)
-                visitTypeInsn(Opcode.ANEWARRAY, NES(internalName))
-                entryNames.forEachIndexed { index, name ->
-                    visitInsn(Opcode.DUP)
-                    visitLdcInsn(index)
-                    visitFieldInsn(
-                        Opcode.GETSTATIC,
-                        NES(internalName),
-                        NES(name),
-                        NES(descriptor),
-                    )
-                    visitInsn(Opcode.AASTORE)
-                }
                 visitFieldInsn(
                     Opcode.PUTSTATIC,
                     NES(internalName),
-                    NES($$"$VALUES"),
-                    NES(arrayDescriptor),
+                    NES(name),
+                    NES(descriptor),
                 )
-                visitInsn(Opcode.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
             }
-
-            with(
-                visitMethod(
-                    AccessFlag.PUBLIC or AccessFlag.STATIC,
-                    NES("values"),
-                    NES("()$arrayDescriptor"),
-                ).shouldNotBeNull(),
-            ) {
-                visitCode()
+            visitLdcInsn(entryNames.size)
+            visitTypeInsn(Opcode.ANEWARRAY, NES(internalName))
+            entryNames.forEachIndexed { index, name ->
+                visitInsn(Opcode.DUP)
+                visitLdcInsn(index)
                 visitFieldInsn(
                     Opcode.GETSTATIC,
                     NES(internalName),
-                    NES($$"$VALUES"),
-                    NES(arrayDescriptor),
+                    NES(name),
+                    NES(descriptor),
                 )
-                visitMethodInsn(
-                    Opcode.INVOKEVIRTUAL,
-                    NES(arrayDescriptor),
-                    NES("clone"),
-                    NES("()Ljava/lang/Object;"),
-                    false,
-                )
-                visitTypeInsn(Opcode.CHECKCAST, NES(arrayDescriptor))
-                visitInsn(Opcode.ARETURN)
-                visitMaxs(0, 0)
-                visitEnd()
+                visitInsn(Opcode.AASTORE)
             }
-
-            with(
-                visitMethod(
-                    AccessFlag.PUBLIC or AccessFlag.STATIC,
-                    NES("valueOf"),
-                    NES("(Ljava/lang/String;)$descriptor"),
-                ).shouldNotBeNull(),
-            ) {
-                visitCode()
-                visitLdcInsn(
-                    org.objectweb.asm.Type
-                        .getObjectType(internalName),
-                )
-                visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(
-                    Opcode.INVOKESTATIC,
-                    NES("java/lang/Enum"),
-                    NES("valueOf"),
-                    NES("(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;"),
-                    false,
-                )
-                visitTypeInsn(Opcode.CHECKCAST, NES(internalName))
-                visitInsn(Opcode.ARETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
+            visitFieldInsn(
+                Opcode.PUTSTATIC,
+                NES(internalName),
+                NES($$"$VALUES"),
+                NES(arrayDescriptor),
+            )
+            visitInsn(Opcode.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+
+        with(
+            visitMethod(
+                AccessFlag.PUBLIC or AccessFlag.STATIC,
+                NES("values"),
+                NES("()$arrayDescriptor"),
+            ).shouldNotBeNull(),
+        ) {
+            visitCode()
+            visitFieldInsn(
+                Opcode.GETSTATIC,
+                NES(internalName),
+                NES($$"$VALUES"),
+                NES(arrayDescriptor),
+            )
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                NES(arrayDescriptor),
+                NES("clone"),
+                NES("()Ljava/lang/Object;"),
+                false,
+            )
+            visitTypeInsn(Opcode.CHECKCAST, NES(arrayDescriptor))
+            visitInsn(Opcode.ARETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+
+        with(
+            visitMethod(
+                AccessFlag.PUBLIC or AccessFlag.STATIC,
+                NES("valueOf"),
+                NES("(Ljava/lang/String;)$descriptor"),
+            ).shouldNotBeNull(),
+        ) {
+            visitCode()
+            visitLdcInsn(
+                org.objectweb.asm.Type
+                    .getObjectType(internalName),
+            )
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(
+                Opcode.INVOKESTATIC,
+                NES("java/lang/Enum"),
+                NES("valueOf"),
+                NES("(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;"),
+                false,
+            )
+            visitTypeInsn(Opcode.CHECKCAST, NES(internalName))
+            visitInsn(Opcode.ARETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+
+        visitEnd()
+        toByteArray()
+    }
 
     // ---- Task 1: the Color$ module class ----
 

@@ -74,6 +74,7 @@ class EmitterMatchersPart3Test {
 
         val error = shouldThrow<AssertionError> { sidecar.shouldBeConsumedByPass() }
 
-        error.message.orEmpty() shouldContain "expected the sidecar $sidecar to be deleted by the pass but it still exists"
+        error.message.orEmpty() shouldContain
+            "expected the sidecar $sidecar to be deleted by the pass but it still exists"
     }
 }

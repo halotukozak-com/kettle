@@ -44,33 +44,32 @@ fun instructionsOf(
                 descriptor: NonEmptyString,
                 signature: String?,
                 exceptions: List<NonEmptyString>,
-            ): MethodVisitor? =
-                ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
-                    object : MethodVisitor(APIVersion.ASM9) {
-                        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
-                            insns += "VAR_$opcode $varIndex"
-                        }
+            ): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
+                object : MethodVisitor(APIVersion.ASM9) {
+                    override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
+                        insns += "VAR_$opcode $varIndex"
+                    }
 
-                        override fun visitInsn(opcode: Opcode) {
-                            insns += "INSN_$opcode"
-                        }
+                    override fun visitInsn(opcode: Opcode) {
+                        insns += "INSN_$opcode"
+                    }
 
-                        override fun visitMethodInsn(
-                            opcode: Opcode,
-                            owner: NonEmptyString,
-                            name: NonEmptyString,
-                            descriptor: NonEmptyString,
-                            isInterface: Boolean,
-                        ) {
-                            val op = when (opcode) {
-                                Opcode.INVOKESTATIC -> "INVOKESTATIC"
-                                Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
-                                else -> "OP_$opcode"
-                            }
-                            insns += "$op $owner.$name$descriptor"
+                    override fun visitMethodInsn(
+                        opcode: Opcode,
+                        owner: NonEmptyString,
+                        name: NonEmptyString,
+                        descriptor: NonEmptyString,
+                        isInterface: Boolean,
+                    ) {
+                        val op = when (opcode) {
+                            Opcode.INVOKESTATIC -> "INVOKESTATIC"
+                            Opcode.INVOKEVIRTUAL -> "INVOKEVIRTUAL"
+                            else -> "OP_$opcode"
                         }
+                        insns += "$op $owner.$name$descriptor"
                     }
                 }
+            }
         },
     )
     return insns
