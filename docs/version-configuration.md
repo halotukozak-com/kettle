@@ -170,7 +170,7 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
      `Stagger Scala legs` step delays leg N by `N x 45s` (leg 0 never waits), a workflow `concurrency` group
      keeps one run in flight per branch/PR (superseded PR runs are cancelled), and each leg resolves all of
      its tasks in a single Gradle invocation.
-- The stagger step now spaces three legs. `-PkettleScalaNightlyRepo=true` is only for the manual nightly workflow.
+- The stagger step now spaces three legs. `-PkettleScalaNightlyRepo=true` is only for the manual nightly workflow. See "Manual Scala nightly run" in [`CI.md`](CI.md); nothing in the support tables may rest on a nightly result.
 - GitHub Actions concurrency: the per-leg jobs of three legs run beside the single-leg jobs; check that the total
   stays under the lowest plan's limit of 20 concurrent jobs.
 

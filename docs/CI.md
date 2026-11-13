@@ -26,6 +26,15 @@ Every Gradle test invocation passes `--continue` (one failing module does not hi
 
 Setup-gradle caching: a job restores the cache through restore keys that fall back from the job to the workflow level, so read-only jobs restore what the writer jobs saved on `master`/`main`. `test-plugin`, `test-rest` and `test-gradle-plugin` each write because each is the sole executor of its task set, so no two jobs save the same entries. On pull requests no job writes the cache.
 
+## Manual Scala nightly run
+
+`.github/workflows/scala-nightly.yml` is started by hand only (`gh workflow run scala-nightly.yml -f line=all`; `line` is one of `3.3-nightly`, `3.9-nightly`, `3-nightly`, `all`). It is not part of `ci.yml`, has no automatic trigger and never gates anything.
+
+- The `resolve` job asks `scala_legs.py resolve nightly-3.3 | nightly-3.9 | nightly-main` for the newest matching version in the `repo.scala-lang.org` `maven-nightlies` metadata (3.3.x, 3.9.x and the main line). A line that does not resolve is omitted with a warning; no resolved line fails the job.
+- The `suite` job runs `./gradlew test --continue -PscalaTestVersion=<resolved> -PkettleScalaNightlyRepo=true` per line, with `continue-on-error`, and uploads `nightly-<line>` (failing-test summary, Gradle log, JUnit XML). It does not run the `testKt<N>` tasks or the showcase.
+- `-PkettleScalaNightlyRepo=true` enables the nightly repository for the root build only. Nested fixture builds that declare their own repositories cannot resolve a nightly; those failures are expected infrastructure failures and show up as such in the run summary.
+- The run is early warning only. No table in README, `COMPATIBILITY.md` or `FEATURE_PARITY.md` may cite a nightly or `3-next` result as support.
+
 ## The report artifact contract
 
 `collect-reports` produces the artifact `test-reports-scala-<ver>` with the layout `<module>/build/reports/tests/<task>/...` (for example `kettle-compiler-plugin/build/reports/tests/test` and `kettle-compiler-plugin/build/reports/tests/testKt21`). It is the same name and layout the single-job workflow used to upload, and local analysis scripts that download it with `gh run download` (for example scripts that render the case list from the HTML reports) depend on it. The uploads come in four path-disjoint families, so the merge is lossless: `reports-test-plugin-scala-<ver>` (only `kettle-compiler-plugin/build/reports/tests/test`), `reports-test-gradle-plugin-scala-<ver>` (only `kettle-gradle-plugin/build/reports/tests/test`), `reports-test-rest-scala-<ver>` (every other module's `test` reports; the plugin's and the gradle plugin's `test` tasks are excluded there) and `reports-test-kt<N>-scala-<ver>` (the plugin's `testKt<N>` dirs). The job fails if `kettle-compiler-plugin/build/reports/tests/test` (from `test-plugin`) or `kettle-testkit/build/reports/tests/test` (from `test-rest`) is missing after the merge, so a lost module prefix is loud. Do not upload any other artifact under that name: `upload-artifact@v4` cannot hold two artifacts with one name, which is why the per-job uploads use the `reports-<job>-scala-<ver>` names.
