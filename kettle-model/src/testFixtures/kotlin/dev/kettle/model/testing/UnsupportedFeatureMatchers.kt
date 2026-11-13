@@ -23,20 +23,18 @@ fun haveSingleRefusal(construct: UnsupportedConstruct): Matcher<Iterable<Unsuppo
 }
 
 /** Exactly [count] features with [construct] are present. */
-fun haveRefusals(
-    construct: UnsupportedConstruct,
-    count: Int,
-): Matcher<Iterable<UnsupportedFeature>> = Matcher { features ->
-    val found = features.count { it.construct == construct }
-    MatcherResult(
-        found == count,
-        {
-            "expected $count refusal(s) with construct $construct but found $found\n" +
-                "refusals were: ${features.rendered()}"
-        },
-        { "expected not $count refusal(s) with construct $construct\nrefusals were: ${features.rendered()}" },
-    )
-}
+fun haveRefusals(construct: UnsupportedConstruct, count: Int,): Matcher<Iterable<UnsupportedFeature>> =
+    Matcher { features ->
+        val found = features.count { it.construct == construct }
+        MatcherResult(
+            found == count,
+            {
+                "expected $count refusal(s) with construct $construct but found $found\n" +
+                    "refusals were: ${features.rendered()}"
+            },
+            { "expected not $count refusal(s) with construct $construct\nrefusals were: ${features.rendered()}" },
+        )
+    }
 
 /** No feature is present. */
 fun haveNoRefusals(): Matcher<Iterable<UnsupportedFeature>> = Matcher { features ->

@@ -92,7 +92,9 @@ class PropertyOverrideExtractionTest {
     @Test
     fun `an unreadable supertype leaves the answer unknown and an abstract property counts as an override`() {
         val withoutStdlib = [overrideFixtureJar]
-        val classifier = ClasspathIndex.of(withoutStdlib).resolve(NES("kettle/overridefixture/SizedList"))
+        val classifier = ClasspathIndex
+            .of(withoutStdlib)
+            .resolve(NES("kettle/overridefixture/SizedList"))
             .shouldBeInstanceOf<ResolvedClassifier.KotlinAuthored>()
         val inherited = InheritedPropertyNames.of(classifier.kmClass, ClasspathIndex.of(withoutStdlib))
         inherited.overrides(NES("size"), NES("getSize")).shouldBeNull()

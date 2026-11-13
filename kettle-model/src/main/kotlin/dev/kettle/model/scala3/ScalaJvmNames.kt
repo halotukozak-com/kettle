@@ -39,8 +39,15 @@ fun scalaJvmName(name: NonEmptyString): NonEmptyString = NES(
             val word = OPERATOR_CHAR_WORDS[ch]
             when {
                 word != null -> append('$').append(word)
+
                 Character.isJavaIdentifierPart(ch) -> append(ch)
-                else -> append("\$u").append(ch.code.toString(16).uppercase().padStart(4, '0'))
+
+                else -> append("\$u").append(
+                    ch.code
+                        .toString(16)
+                        .uppercase()
+                        .padStart(4, '0'),
+                )
             }
         }
     },
