@@ -326,6 +326,8 @@ jobs:
       # The Mill/sbt spike tests resolve with coursier, whose default repositories are ~/.ivy2/local + Maven Central
       # (HTTP 429 on the shared runner IP). This replaces that list; ivy2Local stays first, then the mirror.
       COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
+      # Kotlin/Native toolchain cache shared by all runners (the kotlin-native tagged tests; downloaded once by KGP).
+      KONAN_DATA_DIR: /home/admin/cache/konan
     strategy:
       fail-fast: false
       matrix:
@@ -359,6 +361,7 @@ jobs:
           -PsbtLauncher=/usr/local/bin/sbt
           -PmillLauncher=/usr/local/bin/mill
           -PscalaCliLauncher=/usr/local/bin/scala-cli
+          -PkmpNativeProbe=true
 
       - name: Upload test reports
         if: always()
