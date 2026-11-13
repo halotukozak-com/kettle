@@ -24,7 +24,12 @@ private val METERS_REF =
     KTypeRef(PKG, NES("Meters"), isValueClass = true, valueClassUnderlying = KTypeRef.DOUBLE)
 private val USER_ID_REF =
     KTypeRef(PKG, NES("UserId"), isValueClass = true, valueClassUnderlying = KTypeRef.STRING)
+private val ACCOUNT_ID_REF =
+    KTypeRef(PKG, NES("AccountId"), isValueClass = true, valueClassUnderlying = USER_ID_REF)
+private val MAYBE_RAW_REF =
+    KTypeRef(PKG, NES("MaybeRaw"), isValueClass = true, valueClassUnderlying = KTypeRef.STRING.copy(isNullable = true))
 private val BOXED_METERS = Scala3TypeRef(PKG, NES("Meters"))
+private val BOXED_USER_ID = Scala3TypeRef(PKG, NES("UserId"))
 
 class SuspendValueClassReturnMappingTest {
     private fun mapModule(module: KModule) = module.mapped()
@@ -106,19 +111,66 @@ class SuspendValueClassReturnMappingTest {
         method.returnType shouldBe BOXED_METERS
     }
 
-    // KNOWN-GAP: Suspend returning reference-underlying value class refused; flips when Kettle represents a suspend return of a reference-underlying value class
     @Test
-    fun `a suspend function returning a reference-underlying value class stays refused`() {
+    fun `a suspend function returning a reference-underlying value class is typed as the boxed class`() {
         val user = KFunctionDecl(NES("userOf"), USER_ID_REF, isSuspend = true)
         val result = mapModule(KModule([KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [user])]))
 
-        result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING
-        result.units
-            .flatMap {
-                it.unit.objectDef
-                    ?.methods
-                    .orEmpty()
-            }.shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
+        method.returnType shouldBe BOXED_USER_ID
+        method.suspendClause
+            .shouldNotBeNull()
+            .param.type shouldBe Scala3TypeRef.continuation(BOXED_USER_ID)
+    }
+
+    @Test
+    fun `a suspend function returning a nullable or nested or nullable-underlying reference value class is mapped`() {
+        val shapes = [
+            USER_ID_REF.copy(isNullable = true),
+            ACCOUNT_ID_REF,
+            MAYBE_RAW_REF,
+            MAYBE_RAW_REF.copy(isNullable = true),
+        ]
+        for (shape in shapes) {
+            val fn = KFunctionDecl(NES("load"), shape, isSuspend = true)
+            val result = mapModule(KModule([KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])]))
+
+            result.unsupported.shouldBeEmpty()
+            result.units
+                .single()
+                .unit.objectDef
+                .shouldNotBeNull()
+                .methods
+                .single()
+                .returnType.simpleName shouldBe shape.simpleName
+        }
+    }
+
+    @Test
+    fun `a suspend class member returning a reference-underlying value class resolves the mangled host`() {
+        val registry = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Registry"),
+            shape = KPlainClass(),
+            functions = [KFunctionDecl(NES("userOf"), USER_ID_REF, isSuspend = true)],
+        )
+        val result = mapModule(KModule([KFileDecl(PKG, NES("Suspend.kt"), classes = [registry])]))
+
+        result.unsupported.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .single()
+        method.returnType shouldBe BOXED_USER_ID
+        method.valueClassMangledHost shouldBe true
     }
 
     @Test
