@@ -13,6 +13,10 @@ in first-use order and constant-pool indices are dropped. Opcodes, constants, in
 member order are untouched. A class whose raw text differs but whose normalised text is equal counts as normalised noise;
 any other difference is printed as `STRUCTURAL-DIFF <class> <member>` with the first differing lines.
 
+--normalize-rename maps the after side's `halotukozak/kettle` / `halotukozak.kettle` back to `dev/kettle` / `dev.kettle` (and the synthetic
+`$com_halotukozak_kettle_<module>` internal-visibility suffix back to `$dev_kettle_kettle_<module>`; class keys and disassembly text) and blanks the 7-char value-class mangling hash (`name-Bxw6faI`), which Kotlin derives from the class FQN, so a
+package rename compares as no difference.
+
 --raw compares the literal javap text (any difference is a DISASSEMBLY-DIFF).
 
 Exit 0 only when both trees hold the same class set and no class has a structural or class-set difference.
@@ -48,6 +52,27 @@ def classes(module_dir):
                     full = os.path.join(dirpath, n)
                     found[root + "/" + os.path.relpath(full, base)] = full
     return found
+
+
+RENAME_PAIRS = (
+    ("halotukozak/kettle", "dev/kettle"),
+    ("halotukozak.kettle", "dev.kettle"),
+    ("com_halotukozak_kettle", "dev_kettle_kettle"),
+)
+
+
+MANGLE_HASH = re.compile(r"-[A-Za-z0-9_-]{7}(?=[(:$\"]|$)|_[A-Za-z0-9_-]{7}(?=\$)", re.MULTILINE)
+
+
+def blank_mangle_hashes(text):
+    """Blank value-class mangling hashes, which Kotlin derives from the class FQN (applied to both sides)."""
+    return MANGLE_HASH.sub("<hash>", text)
+
+
+def undo_rename(text):
+    for new, old in RENAME_PAIRS:
+        text = text.replace(new, old)
+    return blank_mangle_hashes(text)
 
 
 def disassemble(path):
@@ -208,13 +233,16 @@ def exit_code(differences):
 def main():
     args = sys.argv[1:]
     raw = "--raw" in args
-    args = [a for a in args if a != "--raw"]
+    renamed = "--normalize-rename" in args
+    args = [a for a in args if a not in ("--raw", "--normalize-rename")]
     if len(args) < 2 or len(args) % 2:
         sys.exit(__doc__)
     bad = noise = total = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         for b_dir, a_dir in zip(args[0::2], args[1::2]):
             before, after = classes(b_dir), classes(a_dir)
+            if renamed:
+                after = {undo_rename(k): v for k, v in after.items()}
             if not before:
                 sys.exit("no classes under " + b_dir + "/build/classes: compile first")
             for key in sorted(set(before) ^ set(after)):
@@ -223,6 +251,9 @@ def main():
             keys = sorted(set(before) & set(after))
             texts = list(pool.map(disassemble, [before[k] for k in keys] + [after[k] for k in keys]))
             half = len(keys)
+            if renamed:
+                texts[:half] = [blank_mangle_hashes(t) for t in texts[:half]]
+                texts[half:] = [undo_rename(t) for t in texts[half:]]
             for i, key in enumerate(keys):
                 total += 1
                 if raw:

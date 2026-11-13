@@ -1,0 +1,20 @@
+# branch rename/halotukozak e2be34dda, PR #33 run 43437939123, artifact test-reports-scala-3.9.0
+# module	task	tests	failures	skipped
+kettle-compiler-plugin	test	986	0	0
+kettle-compiler-plugin	testKt19	882	0	0
+kettle-compiler-plugin	testKt20	900	0	0
+kettle-compiler-plugin	testKt21	907	0	0
+kettle-compiler-plugin	testKt22	946	0	0
+kettle-compiler-plugin	testKt23	985	0	0
+kettle-compiler-plugin	testKt24	986	0	0
+kettle-consumer	test	45	0	0
+kettle-consumer-support	test	40	0	0
+kettle-coroutines-runtime	test	15	0	0
+kettle-gradle-plugin	test	88	0	25
+kettle-mapper	test	547	0	0
+kettle-metadata-frontend	test	165	0	0
+kettle-model	test	256	0	0
+kettle-runtime	test	35	0	0
+kettle-tasty-emitter	test	852	0	3
+kettle-testkit	test	474	0	1
+kettle-util	test	20	0	0

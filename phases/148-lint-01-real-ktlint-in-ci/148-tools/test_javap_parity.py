@@ -125,6 +125,16 @@ class CompareTest(unittest.TestCase):
 
 
 class TotalsTest(unittest.TestCase):
+    def test_undo_rename_maps_slash_and_dot_forms(self):
+        self.assertEqual(
+            "Ldev/kettle/util/X; dev.kettle.util.X",
+            parity.undo_rename("Lhalotukozak/kettle/util/X; halotukozak.kettle.util.X"),
+        )
+
+    def test_undo_rename_blanks_mangle_hashes(self):
+        self.assertEqual("plus<hash>(java.lang.String)", parity.undo_rename("plus-Bxw6faI(java.lang.String)"))
+        self.assertEqual("plus<hash>:(I)V", parity.undo_rename("plus-FCwFbaY:(I)V"))
+
     def test_totals_line(self):
         self.assertEqual(
             parity.totals_line(total=10, noise=3, differences=1),
