@@ -20,7 +20,9 @@ import java.nio.file.Path
  */
 class ConsumerMainTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        withClue("kettle.dataEnumSealedFixture.jar is not set") { System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull() },
+        withClue("kettle.dataEnumSealedFixture.jar is not set") {
+            System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
+        },
     )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the

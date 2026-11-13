@@ -41,7 +41,9 @@ import kotlin.io.path.outputStream
  */
 class SealedRefusalTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        withClue("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar") { System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull() },
+        withClue("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
+        },
     )
 
     private val kotlinStdlibJar: Path = Path.of(
