@@ -158,12 +158,10 @@ before any batch is migrated.
   removal: the open code-duplication list (constants, type literals, `jvmOwnerIsStatic`, `URLClassLoader` use,
   fixture descriptions, Gradle probes) plus `AnnotationNode.value` deduplication and the `RuntimeBackingPass.kt`
   decomposition once the classfile/asm blocker clears; (3) reinvented wheels: hand-rolled helpers that the Kotlin
-  stdlib, kotlinx libraries or JDK already provide, found by a census and replaced one by one; (4) idiomatic Kotlin:
-  the standing lens (plain constructs, one idiom across similar functions, `for`+`if` over `filter`/`forEach`
-  chains where `continue`/`break` were removed) and the open sealed-hierarchy items (`requireNotNull`/`!!`);
+  stdlib, kotlinx libraries or JDK already provide, found by a census and replaced one by one; (4) idiomatic Kotlin: MOVED to milestone v0.30 (user
+  decision 2026-11-13);
   (5) smaller functions and files, for example splitting `Scala3TreePickler.defDef`, and trimming comment prose;
-  (6) the type-driven migration queue (14 core-model fields still on `String`/`List`, about 3400 sites) as an
-  optional last slice. Each slice is behaviour-preserving, proven the way 148-03..05 proved the ktlint format
+  (6) the type-driven migration queue: MOVED to milestone v0.30 (value-class slice). Each slice is behaviour-preserving, proven the way 148-03..05 proved the ktlint format
   (javap parity and per-module test counts before and after). The user approves the final scope before
   `/gsd:new-milestone` runs.
   <!-- phases:  -->
@@ -246,6 +244,45 @@ before any batch is migrated.
   before and after numbers. Success is measured as median PR wall-clock and p90 main wall-clock before and after.
   The user approves the final scope before `/gsd:new-milestone` runs.
   <!-- phases: 152 -->
+
+- 📋 **v0.30 Idiomatic Kotlin, Inline & Value Classes (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
+  request 2026-11-13: analyse and fix idiomatic Kotlin (the user left the definition and the list of fixes to the
+  assistant), audit the use of `inline` and add more where it pays, audit the use of value classes and add more. Takes
+  over item (4) idiomatic Kotlin and item (6) the type-driven migration queue from v0.26. Ordering note: value
+  classes change JVM signatures (name mangling of functions that take them) and the published API, so this should land
+  before v1.0.0 freezes the API; the order is the user's. Measured starting point 2026-11-13 over the 140 `src/main`
+  Kotlin files (grep counts, comments and tests not separated, to be redone as a proper census in the first slice):
+  `!!` 3; `requireNotNull`/`checkNotNull` 36; safe casts `as?` 33 and plain `as T` 24; `mutableListOf`/`mutableMapOf`/
+  `mutableSetOf` 92 against `buildList`/`buildMap`/`buildSet` 17; `.let {` 106; `.forEach` 10; `else null` 8; `Pair<`/`to`
+  60; `inline fun` 38; real value-class declarations 13 (8 ASM wrapper types in `AsmCode.kt`, `ParsingOptions`, `Type`,
+  `QualifiedRef`, `NonEmptyString`, `ZipFile`); about 100 `String` parameters named name/owner/descriptor/internalName.
+  Draft scope. Idiomatic Kotlin, assessed through these lenses, each with a census and a behaviour-preserving fix list:
+  (a) nullability: `!!` and `requireNotNull` become smart casts, `?:` early returns or a sealed hierarchy where a
+  field is set in only one variant (the open sealed-hierarchy items), `as?` chains become `when` with `is`, unchecked
+  `as T` gets a refined type; (b) collections: manual `mutableListOf`+`add` loops become `map`/`flatMap`/`buildList` where
+  that is plainer and stay a `for`+`if` where `continue`/`break` were removed (the standing style, not a blanket
+  rewrite); (c) scope functions: `.let` only for null handling or a real scope, not as a local rename, `apply`/`also` only
+  for configuration and side effects; (d) data modelling: `Pair`/`Triple` become named data classes, anonymous `object :`
+  and `companion object` reviewed, exhaustive `when` over sealed types without a catch-all `else` (the `else -> error`
+  sites checked one by one); (e) API shape: default and named arguments over overload families, one extension per
+  concept, `internal` by default, explicit-API mode for the published modules, semantic helpers instead of raw flag
+  tests (`isConstructor`-style, `AccessFlag` helpers); (f) immutability: `val` and read-only collections in signatures,
+  no leaked `MutableList`; (g) tooling that keeps it: an IDEA inspection profile run headless, ktlint rules where they
+  exist, and the compiler's own warnings (overlap with the test hygiene phase). Inline: an audit of the 38 `inline fun`s
+  and of every non-inline higher-order function, with the rule that a function is inlined when it takes lambda parameters
+  on a hot or allocation-sensitive path or needs `reified`, keeps a small body, marks `crossinline`/`noinline`
+  correctly and puts `@PublishedApi` on what a public inline function touches; `inline` is removed where it only bloats
+  bytecode (large body, no lambda parameter); each added or removed `inline` is justified by a bytecode-size or
+  allocation measurement (`javap`, an allocation counter on the derivation path), not taste. Value classes: an audit of
+  the 13 existing ones and a census of primitive and `String` parameters and fields that stand for a domain concept (JVM
+  internal names, descriptors, method and field names, package names, qualified names, access flags, indices, ids,
+  versions), folded together with the type-driven migration queue (14 core-model fields on `String`/`List`, about 3400
+  sites, `Name`/`NonEmptyList`) into one ranked list; each candidate is judged for boxing (generics, nullable,
+  collections and interface implementations box a value class), JVM name mangling of functions that take it, Java and
+  reflection callers, and Kettle's own derivation of value classes; then added in small behaviour-preserving slices
+  with javap parity and per-module test counts before and after (the 148-03..05 method). The user approves the final
+  scope before `/gsd:new-milestone` runs.
+  <!-- phases:  -->
 
 - 📋 **v1.0.0 Public Release (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision 2026-11-13: making
   the repository public is its own milestone, and the version 1.0.0 is reserved for it. Starts after v0.24 (public-ready
