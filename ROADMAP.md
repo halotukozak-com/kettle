@@ -815,10 +815,13 @@ Plans:
 ### Phase 156: Rename the Kotlin/Scala package and Maven group from dev.kettle to the halotukozak convention
 **Goal:** Align kettle's namespaces with the owner's other projects (user decision 2026-11-13). Measured on the sibling repos `made` and `mcodec` (both under `halotukozak-com`): source packages are `halotukozak.<project>` (`halotukozak.made`, `halotukozak.mcodec`, `halotukozak.mcodec.annotation`) and the published Maven organization is `com.halotukozak`. For kettle that means the package root `dev.kettle` becomes `halotukozak.kettle`, the Maven group `dev.kettle` becomes `com.halotukozak` (artifacts keep their names, e.g. `kettle-consumer-support`), and the Gradle plugin id `dev.kettle` and the sbt `organization` follow. Measured size on 2026-11-13: 2344 tracked files and about 91600 occurrences of `dev.kettle`, 128 `dev/kettle` source directories, plus fixture expectations (`expected.check`, TASTy dump goldens), the `kettle-sbt-plugin` and mill plugin coordinates, `kettle-consumer-support`, docs and README coordinates, and the `examples/` builds. **Decided 2026-11-13 (user): the Scala-library convention** (as in `made`, `mcodec`, `regex`): package root `halotukozak.kettle`, Maven group `com.halotukozak`; the Kotlin-library variant of `sure` (package `sure`, group `io.github.halotukozak`) was considered and not chosen. **Further decisions 2026-11-13 (user):** the Gradle plugin id becomes `com.halotukozak.kettle`; no alias and no relocation POM for `dev.kettle` (the project is still in development, nothing published depends on it). Fixtures decided 2026-11-13 (user approved): the rename covers every reference to Kettle's own `dev.kettle` namespace, including expectations that mention it; sample code inside fixtures that merely uses an unrelated package such as `kettle.sample` stays as is. No decision on 999.6 remains open. Ordering: after Phase 148 (ktlint mass format, so formatting and rename diffs are not mixed), before or after 999.1 (org transfer) as convenient, and always before 999.7 (the `.planning` history purge, which stays last). The `sure` repo exists on GitHub under `halotukozak-com` (not cloned locally) and uses the Kotlin variant noted above.
 **Requirements**: PKG-RENAME-01
-**Plans**: 0 plans
+**Plans**: 4 plans (done 2026-11-13, merged as PR #33; master CI after the merge green, 24/24)
 
 Plans:
-- [ ] TBD (promote with /gsd:review-backlog when ready)
+- [x] 156-01: Worktree and branch `rename/halotukozak`, per-module baseline test counts, classifier with positive rules and a reviewed prose-overrides table, census of 4840 occurrences
+- [x] 156-02: `git mv` of the 42 `dev/kettle` roots and the classified rewrite (package, Maven group, plugin id), services files, ktlint baseline paths
+- [x] 156-03: `ktlintFormat` and an import sorter for the 190 unparseable files; goldens needed no regeneration
+- [x] 156-04: PR #33, CI 25/25, per-module test counts identical to baseline, javap parity, final `git grep` gate
 
 **Success criteria:**
 1. No tracked file outside `.planning/` and fixture samples that use an unrelated package still contains `dev.kettle`.
