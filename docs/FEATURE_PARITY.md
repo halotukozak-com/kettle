@@ -333,7 +333,7 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   exactly the right targets" is proven only at Gradle-transform-cache-invalidation granularity, never at
   Zinc per-file incremental-compilation granularity. Non-blocking today, but worth knowing if you rely on
   fine-grained incremental rebuilds downstream of a derived jar changing.
-- **Plain nested value-class construction from Scala (fixed in v2.5, found in passing).**
+- **Plain nested value-class construction from Scala (fixed in v0.14, found in passing).**
   Constructing a nested value class via its companion `apply` (`Outer(5)` for `Outer(val i: Inner)`, no
   interface anywhere) failed with `NoSuchMethodError: Outer.box-impl(Lkettle/sample/Inner;)`: kotlinc
   flattens a nested chain's `box-impl`/`constructor-impl` to the root JVM type, while Kettle used the

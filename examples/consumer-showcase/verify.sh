@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the full three-step ./run.sh and asserts the captured stdout contains the literal proof fragments
 # for all four Phase 30-33 engine fixes this example exists to demonstrate (ROADMAP Phase 34 SC3), plus
-# Phase 34.1's routing-DSL fix (ROADMAP Phase 34.1 SC3), plus ROADMAP Phase 41's own five v1.5 success
+# Phase 34.1's routing-DSL fix (ROADMAP Phase 34.1 SC3), plus ROADMAP Phase 41's own five v0.6 success
 # criteria (SC1-SC5) and a negative gate asserting no known engine-defect symptom reappears. Exits non-zero
 # (naming the missing/forbidden fragment) if any check fails. Run against the non-default Scala 3 matrix
 # leg via SCALA_VERSION=3.9.0 ./verify.sh (inherited by ./run.sh, which honours it via sbt's `++`).
@@ -28,7 +28,7 @@ check "200 OK"                                    # server smoke check
 check "Done --"                                   # Main's own closing line
 check "routing DSL proof: EventApi's router class = org.http4k.routing.RoutingHttpHandler" # A1FIX-01/02: real http4k bind/routes DSL dispatch (Phase 34.1)
 
-# ---- ROADMAP Phase 41 success criteria (v1.5 milestone acceptance, EXAMPLE-02) --------------------------
+# ---- ROADMAP Phase 41 success criteria (v0.6 milestone acceptance, EXAMPLE-02) --------------------------
 check "Status proof: OK=200"                      # SC1: real Status.OK/.CREATED/.NOT_FOUND (COMPANION-01, Phase 38)
 check "POST /events (valid)              -> 201"  # SC2: real Response.create(...) building a 201 (COMPANION-02, Phase 38)
 check "vararg routes proof: 4"                    # SC3: real routes(h1,h2,h3,h4) T* dispatch (VARARG-01, Phase 40)

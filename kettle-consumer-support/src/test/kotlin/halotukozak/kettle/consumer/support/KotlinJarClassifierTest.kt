@@ -100,9 +100,9 @@ class KotlinJarClassifierTest {
         jar.shouldNotBeKotlinRuntimeJar()
     }
 
-    // kotlinx-coroutines-core was listed in the filename-prefix denylist pre-v1.7, when suspend fun/
+    // kotlinx-coroutines-core was listed in the filename-prefix denylist pre-v0.8, when suspend fun/
     // coroutines had no representable Scala 3 shape. It is now fully derivable (kettle-coroutines-runtime,
-    // v1.7/v2.0) -- a real consumer-side jar must be derived, not passed through unchanged, or every
+    // v0.8/v0.9) -- a real consumer-side jar must be derived, not passed through unchanged, or every
     // derived suspend-function signature on it silently reverts to raw, undereived Kotlin bytecode
     // (measured via examples/coroutines-showcase: `Dispatchers.getDefault()` instead of `.Default`,
     // `Flow.collect`'s raw positional `Continuation`/`Object` instead of a derived union return).
