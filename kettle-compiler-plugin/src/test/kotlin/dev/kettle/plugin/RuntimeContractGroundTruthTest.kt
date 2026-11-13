@@ -40,8 +40,7 @@ class RuntimeContractGroundTruthTest {
         ]
 
         /** Scala 3.10 compiles the last case of an exhaustive enum match without touching that case's field. */
-        private val LAST_ENUM_CASE_REF =
-            MemberRef(RefKind.FIELD, "kettle/sample/Color$", "BLUE", "Lkettle/sample/Color;")
+        private val LAST_ENUM_CASE_REF = MemberRef(RefKind.FIELD, "kettle/sample/Color$", "BLUE", "Lkettle/sample/Color;")
 
         private fun requiredConsumerRefs(): Set<MemberRef> =
             if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 10)) {

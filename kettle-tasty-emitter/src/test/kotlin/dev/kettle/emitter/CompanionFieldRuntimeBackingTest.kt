@@ -29,6 +29,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 
+
 /**
  * Proves [CompanionFieldRuntimeBacking]: a `@JvmField`-hoisted Kotlin companion constant's
  * real runtime backing is `GETSTATIC <outer>.<field> <descriptor>`, emitted ONLY after the real host class

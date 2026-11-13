@@ -254,9 +254,7 @@ class ShadowMavenRepoProbeTest {
         coldRunResult.requireSuccess("warm-cache cold run")
 
         val csrEntriesAfterColdRun = Files.list(warmCache).use { it.toList() }
-        withClue(
-            "the coursier cache dir $warmCache is empty after the cold run -- the warm-up never genuinely populated it",
-        ) {
+        withClue("the coursier cache dir $warmCache is empty after the cold run -- the warm-up never genuinely populated it") {
             csrEntriesAfterColdRun.shouldNotBeEmpty()
         }
 

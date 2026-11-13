@@ -103,9 +103,7 @@ class MillPluginArrowValidationTest {
         val runCp = MillPluginFixture.resolveClasspathPaths(runCpResult.output)
 
         val kotlinStdlibProbeJar = Path.of(
-            System
-                .getProperty("kettle.kotlinStdlibProbe.jar")
-                .shouldNotBeNull()
+            System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
                 .substringBefore(File.pathSeparatorChar),
         )
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)

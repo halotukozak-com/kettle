@@ -23,15 +23,11 @@ import java.nio.file.Path
  */
 class DerivedJarAssemblerTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        withClue("kettle.dataEnumSealedFixture.jar is not set") {
-            System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
-        },
+        withClue("kettle.dataEnumSealedFixture.jar is not set") { System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull() },
     )
 
     private val plainOnlyFixtureJar: Path = Path.of(
-        withClue("kettle.plainOnlyFixture.jar is not set") {
-            System.getProperty("kettle.plainOnlyFixture.jar").shouldNotBeNull()
-        },
+        withClue("kettle.plainOnlyFixture.jar is not set") { System.getProperty("kettle.plainOnlyFixture.jar").shouldNotBeNull() },
     )
 
     // A real, already-on-the-test-classpath stdlib jar -- kotlin.Unit's own class file lives inside it, the
@@ -109,14 +105,9 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived.jar"),
         )
 
-        ZipFile(dataEnumSealedFixtureJar.toFile())
-            .getBytes("kettle/dataenum/Money.class")
-            .shouldNotBeNull()
+        ZipFile(dataEnumSealedFixtureJar.toFile()).getBytes("kettle/dataenum/Money.class").shouldNotBeNull()
             .shouldNotCarryTastyAttribute()
-        ZipFile(result.jar.toFile())
-            .getBytes("kettle/dataenum/Money.class")
-            .shouldNotBeNull()
-            .shouldCarryTastyAttribute()
+        ZipFile(result.jar.toFile()).getBytes("kettle/dataenum/Money.class").shouldNotBeNull().shouldCarryTastyAttribute()
     }
 
     @Test

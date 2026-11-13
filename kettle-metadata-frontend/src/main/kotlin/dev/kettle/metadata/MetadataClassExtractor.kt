@@ -140,9 +140,9 @@ class MetadataClassExtractor(
                         // Defensive backstop only -- the guard above already returns null for every ClassKind
                         // this branch could otherwise reach (ANNOTATION_CLASS/ENUM_ENTRY).
                         else -> return@DeepRecursiveFunction diagnostics.skip(
-                            kmClass.name,
-                            "unhandled ClassKind ${kmClass.kind}",
-                        )
+                        kmClass.name,
+                        "unhandled ClassKind ${kmClass.kind}",
+                    )
                     }
 
                     val candidates = kmClass.supertypes.mapNotNull { supertype ->
@@ -209,10 +209,9 @@ class MetadataClassExtractor(
                         .asSequence()
                         .filter { !it.isAny && it.isInterface }
                         .flatMap { candidate ->
-                            val name = (
-                                candidate.type.classifier
-                                    as? KmClassifier.Class
-                            )?.name
+                            val name = (candidate.type.classifier
+                                as? KmClassifier.Class)
+                                ?.name
                             val interfaceKm = name?.let { index.kmClassOf(it.toAsmInternalName()) }
                             interfaceKm?.primitiveBoundOverridePositions(candidate.type).orEmpty()
                         }.toSet()
@@ -366,10 +365,8 @@ class MetadataClassExtractor(
                                     decl.copy(
                                         hasDispatchableTwin =
                                             classFile.hasRealDispatchableTwin(decl.name.toString()) ||
-                                                (
-                                                    realName != null &&
-                                                        classFile.hasRealDispatchableTwin(realName.toString())
-                                                ),
+                                                (realName != null &&
+                                                    classFile.hasRealDispatchableTwin(realName.toString())),
                                     )
                                 } else {
                                     decl
@@ -379,7 +376,8 @@ class MetadataClassExtractor(
                             .asSequence()
                             .mapNotNull { property ->
                                 members.extractProperty(property, classInternalName, owner = ownerFacts)
-                            }.map { decl ->
+                            }
+                            .map { decl ->
                                 // Only a value class's own property can compile its getter static-only -- every
                                 // other property keeps the default `true` unconditionally, mirroring the sibling
                                 // `functions` block immediately above. The real compiled method to check is the
@@ -491,13 +489,12 @@ class MetadataClassExtractor(
             .asSequence()
             .withIndex()
             .mapNotNull { [index, typeParam] ->
-                val argName = (
-                    appliedType.arguments
-                        .getOrNull(index)
-                        ?.type
-                        ?.classifier
-                        as? KmClassifier.Class
-                )?.name
+                val argName = (appliedType.arguments
+                    .getOrNull(index)
+                    ?.type
+                    ?.classifier
+                    as? KmClassifier.Class)
+                    ?.name
                 typeParam.id.takeIf { argName != null && argName in PRIMITIVE_BACKED_CLASS_NAMES }
             }.toSet()
         return functions

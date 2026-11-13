@@ -122,18 +122,16 @@ class KtorServerCoreRealLibraryConsumerProofTest {
         println("KTOR-SERVER-CORE-ROUTINGBUILDER-REFUSALS: $routingBuilderRefusals")
         routingBuilderRefusals.shouldNotBeEmpty()
         withClue("a mapperUnsupported entry names route/routing exactly: ${d.mapperUnsupported.map { it.render() }}") {
-            d.mapperUnsupported
-                .filter {
-                    it.declarationName.toString() in listOf("RoutingBuilder.route", "RoutingRoot.routing")
-                }.shouldBeEmpty()
+            d.mapperUnsupported.filter {
+                it.declarationName.toString() in listOf("RoutingBuilder.route", "RoutingRoot.routing")
+            }.shouldBeEmpty()
         }
 
         // A front-end diagnostic's subject is the refused member's simple name; its file is the location.
-        d.frontEndDiagnostics
-            .filter {
-                it.location.fileName.toString() == "RoutingBuilder.kt" ||
-                    (it.location.fileName.toString() == "RoutingRoot.kt" && it.subject == "routing")
-            }.shouldBeEmpty()
+        d.frontEndDiagnostics.filter {
+            it.location.fileName.toString() == "RoutingBuilder.kt" ||
+                (it.location.fileName.toString() == "RoutingRoot.kt" && it.subject == "routing")
+        }.shouldBeEmpty()
     }
 
     /**

@@ -199,8 +199,7 @@ class AbstractFlagGroundTruthTest {
         )
         val unit = Scala3SourceUnit(PKG, NES("Point"), cls)
         val (asts, names) = pickled(unit)
-        val ctor = templateOf(asts, names)
-            .childrenWith(TastyFormat.DEFDEF())
+        val ctor = templateOf(asts, names).childrenWith(TastyFormat.DEFDEF())
             .single { it.name == CONSTRUCTOR_NAME.toString() }
         ctor shouldNotHaveChildTag TastyFormat.UNITconst()
         ctor shouldNotHaveChildTag TastyFormat.ABSTRACT()

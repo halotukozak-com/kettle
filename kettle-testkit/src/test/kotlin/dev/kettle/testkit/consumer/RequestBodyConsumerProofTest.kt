@@ -623,9 +623,7 @@ class RequestBodyConsumerProofTest {
         ) {
             result.success.shouldBeTrue()
         }
-        withClue(
-            "the characterised okhttp3/MediaType scala.MatchError: 162 must be ABSENT now that it's fixed.\n\n${result.output}",
-        ) {
+        withClue("the characterised okhttp3/MediaType scala.MatchError: 162 must be ABSENT now that it's fixed.\n\n${result.output}") {
             mediaType162.shouldBeFalse()
         }
         // Non-conflation: the abstract-subclass path must NOT also surface the ByteArray unresolvable

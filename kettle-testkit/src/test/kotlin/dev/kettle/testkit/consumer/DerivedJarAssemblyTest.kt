@@ -21,6 +21,7 @@ import java.nio.file.Path
  * behavioural (rung-3, both-legs) proof lives in `ConsumerJarProofTest`.
  */
 class DerivedJarAssemblyTest {
+
     @Test
     fun `the derived jar patches kotlincs own Point class at its real package path`(
         @TempDir tmp: Path,

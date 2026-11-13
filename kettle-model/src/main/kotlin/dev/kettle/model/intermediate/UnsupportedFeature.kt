@@ -135,6 +135,7 @@ class UnsupportedFeature(
     val reason: NonEmptyString,
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
 ) {
+
     /** The human-readable diagnostic line. */
     fun render(): String = "$declarationKind $declarationName: $reason" +
         (if (location == KSourceLocation.UNKNOWN) "" else " [at $location]") +

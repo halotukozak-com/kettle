@@ -78,16 +78,14 @@ internal fun KFunctionDecl.toScala3(
 private fun KFunctionDecl.withValueClassBoundedTypeParamsErased(): KFunctionDecl {
     val substitutions = typeParameters.mapNotNull { param ->
         val bound = param.upperBounds.singleOrNull()
-        val substitutable =
-            bound != null && !bound.isNullable && Scala3TypeMapping.tableStakesValueClassUnderlying(bound) != null &&
-                occursOnlyAsDirectNonNullable(param.name)
+        val substitutable = bound != null && !bound.isNullable && Scala3TypeMapping.tableStakesValueClassUnderlying(bound) != null &&
+            occursOnlyAsDirectNonNullable(param.name)
         if (substitutable) param.name to bound else null
     }
     if (substitutions.isEmpty()) {
         return this
     }
     val bounds = substitutions.toMap()
-
     fun KTypeRef.substituted(): KTypeRef = bounds[simpleName]?.takeIf { isTypeParameterRef } ?: this
     return copy(
         returnType = returnType.substituted(),
@@ -104,9 +102,7 @@ private fun KFunctionDecl.occursOnlyAsDirectNonNullable(paramName: NonEmptyStrin
     }
     val contextDirect = contextParameters.any { it.type.isTypeParameterRef && it.type.simpleName == paramName }
     val nullableDirect = outer.any { it.isTypeParameterRef && it.simpleName == paramName && it.isNullable }
-    val boundMentions = typeParameters.any { other ->
-        other.name != paramName && other.upperBounds.any { it.mentionsTypeParam(paramName) }
-    }
+    val boundMentions = typeParameters.any { other -> other.name != paramName && other.upperBounds.any { it.mentionsTypeParam(paramName) } }
     return !nested && !contextDirect && !nullableDirect && !boundMentions
 }
 
@@ -426,13 +422,8 @@ private fun KFunctionDecl.buildPrimaryDefDef(
     return Scala3DefDef(
         name = name,
         returnType = signature.erasedReturn
-            ?: (
-                if (isAbstract && returnType.isDirectResult()) {
-                    Scala3TypeRef.OBJECT
-                } else {
-                    returnType.toScala3()
-                }
-            ),
+            ?: (if (isAbstract && returnType.isDirectResult())
+                Scala3TypeRef.OBJECT else returnType.toScala3()),
         typeParams = mappedTypeParams,
         receiverParam = signature.receiverParam,
         contextParams = signature.contextParams,
@@ -685,9 +676,7 @@ internal fun KTypeParam.toScala3(
     // name `Serializable` while the host class only has the `Comparable` ones: the derive compiles and a
     // Scala caller then fails with NoSuchMethodError. Reconciling that needs overloads added to the host
     // class; a class bound listed first erases the same way on both sides and ships.
-    if (ownerIsClass && remainingBounds.size > 1 && remainingBounds.all { it.isInterface } &&
-        mapped.any { it.isApplied }
-    ) {
+    if (ownerIsClass && remainingBounds.size > 1 && remainingBounds.all { it.isInterface } && mapped.any { it.isApplied }) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND,
             "type parameter",
@@ -713,9 +702,7 @@ internal fun KTypeParam.toScala3(
     // A SIBLING-typed bound (Arrow's `Atomic.update <V, U: V, R>` -- U's bound is V, not U) is NOT
     // self-referential and must NOT be refused; `referencesTypeParam` only matches when `name` itself
     // appears, transitively, inside one of the parameter's own upper bounds' type arguments.
-    if (ownerIsMethod && !forwarderBacked && remainingBounds.size > 1 &&
-        remainingBounds.any { it.referencesTypeParam(name) }
-    ) {
+    if (ownerIsMethod && !forwarderBacked && remainingBounds.size > 1 && remainingBounds.any { it.referencesTypeParam(name) }) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER,
             "type parameter",

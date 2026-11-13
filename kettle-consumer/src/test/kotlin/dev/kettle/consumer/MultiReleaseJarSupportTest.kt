@@ -1,10 +1,10 @@
 package dev.kettle.consumer
 
+import dev.kettle.emitter.classfile.CompanionClassWriter
+import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
 import dev.kettle.consumer.support.testing.shouldContainTastyUuid
 import dev.kettle.consumer.support.testing.shouldNotCarryTastyAttribute
-import dev.kettle.emitter.classfile.CompanionClassWriter
-import dev.kettle.emitter.classfile.KettleClassFileWriter
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.util.NES
 import dev.kettle.util.ZipFile
@@ -152,9 +152,7 @@ class MultiReleaseJarSupportTest {
     // ---- behaviour 5: end-to-end through the REAL assembler over the toy MRJAR fixture ------------
 
     private val mrjarFixtureJar: Path = Path.of(
-        withClue("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar") {
-            System.getProperty("kettle.mrjarFixture.jar").shouldNotBeNull()
-        },
+        withClue("kettle.mrjarFixture.jar is not set -- the test task must inject the MRJAR fixture jar") { System.getProperty("kettle.mrjarFixture.jar").shouldNotBeNull() },
     )
     private val kotlinStdlibJar: Path = Path.of(
         Unit::class.java.protectionDomain.codeSource.location

@@ -8,10 +8,10 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -70,9 +70,7 @@ class CliktRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the real jar derives and the entry points this test drives are not refused`(
-        @TempDir tmp: Path
-    ) {
+    fun `the real jar derives and the entry points this test drives are not refused`(@TempDir tmp: Path) {
         val d = derive(tmp)
         val refused = d.mapperUnsupported.map { it.declarationName.toString() }
         println("CLIKT-SKIPPED: ${d.skipped.size}")

@@ -11,11 +11,7 @@ class ClassNodeMatchersTest {
     private val abstractShape = node("kettle/Shape", Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, "Shape.kt")
     private val concreteCircle = node("kettle/Circle", Opcodes.ACC_PUBLIC, "Shape.kt")
 
-    private fun node(
-        name: String,
-        access: Int,
-        sourceFile: String?
-    ): ClassNode = ClassNode().apply {
+    private fun node(name: String, access: Int, sourceFile: String?): ClassNode = ClassNode().apply {
         this.name = name
         this.access = access
         this.sourceFile = sourceFile

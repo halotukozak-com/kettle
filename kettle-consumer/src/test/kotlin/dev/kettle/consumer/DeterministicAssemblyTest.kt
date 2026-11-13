@@ -1,10 +1,10 @@
 package dev.kettle.consumer
 
-import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
-import dev.kettle.consumer.support.testing.shouldContainTastyUuid
 import dev.kettle.emitter.classfile.TastyAttributionPass
 import dev.kettle.util.ZipFile
 import dev.kettle.util.sha256
+import dev.kettle.consumer.support.testing.shouldCarryTastyAttribute
+import dev.kettle.consumer.support.testing.shouldContainTastyUuid
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldContain
@@ -26,9 +26,7 @@ import java.nio.file.Path
  */
 class DeterministicAssemblyTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        withClue("kettle.dataEnumSealedFixture.jar is not set") {
-            System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
-        },
+        withClue("kettle.dataEnumSealedFixture.jar is not set") { System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull() },
     )
 
     private val kotlinStdlibJar: Path = Path.of(

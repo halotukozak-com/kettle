@@ -327,11 +327,8 @@ class CaseClassRuntimeBackingTest {
 
     // ---- Task 2: augmenting kotlinc's root class ----
 
-    data class BackedFixture(
-        val loader: ClassLoader,
-        val pointClass: Class<*>,
-        val moduleClass: Class<*>
-    )
+
+    data class BackedFixture(val loader: ClassLoader, val pointClass: Class<*>, val moduleClass: Class<*>)
 
     private fun backedFixture(): BackedFixture {
         val result = CaseClassRuntimeBacking.apply(pointSpec, stubPointBytes())

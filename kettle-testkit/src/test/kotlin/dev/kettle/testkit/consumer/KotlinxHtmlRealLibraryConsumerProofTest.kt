@@ -230,8 +230,7 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
             "div",
             "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",
         )
-        hostFacts
-            .shouldHaveMethod("p", "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;")
+        hostFacts.shouldHaveMethod("p", "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;")
         hostFacts.shouldHaveMethod(
             "html",
             "(Lkotlinx/html/TagConsumer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;",

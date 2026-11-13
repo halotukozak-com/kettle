@@ -32,13 +32,7 @@ enum class KVisibility { PUBLIC, PROTECTED, INTERNAL, PRIVATE }
 
 private val toStringFunction: DeepRecursiveFunction<KTypeRef, String> = DeepRecursiveFunction { ref ->
     ref.dottedName.toString() +
-        if (ref.typeArguments.isEmpty()) {
-            ""
-        } else {
-            ref.typeArguments
-                .map { callRecursive(it) }
-                .joinToString(", ", "<", ">")
-        }
+        if (ref.typeArguments.isEmpty()) "" else ref.typeArguments.map { callRecursive(it) }.joinToString(", ", "<", ">")
 }
 
 /**

@@ -90,11 +90,7 @@ class SuspendOverloadShapeAcceptanceTest {
 
         fun hostOf(name: String, suspend: Boolean): String {
             val def = methods.single { it.name == NES(name) && (it.suspendClause != null) == suspend }
-            return VarargOverloadDisambiguation
-                .descriptorsOf(def)
-                .shouldNotBeNull()
-                .host
-                .toString()
+            return VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull().host.toString()
         }
 
         hostOf("load", false) shouldBe "(I)Ljava/lang/String;"

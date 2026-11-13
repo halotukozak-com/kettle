@@ -6,20 +6,17 @@ import io.kotest.matchers.MatcherResult
 import io.kotest.matchers.should
 
 /** At least one reference targets exactly `owner.name` with the given descriptor. */
-fun referenceMember(
-    ownerInternalName: String,
-    name: String,
-    descriptor: String
-): Matcher<Collection<MemberRef>> = Matcher { refs ->
-    MatcherResult(
-        refs.any { it.ownerInternalName == ownerInternalName && it.name == name && it.descriptor == descriptor },
-        {
-            "references should include $ownerInternalName.$name$descriptor but none of the " +
-                "${refs.size} references does: $refs"
-        },
-        { "references should not include $ownerInternalName.$name$descriptor but one does" },
-    )
-}
+fun referenceMember(ownerInternalName: String, name: String, descriptor: String): Matcher<Collection<MemberRef>> =
+    Matcher { refs ->
+        MatcherResult(
+            refs.any { it.ownerInternalName == ownerInternalName && it.name == name && it.descriptor == descriptor },
+            {
+                "references should include $ownerInternalName.$name$descriptor but none of the " +
+                    "${refs.size} references does: $refs"
+            },
+            { "references should not include $ownerInternalName.$name$descriptor but one does" },
+        )
+    }
 
 /** No reference is owned by [ownerInternalName]. */
 fun referenceNoMemberOf(ownerInternalName: String): Matcher<Collection<MemberRef>> = Matcher { refs ->

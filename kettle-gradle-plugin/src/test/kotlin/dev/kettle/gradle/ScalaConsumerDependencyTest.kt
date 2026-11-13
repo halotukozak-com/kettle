@@ -1,7 +1,7 @@
 package dev.kettle.gradle
 
-import dev.kettle.gradle.support.KettleSampleProject
 import dev.kettle.gradle.support.ciMirrorArgs
+import dev.kettle.gradle.support.KettleSampleProject
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.util.ZipFile

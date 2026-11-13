@@ -817,11 +817,7 @@ class Scala3TreePicklerTest {
         val [asts, names] = pickled(unit)
         val typeDef = namedTypedefOf(asts, names)
         val ann = typeDef.children.first { it.tag == TastyFormat.ANNOTATION() }
-        val typeApply = ann
-            .child(TastyFormat.APPLY())
-            .shouldNotBeNull()
-            .child(TastyFormat.TYPEAPPLY())
-            .shouldNotBeNull()
+        val typeApply = ann.child(TastyFormat.APPLY()).shouldNotBeNull().child(TastyFormat.TYPEAPPLY()).shouldNotBeNull()
         val argNode = typeApply.children.first { it.tag != TastyFormat.SELECTin() }
         withClue({ AstDecoder.render(asts, names) }) {
             [argNode.tag, argNode.children.single().tag] shouldBe SealedGroundTruthTest.CLASS_CHILD_ARGUMENT_TAGS
@@ -845,11 +841,7 @@ class Scala3TreePicklerTest {
         val [asts, names] = pickled(unit)
         val typeDef = namedTypedefOf(asts, names)
         val ann = typeDef.children.first { it.tag == TastyFormat.ANNOTATION() }
-        val typeApply = ann
-            .child(TastyFormat.APPLY())
-            .shouldNotBeNull()
-            .child(TastyFormat.TYPEAPPLY())
-            .shouldNotBeNull()
+        val typeApply = ann.child(TastyFormat.APPLY()).shouldNotBeNull().child(TastyFormat.TYPEAPPLY()).shouldNotBeNull()
         val argNode = typeApply.children.first { it.tag != TastyFormat.SELECTin() }
         argNode shouldHaveTag TastyFormat.TERMREF()
         argNode shouldHaveName "Loading"
@@ -882,8 +874,8 @@ class Scala3TreePicklerTest {
 
     private fun colorEnumObject(
         enumCases: List<Scala3EnumCase> = ["RED", "GREEN", "BLUE"].mapIndexed {
-            i,
-            n,
+                i,
+                n,
             ->
             Scala3EnumCase(NES(n), i, COLOR_REF)
         },
@@ -1126,11 +1118,7 @@ class Scala3TreePicklerTest {
     fun `object members pickle through the same DEFDEF and VALDEF encoders the class half uses`() {
         val [asts, names] = pickled(TOPS)
         val root = AstDecoder.decode(asts, names).single()
-        val template = root
-            .child(TastyFormat.TYPEDEF())
-            .shouldNotBeNull()
-            .child(TastyFormat.TEMPLATE())
-            .shouldNotBeNull()
+        val template = root.child(TastyFormat.TYPEDEF()).shouldNotBeNull().child(TastyFormat.TEMPLATE()).shouldNotBeNull()
         val topFun = template.children.first { it.tag == TastyFormat.DEFDEF() && it.name == "topFun" }
         topFun shouldHaveFirstChildTag TastyFormat.PARAM()
         topFun.children.filter { it.tag == TastyFormat.EMPTYCLAUSE() }.shouldBeEmpty()

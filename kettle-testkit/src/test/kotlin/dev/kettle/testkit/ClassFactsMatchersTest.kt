@@ -33,8 +33,7 @@ class ClassFactsMatchersTest {
     @Test
     fun `a declared method fails shouldNot haveMethod`() {
         shouldThrow<AssertionError> { facts shouldNot haveMethod("x", "()I") }
-            .message
-            .orEmpty() shouldContain "should not declare method x()I"
+            .message.orEmpty() shouldContain "should not declare method x()I"
     }
 
     @Test
@@ -70,8 +69,7 @@ class ClassFactsMatchersTest {
         (facts shouldHaveInternalName "kettle/gt/Point") shouldBe facts
 
         shouldThrow<AssertionError> { facts shouldHaveInternalName "kettle/gt/Other" }
-            .message
-            .orEmpty() shouldContain "class should be named kettle/gt/Other but was kettle/gt/Point"
+            .message.orEmpty() shouldContain "class should be named kettle/gt/Other but was kettle/gt/Point"
     }
 
     @Test
@@ -80,15 +78,11 @@ class ClassFactsMatchersTest {
         (rootFacts shouldHaveSuperName null) shouldBe rootFacts
 
         shouldThrow<AssertionError> { facts shouldHaveSuperName "kettle/gt/Base" }
-            .message
-            .orEmpty() shouldContain
-            "kettle/gt/Point should extend kettle/gt/Base but extended java/lang/Object"
+            .message.orEmpty() shouldContain "kettle/gt/Point should extend kettle/gt/Base but extended java/lang/Object"
         shouldThrow<AssertionError> { facts shouldHaveSuperName null }
-            .message
-            .orEmpty() shouldContain "kettle/gt/Point should extend null but extended java/lang/Object"
+            .message.orEmpty() shouldContain "kettle/gt/Point should extend null but extended java/lang/Object"
         shouldThrow<AssertionError> { rootFacts shouldHaveSuperName "java/lang/Object" }
-            .message
-            .orEmpty() shouldContain "java/lang/Object should extend java/lang/Object but extended null"
+            .message.orEmpty() shouldContain "java/lang/Object should extend java/lang/Object but extended null"
     }
 
     @Test
@@ -99,11 +93,9 @@ class ClassFactsMatchersTest {
         (publicFinal shouldNotHaveAccessFlag STATIC) shouldBe publicFinal
 
         shouldThrow<AssertionError> { publicFinal shouldHaveAccessFlag STATIC }
-            .message
-            .orEmpty() shouldContain "x()I should have access flag 0x8 but access was 0x11"
+            .message.orEmpty() shouldContain "x()I should have access flag 0x8 but access was 0x11"
         shouldThrow<AssertionError> { publicFinal shouldNotHaveAccessFlag FINAL }
-            .message
-            .orEmpty() shouldContain "x()I should not have access flag 0x10 but access was 0x11"
+            .message.orEmpty() shouldContain "x()I should not have access flag 0x10 but access was 0x11"
     }
 
     private val rootFacts = ClassFacts(

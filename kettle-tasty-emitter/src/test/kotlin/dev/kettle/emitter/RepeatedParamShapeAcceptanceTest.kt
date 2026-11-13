@@ -127,10 +127,8 @@ class RepeatedParamShapeAcceptanceTest {
             tmp.resolve("out4"),
             extraClasspath = [dep],
         )
-        withClue(
-            "expected countArray(\"a\", \"b\") to be rejected -- countArray's parts param is NOT " +
-                "repeated -- but it compiled:\n" + ok.output,
-        ) {
+        withClue("expected countArray(\"a\", \"b\") to be rejected -- countArray's parts param is NOT " +
+                "repeated -- but it compiled:\n" + ok.output) {
             ok.shouldNotCompile()
         }
     }

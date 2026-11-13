@@ -37,20 +37,18 @@ import kotlin.io.path.readText
  * itself, not a pre-built library jar, is what must be derived.
  */
 enum class PluginDeriveMode {
-    IR_PLUGIN,
-    DERIVED_JAR;
+    IR_PLUGIN, DERIVED_JAR;
 
     companion {
         fun parse(value: String) = when (value) {
             "new-plugin-derive" -> IR_PLUGIN
-
             "new-plugin-derive(derived-jar-mode)" -> DERIVED_JAR
-
             else -> fail(
                 "$value's mode must be 'new-plugin-derive' or 'new-plugin-derive(derived-jar-mode)'",
             )
         }
     }
+
 }
 
 enum class PluginDeriveExpect {
@@ -158,10 +156,7 @@ class PluginDeriveFixtureSpec(
             check(expect != PluginDeriveExpect.COMPILE_SUCCESS || entryPoint == null) {
                 "$setupFile sets entryPoint but expect=compile-success executes nothing"
             }
-            check(
-                expect != PluginDeriveExpect.COMPILE_SUCCESS ||
-                    !Files.exists(setupFile.resolveSibling("expected.check")),
-            ) {
+            check(expect != PluginDeriveExpect.COMPILE_SUCCESS || !Files.exists(setupFile.resolveSibling("expected.check"))) {
                 "$setupFile has an expected.check but expect=compile-success compares nothing"
             }
             val [entryPointFqn, entryPointMethod] = if (entryPoint != null) {
@@ -180,11 +175,7 @@ class PluginDeriveFixtureSpec(
             }
 
             fun tokens(key: String, known: List<String>): List<String> {
-                val values = props
-                    .getProperty(key)
-                    ?.split(',')
-                    ?.map { it.trim() }
-                    ?.filter { it.isNotEmpty() } ?: []
+                val values = props.getProperty(key)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: []
                 val unknown = values - known.toSet()
                 check(unknown.isEmpty()) { "$setupFile's $key has unknown token(s) $unknown; known: $known" }
                 return values
@@ -228,25 +219,11 @@ class PluginDeriveFixtureSpec(
                 invokeClasspath = tokens("invokeClasspath", INVOKE_CLASSPATH_TOKENS),
                 expectConsumerOutputBlank = expectBlank,
                 skipKotlinLines = tokens("skipKotlinLines", KOTLIN_LINE_TOKENS),
-                minScalaVersion = props
-                    .getProperty("minScalaVersion")
-                    ?.trim()
-                    ?.ifBlank { null }
-                    ?.also {
-                        check(ScalaVersions.parse(it).major == 3) {
-                            "$setupFile's minScalaVersion must be a Scala 3 line"
-                        }
-                    },
+                minScalaVersion = props.getProperty("minScalaVersion")?.trim()?.ifBlank { null }
+                    ?.also { check(ScalaVersions.parse(it).major == 3) { "$setupFile's minScalaVersion must be a Scala 3 line" } },
                 knownGapReason = FixtureKnownGap.parse(props, setupFile),
-                maxScalaVersion = props
-                    .getProperty("maxScalaVersion")
-                    ?.trim()
-                    ?.ifBlank { null }
-                    ?.also {
-                        check(ScalaVersions.parse(it).major == 3) {
-                            "$setupFile's maxScalaVersion must be a Scala 3 line"
-                        }
-                    },
+                maxScalaVersion = props.getProperty("maxScalaVersion")?.trim()?.ifBlank { null }
+                    ?.also { check(ScalaVersions.parse(it).major == 3) { "$setupFile's maxScalaVersion must be a Scala 3 line" } },
             )
         }
 
@@ -271,11 +248,7 @@ class EmitObservation(
 )
 
 /** One `expectWarningCount` entry: the number of Kettle warnings containing [text] must lie in [min]..[max]. */
-class WarningCount(
-    val min: Int?,
-    val max: Int?,
-    val text: String
-) {
+class WarningCount(val min: Int?, val max: Int?, val text: String) {
     fun violation(warnings: List<String>): String? {
         val count = warnings.count { text in it }
         val low = min != null && count < min
@@ -297,9 +270,7 @@ class WarningCount(
             val min = match.groupValues[1].toIntOrNull()
             val max = match.groupValues[2].toIntOrNull()
             check(min != null || max != null) { "$setupFile's expectWarningCount entry '$entry' has no bound" }
-            check(min == null || max == null || min <= max) {
-                "$setupFile's expectWarningCount entry '$entry' has min > max"
-            }
+            check(min == null || max == null || min <= max) { "$setupFile's expectWarningCount entry '$entry' has min > max" }
             return WarningCount(min, max, match.groupValues[3].trim())
         }
     }
@@ -380,13 +351,10 @@ data class EmitChecks(
                 if (matches.size == 1) {
                     matchedIndices += matches.single()
                 } else {
-                    found +=
-                        "expected exactly one Kettle warning containing all of $expected; ${matches.size} matched in: $warnings"
+                    found += "expected exactly one Kettle warning containing all of $expected; ${matches.size} matched in: $warnings"
                 }
             }
-            if (matchedIndices.size != expectedWarnings.size &&
-                found.none { "exactly one Kettle warning containing" in it }
-            ) {
+            if (matchedIndices.size != expectedWarnings.size && found.none { "exactly one Kettle warning containing" in it }) {
                 found += "two expected-warning entries matched the same Kettle warning: $warnings"
             }
         }
@@ -408,19 +376,14 @@ data class EmitChecks(
 
         /** A line starting with `re:` is a regular expression searched (find semantics) in the warning; any
          *  other line is a plain substring. */
-        private fun lineMatches(line: String, warning: String): Boolean = if (line.startsWith(REGEX_PREFIX)) {
-            Regex(line.removePrefix(REGEX_PREFIX)).containsMatchIn(warning)
-        } else {
-            line in
-                warning
-        }
+        private fun lineMatches(line: String, warning: String): Boolean =
+            if (line.startsWith(REGEX_PREFIX)) Regex(line.removePrefix(REGEX_PREFIX)).containsMatchIn(warning) else line in warning
 
         /** Parses the optional emit keys of [props] (read from [setupFile]) and the sibling `expected.warnings`
          *  file, if present (blank-line separated paragraphs, one per expected warning, one required text per
          *  line). Unknown `emitChecks` tokens fail fast. */
         fun parse(props: Properties, setupFile: Path): EmitChecks {
-            fun list(key: String): List<String> = props
-                .getProperty(key)
+            fun list(key: String): List<String> = props.getProperty(key)
                 ?.split(',')
                 ?.map { it.trim() }
                 ?.filter { it.isNotEmpty() } ?: []
@@ -445,9 +408,7 @@ data class EmitChecks(
             check(expectedWarnings.isEmpty() || "no-kettle-warnings" !in tokens) {
                 "$setupFile combines emitChecks=no-kettle-warnings with an expected.warnings file"
             }
-            expectedWarnings
-                .flatten()
-                .filter { it.startsWith(REGEX_PREFIX) }
+            expectedWarnings.flatten().filter { it.startsWith(REGEX_PREFIX) }
                 .forEach { val _ = Regex(it.removePrefix(REGEX_PREFIX)) }
             return EmitChecks(
                 noKettleWarnings = "no-kettle-warnings" in tokens,
@@ -459,8 +420,7 @@ data class EmitChecks(
                 noDerivedSkips = "no-derived-skips" in tokens,
                 expectFiles = list("expectFiles"),
                 expectNoFiles = list("expectNoFiles"),
-                warningCounts = props
-                    .getProperty("expectWarningCount")
+                warningCounts = props.getProperty("expectWarningCount")
                     ?.split(';')
                     ?.map { it.trim() }
                     ?.filter { it.isNotEmpty() }
@@ -502,9 +462,7 @@ object PluginDeriveFixtureRunner {
             )
 
             "kettle-runtime-derived-stdlib" -> pathsOfProperty("kettle.runtime.derivedStdlibJar")
-
             "kotlin-reflect" -> pathsOfProperty("kettle.kotlinReflect.jar")
-
             else -> error("unknown classpath token '$token'")
         }
     }
@@ -516,11 +474,7 @@ object PluginDeriveFixtureRunner {
         return value.split(java.io.File.pathSeparator).filter { it.isNotBlank() }.map(Paths::get)
     }
 
-    private fun deriveFor(
-        dir: Path,
-        spec: PluginDeriveFixtureSpec,
-        tmp: Path
-    ): Derivation {
+    private fun deriveFor(dir: Path, spec: PluginDeriveFixtureSpec, tmp: Path): Derivation {
         if (spec.arrowCore) {
             val output = ArrowEmittedClasspath.output
             return Derivation(output.classesDir, output.observe())
@@ -613,13 +567,8 @@ object PluginDeriveFixtureRunner {
             return fail("emit-time checks failed:\n" + emitViolations.joinToString("\n"))
         }
 
-        fun blankViolation(output: String): String? = if (spec.expectConsumerOutputBlank &&
-            output.isNotBlank()
-        ) {
-            "expected a blank consumer compile output but got:\n$output"
-        } else {
-            null
-        }
+        fun blankViolation(output: String): String? =
+            if (spec.expectConsumerOutputBlank && output.isNotBlank()) "expected a blank consumer compile output but got:\n$output" else null
 
         return when (spec.expect) {
             PluginDeriveExpect.COMPILE_SUCCESS -> {
@@ -725,4 +674,5 @@ object PluginDeriveFixtureRunner {
             }
         }
     }
+
 }

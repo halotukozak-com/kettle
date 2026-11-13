@@ -400,11 +400,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             )
     }
 
-    private fun checkcastsOf(
-        classBytes: ByteArray,
-        methodName: String,
-        methodDescriptor: String
-    ): List<String> {
+    private fun checkcastsOf(classBytes: ByteArray, methodName: String, methodDescriptor: String): List<String> {
         val casts = mutableListOf<String>()
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {

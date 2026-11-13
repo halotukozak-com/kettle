@@ -36,7 +36,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         withClue("kettle.sqldelightRuntimeJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test") {
             System.getProperty("kettle.sqldelightRuntimeJvm.files").shouldNotBeNull()
         }
-    ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
+        ).split(File.pathSeparator).filter { it.isNotBlank() }.map { Path.of(it) }
 
     private val libJar: Path = withClue({
         "expected exactly one runtime-jvm-2.4.1.jar in the resolved file list: $files"
@@ -58,9 +58,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
         println(
             buildString {
-                appendLine(
-                    "[SqldelightRuntimeRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}",
-                )
+                appendLine("[SqldelightRuntimeRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}")
                 appendLine("[SqldelightRuntimeRealLibraryConsumerProofTest] lib jar: $libJar")
                 appendLine("[SqldelightRuntimeRealLibraryConsumerProofTest] siblings: $siblings")
                 appendLine("[SqldelightRuntimeRealLibraryConsumerProofTest] derived jar: ${d.jar}")
@@ -156,30 +154,20 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         extraJars: List<Path> = [],
     ): ScalaCompileResult {
         val result = ConsumerJarOracle.compileAgainst(sources, tmp.resolve("out"), [d.jar] + siblings + extraJars)
-        println(
-            "[SqldelightRuntimeRealLibraryConsumerProofTest] ${sources.keys} compile success=${result.success}:\n${result.output}",
-        )
+        println("[SqldelightRuntimeRealLibraryConsumerProofTest] ${sources.keys} compile success=${result.success}:\n${result.output}")
         return result
     }
 
-    private fun compile(
-        d: DerivedJarAssembler.DerivedJar,
-        tmp: Path,
-        fileName: String,
-        src: String
-    ): ScalaCompileResult = compile(d, tmp, mapOf(fileName to src))
+    private fun compile(d: DerivedJarAssembler.DerivedJar, tmp: Path, fileName: String, src: String): ScalaCompileResult =
+        compile(d, tmp, mapOf(fileName to src))
 
-    private fun run(
-        d: DerivedJarAssembler.DerivedJar,
-        tmp: Path,
-        objectFqn: String,
-        extraJars: List<Path> = []
-    ): Any? = ConsumerJarOracle.run(
-        DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings + extraJars),
-        tmp.resolve("out"),
-        objectFqn,
-        "run",
-    )
+    private fun run(d: DerivedJarAssembler.DerivedJar, tmp: Path, objectFqn: String, extraJars: List<Path> = []): Any? =
+        ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings + extraJars),
+            tmp.resolve("out"),
+            objectFqn,
+            "run",
+        )
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
@@ -460,8 +448,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             [kettleRuntimeJar],
         )
         // The mapper encodes a Kotlin vararg that is not the last parameter as a plain Array at its position.
-        d.mapperUnsupported.map { it.declarationName.toString() } shouldNotContain
-            "app.cash.sqldelight.db.SqlDriver.addListener"
+        d.mapperUnsupported.map { it.declarationName.toString() } shouldNotContain "app.cash.sqldelight.db.SqlDriver.addListener"
         result.shouldCompile()
         val listened = run(d, tmp, "kettle.consumer.sqldelight.ListenerProbe", [kettleRuntimeJar])
         println("SQLDELIGHT-RUNTIME-E2E-7: listened = $listened")
