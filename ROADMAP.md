@@ -234,9 +234,15 @@ before any batch is migrated.
   confirms it when scoping); (3) the Phase 152 slices: the default Kotlin line per push or PR with all Kotlin lines nightly (the
   three push Scala legs stay: user decision 2026-11-13, recorded in Phase 152), docs-only changes costing nothing, `CI_RUNNER` override; (4) caching and parallelism: the Gradle
   build cache and the compile entries restored by the `build` gate, test sharding for the longest suites
-  (`test-plugin`, `test-gradle-plugin`), JVM and fork settings, and the cost of the Maven mirror; (5) fail-fast
+  (`test-plugin`, `test-gradle-plugin`), JVM and fork settings, and the cost of the Maven mirror; (5) queue control (GitHub Actions has no job priority and the queue is only roughly FIFO; measured 2026-11-13: three self-hosted
+  runners, three runs queued 36 jobs behind long `test-gradle-plugin` jobs): runner labels, for example one runner
+  labelled `ci-fast` that takes only lint, `build`, `collect-reports` and pull-request jobs while the long suites
+  use the rest, so a short job never waits behind a 13-minute one (labels work on the free plan, runner groups need a
+  paid plan); `max-parallel` on matrices so one run cannot take every runner; `concurrency` with `cancel-in-progress`
+  for work branches (kept off for `main`); and a decision on whether a scheduler such as actions-runner-controller
+  is worth it; (6) fail-fast
   ordering (cheap lint and compile first, longest suites started as early as possible) and flaky-test handling
-  (retry policy that does not hide real failures); (6) a CI-time guard in the docs (`docs/CI.md`) with the
+  (retry policy that does not hide real failures); (7) a CI-time guard in the docs (`docs/CI.md`) with the
   before and after numbers. Success is measured as median PR wall-clock and p90 main wall-clock before and after.
   The user approves the final scope before `/gsd:new-milestone` runs.
   <!-- phases: 152 -->
