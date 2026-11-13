@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ master, main ]
+    branches: [ main ]
   pull_request: { }
 
 env:
@@ -40,11 +40,11 @@ jobs:
 
 
   # Cache policy (setup-gradle restore keys fall back from job to workflow level, so read-only jobs can restore a
-  # writer's cache): build, test-plugin and test-rest write on master/main (one writer per distinct task set: each is the
+  # writer's cache): build, test-plugin and test-rest write on main (one writer per distinct task set: each is the
   # sole executor of its test tasks, so only it can save their build-cache entries); lint, showcase, test-kt and
   # collect-reports never write.
   # Gate: test-kt, test-plugin, test-rest, test-gradle-plugin and showcase wait for build, which compiles everything once and
-  # (on master/main) saves the compile and build-cache entries they then restore instead of recompiling the same modules.
+  # (on main) saves the compile and build-cache entries they then restore instead of recompiling the same modules.
   lint:
     name: lint (Scala ${{ matrix.scala3-version }})
     needs: matrix
@@ -180,7 +180,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # Offsets parallel Scala legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
       - name: Stagger Scala legs
@@ -267,7 +267,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # Offsets parallel Scala legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
       - name: Stagger Scala legs
@@ -310,7 +310,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # Offsets parallel Scala legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
       - name: Stagger Scala legs
@@ -359,7 +359,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # Offsets parallel Scala legs so cache-cold jobs don't hit Maven Central with identical requests at once; leg 0 never waits.
       - name: Stagger Scala legs
