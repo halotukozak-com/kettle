@@ -1587,3 +1587,15 @@ Plans:
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
 
+---
+
+### Phase 999.10: Bump ktlint to 2.0 and empty the unparseable-file list (BACKLOG, promote right after Phase 148)
+
+**Goal:** Move the pinned ktlint from 1.8.0 to 2.0.0-ALPHA-4 (or the stable 2.0.0 once released) and delete `config/ktlint/unparseable.txt`, so every Kotlin file is checked (user decision 2026-11-13). Measured 2026-11-13: ktlint 2.0.0-ALPHA-4 parses all 190 files that 1.8.0 cannot (136 with companion blocks, 56 with collection destructuring; zero parse errors in a run over the whole list). Running 2.0.0-ALPHA-4 over the whole repository gives 381 findings in 83 files (a probe over only the 190 formerly unparseable files showed 1488, so the rule set differs; recount with `ktlintCheck` after the bump). The main class moved to `io.github.ktlint.core.Main` in 2.x, and the CLI is fetched from GitHub Releases (`8d64f0a7`, because Maven Central rate-limits the runners with 429 and does not carry the prerelease); the version is still 1.8.0 in `gradle/libs.versions.toml`.
+**Method:** (1) set `ktlint = "2.0.0-ALPHA-4"` in `gradle/libs.versions.toml`; (2) `./gradlew ktlintFormat` over the whole repository, excluding `src/test/resources` and fixtures as before; (3) empty `config/ktlint/unparseable.txt` and drop the guard that requires its entries to stay unparseable (or keep the guard with an empty list); (4) regenerate `config/ktlint/baseline.xml` (17 line-keyed entries in `RegistrarCompat.kt` and `LookupMatchers.kt` will move) or fix those findings; (5) prove no behaviour change as in 148-03..05: `148-tools/javap-parity.py` and `test-counts.py compare` per module, including the 190 files nobody has formatted yet; (6) `ktlintCheck` green with the configuration cache stored and reused; (7) update `docs/CI.md` and the build-hygiene skill. Risk: 2.0.0-ALPHA-4 is a prerelease; rules may shift before 2.0.0, so decide whether to wait for the stable release. Done by a separate agent on a branch (`ktlint-2-alpha4`) in a worktree. Relates to 999.8 (removing experimental flags would also remove the syntax ktlint 1.8.0 could not parse).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
+
