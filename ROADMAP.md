@@ -144,9 +144,9 @@ before any batch is migrated.
   overlap be taken out of this milestone; (3) fix or delete each pin one by one, test-first: lift the gap and
   flip the assertion, or rule the case out as a documented intended negative (then it stops being a pin);
   (4) a guard that fails the build when a new pin or `@Disabled` appears without a marker, and a counter that
-  reaches zero; (5) re-enable or replace the `@Disabled` tests (999.2, 999.4). The user approves the final scope
+  reaches zero; (5) re-enable or replace the `@Disabled` tests of 999.2 (the Deep tests: design the fix early, implement after Phase 151 because it touches `RuntimeBackingSpec` and `Scala3TreePickler`; 999.4 moved to v0.29 by the user 2026-11-13). The user approves the final scope
   before `/gsd:new-milestone` runs.
-  <!-- phases: 999.2, 999.4 -->
+  <!-- phases: 999.2 -->
 - 📋 **v0.26 Refactor, Cleanup & Idiomatic Kotlin III (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
   request 2026-11-13: a future milestone for refactoring, code cleanup, removing duplicates, IntelliJ IDEA code
   inspection, idiomatic Kotlin, and removing reinvented wheels. Starts after v0.25; the order is the user's and can
@@ -244,7 +244,8 @@ before any batch is migrated.
   (retry policy that does not hide real failures); (7) a CI-time guard in the docs (`docs/CI.md`) with the
   before and after numbers. Success is measured as median PR wall-clock and p90 main wall-clock before and after.
   The user approves the final scope before `/gsd:new-milestone` runs.
-  <!-- phases: 152 -->
+  Phase 999.4 (re-enable the sbt, Mill and scala-cli spike tests and the Kotlin/Native probe in CI) joins this milestone by user decision 2026-11-13: launchers on the runners, the probe flag, and the slow suites as a nightly or labelled-runner job rather than every pull request.
+  <!-- phases: 999.4, 152 -->
 
 - 📋 **v0.30 Idiomatic Kotlin, Inline & Value Classes (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
   request 2026-11-13: analyse and fix idiomatic Kotlin (the user left the definition and the list of fixes to the
