@@ -1,5 +1,24 @@
 # Milestones
 
+## v2.12 Community Build Round 2 & v2.11 Residual Cleanup (Shipped: 2026-11-13)
+
+**Phases completed:** 20 phases (131-144, 146-147, 149-150, 153-154), 176 plans with a SUMMARY. Audit: `tech_debt`
+(`milestones/v2.12-MILESTONE-AUDIT.md`). Timeline: 2026-11-07 → 2026-11-13.
+
+**Delivered:** A second community-build sweep (Ktor, MockK, clikt, arrow-fx-coroutines, Kotest, Okio, SQLDelight,
+kotlinx-io; 7 of 10 COMMUNITY2 requirements fully passed, Okio, SQLDelight and arrow-fx measured PARTIAL with the gaps
+disclosed), the `KTypeRef` sealed-hierarchy remodel, and a large test-code cleanup: ScalaOracle call-site triage and a
+new compiler-plugin derive fixture mechanism with bulk migration, comment-citation re-sweep, repo-wide helper
+deduplication, Kotest matchers in place of JUnit assertions, uniform null unwrapping in tests, braces syntax for
+embedded Scala, parallel CI jobs, `DeepRecursiveFunction` for every recursive method, zero-warning guard
+(`allWarningsAsErrors`, `-Werror`) and a triaged pull-request queue.
+
+**Moved out by user decision on 2026-11-13 (not shipped here):** 151 to v2.14; 145, 148, 152, 999.8, 999.9, 999.10 to v2.15;
+WARN-ZERO-01 follows 145 and 148. v2.13 is the repository move and rename.
+
+**Known debt:** DEDUP-11's IDE sweep never ran; phases 136, 141, 153, 154 have no VERIFICATION.md; 142-13 and
+147-04..06 have no SUMMARY. All listed in the audit.
+
 ## v2.11 Idiomatic-Kotlin & Readability Refactor II (Shipped: 2026-11-06)
 
 **Phases completed:** 8 phases (123-130), 30 plans, 128 commits, 202 files changed (18956 insertions, 1684

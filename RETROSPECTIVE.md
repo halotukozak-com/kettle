@@ -1788,6 +1788,30 @@
 
 ---
 
+## Milestone: v2.12 — Community Build Round 2 & v2.11 Residual Cleanup
+
+**Shipped:** 2026-11-13
+**Phases:** 20 shipped | **Plans:** 176 with a SUMMARY
+
+### What Was Built
+A second community-library sweep, the KTypeRef remodel, and a broad test-code cleanup (fixtures, matchers, dedup,
+parallel CI, zero-warning guard, PR triage). See `MILESTONES.md`.
+
+### What Worked
+- Measuring first (fixture triage, parity tools, CI wall-clock baselines) kept the large mechanical phases honest.
+- Moving unfinished phases out explicitly (user decisions) instead of stretching the milestone.
+
+### What Was Inefficient
+- The milestone grew to 34 phases and stayed open for a week because CI-bound phases (145, 148, 152) waited on runners.
+- Self-hosted runners going offline mid-run killed three jobs; the first sign was a monitor reporting "in progress" for a
+  run that was only queued with no runner.
+- A nightly workflow with `continue-on-error` reported green while no test ran (Gradle resolved Central first and got 429).
+
+### Key Lessons
+- A green nightly proves nothing unless the summary counts executed tests; the guard now fails loudly on zero.
+- Gradle stops at the first non-404 repository answer, so repository order and content filters matter.
+- Close a milestone by moving blocked phases out early; do not wait on CI proof for work that is not the milestone's point.
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
