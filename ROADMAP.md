@@ -214,6 +214,8 @@ before any batch is migrated.
   runners and only from tag or dispatch, never on a self-hosted runner or a pull request.
   <!-- phases:  -->
 
+- 📋 **Parallel work rule (user, 2026-11-13)** — after v0.29, v0.23 (engine, Phase 151) runs in parallel with the CI and docs parts of v0.24 (145, 148-07, docs); the mass format (ktlint 2.0, scalafmt) and Phase 153 (zero warnings) wait for a window with no open engine PRs; the idiomatic-Kotlin, inline and value-class work (v0.26, v0.30) goes module by module after Phase 151, because it touches the same files; only isolated cleanups and analysis run alongside it.
+
 - 📋 **v0.29 CI Speed-Up (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: schedule
   it early, and make CI faster, possibly by not running every test on every change. Execution order: right after
   v0.22 and ahead of v0.23 (the number is only a label, assigned last so the 0.x tags and labels stay stable; the
