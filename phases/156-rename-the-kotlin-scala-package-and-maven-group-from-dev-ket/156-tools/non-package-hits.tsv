@@ -1,0 +1,123 @@
+# file	line	class	old	new	text
+.github/actions/maven-mirror/mirror.init.gradle	8	CONST-EXACT	dev\\.kettle	com\\.halotukozak	maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(dev\\.kettle|com\\.example)(\\..*)?') } }
+.github/actions/maven-mirror/mirror.init.gradle	13	CONST-EXACT	dev\\.kettle	com\\.halotukozak	settings.dependencyResolutionManagement.repositories { maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(dev\\.kettle
+.github/actions/maven-mirror/mirror.init.gradle	16	CONST-EXACT	dev\\.kettle	com\\.halotukozak	project.buildscript.repositories { maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(dev\\.kettle|com\\.example)(\\..
+.github/actions/maven-mirror/mirror.init.gradle	22	CONST-EXACT	dev\\.kettle	com\\.halotukozak	def ciMirror = project.repositories.maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(dev\\.kettle|com\\.example)(\\.
+README.md	49	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	| `kettle-gradle-plugin`     | Gradle wiring for both delivery paths (`dev.kettle` author-side, `dev.kettle.consumer` consumer-side).       
+README.md	49	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	| `kettle-gradle-plugin`     | Gradle wiring for both delivery paths (`dev.kettle` author-side, `dev.kettle.consumer` consumer-side).       
+README.md	162	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	in Arrow's own build — consumed via the Gradle `dev.kettle.consumer` plugin and via the `kettle-sbt-plugin`
+build.gradle.kts	10	MAVEN-GROUP	dev.kettle	com.halotukozak	group = "dev.kettle"
+build.gradle.kts	21	PROSE-GROUP	dev.kettle	com.halotukozak	// The -SNAPSHOT suffix is load-bearing here: it makes every dev.kettle coordinate a Gradle "changing
+build.gradle.kts	37	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	// the injected dev.kettle plugin classloader (NoClassDefFoundError, since kotlin-gradle-plugin-api is
+build.gradle.kts	38	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	// compileOnly on kettle-gradle-plugin). The fully published route — resolving id("dev.kettle") by
+build.gradle.kts	42	MAVEN-GROUP	dev.kettle	com.halotukozak	// (a detachedConfiguration on "dev.kettle:kettle-consumer:$KETTLE_VERSION", mirroring
+build.gradle.kts	64	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	// its own "pluginMaven" publication and the dev.kettle marker publication automatically. Creating a second
+docs/ARCHITECTURE.md	34	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	- **`kettle-gradle-plugin`** — both Gradle plugins: `dev.kettle` (author-side) and `dev.kettle.consumer`
+docs/ARCHITECTURE.md	34	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	- **`kettle-gradle-plugin`** — both Gradle plugins: `dev.kettle` (author-side) and `dev.kettle.consumer`
+docs/ARCHITECTURE.md	203	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	### Gradle (`kettle-gradle-plugin`, `dev.kettle.consumer` plugin)
+docs/ARCHITECTURE.md	208	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	zero-length untransformed match when requested/natural attribute values are identical). `dev.kettle.consumer`
+docs/ARCHITECTURE.md	218	MAVEN-GROUP	dev.kettle	com.halotukozak	`Compile`/`Runtime` extends; `dev.kettle:kettle-consumer` resolves only into that hidden scope. Derivation
+docs/COMPATIBILITY.md	76	MAVEN-GROUP	dev.kettle	com.halotukozak	- The published `dev.kettle:kettle-compiler-plugin` artifact is built for the current Kotlin line only — the
+docs/MODULES.md	86	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	`dev.kettle` plugin — it is never a project dependency of a consumer, only a Maven-coordinate SPI artifact
+docs/MODULES.md	150	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	- **`dev.kettle`** (`KettleGradlePlugin`, implements `KotlinCompilerPluginSupportPlugin`) — the author-side
+docs/MODULES.md	153	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	- **`dev.kettle.consumer`** (`KettleConsumerGradlePlugin`) — the consumer-side path. A plain `Plugin<Project>`
+docs/MODULES.md	164	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	`compileOnly`, for the same reason `dev.kettle.consumer` must stay usable with no Kotlin plugin applied at
+docs/MODULES.md	208	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	`kettle-gradle-plugin`'s `dev.kettle.consumer`. `KettlePlugin` is an `AutoPlugin`
+docs/MODULES.md	210	MAVEN-GROUP	dev.kettle	com.halotukozak	`dev.kettle:kettle-consumer` into a **hidden Ivy configuration** (`config("kettle-tool").hide`) nothing on
+docs/MODULES.md	217	MAVEN-GROUP	dev.kettle	com.halotukozak	calls are in-process — that module is designed to be safe for exactly this). `dev.kettle:kettle-consumer` is
+docs/MODULES.md	235	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	`dev.kettle.consumer`. `KettleModule` is a `ScalaModule` mixin trait overriding both `compileClasspath` and
+docs/MODULES.md	244	MAVEN-GROUP	dev.kettle	com.halotukozak	in-process — that module is designed to be safe for exactly this). `dev.kettle:kettle-consumer` is a
+docs/SUPPORT.md	12	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	plugins { id("dev.kettle") version "..." }
+docs/SUPPORT.md	17	MAVEN-GROUP	dev.kettle	com.halotukozak	addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "...")
+docs/USAGE.md	23	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	Apply the `dev.kettle` plugin alongside the ordinary Kotlin Gradle plugin
+docs/USAGE.md	31	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	id("dev.kettle") version "<kettle-version>"
+docs/USAGE.md	55	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	Apply `dev.kettle.consumer` alongside the ordinary `scala` plugin and add the Kotlin library as a completely
+docs/USAGE.md	64	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	id("dev.kettle.consumer") version "<kettle-version>"
+docs/USAGE.md	87	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	`dev.kettle.consumer` plugin registers a Gradle artifact transform that intercepts both `compileClasspath` and
+docs/USAGE.md	94	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	If your project never applies the `scala` plugin, `dev.kettle.consumer` is inert — safe to have present in a
+docs/USAGE.md	107	MAVEN-GROUP	dev.kettle	com.halotukozak	addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "<kettle-version>")
+docs/USAGE.md	141	MAVEN-GROUP	dev.kettle	com.halotukozak	| `kettleToolRepo` setting / `KETTLE_TOOL_REPO` env / `-Dkettle.tool.repo` | resolver URL `dev.kettle:kettle-consumer` (the tool artifact) r
+docs/USAGE.md	166	MAVEN-GROUP	dev.kettle	com.halotukozak	//| mvnDeps: ["dev.kettle:kettle-mill-plugin_mill1_3:<kettle-version>"]
+docs/USAGE.md	225	MAVEN-GROUP	dev.kettle	com.halotukozak	`addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "<kettle-version>")`.
+examples/consumer-showcase/README.md	5	MAVEN-GROUP	dev.kettle	com.halotukozak	`addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % ...)` line, and real, already-published, unmodified
+examples/consumer-showcase/README.md	63	MAVEN-GROUP	dev.kettle	com.halotukozak	project's `project/plugins.sbt` can resolve `addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % ...)`.
+examples/consumer-showcase/build.sbt	8	MAVEN-GROUP	dev.kettle	com.halotukozak	// (`addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % ...)`) is what substitutes Kettle-derived,
+examples/consumer-showcase/project/plugins.sbt	15	MAVEN-GROUP	dev.kettle	com.halotukozak	// here for the plugin's own `dev.kettle:kettle-consumer` tool dependency).
+examples/consumer-showcase/project/plugins.sbt	16	MAVEN-GROUP	dev.kettle	com.halotukozak	addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")
+examples/consumer-showcase/run.sh	6	MAVEN-GROUP	dev.kettle	com.halotukozak	#      project/plugins.sbt can resolve `addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % ...)`.
+examples/coroutines-showcase/build.sbt	41	MAVEN-GROUP	dev.kettle	com.halotukozak	"dev.kettle" % "kettle-runtime" % "0.1.0-SNAPSHOT",
+examples/coroutines-showcase/build.sbt	46	MAVEN-GROUP	dev.kettle	com.halotukozak	("dev.kettle" % "kettle-runtime" % "0.1.0-SNAPSHOT" % Runtime).classifier("derived-stdlib"),
+examples/coroutines-showcase/project/plugins.sbt	7	MAVEN-GROUP	dev.kettle	com.halotukozak	addSbtPlugin("dev.kettle" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")
+examples/feature-showcase/kotlin-lib/build.gradle.kts	6	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	id("dev.kettle") version "0.1.0-SNAPSHOT"
+examples/feature-showcase/kotlin-lib/build.gradle.kts	27	MAVEN-GROUP	dev.kettle	com.halotukozak	// dev.kettle:* are -SNAPSHOT, i.e. Gradle "changing modules" -- without this, a Gradle user home that has
+kettle-gradle-plugin/build.gradle.kts	27	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	id = "dev.kettle"
+kettle-gradle-plugin/build.gradle.kts	33	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	id = "dev.kettle.consumer"
+kettle-gradle-plugin/build.gradle.kts	48	MAVEN-GROUP	dev.kettle	com.halotukozak	// The plugin must name a *version* of dev.kettle:kettle-compiler-plugin for kotlinc's
+kettle-gradle-plugin/build.gradle.kts	163	PROSE-GROUP	dev.kettle	com.halotukozak	// The functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
+kettle-gradle-plugin/build.gradle.kts	167	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	// KotlinCompilerPluginSupportPlugin invisible to the injected dev.kettle plugin classloader
+kettle-gradle-plugin/build.gradle.kts	168	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	// (NoClassDefFoundError), so the functional test resolves id("dev.kettle") from this build-local repo by
+kettle-gradle-plugin/build.gradle.kts	181	MAVEN-GROUP	dev.kettle	com.halotukozak	// "dev.kettle:kettle-consumer:$KETTLE_VERSION" by coordinate — it must be published here too.
+kettle-gradle-plugin/build.gradle.kts	189	PROSE-GROUP	dev.kettle	com.halotukozak	// the functional tests resolve dev.kettle artifacts by coordinate, so it must be in this repo too.
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleConsumerGradlePlugin.kt	16	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	* The `dev.kettle.consumer` plugin — a plain `Plugin<Project>`, NOT a `KotlinCompilerPluginSupportPlugin`,
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleConsumerGradlePlugin.kt	118	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	// NoClassDefFoundError the moment a project applies dev.kettle.consumer WITHOUT also applying the
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ArrowTransformAcceptanceTest.kt	26	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	* ONE full `dev.kettle.consumer` Gradle end-to-end run of a real Scala 3 project applying
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ArrowTransformAcceptanceTest.kt	27	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	* `dev.kettle.consumer` + a NORMAL
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformAcceptanceTest.kt	25	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	* for `dev.kettle.consumer` + a normal `implementation(...)` of a plain (NOT Kettle-built) Kotlin jar
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleGradlePluginFunctionalTest.kt	130	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	// No withPluginClasspath(): id("dev.kettle") is resolved by Maven coordinate from the build-local
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleGradlePluginTest.kt	27	CONST-EXACT	dev.kettle	com.halotukozak	artifact.groupId shouldBe "dev.kettle"
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthDualTargetTest.kt	39	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	* through the unmodified `dev.kettle` plugin, proves (or locates a misfire in) `isApplicable`'s
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ConsumerToolClasspathResolver.kt	12	MAVEN-GROUP	dev.kettle	com.halotukozak	* Resolves `dev.kettle:kettle-consumer` and its full transitive closure from the build-local Maven repo,
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ConsumerToolClasspathResolver.kt	18	PROSE-GROUP	dev.kettle	com.halotukozak	* directory listing, which would return only the published `dev.kettle` jars and silently drop asm,
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ConsumerToolClasspathResolver.kt	68	MAVEN-GROUP	dev.kettle	com.halotukozak	dependencies { add("tool", "dev.kettle:kettle-consumer:$kettleVersion") }
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	34	CONST-EXACT	dev.kettle	com.halotukozak	const val ORG = "dev.kettle"
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginFixture.kt	108	MAVEN-GROUP	dev/kettle	com/halotukozak	val devKettle = repo.resolve("dev/kettle")
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	60	MAVEN-GROUP	dev/kettle	com/halotukozak	"--- recursive listing of ${publish.repo.resolve("dev/kettle")} ---\n" +
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/MillPluginPurityTest.kt	183	MAVEN-GROUP	dev/kettle	com/halotukozak	appendLine("--- recursive listing of ${publish.repo.resolve("dev/kettle")} ---")
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	19	CONST-EXACT	dev.kettle	com.halotukozak	const val ORG = "dev.kettle"
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	27	MAVEN-GROUP	dev.kettle	com.halotukozak	/** `dev.kettle:kettle-sbt-plugin_2.12_1.0:0.1.0-SNAPSHOT` -- the published, cross-versioned coordinate. */
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	66	MAVEN-GROUP	dev/kettle	com/halotukozak	* `<repo>/dev/kettle/kettle-sbt-plugin_2.12_1.0/0.1.0-SNAPSHOT/`, falling back to any `ivy-*.xml`
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	67	MAVEN-GROUP	dev.kettle	com.halotukozak	* under `<repo>/dev.kettle/kettle-sbt-plugin/...` if sbt published Ivy-style despite
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	79	MAVEN-GROUP	dev.kettle	com.halotukozak	val ivyRoot = repo.resolve("dev.kettle/$NAME")
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	90	MAVEN-GROUP	dev/kettle	com/halotukozak	val devKettle = repo.resolve("dev/kettle")
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginFixture.kt	100	MAVEN-GROUP	dev/kettle	com/halotukozak	"(no dev/kettle dir under $repo)"
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtPluginPurityTest.kt	61	MAVEN-GROUP	dev/kettle	com/halotukozak	"(expected under $artifactDir)\n--- recursive listing of ${repo.resolve("dev/kettle")} ---\n" +
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtScratchProject.kt	37	MAVEN-GROUP	dev.kettle	com.halotukozak	* The sbt analogue of `KettleConsumerGradlePlugin`'s `detachedConfiguration` -- `dev.kettle:kettle-consumer`
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtScratchProject.kt	41	MAVEN-GROUP	dev.kettle	com.halotukozak	* jars (a recorded resolution fallback) instead of resolving `dev.kettle:kettle-consumer` from
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtScratchProject.kt	62	MAVEN-GROUP	dev.kettle	com.halotukozak	libraryDependencies += "dev.kettle" % "kettle-consumer" % "$kettleVersion" % KettleTool.name,
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/SbtScratchProject.kt	68	MAVEN-GROUP	dev.kettle	com.halotukozak	// FALLBACK: sbt could not resolve dev.kettle:kettle-consumer's unique-versioned Gradle
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ToolFixtureSupport.kt	40	MAVEN-GROUP	dev/kettle	com/halotukozak	val devKettle = repo.resolve("dev/kettle")
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ToolFixtureSupport.kt	41	MAVEN-GROUP	dev/kettle	com/halotukozak	if (!Files.isDirectory(devKettle)) return "(no dev/kettle dir under $repo)"
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	10	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	* A minimal, self-contained Scala 3 Gradle consumer project that applies `dev.kettle.consumer` — the
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	108	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	id("dev.kettle.consumer") version "$kettleVersion"
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	115	MAVEN-GROUP	dev.kettle	com.halotukozak	// dev.kettle:kettle-consumer could not resolve, searching flatDir's libs/ only). The flatDir
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	228	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	* A Scala 3 consumer project applying `dev.kettle.consumer` +
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	278	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	id("dev.kettle.consumer") version "$kettleVersion"
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleKmpSampleProject.kt	16	PROSE-GROUP	dev.kettle	com.halotukozak	* workaround for resolving SNAPSHOT dev.kettle artifacts across repeated builds.
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleKmpSampleProject.kt	65	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	id("dev.kettle") version "$kettleVersion"
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleKmpSampleProject.kt	123	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	id("dev.kettle") version "$kettleVersion"
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleSampleProject.kt	19	PROSE-PLUGIN-ID	dev.kettle	com.halotukozak.kettle	* it isolates the injected `dev.kettle` plugin classloader from the Kotlin Gradle Plugin's own classes —
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleSampleProject.kt	86	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	id("dev.kettle") version "$kettleVersion"
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleSampleProject.kt	93	MAVEN-GROUP	dev.kettle	com.halotukozak	// dev.kettle:* are -SNAPSHOT, i.e. changing modules, republished by every outer build. Without
+kettle-mill-plugin/build.mill	35	PROSE-GROUP	dev.kettle	com.halotukozak	// <repo-root>/build/kettle-test-repo -- the SAME local Maven-format repo every other dev.kettle
+kettle-mill-plugin/build.mill	51	MAVEN-GROUP	dev.kettle	com.halotukozak	// dev.kettle:kettle-consumer is deliberately ABSENT here. It is carried purely as a coordinate
+kettle-mill-plugin/build.mill	54	MAVEN-GROUP	dev.kettle	com.halotukozak	mvn"dev.kettle:kettle-consumer-support:$kettleVersion",
+kettle-mill-plugin/build.mill	66	MAVEN-GROUP	dev.kettle	com.halotukozak	organization = "dev.kettle",
+kettle-mill-plugin/src/dev/kettle/mill/KettleModule.scala	19	MAVEN-GROUP	dev.kettle	com.halotukozak	* ISOLATION: `dev.kettle:kettle-consumer` resolves ONLY into [kettleToolClasspath], a
+kettle-mill-plugin/src/dev/kettle/mill/KettleModule.scala	74	MAVEN-GROUP	dev.kettle	com.halotukozak	Seq(mvn"dev.kettle:kettle-consumer:${KettleBuildInfo.kettleVersion}"),
+kettle-model/src/main/kotlin/dev/kettle/model/KettlePluginCoordinates.kt	12	CONST-EXACT	dev.kettle	com.halotukozak.kettle	const val PLUGIN_ID: String = "dev.kettle.kettle-compiler-plugin"
+kettle-model/src/main/kotlin/dev/kettle/model/KettlePluginCoordinates.kt	13	CONST-EXACT	dev.kettle	com.halotukozak	const val GROUP_ID: String = "dev.kettle"
+kettle-model/src/main/kotlin/dev/kettle/model/KettlePluginCoordinates.kt	16	PLUGIN-ID	dev.kettle	com.halotukozak.kettle	/** The id a consumer writes in `plugins { id("dev.kettle") }`. */
+kettle-model/src/main/kotlin/dev/kettle/model/KettlePluginCoordinates.kt	17	CONST-EXACT	dev.kettle	com.halotukozak.kettle	const val GRADLE_PLUGIN_ID: String = "dev.kettle"
+kettle-model/src/test/kotlin/dev/kettle/model/KettlePluginCoordinatesTest.kt	10	CONST-EXACT	dev.kettle	com.halotukozak.kettle	KettlePluginCoordinates.PLUGIN_ID shouldBe "dev.kettle.kettle-compiler-plugin"
+kettle-model/src/test/kotlin/dev/kettle/model/KettlePluginCoordinatesTest.kt	11	CONST-EXACT	dev.kettle	com.halotukozak	KettlePluginCoordinates.GROUP_ID shouldBe "dev.kettle"
+kettle-model/src/test/kotlin/dev/kettle/model/KettlePluginCoordinatesTest.kt	14	CONST-EXACT	dev.kettle	com.halotukozak.kettle	KettlePluginCoordinates.GRADLE_PLUGIN_ID shouldBe "dev.kettle"
+kettle-sbt-plugin/build.sbt	12	MAVEN-GROUP	dev.kettle	com.halotukozak	ThisBuild / organization := "dev.kettle"
+kettle-sbt-plugin/build.sbt	43	MAVEN-GROUP	dev.kettle	com.halotukozak	// dev.kettle:kettle-consumer is deliberately ABSENT here. It is carried purely as a ModuleID VALUE
+kettle-sbt-plugin/build.sbt	46	MAVEN-GROUP	dev.kettle	com.halotukozak	libraryDependencies += "dev.kettle" % "kettle-consumer-support" % kettleVersion
+kettle-sbt-plugin/src/main/scala/dev/kettle/sbt/KettlePlugin.scala	14	MAVEN-GROUP	dev.kettle	com.halotukozak	* ISOLATION (measured PASS): `dev.kettle:kettle-consumer` resolves ONLY into the hidden `kettle-tool`
+kettle-sbt-plugin/src/main/scala/dev/kettle/sbt/KettlePlugin.scala	122	MAVEN-GROUP	dev.kettle	com.halotukozak	libraryDependencies += "dev.kettle" % "kettle-consumer" % KettleBuildInfo.kettleVersion % KettleTool.name,
+kettle-testkit/build.gradle.kts	53	PROSE-GROUP	dev.kettle	com.halotukozak	// source set so that "this build has no dev.kettle dependency" is grep-assertable in one place, and so
+kettle-testkit/build.gradle.kts	1004	PROSE-GROUP	dev.kettle	com.halotukozak	// The toy fixture is a plain Kotlin library: stdlib and nothing else. NO dev.kettle here, ever.
+kettle-testkit/build.gradle.kts	1101	PROSE-GROUP	dev.kettle	com.halotukozak	// The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
+kettle-testkit/build.gradle.kts	1107	PROSE-GROUP	dev.kettle	com.halotukozak	// jars + coroutines-core, NO dev.kettle here.
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ToyFixtureHygieneTest.kt	65	CONST-EXACT	dev\.kettle	com\.halotukozak	Regex("""toyFixture.*dev\.kettle""").containsMatchIn(line)

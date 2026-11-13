@@ -1,0 +1,52 @@
+# file	line	target	text   (target in: group, plugin-id, plugin-id-consumer, package)
+README.md	49	plugin-id-consumer	| `kettle-gradle-plugin`     | Gradle wiring for both delivery paths (`dev.kettle` author-side, `dev.kettle.consumer` consumer-side).                           
+README.md	162	plugin-id-consumer	in Arrow's own build — consumed via the Gradle `dev.kettle.consumer` plugin and via the `kettle-sbt-plugin`
+build.gradle.kts	21	group	// The -SNAPSHOT suffix is load-bearing here: it makes every dev.kettle coordinate a Gradle "changing
+build.gradle.kts	37	plugin-id	// the injected dev.kettle plugin classloader (NoClassDefFoundError, since kotlin-gradle-plugin-api is
+build.gradle.kts	64	plugin-id	// its own "pluginMaven" publication and the dev.kettle marker publication automatically. Creating a second
+docs/ARCHITECTURE.md	34	plugin-id	- **`kettle-gradle-plugin`** — both Gradle plugins: `dev.kettle` (author-side) and `dev.kettle.consumer`
+docs/ARCHITECTURE.md	203	plugin-id-consumer	### Gradle (`kettle-gradle-plugin`, `dev.kettle.consumer` plugin)
+docs/ARCHITECTURE.md	208	plugin-id-consumer	zero-length untransformed match when requested/natural attribute values are identical). `dev.kettle.consumer`
+docs/MODULES.md	86	plugin-id	`dev.kettle` plugin — it is never a project dependency of a consumer, only a Maven-coordinate SPI artifact
+docs/MODULES.md	150	plugin-id	- **`dev.kettle`** (`KettleGradlePlugin`, implements `KotlinCompilerPluginSupportPlugin`) — the author-side
+docs/MODULES.md	153	plugin-id-consumer	- **`dev.kettle.consumer`** (`KettleConsumerGradlePlugin`) — the consumer-side path. A plain `Plugin<Project>`
+docs/MODULES.md	164	plugin-id-consumer	`compileOnly`, for the same reason `dev.kettle.consumer` must stay usable with no Kotlin plugin applied at
+docs/MODULES.md	208	plugin-id-consumer	`kettle-gradle-plugin`'s `dev.kettle.consumer`. `KettlePlugin` is an `AutoPlugin`
+docs/MODULES.md	235	plugin-id-consumer	`dev.kettle.consumer`. `KettleModule` is a `ScalaModule` mixin trait overriding both `compileClasspath` and
+docs/USAGE.md	23	plugin-id	Apply the `dev.kettle` plugin alongside the ordinary Kotlin Gradle plugin
+docs/USAGE.md	55	plugin-id-consumer	Apply `dev.kettle.consumer` alongside the ordinary `scala` plugin and add the Kotlin library as a completely
+docs/USAGE.md	87	plugin-id-consumer	`dev.kettle.consumer` plugin registers a Gradle artifact transform that intercepts both `compileClasspath` and
+docs/USAGE.md	94	plugin-id-consumer	If your project never applies the `scala` plugin, `dev.kettle.consumer` is inert — safe to have present in a
+kettle-gradle-plugin/build.gradle.kts	163	group	// The functional test runs a real Gradle build that resolves dev.kettle artifacts by coordinate, so
+kettle-gradle-plugin/build.gradle.kts	167	plugin-id	// KotlinCompilerPluginSupportPlugin invisible to the injected dev.kettle plugin classloader
+kettle-gradle-plugin/build.gradle.kts	189	group	// the functional tests resolve dev.kettle artifacts by coordinate, so it must be in this repo too.
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleConsumerGradlePlugin.kt	16	plugin-id-consumer	* The `dev.kettle.consumer` plugin — a plain `Plugin<Project>`, NOT a `KotlinCompilerPluginSupportPlugin`,
+kettle-gradle-plugin/src/main/kotlin/dev/kettle/gradle/KettleConsumerGradlePlugin.kt	118	plugin-id-consumer	// NoClassDefFoundError the moment a project applies dev.kettle.consumer WITHOUT also applying the
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ArrowTransformAcceptanceTest.kt	26	plugin-id-consumer	* ONE full `dev.kettle.consumer` Gradle end-to-end run of a real Scala 3 project applying
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ArrowTransformAcceptanceTest.kt	27	plugin-id-consumer	* `dev.kettle.consumer` + a NORMAL
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/ConsumerTransformAcceptanceTest.kt	25	plugin-id-consumer	* for `dev.kettle.consumer` + a normal `implementation(...)` of a plain (NOT Kettle-built) Kotlin jar
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/KettleKmpGroundTruthDualTargetTest.kt	39	plugin-id	* through the unmodified `dev.kettle` plugin, proves (or locates a misfire in) `isApplicable`'s
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/spike/ConsumerToolClasspathResolver.kt	18	group	* directory listing, which would return only the published `dev.kettle` jars and silently drop asm,
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	10	plugin-id-consumer	* A minimal, self-contained Scala 3 Gradle consumer project that applies `dev.kettle.consumer` — the
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleConsumerSampleProject.kt	228	plugin-id-consumer	* A Scala 3 consumer project applying `dev.kettle.consumer` +
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleKmpSampleProject.kt	16	group	* workaround for resolving SNAPSHOT dev.kettle artifacts across repeated builds.
+kettle-gradle-plugin/src/test/kotlin/dev/kettle/gradle/support/KettleSampleProject.kt	19	plugin-id	* it isolates the injected `dev.kettle` plugin classloader from the Kotlin Gradle Plugin's own classes —
+kettle-mill-plugin/build.mill	35	group	// <repo-root>/build/kettle-test-repo -- the SAME local Maven-format repo every other dev.kettle
+kettle-testkit/build.gradle.kts	53	group	// source set so that "this build has no dev.kettle dependency" is grep-assertable in one place, and so
+kettle-testkit/build.gradle.kts	1004	group	// The toy fixture is a plain Kotlin library: stdlib and nothing else. NO dev.kettle here, ever.
+kettle-testkit/build.gradle.kts	1101	group	// The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO dev.kettle here.
+kettle-testkit/build.gradle.kts	1107	group	// jars + coroutines-core, NO dev.kettle here.
+kettle-testkit/src/a1Fixture/kotlin/kettle/a1/A1Fixture.kt	7	package	// `multifileFixture` stay byte-unchanged. This fixture is deliberately plain Kotlin -- ZERO `dev.kettle`
+kettle-testkit/src/arrowGlueFixture/kotlin/com/example/arrowglue/ArrowGlue.kt	10	package	* `io.arrow-kt:arrow-core:2.2.3` jar -- no `dev.kettle` anywhere in this file or its compiled output
+kettle-testkit/src/dataObjectFixture/kotlin/kettle/dataobj/BareSingleton.kt	7	package	* from every other fixture package). It has NO `dev.kettle` dependency of any kind — it is compiled by
+kettle-testkit/src/dataObjectFixture/kotlin/kettle/dataobj/Body2.kt	17	package	* This is a PLAIN-KOTLINC fixture with NO `dev.kettle` dependency of any kind. A `data object` has NO
+kettle-testkit/src/dataObjectFixture/kotlin/kettle/dataobj/Shape2.kt	8	package	* This is a PLAIN-KOTLINC fixture with NO `dev.kettle` dependency of any kind.
+kettle-testkit/src/mrjarFixture/kotlin/kettle/mrjar/Coupon.kt	16	package	* Plain-kotlinc, no Kettle plugin, no `dev.kettle` dependency -- `MrjarFixtureHygieneTest` asserts that.
+kettle-testkit/src/nestedClassifierFixture/kotlin/kettle/nested/NestedClassifiers.kt	12	package	* A plain, un-Kettled kotlinc-built library -- no `dev.kettle` anywhere (`NestedClassifierFixtureHygieneTest`
+kettle-testkit/src/reachFixture/kotlin/kettle/reach/InnerAndValue.kt	5	package	* `reachFixture` jar as `ReachSurface.kt` (package `kettle.reach`, NO `dev.kettle` -- `ReachFixtureHygieneTest`
+kettle-testkit/src/reachFixture/kotlin/kettle/reach/ReachSurface.kt	4	package	* The `reachFixture` surface as a plain, un-Kettled Kotlin library -- NO `dev.kettle` anywhere
+kettle-testkit/src/requestBodyFixture/kotlin/kettle/requestbody/AbstractBody.kt	6	package	* This is a PLAIN-KOTLINC fixture with NO `dev.kettle` dependency of any kind (source set
+kettle-testkit/src/requestBodyFixture/kotlin/kettle/requestbody/AllArrays.kt	4	package	* This is a PLAIN-KOTLINC fixture with NO `dev.kettle` dependency of any kind (source set
+kettle-testkit/src/requestBodyFixture/kotlin/kettle/requestbody/ByteBody.kt	5	package	* distinct from every prior fixture package). It has NO `dev.kettle` dependency of any kind — it is
+kettle-testkit/src/test/kotlin/dev/kettle/testkit/ReachFixtureHygieneTest.kt	20	package	* plain-kotlinc-built, unsigned, single-release jar carrying no `dev.kettle` and no `TASTY` bytes. Ships
+kettle-testkit/src/toyFixture/kotlin/kettle/sample/Point.kt	5	package	* Kotlin Gradle Plugin with NO Kettle compiler plugin and NO dev.kettle dependency of any kind: it stands
