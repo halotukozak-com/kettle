@@ -5,7 +5,7 @@ met in v2.12 and moved to later milestones by user decision (2026-11-13). `/gsd:
 
 ## v2.13 Requirements (Repository Move & Rename)
 
-- [ ] **REPO-MOVE-01** (user decision 2026-11-12): The repository is transferred from `halotukozak/kettle` to the
+- [x] **REPO-MOVE-01** (user decision 2026-11-12): The repository is transferred from `halotukozak/kettle` to the
   `halotukozak-com` organization and everything that names the old owner works on the new one (self-hosted runners,
   `MAVEN_MIRROR_URL`, Renovate and Actions permissions, remotes in the clone and its worktrees), proven by a green CI
   run. The transfer itself runs only on the user's explicit command.
@@ -25,7 +25,7 @@ met in v2.12 and moved to later milestones by user decision (2026-11-13). `/gsd:
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| REPO-MOVE-01 | 155 | Pending |
+| REPO-MOVE-01 | 155 | Complete |
 | PKG-RENAME-01 | 156 | Pending |
 | PLANNING-BRANCH-01 | 157 | Pending |
 | REPO-SETTINGS-01 | 158 | Pending |
