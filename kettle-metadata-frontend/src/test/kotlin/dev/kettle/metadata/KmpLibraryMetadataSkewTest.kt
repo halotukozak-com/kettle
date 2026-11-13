@@ -25,11 +25,7 @@ import kotlin.metadata.jvm.KotlinClassMetadata
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class KmpLibraryMetadataSkewTest {
-    private data class JarSpec(
-        val label: String,
-        val prefix: String,
-        val groupId: String
-    )
+    private data class JarSpec(val label: String, val prefix: String, val groupId: String)
 
     private data class JarSummary(
         val label: String,
@@ -101,8 +97,7 @@ class KmpLibraryMetadataSkewTest {
         var aboveCeiling = 0
         var usableSample: String? = null
         ZipFile(jar).use { zip ->
-            zip
-                .classFiles()
+            zip.classFiles()
                 .filter { !it.name.startsWith("META-INF/") }
                 .forEach { entry ->
                     classCount++
@@ -122,11 +117,9 @@ class KmpLibraryMetadataSkewTest {
                         } else if (usableSample == null && metadata is KotlinClassMetadata.Class) {
                             val kmClass = metadata.kmClass
                             if (kmClass.name.isNotBlank() &&
-                                (
-                                    kmClass.functions.isNotEmpty() ||
-                                        kmClass.properties.isNotEmpty() ||
-                                        kmClass.constructors.isNotEmpty()
-                                )
+                                (kmClass.functions.isNotEmpty() ||
+                                    kmClass.properties.isNotEmpty() ||
+                                    kmClass.constructors.isNotEmpty())
                             ) {
                                 usableSample = node.name
                             }

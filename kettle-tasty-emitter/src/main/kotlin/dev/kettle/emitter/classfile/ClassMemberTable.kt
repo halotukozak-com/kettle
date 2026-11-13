@@ -7,6 +7,7 @@ import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import dev.kettle.util.removeSuffix
 
+
 /**
  * A one-pass ASM read of a class's own declared methods (name+descriptor -> static), instance fields
  * (name -> descriptor), and final instance methods, shared by [ValueClassMemberBridgeRuntimeBacking]'s two scans (non-static then

@@ -70,8 +70,7 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
             extraArgs = extraArgs,
         )
         out.kettleWarnings.shouldBeEmpty()
-        out.attribution.runtimeBacking.skipped
-            .shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
         assertPatchedBytecode(out.classesDir, legName)
     }
 

@@ -41,6 +41,7 @@ internal enum class ContextStrategy { ISOLATED, REUSE }
  *    and it makes `-Werror` unusable under reuse.
  */
 internal class ContextReuseOracle(private val strategy: ContextStrategy) : AutoCloseable {
+
     private val driverClass: Class<*> = loader.loadClass("dotty.tools.dotc.Driver")
     private val ctxClass: Class<*> = loader.loadClass($$"dotty.tools.dotc.core.Contexts$Context")
     private val contextBaseClass: Class<*> = loader.loadClass($$"dotty.tools.dotc.core.Contexts$ContextBase")
@@ -85,7 +86,7 @@ internal class ContextReuseOracle(private val strategy: ContextStrategy) : AutoC
                     classpath,
                     "-color:never",
                 ) + options
-        ).toTypedArray()
+            ).toTypedArray()
 
         val captured = ByteArrayOutputStream()
         val originalContextLoader = Thread.currentThread().contextClassLoader

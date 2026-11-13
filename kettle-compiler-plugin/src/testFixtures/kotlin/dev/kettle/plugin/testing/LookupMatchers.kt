@@ -22,11 +22,7 @@ infix fun <K, V : Any> Map<K, V>.shouldHaveValueFor(key: K): V {
 fun haveEntryEndingWith(suffix: String): Matcher<List<String>> = Matcher { entries ->
     MatcherResult(
         entries.any { it.endsWith(suffix) },
-        {
-            "expected an entry ending with \"$suffix\" but none of ${entries.size} entries did:\n${entries.joinToString(
-                "\n",
-            )}"
-        },
+        { "expected an entry ending with \"$suffix\" but none of ${entries.size} entries did:\n${entries.joinToString("\n")}" },
         { "expected no entry ending with \"$suffix\" but found one among:\n${entries.joinToString("\n")}" },
     )
 }
@@ -40,12 +36,8 @@ fun haveSingleEntryContaining(needle: String): Matcher<List<String>> = Matcher {
     val matching = entries.count { needle in it }
     MatcherResult(
         matching == 1,
-        {
-            "expected exactly one entry containing \"$needle\" but found $matching among:\n${entries.joinToString("\n")}"
-        },
-        {
-            "expected no single entry containing \"$needle\" but found exactly one among:\n${entries.joinToString("\n")}"
-        },
+        { "expected exactly one entry containing \"$needle\" but found $matching among:\n${entries.joinToString("\n")}" },
+        { "expected no single entry containing \"$needle\" but found exactly one among:\n${entries.joinToString("\n")}" },
     )
 }
 

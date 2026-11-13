@@ -1,5 +1,6 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleKmpSampleProject
 import dev.kettle.gradle.support.KettleKmpSampleProject.NonJvmTarget
 import dev.kettle.gradle.support.KmpGroundTruthSupport
@@ -7,7 +8,6 @@ import dev.kettle.gradle.support.KmpGroundTruthSupport.compileKotlinTaskPaths
 import dev.kettle.gradle.support.KmpGroundTruthSupport.compilerArgs
 import dev.kettle.gradle.support.KmpGroundTruthSupport.multiplatformFlags
 import dev.kettle.gradle.support.KmpGroundTruthSupport.registeredAttributionTasks
-import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector

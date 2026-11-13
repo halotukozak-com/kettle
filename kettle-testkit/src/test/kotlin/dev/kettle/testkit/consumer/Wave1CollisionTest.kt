@@ -34,8 +34,7 @@ class Wave1CollisionTest {
      * only resolves against it.
      */
     private val kettleRuntimeJar: Path =
-        Class
-            .forName("dev.kettle.runtime.FutureContinuation")
+        Class.forName("dev.kettle.runtime.FutureContinuation")
             .protectionDomain.codeSource.location
             .toURI()
             .toPath()
@@ -45,8 +44,7 @@ class Wave1CollisionTest {
      * (such as `kotlin.coroutines.EmptyCoroutineContext$`) are needed by `Future.fromSuspend` at run time.
      */
     private val derivedStdlibJar: Path = withClue("expected exactly one kotlin-stdlib-derived.jar on java.class.path") {
-        System
-            .getProperty("java.class.path")
+        System.getProperty("java.class.path")
             .split(File.pathSeparator)
             .map { Path.of(it) }
             .singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
@@ -108,8 +106,7 @@ class Wave1CollisionTest {
         val derivedJars = [ktorDerived.jar, mockkDerived.jar, cliktDerived.jar, arrowFxDerived.jar]
         println("WAVE1-DERIVED-JARS: $derivedJars")
 
-        val duplicateEntries = derivedJars
-            .map(::classAndTastyEntries)
+        val duplicateEntries = derivedJars.map(::classAndTastyEntries)
             .flatten()
             .groupingBy { it }
             .eachCount()
@@ -118,8 +115,7 @@ class Wave1CollisionTest {
             .sorted()
         println("WAVE1-DUPLICATE-ENTRIES: $duplicateEntries")
 
-        val sharedFacadePackages = derivedJars
-            .map(::packageFacadeDirectories)
+        val sharedFacadePackages = derivedJars.map(::packageFacadeDirectories)
             .flatten()
             .groupingBy { it }
             .eachCount()

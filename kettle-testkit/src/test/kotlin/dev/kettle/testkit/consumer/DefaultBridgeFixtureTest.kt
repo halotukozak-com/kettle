@@ -45,14 +45,15 @@ class DefaultBridgeFixtureTest {
         outJar = tmp.resolve("default-bridge-fixture-derived.jar"),
     )
 
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar = deriveWithEvidence(
-        baseName = baseName,
-        record = DefaultBridgeEvidence::record,
-        header = {
-            appendLine("fixture jar: $defaultBridgeFixtureJar")
-            appendLine()
-        },
-    ) { derive(tmp) }
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
+        deriveWithEvidence(
+            baseName = baseName,
+            record = DefaultBridgeEvidence::record,
+            header = {
+                appendLine("fixture jar: $defaultBridgeFixtureJar")
+                appendLine()
+            },
+        ) { derive(tmp) }
 
     @Test
     fun `RED BASELINE - the defaultBridgeFixture's extension-function default overload does not exist yet`(

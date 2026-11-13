@@ -116,9 +116,7 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
         ownFrontEndDiagnostics.forEach { println("  $it") }
         forbidden.forAll { term ->
             d.skipped.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
-            mapperUnsupportedText
-                .filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }
-                .shouldBeEmpty()
+            mapperUnsupportedText.filter { declarationMemberNameOf(it).equals(term, ignoreCase = false) }.shouldBeEmpty()
             ownFrontEndDiagnostics.filter { it.subject.equals(term, ignoreCase = false) }.shouldBeEmpty()
         }
     }

@@ -72,19 +72,13 @@ class ActualTypeAliasFixtureHygieneTest {
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicsKt.typeAliases=$commonAliasNames")
 
         val atomicRef = withClue("AtomicsJvmKt.kmPackage.typeAliases has no 'AtomicRef' entry: $jvmAliasNames") {
-            jvmFacade.kmPackage.typeAliases
-                .firstOrNull { it.name == "AtomicRef" }
-                .shouldNotBeNull()
+            jvmFacade.kmPackage.typeAliases.firstOrNull { it.name == "AtomicRef" }.shouldNotBeNull()
         }
         val lock = withClue("AtomicsJvmKt.kmPackage.typeAliases has no 'Lock' entry: $jvmAliasNames") {
-            jvmFacade.kmPackage.typeAliases
-                .firstOrNull { it.name == "Lock" }
-                .shouldNotBeNull()
+            jvmFacade.kmPackage.typeAliases.firstOrNull { it.name == "Lock" }.shouldNotBeNull()
         }
         val label = withClue("AtomicsKt.kmPackage.typeAliases has no 'Label' entry: $commonAliasNames") {
-            commonFacade.kmPackage.typeAliases
-                .firstOrNull { it.name == "Label" }
-                .shouldNotBeNull()
+            commonFacade.kmPackage.typeAliases.firstOrNull { it.name == "Label" }.shouldNotBeNull()
         }
 
         println(

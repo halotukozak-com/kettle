@@ -106,14 +106,7 @@ class TastyFileWriterTest {
 
         val layout = TastyDump.parse(file)
         withClue("framing changed, ASTs content did not — the ABSTRACT tag is still the ASTs section's last byte") {
-            (
-                layout
-                    .section("ASTs")
-                    .shouldNotBeNull()
-                    .bytes
-                    .last()
-                    .toInt() and 0xFF
-            ) shouldBe 0x09
+            (layout.section("ASTs").shouldNotBeNull().bytes.last().toInt() and 0xFF) shouldBe 0x09
         }
     }
 

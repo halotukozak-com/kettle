@@ -17,18 +17,9 @@ class NameTableWriter {
 
     private val qualifiedFunction = DeepRecursiveFunction<NonEmptyString?, Int> { dottedName ->
         when {
-            dottedName == null -> {
-                utf8(EMPTY_PACKAGE_NAME)
-            }
-
-            '.' !in dottedName -> {
-                utf8(dottedName.toString())
-            }
-
-            interned[Key.Qualified(dottedName)] != null -> {
-                interned.getValue(Key.Qualified(dottedName))
-            }
-
+            dottedName == null -> utf8(EMPTY_PACKAGE_NAME)
+            '.' !in dottedName -> utf8(dottedName.toString())
+            interned[Key.Qualified(dottedName)] != null -> interned.getValue(Key.Qualified(dottedName))
             else -> {
                 val qualifierRef = callRecursive(NES(dottedName.toString().substringBeforeLast('.')))
                 val selectorRef = utf8(dottedName.toString().substringAfterLast('.'))
@@ -119,7 +110,9 @@ class NameTableWriter {
     }
 
     /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
-    fun toByteArray(): ByteArray = concat(entries)
+    fun toByteArray(): ByteArray {
+        return concat(entries)
+    }
 
     private fun intern(
         key: Key,

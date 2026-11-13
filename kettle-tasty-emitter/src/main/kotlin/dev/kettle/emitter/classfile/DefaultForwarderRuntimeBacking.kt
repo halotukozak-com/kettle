@@ -36,8 +36,7 @@ internal object DefaultForwarderRuntimeBacking {
         ) {
             return forwarder
         }
-        val candidates = ClassMemberTable
-            .read(hostClassBytes)
+        val candidates = ClassMemberTable.read(hostClassBytes)
             .mangledCandidates(forwarder.hostName, forwarder.defaultMethodDescriptor, static = true)
             .filter { it.endsWith($$"$default") }
         val resolved = candidates.singleOrNull() ?: return forwarder

@@ -74,8 +74,7 @@ class KotestOkioSqldelightKotlinxIoCollisionTest {
         val derivedJars = [kotestDerived.jar, okioDerived.jar, sqldelightDerived.jar, kotlinxIoDerived.jar]
         println("WAVE2IO-DERIVED-JARS: $derivedJars")
 
-        val duplicateEntries = derivedJars
-            .map(::classAndTastyEntries)
+        val duplicateEntries = derivedJars.map(::classAndTastyEntries)
             .flatten()
             .groupingBy { it }
             .eachCount()
@@ -84,8 +83,7 @@ class KotestOkioSqldelightKotlinxIoCollisionTest {
             .sorted()
         println("WAVE2IO-DUPLICATE-ENTRIES: $duplicateEntries")
 
-        val sharedFacadePackages = derivedJars
-            .map(::packageFacadeDirectories)
+        val sharedFacadePackages = derivedJars.map(::packageFacadeDirectories)
             .flatten()
             .groupingBy { it }
             .eachCount()

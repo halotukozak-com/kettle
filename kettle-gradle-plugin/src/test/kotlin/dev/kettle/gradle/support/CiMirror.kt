@@ -14,9 +14,5 @@ val ciMirrorArgs: Array<String> =
  * the shared CI runner IPs, which fails a direct download.
  */
 val mavenCentralBase: String =
-    System
-        .getenv("KETTLE_MAVEN_MIRROR_URL")
-        ?.trim()
-        ?.takeIf { it.isNotEmpty() && it != "off" }
-        ?.trimEnd('/')
+    System.getenv("KETTLE_MAVEN_MIRROR_URL")?.trim()?.takeIf { it.isNotEmpty() && it != "off" }?.trimEnd('/')
         ?: "https://repo1.maven.org/maven2"

@@ -92,9 +92,8 @@ class ValueClassMemberBridgeAcceptanceTest {
 
     /** Reads one entry's method staticness straight out of a real jar, without exploding it -- used to read
      *  both the derived Duration slice jar and the ORIGINAL pinned kotlin-stdlib jar's own Duration.class. */
-    private fun readJarEntryMethodStaticness(jar: Path, entryName: String): Map<String, Boolean> = readMethodStaticness(
-        withClue("$entryName not found in $jar") { ZipFile(jar.toFile()).getBytes(entryName).shouldNotBeNull() },
-    )
+    private fun readJarEntryMethodStaticness(jar: Path, entryName: String): Map<String, Boolean> =
+        readMethodStaticness(withClue("$entryName not found in $jar") { ZipFile(jar.toFile()).getBytes(entryName).shouldNotBeNull() })
 
     /** Copies exactly `kotlin/time/Duration.class` + its `$Companion.class` (bytes unchanged) out of the
      *  real pinned kotlin-stdlib jar into a fresh slice jar -- deriving the WHOLE stdlib jar aborts before

@@ -35,9 +35,7 @@ import kotlin.io.path.readBytes
  */
 class PermittedSubclassesDisagreementTest {
     private val dataEnumSealedFixtureJar: Path = Path.of(
-        withClue("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar") {
-            System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull()
-        },
+        withClue("kettle.dataEnumSealedFixture.jar is not set -- the test task must inject the fixture jar") { System.getProperty("kettle.dataEnumSealedFixture.jar").shouldNotBeNull() },
     )
 
     private val kotlinStdlibJar: Path = Path.of(
@@ -100,12 +98,10 @@ class PermittedSubclassesDisagreementTest {
         mapped.unsupported.filter { "PermittedSubclasses" in it.reason }.shouldBeEmpty()
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
-            .unit.classDef
-            .shouldNotBeNull()
+            .unit.classDef.shouldNotBeNull()
         val polygonClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Polygon") }
-            .unit.classDef
-            .shouldNotBeNull()
+            .unit.classDef.shouldNotBeNull()
         shapeClassDef.isSealed.shouldBeTrue()
         polygonClassDef.isSealed.shouldBeTrue()
 
@@ -134,8 +130,7 @@ class PermittedSubclassesDisagreementTest {
 
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
-            .unit.classDef
-            .shouldNotBeNull()
+            .unit.classDef.shouldNotBeNull()
         shapeClassDef.isSealed.shouldBeFalse()
 
         sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore
@@ -161,8 +156,7 @@ class PermittedSubclassesDisagreementTest {
 
         val shapeClassDef = mapped.units
             .first { it.unit.classDef?.simpleName == NES("Shape") }
-            .unit.classDef
-            .shouldNotBeNull()
+            .unit.classDef.shouldNotBeNull()
         shapeClassDef.isSealed.shouldBeFalse()
 
         sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore

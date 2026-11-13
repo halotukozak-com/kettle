@@ -406,10 +406,7 @@ class InnerClassIrProbeTest {
             .single { it.simpleName == NES("GOuter") }
         val ginner = gouterObject.nestedClasses.single { it.simpleName == NES("GInner") }
         ginner.typeParams.map { it.name } shouldBe listOf(NES("P"), NES("Q"))
-        ginner.ctorParams
-            .first()
-            .type.typeArguments
-            .map { it.simpleName } shouldBe listOf(NES("P"))
+        ginner.ctorParams.first().type.typeArguments.map { it.simpleName } shouldBe listOf(NES("P"))
     }
 
     @Test

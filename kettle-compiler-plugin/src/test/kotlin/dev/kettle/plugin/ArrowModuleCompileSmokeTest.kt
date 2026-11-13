@@ -171,7 +171,8 @@ private class ArrowCoverageBaseline(
                 ArrowModuleCompileSmokeTest::class.java
                     .getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md")
                     .shouldNotBeNull()
-            }.bufferedReader()
+            }
+                .bufferedReader()
                 .readText()
 
             val emittedTastyCount = withClue("ARROW-COVERAGE-BASELINE.md is missing 'emittedTastyCount: <N>'") {

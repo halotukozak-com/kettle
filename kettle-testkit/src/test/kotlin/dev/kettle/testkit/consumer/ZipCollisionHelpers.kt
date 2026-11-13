@@ -18,8 +18,7 @@ internal fun classAndTastyEntries(jar: Path): Set<String> = ZipFile(jar.toFile()
  * ..." error), independent of whether the two facades' own member names happen to collide.
  */
 internal fun packageFacadeDirectories(jar: Path): Set<String> = ZipFile(jar.toFile())
-    .tastyFiles()
-    .names
+    .tastyFiles().names
     .filter { it.endsWith($$"$package.tasty") }
     .map { it.substringBeforeLast('/', missingDelimiterValue = "") }
     .toSet()

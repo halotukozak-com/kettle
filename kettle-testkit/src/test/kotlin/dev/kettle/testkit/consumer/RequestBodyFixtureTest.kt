@@ -191,9 +191,7 @@ class RequestBodyFixtureTest {
             .toSet()
         abstractMethodNames shouldContainAll ["contentTypeLike", "writeToLike", "getKindLike"]
         abstractMethodNames shouldNotContainAnyOf ["contentLengthLike", "isDuplexLike", "isOneShotLike", "sha256Like"]
-        withClue(
-            "AbstractBody.sha256Like must be ACC_FINAL (Kotlin methods are final by default); methods=$abstractBodyMethods",
-        ) {
+        withClue("AbstractBody.sha256Like must be ACC_FINAL (Kotlin methods are final by default); methods=$abstractBodyMethods") {
             abstractBody.methods.single { it.name == "sha256Like" }.shouldBeFinal()
         }
     }

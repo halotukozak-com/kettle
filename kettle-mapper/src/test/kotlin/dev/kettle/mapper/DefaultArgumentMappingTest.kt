@@ -67,11 +67,7 @@ class DefaultArgumentMappingTest {
         return KModule([file]).mapped()
     }
 
-    private fun MappedModule.methods(): List<Scala3DefDef> = units
-        .single()
-        .unit.classDef
-        .shouldNotBeNull()
-        .methods
+    private fun MappedModule.methods(): List<Scala3DefDef> = units.single().unit.classDef.shouldNotBeNull().methods
 
     // The top-level/file-facade sibling of mapHolder/methods above -- mirrors ExtensionMappingTest's own
     // topLevelFunctions helper shape.
@@ -82,8 +78,7 @@ class DefaultArgumentMappingTest {
 
     private fun MappedModule.facadeMethods(): List<Scala3DefDef> = units
         .single()
-        .unit.objectDef
-        .shouldNotBeNull()
+        .unit.objectDef.shouldNotBeNull()
         .methods
 
     @Test
@@ -666,10 +661,9 @@ class DefaultArgumentMappingTest {
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("k") }
         overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["a", "b", "c"], ["a", "b"], ["a"]]
-        overloads
-            .filter {
-                (it.synthesis as? Scala3DefaultForward)?.mask == 2
-            }.shouldBeEmpty()
+        overloads.filter {
+            (it.synthesis as? Scala3DefaultForward)?.mask == 2
+        }.shouldBeEmpty()
     }
 
     @Test

@@ -131,10 +131,7 @@ class MillPluginCacheNoOpTest {
         val run2 = run("mill show probe.runClasspath (run 2, warm)")
 
         evidence.appendLine("--- RUN 2 (warm) ---")
-        run2.output
-            .lines()
-            .filter { "Kettle:" in it }
-            .forEach { evidence.appendLine(it) }
+        run2.output.lines().filter { "Kettle:" in it }.forEach { evidence.appendLine(it) }
         evidence.appendLine()
 
         if ("Kettle: deriving [" in run2.output) {

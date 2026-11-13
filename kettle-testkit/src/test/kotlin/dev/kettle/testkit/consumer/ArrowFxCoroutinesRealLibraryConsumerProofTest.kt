@@ -57,8 +57,7 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
      * (such as `kotlin.coroutines.EmptyCoroutineContext$`) are needed by `Future.fromSuspend` at run time.
      */
     private val derivedStdlibJar: Path = withClue("expected exactly one kotlin-stdlib-derived.jar on java.class.path") {
-        System
-            .getProperty("java.class.path")
+        System.getProperty("java.class.path")
             .split(File.pathSeparator)
             .map { Path.of(it) }
             .singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
@@ -96,9 +95,7 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the real jar derives and the entry points this test drives are not refused`(
-        @TempDir tmp: Path
-    ) {
+    fun `the real jar derives and the entry points this test drives are not refused`(@TempDir tmp: Path) {
         val d = derive(tmp)
         val refused = d.mapperUnsupported.map { it.declarationName.toString() }
         println("ARROWFX-SKIPPED: ${d.skipped.size}")
@@ -117,8 +114,7 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
         // test therefore reaches parZip through the plain Java static, not the derived Scala surface.
         refused shouldContain "ParZip.parZip"
         refused.filter { it.startsWith("ExitCase") || it.startsWith("CountDownLatch") }.shouldBeEmpty()
-        val drivenSubjects =
-            setOf("ExitCase", "arrow/fx/coroutines/ExitCase", "CountDownLatch", "arrow/fx/coroutines/CountDownLatch")
+        val drivenSubjects = setOf("ExitCase", "arrow/fx/coroutines/ExitCase", "CountDownLatch", "arrow/fx/coroutines/CountDownLatch")
         d.frontEndDiagnostics.filter { it.subject in drivenSubjects }.shouldBeEmpty()
         d.frontEndDiagnostics.shouldNotBeEmpty()
         d.frontEndDiagnostics.forAll {
@@ -128,9 +124,7 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the ExitCase hierarchy is constructed and built through its companion factory`(
-        @TempDir tmp: Path
-    ) {
+    fun `the ExitCase hierarchy is constructed and built through its companion factory`(@TempDir tmp: Path) {
         val d = derive(tmp)
         val derived = DerivedJarResult(derivedJar = d.jar, skipped = d.skipped, extraRuntimeJars = consumerRuntime)
         val sources = mapOf(
@@ -165,9 +159,7 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `parZip runs two suspend branches and combines them through the bridge`(
-        @TempDir tmp: Path
-    ) {
+    fun `parZip runs two suspend branches and combines them through the bridge`(@TempDir tmp: Path) {
         val d = derive(tmp)
         val derived = DerivedJarResult(derivedJar = d.jar, skipped = d.skipped, extraRuntimeJars = consumerRuntime)
         val sources = mapOf(
@@ -206,9 +198,7 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `CountDownLatch counts down and its suspend await completes through the bridge`(
-        @TempDir tmp: Path
-    ) {
+    fun `CountDownLatch counts down and its suspend await completes through the bridge`(@TempDir tmp: Path) {
         val d = derive(tmp)
         val derived = DerivedJarResult(derivedJar = d.jar, skipped = d.skipped, extraRuntimeJars = consumerRuntime)
         val sources = mapOf(

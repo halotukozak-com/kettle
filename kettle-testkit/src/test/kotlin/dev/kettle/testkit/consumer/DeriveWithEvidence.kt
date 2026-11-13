@@ -60,11 +60,7 @@ internal fun StringBuilder.appendDerivationSummary(d: DerivedJarAssembler.Derive
 
 /** Writes `<dir>/<baseName>-scala-<version>.txt` into the directory named by [dirProperty] and returns the path. */
 @IgnorableReturnValue
-internal fun recordEvidence(
-    dirProperty: String,
-    baseName: String,
-    content: String
-): Path {
+internal fun recordEvidence(dirProperty: String, baseName: String, content: String): Path {
     val dirValue = withClue({ "$dirProperty is not set -- see tasks.test in kettle-testkit/build.gradle.kts" }) {
         System.getProperty(dirProperty).shouldNotBeNull()
     }

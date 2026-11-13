@@ -1,9 +1,9 @@
 package dev.kettle.gradle
 
+import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.support.KettleKmpSampleProject
 import dev.kettle.gradle.support.KmpGroundTruthSupport.compareStructure
 import dev.kettle.gradle.support.KmpGroundTruthSupport.compilerArgs
-import dev.kettle.gradle.support.ciMirrorArgs
 import dev.kettle.gradle.testing.shouldHaveSucceeded
 import dev.kettle.testkit.ScalaOracle
 import dev.kettle.testkit.TastyInspector
@@ -11,9 +11,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.AfterAll
@@ -76,10 +76,7 @@ class KettleKmpGroundTruthTest {
 
     private fun attributionTaskPath(result: BuildResult): String =
         withClue({ "no kettleAttachTasty* task ran -- tasks: ${result.tasks.map { it.path }}\n${result.output}" }) {
-            result.tasks
-                .map { it.path }
-                .firstOrNull { "kettleAttachTasty" in it }
-                .shouldNotBeNull()
+            result.tasks.map { it.path }.firstOrNull { "kettleAttachTasty" in it }.shouldNotBeNull()
         }
 
     @Test

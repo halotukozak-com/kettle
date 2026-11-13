@@ -81,10 +81,9 @@ class ConsumerJarProofTest {
     ): ByteArray {
         needle shouldHaveSize replacement.size
         val start = withClue({ "needle not found in haystack (${needle.size} bytes)" }) {
-            (0..haystack.size - needle.size)
-                .firstOrNull { i ->
-                    needle.indices.all { j -> haystack[i + j] == needle[j] }
-                }.shouldNotBeNull()
+            (0..haystack.size - needle.size).firstOrNull { i ->
+                needle.indices.all { j -> haystack[i + j] == needle[j] }
+            }.shouldNotBeNull()
         }
         return haystack.copyOf().also { out ->
             replacement.copyInto(out, destinationOffset = start)

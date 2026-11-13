@@ -18,5 +18,4 @@ fun containClassEntry(internalName: String): Matcher<Path> = Matcher { jar ->
 
 /** Asserts the jar holds a `<internalName>.class` entry. */
 @IgnorableReturnValue
-infix fun Path.shouldContainClassEntry(internalName: String): Path =
-    apply { this should containClassEntry(internalName) }
+infix fun Path.shouldContainClassEntry(internalName: String): Path = apply { this should containClassEntry(internalName) }

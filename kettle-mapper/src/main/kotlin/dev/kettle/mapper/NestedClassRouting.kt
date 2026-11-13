@@ -33,17 +33,14 @@ internal fun innerRefusalReason(owner: KClassDecl, inner: KClassDecl): String? =
     // mapTopLevelClass BEFORE this refusal pass) before it ever reaches here, so this only guards the
     // structurally-impossible case where an isInner class's own outer-ctor-param-first invariant did
     // not hold -- mirrors mapClassDef's isValueClass backstop.
-    inner.isOuterGeneric && inner.primaryConstructorParams.isEmpty() -> {
+    inner.isOuterGeneric && inner.primaryConstructorParams.isEmpty() ->
         "an inner class of a generic outer is missing its folded outer constructor parameter, so the outer's captured type parameters could not be promoted onto its own declared list"
-    }
 
-    inner.isData -> {
+    inner.isData ->
         "an inner `data class` would expose the folded-in outer instance as a data component of the synthesized copy/componentN/Mirror surface; not representable"
-    }
 
-    owner.isCompanion || owner.kind == KDeclKind.OBJECT -> {
+    owner.isCompanion || owner.kind == KDeclKind.OBJECT ->
         "an inner class declared inside a companion object or an `object` is not supported"
-    }
 
     else -> null
 }
@@ -271,8 +268,7 @@ private fun KClassDecl.hostNestedEnums(
 ) = emittableNested
     .filter { it.kind == KDeclKind.ENUM_CLASS }
     .mapNotNull { enumDecl ->
-        enumDecl
-            .mapEnumDecls(pkg, owner = ownerRef)
+        enumDecl.mapEnumDecls(pkg, owner = ownerRef)
             .also { if (it == null) mapper.refusedNestedTypeNames += fullName dot enumDecl.simpleName }
     }
 
@@ -340,9 +336,7 @@ private fun KClassDecl.mapHiddenChild(
     parentRewrite: ParentRewrite?,
 ): HostedHidden? = when (kind) {
     KDeclKind.OBJECT -> mapHiddenSealedObject(pkg, parentRewrite)?.let { HostedHidden([], [it]) }
-
     KDeclKind.ENUM_CLASS -> mapHiddenEnum(pkg, ownerRef)
-
     KDeclKind.CLASS, KDeclKind.INTERFACE -> if (isSealed) {
         mapHiddenSealedNode(pkg, ownerRef, hostPath, parentRewrite)
     } else {

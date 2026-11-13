@@ -343,11 +343,11 @@ class AllLibrariesCollisionTest {
         println("ALL-LIBRARIES-COMBINED-E2E: $value")
         value shouldBe
             "users.id" + "|" + "[1,2,3]" + "|" + "5" + "|" +
-            "[1, 2, 3]" + "|" + "[1, 2, 3, 4]" + "|" +
-            "kettle.allwave.named" + "|" + "true" + "|" + "true" + "|" +
-            "true" + "|" +
-            "hello from koin" + "|" +
-            "2024-01-01" + "|" + "2024-01-01" + "|" +
-            "true" + "|" + "done"
+                "[1, 2, 3]" + "|" + "[1, 2, 3, 4]" + "|" +
+                "kettle.allwave.named" + "|" + "true" + "|" + "true" + "|" +
+                "true" + "|" +
+                "hello from koin" + "|" +
+                "2024-01-01" + "|" + "2024-01-01" + "|" +
+                "true" + "|" + "done"
     }
 }

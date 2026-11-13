@@ -120,15 +120,9 @@ class VarargIrProbeTest {
         echo.valueParameters.single().varargElementType shouldBe KTypeRef.STRING
 
         val countArray = file.topLevelFunctions.single { it.name == NES("countArray") }
-        countArray.valueParameters
-            .single()
-            .varargElementType
-            .shouldBeNull()
+        countArray.valueParameters.single().varargElementType.shouldBeNull()
 
         val plain = file.topLevelFunctions.single { it.name == NES("plain") }
-        plain.valueParameters
-            .single()
-            .varargElementType
-            .shouldBeNull()
+        plain.valueParameters.single().varargElementType.shouldBeNull()
     }
 }

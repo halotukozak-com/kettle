@@ -34,7 +34,6 @@ import java.nio.file.Paths
  * descriptors a real Scala consumer's scalac derives from Kettle's emitted TASTY for the same members, and
  * checks every one resolves on kotlinc's real class hierarchy.
  */
-
 /** One class's shape, as ASM measured it, without visiting any method bodies. */
 class SuspendClassMemberClassShape(
     val superName: String?,

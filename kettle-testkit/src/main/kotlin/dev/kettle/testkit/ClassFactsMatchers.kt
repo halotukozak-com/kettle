@@ -97,7 +97,8 @@ infix fun ClassFacts.shouldHaveSuperName(superName: String?): ClassFacts =
 
 /** Asserts every bit of [flag] is set in the member's raw access flags. */
 @IgnorableReturnValue
-infix fun DeclaredMember.shouldHaveAccessFlag(flag: Int): DeclaredMember = apply { this should haveAccessFlag(flag) }
+infix fun DeclaredMember.shouldHaveAccessFlag(flag: Int): DeclaredMember =
+    apply { this should haveAccessFlag(flag) }
 
 /** Asserts [flag] is not fully set in the member's raw access flags. */
 @IgnorableReturnValue
