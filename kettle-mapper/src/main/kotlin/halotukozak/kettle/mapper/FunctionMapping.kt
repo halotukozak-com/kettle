@@ -119,9 +119,11 @@ private fun KFunctionDecl.mapErased(
     context(location) {
         val fullName = ownerFullName dot name
 
-        val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass, seqForwarded)
+        val reifiedClassParams = reifiedClassVariantParams(jvmOwnerIsStatic, ownerIsValueClass)
 
-        val signature = erasePrimarySignature(fullName, seqForwarded, jvmOwnerIsStatic)
+        val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass, seqForwarded, reifiedClassParams)
+
+        val signature = erasePrimarySignature(fullName, seqForwarded, jvmOwnerIsStatic, reifiedClassParams)
 
         val bridges = computeDirectResultBridges()
 
@@ -134,6 +136,7 @@ private fun KFunctionDecl.mapErased(
             mappedTypeParams,
             signature,
             bridges,
+            reifiedClassParams,
         )
 
         // Default-value overloads: no context parameter, and EITHER no extension receiver OR a
@@ -142,7 +145,9 @@ private fun KFunctionDecl.mapErased(
         // shared `$default` static bridge; only `primary` (the unchanged full-arity def) stays
         // deferred. `params`/`fn.valueParameters` are the same length and order (the loop above
         // builds `params` by iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
-        if (signature.contextParams.isNotEmpty()) {
+        // A Class-variant function has no default values, and its aliases would forward to a host
+        // descriptor without the Class parameters, so it stays the single primary def.
+        if (signature.contextParams.isNotEmpty() || reifiedClassParams.isNotEmpty()) {
             return [primary]
         }
         val forwarders = synthesizeDefaultOverloads(
@@ -171,12 +176,14 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
     fullName: NonEmptyString,
     ownerIsValueClass: Boolean,
     forwarderBacked: Boolean,
+    reifiedClassParams: List<NonEmptyString>,
 ): List<Scala3TypeParam> {
     // A reified type parameter is achieved by kotlinc inlining the function at every call site. When the
     // host body uses it reifiedly the compiled fallback method carries a marker call and throws at runtime,
-    // so it is refused; a host with no marker never uses the parameter reifiedly and is an ordinary method.
-    // An unknown marker state counts as marker-bearing.
-    if (typeParameters.any { it.isReified } && hostHoldsReifiedMarker != false) {
+    // so it is refused unless the markers are simple enough to rewrite into a Class-taking variant; a host
+    // with no marker never uses the parameter reifiedly and is an ordinary method. An unknown marker state
+    // counts as marker-bearing.
+    if (typeParameters.any { it.isReified } && hostHoldsReifiedMarker != false && reifiedClassParams.isEmpty()) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.REIFIED_TYPE_PARAMETER,
             "function",
@@ -226,6 +233,7 @@ private fun KFunctionDecl.erasePrimarySignature(
     fullName: NonEmptyString,
     seqForwarded: Boolean,
     jvmOwnerIsStatic: Boolean,
+    reifiedClassParams: List<NonEmptyString>,
 ): ErasedPrimarySignature {
     // A table-stakes `@JvmInline value class` at a DIRECT non-nullable return
     // position erases to its underlying primitive/String; every other value-class shape (generic,
@@ -331,8 +339,31 @@ private fun KFunctionDecl.erasePrimarySignature(
         receiverParam = receiverParam,
         valueClassInSignature = valueClassInSignature,
         realHostNameMangled = realHostNameMangled,
-        params = params,
+        params = params + reifiedClassParams.map(::reifiedClassParam),
     )
+}
+
+/** The `Class[T]` parameter appended for reified type parameter [typeParam]. */
+private fun reifiedClassParam(typeParam: NonEmptyString): Scala3Param = Scala3Param(
+    NES($$"classOf$$$typeParam"),
+    Scala3TypeRef(NES("java.lang"), NES("Class"), [Scala3TypeRef.TypeParam(typeParam)]),
+)
+
+/**
+ * The reified type parameters that get a trailing `Class` parameter: non-empty exactly when the host body's
+ * markers are all simple (see [KFunctionDecl.reifiedMarkersAreSimple]) and the function is a plain top-level
+ * or object member whose compiled signature the facade forwarder can extend. Everything that would change
+ * the host descriptor or add a sibling (defaults, vararg, context parameters, suspend, value classes) stays
+ * refused.
+ */
+private fun KFunctionDecl.reifiedClassVariantParams(
+    jvmOwnerIsStatic: Boolean,
+    ownerIsValueClass: Boolean,
+): List<NonEmptyString> {
+    val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && jvmOwnerIsStatic &&
+        !ownerIsValueClass && !isSuspend && !isAbstract && contextParameters.isEmpty() &&
+        valueParameters.none { it.hasDefault || it.isVararg }
+    return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
 }
 
 private class DirectResultBridges(
@@ -398,6 +429,7 @@ private fun KFunctionDecl.buildPrimaryDefDef(
     mappedTypeParams: List<Scala3TypeParam>,
     signature: ErasedPrimarySignature,
     bridges: DirectResultBridges,
+    reifiedClassParams: List<NonEmptyString>,
 ): Scala3DefDef {
     // The pickler-side machinery builds a trailing `using Continuation[T]` clause for this --
     // T is the function's own real (possibly value-class-erased) return type, never the
@@ -436,6 +468,7 @@ private fun KFunctionDecl.buildPrimaryDefDef(
         directBridgeParamIndices = bridges.directBridgeParamIndices,
         directBridgeReceiver = bridges.directBridgeReceiver,
         valueClassMemberBridge = valueClassMemberBridge,
+        reifiedClassParams = reifiedClassParams,
     )
 }
 
