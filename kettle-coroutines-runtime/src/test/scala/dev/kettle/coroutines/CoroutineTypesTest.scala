@@ -60,6 +60,7 @@ class CoroutineTypesTest:
     val scope: CoroutineScope = CoroutineScopeKt.CoroutineScope(job)
     assertNotNull(scope)
 
+  // KNOWN-GAP: CoroutineScope.coroutineContext throws IncompatibleClassChangeError at run time; flips when derived interface property access emits INVOKEINTERFACE
   @Test
   def `scope-coroutineContext typechecks via Kotlin property syntax, never invoked -- real JVM crash disclosed in 65-GATE-EVIDENCE.md`()
     : Unit =

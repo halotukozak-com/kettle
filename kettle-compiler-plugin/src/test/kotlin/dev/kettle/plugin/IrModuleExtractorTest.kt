@@ -162,6 +162,7 @@ class IrModuleExtractorTest {
         ref.typeArguments shouldBe listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Nothing")))
     }
 
+    // KNOWN-GAP: Invariant star projection dropped on IR path; flips when invariant star projection gets a safe representation
     @Test
     fun `a star projection against an invariant parameter is still dropped, no single type is sound for it on the IR path`() {
         val ref = starProbeParamType("shelf")
@@ -169,6 +170,7 @@ class IrModuleExtractorTest {
         ref.typeArguments.shouldBeEmpty()
     }
 
+    // KNOWN-GAP: Bounded covariant star projection dropped; flips when invariant star projection gets a safe representation
     @Test
     fun `a star projection against an explicitly bounded covariant parameter is still dropped on the IR path`() {
         val ref = starProbeParamType("labelled")
@@ -176,6 +178,7 @@ class IrModuleExtractorTest {
         ref.typeArguments.shouldBeEmpty()
     }
 
+    // KNOWN-GAP: Stdlib star projection dropped; flips when invariant star projection gets a safe representation
     @Test
     fun `a star projection on a kotlin stdlib type is still dropped on the IR path`() {
         val ref = starProbeParamType("list")

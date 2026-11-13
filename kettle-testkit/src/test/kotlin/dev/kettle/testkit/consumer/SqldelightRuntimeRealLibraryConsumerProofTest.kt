@@ -201,6 +201,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         decoded shouldBe "Spades"
     }
 
+    // KNOWN-GAP: QueryResult.Value[T] cannot be constructed from Scala (no companion apply for class nested in companion); flips when companion apply exists for nested value classes
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `QueryResult Value of T is a nameable type but has no companion apply to construct it from Scala`(

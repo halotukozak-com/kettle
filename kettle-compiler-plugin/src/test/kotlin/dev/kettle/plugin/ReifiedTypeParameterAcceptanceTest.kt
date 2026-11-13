@@ -41,6 +41,7 @@ class ReifiedTypeParameterAcceptanceTest {
 
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "Reified.kt" to FIXTURE_SOURCE.trimIndent())
 
+    // KNOWN-GAP: All reified functions refused; flips when reified inline functions are supported
     @Test
     fun `every reified function is refused with a located, categorised warning naming FUTURE-01`(
         @TempDir tmp: Path,

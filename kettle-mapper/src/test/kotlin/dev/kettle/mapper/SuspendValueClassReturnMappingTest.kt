@@ -106,6 +106,7 @@ class SuspendValueClassReturnMappingTest {
         method.returnType shouldBe BOXED_METERS
     }
 
+    // KNOWN-GAP: Suspend returning reference-underlying value class refused; flips when Kettle represents a suspend return of a reference-underlying value class
     @Test
     fun `a suspend function returning a reference-underlying value class stays refused`() {
         val user = KFunctionDecl(NES("userOf"), USER_ID_REF, isSuspend = true)

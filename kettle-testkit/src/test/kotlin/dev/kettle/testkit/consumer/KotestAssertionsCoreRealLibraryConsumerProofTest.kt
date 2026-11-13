@@ -263,6 +263,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         value shouldBe "alpha"
     }
 
+    // KNOWN-GAP: Reified shouldBeInstanceOf is absent; asserts compile failure; flips when reified inline functions are supported
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the reified no-arg shouldBeInstanceOf spelling confirms the expected permanent reified boundary, not a defect`(
