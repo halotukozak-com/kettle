@@ -81,9 +81,10 @@ class ConsumerJarProofTest {
     ): ByteArray {
         needle shouldHaveSize replacement.size
         val start = withClue({ "needle not found in haystack (${needle.size} bytes)" }) {
-            (0..haystack.size - needle.size).firstOrNull { i ->
-                needle.indices.all { j -> haystack[i + j] == needle[j] }
-            }.shouldNotBeNull()
+            (0..haystack.size - needle.size)
+                .firstOrNull { i ->
+                    needle.indices.all { j -> haystack[i + j] == needle[j] }
+                }.shouldNotBeNull()
         }
         return haystack.copyOf().also { out ->
             replacement.copyInto(out, destinationOffset = start)
@@ -223,6 +224,7 @@ class ConsumerJarProofTest {
      * completely.
      */
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a bare tasty with no TASTY attribute on its sibling class never rung-3-executes`(
         @TempDir tmp: Path,
     ) {

@@ -258,7 +258,7 @@ class Http4kConsumerProofTest {
         }
     }
 
-    /**
+    /*
      * Covers the `RoutingHttpHandler` bar: red by design pre-fix, flipped green by the pickler fix. Reuses
      * this class's OWN existing `http4kProbe`/`kettle.http4kJvm.files` wiring and
      * `deriveRecording`/`DataObjectEvidence` machinery -- no new Gradle configuration, no new system

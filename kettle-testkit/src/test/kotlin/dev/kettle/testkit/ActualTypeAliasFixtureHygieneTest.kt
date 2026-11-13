@@ -72,13 +72,19 @@ class ActualTypeAliasFixtureHygieneTest {
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED AtomicsKt.typeAliases=$commonAliasNames")
 
         val atomicRef = withClue("AtomicsJvmKt.kmPackage.typeAliases has no 'AtomicRef' entry: $jvmAliasNames") {
-            jvmFacade.kmPackage.typeAliases.firstOrNull { it.name == "AtomicRef" }.shouldNotBeNull()
+            jvmFacade.kmPackage.typeAliases
+                .firstOrNull { it.name == "AtomicRef" }
+                .shouldNotBeNull()
         }
         val lock = withClue("AtomicsJvmKt.kmPackage.typeAliases has no 'Lock' entry: $jvmAliasNames") {
-            jvmFacade.kmPackage.typeAliases.firstOrNull { it.name == "Lock" }.shouldNotBeNull()
+            jvmFacade.kmPackage.typeAliases
+                .firstOrNull { it.name == "Lock" }
+                .shouldNotBeNull()
         }
         val label = withClue("AtomicsKt.kmPackage.typeAliases has no 'Label' entry: $commonAliasNames") {
-            commonFacade.kmPackage.typeAliases.firstOrNull { it.name == "Label" }.shouldNotBeNull()
+            commonFacade.kmPackage.typeAliases
+                .firstOrNull { it.name == "Label" }
+                .shouldNotBeNull()
         }
 
         println(
@@ -94,11 +100,13 @@ class ActualTypeAliasFixtureHygieneTest {
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED Lock.expandedType=${lock.expandedType.render()}")
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED Label.expandedType=${label.expandedType.render()}")
 
-        atomicRef.expandedType.classifier shouldBe KmClassifier.Class("java/util/concurrent/atomic/AtomicReference")
+        atomicRef.expandedType.classifier shouldBe
+            KmClassifier.Class("java/util/concurrent/atomic/AtomicReference")
         atomicRef.typeParameters shouldHaveSize 1
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `newRef, readRef and jvmRef use-site types are measured and the jvm-file use site carries an abbreviatedType`() {
         val jvmFacade = readMetadata(jar, "kettle/aliasfix/AtomicsJvmKt.class") as KotlinClassMetadata.FileFacade
         val commonFacade = readMetadata(jar, "kettle/aliasfix/AtomicsKt.class") as KotlinClassMetadata.FileFacade

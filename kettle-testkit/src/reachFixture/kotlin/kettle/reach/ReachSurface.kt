@@ -1,6 +1,6 @@
 package kettle.reach
 
-/**
+/*
  * The `reachFixture` surface as a plain, un-Kettled Kotlin library -- NO `dev.kettle` anywhere
  * (`ReachFixtureHygieneTest` grep-asserts this). Every construct here is layered onto the consumer path
  * from a SINGLE plain-kotlinc jar and run rung-3 (real Scala 3 consumer, `-Werror`, real JVM execution) on

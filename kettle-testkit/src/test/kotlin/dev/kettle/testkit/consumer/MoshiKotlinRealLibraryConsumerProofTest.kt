@@ -102,6 +102,7 @@ class MoshiKotlinRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    @Suppress("ktlint:standard:max-line-length")
     fun `moshi-kotlin's own two real units need zero RuntimeBackingSpec sidecars -- the guard's positive signal, measured directly`() {
         val extracted = MetadataModuleExtractor.extractFrom(libJar, siblings)
         val mapped = extracted.module.mapped()

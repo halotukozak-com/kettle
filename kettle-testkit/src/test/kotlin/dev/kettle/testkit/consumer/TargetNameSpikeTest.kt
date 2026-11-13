@@ -82,6 +82,7 @@ class TargetNameSpikeTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    @Suppress("ktlint:standard:max-line-length")
     fun `targetName disambiguates a same-erasure vararg overload across separate compilation and real JVM execution`(
         @TempDir tmp: Path,
     ) {

@@ -37,22 +37,32 @@ class Community2AllEightCollisionTest {
     )
 
     private val derivedStdlibJar: Path = withClue("expected exactly one kotlin-stdlib-derived.jar on java.class.path") {
-        System.getProperty("java.class.path")
+        System
+            .getProperty("java.class.path")
             .split(File.pathSeparator)
             .map { Path.of(it) }
             .singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
             .shouldNotBeNull()
     }
 
-    private class Probe(val label: String, val headline: Path, val siblings: List<Path>)
+    private class Probe(
+        val label: String,
+        val headline: Path,
+        val siblings: List<Path>
+    )
 
-    private fun probe(label: String, systemProperty: String, headlineFileName: String): Probe {
+    private fun probe(
+        label: String,
+        systemProperty: String,
+        headlineFileName: String
+    ): Probe {
         val files = collisionFilesFor(systemProperty)
         val headline = collisionSelectHeadline(files, headlineFileName)
         return Probe(label, headline, files.filterNot { it == headline })
     }
 
-    private fun sharedKeys(sets: List<Set<String>>): List<String> = sets.flatten()
+    private fun sharedKeys(sets: List<Set<String>>): List<String> = sets
+        .flatten()
         .groupingBy { it }
         .eachCount()
         .filterValues { it > 1 }
@@ -86,12 +96,13 @@ class Community2AllEightCollisionTest {
         ]
 
         val derivedJars = probes.map { p ->
-            DerivedJarAssembler.assemble(
-                plainJar = p.headline,
-                classpath = p.siblings,
-                workRoot = tmp.resolve("${p.label}-work"),
-                outJar = tmp.resolve("${p.label}-derived.jar"),
-            ).jar
+            DerivedJarAssembler
+                .assemble(
+                    plainJar = p.headline,
+                    classpath = p.siblings,
+                    workRoot = tmp.resolve("${p.label}-work"),
+                    outJar = tmp.resolve("${p.label}-derived.jar"),
+                ).jar
         }
         println("COMMUNITY2-DERIVED-JARS: $derivedJars")
 
@@ -110,12 +121,13 @@ class Community2AllEightCollisionTest {
         val siblingEntries = unionSiblings
             .filterNot { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
             .associateWith(::classAndTastyEntries)
-        val derivedVsSibling = derivedJars.flatMap { derived ->
-            val entries = classAndTastyEntries(derived)
-            siblingEntries.flatMap { (sibling, sibEntries) ->
-                (entries intersect sibEntries).map { "${derived.fileName} / ${sibling.fileName}: $it" }
-            }
-        }.sorted()
+        val derivedVsSibling = derivedJars
+            .flatMap { derived ->
+                val entries = classAndTastyEntries(derived)
+                siblingEntries.flatMap { (sibling, sibEntries) ->
+                    (entries intersect sibEntries).map { "${derived.fileName} / ${sibling.fileName}: $it" }
+                }
+            }.sorted()
         println("COMMUNITY2-DERIVED-VS-SIBLING-DUPLICATES: $derivedVsSibling")
 
         duplicateEntries.shouldBeEmpty()
@@ -292,8 +304,8 @@ class Community2AllEightCollisionTest {
         println("COMMUNITY2-COMBINED-E2E: $value")
         value shouldBe
             "admin|hello, kettle||stubbed-value|verifyFailed=false|wrongCountFailed=true||kettle|hi|smoke||" +
-                $$"ExitCase$Completed$,Cancelled,Failure,Failure|" +
-                "Cancelled(exception=java.util.concurrent.CancellationException: c)|2,1,0||" +
-                "alpha,alpha|5,hello|Hearts,Spades|65,true"
+            $$"ExitCase$Completed$,Cancelled,Failure,Failure|" +
+            "Cancelled(exception=java.util.concurrent.CancellationException: c)|2,1,0||" +
+            "alpha,alpha|5,hello|Hearts,Spades|65,true"
     }
 }

@@ -13,7 +13,8 @@ import java.util.Properties
 class FixtureKnownGapTest {
     private val setupFile = Path.of("setup.properties")
 
-    private fun props(vararg entries: Pair<String, String>) = Properties().also { p -> entries.forEach { (k, v) -> p.setProperty(k, v) } }
+    private fun props(vararg entries: Pair<String, String>) =
+        Properties().also { p -> entries.forEach { (k, v) -> p.setProperty(k, v) } }
 
     @Test
     fun `an absent knownGapReason parses to null`() {
@@ -28,7 +29,12 @@ class FixtureKnownGapTest {
 
     @Test
     fun `a reason without a flips-when condition is rejected`() {
-        shouldThrow<IllegalStateException> { FixtureKnownGap.parse(props("knownGapReason" to "ambiguous overload"), setupFile) }
+        shouldThrow<IllegalStateException> {
+            FixtureKnownGap.parse(
+                props("knownGapReason" to "ambiguous overload"),
+                setupFile,
+            )
+        }
     }
 
     @Test
@@ -37,14 +43,21 @@ class FixtureKnownGapTest {
     }
 
     @Test
-    fun `a gap-claiming description without a reason is reported`(@TempDir root: Path) {
+    fun `a gap-claiming description without a reason is reported`(
+        @TempDir root: Path
+    ) {
         val dir = Files.createDirectories(root.resolve("f-gap"))
-        Files.writeString(dir.resolve("setup.properties"), "expect=compile-error\ndescription=gap -- something is not derived\n")
+        Files.writeString(
+            dir.resolve("setup.properties"),
+            "expect=compile-error\ndescription=gap -- something is not derived\n",
+        )
         FixtureKnownGap.unmarkedGapFixtures(root) shouldBe listOf("f-gap")
     }
 
     @Test
-    fun `a gap-claiming description with a reason is accepted`(@TempDir root: Path) {
+    fun `a gap-claiming description with a reason is accepted`(
+        @TempDir root: Path
+    ) {
         val dir = Files.createDirectories(root.resolve("f-gap"))
         Files.writeString(
             dir.resolve("setup.properties"),

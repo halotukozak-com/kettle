@@ -189,7 +189,11 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             }
         """.trimIndent()
         val outDir = tmp.resolve("out-index")
-        val result = ConsumerJarOracle.compileAgainst(mapOf("IndexProbe.scala" to src), outDir, listOf(d.jar) + siblings)
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("IndexProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
         println("[KotlinxIoCoreRealLibraryConsumerProofTest] IndexProbe compiler output:\n${result.output}")
         result.shouldCompile()
 

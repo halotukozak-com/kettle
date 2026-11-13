@@ -66,7 +66,9 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys.sorted()
         println(
             buildString {
-                appendLine("[KotestAssertionsCoreRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}")
+                appendLine(
+                    "[KotestAssertionsCoreRealLibraryConsumerProofTest] Scala matrix leg: ${ScalaOracle.scalaVersion}",
+                )
                 appendLine("[KotestAssertionsCoreRealLibraryConsumerProofTest] lib jar: $libJar")
                 appendLine("[KotestAssertionsCoreRealLibraryConsumerProofTest] siblings: $siblings")
                 appendLine("[KotestAssertionsCoreRealLibraryConsumerProofTest] derived jar: ${d.jar}")
@@ -131,6 +133,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    @Suppress("ktlint:standard:max-line-length")
     fun `shouldBe, shouldContain, shouldBeEmpty and shouldBeBlank return the real matched value against a real String fixture`(
         @TempDir tmp: Path,
     ) {
