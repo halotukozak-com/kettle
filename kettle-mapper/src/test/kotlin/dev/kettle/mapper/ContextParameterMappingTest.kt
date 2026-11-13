@@ -46,7 +46,8 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
@@ -73,13 +74,15 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger", "extra")
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a context parameter whose type is unrepresentable is refused, and the module still maps every other declaration`() {
         // Same "nested reference with a non-identifier path segment" idiom ExtensionMappingTest's own
         // unrepresentable-receiver test uses -- still genuinely unrepresentable in v1.
@@ -97,7 +100,8 @@ class ContextParameterMappingTest {
         unsupported.render() shouldContain "greet"
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plain")
     }
@@ -116,7 +120,8 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("greet", "plain")
         methods.first().contextParams.map { it.name.toString() } shouldBe listOf("my logger")
@@ -132,7 +137,8 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .map { it.name.toString() } shouldBe listOf("parses empty input", "größe")
     }
@@ -147,12 +153,14 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .map { it.name.toString() } shouldBe listOf("add one")
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `two members whose names encode to the same JVM name are refused as MEMBER_NAME_COLLISION and the other member stays`() {
         val spaced = KFunctionDecl(NES("a b"), KTypeRef.INT)
         val escaped = KFunctionDecl(NES("a\$u0020b"), KTypeRef.INT)
@@ -169,7 +177,8 @@ class ContextParameterMappingTest {
         unsupported.render() shouldContain "a b"
         result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .map { it.name.toString() } shouldBe listOf("a\$u0020b")
     }
@@ -195,7 +204,8 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
@@ -213,7 +223,8 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.contextParams.shouldBeEmpty()
@@ -244,7 +255,8 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .single()
         method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
@@ -266,13 +278,15 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plus")
         methods.single().params shouldHaveSize 1
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `the same operator without a context parameter does get default overloads, the operator alias and the JvmName alias`() {
         val fn = KFunctionDecl(
             NES("plus"),
@@ -287,7 +301,8 @@ class ContextParameterMappingTest {
         result.diagnostics.shouldBeEmpty()
         val names = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .map { it.name.toString() }
         // Proves the previous test's negative assertion is not vacuous: the SAME shape, minus the

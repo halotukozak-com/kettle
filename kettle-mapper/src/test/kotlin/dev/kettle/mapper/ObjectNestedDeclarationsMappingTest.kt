@@ -33,7 +33,11 @@ class ObjectNestedDeclarationsMappingTest {
         shape = KEnumClass(entries = [KEnumEntry(NES("X"))]),
     )
 
-    private fun obj(name: String, vararg nested: KClassDecl, isData: Boolean = false) = KClassDecl(
+    private fun obj(
+        name: String,
+        vararg nested: KClassDecl,
+        isData: Boolean = false
+    ) = KClassDecl(
         packageName = PKG,
         simpleName = NES(name),
         shape = KObject(isData = isData),
@@ -45,13 +49,17 @@ class ObjectNestedDeclarationsMappingTest {
         .also { it.unsupported.shouldBeEmpty() }
         .units
         .single()
-        .unit.objectDef.shouldNotBeNull()
+        .unit.objectDef
+        .shouldNotBeNull()
 
     @Test
     fun `an enum inside an object is hosted as a class and companion pair`() {
         val holder = obj("Holder", enum("Kind")).mappedObject()
 
-        holder.nestedClasses.single { it.simpleName == NES("Kind") }.isEnum.shouldBeTrue()
+        holder.nestedClasses
+            .single { it.simpleName == NES("Kind") }
+            .isEnum
+            .shouldBeTrue()
         holder.nestedObjects.map { it.simpleName } shouldContainExactly [NES("Kind")]
     }
 

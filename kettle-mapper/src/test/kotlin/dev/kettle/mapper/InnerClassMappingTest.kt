@@ -61,7 +61,8 @@ class InnerClassMappingTest {
 
         val nestedInner = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .nestedClasses
             .single { it.simpleName == NES("Inner") }
         val outerParam = nestedInner.ctorParams.first()
@@ -70,6 +71,7 @@ class InnerClassMappingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `an inner class of a generic outer is promoted -- outer type parameters lead, folded ctor param applies them`() {
         val ginner = KClassDecl(
             packageName = PKG,
@@ -96,7 +98,8 @@ class InnerClassMappingTest {
 
         val mappedInner = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .nestedClasses
             .single { it.simpleName == NES("GInner") }
 
@@ -139,7 +142,8 @@ class InnerClassMappingTest {
 
         val mappedInner = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .nestedClasses
             .single { it.simpleName == NES("SInner") }
 
@@ -222,13 +226,16 @@ class InnerClassMappingTest {
         result.unsupported.shouldBeEmpty()
         val outerCompanion = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
         outerCompanion.nestedClasses.single().simpleName shouldBe NES("Middle")
         val middleCompanion = outerCompanion.nestedObjects.single { it.simpleName == NES("Middle") }
         val mappedLeaf = middleCompanion.nestedClasses.single()
         mappedLeaf.simpleName shouldBe NES("Leaf")
         mappedLeaf.owner.shouldNotBeNull().dottedName shouldBe NES("kettle.sample.Outer.Middle")
-        mappedLeaf.ctorParams.first().type.dottedName shouldBe NES("kettle.sample.Outer.Middle")
+        mappedLeaf.ctorParams
+            .first()
+            .type.dottedName shouldBe NES("kettle.sample.Outer.Middle")
     }
 
     @Test
@@ -258,7 +265,8 @@ class InnerClassMappingTest {
         result.unsupported.shouldBeEmpty()
         result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .nestedObjects
             .single { it.simpleName == NES("Middle") }
             .nestedClasses
@@ -286,7 +294,8 @@ class InnerClassMappingTest {
         result.unsupported.shouldBeEmpty()
         result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .nestedClasses
             .shouldExist { it.simpleName == NES("Plain") }
     }
@@ -318,7 +327,8 @@ class InnerClassMappingTest {
         result.units shouldHaveSize 1
         val objectDef = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
         objectDef.nestedClasses.shouldExist { it.simpleName == NES("SiblingPlain") }
         objectDef.nestedClasses.filter { it.simpleName == NES("BadInner") }.shouldBeEmpty()
     }

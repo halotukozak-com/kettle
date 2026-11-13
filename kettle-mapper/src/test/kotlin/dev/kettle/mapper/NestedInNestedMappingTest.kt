@@ -27,7 +27,11 @@ class NestedInNestedMappingTest {
         nested = nested.toList(),
     )
 
-    private fun obj(name: String, vararg nested: KClassDecl, isData: Boolean = false) = KClassDecl(
+    private fun obj(
+        name: String,
+        vararg nested: KClassDecl,
+        isData: Boolean = false
+    ) = KClassDecl(
         packageName = PKG,
         simpleName = NES(name),
         shape = KObject(isData = isData),
@@ -45,7 +49,8 @@ class NestedInNestedMappingTest {
         .also { it.unsupported.shouldBeEmpty() }
         .units
         .single()
-        .unit.objectDef.shouldNotBeNull()
+        .unit.objectDef
+        .shouldNotBeNull()
 
     @IgnorableReturnValue
     private fun Scala3ObjectDef.hostedObject(name: String): Scala3ObjectDef =
@@ -57,7 +62,10 @@ class NestedInNestedMappingTest {
 
         val mid = outer.companionOf().hostedObject("Mid")
 
-        mid.nestedClasses.single { it.simpleName == NES("Kind") }.isEnum.shouldBeTrue()
+        mid.nestedClasses
+            .single { it.simpleName == NES("Kind") }
+            .isEnum
+            .shouldBeTrue()
         mid.hostedObject("Kind")
     }
 
@@ -107,13 +115,21 @@ class NestedInNestedMappingTest {
     fun `an object inside a three-level chain is hosted at the deepest companion`() {
         val outer = plain("A", plain("B", plain("C", obj("D"))))
 
-        outer.companionOf().hostedObject("B").hostedObject("C").hostedObject("D")
+        outer
+            .companionOf()
+            .hostedObject("B")
+            .hostedObject("C")
+            .hostedObject("D")
     }
 
     @Test
     fun `an object nested in an object inside a static nested class is hosted below it`() {
         val outer = plain("Outer", plain("Mid", obj("A", obj("B"))))
 
-        outer.companionOf().hostedObject("Mid").hostedObject("A").hostedObject("B")
+        outer
+            .companionOf()
+            .hostedObject("Mid")
+            .hostedObject("A")
+            .hostedObject("B")
     }
 }

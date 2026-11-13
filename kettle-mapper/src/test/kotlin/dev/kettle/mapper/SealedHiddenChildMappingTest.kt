@@ -59,10 +59,7 @@ class SealedHiddenChildMappingTest {
         visibility = visibility,
     )
 
-    private fun sealedShape(
-        vararg children: KSealedSubclass,
-        permitted: List<String> = [],
-    ) = KClassDecl(
+    private fun sealedShape(vararg children: KSealedSubclass, permitted: List<String> = [],) = KClassDecl(
         packageName = PKG,
         simpleName = NES("Shape"),
         shape = KInterface(isSealed = true, sealedSubclasses = children.toList(), permittedSubclasses = permitted),
@@ -87,7 +84,10 @@ class SealedHiddenChildMappingTest {
         shape.annotations shouldContain Scala3Annotation(argument = TypeArg(hostedRef))
         shape.annotations shouldContain Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Circle"))))
 
-        val hidden = unit.objectDef.shouldNotBeNull().nestedClasses.single()
+        val hidden = unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .single()
         hidden.simpleName shouldBe NES("Hidden")
         hidden.isPrivate.shouldBeTrue()
         hidden.owner shouldBe Scala3TypeRef(PKG, NES("Shape"))
@@ -106,8 +106,14 @@ class SealedHiddenChildMappingTest {
 
         result.unsupported.shouldBeEmpty()
         val unit = result.units.single { it.unit.rootName == NES("Shape") }.unit
-        unit.classDef.shouldNotBeNull().isSealed.shouldBeTrue()
-        unit.objectDef.shouldNotBeNull().nestedClasses.map { it.simpleName } shouldContainExactly [NES("Hidden")]
+        unit.classDef
+            .shouldNotBeNull()
+            .isSealed
+            .shouldBeTrue()
+        unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .map { it.simpleName } shouldContainExactly [NES("Hidden")]
     }
 
     @Test
@@ -139,15 +145,26 @@ class SealedHiddenChildMappingTest {
 
         result.unsupported.shouldBeEmpty()
         val unit = result.units.single().unit
-        unit.classDef.shouldNotBeNull().isSealed.shouldBeTrue()
-        unit.objectDef.shouldNotBeNull().nestedClasses.map { it.simpleName } shouldContainExactly [NES("Hidden")]
+        unit.classDef
+            .shouldNotBeNull()
+            .isSealed
+            .shouldBeTrue()
+        unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .map { it.simpleName } shouldContainExactly [NES("Hidden")]
     }
 
     @Test
     fun `the hosted hidden class is private`() {
         val result = fileWith(PKG, sealedShape(child("Hidden")), hiddenChild(KVisibility.PRIVATE)).mapped()
         val unit = result.units.single().unit
-        unit.objectDef.shouldNotBeNull().nestedClasses.single().isPrivate.shouldBeTrue()
+        unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .single()
+            .isPrivate
+            .shouldBeTrue()
     }
 
     @Test
@@ -170,8 +187,15 @@ class SealedHiddenChildMappingTest {
 
         result.unsupported.shouldBeEmpty()
         val unit = result.units.single { it.unit.rootName == NES("Shape") }.unit
-        unit.classDef.shouldNotBeNull().isSealed.shouldBeTrue()
-        unit.objectDef.shouldNotBeNull().nestedClasses.single().typeParams shouldHaveSize 1
+        unit.classDef
+            .shouldNotBeNull()
+            .isSealed
+            .shouldBeTrue()
+        unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .single()
+            .typeParams shouldHaveSize 1
     }
 
     // --- hidden object, enum and sealed intermediate children ---
@@ -218,7 +242,12 @@ class SealedHiddenChildMappingTest {
         result.unsupported.shouldBeEmpty()
         val unit = result.units.single { it.unit.rootName == NES("Shape") }.unit
         sealedShapeOf(unit)
-        unit.objectDef.shouldNotBeNull().nestedObjects.single().isPrivate.shouldBeTrue()
+        unit.objectDef
+            .shouldNotBeNull()
+            .nestedObjects
+            .single()
+            .isPrivate
+            .shouldBeTrue()
     }
 
     @Test
@@ -249,7 +278,10 @@ class SealedHiddenChildMappingTest {
         val companion = unit.objectDef.shouldNotBeNull()
         sealedShapeOf(unit).annotations shouldContain
             Scala3Annotation(argument = TermOwnerArg(Scala3TypeRef(PKG, NES("Tree")), NES("Empty")))
-        companion.nestedObjects.single().isPrivate.shouldBeTrue()
+        companion.nestedObjects
+            .single()
+            .isPrivate
+            .shouldBeTrue()
     }
 
     @Test
@@ -283,6 +315,7 @@ class SealedHiddenChildMappingTest {
             superInterfaces = [SHAPE_REF],
             visibility = KVisibility.INTERNAL,
         )
+
         fun sub(name: String) = KClassDecl(
             packageName = PKG,
             simpleName = NES(name),

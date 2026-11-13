@@ -65,13 +65,15 @@ class NestedObjectSealedChildTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `a nested object sealed child is routed into the parent's companion with a bare name and owner-qualified JVM facade`() {
         val result = fileWith(PKG, sealedBody2(memIsData = false)).mapped()
         result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
         val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
         val str = objectDef.nestedObjects.single { it.simpleName == NES("Str") }
         mem.simpleName.toString() shouldNotContain "."
@@ -87,7 +89,8 @@ class NestedObjectSealedChildTest {
 
         val objectDef = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
         val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
         mem.jvmFacadeInternalName shouldBe NES("kettle/dataobj/Body2\$Mem")
         mem.classParent.simpleName shouldBe NES("Body2")
@@ -100,7 +103,8 @@ class NestedObjectSealedChildTest {
 
         val classDef = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.isSealed.shouldBeTrue()
         classDef.annotations shouldHaveSize 2
         classDef.annotations.forAll { annotation ->
@@ -120,7 +124,8 @@ class NestedObjectSealedChildTest {
             }.shouldBeEmpty()
         val classDef = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.isSealed.shouldBeTrue()
     }
 
@@ -140,7 +145,8 @@ class NestedObjectSealedChildTest {
         result.diagnostics.shouldBeEmpty()
         val hosted = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .nestedObjects
             .single { it.simpleName == NES("Inner") }
         hosted.jvmFacadeInternalName shouldBe NES("kettle/dataobj/Outer\$Inner")
@@ -173,11 +179,13 @@ class NestedObjectSealedChildTest {
         result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
         classDef.annotations shouldHaveSize 1
         result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .nestedObjects
             .map { it.simpleName } shouldContainExactlyInAnyOrder [NES("Mem"), NES("Extra")]
     }
@@ -202,7 +210,8 @@ class NestedObjectSealedChildTest {
         result.diagnostics.shouldBeEmpty()
         val objectDef = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
         val root = objectDef.nestedClasses.single { it.simpleName == NES("Suit") }
         root.isEnum.shouldBeTrue()
         root.owner shouldBe Scala3TypeRef(PKG, NES("Card"))
@@ -233,7 +242,8 @@ class NestedObjectSealedChildTest {
         result.diagnostics.shouldBeEmpty()
         result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .nestedClasses
             .single { it.simpleName == NES("Level") }
             .ctorParams
@@ -274,7 +284,8 @@ class NestedObjectSealedChildTest {
 
         val mem = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .nestedObjects
             .single { it.simpleName == NES("Mem") }
         val names = mem.methods.map { it.name }

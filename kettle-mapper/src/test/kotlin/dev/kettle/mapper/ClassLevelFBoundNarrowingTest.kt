@@ -47,7 +47,10 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
         typeParam.upperBound.isApplied.shouldBeTrue()
     }
@@ -66,7 +69,10 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
         typeParam.upperBound.isApplied.shouldBeTrue()
     }
@@ -89,7 +95,10 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
         typeParam.upperBound.isApplied.shouldBeTrue()
     }
@@ -113,7 +122,10 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
         typeParam.upperBound.isApplied.shouldBeTrue()
     }
@@ -132,7 +144,10 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val classDef = result.units.single().unit.classDef.shouldNotBeNull()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
         val typeParam = classDef.typeParams.single { it.name == NES("T") }
         typeParam.upperBound.isApplied.shouldBeFalse()
     }
@@ -180,9 +195,17 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val typeParam = result.units.single().unit.classDef.shouldNotBeNull().typeParams.single { it.name == NES("T") }
+        val typeParam = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .typeParams
+            .single { it.name == NES("T") }
         typeParam.upperBound.simpleName shouldBe NES("Base")
-        typeParam.additionalUpperBounds.single().isApplied.shouldBeTrue()
+        typeParam.additionalUpperBounds
+            .single()
+            .isApplied
+            .shouldBeTrue()
     }
 
     @Test
@@ -207,7 +230,12 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val typeParam = result.units.single().unit.classDef.shouldNotBeNull().typeParams.single { it.name == NES("B") }
+        val typeParam = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .typeParams
+            .single { it.name == NES("B") }
         typeParam.upperBound.isApplied.shouldBeTrue()
     }
 
@@ -236,7 +264,11 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         classRefusals(result).shouldBeEmpty()
-        val typeParam = result.units.single().unit.classDef.shouldNotBeNull().typeParams.single { it.name == NES("Self") }
+        val typeParam = result.units.single().unit.classDef.shouldNotBeNull().typeParams.single {
+            it.name == NES(
+                "Self",
+            )
+        }
         typeParam.upperBound.isApplied.shouldBeTrue()
     }
 }

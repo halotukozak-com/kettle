@@ -42,7 +42,8 @@ class OperatorAliasMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("plus", "+")
         val alias = methods.single { it.name == NES("+") }
@@ -53,6 +54,7 @@ class OperatorAliasMappingTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `an operator unaryMinus function's alias is declared with NO parameter clause -- Scala's prefix-unary convention`() {
         // Ground-truth measured (real scalac 3.x, OperatorOverloadAcceptanceTest): a paramful nullary
         // `unary_-` rejects bare prefix syntax (`-v`), forcing an explicit `v.unary_-()` call instead --
@@ -70,7 +72,8 @@ class OperatorAliasMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("unaryMinus", "unary_-")
         val alias = methods.single { it.name == NES("unary_-") }
@@ -107,12 +110,14 @@ class OperatorAliasMappingTest {
         val units = result.units.associateBy { it.unit.rootName }
         units
             .getValue(NES("Box"))
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .map { it.name.toString() } shouldBe listOf("get", "apply")
         units
             .getValue(NES("Fn"))
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .map { it.name.toString() } shouldBe listOf("invoke", "apply")
     }
@@ -132,12 +137,14 @@ class OperatorAliasMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("get")
     }
 
     @Test
+    @Suppress("ktlint:standard:max-line-length")
     fun `get and invoke on the SAME owner with the same param type collide -- the later alias is dropped as MEMBER_NAME_COLLISION, the earlier kept, module still maps every other declaration`() {
         val get = KFunctionDecl(
             NES("get"),
@@ -171,7 +178,8 @@ class OperatorAliasMappingTest {
         // declaration order, so "apply" (get's own alias) lands right after "get", ahead of "invoke".
         val methods = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldBe listOf("get", "apply", "invoke", "plain")
         val alias = methods.single { it.name == NES("apply") }

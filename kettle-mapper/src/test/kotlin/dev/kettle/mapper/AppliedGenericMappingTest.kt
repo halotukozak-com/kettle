@@ -71,10 +71,13 @@ class AppliedGenericMappingTest {
         result.unsupported.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single { it.name == NES("take") }
-        method.params[0].type.isApplied.shouldBeTrue()
+        method.params[0]
+            .type.isApplied
+            .shouldBeTrue()
         method.params[0].type.typeArguments shouldBe [Scala3TypeRef.STRING]
     }
 
@@ -91,7 +94,8 @@ class AppliedGenericMappingTest {
         result.unsupported.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single { it.name == NES("identity") }
         method.typeParams.map { it.name } shouldBe [NES("A")]

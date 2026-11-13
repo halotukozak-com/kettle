@@ -44,7 +44,8 @@ class JvmAbiFactMappingTest {
         result.diagnostics.shouldBeEmpty()
         val valDef = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .values
             .single { it.name == NES("READY") }
         valDef.jvmGetterName.shouldBeNull()
@@ -71,7 +72,8 @@ class JvmAbiFactMappingTest {
         result.diagnostics.shouldBeEmpty()
         val valDef = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .values
             .single { it.name == NES("plain") }
         valDef.jvmGetterName shouldBe NES("getPlain")
@@ -98,7 +100,8 @@ class JvmAbiFactMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
         val primary = methods.single { it.name == NES("invoke") }
         val alias = methods.single { it.name == NES("apply") }
@@ -122,7 +125,8 @@ class JvmAbiFactMappingTest {
         result.diagnostics.shouldBeEmpty()
         val methods = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
         methods.single { it.name == NES("plainFactory") }.jvmMethodName.shouldBeNull()
     }

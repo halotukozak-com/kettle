@@ -45,7 +45,8 @@ class NonIdentifierNestedClassPathTest {
 
     @Test
     fun `a type argument naming a non-identifier nested class is refused through the argument`() {
-        val list = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef(pkg, NES("Outer.Weird name"))])
+        val list =
+            KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef(pkg, NES("Outer.Weird name"))])
         Scala3TypeMapping.unrepresentableInfo(list).shouldNotBeNull().construct shouldBe
             UnsupportedConstruct.NESTED_TYPE_REFERENCE
     }

@@ -81,8 +81,10 @@ class FBoundedMethodTypeParamNarrowingTest {
         fboundRefusals(result).shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
-            .methods.single { it.name == NES("pick") }
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("pick") }
         val typeParam = method.typeParams.single()
         typeParam.upperBound.simpleName shouldBe NES("Comparable")
         typeParam.scalaErasure.shouldNotBeNull().simpleName shouldBe NES("Serializable")

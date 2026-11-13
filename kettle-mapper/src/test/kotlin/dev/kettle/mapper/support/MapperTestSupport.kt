@@ -11,8 +11,11 @@ import dev.kettle.util.NES
 import dev.kettle.util.NonEmptyString
 import io.kotest.matchers.collections.shouldBeEmpty
 
-internal fun fileWith(packageName: NonEmptyString, vararg classes: KClassDecl, fileName: String = "Fixture.kt"): KModule =
-    KModule([KFileDecl(packageName, NES(fileName), classes = classes.toList())])
+internal fun fileWith(
+    packageName: NonEmptyString,
+    vararg classes: KClassDecl,
+    fileName: String = "Fixture.kt"
+): KModule = KModule([KFileDecl(packageName, NES(fileName), classes = classes.toList())])
 
 internal fun mapOne(packageName: NonEmptyString, vararg classes: KClassDecl): Scala3SourceUnit {
     val result = fileWith(packageName, *classes).mapped()

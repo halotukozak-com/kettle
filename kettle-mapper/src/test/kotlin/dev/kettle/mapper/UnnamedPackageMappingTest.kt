@@ -52,6 +52,8 @@ class UnnamedPackageMappingTest {
         val result = fileWith(NES("com.x"), plain).mapped()
 
         result.unsupported.shouldBeEmpty()
-        result.units.single().unit.packageName shouldBe NES("com.x")
+        result.units
+            .single()
+            .unit.packageName shouldBe NES("com.x")
     }
 }

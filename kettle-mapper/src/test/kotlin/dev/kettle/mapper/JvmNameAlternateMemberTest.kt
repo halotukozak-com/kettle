@@ -36,7 +36,8 @@ class JvmNameAlternateMemberTest {
         result.diagnostics.shouldBeEmpty()
         return result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
     }
 

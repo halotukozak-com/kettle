@@ -32,10 +32,9 @@ class DeepNestingMappingTest {
         }
     }
 
-    private fun deepList(depth: Int, leaf: KTypeRef): KTypeRef =
-        (1..depth).fold(leaf) { argument, _ ->
-            KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [argument])
-        }
+    private fun deepList(depth: Int, leaf: KTypeRef): KTypeRef = (1..depth).fold(leaf) { argument, _ ->
+        KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [argument])
+    }
 }
 
 private const val STACK_BYTES = 262144L

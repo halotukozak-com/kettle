@@ -68,8 +68,7 @@ internal fun KClassDecl.mapClassDef(
             .filter { it.visibility == KVisibility.PUBLIC }
             .flatMap {
                 it.toScala3(fullName, jvmOwnerIsStatic = false, ownerIsValueClass = isValueClass, seqForwarded = false)
-            }
-            .toList()
+            }.toList()
             .resolveOperatorAliasCollisions(fullName)
             .resolveDefaultOverloadCollisions(fullName)
             .toMutableList()
@@ -341,10 +340,7 @@ private fun ctorDefDef(params: List<Scala3Param>) = Scala3DefDef(
 // One reduced-arity overload per omittable defaulted parameter set of the constructor [this] describes:
 // every trailing-suffix drop, then every omittable subset of the non-trailing defaulted parameters alone
 // or combined with a trailing-suffix drop, mirroring the function path's subset enumeration.
-private fun Scala3DefDef.defaultOverloads(
-    declared: List<KValueParam>,
-    mapped: List<Scala3Param>,
-): List<Scala3DefDef> {
+private fun Scala3DefDef.defaultOverloads(declared: List<KValueParam>, mapped: List<Scala3Param>,): List<Scala3DefDef> {
     val trailingDefaultRun = declared.asReversed().takeWhile { it.hasDefault }.size
     val overloads = mutableListOf<Scala3DefDef>()
     for (dropCount in 1..trailingDefaultRun) {

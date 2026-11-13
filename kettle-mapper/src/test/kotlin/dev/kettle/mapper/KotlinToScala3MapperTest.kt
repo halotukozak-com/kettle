@@ -145,7 +145,8 @@ class KotlinToScala3MapperTest {
             typeParameters = [KTypeParam(NES("A"), KVariance.INVARIANT, upperBounds = [KTypeRef.ANY])],
         )
         val unit = mapOne(PKG, decl)
-        unit.classDef.shouldNotBeNull()
+        unit.classDef
+            .shouldNotBeNull()
             .typeParams
             .single()
             .upperBound shouldBe Scala3TypeRef.ANY
@@ -162,7 +163,8 @@ class KotlinToScala3MapperTest {
             typeParameters = [KTypeParam(NES("A"), KVariance.INVARIANT, upperBounds = [bound])],
         )
         val unit = mapOne(PKG, decl)
-        unit.classDef.shouldNotBeNull()
+        unit.classDef
+            .shouldNotBeNull()
             .typeParams
             .single()
             .upperBound shouldBe Scala3TypeRef(PKG, NES("Bar"))
@@ -187,7 +189,10 @@ class KotlinToScala3MapperTest {
             ],
         )
         val unit = mapOne(PKG, decl)
-        val tp = unit.classDef.shouldNotBeNull().typeParams.single()
+        val tp = unit.classDef
+            .shouldNotBeNull()
+            .typeParams
+            .single()
         tp.upperBound shouldBe Scala3TypeRef(PKG, NES("Bar"))
         tp.additionalUpperBounds shouldBe listOf(Scala3TypeRef(PKG, NES("Baz")))
     }
@@ -215,7 +220,10 @@ class KotlinToScala3MapperTest {
             ],
         )
         val unit = mapOne(PKG, decl)
-        val tp = unit.classDef.shouldNotBeNull().typeParams.single()
+        val tp = unit.classDef
+            .shouldNotBeNull()
+            .typeParams
+            .single()
         tp.upperBound shouldBe Scala3TypeRef(PKG, NES("Baz"))
         tp.additionalUpperBounds shouldBe listOf(Scala3TypeRef(PKG, NES("Bar")))
     }
@@ -251,7 +259,10 @@ class KotlinToScala3MapperTest {
         val unit = mapOne(PKG, decl)
         unit.classDef.shouldBeNull()
         unit.objectDef.shouldNotBeNull().simpleName shouldBe NES("Solo")
-        unit.objectDef.shouldNotBeNull().isSynthetic.shouldBeFalse()
+        unit.objectDef
+            .shouldNotBeNull()
+            .isSynthetic
+            .shouldBeFalse()
     }
 
     @Test
@@ -304,7 +315,8 @@ class KotlinToScala3MapperTest {
         result.units shouldHaveSize 1
         result.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .nestedClasses
             .shouldExist { it.simpleName == NES("Inner") }
         result.units.filter { it.unit.rootName == NES("Inner") }.shouldBeEmpty()
@@ -340,10 +352,16 @@ class KotlinToScala3MapperTest {
         result.diagnostics.shouldBeEmpty()
         val unit = result.units.single().unit
 
-        val nestedClass = unit.objectDef.shouldNotBeNull().nestedClasses.single { it.simpleName == NES("Box") }
+        val nestedClass = unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .single { it.simpleName == NES("Box") }
         nestedClass.typeParams shouldHaveSize 1
 
-        val nestedCompanion = unit.objectDef.shouldNotBeNull().nestedObjects.single { it.simpleName == NES("Box") }
+        val nestedCompanion = unit.objectDef
+            .shouldNotBeNull()
+            .nestedObjects
+            .single { it.simpleName == NES("Box") }
         nestedCompanion.traitParents.shouldBeEmpty()
         nestedCompanion.typeAliases.shouldBeEmpty()
         nestedCompanion.methods shouldHaveNoMethodNamed NES("fromProduct")
@@ -373,9 +391,15 @@ class KotlinToScala3MapperTest {
         val unit = mapped.unit
         unit.rootName shouldBe NES($$"Tops$package")
         unit.classDef.shouldBeNull()
-        unit.objectDef.shouldNotBeNull().isSynthetic.shouldBeTrue()
+        unit.objectDef
+            .shouldNotBeNull()
+            .isSynthetic
+            .shouldBeTrue()
         unit.objectDef.shouldNotBeNull().methods shouldDeclareMethodNamed NES("topFun")
-        unit.objectDef.shouldNotBeNull().values.shouldExist { it.name == NES("topVal") }
+        unit.objectDef
+            .shouldNotBeNull()
+            .values
+            .shouldExist { it.name == NES("topVal") }
     }
 
     @Test
@@ -452,7 +476,8 @@ class KotlinToScala3MapperTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .single { it.name == NES("render") }
         method.typeParams.map { it.name } shouldBe listOf(NES("T"))
@@ -475,7 +500,8 @@ class KotlinToScala3MapperTest {
         result.diagnostics.shouldBeEmpty()
         val method = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .single { it.name == NES("things") }
         method.returnType.typeArguments shouldBe listOf(Scala3TypeRef.INT)
@@ -527,7 +553,8 @@ class KotlinToScala3MapperTest {
         result.diagnostics.shouldBeEmpty()
         result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .map { it.name.toString() } shouldBe listOf("not a valid name")
     }
@@ -577,7 +604,10 @@ class KotlinToScala3MapperTest {
             properties = [prop],
         )
         val unit = mapOne(PKG, decl)
-        val valDef = unit.classDef.shouldNotBeNull().values.single()
+        val valDef = unit.classDef
+            .shouldNotBeNull()
+            .values
+            .single()
         valDef.name.toString() shouldBe "count"
         valDef.type shouldBe Scala3TypeRef.INT
     }
@@ -596,7 +626,10 @@ class KotlinToScala3MapperTest {
             functions = [fn],
         )
         val unit = mapOne(PKG, decl)
-        val method = unit.classDef.shouldNotBeNull().methods.single { it.name == NES("render") }
+        val method = unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("render") }
         method.isAbstract.shouldBeTrue()
     }
 
@@ -611,7 +644,10 @@ class KotlinToScala3MapperTest {
             functions = [fn],
         )
         val unit = mapOne(PKG, decl)
-        val method = unit.classDef.shouldNotBeNull().methods.single { it.name == NES("render") }
+        val method = unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("render") }
         method.isAbstract.shouldBeFalse()
     }
 
@@ -627,7 +663,10 @@ class KotlinToScala3MapperTest {
             properties = [prop],
         )
         val unit = mapOne(PKG, decl)
-        val valDef = unit.classDef.shouldNotBeNull().values.single { it.name == NES("tag") }
+        val valDef = unit.classDef
+            .shouldNotBeNull()
+            .values
+            .single { it.name == NES("tag") }
         valDef.isAbstract.shouldBeTrue()
     }
 
@@ -642,7 +681,10 @@ class KotlinToScala3MapperTest {
             properties = [prop],
         )
         val unit = mapOne(PKG, decl)
-        val valDef = unit.classDef.shouldNotBeNull().values.single { it.name == NES("tag") }
+        val valDef = unit.classDef
+            .shouldNotBeNull()
+            .values
+            .single { it.name == NES("tag") }
         valDef.isAbstract.shouldBeFalse()
     }
 
@@ -681,7 +723,10 @@ class KotlinToScala3MapperTest {
             functions = [abstractDefaulted, abstractOperator],
         )
         val unit = mapOne(PKG, decl)
-        val withDefaultOverloads = unit.classDef.shouldNotBeNull().methods.filter { it.name == NES("withDefault") }
+        val withDefaultOverloads = unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("withDefault") }
         withDefaultOverloads shouldHaveSize 2
         val fullArity = withDefaultOverloads.single { it.params.size == 2 }
         fullArity.isAbstract.shouldBeTrue()
