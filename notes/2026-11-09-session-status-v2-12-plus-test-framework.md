@@ -5,7 +5,7 @@ promoted: false
 
 Zapisz pełny status bieżącej sesji (żeby nic nie zginęło), dwa równoległe wątki:
 
-WĄTEK A — GSD milestone v2.12 (community-library sweep, Thread B/C):
+WĄTEK A — GSD milestone v0.21 (community-library sweep, Thread B/C):
 - Faza 131 (candidate lock): Complete, zweryfikowana retroaktywnie (gsd-verifier PASS 6/6, commit 9cab8f6a... nie, to było 135; 131-VERIFICATION.md commit e7289e45, PASS 7/7).
 - Faza 135 (KTypeRef sealed-hierarchy remodel): Complete 4/4 plany, INVARIANT-06 tyknięte, zweryfikowana (135-VERIFICATION.md, commit 9cab8f6a, PASS 7/7).
 - Faza 137 (FIXTURE-01 triage): Complete 3/3 plany, FIXTURE-01 tyknięte, zweryfikowana (137-VERIFICATION.md, commit c945981a, PASS 7/7). Kluczowe odkrycie: Cluster 1 = 79 plików/156 file-primary/154 site-level sites (nie ~164/81), nowa fixture-rodzina (Faza 138) potrzebuje DWÓCH trybów (new-plugin-derive + derived-jar-mode) od pierwszego pilota.
@@ -16,7 +16,7 @@ WĄTEK A — GSD milestone v2.12 (community-library sweep, Thread B/C):
 - Po zakończeniu wave 1 trzeba: dla 132 dispatch 132-02→05 sekwencyjnie; dla 133 dispatch 133-05 (closing, zależny od 01-04); dla 138 dispatch 138-02→05 sekwencyjnie. Każda faza po zamknięciu potrzebuje retroaktywnego gsd-verifiera (wzorem 131/135/137).
 - Osobny FORK (agent af626682a55a1f85d) dostał zadanie: zdiagnozować i dokończyć resztę ~65 "foreign-dirty" plików w repo (stary, prawdopodobnie osierocony sweep: ZipFile.getBytes, Pair-do-data-class, import-reordering, IO.kt abstrakcja + staged deletion AssertThrows.kt) — z wykluczeniem plików należących do 6 powyższych agentów i do wątku B poniżej. Jeszcze nie zgłosił wyniku.
 
-WĄTEK B — nowe zadanie użytkownika: mini-framework testowy (NIE część v2.12 roadmapu, osobny, równoległy wątek):
+WĄTEK B — nowe zadanie użytkownika: mini-framework testowy (NIE część v0.21 roadmapu, osobny, równoległy wątek):
 Użytkownik chce: assertThrows<T> (już istnieje z Fazy 136, ale JEST staged do usunięcia przez wątek A's fork — potencjalny konflikt do sprawdzenia po zgłoszeniu forka), assertContains, assertSameElementsAs, assertIs<T>, jakieś reflect-utile, usunięcie requireNotNull/check/require/assume z testów na rzecz assert-stylu lub !!, oraz rozważenie Kotest (lub skopiowania jego featurów) i Power Assert (żeby nie pisać ręcznie komunikatów błędów).
 Decyzja użytkownika (AskUserQuestion): podejście "Oba: Power Assert + wybrane matchery Kotest". Potwierdzone: AssertThrows.kt staged-deletion/IO.kt NIE są related do tego zadania — bezpiecznie kontynuować niezależnie.
 

@@ -1,6 +1,6 @@
 # Project Research Summary
 
-**Project:** Kettle v2.9 — Kotlin Version Matrix Extension
+**Project:** Kettle v0.18 — Kotlin Version Matrix Extension
 **Domain:** Internal test infrastructure — extending a Gradle/kctfork-based, in-process Kotlin-compiler-plugin
 test matrix (Kotlin-to-Scala-3-TASTY bridge) to four new Kotlin minor lines (2.1.x, 2.2.x, 2.3.x, and a
 freeze of 2.4.x off the current line)
@@ -65,7 +65,7 @@ spiked and measured early rather than assumed to work by analogy.
 ### Expected Features
 
 This is internal test infrastructure — "users" means Kettle's own CI gate, and "table stakes" means matching
-the rigor v2.2 already established for the existing two older lines.
+the rigor v0.11 already established for the existing two older lines.
 
 **Must have (table stakes):**
 - A confirmed kctfork pairing per line, a representative final-patch pin, and full consumer-side (7
@@ -255,7 +255,7 @@ Phases with standard patterns (skip research-phase):
   `gradle.properties`, `gradle/libs.versions.toml`, `docs/COMPATIBILITY.md`, `.github/workflows/ci.yml`,
   `kotlin-line-exclusions/kt19.txt`/`kt20.txt`, `kettle-testkit/build.gradle.kts`,
   `ConsumerJarOracle.kt`, `.claude/skills/.archive/kettle-kctfork-version-pairing/SKILL.md`,
-  `.planning/milestones/v2.2-phases/76-compiler-plugin-multi-version-support/evidence/76-04-ceiling-fix.txt`
+  `.planning/milestones/v0.11-phases/76-compiler-plugin-multi-version-support/evidence/76-04-ceiling-fix.txt`
 
 ### Secondary (MEDIUM confidence)
 - `zacsweers/kotlin-compile-testing` GitHub releases page / CHANGELOG.md — per-release Kotlin-version

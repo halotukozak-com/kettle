@@ -8,7 +8,7 @@ Remote branches on GitHub now: master, measure-145, rename/halotukozak. The 23 r
 | Ref | State | Proposed disposition |
 |---|---|---|
 | origin/master | merged (3543fb63f) | REWRITTEN (force-pushed from rewritten clone) |
-| tags v1.0 ... v2.12 (20: v1.0-v1.7, v2.0-v2.9, v2.11, v2.12) | on old history | REWRITTEN (re-pointed to rewritten commits, force-pushed) |
+| tags v0.1 ... v0.21 (20: v0.1-v0.8, v0.9-v0.18, v0.20, v0.21) | on old history | REWRITTEN (re-pointed to rewritten commits, force-pushed) |
 | origin/measure-145 | pre-rewrite history | DELETE on remote after rewrite |
 | origin/rename/halotukozak | merged (PR 33) | DELETE on remote after rewrite |
 | refs/pull/* | kept by GitHub | cannot be changed; see residual risk |

@@ -32,7 +32,7 @@ Nothing in the repository or on GitHub was changed by this plan.
 1. CI run 43420717375 (re-run of the three jobs killed by the runner outage) finishes, so no job is running on the runners.
 2. The runner side is ready to re-attach `ubuntu-1..3` if GitHub drops the repository-level registrations
    (a registration token for the repository, or an organization-level token, is created with `admin:org`).
-3. Local state: 12 commits and the tag `v2.12` are not pushed; push after the transfer, to the new origin.
+3. Local state: 12 commits and the tag `v0.21` are not pushed; push after the transfer, to the new origin.
 
 ## Transfer command (run once, on the user's go; the user gave it on 2026-11-13)
 

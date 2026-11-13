@@ -7,29 +7,29 @@ with native fidelity. Because no public TASTY writer exists, the journey started
 standalone emitter could each be trusted in isolation, then built a Kotlin IR pipeline through progressively harder
 mappings (core types, data classes, sealed hierarchies, extension functions, method bodies), closed with a real-world
 stress test against Arrow, made the Scala/Kotlin version matrix configurable, and finished with context parameters and
-`Mirror` support. **v1.1** deepened per-construct fidelity: formalized the post-v1.0 gap-closure work as tracked
+`Mirror` support. **v0.2** deepened per-construct fidelity: formalized the post-v0.1 gap-closure work as tracked
 requirements, finished default argument values, added new constructs (`typealias`, interface delegation, `inner class`,
 complex type bounds), shipped value-class / unsigned pass-through, and resolved the generic-constructor
 type-inference gap — with two genuinely hard sub-cases (BOUNDS-01/BOUNDS-02) formally deferred to v2 rather
-than forced. **v1.2** added a third TASTY-generation path: a consumer points Kettle at an already-published, *plain*
+than forced. **v0.3** added a third TASTY-generation path: a consumer points Kettle at an already-published, *plain*
 Kotlin jar (`.class` + `kotlin-metadata-jvm`, no cooperation from the library author) and gets
 Kettle-quality TASTY out — a new `@Metadata`+bytecode extraction front-end feeding the unchanged
 `kettle-mapper` / `kettle-tasty-emitter` cores, a derived-jar emitter (the dependency's `.class` files patched
 with a `TASTY` attribute + the generated `.tasty` + runtime-backing classes), and a Gradle artifact-transform
 delivery step — gated by a measurement-first feasibility spike and validated against Arrow consumed as its own
-published jars. **v1.3** extends delivery beyond Gradle. **v1.4** turns inward, fixing five real Kettle engine gaps.
-**v1.5** closes five further engine gaps. **v1.6** is docs/test-speed only. **v1.7** adds Kotlin `suspend fun` support.
-**v2.0** closes the entire deferred-to-v2 backlog, including full `kotlinx-coroutines` primitives. **v2.1** extends to
-Kotlin Multiplatform's JVM `actual` target. **v2.2** builds a genuine 3-line Kotlin version test matrix. **v2.3** closes
-a `kotlin-reflect` gap. **v2.4** fixes three real runtime-backing bugs. **v2.5** closes 8 deferred fidelity gaps against
-real Arrow. **v2.6** sweeps 10 real published Kotlin/JVM libraries, disclosing 12 real engine gaps without fixing them
-in-milestone. **v2.7** closes 10 of those 12 gaps. **v2.8** closes the remaining 5 kotlinx-html/kotlinx-datetime
-residuals. **v2.9** extends the tested Kotlin version matrix from 2 to 7 real lines. **v2.10** is a pure code-quality
+published jars. **v0.4** extends delivery beyond Gradle. **v0.5** turns inward, fixing five real Kettle engine gaps.
+**v0.6** closes five further engine gaps. **v0.7** is docs/test-speed only. **v0.8** adds Kotlin `suspend fun` support.
+**v0.9** closes the entire deferred-to-v2 backlog, including full `kotlinx-coroutines` primitives. **v0.10** extends to
+Kotlin Multiplatform's JVM `actual` target. **v0.11** builds a genuine 3-line Kotlin version test matrix. **v0.12** closes
+a `kotlin-reflect` gap. **v0.13** fixes three real runtime-backing bugs. **v0.14** closes 8 deferred fidelity gaps against
+real Arrow. **v0.15** sweeps 10 real published Kotlin/JVM libraries, disclosing 12 real engine gaps without fixing them
+in-milestone. **v0.16** closes 10 of those 12 gaps. **v0.17** closes the remaining 5 kotlinx-html/kotlinx-datetime
+residuals. **v0.18** extends the tested Kotlin version matrix from 2 to 7 real lines. **v0.19** is a pure code-quality
 refactor pass — no new Kotlin construct support, no new tested version, no new engine behavior — seeded by a
 fresh Pass-1 cleanup audit finding oversized functions/files, duplication, missing semantic helpers, and
 comment slop across `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`,
 `kettle-metadata-frontend`, and `kettle-testkit`, with every phase's success criteria requiring a real
-before/after test re-run proving byte-identical pass/fail/skip counts per touched module. **v2.11** continues
+before/after test re-run proving byte-identical pass/fail/skip counts per touched module. **v0.20** continues
 that refactor line with multiple parallel agents: deduplicating `AnnotationNode`/`METADATA_DESC`/
 `URLClassLoader`/package-join/facade-name sites across `kettle-model`, `kettle-mapper`,
 `kettle-metadata-frontend`, `kettle-consumer`, `kettle-testkit`, and 5 Gradle build scripts; remodeling
@@ -38,91 +38,91 @@ callback-hell nesting in 5 named functions across `kettle-testkit`/`kettle-consu
 `kettle-consumer`/`kettle-mapper`; closing 4 further `requireNotNull`/`!!` modeling gaps; and trimming one
 missing `@CacheableTask`, one semantic-helper gap, and comment volume/length at 15 worst-offender sites —
 explicitly excluding the concurrent peer session's uncommitted `classfile`/`asm` ASM-library migration
-throughout. **v2.12** runs three threads in one milestone, per explicit user direction 2026-11-06/07: a second
-real-library community-build sweep extending v2.6's "measure, disclose, don't fix" bar to 8 candidates
-v2.6 didn't cover (Ktor, Kotest, MockK, Okio, `jackson-module-kotlin`, SQLDelight, `arrow-fx-coroutines`,
+throughout. **v0.21** runs three threads in one milestone, per explicit user direction 2026-11-06/07: a second
+real-library community-build sweep extending v0.15's "measure, disclose, don't fix" bar to 8 candidates
+v0.15 didn't cover (Ktor, Kotest, MockK, Okio, `jackson-module-kotlin`, SQLDelight, `arrow-fx-coroutines`,
 `kotlinx-io` — re-verified, and swapped where already covered, at kickoff, since `jackson-module-kotlin`
-already derived in v2.6 Phase 90); the genuinely-actionable subset of v2.11's disclosed tech-debt residuals
+already derived in v0.15 Phase 90); the genuinely-actionable subset of v0.20's disclosed tech-debt residuals
 (`KTypeRef`'s sealed-hierarchy remodel, the last `URLClassLoader` sites, a duplicated-helper consolidation,
 and a comment-citation re-sweep); and a user-initiated migration of 292 raw `ScalaOracle.compile(` call
 sites across 127 files into the `ConsumerFixture`/`TastyDumpFixture` folder pattern, measured and triaged
 before any batch is migrated.
 
-**Scope override (Thread A) — restated 2026-11-07 from this milestone's REQUIREMENTS.md Out of Scope row (scoped 2026-11-06); it governs every COMMUNITY2 sweep phase below:** this project's standing executor conventions (Rule 1, "a bug found mid-plan is in scope, fix it"; Rule 3, "a blocking issue gets an auto-fix") are explicitly OVERRIDDEN for Phases 132, 133, and 134. Any real Kettle engine gap found while deriving, compiling, or smoke-testing a swept COMMUNITY2 library in Phases 132 or 133 is NOT in scope to fix under Rule 1 or Rule 3 — it gets disclosed as a Known gap in `docs/FEATURE_PARITY.md` and recorded in the owning phase's own closing evidence, classified by the 4-way failure taxonomy locked in `.planning/phases/131-foundation-candidate-lock-harness/131-ACCEPTANCE-TEMPLATE.md`, and left for a dedicated future fix milestone. Phase 134 discloses those findings and confirms zero engine fix in Thread A's diff; it fixes nothing either. Test-harness authoring (smoke-test code, Scala fixtures, probe wiring) is not an engine fix and stays in scope. This matches v2.6's own user-confirmed override (archived in `.planning/milestones/v2.6-ROADMAP.md`) and does not govern Threads B or C (Phases 135-141), where the standing conventions apply. A plan-checker or executor meeting a real engine gap in Phases 132-134 must not fall back to the standing auto-fix convention.
+**Scope override (Thread A) — restated 2026-11-07 from this milestone's REQUIREMENTS.md Out of Scope row (scoped 2026-11-06); it governs every COMMUNITY2 sweep phase below:** this project's standing executor conventions (Rule 1, "a bug found mid-plan is in scope, fix it"; Rule 3, "a blocking issue gets an auto-fix") are explicitly OVERRIDDEN for Phases 132, 133, and 134. Any real Kettle engine gap found while deriving, compiling, or smoke-testing a swept COMMUNITY2 library in Phases 132 or 133 is NOT in scope to fix under Rule 1 or Rule 3 — it gets disclosed as a Known gap in `docs/FEATURE_PARITY.md` and recorded in the owning phase's own closing evidence, classified by the 4-way failure taxonomy locked in `.planning/phases/131-foundation-candidate-lock-harness/131-ACCEPTANCE-TEMPLATE.md`, and left for a dedicated future fix milestone. Phase 134 discloses those findings and confirms zero engine fix in Thread A's diff; it fixes nothing either. Test-harness authoring (smoke-test code, Scala fixtures, probe wiring) is not an engine fix and stays in scope. This matches v0.15's own user-confirmed override (archived in `.planning/milestones/v0.15-ROADMAP.md`) and does not govern Threads B or C (Phases 135-141), where the standing conventions apply. A plan-checker or executor meeting a real engine gap in Phases 132-134 must not fall back to the standing auto-fix convention.
 
 ## Milestones
 
-- ✅ **v1.0 Kotlin-to-Scala 3 TASTY Bridge** — Phases 1-10 (shipped 2026-08-28) — see
-  [`.planning/milestones/v1.0-ROADMAP.md`](milestones/v1.0-ROADMAP.md) for full phase details, and
+- ✅ **v0.1 Kotlin-to-Scala 3 TASTY Bridge** — Phases 1-10 (shipped 2026-08-28) — see
+  [`.planning/milestones/v0.1-ROADMAP.md`](milestones/v0.1-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- ✅ **v1.1 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
-- ✅ **v1.2 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
-- ✅ **v1.3 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
-- ✅ **v1.4 Engine Hardening** — Phases 30-35 + 34.1 (SHIPPED 2026-09-12)
-- ✅ **v1.5 Engine Gap Closure** — Phases 36-41 + 40.1 inserted (SHIPPED 2026-09-17)
-- ✅ **v1.6 Docs & Test Speed** — Phases 42-48 (SHIPPED 2026-09-23)
-- ✅ **v1.7 Suspend Function Support** — Phases 49-55 (SHIPPED 2026-09-25)
-- ✅ **v2.0 Deferred-to-v2 Closure** — Phases 56-69 (SHIPPED 2026-10-01) — see
-  [`.planning/milestones/v2.0-ROADMAP.md`](milestones/v2.0-ROADMAP.md) for full phase details, and
+- ✅ **v0.2 Extended Kotlin Fidelity** — Phases 11-18 (SHIPPED 2026-09-04)
+- ✅ **v0.3 Consumer-Side TASTY Generation** — Phases 19-24 (SHIPPED 2026-09-06)
+- ✅ **v0.4 Build-Tool Delivery Beyond Gradle** — Phases 25-29 (SHIPPED 2026-09-09)
+- ✅ **v0.5 Engine Hardening** — Phases 30-35 + 34.1 (SHIPPED 2026-09-12)
+- ✅ **v0.6 Engine Gap Closure** — Phases 36-41 + 40.1 inserted (SHIPPED 2026-09-17)
+- ✅ **v0.7 Docs & Test Speed** — Phases 42-48 (SHIPPED 2026-09-23)
+- ✅ **v0.8 Suspend Function Support** — Phases 49-55 (SHIPPED 2026-09-25)
+- ✅ **v0.9 Deferred-to-v2 Closure** — Phases 56-69 (SHIPPED 2026-10-01) — see
+  [`.planning/milestones/v0.9-ROADMAP.md`](milestones/v0.9-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- ✅ **v2.1 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only)** — Phases 70-73 (SHIPPED 2026-10-08) —
-  see [`.planning/milestones/v2.1-ROADMAP.md`](milestones/v2.1-ROADMAP.md) for full phase details, and
+- ✅ **v0.10 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only)** — Phases 70-73 (SHIPPED 2026-10-08) —
+  see [`.planning/milestones/v0.10-ROADMAP.md`](milestones/v0.10-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- ✅ **v2.2 Kotlin Version Matrix** — Phases 74-77 (SHIPPED 2026-10-09) — see
-  [`.planning/milestones/v2.2-ROADMAP.md`](milestones/v2.2-ROADMAP.md) for full phase details, and
+- ✅ **v0.11 Kotlin Version Matrix** — Phases 74-77 (SHIPPED 2026-10-09) — see
+  [`.planning/milestones/v0.11-ROADMAP.md`](milestones/v0.11-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- ✅ **v2.3 Kotlin Reflect Support** — Phases 78-79 (SHIPPED 2026-10-10) — see
-  [`.planning/milestones/v2.3-ROADMAP.md`](milestones/v2.3-ROADMAP.md) for full phase details, and
+- ✅ **v0.12 Kotlin Reflect Support** — Phases 78-79 (SHIPPED 2026-10-10) — see
+  [`.planning/milestones/v0.12-ROADMAP.md`](milestones/v0.12-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- ✅ **v2.4 Engine Bug Fixes** — Phases 80-82 (SHIPPED 2026-10-13) — see
-  [`.planning/milestones/v2.4-ROADMAP.md`](milestones/v2.4-ROADMAP.md) for full phase details, and
+- ✅ **v0.13 Engine Bug Fixes** — Phases 80-82 (SHIPPED 2026-10-13) — see
+  [`.planning/milestones/v0.13-ROADMAP.md`](milestones/v0.13-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- ✅ **v2.5 Fidelity Gap Closure** — Phases 83-88 (SHIPPED 2026-10-18) — see
-  [`.planning/milestones/v2.5-ROADMAP.md`](milestones/v2.5-ROADMAP.md) for full phase details, and
+- ✅ **v0.14 Fidelity Gap Closure** — Phases 83-88 (SHIPPED 2026-10-18) — see
+  [`.planning/milestones/v0.14-ROADMAP.md`](milestones/v0.14-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- ✅ **v2.6 Community Build** — Phases 89-93 (SHIPPED 2026-10-20) — see
-  [`.planning/milestones/v2.6-ROADMAP.md`](milestones/v2.6-ROADMAP.md) for full phase details, and
+- ✅ **v0.15 Community Build** — Phases 89-93 (SHIPPED 2026-10-20) — see
+  [`.planning/milestones/v0.15-ROADMAP.md`](milestones/v0.15-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- ✅ **v2.7 Community Build Gap Fixes** — Phases 94-102 (SHIPPED 2026-10-24) — see
-  [`.planning/milestones/v2.7-ROADMAP.md`](milestones/v2.7-ROADMAP.md) for full phase details, and
+- ✅ **v0.16 Community Build Gap Fixes** — Phases 94-102 (SHIPPED 2026-10-24) — see
+  [`.planning/milestones/v0.16-ROADMAP.md`](milestones/v0.16-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- ✅ **v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes** — Phases 103-107 (SHIPPED 2026-10-27) — see
-  [`.planning/milestones/v2.8-ROADMAP.md`](milestones/v2.8-ROADMAP.md) for full phase details, and
+- ✅ **v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes** — Phases 103-107 (SHIPPED 2026-10-27) — see
+  [`.planning/milestones/v0.17-ROADMAP.md`](milestones/v0.17-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary
-- ✅ **v2.9 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
-  [`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md) for full phase details, and
+- ✅ **v0.18 Kotlin Version Matrix Extension** — Phases 108-113 (SHIPPED 2026-11-04) — see
+  [`.planning/milestones/v0.18-ROADMAP.md`](milestones/v0.18-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- ✅ **v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (SHIPPED 2026-11-05) —
-  see [`.planning/milestones/v2.10-ROADMAP.md`](milestones/v2.10-ROADMAP.md) for full phase details, and
+- ✅ **v0.19 Production-Readiness / Idiomatic-Kotlin Refactor Audit** — Phases 114-122 (SHIPPED 2026-11-05) —
+  see [`.planning/milestones/v0.19-ROADMAP.md`](milestones/v0.19-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- ✅ **v2.11 Idiomatic-Kotlin & Readability Refactor II** — Phases 123-130 (SHIPPED 2026-11-06) — see
-  [`.planning/milestones/v2.11-ROADMAP.md`](milestones/v2.11-ROADMAP.md) for full phase details, and
+- ✅ **v0.20 Idiomatic-Kotlin & Readability Refactor II** — Phases 123-130 (SHIPPED 2026-11-06) — see
+  [`.planning/milestones/v0.20-ROADMAP.md`](milestones/v0.20-ROADMAP.md) for full phase details, and
   [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary.
-- ✅ **v2.12 Community Build Round 2 & v2.11 Residual Cleanup** — Phases 131-144, 146-147, 149-150, 153-154 (SHIPPED 2026-11-13) — see
-  [`.planning/milestones/v2.12-ROADMAP.md`](milestones/v2.12-ROADMAP.md) for full phase details and
-  [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary. Moved out by user decision: Phase 151 to v2.14;
-  Phases 145, 148, 152, 999.8, 999.9 and 999.10 to v2.15.
+- ✅ **v0.21 Community Build Round 2 & v0.20 Residual Cleanup** — Phases 131-144, 146-147, 149-150, 153-154 (SHIPPED 2026-11-13) — see
+  [`.planning/milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md) for full phase details and
+  [`.planning/MILESTONES.md`](MILESTONES.md) for the shipped summary. Moved out by user decision: Phase 151 to v0.23;
+  Phases 145, 148, 152, 999.8, 999.9 and 999.10 to v0.24.
   <!-- phases: 131-144, 146-147, 149-150, 153-154 -->
-- 🚧 **v2.13 Repository Move & Rename** — Phases 155-158 (in progress, started 2026-11-13): 155 transfer to `halotukozak-com`
+- 🚧 **v0.22 Repository Move & Rename** — Phases 155-158 (in progress, started 2026-11-13): 155 transfer to `halotukozak-com`
   (REPO-MOVE-01, was backlog 155), 156 package and group rename to `halotukozak.kettle` / `com.halotukozak`
   (PKG-RENAME-01, was 156), 157 move `.planning` to its own `planning` branch and purge it from master's history
   (PLANNING-BRANCH-01, was 157, always last of the three), 158 repository settings parity with `made`/`alpaca` (REPO-SETTINGS-01, after 157). Transfer and purge run only on the user's explicit command.
   <!-- phases: 155-158 -->
-- 📋 **v2.14 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
-  2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v2.12 and becomes the core of its own milestone, where all
-  unsupported features are worked on together. Starts after v2.13. Phase 151 keeps its number and its 58 plans:
+- 📋 **v0.23 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
+  2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v0.21 and becomes the core of its own milestone, where all
+  unsupported features are worked on together. Starts after v0.22. Phase 151 keeps its number and its 58 plans:
   46 have a SUMMARY (the lifted features are already on master), 12 remain (151-36, 151-38 optional, 151-50 and the
-  closings 151-10, 13, 20, 23, 27, 31, 35, 37, 39). Because v2.13 renames the packages (156) and moves `.planning`
+  closings 151-10, 13, 20, 23, 27, 31, 35, 37, 39). Because v0.22 renames the packages (156) and moves `.planning`
   (157) first, the remaining plans' file paths (`dev/kettle`) and their `.planning` references must be re-pointed
   before they run. The user approves the final scope before `/gsd:new-milestone` runs.
   <!-- phases: 151 -->
-- 📋 **v2.15 Public-Ready Documentation & Repository (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
+- 📋 **v0.24 Public-Ready Documentation & Repository (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
   request 2026-11-13: human-readable docs, a proper README, and the repository prepared to become public. Starts
-  after v2.14. Measured 2026-11-13 as the starting point: `halotukozak/kettle` is private; `README.md` has 190 lines;
+  after v0.23. Measured 2026-11-13 as the starting point: `halotukozak/kettle` is private; `README.md` has 190 lines;
   `docs/` already holds ARCHITECTURE, MODULES, USAGE, COMPATIBILITY, FEATURE_PARITY, UNSUPPORTED_CONSTRUCTS,
   version-configuration, tasty-version-target, TEST_PINS, SUPPORT and CI (written for contributors and agents rather
   than first-time readers); the repository root has no `LICENSE`, `CONTRIBUTING`, `SECURITY` or `CODE_OF_CONDUCT`.
-  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v2.12 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Phases moved here by the user 2026-11-13, in this order: 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain, moved from v2.12); 152 CI wall-clock time (moved from v2.12); then the tooling backlog items 999.8 stop requiring experimental Kotlin compiler flags in published modules; 999.9 scalafmt; 1550 ktlint 2.0 bump and empty unparseable list (late, so the alpha can settle; they run after the v2.13 rename and `.planning` purge, so the mass format touches the renamed tree once). Draft scope for the docs part: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
+  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v0.21 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Phases moved here by the user 2026-11-13, in this order: 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain, moved from v0.21); 152 CI wall-clock time (moved from v0.21); then the tooling backlog items 999.8 stop requiring experimental Kotlin compiler flags in published modules; 999.9 scalafmt; 1550 ktlint 2.0 bump and empty unparseable list (late, so the alpha can settle; they run after the v0.22 rename and `.planning` purge, so the mass format touches the renamed tree once). Draft scope for the docs part: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
   `com.halotukozak` group, supported Kotlin and Scala versions, status and limits); (2) rewrite or split `docs/` into a
   guide for users versus internals for contributors, with the full Kotlin-feature list and what does not work and why
   (the earlier full-docs request); (3) licence choice and headers, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`,
@@ -130,28 +130,28 @@ before any batch is migrated.
   paths and runner names in `ci.yml` and docs, third-party licence compatibility, a clean-clone build from scratch;
   (5) publishing plan (Maven Central coordinates, Gradle plugin portal id `com.halotukozak.kettle`, release
   workflow). Flipping the repository to public is the user's own action and happens only after 157 (history purge)
-  and 155 (transfer) from v2.13, so `.planning/` and old hashes are never exposed. The user approves the final
+  and 155 (transfer) from v0.22, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
   <!-- phases: 145, 148, 152, 999.8, 999.9, 1550 -->
-- 📋 **v2.16 Pins to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: bring the
-  number of pinned known gaps down to zero. Starts after v2.15 (the milestone order is the user's; it can be
+- 📋 **v0.25 Pins to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: bring the
+  number of pinned known gaps down to zero. Starts after v0.24 (the milestone order is the user's; it can be
   swapped). A pin is a test that locks behaviour which is not the target (convention in `docs/TEST_PINS.md`,
   marker `KNOWN-GAP: <reason>; flips when <condition>`). Measured 2026-11-13: 25 `KNOWN-GAP:` markers in Kotlin and
   Scala test sources plus 35 `knownGapReason=` keys in fixture `setup.properties` (60 greppable pins), and 18
   `@Disabled` tests (the Deep tests of 999.2, the sbt, Mill and scala-cli spikes of 999.4, and others) that are a
   second kind of open gap. Draft scope: (1) a fresh census that ties every pin and every `@Disabled` to its flip
   condition and to the unsupported construct or engine gap behind it; (2) group them by condition, since many flip
-  with the same fix and most overlap with v2.14 (the unsupported constructs), so v2.14 should land first or the
+  with the same fix and most overlap with v0.23 (the unsupported constructs), so v0.23 should land first or the
   overlap be taken out of this milestone; (3) fix or delete each pin one by one, test-first: lift the gap and
   flip the assertion, or rule the case out as a documented intended negative (then it stops being a pin);
   (4) a guard that fails the build when a new pin or `@Disabled` appears without a marker, and a counter that
   reaches zero; (5) re-enable or replace the `@Disabled` tests (999.2, 999.4). The user approves the final scope
   before `/gsd:new-milestone` runs.
   <!-- phases: 999.2, 999.4 -->
-- 📋 **v2.17 Refactor, Cleanup & Idiomatic Kotlin III (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
+- 📋 **v0.26 Refactor, Cleanup & Idiomatic Kotlin III (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
   request 2026-11-13: a future milestone for refactoring, code cleanup, removing duplicates, IntelliJ IDEA code
-  inspection, idiomatic Kotlin, and removing reinvented wheels. Starts after v2.16; the order is the user's and can
-  be swapped. Draft scope, building on the earlier sweeps (v2.10 production-ready audit, v2.11 refactor II) and on
+  inspection, idiomatic Kotlin, and removing reinvented wheels. Starts after v0.25; the order is the user's and can
+  be swapped. Draft scope, building on the earlier sweeps (v0.19 production-ready audit, v0.20 refactor II) and on
   the items they left open: (1) a fresh IDEA inspection run over every module (the IDE integration was not
   reachable when this was drafted, so the inspection profile and the way to run it headless, for example
   `idea inspect`, are to be settled first) with findings triaged by severity and by module; (2) duplicate
@@ -170,7 +170,7 @@ before any batch is migrated.
 ## Phases
 
 <details>
-<summary>✅ v1.0 Kotlin-to-Scala 3 TASTY Bridge (Phases 1-10) — SHIPPED 2026-08-28</summary>
+<summary>✅ v0.1 Kotlin-to-Scala 3 TASTY Bridge (Phases 1-10) — SHIPPED 2026-08-28</summary>
 
 - [x] Phase 1: Foundation & Test Harness (5/5 plans) — completed 2026-08-01
 - [x] Phase 2: TASTY Emitter Core (5/5 plans) — completed 2026-08-02
@@ -184,12 +184,12 @@ before any batch is migrated.
 - [x] Phase 10: Context Receivers & Mirror Support (6/6 plans) — completed 2026-08-28
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v1.0-ROADMAP.md`](milestones/v1.0-ROADMAP.md).
+`.planning/milestones/v0.1-ROADMAP.md`](milestones/v0.1-ROADMAP.md).
 
 </details>
 
 <details>
-<summary>✅ v1.1 Extended Kotlin Fidelity (Phases 11-18) — SHIPPED 2026-09-04</summary>
+<summary>✅ v0.2 Extended Kotlin Fidelity (Phases 11-18) — SHIPPED 2026-09-04</summary>
 
 - [x] Phase 11: Retroactive Formalization & Row 27 Spike (3/3 plans) — completed 2026-08-30
 - [x] Phase 12: Type Aliases & Interface Delegation (3/3 plans) — completed 2026-09-02
@@ -202,29 +202,29 @@ Full goals, requirements, success criteria and plan lists: [
 - [x] Phase 18: Milestone Validation (4/4 plans) — completed 2026-09-04
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v1.1-ROADMAP.md`](milestones/v1.1-ROADMAP.md).
+`.planning/milestones/v0.2-ROADMAP.md`](milestones/v0.2-ROADMAP.md).
 
 </details>
 
 <details>
-<summary>✅ v1.2 Consumer-Side TASTY Generation (Phases 19-24) — SHIPPED 2026-09-06</summary>
+<summary>✅ v0.3 Consumer-Side TASTY Generation (Phases 19-24) — SHIPPED 2026-09-06</summary>
 
 - [x] Phase 19: Consumer-Side Feasibility Spike (4/4 plans) — completed 2026-09-04 (GO verdict)
-- [x] Phase 20: Core v1.0 Surface Parity from a Plain Jar (7/7 plans) — completed 2026-09-05
+- [x] Phase 20: Core v0.1 Surface Parity from a Plain Jar (7/7 plans) — completed 2026-09-05
 - [x] Phase 21: Data / Enum / Sealed + Derived-Jar Assembly (6/6 plans) — completed 2026-09-05
 - [x] Phase 22: Extensions / Context Params / Mirror / Version-Skew Policy (7/7 plans) — completed 2026-09-05
 - [x] Phase 23: Gradle Artifact-Transform Delivery + Caching (5/5 plans) — completed 2026-09-06
-- [x] Phase 24: Arrow Plain-Jar Validation + v1.1 Fidelity Reach (7/7 plans) — completed 2026-09-06 (CVALID-01/02 +
+- [x] Phase 24: Arrow Plain-Jar Validation + v0.2 Fidelity Reach (7/7 plans) — completed 2026-09-06 (CVALID-01/02 +
   CPARITY-06 closed here — the milestone's falsifiable acceptance bar)
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v1.2-ROADMAP.md`](milestones/v1.2-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v1.2-MILESTONE-AUDIT.md`](milestones/v1.2-MILESTONE-AUDIT.md).
+`.planning/milestones/v0.3-ROADMAP.md`](milestones/v0.3-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.3-MILESTONE-AUDIT.md`](milestones/v0.3-MILESTONE-AUDIT.md).
 
 </details>
 
 <details>
-<summary>✅ v1.3 Build-Tool Delivery Beyond Gradle (Phases 25-29) — SHIPPED 2026-09-09</summary>
+<summary>✅ v0.4 Build-Tool Delivery Beyond Gradle (Phases 25-29) — SHIPPED 2026-09-09</summary>
 
 - [x] Phase 25: Shared Consumer-Support Extraction (3/3 plans) — completed 2026-09-07
 - [x] Phase 26: Foundation Spikes — sbt/Mill Scope-Lock (5/5 plans) — completed 2026-09-07
@@ -233,13 +233,13 @@ Full goals, requirements, success criteria and plan lists: [
 - [x] Phase 29: scala-cli — Honest Answer (3/3 plans) — completed 2026-09-09
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v1.3-ROADMAP.md`](milestones/v1.3-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v1.3-MILESTONE-AUDIT.md`](milestones/v1.3-MILESTONE-AUDIT.md).
+`.planning/milestones/v0.4-ROADMAP.md`](milestones/v0.4-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.4-MILESTONE-AUDIT.md`](milestones/v0.4-MILESTONE-AUDIT.md).
 
 </details>
 
 <details>
-<summary>✅ v1.4 Engine Hardening (Phases 30-35 + 34.1) — SHIPPED 2026-09-12</summary>
+<summary>✅ v0.5 Engine Hardening (Phases 30-35 + 34.1) — SHIPPED 2026-09-12</summary>
 
 - [x] Phase 30: Corrupted Classfile — Root-Cause & Fix (4/4 plans) — completed 2026-09-09
 - [x] Phase 31: Data Object Derivation (6/6 plans) — completed 2026-09-09
@@ -250,13 +250,13 @@ Full goals, requirements, success criteria and plan lists: [
 - [x] Phase 35: Scala 3.9 LTS Matrix Bump (6/6 plans) — completed 2026-09-12
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v1.4-ROADMAP.md`](milestones/v1.4-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v1.4-MILESTONE-AUDIT.md`](milestones/v1.4-MILESTONE-AUDIT.md).
+`.planning/milestones/v0.5-ROADMAP.md`](milestones/v0.5-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.5-MILESTONE-AUDIT.md`](milestones/v0.5-MILESTONE-AUDIT.md).
 
 </details>
 
 <details>
-<summary>✅ v1.5 Engine Gap Closure (Phases 36-41 + 40.1 inserted) — SHIPPED 2026-09-17</summary>
+<summary>✅ v0.6 Engine Gap Closure (Phases 36-41 + 40.1 inserted) — SHIPPED 2026-09-17</summary>
 
 - [x] Phase 36: Per-Unit Derivation Robustness (2/2 plans) — completed 2026-09-12
 - [x] Phase 37: Lens & F-Bound Erasure Fixes (7/7 plans) — completed 2026-09-13
@@ -269,14 +269,14 @@ Full goals, requirements, success criteria and plan lists: [
   acceptance bar, measured not forced)
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v1.5-ROADMAP.md`](milestones/v1.5-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v1.5-MILESTONE-AUDIT.md`](milestones/v1.5-MILESTONE-AUDIT.md) (status: tech_debt, no
+`.planning/milestones/v0.6-ROADMAP.md`](milestones/v0.6-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.6-MILESTONE-AUDIT.md`](milestones/v0.6-MILESTONE-AUDIT.md) (status: tech_debt, no
 critical blockers — two new, unassigned engine findings surfaced for the next milestone's scoping).
 
 </details>
 
 <details>
-<summary>✅ v1.6 Docs & Test Speed (Phases 42-48) — SHIPPED 2026-09-23</summary>
+<summary>✅ v0.7 Docs & Test Speed (Phases 42-48) — SHIPPED 2026-09-23</summary>
 
 - [x] Phase 42: Core Docs Refresh (ARCHITECTURE/USAGE/MODULES) (4/4 plans) — completed 2026-09-17,
   DOCS-01/02/03 Validated
@@ -295,15 +295,15 @@ critical blockers — two new, unassigned engine findings surfaced for the next 
   configuration-cache opt-in re-earned and proven both-legs)
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v1.6-ROADMAP.md`](milestones/v1.6-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v1.6-MILESTONE-AUDIT.md`](milestones/v1.6-MILESTONE-AUDIT.md) (status: passed, 11/11
+`.planning/milestones/v0.7-ROADMAP.md`](milestones/v0.7-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.7-MILESTONE-AUDIT.md`](milestones/v0.7-MILESTONE-AUDIT.md) (status: passed, 11/11
 requirements Validated — the tech-debt-driven SPEED-04/05 gap the first audit found honestly Pending was
 closed by Phases 47/48 before this milestone shipped).
 
 </details>
 
 <details>
-<summary>✅ v1.7 Suspend Function Support (Phases 49-55) — SHIPPED 2026-09-25</summary>
+<summary>✅ v0.8 Suspend Function Support (Phases 49-55) — SHIPPED 2026-09-25</summary>
 
 - [x] Phase 49: Ground-Truth Spike & Suspend Detection (3/3 plans) — completed 2026-09-23,
   SUSPEND-01 Validated
@@ -320,8 +320,8 @@ closed by Phases 47/48 before this milestone shipped).
   SUSPEND-08 Validated
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v1.7-ROADMAP.md`](milestones/v1.7-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v1.7-MILESTONE-AUDIT.md`](milestones/v1.7-MILESTONE-AUDIT.md) (status: tech_debt, no
+`.planning/milestones/v0.8-ROADMAP.md`](milestones/v0.8-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.8-MILESTONE-AUDIT.md`](milestones/v0.8-MILESTONE-AUDIT.md) (status: tech_debt, no
 critical blockers — 8/8 requirements Validated; tech debt carried forward: a disclosed out-of-scope
 `kettle-runtime` Unit-boxing gap, a confirmed-harmless `JvmErasure.overloadKey` latent trap, and an
 out-of-pipeline network-outage-class gate finding on the LTS leg).
@@ -329,7 +329,7 @@ out-of-pipeline network-outage-class gate finding on the LTS leg).
 </details>
 
 <details>
-<summary>✅ v2.0 Deferred-to-v2 Closure (Phases 56-69, with 62.1/62.2 inserted) — SHIPPED 2026-10-01</summary>
+<summary>✅ v0.9 Deferred-to-v2 Closure (Phases 56-69, with 62.1/62.2 inserted) — SHIPPED 2026-10-01</summary>
 
 - [x] Phase 56: Tech-Debt Paydown (kettle-runtime + JvmErasure) (2/2 plans) — completed 2026-09-28,
   RUNTIME-01/ERASURE-01 Validated
@@ -362,8 +362,8 @@ out-of-pipeline network-outage-class gate finding on the LTS leg).
   (closed the PHASE only, not the milestone — see milestone audit)
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.0-ROADMAP.md`](milestones/v2.0-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.0-MILESTONE-AUDIT.md`](milestones/v2.0-MILESTONE-AUDIT.md) (status: gaps_found,
+`.planning/milestones/v0.9-ROADMAP.md`](milestones/v0.9-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.9-MILESTONE-AUDIT.md`](milestones/v0.9-MILESTONE-AUDIT.md) (status: gaps_found,
 20/24 requirements Validated — `COROUTINES-02/03/04` engineering-complete but gate-Pending on an external
 Maven Central rate-limit condition, `BOUNDS-02` method-level half a pre-existing open scope decision; neither
 is a new engineering gap, so the milestone completed with both recorded as known gaps rather than forcing a
@@ -372,7 +372,7 @@ tick or a gap-closure phase).
 </details>
 
 <details>
-<summary>✅ v2.1 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only) (Phases 70-73) — SHIPPED 2026-10-08</summary>
+<summary>✅ v0.10 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only) (Phases 70-73) — SHIPPED 2026-10-08</summary>
 
 - [x] Phase 70: Ground-Truth Spike — Real Gradle KMP Build (4/4 plans) — completed 2026-10-07, KMP-01
   Validated (zero `expect` IR nodes reach `IrModuleExtractor`, confirmed via a real `./gradlew` build)
@@ -385,14 +385,14 @@ tick or a gap-closure phase).
   code files)
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.1-ROADMAP.md`](milestones/v2.1-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.1-MILESTONE-AUDIT.md`](milestones/v2.1-MILESTONE-AUDIT.md) (status: passed, 7/7
+`.planning/milestones/v0.10-ROADMAP.md`](milestones/v0.10-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.10-MILESTONE-AUDIT.md`](milestones/v0.10-MILESTONE-AUDIT.md) (status: passed, 7/7
 requirements Validated, zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring).
 
 </details>
 
 <details>
-<summary>✅ v2.2 Kotlin Version Matrix (Phases 74-77) — SHIPPED 2026-10-09</summary>
+<summary>✅ v0.11 Kotlin Version Matrix (Phases 74-77) — SHIPPED 2026-10-09</summary>
 
 - [x] Phase 74: Ground-Truth Spike — Kotlin Version Compatibility (5/5 plans) — completed 2026-10-08,
   KSPIKE-01..05 Validated, verdict `KSPIKE-VERDICT: NO-GO` (see `74-VERDICT.md`)
@@ -405,14 +405,14 @@ requirements Validated, zero critical gaps, zero orphaned requirements, zero bro
   run not yet observed)`
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.2-ROADMAP.md`](milestones/v2.2-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.2-MILESTONE-AUDIT.md`](milestones/v2.2-MILESTONE-AUDIT.md) (status: passed, 18/18
+`.planning/milestones/v0.11-ROADMAP.md`](milestones/v0.11-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.11-MILESTONE-AUDIT.md`](milestones/v0.11-MILESTONE-AUDIT.md) (status: passed, 18/18
 requirements Validated, zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring).
 
 </details>
 
 <details>
-<summary>✅ v2.3 Kotlin Reflect Support (Phases 78-79) — SHIPPED 2026-10-10</summary>
+<summary>✅ v0.12 Kotlin Reflect Support (Phases 78-79) — SHIPPED 2026-10-10</summary>
 
 - [x] Phase 78: KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation (2/2 plans) — completed
   2026-10-09, KREFLECT-01/02/03 Complete (mapper fix mirrored on a second, independently-discovered
@@ -422,22 +422,22 @@ requirements Validated, zero critical gaps, zero orphaned requirements, zero bro
   preserving the project owner's unrelated uncommitted edit)
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.3-ROADMAP.md`](milestones/v2.3-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.3-MILESTONE-AUDIT.md`](milestones/v2.3-MILESTONE-AUDIT.md) (status: passed, 5/5
+`.planning/milestones/v0.12-ROADMAP.md`](milestones/v0.12-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.12-MILESTONE-AUDIT.md`](milestones/v0.12-MILESTONE-AUDIT.md) (status: passed, 5/5
 requirements satisfied, zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring).
 
 </details>
 
 <details>
-<summary>✅ v2.4 Engine Bug Fixes (Phases 80-82) — SHIPPED 2026-10-13</summary>
+<summary>✅ v0.13 Engine Bug Fixes (Phases 80-82) — SHIPPED 2026-10-13</summary>
 
 - [x] Phase 80: Lens Companion-Factory Construction Fix (3/3 plans) — completed 2026-10-11, PATHOF-01 Complete
 - [x] Phase 81: JSON Any-Candidate-Completion Crash Fix (4/4 plans) — completed 2026-10-12, JSONCOMPLETION-01 Complete
 - [x] Phase 82: Arrow Package-Facade Overload-Matching Fix (4/4 plans) — completed 2026-10-13, ARROWFACADE-01 Complete (SC1 original four-symptom wording corrected to the one confirmed match; the other three recorded as distinct, measured `docs/FEATURE_PARITY.md` gaps)
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.4-ROADMAP.md`](milestones/v2.4-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.4-MILESTONE-AUDIT.md`](milestones/v2.4-MILESTONE-AUDIT.md) (status: tech_debt, 3/3
+`.planning/milestones/v0.13-ROADMAP.md`](milestones/v0.13-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.13-MILESTONE-AUDIT.md`](milestones/v0.13-MILESTONE-AUDIT.md) (status: tech_debt, 3/3
 requirements satisfied, zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring — a
 combined real-JVM acceptance run across all three phases' own suites confirmed no cross-phase interaction
 regression).
@@ -446,7 +446,7 @@ regression).
 
 
 <details>
-<summary>✅ v2.5 Fidelity Gap Closure (Phases 83-88) — SHIPPED 2026-10-18</summary>
+<summary>✅ v0.14 Fidelity Gap Closure (Phases 83-88) — SHIPPED 2026-10-18</summary>
 
 - [x] Phase 83: Value-Class Position Reach (3/3 plans) — completed 2026-10-16, VALCLASS-09/VALCLASS-11 Complete
 - [x] Phase 84: Value-Class Member/Property/Ctor-Param Reach (4/4 plans) — completed 2026-10-16, VALCLASS-13 Complete
@@ -456,8 +456,8 @@ regression).
 - [x] Phase 88: Raise DSL & kotlin.Result Direct-Position Reach (4/4 plans) — completed 2026-10-18, RAISE-01/VALCLASS-12 Complete
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.5-ROADMAP.md`](milestones/v2.5-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.5-MILESTONE-AUDIT.md`](milestones/v2.5-MILESTONE-AUDIT.md) (status: passed, 8/8
+`.planning/milestones/v0.14-ROADMAP.md`](milestones/v0.14-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.14-MILESTONE-AUDIT.md`](milestones/v0.14-MILESTONE-AUDIT.md) (status: passed, 8/8
 requirements satisfied, 6/6 phases, zero critical cross-phase gaps, Nyquist-compliant — a real, cache-cleared
 end-to-end re-derivation of `arrow-core-jvm:2.2.3` with all six phases' fixes together passes 22/22
 `ArrowConsumerProofTest` methods, including an explicit "zero runtime-backing skips" assertion).
@@ -465,7 +465,7 @@ end-to-end re-derivation of `arrow-core-jvm:2.2.3` with all six phases' fixes to
 </details>
 
 <details>
-<summary>✅ v2.6 Community Build (Phases 89-93) — SHIPPED 2026-10-20</summary>
+<summary>✅ v0.15 Community Build (Phases 89-93) — SHIPPED 2026-10-20</summary>
 
 - [x] Phase 89: Foundation, Candidate Lock & Harness (2/2 plans) — completed 2026-10-18, COMMUNITY-01/02 Complete
 - [x] Phase 90: Sweep Wave 1 — JSON & Reflective-Construction Diversity (6/6 plans) — completed 2026-10-19, COMMUNITY-03/04/05/06 Complete (PARTIAL/PARTIAL/BLOCKED/PARTIAL)
@@ -474,8 +474,8 @@ end-to-end re-derivation of `arrow-core-jvm:2.2.3` with all six phases' fixes to
 - [x] Phase 93: Closing — Disclosure, Full Collision Check & Blanket Gate (2/2 plans) — completed 2026-10-20, COMMUNITY-13 Complete (CONFIRMED)
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.6-ROADMAP.md`](milestones/v2.6-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.6-MILESTONE-AUDIT.md`](milestones/v2.6-MILESTONE-AUDIT.md) (status: passed, 13/13
+`.planning/milestones/v0.15-ROADMAP.md`](milestones/v0.15-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.15-MILESTONE-AUDIT.md`](milestones/v0.15-MILESTONE-AUDIT.md) (status: passed, 13/13
 requirements satisfied, 5/5 phases, zero critical cross-phase gaps, Nyquist-compliant — a milestone-wide,
 2-source-independent zero-engine-fix check across the whole `b95c2945..HEAD` range found exactly 3
 pre-existing-bug-fix commits and zero sweep-disclosure fixes). 12 real Kettle engine gaps disclosed in
@@ -485,7 +485,7 @@ by design.
 </details>
 
 <details>
-<summary>✅ v2.7 Community Build Gap Fixes (Phases 94-102) — SHIPPED 2026-10-24</summary>
+<summary>✅ v0.16 Community Build Gap Fixes (Phases 94-102) — SHIPPED 2026-10-24</summary>
 
 - [x] Phase 94: Shared Test-Infra Resolution & Derived-Stdlib Self-Consistency (3/3 plans) — completed 2026-10-21, TESTINFRA-01/STDLIB-01 Complete
 - [x] Phase 95: kotlinx-serialization-json — Json.Default Name-Collision Fix (4/4 plans) — completed 2026-10-22, SERFIX-01 Complete
@@ -498,13 +498,13 @@ by design.
 - [x] Phase 102: kotlinx-html — Package-Facade Merge Collision & Hyphen Sanitization (4/4 plans) — completed 2026-10-24, HTMLDSL-01/02 Complete
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.7-ROADMAP.md`](milestones/v2.7-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.7-MILESTONE-AUDIT.md`](milestones/v2.7-MILESTONE-AUDIT.md) (status: tech_debt,
+`.planning/milestones/v0.16-ROADMAP.md`](milestones/v0.16-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.16-MILESTONE-AUDIT.md`](milestones/v0.16-MILESTONE-AUDIT.md) (status: tech_debt,
 12/12 requirements satisfied, 9/9 phases verified, zero critical cross-phase gaps, 9/9 Nyquist-compliant —
 one disclosed, non-blocking tech-debt item, `ArrowModuleCompileSmokeTest`'s Arrow coverage ratchet baseline
 stale by one (34 vs. measured 33) after Phase 102's merge fix correctly consolidated a genuine pre-existing
 collision in Arrow's own vendored `arrow.atomic` module, plus five kotlinx-html residuals explicitly scoped
-out of Phase 102 itself). Closed 10 of the 12 real Kettle engine gaps v2.6's Community Build sweep disclosed
+out of Phase 102 itself). Closed 10 of the 12 real Kettle engine gaps v0.15's Community Build sweep disclosed
 in Phases 90-92; the remaining two (`jackson-module-kotlin`'s reified family, `kotlin.time.Instant`'s
 mangled-method reachability) are permanent boundaries, not Kettle gaps, per `REQUIREMENTS.md`'s own Scope
 Note.
@@ -512,7 +512,7 @@ Note.
 </details>
 
 <details>
-<summary>✅ v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes (Phases 103-107) — SHIPPED 2026-10-27</summary>
+<summary>✅ v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes (Phases 103-107) — SHIPPED 2026-10-27</summary>
 
 - [x] Phase 103: kotlinx-html — Generic-Receiver Default-Bridge Erasure Fix (3/3 plans) — completed 2026-10-24, HTMLDSL-03 Complete
 - [x] Phase 104: kotlinx-html — HTML-Receiver Constructor Parameter Mismatch Fix (4/4 plans) — completed 2026-10-24, HTMLDSL-06 Complete
@@ -521,18 +521,18 @@ Note.
 - [x] Phase 107: kotlinx-datetime/ktor-client-core — UtcOffset/HttpClient Reachability (Research-First) (2/2 plans) — completed 2026-10-26, DATETIME-01 Complete (confirmed non-defect)
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.8-ROADMAP.md`](milestones/v2.8-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.8-MILESTONE-AUDIT.md`](milestones/v2.8-MILESTONE-AUDIT.md) (status: passed, 5/5
+`.planning/milestones/v0.17-ROADMAP.md`](milestones/v0.17-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.17-MILESTONE-AUDIT.md`](milestones/v0.17-MILESTONE-AUDIT.md) (status: passed, 5/5
 requirements satisfied, 5/5 phases independently verified — this milestone's first-ever fresh `gsd-verifier`
 pass on every phase — zero critical cross-phase gaps, 5/5 Nyquist-compliant. One disclosed, non-blocking
 tech-debt item: no test exercises the specific intersection of Phase 106's trailing-block overload shape and
 Phase 105's cross-file merge). Closed all 5 real Kettle engine gap residuals Phase 102 itself disclosed but
-deliberately did not fix in v2.7, each reaching far beyond its originally-measured scope once fixed.
+deliberately did not fix in v0.16, each reaching far beyond its originally-measured scope once fixed.
 
 </details>
 
 <details>
-<summary>✅ v2.9 Kotlin Version Matrix Extension (Phases 108-113) — SHIPPED 2026-11-04</summary>
+<summary>✅ v0.18 Kotlin Version Matrix Extension (Phases 108-113) — SHIPPED 2026-11-04</summary>
 
 - [x] Phase 108: Stale-Docs Correctness Fix (1/1 plans) — completed 2026-11-03, KTMATRIX-08 Validated
 - [x] Phase 109: Kotlin 2.4.x Freeze (1/1 plans) — completed 2026-11-04, KTMATRIX-01 Validated
@@ -542,8 +542,8 @@ deliberately did not fix in v2.7, each reaching far beyond its originally-measur
 - [x] Phase 113: CI + Docs Wrap-Up (3/3 plans) — completed 2026-11-04, KTMATRIX-06/07/09 Validated
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.9-ROADMAP.md`](milestones/v2.9-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.9-MILESTONE-AUDIT.md`](milestones/v2.9-MILESTONE-AUDIT.md) (status: passed, 9/9
+`.planning/milestones/v0.18-ROADMAP.md`](milestones/v0.18-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.18-MILESTONE-AUDIT.md`](milestones/v0.18-MILESTONE-AUDIT.md) (status: passed, 9/9
 requirements satisfied, 6/6 phases independently verified, zero critical cross-phase gaps, 6/6
 Nyquist-compliant — a fully independent cross-phase integration re-verification confirmed all 7 Kotlin
 lines wired end-to-end with zero drift between code and docs). Extended the tested Kotlin version matrix
@@ -556,7 +556,7 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
 </details>
 
 <details>
-<summary>✅ v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit (Phases 114-122) — SHIPPED 2026-11-05</summary>
+<summary>✅ v0.19 Production-Readiness / Idiomatic-Kotlin Refactor Audit (Phases 114-122) — SHIPPED 2026-11-05</summary>
 
 - [x] Phase 114: Early Low-Risk Deduplication (4/4 plans) — completed 2026-11-04, DEDUP-01/DEDUP-02/DEDUP-05 Validated
 - [x] Phase 115: FunctionMapping.kt Decomposition (5/5 plans) — completed 2026-11-05, REFACTOR-01 Complete
@@ -569,8 +569,8 @@ current-line kctfork/Kotlin skew (KTMATRIX-09, tracked for a future milestone as
 - [x] Phase 122: Milestone Closure (2/2 plans) — completed 2026-11-05, whole-milestone gate zero regressions, 19/19 requirements Complete
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.10-ROADMAP.md`](milestones/v2.10-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.10-MILESTONE-AUDIT.md`](milestones/v2.10-MILESTONE-AUDIT.md) (status: passed, 19/19
+`.planning/milestones/v0.19-ROADMAP.md`](milestones/v0.19-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.19-MILESTONE-AUDIT.md`](milestones/v0.19-MILESTONE-AUDIT.md) (status: passed, 19/19
 requirements satisfied, 9/9 phases independently verified, zero critical cross-phase gaps). A pure
 code-quality refactor pass across `kettle-mapper`, `kettle-tasty-emitter`, `kettle-compiler-plugin`,
 `kettle-metadata-frontend`, and `kettle-testkit`: decomposed the largest functions/files, eliminated 5
@@ -583,7 +583,7 @@ throughout.
 </details>
 
 <details>
-<summary>✅ v2.11 Idiomatic-Kotlin & Readability Refactor II (Phases 123-130) — SHIPPED 2026-11-06</summary>
+<summary>✅ v0.20 Idiomatic-Kotlin & Readability Refactor II (Phases 123-130) — SHIPPED 2026-11-06</summary>
 
 - [x] Phase 123: Test-Fixture & Production Duplication Cleanup (4/4 plans) — completed 2026-11-05, DEDUP-01/DEDUP-02/DEDUP-04 Complete
 - [x] Phase 124: Model & Mapper Core Duplication Cleanup (3/3 plans) — completed 2026-11-05, DEDUP-03/DEDUP-07/DEDUP-08 Complete
@@ -595,10 +595,10 @@ throughout.
 - [x] Phase 130: Milestone Closure — Scope Guard & Validation (2/2 plans) — completed 2026-11-06, whole-milestone gate zero regressions, 22/22 requirements Complete
 
 Full goals, requirements, success criteria and plan lists: [
-`.planning/milestones/v2.11-ROADMAP.md`](milestones/v2.11-ROADMAP.md). Milestone audit: [
-`.planning/milestones/v2.11-MILESTONE-AUDIT.md`](milestones/v2.11-MILESTONE-AUDIT.md) (status: tech_debt,
+`.planning/milestones/v0.20-ROADMAP.md`](milestones/v0.20-ROADMAP.md). Milestone audit: [
+`.planning/milestones/v0.20-MILESTONE-AUDIT.md`](milestones/v0.20-MILESTONE-AUDIT.md) (status: tech_debt,
 22/22 requirements satisfied, 8/8 phases independently verified via retroactive `gsd-verifier` passes, zero
-critical cross-phase gaps). A continuation of v2.10's refactor line run with multiple parallel agents:
+critical cross-phase gaps). A continuation of v0.19's refactor line run with multiple parallel agents:
 deduplicated `AnnotationNode`/`METADATA_DESC`/`URLClassLoader`/package-join/facade-name sites, remodeled
 `Scala3TypeRef` into a sealed hierarchy eliminating 5 `!!` pickler sites, reduced callback-hell nesting in 5
 named functions, closed 4 further `requireNotNull`/`!!` modeling gaps, and trimmed a missing
@@ -612,25 +612,25 @@ milestone's scoping.
 </details>
 
 <details>
-<summary>✅ v2.12 Community Build Round 2 & v2.11 Residual Cleanup (Phases 131-144, 146-147, 149-150, 153-154) — SHIPPED 2026-11-13</summary>
+<summary>✅ v0.21 Community Build Round 2 & v0.20 Residual Cleanup (Phases 131-144, 146-147, 149-150, 153-154) — SHIPPED 2026-11-13</summary>
 
-Full phase details: [`milestones/v2.12-ROADMAP.md`](milestones/v2.12-ROADMAP.md); audit (tech_debt):
-[`milestones/v2.12-MILESTONE-AUDIT.md`](milestones/v2.12-MILESTONE-AUDIT.md).
+Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md); audit (tech_debt):
+[`milestones/v0.21-MILESTONE-AUDIT.md`](milestones/v0.21-MILESTONE-AUDIT.md).
 
 </details>
 
-### Phases carried out of v2.12 (not shipped; details under Phase Details)
+### Phases carried out of v0.21 (not shipped; details under Phase Details)
 
-- [ ] **Phase 145: SCALA-NIGHTLY-01** (v2.15) — three push Scala legs and manual nightlies; plans 145-01..05 done except the recorded-run bookkeeping.
-- [ ] **Phase 148: LINT-01** (v2.15) — ktlint in CI; plans 148-01..06 done, 148-07 and the green CI proof remain.
-- [ ] **Phase 151: UNSUP-ZERO-01** (v2.14) — minimize the UnsupportedConstruct registry to zero.
-- [ ] **Phase 152: CI-COST-01** (v2.15) — CI wall-clock time.
+- [ ] **Phase 145: SCALA-NIGHTLY-01** (v0.24) — three push Scala legs and manual nightlies; plans 145-01..05 done except the recorded-run bookkeeping.
+- [ ] **Phase 148: LINT-01** (v0.24) — ktlint in CI; plans 148-01..06 done, 148-07 and the green CI proof remain.
+- [ ] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero.
+- [ ] **Phase 152: CI-COST-01** (v0.24) — CI wall-clock time.
 
 ## Phase Details
 
 ### Phase 145: SCALA-NIGHTLY-01 — Scala Test Legs: 3.3 Floor, 3.9 LTS, 3-next, Manual Nightlies
 
-**Milestone**: moved from v2.12 to v2.15 on 2026-11-13 (user decision); plans 145-01..04 are done and proven on master, 145-05 task 3 (recorded nightly run) is open.
+**Milestone**: moved from v0.21 to v0.24 on 2026-11-13 (user decision); plans 145-01..04 are done and proven on master, 145-05 task 3 (recorded nightly run) is open.
 **Goal**: CI exercises Kettle on three Scala legs on every push and pull request, and offers three nightly legs by
 manual trigger only.
 **Added 2026-11-09**; second revision by the user 2026-11-10 (supersedes both the first nightly-matrix idea and the
@@ -666,7 +666,7 @@ Plans:
 
 ### Phase 148: LINT-01 — Real ktlint in CI
 
-**Milestone**: moved from v2.12 to v2.15 on 2026-11-13 (user decision). Plans 148-01..06 are done; 148-07 (whole-repo parity and closing document) and the green CI run for 148-04/148-06 remain.
+**Milestone**: moved from v0.21 to v0.24 on 2026-11-13 (user decision). Plans 148-01..06 are done; 148-07 (whole-repo parity and closing document) and the green CI run for 148-04/148-06 remain.
 **Goal**: The `lint` CI job runs an actual Kotlin style check (ktlint) instead of only version/doc assertions.
 **Added 2026-11-10** on user request ("tak, dopisz"); no ktlint Gradle task exists today, only `.editorconfig`.
 **Depends on**: Phase 147 (the `lint` job exists after 147-01); run after Phases 140-143 so the test-source churn
@@ -689,7 +689,7 @@ there is not reformatted twice.
 ### Phase 151: UNSUP-ZERO-01 — Minimize the UnsupportedConstruct Registry to Zero
 
 **Goal**: Every refusal Kettle declares today (the `UnsupportedConstruct` enum in `kettle-model`, `docs/UNSUPPORTED_CONSTRUCTS.md`, the refusals in `docs/FEATURE_PARITY.md`) is censused and classified as (a) liftable now, (b) liftable with a named mechanism (for example context-function DSL forwarders for `T.() -> R`, reified type parameters via inline-site analysis), or (c) fundamentally impossible with a documented proof; every (a) and (b) entry is then lifted one at a time, test-first, with real-library evidence, until the registry holds only proven (c) entries.
-**Milestone**: moved from v2.12 to v2.14 on 2026-11-13 (user decision); v2.12 closes without it.
+**Milestone**: moved from v0.21 to v0.23 on 2026-11-13 (user decision); v0.21 closes without it.
 **Added 2026-11-12** (user decision).
 **Requirements**: UNSUP-ZERO-01
 **Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise
@@ -757,7 +757,7 @@ Plans:
 
 ### Phase 152: CI-COST-01 — Cut CI Wall-Clock Time: Self-Hosted Runner Variable, Wider paths-ignore (goal revised 2026-11-13)
 
-**Milestone**: moved from v2.12 to v2.15 on 2026-11-13 (user decision).
+**Milestone**: moved from v0.21 to v0.24 on 2026-11-13 (user decision).
 **Goal**: The whole CI workflow finishes faster, measured as wall-clock time of a run (revised 2026-11-13, user:
 the earlier goal of cutting billable job minutes no longer applies, all jobs run on self-hosted runners). The three
 push Scala legs stay (user 2026-11-13, supersedes the "one Scala leg on push" decision), and docs-only commits cost
@@ -831,7 +831,7 @@ Plans:
 
 
 ### Phase 157: Move .planning to its own branch and purge it from master's history
-**Goal:** Keep the GSD planning artefacts tracked, but out of master (user decision 2026-11-11, restated 2026-11-13): `.planning/` lives on a dedicated branch (for example `planning`) that keeps its own commit trail, while on master `.planning/` is listed in `.gitignore` and absent from every commit. Runs as the LAST step of v2.13, after Phases 155 and 156.
+**Goal:** Keep the GSD planning artefacts tracked, but out of master (user decision 2026-11-11, restated 2026-11-13): `.planning/` lives on a dedicated branch (for example `planning`) that keeps its own commit trail, while on master `.planning/` is listed in `.gitignore` and absent from every commit. Runs as the LAST step of v0.22, after Phases 155 and 156.
 **Method:** (1) back up first (mirror clone and a tag; the rewrite is irreversible on the remote); (2) build the `planning` branch from a `git filter-repo --path .planning` copy of the history so planning keeps its own commit trail; (3) on master run `git filter-repo --path .planning --invert-paths`, add `.planning/` to `.gitignore`, force-push master, check CI; (4) keep `.planning/` in the local working tree (ignored on master, tracked on the `planning` branch via a second worktree or a separate clone) so GSD keeps working.
 **Consequences to handle:** every master hash changes (other clones must re-sync; stale worktrees and branches such as `wip/main-tree-dirty-2026-11-10`, `stash@{0}`, `probe/data-class-strip` and the `refs/backup/worktrees/*` refs need handling); PR and commit references inside docs and the roadmap stop matching; Renovate and CI must be re-verified after the force-push; a repository transferred to `halotukozak-com` (999.1) should be purged after the transfer so the redirect and the rewritten history do not interact.
 **Requirements**: PLANNING-BRANCH-01
@@ -854,7 +854,7 @@ Plans:
 **Goal:** After `.planning/` is gone from master (Phase 157), make `halotukozak-com/kettle` match `made`, `alpaca`, `mcodec`, `sure` and `mrpc` (user decision 2026-11-13: "zastosujemy te wszystkie rzeczy, gdy wyczyscimy mastera z .planning"). Measured 2026-11-13 (read-only, `gh api`): the siblings are all public; kettle is private on the free plan.
 **Requirements**: REPO-SETTINGS-01
 **Depends on:** Phase 157
-**Plans:** 0 plans (to be planned)
+**Plans:** 3 plans
 
 **Scope (from the 2026-11-13 comparison):**
 1. Merge settings: merge commit only (squash and rebase off), `delete_branch_on_merge`, `allow_auto_merge`, `allow_update_branch` on, Projects off.
@@ -863,7 +863,7 @@ Plans:
 4. Secret scanning and push protection enabled; Dependabot security updates as in `alpaca`.
 5. A required scalafmt check once 999.9 exists.
 
-**Blocker to resolve first:** items 3 and 4 do not work on a private repository on the free plan (API answers 403 "Upgrade to GitHub Pro or make this repository public"). They need either a paid plan or the repository made public (the user's own action, v2.15). Items 1 and 2 work today. Settings changes run only on the user's go.
+**Blocker to resolve first:** items 3 and 4 do not work on a private repository on the free plan (API answers 403 "Upgrade to GitHub Pro or make this repository public"). They need either a paid plan or the repository made public (the user's own action, v0.24). Items 1 and 2 work today. Settings changes run only on the user's go.
 
 **Success criteria:**
 1. `gh api repos/halotukozak-com/kettle` shows the same merge, branch-deletion, auto-merge and update-branch values as `made`.
@@ -871,7 +871,9 @@ Plans:
 3. Ruleset, branch protection and secret scanning match `made` (or are recorded as blocked until public, with the reason).
 
 Plans:
-- [ ] TBD (`/gsd:plan-phase 158`)
+- [ ] 158-01-PLAN.md: read-only measurement of kettle vs `made`, required-check names, rollback values
+- [ ] 158-02-PLAN.md: merge settings and master->main rename (user go, after green CI; not autonomous)
+- [ ] 158-03-PLAN.md: ruleset, protection, secret scanning, pre-public checklist (blocked until public/paid; scalafmt check deferred to 999.9)
 
 ## Backlog
 

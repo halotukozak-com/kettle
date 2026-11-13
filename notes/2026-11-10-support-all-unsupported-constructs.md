@@ -1,7 +1,7 @@
 # Program: support every unsupported construct (future milestone "UNSUP")
 
 Created 2026-11-10 on user request ("zaplanujmy zrobienie wszystkich unsupported constructs w przyszlosci").
-Status: planning note for a milestone that does not exist yet (ROADMAP/REQUIREMENTS untouched). Nothing here changes v2.12.
+Status: planning note for a milestone that does not exist yet (ROADMAP/REQUIREMENTS untouched). Nothing here changes v0.21.
 
 Scope: the 18 `UnsupportedConstruct` categories that remain after the executor removes the three never-reported ones
 (`HIGHER_KINDED_TYPE`, `CONTEXT_RECEIVER_OR_RAISE`, `ENCLOSING_CLASS_TYPE_PARAM_BOUND`). Source for "status today":
@@ -10,7 +10,7 @@ marks reading-the-code claims, "unmeasured" marks no count anywhere in the repo.
 
 ## 0. Evidence base and its limits
 
-Real-library refusal counts (entries = refused declarations), all single Scala leg 3.9.0, v2.12 sweeps (Phases 132-134)
+Real-library refusal counts (entries = refused declarations), all single Scala leg 3.9.0, v0.21 sweeps (Phases 132-134)
 plus older pool; per-category tallies re-derived in `.planning/phases/134-closing-disclosure-full-collision-check-blanket-gate/134-EVIDENCE-disclosure.md`
 and the ranked pool at the end of `134-GATE-EVIDENCE.md`:
 
@@ -100,7 +100,7 @@ recommended as a bonus phase or separate milestone (decision D-1 below).
   tractable). Pass: a table "shape -> JVM descriptor -> Scala forwarder -> executes on a JVM identical to Kotlin" with at
   least the default-argument and vararg shapes green. The bare-T-return shape is allowed to end in a measured "refuse
   stays" verdict.
-- Upstream: none. Reuses value-class work from v1.1 Phase 17 and v2.0 Phases 62-62.2.
+- Upstream: none. Reuses value-class work from v0.2 Phase 17 and v0.9 Phases 62-62.2.
 - Demand: Kotest 4+6, Okio 7, SQLDelight 3 (generic `QueryResult.Value<T>`, call-site blocker), arrow-fx NonEmptyList
   users: 4 libs; generic value class alone 2 libs. `VALUE_CLASS_MEMBER_BRIDGE`: unmeasured in real libraries.
 - Effort L (five shapes plus member bridges, each its own measurement). Risk high: undocumented kotlinc mangling, one
@@ -347,7 +347,7 @@ Ordering constraints:
   G5 spike must start by rerunning them).
 - Phase A before D (both need the mangled-name resolution in forwarders; reuse, do not duplicate).
 - Phase E before the sealed metric is read; Phase C's secondary-constructor model change should not run in parallel with
-  anything touching `KotlinDecls.kt` (the model is the hot file in the v2.12 refactors).
+  anything touching `KotlinDecls.kt` (the model is the hot file in the v0.21 refactors).
 - `trackedAs` labels are pinned: `UnsupportedFeatureTest` requires non-blank label and trackedAs; the text
   "tracked as ..." is asserted in 7 test files plus the plugin-derive fixture expected warnings
   (`pluginDeriveFixtures/ctordefault-secondary-ctor-refused/expected.warnings`). When a refusal is lifted, the enum

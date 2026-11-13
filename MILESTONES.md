@@ -1,9 +1,9 @@
 # Milestones
 
-## v2.12 Community Build Round 2 & v2.11 Residual Cleanup (Shipped: 2026-11-13)
+## v0.21 Community Build Round 2 & v0.20 Residual Cleanup (Shipped: 2026-11-13)
 
 **Phases completed:** 20 phases (131-144, 146-147, 149-150, 153-154), 176 plans with a SUMMARY. Audit: `tech_debt`
-(`milestones/v2.12-MILESTONE-AUDIT.md`). Timeline: 2026-11-07 → 2026-11-13.
+(`milestones/v0.21-MILESTONE-AUDIT.md`). Timeline: 2026-11-07 → 2026-11-13.
 
 **Delivered:** A second community-build sweep (Ktor, MockK, clikt, arrow-fx-coroutines, Kotest, Okio, SQLDelight,
 kotlinx-io; 7 of 10 COMMUNITY2 requirements fully passed, Okio, SQLDelight and arrow-fx measured PARTIAL with the gaps
@@ -13,18 +13,18 @@ deduplication, Kotest matchers in place of JUnit assertions, uniform null unwrap
 embedded Scala, parallel CI jobs, `DeepRecursiveFunction` for every recursive method, zero-warning guard
 (`allWarningsAsErrors`, `-Werror`) and a triaged pull-request queue.
 
-**Moved out by user decision on 2026-11-13 (not shipped here):** 151 to v2.14; 145, 148, 152, 999.8, 999.9, 999.10 to v2.15;
-WARN-ZERO-01 follows 145 and 148. v2.13 is the repository move and rename.
+**Moved out by user decision on 2026-11-13 (not shipped here):** 151 to v0.23; 145, 148, 152, 999.8, 999.9, 999.10 to v0.24;
+WARN-ZERO-01 follows 145 and 148. v0.22 is the repository move and rename.
 
 **Known debt:** DEDUP-11's IDE sweep never ran; phases 136, 141, 153, 154 have no VERIFICATION.md; 142-13 and
 147-04..06 have no SUMMARY. All listed in the audit.
 
-## v2.11 Idiomatic-Kotlin & Readability Refactor II (Shipped: 2026-11-06)
+## v0.20 Idiomatic-Kotlin & Readability Refactor II (Shipped: 2026-11-06)
 
 **Phases completed:** 8 phases (123-130), 30 plans, 128 commits, 202 files changed (18956 insertions, 1684
 deletions). Timeline: 2026-11-05 17:12 → 2026-11-06 17:19 (~24 hours).
 
-**Delivered:** A continuation of v2.10's refactor line run with multiple parallel agents — no new Kotlin
+**Delivered:** A continuation of v0.19's refactor line run with multiple parallel agents — no new Kotlin
 construct support, no new tested version, no new engine behavior. Every phase's success criteria required
 a real before/after test re-run proving byte-identical pass/fail/skip counts per touched module.
 
@@ -53,7 +53,7 @@ a real before/after test re-run proving byte-identical pass/fail/skip counts per
 
 **Milestone audit:** `tech_debt` — 22/22 requirements satisfied, 8/8 phases independently verified via
 retroactive `gsd-verifier` passes, zero critical cross-phase gaps. See
-`.planning/milestones/v2.11-MILESTONE-AUDIT.md`.
+`.planning/milestones/v0.20-MILESTONE-AUDIT.md`.
 
 **Known tech debt (non-blocking, tracked for future milestones):** `INVARIANT-06` (`KTypeRef`'s own
 smaller-scale nullable-field tagged-union shape, same pattern as `Scala3TypeRef`), 6 deferred
@@ -62,7 +62,7 @@ comment-citation residuals outside the 15 cited COMMENT-01 sites, still-duplicat
 GSD-tooling artifacts (a `skeleton_diff.py` bug, a gate-evidence step-ordering hazard) — all tracked in
 `.planning/PROJECT.md`'s Active section.
 
-## v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit (Shipped: 2026-11-05)
+## v0.19 Production-Readiness / Idiomatic-Kotlin Refactor Audit (Shipped: 2026-11-05)
 
 **Phases completed:** 9 phases (114-122), 39 plans, 136 commits, 102 files changed (6409 insertions, 5123
 deletions). Timeline: 2026-11-04 18:50 → 2026-11-05 13:41 (under 19 hours).
@@ -96,7 +96,7 @@ counts per touched module, never just a successful compile.
    session's `f06e4903` ASM-wrapper migration by SHA throughout (Phases 121-122, COMMENT-01/02/03).
 
 **Milestone audit:** `passed` — 19/19 requirements satisfied, 9/9 phases independently verified, zero
-critical cross-phase gaps. See `.planning/milestones/v2.10-MILESTONE-AUDIT.md`.
+critical cross-phase gaps. See `.planning/milestones/v0.19-MILESTONE-AUDIT.md`.
 
 **Known tech debt (non-blocking, tracked for future milestones):** `ASM-MIGRATION-FOLLOWUP` (the
 `kettle-tasty-emitter/.../emitter/{classfile,asm}/` directory needs its own cleanup pass once the concurrent
@@ -107,13 +107,13 @@ both reproduced identically across every phase gate but not themselves fixed.
 
 ---
 
-## v2.9 Kotlin Version Matrix Extension (Shipped: 2026-11-04)
+## v0.18 Kotlin Version Matrix Extension (Shipped: 2026-11-04)
 
 **Phases completed:** 6 phases (108-113), 16 plans, 98 commits, 160 files changed (46536 insertions, 442
 deletions). Timeline: 2026-11-03 → 2026-11-04 (under 24 hours).
 
 **Delivered:** Extended Kettle's tested Kotlin version matrix from 2 to 7 real lines (1.9.25/2.0.21/2.1.21/
-2.2.21/2.3.21/2.4.21/current 2.5.0-Beta2), matching the rigor v2.2's Kotlin Version Matrix milestone
+2.2.21/2.3.21/2.4.21/current 2.5.0-Beta2), matching the rigor v0.11's Kotlin Version Matrix milestone
 established for the original 1.9.25/2.0.21/current-line set.
 
 **Key accomplishments:**
@@ -135,7 +135,7 @@ established for the original 1.9.25/2.0.21/current-line set.
 critical cross-phase gaps, 6/6 Nyquist-compliant. A fully independent cross-phase integration re-check
 confirmed all 7 Kotlin lines wired end-to-end (fresh `printResolvedVersions`, `testAllKotlinLines
 --dry-run`, CI-gate reruns, two fresh detached-worktree test reruns matching baselines byte-for-byte) with
-zero drift between code and docs. See `.planning/milestones/v2.9-MILESTONE-AUDIT.md`.
+zero drift between code and docs. See `.planning/milestones/v0.18-MILESTONE-AUDIT.md`.
 
 **Known tech debt (non-blocking, tracked for future milestones):** KTMATRIX-09's current-line kctfork skew
 remains open by design (KTMATRIX-10/11 queued as v2 requirements); two cosmetic VALIDATION.md frontmatter
@@ -144,13 +144,13 @@ staleness items (Phases 108/109); hosted-CI confirmation of the widened "Build a
 
 ---
 
-## v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes (Shipped: 2026-10-27)
+## v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes (Shipped: 2026-10-27)
 
 **Phases completed:** 5 phases (103-107), 15 plans, 88 commits, 229 files changed (16583 insertions, 2545
 deletions). Timeline: 2026-10-24 → 2026-10-27 (3 days).
 
 **Delivered:** Closed all 5 real Kettle engine gap residuals Phase 102 itself disclosed (but deliberately
-did not fix) during v2.7's closure — reaching well beyond each gap's originally-measured scope once fixed.
+did not fix) during v0.16's closure — reaching well beyond each gap's originally-measured scope once fixed.
 
 **Key accomplishments:**
 1. Fixed kotlinx-html's generic-receiver default-bridge erasure (`html`/`body`/`div`/`p`/`htmlObject`/
@@ -175,15 +175,15 @@ did not fix) during v2.7's closure — reaching well beyond each gap's originall
 **Known tech debt (non-blocking, tracked for a future milestone):** no test/fixture exercises a single
 declaration that is both reachable via Phase 106's trailing-block overload shape and participates in Phase
 105's cross-file merge — mechanical analysis says it works, but it is unverified. See
-`.planning/milestones/v2.8-MILESTONE-AUDIT.md`.
+`.planning/milestones/v0.17-MILESTONE-AUDIT.md`.
 
 ---
 
-## v2.7 Community Build Gap Fixes (Shipped: 2026-10-24)
+## v0.16 Community Build Gap Fixes (Shipped: 2026-10-24)
 
 **Phases completed:** 9 phases, 41 plans, 235 commits, 768 files changed (52207 insertions, 10623 deletions)
 
-**Delivered:** Closed 10 of the 12 real Kettle engine gaps disclosed (not fixed) during v2.6's Community
+**Delivered:** Closed 10 of the 12 real Kettle engine gaps disclosed (not fixed) during v0.15's Community
 Build sweep — the dominant shared-test-infra gap plus nine independent real-library derivation/emission
 bugs — leaving exactly two deliberately out of scope (jackson-module-kotlin's reified `readValue<T>`
 family, a permanent architectural boundary; `kotlin.time.Instant` mangled-method reachability, a Scala/dotty
@@ -221,11 +221,11 @@ consolidated a genuine pre-existing collision in Arrow's own vendored `arrow.ato
 kotlinx-html gaps explicitly scoped out of Phase 102 (generic-receiver default-bridge erasure, the
 `html`/FIDELITY-01 curried-call-shape mechanism, property/function name-split refusal, kotlinx-datetime's
 `UtcOffset`/ktor-client-core's `HttpClient` co-location reachability left unmeasured, and a newly-found
-`HTML`-receiver constructor-parameter-type mismatch). See `.planning/milestones/v2.7-MILESTONE-AUDIT.md`.
+`HTML`-receiver constructor-parameter-type mismatch). See `.planning/milestones/v0.16-MILESTONE-AUDIT.md`.
 
 ---
 
-## v2.6 Community Build (Shipped: 2026-10-20)
+## v0.15 Community Build (Shipped: 2026-10-20)
 
 **Phases completed:** 5 phases (89-93), 18 plans
 **Timeline:** 2026-10-18 → 2026-10-20 (3 days)
@@ -235,7 +235,7 @@ kotlinx-html gaps explicitly scoped out of Phase 102 (generic-receiver default-b
 genuinely new, 2 deliberate re-confirmations) through Kettle's real production `DerivedJarAssembler`, each
 proven with a real `scalac` compile and a real, value-asserted JVM smoke test on both Scala 3 matrix legs —
 or honestly disclosed Partial/Blocked per a 4-way failure taxonomy — under a binding, user-confirmed scope
-override: any real engine gap found is disclosed, never fixed inline, mirroring v2.4's Arrow sweep → v2.5
+override: any real engine gap found is disclosed, never fixed inline, mirroring v0.13's Arrow sweep → v0.14
 fix-milestone sequencing at 10-library breadth instead of 1-library depth.
 
 **Key accomplishments:**
@@ -255,7 +255,7 @@ fix-milestone sequencing at 10-library breadth instead of 1-library depth.
   Phase 91)
 - `kotlinx-coroutines-core` (version-catalog pin reconciled 1.8.0 → 1.11.0, zero regression against the
   existing 15-test suite) and `kotlinx-datetime` (drifted `kotlin.time.Instant`/`Clock` surface construction
-  round trip) both re-confirmed FULL PASS under the harsher v2.6 bar (COMMUNITY-11/12, Phase 92)
+  round trip) both re-confirmed FULL PASS under the harsher v0.15 bar (COMMUNITY-11/12, Phase 92)
 - Every one of the 12 disclosed findings re-confirmed present in `docs/FEATURE_PARITY.md`, a full
   10-library cross-collision check (`AllLibrariesCollisionTest.kt`) finding zero package-namespace
   collision, and one reserved full blanket gate holding at exactly the pre-existing failure clusters with
@@ -266,7 +266,7 @@ fix-milestone sequencing at 10-library breadth instead of 1-library depth.
 - Milestone audit: `passed` — 13/13 requirements, 5/5 phases, zero critical cross-phase gaps,
   Nyquist-compliant; 2 FULL PASS / 7 honest PARTIAL / 1 BLOCKED verdict, none rounded up
 
-## v2.5 Fidelity Gap Closure (Shipped: 2026-10-18)
+## v0.14 Fidelity Gap Closure (Shipped: 2026-10-18)
 
 **Phases completed:** 6 phases (83-88), 18 plans
 **Timeline:** 2026-10-13 → 2026-10-18 (5 days)
@@ -306,12 +306,12 @@ stale 16-requirement/12-phase plan to a verified 8/6.
   together passes 22/22 `ArrowConsumerProofTest` methods, including an explicit "zero runtime-backing skips"
   assertion — the real Arrow skip list that motivated this milestone is now empty
 - Milestone scope corrected BEFORE any phase started: direct code verification found 6 of the original 16
-  requirements already shipped in v2.0, 1 (`BOUNDS-02`) blocked on an unreleased upstream `scalac` fix (not
+  requirements already shipped in v0.9, 1 (`BOUNDS-02`) blocked on an unreleased upstream `scalac` fix (not
   a Kettle defect), and 1 not an engine gap at all — avoiding wasted phase-level work on non-existent gaps
 - Milestone audit: `passed` — 8/8 requirements, 6/6 phases, zero critical cross-phase gaps, two disclosed
   test-coverage residuals (both confirmed structurally independent by code inspection, not bugs)
 
-## v2.4 Engine Bug Fixes (Shipped: 2026-10-13)
+## v0.13 Engine Bug Fixes (Shipped: 2026-10-13)
 
 **Phases completed:** 3 phases (80, 81, 82), 11 plans
 **Timeline:** 2026-10-11 → 2026-10-13 (2 days)
@@ -345,7 +345,7 @@ overload-matching limit.
 - Milestone audit: `tech_debt` (no critical blockers) — every accumulated deferred item disclosed and
   measured, feeding directly into the next milestone's confirmed candidate scope rather than silently dropped
 
-## v2.3 Kotlin Reflect Support (Shipped: 2026-10-10)
+## v0.12 Kotlin Reflect Support (Shipped: 2026-10-10)
 
 **Phases completed:** 2 phases (78, 79), 3 plans
 **Timeline:** 2026-10-09 → 2026-10-10 (<1 day)
@@ -383,7 +383,7 @@ already-working cases stayed working.
   live codebase at phase-verification, cross-phase-integration, and milestone-audit layers, not just trusted
   from agent self-reports
 
-## v2.2 Kotlin Version Matrix (Shipped: 2026-10-09)
+## v0.11 Kotlin Version Matrix (Shipped: 2026-10-09)
 
 **Phases completed:** 4 phases (74, 75, 76, 77), 19 plans
 **Timeline:** 2026-10-08 → 2026-10-09 (2 days)
@@ -420,7 +420,7 @@ the one currently pinned.
   orphaned requirements, zero broken cross-phase wiring — including an independently re-verified, genuinely
   fresh (cache-cleared) re-run of Phase 77's heaviest check
 
-## v2.1 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only) (Shipped: 2026-10-08)
+## v0.10 Kotlin Multiplatform `expect`/`actual` (JVM-actual-only) (Shipped: 2026-10-08)
 
 **Phases completed:** 4 phases (70, 71, 72, 73), 17 plans
 **Timeline:** 2026-10-05 → 2026-10-08 (3 days)
@@ -450,19 +450,19 @@ the one currently pinned.
 - Milestone audit PASSED cleanly on the first pass: 7/7 requirements Validated, zero critical gaps, zero
   orphaned requirements, zero broken cross-phase wiring
 
-## v2.0 Deferred-to-v2 Closure (Shipped: 2026-10-01)
+## v0.9 Deferred-to-v2 Closure (Shipped: 2026-10-01)
 
 **Phases completed:** 16 phases (56, 57, 58, 59, 60, 61, 62, 62.1, 62.2, 63, 64, 65, 66, 67, 68, 69), 61 plans
 
 **Key accomplishments:**
-- Worked through the entire "Deferred to v2" backlog accumulated across v1.1-v1.7 — 20/24 requirements
+- Worked through the entire "Deferred to v2" backlog accumulated across v0.2-v0.8 — 20/24 requirements
   Validated across generics/bounds, value-class deep-cut, unsigned arithmetic, mapper/consumer-path
   residuals, tooling-ergonomics spikes, and the milestone's largest item, full `kotlinx-coroutines` primitive
   support
 - New `kettle-coroutines-runtime` module (Phase 65) exposes real `Job`/`CoroutineScope`/`Deferred`/
-  `Dispatchers`/`Flow` to Scala 3 code, built on v1.7's suspend-fn foundation
+  `Dispatchers`/`Flow` to Scala 3 code, built on v0.8's suspend-fn foundation
 - A reverse-direction CPS bridge (Phase 66) lets Scala author the suspend-shaped value Kotlin's `launch`/
-  `async` call into — the mirror image of v1.7's forward suspend-fn bridge
+  `async` call into — the mirror image of v0.8's forward suspend-fn bridge
 - Real `Flow`/`FlowCollector` support (Phase 67) — Scala both collects AND constructs a real Kotlin `Flow`,
   with a non-`reified` operator proven callable and a `reified` operator proven uncallable two ways
 - Real parent-cancels-child cancellation (Phase 68) with `CancellationException` correctly distinguished
@@ -489,7 +489,7 @@ the one currently pinned.
 
 ---
 
-## v1.7 Suspend Function Support (Shipped: 2026-09-25)
+## v0.8 Suspend Function Support (Shipped: 2026-09-25)
 
 **Phases completed:** 7 phases (49, 50, 51, 52, 53, 54, 55), 21 plans
 **Timeline:** 2026-09-23 → 2026-09-25 (2 days)
@@ -531,8 +531,8 @@ independently verified, 8/8 checked cross-phase mechanisms wired correctly, zero
   matrix legs, plus the repo-wide `scripts/blanket-gate.sh` closing gate every prior phase deliberately
   deferred here.
 
-**Outcome:** 8/8 v1.7 requirements Validated; milestone audit `tech_debt` (no critical blockers) — see
-`v1.7-MILESTONE-AUDIT.md` for the full report. Tech debt carried forward: `kettle-runtime`'s
+**Outcome:** 8/8 v0.8 requirements Validated; milestone audit `tech_debt` (no critical blockers) — see
+`v0.8-MILESTONE-AUDIT.md` for the full report. Tech debt carried forward: `kettle-runtime`'s
 `Future.fromSuspend` doesn't unbox Kotlin's real `Unit` singleton (single root cause, disclosed identically
 across Phases 53/54/55, genuinely out of scope for all three); `JvmErasure.overloadKey` excludes the
 suspend `using` parameter (confirmed harmless today, a latent trap for a future feature); one out-of-pipeline
@@ -541,14 +541,14 @@ non-blocking).
 
 ---
 
-## v1.6 Docs & Test Speed (Shipped: 2026-09-23)
+## v0.7 Docs & Test Speed (Shipped: 2026-09-23)
 
 **Phases completed:** 7 phases (42, 43, 44, 45, 46, 47, 48), 25 plans
 **Timeline:** 2026-09-17 → 2026-09-23 (6 days)
 **Scale:** 149 files changed, +35,910/-378 lines over the milestone's git range; 148 commits.
 
 **Delivered:** Two independent, parallel tracks. Documentation (Phases 42-43): `docs/ARCHITECTURE.md`/
-`USAGE.md`/`MODULES.md` brought current through v1.5, and a new, grounded two-table `docs/FEATURE_PARITY.md`
+`USAGE.md`/`MODULES.md` brought current through v0.6, and a new, grounded two-table `docs/FEATURE_PARITY.md`
 (57 supported rows, 38 unsupported/deferred rows, every citation resolving to a real evidence file). Test
 Suite Speed (Phases 44-48): the milestone-end blanket gate consolidated from 8 module commands + root
 `check` to one `check` per Scala leg, both legs run concurrently in isolated git worktrees; the
@@ -580,13 +580,13 @@ milestone.
   moved to test-execution time, re-earning a genuinely persistent `configuration-cache` opt-in proven via a
   real both-legs gate PASS and a genuine cache-reuse replay.
 
-**Outcome:** 11/11 v1.6 requirements Validated; milestone audit `passed` — see `v1.6-MILESTONE-AUDIT.md` for
+**Outcome:** 11/11 v0.7 requirements Validated; milestone audit `passed` — see `v0.7-MILESTONE-AUDIT.md` for
 the full report (superseding a first-pass `tech_debt` audit that the user chose to close via two dedicated
 gap-closure phases rather than accept).
 
 ---
 
-## v1.5 Engine Gap Closure (Shipped: 2026-09-17)
+## v0.6 Engine Gap Closure (Shipped: 2026-09-17)
 
 **Phases completed:** 7 phases (36, 37, 38, 39, 40, 40.1 inserted, 41), 39 plans
 
@@ -609,25 +609,25 @@ gap-closure phases rather than accept).
   named and routed forward rather than papered over. EXAMPLE-02 left Pending, matching what was actually
   measured.
 
-**Outcome:** 8/9 v1.5 requirements Validated; EXAMPLE-02 (Phase 41) left honestly Pending — see
-`v1.5-MILESTONE-AUDIT.md` for the full tech-debt review (no critical blockers).
+**Outcome:** 8/9 v0.6 requirements Validated; EXAMPLE-02 (Phase 41) left honestly Pending — see
+`v0.6-MILESTONE-AUDIT.md` for the full tech-debt review (no critical blockers).
 
 ---
 
-## v1.4 Engine Hardening (Shipped: 2026-09-12)
+## v0.5 Engine Hardening (Shipped: 2026-09-12)
 
 **Phases completed:** 7 phases (30, 31, 32, 33, 34, 34.1 inserted, 35), 41 plans
 **Timeline:** 2026-09-09 → 2026-09-12 (4 days)
 **Scale:** 466 files changed, +69,593/-621 lines over the milestone's git range; commits `7a602ef..cf44511`.
 
 **Delivered:** Fixed all five real Kettle engine gaps found building `examples/consumer-showcase/` during
-v1.3 — a genuinely corrupted derived classfile, `data object` derivation, Kotlin JVM multi-file-class
+v0.4 — a genuinely corrupted derived classfile, `data object` derivation, Kotlin JVM multi-file-class
 merging, a `ByteArray`-overload-poisoning bug, and wrongly-abstract derived methods — plus a
 separately-discovered sixth family, the "A1" TASTY tag-confusion bug (`APPLIEDtpt`/162 vs
 `APPLIEDtype`/161), fixed across all four real call sites in `Scala3TreePickler` via an inserted decimal
 phase (34.1). Closed by bringing the Scala 3 test matrix current with the newly-released Scala 3.9.0 LTS
 and re-validating the entire engine-fix surface on the new matrix, zero regressions, zero Kettle engine
-`src/main` drift. First milestone since v1.2 Phase 22 to lift the frozen-engine boundary, deliberately —
+`src/main` drift. First milestone since v0.3 Phase 22 to lift the frozen-engine boundary, deliberately —
 every one of the six bugs lived exactly there. All 15 requirements Validated, 0 Pending — real derive →
 real scalac compile → real JVM execution held for every fix, never typecheck-only.
 
@@ -650,7 +650,7 @@ real scalac compile → real JVM execution held for every fix, never typecheck-o
    was found by real measurement (Phase 34.1, inserted).
 7. The Scala 3 test matrix is current with Scala 3.9.0 LTS (`3.8.4 → 3.9.0` latest leg, `3.3.8` floor
    unchanged), the entire engine-fix surface re-validated on the new matrix with ZERO Kettle engine
-   `src/main` drift — stricter than any prior v1.4 phase's own frozen-boundary result (Phase 35).
+   `src/main` drift — stricter than any prior v0.5 phase's own frozen-boundary result (Phase 35).
 8. Milestone audit found zero critical gaps, zero orphaned requirements, zero broken cross-phase wiring —
    every engine fix confirmed genuinely wired through to a real runtime proof in
    `examples/consumer-showcase`, at the source level, not just documentation claims. One phase (34.1) needed
@@ -658,13 +658,13 @@ real scalac compile → real JVM execution held for every fix, never typecheck-o
 
 ---
 
-## v1.3 Build-Tool Delivery Beyond Gradle (Shipped: 2026-09-09)
+## v0.4 Build-Tool Delivery Beyond Gradle (Shipped: 2026-09-09)
 
 **Phases completed:** 5 phases (25-29), 22 plans, 56 tasks
 **Timeline:** 2026-09-06 → 2026-09-09
-**Scale:** 163 files changed, +62,428/-223 lines over the milestone's git range (`v1.2..v1.3`); 102 commits.
+**Scale:** 163 files changed, +62,428/-223 lines over the milestone's git range (`v0.3..v1.3`); 102 commits.
 
-**Delivered:** The same Gradle-only "one config line, no manual step" delivery experience v1.2 proved now
+**Delivered:** The same Gradle-only "one config line, no manual step" delivery experience v0.3 proved now
 also holds for sbt and Mill, plus an honest, proven answer for scala-cli instead of silence or a false
 promise. A new tool-agnostic `kettle-consumer-support` module hoists jar-classification and content-hash
 cache logic out of `kettle-gradle-plugin` so no build-tool integration copy-pastes its own; real measured
@@ -679,9 +679,9 @@ held for every requirement, never typecheck-only.
 
 **Key accomplishments:**
 1. `kettle-consumer-support` extracted `KotlinJarClassifier`/`DerivedJarCache` into one shared,
-   tool-agnostic module, with zero regression to the existing v1.2 Gradle delivery mechanism after the
+   tool-agnostic module, with zero regression to the existing v0.3 Gradle delivery mechanism after the
    refactor (Phase 25).
-2. Real, measured scratch-project spikes — not documentation assumptions — locked sbt 1.x as the v1.3
+2. Real, measured scratch-project spikes — not documentation assumptions — locked sbt 1.x as the v0.4
    target and returned a NO-GO on a single cross-tool GAV-identical shadow-Maven-repo substitution idea,
    confirming three separate tool-native mechanisms were needed (Phase 26).
 3. `kettle-sbt-plugin` shipped: one `addSbtPlugin(...)` line gets automatic Kettle-derived-jar substitution
@@ -698,11 +698,11 @@ held for every requirement, never typecheck-only.
 
 ---
 
-## v1.2 Consumer-Side TASTY Generation (Shipped: 2026-09-06)
+## v0.3 Consumer-Side TASTY Generation (Shipped: 2026-09-06)
 
 **Phases completed:** 6 phases (19-24), 36 plans
 **Timeline:** 2026-09-04 → 2026-09-06
-**Scale:** 517 files changed, +50,799/-2,024 lines over the milestone's git range (`v1.1..v1.2`); 177 commits.
+**Scale:** 517 files changed, +50,799/-2,024 lines over the milestone's git range (`v0.2..v1.2`); 177 commits.
 
 **Delivered:** A third, architecturally distinct TASTY-generation path — Kettle-quality TASTY from an
 already-published, *plain* Kotlin JVM artifact (`.class` bytecode + Kotlin `@Metadata`), with NO cooperation
@@ -735,26 +735,26 @@ acceptance bar, confirmed with zero pickler-boundary exception at the final two 
    own transform cache (Phase 23).
 6. Validated end-to-end against real published `io.arrow-kt:arrow-core:2.2.3` (zero Kettle anywhere in
    Arrow's own build) and a real second kotlinc major (1.9.25) — both Scala 3 legs, `-Ycheck:all` clean —
-   with the v1.1 fidelity surface layered onto the consumer path additively ("refuse more, ship less" for
+   with the v0.2 fidelity surface layered onto the consumer path additively ("refuse more, ship less" for
    the reach requirement only; the core Arrow validation surface cleared the bar in full, no exceptions)
    (Phase 24).
 
 ---
 
-## v1.1 Extended Kotlin Fidelity (Shipped: 2026-09-04)
+## v0.2 Extended Kotlin Fidelity (Shipped: 2026-09-04)
 
 **Phases completed:** 8 phases (11-18), 29 plans
 **Timeline:** 2026-08-28 → 2026-09-04
-**Scale:** 222 files changed, +54,156/-1,842 lines over the milestone's git range (`v1.0..v1.1`); 192 commits.
+**Scale:** 222 files changed, +54,156/-1,842 lines over the milestone's git range (`v0.1..v1.1`); 192 commits.
 
-**Delivered:** Deepened Kotlin→Scala 3 TASTY fidelity across every partial feature from v1.0's gap-closure
+**Delivered:** Deepened Kotlin→Scala 3 TASTY fidelity across every partial feature from v0.1's gap-closure
 work plus genuinely new language constructs, closing the milestone's one architectural gap blocking
 generic-constructor type inference. All 22 tickable requirements Validated on both Scala 3 matrix legs
 (3.3.8 LTS and 3.8.4 latest), real kotlinc → real Kettle plugin → real scalac → real JVM, confirmed via
 `examples/feature-showcase`'s falsifiable acceptance bar (Phase 18) with zero regressions found.
 
 **Key accomplishments:**
-1. Retroactively formalized 11 post-v1.0 gap-closure requirements (named args, operators, nullable types,
+1. Retroactively formalized 11 post-v0.1 gap-closure requirements (named args, operators, nullable types,
    delegated properties, companion factories, `internal` visibility, mutable `var` properties, function
    literals with receiver, callable references, SAM conversion) as tracked, Validated requirements, plus a
    measurement-only spike that produced a written GO verdict gating Phase 16 (Phase 11).
@@ -780,7 +780,7 @@ generic-constructor type inference. All 22 tickable requirements Validated on bo
    compiled method — deep-cut sub-cases (nullable, non-primitive underlying, interface-implementing,
    `kotlin.Result`) safely refused with located diagnostics rather than silently mis-emitted (Phase 17).
 8. The milestone's falsifiable acceptance bar: `examples/feature-showcase` extended to demonstrate every
-   shipped v1.1 construct in one real Scala 3 consumer program, wired into CI on both Scala 3 matrix legs —
+   shipped v0.2 construct in one real Scala 3 consumer program, wired into CI on both Scala 3 matrix legs —
    the first-ever 3.3.8 run of everything Phases 14-17 verified fast-leg-only, with zero regressions found
    (Phase 18).
 
@@ -788,11 +788,11 @@ generic-constructor type inference. All 22 tickable requirements Validated on bo
 round-trip — Kotlin↔Scala `erasedGlb` erasure divergence) and BOUNDS-02 (both class-level and method-level
 f-bounds — a `classLevelTypeParam` TASTY tag bug plus the same erasure-divergence residual) — both explicit,
 user-approved v2 deferrals with a located diagnostic in place, not silent gaps. See
-`.planning/milestones/v1.1-REQUIREMENTS.md` and `.planning/FEATURE-PARITY.md`'s v2+ residual list.
+`.planning/milestones/v0.2-REQUIREMENTS.md` and `.planning/FEATURE-PARITY.md`'s v2+ residual list.
 
 ---
 
-## v1.0 Kotlin-to-Scala 3 TASTY Bridge (Shipped: 2026-08-28)
+## v0.1 Kotlin-to-Scala 3 TASTY Bridge (Shipped: 2026-08-28)
 
 **Phases completed:** 10 phases, 68 plans
 **Timeline:** 2026-04-08 → 2026-08-28
@@ -831,10 +831,10 @@ typechecked.
     invocable via `given` or explicit `using`, plus proof that `scala.deriving.Mirror` already works for
     Kettle-emitted types with zero dedicated Kettle-side code (Phase 10).
 
-**Known gaps (deliberately out of v1.0 scope, tracked for a future milestone):** default/named parameters,
+**Known gaps (deliberately out of v0.1 scope, tracked for a future milestone):** default/named parameters,
 operator overloading, nullable-type semantics, delegated properties, `internal` visibility, `@JvmInline value
 class`/unsigned primitives, function literals with receiver, functional interfaces/SAM conversion, and the
-`Raise` DSL's own context-receiver-shaped surface — see `.planning/milestones/v1.0-REQUIREMENTS.md` and
+`Raise` DSL's own context-receiver-shaped surface — see `.planning/milestones/v0.1-REQUIREMENTS.md` and
 `.planning/FEATURE-PARITY.md`'s Extended Fidelity table.
 
 ---

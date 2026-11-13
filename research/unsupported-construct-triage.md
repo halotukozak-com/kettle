@@ -1,16 +1,16 @@
-# `UnsupportedConstruct` Triage — Post-v1.4 Fidelity-Completeness Planning
+# `UnsupportedConstruct` Triage — Post-v0.5 Fidelity-Completeness Planning
 
-**Created:** 2026-09-09 (user request, during v1.4 Phase 31 execution:
+**Created:** 2026-09-09 (user request, during v0.5 Phase 31 execution:
 *"chciałbym przeanalizować każdy case z `dev.kettle.model.intermediate.UnsupportedConstruct` i spróbować
 jednak wspierać te rzeczy"* + the broader *"pozbyć się tych wszystkich gapów, błędów i unsupported rzeczy"*).
 
 **Status:** first-pass planning triage, NOT phase research. Each "support it" item still needs its own
-`gsd-phase-researcher` pass (real ground-truth) before implementation — exactly like v1.4 Phase 31 did for
+`gsd-phase-researcher` pass (real ground-truth) before implementation — exactly like v0.5 Phase 31 did for
 `data object`. This document is the *inventory + bucketing + rough sequencing* input for `/gsd:new-milestone`
-after v1.4 ships.
+after v0.5 ships.
 
-**Scope note:** v1.4's six phases (30-35) are LOCKED and in flight. Nothing here changes v1.4. This feeds
-v1.5+.
+**Scope note:** v0.5's six phases (30-35) are LOCKED and in flight. Nothing here changes v0.5. This feeds
+v0.6+.
 
 ---
 
@@ -36,13 +36,13 @@ resolved, enum name retained for test/source compat:
 | `OPERATOR_OVERLOAD` | **Supported** — `operator fun plus`/`get`/`invoke` → Scala `+`/`apply`/`update` via an `operatorAlias` mechanism | FIDELITY-02 (`KotlinToScala3Mapper` ~:93) — only a genuine alias *collision* still refuses |
 | `METHOD_TYPE_PARAMETER` | **Supported** — method-level type params representable | 08-06 (`KotlinToScala3Mapper` ~:1130) |
 | `NESTED_TYPE_REFERENCE` | **Mostly supported** — `Either.Left` etc. resolve via `ownerQualified`; only a dot chain with a non-identifier segment refuses | 08-07 |
-| `NESTED_CLASS` | **Partly supported** — ordinary nested-class *references* work; the 08-07 exclusion is now only for *hosting* a nested class decl on the companion. v1.4 Phase 31 opens the sealed-child sub-case | 08-07 + v1.4 Phase 31 |
+| `NESTED_CLASS` | **Partly supported** — ordinary nested-class *references* work; the 08-07 exclusion is now only for *hosting* a nested class decl on the companion. v0.5 Phase 31 opens the sealed-child sub-case | 08-07 + v0.5 Phase 31 |
 | `APPLIED_GENERIC_TYPE` | **Supported** — `Box<String>` emits `APPLIEDtpt`; no live refusal site | 04-01 / 08-03 |
-| `TYPE_ALIAS` | **Supported** — Kotlin `typealias` representable | v1.1 Phase 12; 2 residual refusal sites for unrepresentable-aliased-type cases |
+| `TYPE_ALIAS` | **Supported** — Kotlin `typealias` representable | v0.2 Phase 12; 2 residual refusal sites for unrepresentable-aliased-type cases |
 | `CONTEXT_RECEIVER_OR_RAISE` | **Mostly supported** — `context(x: T)` params done; only the `Raise` DSL surface + unmeasured context shapes still refuse | Phase 10 / CTXREC-01; residual = FUTURE-02 |
-| `DEFAULT_ARGUMENT` | **Mostly supported** — trailing + non-trailing single-drop overloads synthesized | v1.1 Phase 14; residual below |
+| `DEFAULT_ARGUMENT` | **Mostly supported** — trailing + non-trailing single-drop overloads synthesized | v0.2 Phase 14; residual below |
 
-So the actual post-v1.4 target list is **much shorter than 28 entries**.
+So the actual post-v0.5 target list is **much shorter than 28 entries**.
 
 ---
 
@@ -53,9 +53,9 @@ So the actual post-v1.4 target list is **much shorter than 28 entries**.
 These crash or mis-emit rather than cleanly refuse, OR refuse only because of a known, root-caused defect.
 **They cluster into ONE family** and should likely be one milestone / a few phases:
 
-**A1. The `APPLIEDtpt` (tree tag 162) vs `APPLIEDtype` (semantic tag 161) confusion — FIXED (v1.4 Phase 34.1, A1FIX-01).**
+**A1. The `APPLIEDtpt` (tree tag 162) vs `APPLIEDtype` (semantic tag 161) confusion — FIXED (v0.5 Phase 34.1, A1FIX-01).**
 
-> CORRECTION (v1.4 Phase 34.1): this bucket previously fused two now-confirmed-UNRELATED bugs under one `+`
+> CORRECTION (v0.5 Phase 34.1): this bucket previously fused two now-confirmed-UNRELATED bugs under one `+`
 > in its own heading (the tag confusion, joined with the method-type-param-bound `owner = null` gap as if one
 > family). Real investigation established they are separate. The tag-confusion half is now FIXED, described
 > here. The `owner = null` half (the `Lens` bug) has
@@ -66,7 +66,7 @@ These crash or mis-emit rather than cleanly refuse, OR refuse only because of a 
 **The actual fix:** a `semantic: Boolean` flag threaded through `Scala3TreePickler`'s `typeRef`/`appliedType`
 family, flipped `true` at all four real call sites (`identTpt`, `classLevelTypeParam`'s `TYPEBOUNDS`,
 `selfAwareCtorParamTpt`'s applied branch, `classParentApply`). Full root-cause + fix detail:
-`.planning/research/post-v1.4-candidates.md` § Thread 2.
+`.planning/research/post-v0.5-candidates.md` § Thread 2.
 
 Per-manifestation verdicts (real rung-3 evidence: `.planning/phases/34.1-a1-tag-confusion-family-fix/
 evidence/34.1-04-rung3-real-libraries-scala-3.8.4.txt`):
@@ -75,7 +75,7 @@ evidence/34.1-04-rung3-real-libraries-scala-3.8.4.txt`):
 - `org.http4k.routing.RoutingHttpHandler` (new manifestation, found and fixed this phase) — **FIXED**.
 - `org.http4k.core.Wildcard` (applied-type parent, Phase 31's finding) — **COMPILE FIXED / EXECUTION STILL
   BROKEN** (see bucket A8 below).
-- `class X : Interface<Concrete>` (`kettle.reach.AppliedIntRepo`, refused since v1.2 Phase 24) — **FIXED**
+- `class X : Interface<Concrete>` (`kettle.reach.AppliedIntRepo`, refused since v0.3 Phase 24) — **FIXED**
   (compile); a separate, newly-exposed execution-time `NoSuchMethodError` surfaced (see bucket A10 below).
 - `CLASS_LEVEL_APPLIED_FBOUND` (`class Sorter<T : Comparable<T>>`) — **PARTIALLY**: the `scala.MatchError:
   162` is gone, but the construct still fails with a previously-masked cyclic-reference error; the bucket
@@ -97,25 +97,25 @@ cyclic-reference gap (A9).
 
 **A3. `MULTIPLE_UPPER_BOUNDS`** — `fun <T> f() where T : A, T : B` → Scala 3 `T <: A & B` (intersection type). Scala 3 represents this natively. Likely a contained `kettle-mapper` + `kettle-tasty-emitter` addition (write an `AND`/intersection bound). Medium effort, low risk, real Kotlin uses it.
 
-**A4. Cross-facade top-level name collision — found v1.4 Phase 33.** Distinct from A1's tag-confusion family and from MULTIFILE-01/02 (which is about ONE logical Kotlin declaration split into multiple JVM-specific parts sharing an explicit `@JvmMultifileClass`/`@JvmName`, fixed in Phase 33). This is TWO separate, unrelated Kotlin files/facades that each independently declare a real public top-level function/val sharing the same simple name — real Kotlin scopes each to its own file with no conflict, but Kettle emits each file-facade as its own Scala `$package` object, so the shared name collides once dotc resolves it. Confirmed twice on real `kotlinx-datetime-jvm:0.8.0`: `UtcOffsetKt`/`UtcOffsetJvmKt` (both declare `UtcOffset(...)`); `LocalDateTimeKt`/`TimeZoneKt` (both declare `toLocalDateTime`). Same `Toplevel definition X is defined in ... and also in ...` dotc diagnostic shape as MULTIFILE-01's bug, but a structurally different root cause — confirmed still present after Phase 33's fix landed (deliberately out of that phase's `MetadataModuleExtractor.kt`-only scope). Likely needs a real cross-file/cross-facade name-uniqueness check or merge/namespacing strategy, probably touching `kettle-tasty-emitter` — bigger and more architecturally involved than MULTIFILE-01 was. See `.planning/research/post-v1.4-candidates.md` Thread 6a for full detail.
+**A4. Cross-facade top-level name collision — found v0.5 Phase 33.** Distinct from A1's tag-confusion family and from MULTIFILE-01/02 (which is about ONE logical Kotlin declaration split into multiple JVM-specific parts sharing an explicit `@JvmMultifileClass`/`@JvmName`, fixed in Phase 33). This is TWO separate, unrelated Kotlin files/facades that each independently declare a real public top-level function/val sharing the same simple name — real Kotlin scopes each to its own file with no conflict, but Kettle emits each file-facade as its own Scala `$package` object, so the shared name collides once dotc resolves it. Confirmed twice on real `kotlinx-datetime-jvm:0.8.0`: `UtcOffsetKt`/`UtcOffsetJvmKt` (both declare `UtcOffset(...)`); `LocalDateTimeKt`/`TimeZoneKt` (both declare `toLocalDateTime`). Same `Toplevel definition X is defined in ... and also in ...` dotc diagnostic shape as MULTIFILE-01's bug, but a structurally different root cause — confirmed still present after Phase 33's fix landed (deliberately out of that phase's `MetadataModuleExtractor.kt`-only scope). Likely needs a real cross-file/cross-facade name-uniqueness check or merge/namespacing strategy, probably touching `kettle-tasty-emitter` — bigger and more architecturally involved than MULTIFILE-01 was. See `.planning/research/post-v0.5-candidates.md` Thread 6a for full detail.
 
-**A5. Companion-surface backing gaps — found v1.4 Phase 34.** Two related real bugs on real
+**A5. Companion-surface backing gaps — found v0.5 Phase 34.** Two related real bugs on real
 `http4k-core:6.58.0.0`: `@JvmField`-hoisted static constants (`Status.OK`/etc.) derive as companion GETTER
 methods with no backing (`NoSuchMethodError` at runtime, compiles clean); Kotlin invoke-style companion
 factories (`Response(status, version)`) derive as an `apply(...)` member with no backing (`NoSuchMethodError`
 at runtime), while the REAL, correctly-backed companion factories (`Response.create(...)`) aren't reachable
 under any name Kettle exposes (fails to COMPILE). Likely one broader pattern: Kettle's companion-surface
 derivation doesn't always verify a member has real classfile backing reachable from Scala before exposing
-it. See `.planning/research/post-v1.4-candidates.md` Thread 7 for full detail.
+it. See `.planning/research/post-v0.5-candidates.md` Thread 7 for full detail.
 
-**A6. http4k's typed `Lens` API's `owner = null` emission bug — CONFIRMED NOT part of A1, still OPEN, v1.5.**
+**A6. http4k's typed `Lens` API's `owner = null` emission bug — CONFIRMED NOT part of A1, still OPEN, v0.6.**
 A method or constructor type parameter whose bound references an enclosing class type parameter (e.g.
 `class LensInjector<IN, OUT> { fun <R : OUT> invoke(...): R }`) throws `IllegalArgumentException` at EMISSION
 time from an `owner = null` threading gap (`defDef` → `selfAwareConstructorLevelTypeParam` →
 `upperBoundTreePicked` hardcoding `owner = null`) — never a `MatchError` at UNPICKLING time, the A1 family's
 own distinctive signature. Confirmed found in exactly 3 real `http4k-core:6.58.0.0` units:
 `org.http4k.lens.{LensExtractor, LensInjector, BiDiLens}`. Real fix: thread `owner` into `defDef`'s
-type-param-bound pickling. Full detail: `post-v1.4-candidates.md` § Thread 2b.
+type-param-bound pickling. Full detail: `post-v0.5-candidates.md` § Thread 2b.
 
 **Scala 3.9.0 reading (Phase 35, 2026-09-12):** N/A — this bug fires at Kettle's own EMISSION time (deriving
 the jar), never at scalac UNPICKLING time, so it cannot depend on which Scala matrix leg later reads the
@@ -124,7 +124,7 @@ modified-file scope); 35-06's full blanket both-legs gate will be the first exec
 own test suite on the 3.9.0 leg.
 
 **A7. `FBOUNDED_METHOD_TYPE_PARAMETER` — a `JvmErasure`/`RuntimeBackingSpec` descriptor-erasure mismatch,
-CONFIRMED unrelated to TASTY tag selection, still OPEN, v1.5.** `fun <T : Comparable<T>> maxOf(...)` →
+CONFIRMED unrelated to TASTY tag selection, still OPEN, v0.6.** `fun <T : Comparable<T>> maxOf(...)` →
 `JvmErasure.descriptorOf` erases the bounded method type-param to `Object` in the module-facade forwarder,
 descriptor mismatch, `RuntimeBackingSpec` skips the forwarder, consumer call fails. Root-caused in
 `15-02-SUMMARY.md`. Real fix: stop erasing bounded method type-params to `Object` in forwarder descriptors.
@@ -134,7 +134,7 @@ Kettle's own module-facade forwarder, computed once at derivation time and never
 (the consumer call fails at the JVM/linkage level, not at TASTY-unpickling time). Compiler-version-insensitive
 by construction; not separately re-tested this phase for the same reason as A6.
 
-**A8. `org.http4k.core.Wildcard`'s JVM-execution defect — still OPEN, v1.5.** Compile-time is FIXED (A1,
+**A8. `org.http4k.core.Wildcard`'s JVM-execution defect — still OPEN, v0.6.** Compile-time is FIXED (A1,
 above); real JVM execution instead shows `org.opentest4j.AssertionFailedError` on a stale-default
 `Object.toString()` (`org.http4k.core.Wildcard$@...` instead of the real Kotlin `data object` singleton's own
 `"Wildcard"` string) — NOT the `IncompatibleClassChangeError` originally predicted (34.1-RESEARCH.md
@@ -148,7 +148,7 @@ shape as before, RECORDED not hard-asserted, no new divergence. See
 `.planning/phases/35-scala-3-9-lts-matrix-bump/evidence/35-03-measured-3.9.0-divergences.txt`.
 
 **A9. `class Sorter<T : Comparable<T>>`'s self-referencing class-level f-bound cyclic-reference gap — still
-OPEN, v1.5.** The `scala.MatchError: 162` this shape used to hit is gone (A1's fix reaches this class-level
+OPEN, v0.6.** The `scala.MatchError: 162` this shape used to hit is gone (A1's fix reaches this class-level
 `TYPEBOUNDS` hi-slot correctly), but the construct still fails to compile with a genuine, previously-masked
 dotc `[E046] Cyclic Error` ("Cyclic reference while unpickling definition") — needs a `TYPEREFsymbol`+prefix
 writer this pickler does not have. Pinned by `A1ClassLevelFBoundShapeAcceptanceTest`
@@ -166,7 +166,7 @@ java.lang.AssertionError: assertion failed: Cyclic reference while unpickling de
 This is this phase's substitute for ROADMAP SC5's stale `Handshake` example (Handshake itself is FIXED,
 see A1 above) — the most direct still-open, compiler-read-time residual this phase could measure.
 
-**A10. `kettle.reach.AppliedIntRepo`'s real JVM-execution `NoSuchMethodError` — still OPEN, v1.5.** Once A1's
+**A10. `kettle.reach.AppliedIntRepo`'s real JVM-execution `NoSuchMethodError` — still OPEN, v0.6.** Once A1's
 fix unblocked compilation, real JVM execution of the same construct surfaced
 `java.lang.NoSuchMethodError: 'int kettle.reach.AppliedIntRepo.of()'` — a generic-bridge boxing mismatch
 between Kettle's emitted TASTY and real kotlinc's bytecode for an applied-parent generic method, distinct
@@ -180,17 +180,17 @@ re-run against real scalac 3.9.0 (`:kettle-testkit:test`, default leg) prints
 compatibility issue independent of which scalac later compiled the consumer.
 
 **okio.ByteString implements Comparable<ByteString> — a FOURTH A1-family emission site, still UNMEASURED,
-v1.5.** Same `identTpt` applied-parent mechanism as `Handshake`/`Wildcard`/`MediaType`, found in Phase 34's
+v0.6.** Same `identTpt` applied-parent mechanism as `Handshake`/`Wildcard`/`MediaType`, found in Phase 34's
 `examples/consumer-showcase` real-`RequestBody` proof. Phase 34.1's A1FIX-01 fixed the mechanism this bug
 depends on, so `ByteString` is EXPECTED to be fixed too — but Phase 34.1 never re-measured it directly, and
 neither does Phase 35: measuring it would mean deriving a real `okio-jvm` jar and probing it, which is
 outside this phase's own scope (a version-matrix bump, not new fidelity verification work). Full detail:
-`post-v1.4-candidates.md` § Thread 8.
+`post-v0.5-candidates.md` § Thread 8.
 
 **Scala 3.9.0 reading (Phase 35, 2026-09-12):** UNMEASURED, deliberately. This finding's A1 status was
 already UNMEASURED before this phase (Phase 34.1 left it explicitly unconfirmed) and Phase 35 does not
 change that -- re-measuring it is out of this phase's scope (a matrix bump, not speculative gap-hunting).
-Whoever picks this up for v1.5 should measure it against whichever Scala leg is current at that time.
+Whoever picks this up for v0.6 should measure it against whichever Scala leg is current at that time.
 
 **Phase 35 found 0 residual(s) that reproduce only on Scala 3.9.0.** Every finding this phase could measure
 (A8 Wildcard, A9 Sorter, A10 AppliedIntRepo, plus `kettle-tasty-emitter`'s own three planning-found sites in
@@ -202,7 +202,7 @@ residual defect. A6/A7 are emission-side and provably compiler-version-insensiti
 
 ### Bucket B — deliberate tradeoffs, revisitable (medium value, medium effort)
 
-**B1. `VALUE_CLASS` deep cuts (`FUTURE-05`).** Today: a narrow allowlist ships (VALCLASS-01/02 — primitive/String underlying in simple positions, + the 4 unsigned primitives). Refused: non-primitive underlying, nullable position, generic position, `Any` position, value class implementing an interface, `kotlin.Result<T>`. The blocker is reproducing kotlinc's undocumented parameter-position name-mangling + the box/unbox protocol for boxed cases. Scala 3 `opaque type` is the natural target. **Hard but doable** — needs real mangling-scheme reverse-engineering (partly done in v1.1 Phase 17's `17-VALUE-CLASS-VERDICT.md`). High real-world impact (value classes are common in modern Kotlin).
+**B1. `VALUE_CLASS` deep cuts (`FUTURE-05`).** Today: a narrow allowlist ships (VALCLASS-01/02 — primitive/String underlying in simple positions, + the 4 unsigned primitives). Refused: non-primitive underlying, nullable position, generic position, `Any` position, value class implementing an interface, `kotlin.Result<T>`. The blocker is reproducing kotlinc's undocumented parameter-position name-mangling + the box/unbox protocol for boxed cases. Scala 3 `opaque type` is the natural target. **Hard but doable** — needs real mangling-scheme reverse-engineering (partly done in v0.2 Phase 17's `17-VALUE-CLASS-VERDICT.md`). High real-world impact (value classes are common in modern Kotlin).
 
 **B2. `DELEGATED_PROPERTY` (`FIDELITY-04`).** `val x by lazy { ... }`, `by Delegates.observable`, `by map`. The delegate is an implementation detail; the *property accessor* is real in the compiled bytecode (`getX()`/`setX()` calling `getValue`/`setValue` on the delegate instance). Kettle should be able to emit the accessor and ignore the delegation mechanism entirely — the consumer just sees a normal `val`/`var`. **Likely low effort** once researched (the metadata carries the property; the question is whether the current refusal is conservatism or a real extraction gap).
 
@@ -212,7 +212,7 @@ residual defect. A6/A7 are emission-side and provably compiler-version-insensiti
 
 **B5. `MULTIPLE_UPPER_BOUNDS` — see A3** (listed under A because the fix is mechanical, but it's arguably a "we didn't get to it" tradeoff).
 
-**B6. Kotlin default-parameter bridge (`$default`/internal `OverloadMarker`) not exposed — found v1.4 Phase 33.** Related to B3 (`DEFAULT_ARGUMENT` residual) but distinct: this is about functions Kettle DOES derive, where the real Kotlin signature uses the compiler's internal default-parameter overload-bridging convention (an `@PublishedApi internal` sentinel parameter, e.g. real kotlinx-datetime's `TimeZoneKt.atStartOfDayIn`/`toInstant`/`localDateTimeToInstant`). Kettle derives the raw internal-marked signature as-is instead of recognizing the `$default` bridge and exposing a caller-usable form — the sentinel's own accessor is Kotlin-`internal` (name-mangled), so no legitimate external Scala caller can construct it; the derived member is present but uncallable. Not previously tracked. Possibly wide-reaching once surveyed (any Kotlin API using default parameters compiles to this ABI pattern), not kotlinx-datetime-specific. See `.planning/research/post-v1.4-candidates.md` Thread 6b.
+**B6. Kotlin default-parameter bridge (`$default`/internal `OverloadMarker`) not exposed — found v0.5 Phase 33.** Related to B3 (`DEFAULT_ARGUMENT` residual) but distinct: this is about functions Kettle DOES derive, where the real Kotlin signature uses the compiler's internal default-parameter overload-bridging convention (an `@PublishedApi internal` sentinel parameter, e.g. real kotlinx-datetime's `TimeZoneKt.atStartOfDayIn`/`toInstant`/`localDateTimeToInstant`). Kettle derives the raw internal-marked signature as-is instead of recognizing the `$default` bridge and exposing a caller-usable form — the sentinel's own accessor is Kotlin-`internal` (name-mangled), so no legitimate external Scala caller can construct it; the derived member is present but uncallable. Not previously tracked. Possibly wide-reaching once surveyed (any Kotlin API using default parameters compiles to this ABI pattern), not kotlinx-datetime-specific. See `.planning/research/post-v0.5-candidates.md` Thread 6b.
 
 ### Bucket C — architectural, needs a design not just effort
 
@@ -220,7 +220,7 @@ residual defect. A6/A7 are emission-side and provably compiler-version-insensiti
 
 **C2. `HIGHER_KINDED_TYPE`.** `F<A>` where `F` is a type parameter. Scala 3 *has* HKT (`F[_]`), so it's representable in principle. But Kotlin has no first-class HKT — the only real usage was Arrow 1.x's `Kind<F, A>` emulation, which Arrow 2.x **removed**. **Very low real-world demand.** Probably leave refused with a clean diagnostic; revisit only if a real target library needs it.
 
-**C3. `SEALED_HIERARCHY_NOT_EMITTABLE` (`SEALED-01`).** This is a *cascade* category — a sealed hierarchy is refused whole if any child is unemittable. It shrinks automatically as other buckets close (v1.4 Phase 31 already removes the nested-`data object`-child cause). Not a standalone target; track it as a metric that should trend to zero.
+**C3. `SEALED_HIERARCHY_NOT_EMITTABLE` (`SEALED-01`).** This is a *cascade* category — a sealed hierarchy is refused whole if any child is unemittable. It shrinks automatically as other buckets close (v0.5 Phase 31 already removes the nested-`data object`-child cause). Not a standalone target; track it as a metric that should trend to zero.
 
 **C4. `NESTED_CLASS` (general, hosting a static nested decl on the companion).** Phase 31 opens the sealed-child sub-case with a tight scope. The general case (any nested class → companion-hosted) is a real capability, medium-high effort (naming, `Outer.Nested` references, generic outers). Worth it — nested types are extremely common in real Kotlin APIs.
 
@@ -241,8 +241,8 @@ residual defect. A6/A7 are emission-side and provably compiler-version-insensiti
 
 ## Suggested sequencing (for `/gsd:new-milestone` to refine)
 
-**A1's own tag-confusion half already shipped in v1.4 Phase 34.1** (A1FIX-01/02) — it is no longer future work.
-What remains for v1.5, in the same high-leverage space, is the split-out set below:
+**A1's own tag-confusion half already shipped in v0.5 Phase 34.1** (A1FIX-01/02) — it is no longer future work.
+What remains for v0.6, in the same high-leverage space, is the split-out set below:
 
 1. **A6 (the `Lens` `owner = null` bug) + A7 (`FBOUNDED_METHOD_TYPE_PARAMETER`)** — the two genuinely separate
    pieces A1 used to conflate; still highest leverage in this space, still needs the full both-legs
@@ -261,7 +261,7 @@ What remains for v1.5, in the same high-leverage space, is the split-out set bel
 
 `SEALED_HIERARCHY_NOT_EMITTABLE` is a derived metric — watch it trend to zero as the above land.
 
-Interleaving with the other two recorded post-v1.4 threads (`METALS-01` BSP/IDE visibility;
+Interleaving with the other two recorded post-v0.5 threads (`METALS-01` BSP/IDE visibility;
 `kettle-runtime`) is a `/gsd:new-milestone` sequencing decision — see PROJECT.md.
 
 ---
@@ -270,12 +270,12 @@ Interleaving with the other two recorded post-v1.4 threads (`METALS-01` BSP/IDE 
 
 - `kettle-model/src/main/.../UnsupportedFeature.kt` — the enum + per-entry KDoc (read first, per entry).
 - `kettle-mapper/src/main/.../Scala3TypeMapping.kt` — `unrepresentableReason` / `unrepresentableConstruct`.
-- `.planning/milestones/v1.1-*` — `15-02-SUMMARY.md`, `16-PROTOTYPE-FINDINGS.md`, `17-VALUE-CLASS-VERDICT.md`
+- `.planning/milestones/v0.2-*` — `15-02-SUMMARY.md`, `16-PROTOTYPE-FINDINGS.md`, `17-VALUE-CLASS-VERDICT.md`
   (the BOUNDS + value-class root-cause work).
-- `.planning/PROJECT.md` — "Post-v1.4 strategic direction" + the `fun <R : ClassTypeParam>` v1.5-candidate note
+- `.planning/PROJECT.md` — "Post-v0.5 strategic direction" + the `fun <R : ClassTypeParam>` v0.6-candidate note
   + the `suspend`/`Continuation` design note + `METALS-01` / `kettle-runtime` threads.
-- v1.4 `.planning/phases/30-*/30-GATE-EVIDENCE.md` §7 and `31-*/31-RESEARCH.md` — the original `Handshake`/
+- v0.5 `.planning/phases/30-*/30-GATE-EVIDENCE.md` §7 and `31-*/31-RESEARCH.md` — the original `Handshake`/
   `Wildcard` findings that were once folded into family A1's own framing; A1's own tag-confusion half is now
-  FIXED (v1.4 Phase 34.1) — see bucket A1 and `post-v1.4-candidates.md` § Thread 2 for the current, corrected
+  FIXED (v0.5 Phase 34.1) — see bucket A1 and `post-v0.5-candidates.md` § Thread 2 for the current, corrected
   status of every manifestation. The `Lens` `owner = null` bug and `FBOUNDED_METHOD_TYPE_PARAMETER` do NOT
   belong to family A1 — see buckets A6/A7.

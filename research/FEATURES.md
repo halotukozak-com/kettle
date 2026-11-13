@@ -9,15 +9,15 @@ ledgers — not assumption)
 
 > Note on domain fit: this is not a user-facing product, so "users" below means Kettle's own engineering
 > process / CI gate, not an external audience. "Table stakes" = what every new matrix line must prove to be
-> considered done at all (same bar v2.2 set). "Differentiators" = per-line findings that make this milestone
+> considered done at all (same bar v0.11 set). "Differentiators" = per-line findings that make this milestone
 > more than mechanical repetition. "Anti-features" = temptations that would silently expand scope beyond what
-> v2.2's own precedent and the milestone brief ask for.
+> v0.11's own precedent and the milestone brief ask for.
 
 ## Feature Landscape
 
 ### Table Stakes (Every New/Frozen Line Must Have These)
 
-Non-negotiable per v2.2's own established bar (`docs/COMPATIBILITY.md`, `kt19.txt`/`kt20.txt`). Missing any
+Non-negotiable per v0.11's own established bar (`docs/COMPATIBILITY.md`, `kt19.txt`/`kt20.txt`). Missing any
 of these for a line = that line isn't actually "tested with full rigor," just claimed.
 
 | Feature | Why Expected | Complexity | Notes |
@@ -45,10 +45,10 @@ reflects expected real exclusion-list size and engineering effort, **not** impor
 
 | Anti-Feature | Why it looks appealing | Why it's out of scope here | Instead |
 |--------------|------------------------|------------------------------|---------|
-| Threading `-Xcontext-parameters`/other preview/opt-in compiler flags into the matrix "to get more green checks" on 2.2.x/2.3.x without an explicit decision | Flipping CONSTRUCT-ABSENT→passing looks like progress | Changes what "representative line" means (testing with non-default flags isn't the same claim as "this is how 2.2.x actually behaves out of the box"); v2.2's own precedent never enabled opt-in flags for the older lines either | Treat as a named open question for the roadmap/phase research, decide explicitly once, apply the same decision to both 2.2.x and 2.3.x for consistency |
-| Expanding the 7 fixture construct categories to cover 2.1-2.4's *own* new constructs (guard conditions, explicit backing fields, collection literals, unused-return-value checker, etc.) | Those are real new Kotlin features Kettle doesn't test yet | Out of scope for *this* milestone (brief explicitly scopes to matching v2.2's existing rigor on existing categories, not growing the category count) — conflating "new Kotlin feature coverage" with "version matrix extension" repeats the exact input-vs-build conflation this project has been burned by before (v2.2 Phases 74-77) | Record as a separate, explicitly-named candidate for a future milestone (same pattern as `project_kettle_v2_6_community_build_gap_candidates` style backlog) |
-| Picking a non-final, arbitrarily-convenient patch (e.g. always the exact version kctfork's CHANGELOG happens to mention, like `2.2.0` or `2.4.0`) instead of verifying the true final patch of each minor line | Saves a Maven Central lookup | Breaks the stated "final patch of the minor line" convention the table documents and depends on (`1.9.25` not `1.9.0`, `2.0.21` not `2.0.0`) — silently weakens what the table claims | Do the real lookup per line at implementation time (not from training data / this research's necessarily-stale web results), same as v2.2 did |
-| Forcing a line to "pass" by rounding up a missing kctfork pairing or silently skipping the author-side half | Keeps the matrix looking uniform across all lines | Directly contradicts the milestone brief's own explicit instruction: "a line with no usable pairing is reported as a real finding, not forced" | If a line's real pairing doesn't exist (not expected here, per the CHANGELOG evidence above, but must be reconfirmed live against Maven Central, not this research alone), disclose it exactly like v2.0's honestly-Pending items were disclosed |
+| Threading `-Xcontext-parameters`/other preview/opt-in compiler flags into the matrix "to get more green checks" on 2.2.x/2.3.x without an explicit decision | Flipping CONSTRUCT-ABSENT→passing looks like progress | Changes what "representative line" means (testing with non-default flags isn't the same claim as "this is how 2.2.x actually behaves out of the box"); v0.11's own precedent never enabled opt-in flags for the older lines either | Treat as a named open question for the roadmap/phase research, decide explicitly once, apply the same decision to both 2.2.x and 2.3.x for consistency |
+| Expanding the 7 fixture construct categories to cover 2.1-2.4's *own* new constructs (guard conditions, explicit backing fields, collection literals, unused-return-value checker, etc.) | Those are real new Kotlin features Kettle doesn't test yet | Out of scope for *this* milestone (brief explicitly scopes to matching v0.11's existing rigor on existing categories, not growing the category count) — conflating "new Kotlin feature coverage" with "version matrix extension" repeats the exact input-vs-build conflation this project has been burned by before (v0.11 Phases 74-77) | Record as a separate, explicitly-named candidate for a future milestone (same pattern as `project_kettle_v2_6_community_build_gap_candidates` style backlog) |
+| Picking a non-final, arbitrarily-convenient patch (e.g. always the exact version kctfork's CHANGELOG happens to mention, like `2.2.0` or `2.4.0`) instead of verifying the true final patch of each minor line | Saves a Maven Central lookup | Breaks the stated "final patch of the minor line" convention the table documents and depends on (`1.9.25` not `1.9.0`, `2.0.21` not `2.0.0`) — silently weakens what the table claims | Do the real lookup per line at implementation time (not from training data / this research's necessarily-stale web results), same as v0.11 did |
+| Forcing a line to "pass" by rounding up a missing kctfork pairing or silently skipping the author-side half | Keeps the matrix looking uniform across all lines | Directly contradicts the milestone brief's own explicit instruction: "a line with no usable pairing is reported as a real finding, not forced" | If a line's real pairing doesn't exist (not expected here, per the CHANGELOG evidence above, but must be reconfirmed live against Maven Central, not this research alone), disclose it exactly like v0.9's honestly-Pending items were disclosed |
 
 ## Feature Dependencies
 
@@ -121,7 +121,7 @@ docs/COMPATIBILITY.md table + CI drift guard
 - [ ] If 2.2.x's opt-in-flag decision lands on "thread the flag through," the same flag-handling mechanism
       should be reused for 2.3.x and (if ever revisited) 2.1.x — not re-invented per line
 - [ ] If any line's real kctfork pairing turns out NOT to exist (contradicting this research's CHANGELOG
-      reading), the honest-Pending disclosure pattern from v2.0's 4 blocked requirements is the precedent to
+      reading), the honest-Pending disclosure pattern from v0.9's 4 blocked requirements is the precedent to
       follow, not a forced workaround
 
 ### Future Consideration (explicitly out of this milestone)
@@ -155,7 +155,7 @@ docs/COMPATIBILITY.md table + CI drift guard
 - `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt`, `kt20.txt` (this repo) — real, already-measured
   exclusion categories and reasons for the two existing older lines, HIGH confidence (real recorded findings,
   not research)
-- `.planning/PROJECT.md` (this repo) — v2.9 milestone brief's target features and v2.2's own retrospective
+- `.planning/PROJECT.md` (this repo) — v0.18 milestone brief's target features and v0.11's own retrospective
   accomplishment text, HIGH confidence (project's own authoritative state)
 - [What's new in Kotlin 2.1.0](https://kotlinlang.org/docs/whatsnew21.html) (official docs) — HIGH confidence
 - [What's new in Kotlin 2.2.0](https://kotlinlang.org/docs/whatsnew22.html) (official docs) — HIGH confidence
@@ -177,5 +177,5 @@ docs/COMPATIBILITY.md table + CI drift guard
   definitive "final patch" — that needs a real lookup at implementation time)
 
 ---
-*Feature research for: Kettle v2.9 Kotlin Version Matrix Extension*
+*Feature research for: Kettle v0.18 Kotlin Version Matrix Extension*
 *Researched: 2026-11-03*

@@ -79,7 +79,7 @@ No external packages are installed by this phase. slopcheck not run (nothing to 
 
 ## Census: Every Refusal
 
-Legend: **Raised** = `file:line` in `src/main` (read this session; re-grep before citing in a plan, lines drift). **Pinned by** = tests/fixtures that assert the diagnostic or its absence (grep of `src/test`, `docs`). **Hits** = `mapperUnsupported` counts from `docs/FEATURE_PARITY.md` v2.12 sweeps and the 2026-11-10 note (entries = refused declarations). Effort S/M/L = relative plan size. All class/mechanism cells are `[ASSUMED]` unless a source is cited; they are proposals the first measurement plan must confirm.
+Legend: **Raised** = `file:line` in `src/main` (read this session; re-grep before citing in a plan, lines drift). **Pinned by** = tests/fixtures that assert the diagnostic or its absence (grep of `src/test`, `docs`). **Hits** = `mapperUnsupported` counts from `docs/FEATURE_PARITY.md` v0.21 sweeps and the 2026-11-10 note (entries = refused declarations). Effort S/M/L = relative plan size. All class/mechanism cells are `[ASSUMED]` unless a source is cited; they are proposals the first measurement plan must confirm.
 
 ### 1. Table (one row per enum entry; sub-shapes listed individually where they differ in class)
 
@@ -294,7 +294,7 @@ Principles: (1) one lift per plan; (2) plans in the same wave must not share a f
 | A6 | Empty-package definitions cannot be referenced from a named package in Scala 3 | Census 12 | If wrong, UNNAMED_PACKAGE is (b); if a consumer in the empty package works, the "(c)" claim is only partial |
 | A7 | A multi-bound method type param can be bridged by a Kettle-generated forwarder carrying the Scala-erased descriptor | Census 18 | Else (c) with proof (erasure ambiguity) |
 | A8 | `KTypeRef` lives in a file other than `KotlinDecls.kt` (affects wave 2 parallelism) | Wave table | If same file, 07 and 08 cannot share a wave |
-| A9 | Real-library hit counts (ktor 25 reified, kotest 48 primitive vararg...) are from the v2.12 sweeps and Arrow baseline is 2026-08 vintage | Census | Used only for ordering; re-derived in 151-01 |
+| A9 | Real-library hit counts (ktor 25 reified, kotest 48 primitive vararg...) are from the v0.21 sweeps and Arrow baseline is 2026-08 vintage | Census | Used only for ordering; re-derived in 151-01 |
 | A10 | Line numbers in "Raised" column | Census | Drift: re-grep before citing in a plan (skill: verify citations) |
 | A11 | The pinned Kotlin is 2.4.0 | Standard Stack | Local `kotlinc` is not the pinned one; every ABI fact needs re-confirmation in CI |
 

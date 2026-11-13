@@ -1,0 +1,95 @@
+=== Final CI gates on the committed tree (HEAD = 001cf9eb) ===
+
+--- gate: Assert no Kotlin or Scala 3 version literal is hardcoded outside gradle.properties ---
+script:
+set -euo pipefail
+KOTLIN=$(grep -E '^kettleKotlinVersion=' gradle.properties | cut -d= -f2)
+KOTLIN19=$(grep -E '^kettleKotlinLine19Version=' gradle.properties | cut -d= -f2)
+KOTLIN20=$(grep -E '^kettleKotlinLine20Version=' gradle.properties | cut -d= -f2)
+KOTLIN21=$(grep -E '^kettleKotlinLine21Version=' gradle.properties | cut -d= -f2)
+KOTLIN22=$(grep -E '^kettleKotlinLine22Version=' gradle.properties | cut -d= -f2)
+KOTLIN23=$(grep -E '^kettleKotlinLine23Version=' gradle.properties | cut -d= -f2)
+KOTLIN24=$(grep -E '^kettleKotlinLine24Version=' gradle.properties | cut -d= -f2)
+LTS=$(grep -E '^kettleScalaLtsVersion=' gradle.properties | cut -d= -f2)
+LATEST=$(grep -E '^kettleScalaLatestVersion=' gradle.properties | cut -d= -f2)
+for v in "$KOTLIN" "$KOTLIN19" "$KOTLIN20" "$KOTLIN21" "$KOTLIN22" "$KOTLIN23" "$KOTLIN24" "$LTS" "$LATEST"; do
+  [ -n "$v" ] || { echo "a version key is missing from gradle.properties" >&2; exit 1; }
+done
+OFFENDERS=$(grep -rnF -e "$KOTLIN" -e "$KOTLIN19" -e "$KOTLIN20" -e "$KOTLIN21" -e "$KOTLIN22" -e "$KOTLIN23" -e "$KOTLIN24" -e "$LTS" -e "$LATEST" \
+  settings.gradle.kts build.gradle.kts gradle/libs.versions.toml \
+  .github/workflows/ci.yml kettle-*/build.gradle.kts \
+  | grep -v '^gradle/libs.versions.toml:.*\(tastyCore\|kotlinMetadataJvm\|tastyQuery\)' || true)
+if [ -n "$OFFENDERS" ]; then
+  echo "Version literals must live only in gradle.properties. Offenders:" >&2
+  echo "$OFFENDERS" >&2
+  exit 1
+fi
+
+output:
+exit=0
+
+--- gate: Assert the compatibility table lists every tested version ---
+script:
+set -euo pipefail
+for k in kettleKotlinLine19Version kettleKotlinLine20Version kettleKotlinLine21Version kettleKotlinLine22Version kettleKotlinLine23Version kettleKotlinLine24Version kettleKotlinVersion kettleScalaLtsVersion kettleScalaLatestVersion; do
+  v=$(grep -E "^$k=" gradle.properties | cut -d= -f2)
+  grep -qF "$v" docs/COMPATIBILITY.md || { echo "docs/COMPATIBILITY.md does not mention $k=$v" >&2; exit 1; }
+done
+if grep -qi 'currently maintained' docs/COMPATIBILITY.md; then
+  echo "docs/COMPATIBILITY.md must not describe older Kotlin lines as 'currently maintained'" >&2
+  exit 1
+fi
+
+output:
+exit=0
+
+--- ./gradlew -q printResolvedVersions ---
+kettleKotlinVersion=2.5.0-Beta2
+kettleKotlinGradlePluginStdlib=2.5.0-Beta2
+kettleScalaTestVersion=3.9.0
+kettleScalaLtsVersion=3.9.0
+kettleKotlinMatrix=1.9.25,2.0.21,2.1.21,2.2.21,2.3.21,2.4.21,2.5.0-Beta2
+exit=0
+
+--- ruby -ryaml parse check ---
+yaml ok
+exit=0
+
+--- dry-run SKIPPED count (testAllKotlinLines) ---
+7
+
+=== Scope guard ===
+
+--- git diff --stat 452e0176..HEAD -- . ':(exclude).planning' ---
+ .github/workflows/ci.yml                |  31 ++---
+ README.md                               |   6 +-
+ build.gradle.kts                        |  24 +++-
+ docs/COMPATIBILITY.md                   |  76 +++++++++----
+ docs/version-configuration.md           | 195 ++++++++++++++++++++------------
+ gradle/libs.versions.toml               |  18 +--
+ kettle-compiler-plugin/build.gradle.kts |  19 ++--
+ 7 files changed, 240 insertions(+), 129 deletions(-)
+
+--- git diff --stat 452e0176..HEAD -- '*/src/*' buildSrc gradle.properties kettle-compiler-plugin/kotlin-line-exclusions kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile ---
+(end, expect empty)
+
+--- git diff 452e0176..HEAD -- kettle-compiler-plugin/build.gradle.kts | grep -E '^[-+]' | grep -vE '^(\+\+\+|---)' | grep -v '^[-+] *//' | grep -v 'dependsOn(' ---
+(end, expect empty)
+
+--- git diff -U0 452e0176..HEAD -- gradle/libs.versions.toml | grep -E '^[-+]' | grep -vE '^(\+\+\+|---)' | grep -v '^[-+]#' ---
+(end, expect empty)
+
+--- git diff --stat cd2f87f1..HEAD -- . ':(exclude).planning' ':(exclude)docs' ':(exclude)README.md' ---
+(end, expect empty)
+
+--- citations grep (expect 0 each) ---
+docs/version-configuration.md:0
+docs/COMPATIBILITY.md:0
+.github/workflows/ci.yml:0
+
+--- Phase/KTMATRIX citation diff in build.gradle.kts files + toml, vs 452e0176 (expect no NEW matches) ---
+build.gradle.kts (root):
+kettle-compiler-plugin/build.gradle.kts:
+gradle/libs.versions.toml:
+4d3
+< 44:# Phase 19 / v0.3: the compiler-free Kotlin @Metadata reader for kettle-metadata-frontend. Pinned here

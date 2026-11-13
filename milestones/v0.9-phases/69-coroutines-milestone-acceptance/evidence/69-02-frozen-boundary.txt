@@ -1,0 +1,196 @@
+Phase 69-02 -- Frozen boundary + milestone-status re-check + targeted both-legs evidence
+Generated: 2026-10-01
+
+=== Step 1: Premature-tick check ===
+
+$ grep -n "COROUTINES-06" .planning/REQUIREMENTS.md
+187:- [ ] **COROUTINES-06**: A real, honestly-labeled milestone-acceptance proof for coroutines support -- a real,
+259:| COROUTINES-06 | Phase 69 | Pending |
+
+COROUTINES-06 is still unticked `[ ]`, and the traceability row still reads Pending. No correction needed --
+this is the honest, pre-close state.
+
+=== Step 2: Phase 65/66/67's own CURRENT status (freshly re-checked at execution time, 2026-10-01) ===
+
+$ grep -n "COROUTINES-0[2-4]" .planning/REQUIREMENTS.md
+166:- [ ] **COROUTINES-02**: A new, standalone `kettle-coroutines-runtime` module exists, exposing real
+170:- [ ] **COROUTINES-03**: Scala code can call `launch`/`async`, passing a Scala-constructed value for the
+174:- [ ] **COROUTINES-04**: Scala code can collect a real Kotlin `Flow<T>` by implementing `FlowCollector<T>`
+255:| COROUTINES-02 | Phase 65 | Pending |
+256:| COROUTINES-03 | Phase 66 | Pending |
+257:| COROUTINES-04 | Phase 67 | Pending |
+
+Verbatim traceability table rows (REQUIREMENTS.md lines 255-259):
+  | COROUTINES-02 | Phase 65 | Pending |
+  | COROUTINES-03 | Phase 66 | Pending |
+  | COROUTINES-04 | Phase 67 | Pending |
+  | COROUTINES-05 | Phase 68 | Validated |
+  | COROUTINES-06 | Phase 69 | Pending |
+
+$ grep -n "PHASE 68\|Phase 69\|65/66/67" .planning/STATE.md | head -10
+(current leading STATE.md status paragraph, lines 1-42, and Current Position section, lines 1290-1330)
+verbatim excerpt from the current leading status paragraph (STATE.md lines 38-42):
+  "NEXT STEP: Phase 69 (Coroutines Milestone Acceptance) is the
+  genuinely next plannable phase, depending on Phase 68 (now closed). Phase 65/66/67's own closing gates
+  remain separately open (COROUTINES-02/03/04 still Pending in `REQUIREMENTS.md`), blocked only on the same
+  environmental Maven Central 429 condition, named explicitly here rather than silently assumed resolved --
+  not Phase 68's own concern, and not a blocker for planning Phase 69."
+
+ROADMAP.md top checklist (line 243-244) and Progress table (lines 847-849), verbatim:
+  - [ ] Phase 65: kettle-coroutines-runtime Module & Real Type Bindings
+  - [ ] Phase 66: launch/async Reverse Bridge
+  - [ ] Phase 67: Flow/FlowCollector Support
+  | 65. kettle-coroutines-runtime Module & Real Type Bindings          | v0.9      | 3/4            | In Progress | -          |
+  | 66. launch/async Reverse Bridge                                    | v0.9      | 2/3            | In Progress | -          |
+  | 67. Flow/FlowCollector Support                                     | v0.9      | 2/3            | In Progress | -          |
+
+CONCLUSION: Phase 65/66/67 (COROUTINES-02/03/04) are, as of this execution (2026-10-01), still ENGINEERING
+COMPLETE / gate-PENDING (environmental: Maven Central 429) -- exactly matching this plan's own
+authoring-time snapshot, freshly reconfirmed live, not assumed stale. No change in their status since the
+plan was written.
+
+=== Step 3: BASE determination ===
+
+$ git log --reverse --format=%H --grep='(69-0' | head -1
+6fe82df2f828af88ad59ab25b53eda9f06728d64
+
+First 69-0N commit: 6fe82df2f828af88ad59ab25b53eda9f06728d64 (test(69-01): add permanent real-JVM composed
+launch+Flow+cancellation acceptance test)
+BASE = 6fe82df2f828af88ad59ab25b53eda9f06728d64^ = 1a34ae264d56ba609e973292ba093de9ee541535
+
+$ git show --no-patch --format='%H %s' 1a34ae264d56ba609e973292ba093de9ee541535
+1a34ae264d56ba609e973292ba093de9ee541535 docs(69): create phase plan
+
+Confirmed: BASE itself is NOT a 69-0N commit (it is the phase-plan-creation commit, which predates both
+69-01 and 69-02's own commits).
+
+=== Step 4a: commit log BASE..HEAD, classified ===
+
+$ git log --format='%H %s' 1a34ae264d56ba609e973292ba093de9ee541535..HEAD
+7496e093f723f1721dbdafc1382e047c1a3a195d docs(69-01): add plan summary          -- 69-01 (this phase)
+6fe82df2f828af88ad59ab25b53eda9f06728d64 test(69-01): add permanent real-JVM composed launch+Flow+cancellation acceptance test  -- 69-01 (this phase)
+
+No foreign commits landed in this range. Both commits belong to this phase's own 69-01 plan.
+
+=== Step 4b: diffstat BASE..HEAD excluding .planning ===
+
+$ git diff --stat 1a34ae264d56ba609e973292ba093de9ee541535..HEAD -- . ':!.planning'
+ .../CoroutinesMilestoneAcceptanceTest.scala        | 72 ++++++++++++++++++++++
+ 1 file changed, 72 insertions(+)
+
+Expected footprint EXACTLY matches: the single new file
+kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/CoroutinesMilestoneAcceptanceTest.scala.
+Nothing unexpected.
+
+=== Step 4c: diffstat scoped to kettle-runtime/ ===
+
+$ git diff --stat 1a34ae264d56ba609e973292ba093de9ee541535..HEAD -- kettle-runtime/
+(empty)
+
+MUST be empty -- confirmed empty.
+
+=== Step 4d: diffstat scoped to kettle-mapper/src/main, kettle-tasty-emitter/src/main, kettle-consumer/src/main ===
+
+$ git diff --stat 1a34ae264d56ba609e973292ba093de9ee541535..HEAD -- kettle-mapper/src/main kettle-tasty-emitter/src/main kettle-consumer/src/main
+(empty)
+
+MUST be empty -- confirmed empty.
+
+=== Step 4e: diffstat scoped to kettle-coroutines-runtime/src/main and build.gradle.kts ===
+
+$ git diff --stat 1a34ae264d56ba609e973292ba093de9ee541535..HEAD -- kettle-coroutines-runtime/src/main kettle-coroutines-runtime/build.gradle.kts
+(empty)
+
+MUST be empty -- confirmed empty. Zero production code, zero dependency change -- this phase's own central
+finding: no bug existed to fix.
+
+=== Step 4f: diffstat scoped to src/test/resources or golden paths ===
+
+$ git diff --stat 1a34ae264d56ba609e973292ba093de9ee541535..HEAD -- '**/src/test/resources' '**/golden*'
+(empty)
+
+MUST be empty -- confirmed empty.
+
+=== Step 4g: planning-doc citation vocabulary grep across the one changed non-planning file ===
+
+$ grep -nE 'Phase [0-9]|COROUTINES-|RESEARCH\.md|Pattern [0-9]' kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/CoroutinesMilestoneAcceptanceTest.scala
+(no matches, exit code 1)
+
+MUST be empty -- confirmed empty (code-style rule honored).
+
+=== Step 4h: checkRuntimePurity reconfirmation ===
+
+$ ./gradlew --offline :kettle-runtime:checkRuntimePurity -q
+(BUILD SUCCESSFUL, no output -- -q suppresses non-failure output)
+Exit: CHECK-RUNTIME-PURITY-OK
+
+=== Step 5: Targeted both-legs runs, MAIN Gradle home, offline ===
+
+Default leg confirmed from gradle.properties: kettleScalaLatestVersion=3.9.0 (kettleScalaLtsVersion=3.3.8)
+
+--- Leg: -PscalaTestVersion=3.9.0 (default/latest) ---
+$ ./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check -PscalaTestVersion=3.9.0
+BUILD SUCCESSFUL in 4s
+25 actionable tasks: 3 executed, 7 from cache, 15 up-to-date
+(tests ran FROM-CACHE -- Gradle's own up-to-date/build-cache mechanism reusing the identical, already-green
+result from 69-01's own run against byte-identical inputs; JUnit XML below is the real, persisted report
+from that cached execution, not fabricated)
+
+Per-class JUnit XML counts (3.9.0 leg):
+| Class                               | tests | failures | errors | skipped |
+|--------------------------------------|-------|----------|--------|---------|
+| CancellationTest                     | 6     | 0        | 0      | 0       |
+| CoroutineTypesTest                   | 4     | 0        | 0      | 0       |
+| CoroutinesMilestoneAcceptanceTest    | 2     | 0        | 0      | 0       |
+| DispatchersTest                      | 4     | 0        | 0      | 0       |
+| FlowCollectorTest                    | 4     | 0        | 0      | 0       |
+| FlowOperatorTest                     | 2     | 0        | 0      | 0       |
+| FlowReifiedNegativeControlTest       | 1     | 0        | 0      | 0       |
+| ReverseBridgeTest                    | 8     | 0        | 0      | 0       |
+| SuspendChainTest                     | 6     | 0        | 0      | 0       |
+| kettle-runtime: CoroutineSuspendedIdentityTest | 4 | 0   | 0      | 0       |
+| kettle-runtime: DoubleResumeWithTest  | 5     | 0        | 0      | 0       |
+| kettle-runtime: FutureContinuationOutcomesTest | 10 | 0  | 0      | 0       |
+
+All failures=0, skipped=0.
+
+--- Leg: -PscalaTestVersion=3.3.8 (lts), --rerun-tasks ---
+$ ./gradlew --offline :kettle-runtime:check :kettle-coroutines-runtime:check -PscalaTestVersion=3.3.8 --rerun-tasks
+BUILD SUCCESSFUL in 32s
+25 actionable tasks: 25 executed
+(fully fresh, no cache reuse -- --rerun-tasks forced every task to re-execute)
+
+Per-class JUnit XML counts (3.3.8 leg):
+| Class                               | tests | failures | errors | skipped |
+|--------------------------------------|-------|----------|--------|---------|
+| CancellationTest                     | 6     | 0        | 0      | 0       |
+| CoroutineTypesTest                   | 4     | 0        | 0      | 0       |
+| CoroutinesMilestoneAcceptanceTest    | 2     | 0        | 0      | 0       |
+| DispatchersTest                      | 4     | 0        | 0      | 0       |
+| FlowCollectorTest                    | 4     | 0        | 0      | 0       |
+| FlowOperatorTest                     | 2     | 0        | 0      | 0       |
+| FlowReifiedNegativeControlTest       | 1     | 0        | 0      | 0       |
+| ReverseBridgeTest                    | 8     | 0        | 0      | 0       |
+| SuspendChainTest                     | 6     | 0        | 0      | 0       |
+| kettle-runtime: CoroutineSuspendedIdentityTest | 4 | 0   | 0      | 0       |
+| kettle-runtime: DoubleResumeWithTest  | 5     | 0        | 0      | 0       |
+| kettle-runtime: FutureContinuationOutcomesTest | 10 | 0  | 0      | 0       |
+
+All failures=0, skipped=0.
+
+=== Conclusion ===
+
+- The phase's real footprint (both 69-01 and 69-02 combined) is confirmed to be exactly one new file:
+  kettle-coroutines-runtime/src/test/scala/dev/kettle/coroutines/CoroutinesMilestoneAcceptanceTest.scala
+  (72 insertions, new file). No foreign commits landed in range.
+- kettle-runtime/, kettle-mapper/src/main, kettle-tasty-emitter/src/main, kettle-consumer/src/main,
+  kettle-coroutines-runtime/src/main, and kettle-coroutines-runtime/build.gradle.kts are all byte-unchanged.
+- checkRuntimePurity reconfirmed green.
+- CoroutinesMilestoneAcceptanceTest plus every pre-existing kettle-coroutines-runtime SC-critical class
+  (CancellationTest, ReverseBridgeTest, SuspendChainTest, DispatchersTest, CoroutineTypesTest,
+  FlowCollectorTest, FlowOperatorTest, FlowReifiedNegativeControlTest) are all green, zero failures/skips,
+  on BOTH Scala legs (3.9.0 and 3.3.8).
+- Phase 65/66/67 (COROUTINES-02/03/04) remain, freshly re-checked live at execution time, ENGINEERING
+  COMPLETE / gate-PENDING (environmental: Maven Central 429) -- unchanged from this plan's own authoring-time
+  snapshot.
+- COROUTINES-06 remains honestly un-ticked, Pending, in REQUIREMENTS.md at this point in the plan.

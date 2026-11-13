@@ -1,9 +1,9 @@
-# Requirements: Kettle (v2.13, plus carry-over from v2.12)
+# Requirements: Kettle (v0.22, plus carry-over from v0.21)
 
-v2.12 shipped on 2026-11-13; its requirements are archived in `milestones/v2.12-REQUIREMENTS.md`. These five were not
-met in v2.12 and moved to later milestones by user decision (2026-11-13). `/gsd:new-milestone` replaces this file.
+v0.21 shipped on 2026-11-13; its requirements are archived in `milestones/v0.21-REQUIREMENTS.md`. These five were not
+met in v0.21 and moved to later milestones by user decision (2026-11-13). `/gsd:new-milestone` replaces this file.
 
-## v2.13 Requirements (Repository Move & Rename)
+## v0.22 Requirements (Repository Move & Rename)
 
 - [x] **REPO-MOVE-01** (user decision 2026-11-12): The repository is transferred from `halotukozak/kettle` to the
   `halotukozak-com` organization and everything that names the old owner works on the new one (self-hosted runners,
@@ -21,7 +21,7 @@ met in v2.12 and moved to later milestones by user decision (2026-11-13). `/gsd:
   protection. Ruleset, protection and scanning are blocked on a private free-plan repository until it is public or the
   plan is upgraded; they are then recorded as blocked, not skipped silently.
 
-### Traceability (v2.13)
+### Traceability (v0.22)
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
@@ -30,15 +30,15 @@ met in v2.12 and moved to later milestones by user decision (2026-11-13). `/gsd:
 | PLANNING-BRANCH-01 | 157 | Pending |
 | REPO-SETTINGS-01 | 158 | Pending |
 
-## Carried over from v2.12
+## Carried over from v0.21
 
 | Requirement | Phase | Milestone | Status |
 |-------------|-------|-----------|--------|
-| SCALA-NIGHTLY-01 | 145 | v2.15 | Pending (plans 145-01..05 done; recorded-run bookkeeping and the `next`-leg blocking decision remain) |
-| LINT-01 | 148 | v2.15 | Pending (148-01..06 done; 148-07 and a green CI proof remain) |
-| CI-COST-01 | 152 | v2.15 | Pending |
-| WARN-ZERO-01 | 153 | v2.15 | Pending (depends on 145 and 148) |
-| UNSUP-ZERO-01 | 151 | v2.14 | Pending |
+| SCALA-NIGHTLY-01 | 145 | v0.24 | Pending (plans 145-01..05 done; recorded-run bookkeeping and the `next`-leg blocking decision remain) |
+| LINT-01 | 148 | v0.24 | Pending (148-01..06 done; 148-07 and a green CI proof remain) |
+| CI-COST-01 | 152 | v0.24 | Pending |
+| WARN-ZERO-01 | 153 | v0.24 | Pending (depends on 145 and 148) |
+| UNSUP-ZERO-01 | 151 | v0.23 | Pending |
 
 ## Requirement text
 

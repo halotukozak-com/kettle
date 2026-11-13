@@ -34,7 +34,7 @@ Kotlin-language-construct-to-Scala-3-shape mappings against real support status,
 but real execution dispatches to kotlinc's own already-correct `.class` bytecode at runtime. This satisfies the
 observable success criteria without an expression/statement IR-to-TASTY translator. See
 `kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt`'s `Scala3DefDef` KDoc and
-`.planning/milestones/v1.0-phases/07-method-body-ir-translation/07-RESEARCH.md`.
+`.planning/milestones/v0.1-phases/07-method-body-ir-translation/07-RESEARCH.md`.
 
 ---
 
@@ -124,13 +124,13 @@ which Kettle's TASTY emission is designed to eliminate.
 | 24 | Function literals with receiver DSL ergonomics (`T.() -> R`, implicit-receiver body)                  | The FUNCTIONAL half is row 6 (Complete) — this row is specifically the ergonomics Scala 3 has no direct syntax for                          | 🔭 Deferred (v2+, FUTURE-07 residual) — Scala 3 has no literal equivalent to Kotlin's implicit-receiver lambda body; a caller must reference the receiver explicitly, not a representability gap Kettle can close alone                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 25 | Reflective callable/property references (`KFunction`/`KProperty`, `.name`/`.parameters`/`.call(...)`) | The FUNCTION-TYPE half is row 19 (Complete) — this row is specifically `kotlin-reflect`'s own runtime introspection API                     | 🔭 Deferred (v2+, FUTURE-10 residual) — a genuinely different, heavier mechanism (the separate `kotlin-reflect` runtime library, no Scala 3 reflection-bridge equivalent attempted)                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 26 | Mutable class-body properties (`var` outside a primary constructor)                                   | Found 2026-08-29 verifying row 12 (FIDELITY-04): every `var` body property, delegated or not, used to pickle as an immutable Scala `val` | ✅ **Complete** (fixed 2026-08-29, same day as found) — `Scala3ValDef.isMutable` (ground-truth measured, `MutablePropertyGroundTruthTest`: real scalac pickles a class-body `var` as a `MUTABLE`-flagged VALDEF plus a separate sibling `DEFDEF x_= (x$1: T): Unit` flagged `MUTABLE`+`FIELDaccessor`); `Scala3TreePickler.mutableSetterDefDef` reproduces it; `PlainAccessorRuntimeBacking`'s new setter counterpart backs it with real `PUTFIELD`/`INVOKEVIRTUAL setX(...)` bytecode — the setter's REAL JVM method name is NameTransformer-encoded (`x_$eq`, not the bare TASTY name `x_=`), the exact same FIDELITY-02 finding reproduced on a new construct — `MutablePropertyAcceptanceTest` (both matrix legs), which also closes row 12/FIDELITY-04's own `var`-delegated-property scope note as a bonus |
-| 27 | Type-argument INFERENCE against a GENERIC class's primary constructor (`new Box(x)`, or bare `Box(x)` — Scala 3 "Creator Applications", SIP 46 — without `new`) | Found 2026-08-29 building `examples/feature-showcase`, then root-caused: BROADER than construction sugar — real scalac cannot infer the type argument AT ALL against a Kettle-emitted generic class's constructor, `new` or not | ✅ **Complete** (GENINFER-02, Phase 16, both-legs evidence, confirmed 2026-09-04) — real scalac pickles the primary constructor's own type-parameter clause as a `SHAREDtype` address back-reference to the SAME symbol the enclosing class's own type parameter already is (dotc's typed trees literally reuse one `Symbol` for both); `Scala3TreePickler.primaryConstructor` now returns `Picked` and pickles the primary constructor exactly like a generic method — its own `patchScopeCounter` scope, each class type parameter re-emitted as a FRESH labelled `TYPEPARAM` via `selfAwareConstructorLevelTypeParam`, value-parameter types via a new `selfAwareCtorParamTpt` helper — a ~DEFDEF-local change, structurally the SECOND narrow address-bookkeeping exception 08-06 already established (NOT the materially bigger cross-scope symbol-sharing departure this row originally assumed would be required). `new Box(Circle(1.0))`, bare `Box(Circle(1.0))` (Creator Applications), and `Pair(Tag("k"), Circle(2.0))` (both type args inferred) all resolve and execute (`1.0`, `1.0`, `"k:2.0"`, `-Werror`, fast leg 3.8.4); `new Box[Circle](...)` (explicit type argument) still works unchanged; 0 existing golden-byte movement (a new `GOLDEN_GENERIC_CTOR_ASTS` was ADDED, not edited in). Full detail: `.planning/milestones/v1.1-phases/16-generic-constructor-type-inference-f-bounds/16-02-SUMMARY.md`, `16-04-SUMMARY.md`. **Confirmed on both matrix legs (2026-09-04)** — the milestone's one Invariant-1-adjacent / pickler-symbol change is now proven clean on 3.3.8 too (see `18-03-GATE-EVIDENCE.md`), closing the #1 Phase-18 item. `new Box[Circle](...)` remains a correct, always-working alternative form, used throughout `examples/feature-showcase` and every OTHER acceptance test in this suite that predates this fix |
+| 27 | Type-argument INFERENCE against a GENERIC class's primary constructor (`new Box(x)`, or bare `Box(x)` — Scala 3 "Creator Applications", SIP 46 — without `new`) | Found 2026-08-29 building `examples/feature-showcase`, then root-caused: BROADER than construction sugar — real scalac cannot infer the type argument AT ALL against a Kettle-emitted generic class's constructor, `new` or not | ✅ **Complete** (GENINFER-02, Phase 16, both-legs evidence, confirmed 2026-09-04) — real scalac pickles the primary constructor's own type-parameter clause as a `SHAREDtype` address back-reference to the SAME symbol the enclosing class's own type parameter already is (dotc's typed trees literally reuse one `Symbol` for both); `Scala3TreePickler.primaryConstructor` now returns `Picked` and pickles the primary constructor exactly like a generic method — its own `patchScopeCounter` scope, each class type parameter re-emitted as a FRESH labelled `TYPEPARAM` via `selfAwareConstructorLevelTypeParam`, value-parameter types via a new `selfAwareCtorParamTpt` helper — a ~DEFDEF-local change, structurally the SECOND narrow address-bookkeeping exception 08-06 already established (NOT the materially bigger cross-scope symbol-sharing departure this row originally assumed would be required). `new Box(Circle(1.0))`, bare `Box(Circle(1.0))` (Creator Applications), and `Pair(Tag("k"), Circle(2.0))` (both type args inferred) all resolve and execute (`1.0`, `1.0`, `"k:2.0"`, `-Werror`, fast leg 3.8.4); `new Box[Circle](...)` (explicit type argument) still works unchanged; 0 existing golden-byte movement (a new `GOLDEN_GENERIC_CTOR_ASTS` was ADDED, not edited in). Full detail: `.planning/milestones/v0.2-phases/16-generic-constructor-type-inference-f-bounds/16-02-SUMMARY.md`, `16-04-SUMMARY.md`. **Confirmed on both matrix legs (2026-09-04)** — the milestone's one Invariant-1-adjacent / pickler-symbol change is now proven clean on 3.3.8 too (see `18-03-GATE-EVIDENCE.md`), closing the #1 Phase-18 item. `new Box[Circle](...)` remains a correct, always-working alternative form, used throughout `examples/feature-showcase` and every OTHER acceptance test in this suite that predates this fix |
 | 28 | Type aliases (`typealias Name = Target`) | A Kotlin `typealias` is erased entirely at the JVM level — invisible to a raw-interop Scala caller, who sees only the expanded underlying type at every use site, never the alias name | ✅ **Complete** (TYPEALIAS-01/02 — new) — a monomorphic top-level alias is emitted as a real Scala 3 top-level `type` alias on the `<Base>$package` module (the pre-existing `Scala3TreePickler.typeAlias()` route, NO pickler change) and resolves transparently: nameable in a called consumer signature, transparent to `summon[Mirror.ProductOf[Alias]]`, and transparent to `case Box(v)` pattern matching; a function-type alias is usable as an ordinary Scala function value with the identical syntax the non-aliased `kotlin.jvm.functions.FunctionN` shape already uses. A generic alias is refused with a located diagnostic (the type-lambda TASTY gap), and kotlinc's own frontend rejects alias cycles before Kettle ever sees them — `TypeAliasAcceptanceTest`, `TypeAliasGroundTruthTest`, real kotlinc → real plugin → real scalac → real JVM, both matrix legs |
 | 29 | Interface delegation (`class Store : Repo by backing`) | A delegated member is an ordinary forwarder method with no interface-level story a raw-interop Scala caller can rely on beyond "it happens to be there" — nothing marks it as fulfilling `Repo`'s contract from the caller's side | ✅ **Complete** (DELEG-01 — new) — required ZERO Kettle production code: kotlinc's own `DELEGATED_MEMBER` forwarders (method, `val`, and read/write `var`) are ordinary `IrSimpleFunction`s/`IrProperty`s with real bodies that pass `IrModuleExtractor.isEligibleMember()` unchanged, so Kettle already sees them as it sees any other member; the synthetic `$$delegate_0` field is dropped by the extractor and absent from every emitted `.tasty`; a `Store` value is accepted wherever a `Repo` is expected. The monomorphic generic-supertype case (`by` to `GRepo<Int>`) is deferred out of this phase — real scalac's TASTY reader cannot unpickle Kettle's emitted applied class-path mixin parent for ANY `class X : SomeInterface<Concrete>` (a latent, pre-existing pickler gap, not introduced here) — `InterfaceDelegationAcceptanceTest`, `InterfaceDelegationProbeTest`, both matrix legs |
 | 30 | Inner classes (`inner class Inner(...)` inside `class Outer(...)`) | A Kotlin `inner class` carries an implicit outer-instance reference (`Outer$Inner`'s real `<init>` takes the outer FIRST); the prior extractor silently dropped it — a raw-interop Scala caller got a wrong-arity constructor call with no diagnostic of any kind, a silent runtime trap | ✅ **Complete** (INNER-01 — new, single-level only) — "Option B": the outer instance is folded into `primaryConstructorParams` as an ordinary leading value parameter at extraction time (`IrModuleExtractor` reads `irClass.isInner`, collision-safe `OUTER_BASE_NAME`), so `KotlinToScala3Mapper`/`Scala3TreePickler`/runtime-backing need zero further changes — the exact same principle as the pre-existing extension-receiver fold; `Scala3TreePickler.kt` is byte-identical to its pre-Phase-13 state. Real scalac resolves `new Outer.Inner(o, n)` under `-Werror`; omitting the outer argument fails to compile (closing the silent wrong-arity trap at compile time, not just diagnosing it after the fact); `InnerClassAcceptanceTest` proves correct outer+inner state by real JVM execution, both legs. Generic-outer inner classes (`GOuter<P> { inner class GInner<Q> }`), `inner data class`, multi-level nesting, and `inner` inside a companion/`object` are refused with a located, categorized `INNER_CLASS` diagnostic instead of silently dropped — `InnerClassIrProbeTest`, `InnerClassMappingTest`, `InnerClassShapeAcceptanceTest` |
 
 **Reading this table:** roughly 80% of the raw-interop pain points a Scala 3 project would hit calling Kotlin directly
-are already eliminated by Kettle's v1 (.x)/v1.1 feature set (rows 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, and
+are already eliminated by Kettle's v1 (.x)/v0.2 feature set (rows 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, and
 likely 17), plus row 23 (companion factory patterns via row 22's own mechanism), plus rows 27 (generic-constructor
 type-argument inference, fast-leg evidence), 28 (type aliases), 29 (interface delegation), and 30 (inner classes) via
 Phases 12-13-16 (TYPEALIAS-01/02, DELEG-01, INNER-01, GENINFER-02) — see the
@@ -225,7 +225,7 @@ populates both `Scala3DefDef.contextParams` and `Scala3DefDef.receiverParam`, an
 | Feature                                                                 | Reason                                                                                                                                 |
 |-------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
 | Coroutines/`suspend` semantic translation                               | No Scala 3 equivalent; open-ended continuation-passing-style transform                                                                 |
-| Kotlin Multiplatform beyond the JVM `actual` target (JS/Native/`.klib`, Android `.aar`) | Kettle reads only the compiled JVM `actual` target, supported since v2.1 (KMP-01..07); `.klib` and `.aar` are tracked as KMP-08/KMP-09 |
+| Kotlin Multiplatform beyond the JVM `actual` target (JS/Native/`.klib`, Android `.aar`) | Kettle reads only the compiled JVM `actual` target, supported since v0.10 (KMP-01..07); `.klib` and `.aar` are tracked as KMP-08/KMP-09 |
 | Full Java-interop annotation semantics (`@JvmStatic`, `@JvmName`, etc.) | Target `javac`-facing interop, not Scala 3                                                                                             |
 | Context receivers / `Raise` DSL (v1 only)                               | Deferred to Phase 10 (CTXREC-01), not permanently excluded                                                                             |
 | HKT emulation (`Kind<F, A>`)                                            | Historical pre-0.11 Arrow pattern, unused by current Arrow                                                                             |
@@ -263,7 +263,7 @@ row-level (FIDELITY-07 was never one of the original 21-item pain-points list).*
 code, including a generic data class and a nested sealed hierarchy; terminology corrected throughout this file (context
 receivers → context parameters) and in `UnsupportedFeature.kt`'s `CONTEXT_RECEIVER_OR_RAISE`
 label.*
-*Updated: 2026-08-29 — post-v1.0 ad-hoc gap closure (no formal phase/requirement, milestone requirements now tracked
+*Updated: 2026-08-29 — post-v0.1 ad-hoc gap closure (no formal phase/requirement, milestone requirements now tracked
 only here): FIDELITY-01 (named args) confirmed complete with zero production code; FIDELITY-01 (default argument values)
 partially closed for the trailing-suffix case via real overloads forwarding to kotlinc's own `$default`
 method; FUTURE-11 (functional interfaces / SAM conversion) confirmed complete with zero production code; FIDELITY-06 (
@@ -419,7 +419,7 @@ found `arrow.core.NonEmptyList`/`NonEmptySet` used pervasively (111 real declara
 now correctly refused) — see `ARROW-COVERAGE-BASELINE.md`'s own dated entry for the full account.*
 *Updated: 2026-08-30 — **Phase 11 (Retroactive Formalization & Row 27 Spike) closed; zero production code changed
 across the entire phase.** Two halves:*
-*(a) **v1.1 formalization.** The 2026-08-29 post-v1.0 gap-closure work is now tracked v1.1 scope as
+*(a) **v0.2 formalization.** The 2026-08-29 post-v0.1 gap-closure work is now tracked v0.2 scope as
 FIDELITY-01a/02/03/04/05/06/14 and FUTURE-07/10/11 in `.planning/REQUIREMENTS.md` (all `[x]` Validated), each
 re-verified rung-3 on BOTH matrix legs (`./gradlew build --continue` green on 3.3.8 and 3.8.4 run sequentially;
 both `examples/feature-showcase` and `examples/arrow-showcase` rebuilt — not typechecked — clean on the 3.3.8
@@ -434,7 +434,7 @@ arrives as runtime class `java.lang.Integer` directly rather than through a stri
 FIDELITY-04's `var`-delegated half is now proven inside `DelegatedPropertyAcceptanceTest`'s own self-contained
 `setValue`/`getValue` read-then-reassign case rather than split across two files.*
 *(b) **Row 27 spike (GENINFER-01).** Verdict = **GO** — full detail in
-`.planning/milestones/v1.1-phases/11-retroactive-formalization-row-27-spike/11-ROW-27-VERDICT.md`. Backed by
+`.planning/milestones/v0.2-phases/11-retroactive-formalization-row-27-spike/11-ROW-27-VERDICT.md`. Backed by
 `Row27GroundTruthTest` (permanent, MEASUREMENT ONLY — cross-scope type-parameter byte dumps for `Box[T]` and
 `Pair[A, B]`, green on 3.3.8 and 3.8.4 independently), a throwaway-branch prototype validated by the full
 both-legs gate + `TastyQueryReadBackTest` + flipped PINNED acceptance assertions, and a measured
@@ -447,9 +447,9 @@ production pickler code changed** (`Scala3TreePickler.kt` / `Scala3TypeMapping.k
 prototype branch `spike/row-27-shared-typeparam` deleted). Row 27 stays 🔭 Deferred with GENINFER-02 now scoped
 for Phase 16 from this verdict; the generic data-class companion `apply` already infers on the unmodified
 baseline (both legs), so the defect is `primaryConstructor`-specific.*
-*Maintain alongside this file's own conventions — update when a gap is closed or new scope is added. v1.0's
-REQUIREMENTS.md was archived to `.planning/milestones/v1.0-REQUIREMENTS.md`; no fresh milestone requirements file exists
-yet, so this document is the sole tracker for post-v1.0 gap-closure work until `/gsd:new-milestone` runs.*
+*Maintain alongside this file's own conventions — update when a gap is closed or new scope is added. v0.1's
+REQUIREMENTS.md was archived to `.planning/milestones/v0.1-REQUIREMENTS.md`; no fresh milestone requirements file exists
+yet, so this document is the sole tracker for post-v0.1 gap-closure work until `/gsd:new-milestone` runs.*
 *Updated: 2026-08-31 — Phase 12 (Type Aliases & Interface Delegation) closed: TYPEALIAS-01, TYPEALIAS-02, DELEG-01
 Validated in `.planning/REQUIREMENTS.md`, backed by the full both-legs gate (`./gradlew build --continue` green
 sequentially on 3.3.8 and 3.8.4) and all four showcase rebuilds (`examples/feature-showcase/run.sh`,
@@ -489,7 +489,7 @@ introduced by Phase 12 and not limited to delegation — deliberately not fixed 
 touching the risky pickler surface; tracked as a new open finding, not a Phase 12 requirement. Also still
 deferred (v2+, unchanged from `REQUIREMENTS.md`): generic `typealias` (needs type-lambda TASTY); diamond
 delegation with conflicting forwarders; `by` to a generic interface with variance conflicts. Full detail in
-`.planning/milestones/v1.1-phases/12-type-aliases-interface-delegation/12-01-SUMMARY.md`, `12-02-SUMMARY.md`, and
+`.planning/milestones/v0.2-phases/12-type-aliases-interface-delegation/12-01-SUMMARY.md`, `12-02-SUMMARY.md`, and
 `12-03-SUMMARY.md`.*
 *Updated: 2026-09-03 — Phase 13 (Inner Classes) closed: INNER-01 Validated in `.planning/REQUIREMENTS.md`, backed
 by the full both-legs gate (`./gradlew build --continue` green sequentially on 3.3.8 and 3.8.4, 0 failures) and all
@@ -518,9 +518,9 @@ two supported shapes and a required diagnostic for the refused one, matched by f
 `"Inner"` needle otherwise false-positived as a substring of `"GInner"`'s own diagnostic). Deferred (v2+, unchanged
 from `REQUIREMENTS.md`): full path-dependent `inner class` (`val i = new o.Inner(...)` via `SELECTtpt`);
 multi-level nested `inner`; `inner` in a companion/`object`. Full detail in
-`.planning/milestones/v1.1-phases/13-inner-classes/13-01-SUMMARY.md`, `13-02-SUMMARY.md`, and `13-03-SUMMARY.md`.*
+`.planning/milestones/v0.2-phases/13-inner-classes/13-01-SUMMARY.md`, `13-02-SUMMARY.md`, and `13-03-SUMMARY.md`.*
 *Updated: 2026-09-03 — Phase 14 (Default Argument Values, Full) closed: DEFARG-01, DEFARG-02, DEFARG-03 Validated
-(fast leg) in `.planning/REQUIREMENTS.md`. **Per `.planning/STATE.md`'s "v1.1 Phases 14-17 — fast-leg-only
+(fast leg) in `.planning/REQUIREMENTS.md`. **Per `.planning/STATE.md`'s "v0.2 Phases 14-17 — fast-leg-only
 execution" policy** (locked user decision, 2026-09-03, to speed up the remainder of the milestone), this tick is
 **provisional on FAST-LEG evidence only** (`-PscalaTestVersion=3.8.4`); the 3.3.8 leg is deferred to Phase 18
 (Milestone Validation), which becomes the single both-legs gate for everything Phases 14-17 ship. Evidence gathered
@@ -592,7 +592,7 @@ implementation or a safe, located refusal); (5) the companion-apply factory form
 Point(1)`) is not extended with DEFARG-01-style reduced-arity overloads and stays a documented gap. Still deferred
 v2+, unchanged: abstract/interface-member defaults; arbitrary-subset omission via true Scala default-getters (needs
 an expression translator Phase 7 deliberately avoided). Full detail in
-`.planning/milestones/v1.1-phases/14-default-argument-values-full/14-01-SUMMARY.md` through `14-05-SUMMARY.md`, and
+`.planning/milestones/v0.2-phases/14-default-argument-values-full/14-01-SUMMARY.md` through `14-05-SUMMARY.md`, and
 `14-DEFARG-VERDICT.md`.*
 
 *Updated: 2026-09-03 — Phase 15 (Complex Type-Parameter Bounds) closed; **BOUNDS-01 deferred to v2** (user
@@ -626,11 +626,11 @@ Scala. Separately, Kettle's own `kettle-mapper/.../JvmErasure.descriptorOf` unco
 mismatches kotlinc's real (bound-erased) method and gets `runtimeBacking.skipped`. Both gaps → v2
 (`REQUIREMENTS.md` § v2+). Also flagged (likely pre-existing, unrelated to `ANDtype`): an `abstract class`
 used as a bound produced a corrupt `.tasty` (`open class` as a bound is fine). Full detail in
-`.planning/milestones/v1.1-phases/15-complex-type-parameter-bounds/15-01-SUMMARY.md`, `15-02-SUMMARY.md`, `15-03-SUMMARY.md`,
+`.planning/milestones/v0.2-phases/15-complex-type-parameter-bounds/15-01-SUMMARY.md`, `15-02-SUMMARY.md`, `15-03-SUMMARY.md`,
 and `15-ANDTYPE-VERDICT.md`.*
 
 *Updated: 2026-09-03 — Phase 16 (Generic-Constructor Type Inference & F-Bounds) closed on FAST-LEG evidence,
-per `.planning/STATE.md`'s "v1.1 Phases 14-17 — fast-leg-only execution" policy (locked user decision
+per `.planning/STATE.md`'s "v0.2 Phases 14-17 — fast-leg-only execution" policy (locked user decision
 2026-09-03). Row 27 flips from 🔭 Deferred to ✅ **Complete** — GENINFER-02 ONLY (constructor
 type-argument inference against a single-type-parameter generic class; Box/Pair inference). **What shipped
 (GENINFER-02):** real scalac pickles a generic class's primary constructor's type-parameter clause as a
@@ -640,7 +640,7 @@ generic method — its own `patchScopeCounter` scope (`ctorTypeParamLabels`), ea
 re-emitted as a FRESH labelled `TYPEPARAM` via `selfAwareConstructorLevelTypeParam`, value-parameter types via
 a new `selfAwareCtorParamTpt` helper — the SECOND narrow DEFDEF-local address-bookkeeping exception,
 structurally identical in kind to 08-06's (NOT the materially bigger cross-scope symbol-sharing departure row
-27 originally assumed would be needed) — the ONE Invariant-1-adjacent change of the whole v1.1 milestone.
+27 originally assumed would be needed) — the ONE Invariant-1-adjacent change of the whole v0.2 milestone.
 Executed values (fast leg, 3.8.4, `-Werror`): `new Box(Circle(1.0))` = `1.0`; bare `Box(Circle(1.0))` (Creator
 Applications) = `1.0`; `Pair(Tag("k"), Circle(2.0))` (both type args inferred) = `"k:2.0"`; the explicit-type-
 argument control `new Box[Circle](...)` unchanged = `1.0`. 0 existing golden-byte / `Row27GroundTruthTest` /
@@ -663,16 +663,16 @@ refuses the broken shape instead of emitting it; the tag itself is deferred to v
 gate (`./gradlew build --continue -PscalaTestVersion=3.8.4`, 1141 tests, 0 failures, 6 modules) plus the
 complete mandatory regression guard re-run `--rerun` (33 test classes, 240 tests, 0 failures, byte-unmoved on
 disk) plus both showcases rebuilt (not typechecked) clean on the 3.8.4 consumer leg —
-`.planning/milestones/v1.1-phases/16-generic-constructor-type-inference-f-bounds/16-04-GATE-EVIDENCE.md`. **This tick is
+`.planning/milestones/v0.2-phases/16-generic-constructor-type-inference-f-bounds/16-04-GATE-EVIDENCE.md`. **This tick is
 FAST-LEG-PROVISIONAL**: the both-legs (3.3.8) confirmation of GENINFER-02 — full `./gradlew build` gate + the
 full regression guard + both showcases on 3.3.8 — is explicitly flagged the **#1 Phase-18 item**, because
 GENINFER-02 is the milestone's one Invariant-1-adjacent / pickler-symbol change and unambiguous regression
 attribution is the whole reason Phase 16 was a dedicated, single-feature phase. Full detail:
-`.planning/milestones/v1.1-phases/16-generic-constructor-type-inference-f-bounds/16-01-SUMMARY.md` through `16-04-SUMMARY.md`,
+`.planning/milestones/v0.2-phases/16-generic-constructor-type-inference-f-bounds/16-01-SUMMARY.md` through `16-04-SUMMARY.md`,
 `16-PROTOTYPE-FINDINGS.md`, and `11-ROW-27-VERDICT.md`.*
 
 *Updated: 2026-09-04 — Phase 17 (Value Classes & Unsigned Primitives) closed on FAST-LEG evidence, per
-`.planning/STATE.md`'s "v1.1 Phases 14-17 — fast-leg-only execution" policy (locked user decision 2026-09-03).
+`.planning/STATE.md`'s "v0.2 Phases 14-17 — fast-leg-only execution" policy (locked user decision 2026-09-03).
 **Ship-or-refuse fork outcome: FULL SHIP.** Extended Fidelity rows `@JvmInline value class` (FUTURE-05) and
 Unsigned primitives (FUTURE-06), and JVM-Interop-Pain-Points rows 3 and 4, all move from 🔭 Deferred (v2+) to
 ✅ **Complete** (table-stakes pass-through) — updated IN PLACE, not duplicated. The "roughly N%" pain-points
@@ -733,19 +733,19 @@ re-run `--rerun` (26 classes, 209 tests, 0 failures, byte-unmoved on disk — in
 `IntersectionBoundGroundTruthTest` / `ANDtype` and Phase 16's `Row27GroundTruthTest` /
 `GenericConstructorInferenceAcceptanceTest`, both re-confirmed unmoved) + both showcases REBUILT (not
 typechecked) clean on the 3.8.4 consumer leg —
-`.planning/milestones/v1.1-phases/17-value-classes-unsigned-primitives/17-04-GATE-EVIDENCE.md`. **This tick is
+`.planning/milestones/v0.2-phases/17-value-classes-unsigned-primitives/17-04-GATE-EVIDENCE.md`. **This tick is
 FAST-LEG-PROVISIONAL**: the both-legs (3.3.8) confirmation of VALCLASS-01/02 — full `./gradlew build` gate +
 the full regression guard + both showcases on 3.3.8 — is batched into Phase 18 alongside DEFARG-01/02/03,
 BOUNDS-01/02, and GENINFER-02. Full detail:
-`.planning/milestones/v1.1-phases/17-value-classes-unsigned-primitives/17-01-SUMMARY.md` through `17-04-SUMMARY.md`,
+`.planning/milestones/v0.2-phases/17-value-classes-unsigned-primitives/17-01-SUMMARY.md` through `17-04-SUMMARY.md`,
 `17-VALUE-CLASS-VERDICT.md`.*
 
-*Updated: 2026-09-04 — Phase 18 (Milestone Validation) closed: v1.1 "Extended Kotlin Fidelity" SHIPPED.*
+*Updated: 2026-09-04 — Phase 18 (Milestone Validation) closed: v0.2 "Extended Kotlin Fidelity" SHIPPED.*
 *The milestone's single both-legs gate ran: full `./gradlew build --continue` on 3.3.8 (the NEW
 information — no phase had run this leg since Phase 13) and 3.8.4 (re-confirmation), the complete
 mandatory regression guard (`--rerun`, byte-checked on disk) on both legs, and both `feature-showcase` and
 `arrow-showcase` rebuilt (not typechecked) clean on both consumer legs — full verbatim evidence in
-`.planning/milestones/v1.1-phases/18-milestone-validation/18-03-GATE-EVIDENCE.md`. Every "Fast-leg-provisional" /
+`.planning/milestones/v0.2-phases/18-milestone-validation/18-03-GATE-EVIDENCE.md`. Every "Fast-leg-provisional" /
 "3.3.8 confirmation is a Phase-18 item" sentence added by Phases 14-17's own footers is now closed out:
 DEFARG-01/02/03, GENINFER-02, and VALCLASS-01/02 are confirmed on BOTH matrix legs. `examples/feature-showcase`
 now demonstrates every one of DEFARG-01/02/03, VALCLASS-01/02, TYPEALIAS-01/02, DELEG-01, INNER-01, and
@@ -753,16 +753,16 @@ GENINFER-02 with real `assert(...)` calls in `scala-consumer/Main.scala` (not ju
 non-zero exit on any wrong value, and both showcases are now wired into `.github/workflows/ci.yml`'s
 matrixed build job. BOUNDS-01 and BOUNDS-02 remain deferred to v2, unchanged. The "roughly 80% (24/30
 Complete rows)" pain-points figure is UNCHANGED by this phase — Phase 18 validates, it does not add new
-construct coverage. v1.1 is complete: 22/22 tickable requirements Validated, 2 (BOUNDS-01/02) deferred to
+construct coverage. v0.2 is complete: 22/22 tickable requirements Validated, 2 (BOUNDS-01/02) deferred to
 v2.*
 
 ---
 
-## Consumer-Side (v1.2)
+## Consumer-Side (v0.3)
 
-**v1.2 "Consumer-Side TASTY Generation" — a Scala 3 project generates Kettle-quality TASTY from an
+**v0.3 "Consumer-Side TASTY Generation" — a Scala 3 project generates Kettle-quality TASTY from an
 already-published, PLAIN Kotlin JVM artifact (`.class` + `kotlin-metadata-jvm` `@Metadata`), with NO
-cooperation from the library's author and NO Kettle step in the Kotlin build.** Phases 19-24. All 22 v1.2
+cooperation from the library's author and NO Kettle step in the Kotlin build.** Phases 19-24. All 22 v0.3
 requirements Validated at Phase 24's close (2026-09-06) — see `.planning/REQUIREMENTS.md`'s own
 Traceability table for the phase-by-phase mapping; this section is the construct-level companion, per this
 file's own house style (Core Shapes / Extended Fidelity above).
@@ -783,33 +783,33 @@ file's own house style (Core Shapes / Extended Fidelity above).
 | **DELIVER-01** — Gradle artifact-transform delivery, no manual step | ✅ Validated (both legs) | `23-GATE-EVIDENCE.md` criterion 1 — `KettleDerivedJarTransform` + `KettleConsumerGradlePlugin` |
 | **DELIVER-02** — generated once, cached, invalidated correctly | ✅ Validated (both legs) | `23-GATE-EVIDENCE.md` criterion 2 — `ConsumerTransformCachingTest` |
 | **DELIVER-03** — headless pipeline, independent of the Gradle plugin | ✅ Validated (both legs) | `23-GATE-EVIDENCE.md` criterion 3 — `checkConsumerPurity` |
-| **CPARITY-01** — core v1.0 surface (classes/interfaces, variance, objects/companions, top-level defs) | ✅ Validated (both legs) | `20-GATE-EVIDENCE.md` criterion 3 — `CoreSurfaceProofTest` |
+| **CPARITY-01** — core v0.1 surface (classes/interfaces, variance, objects/companions, top-level defs) | ✅ Validated (both legs) | `20-GATE-EVIDENCE.md` criterion 3 — `CoreSurfaceProofTest` |
 | **CPARITY-02** — data classes / enums | ✅ Validated (both legs) | `21-GATE-EVIDENCE.md` criterion 2 — `DataEnumSealedProofTest` |
 | **CPARITY-03** — sealed hierarchies, exhaustiveness | ✅ Validated (both legs) | `21-GATE-EVIDENCE.md` criterion 2 — `DataEnumSealedProofTest` + `SealedRefusalTest` |
 | **CPARITY-04** — extension functions + context parameters | ✅ Validated (both legs) | `22-GATE-EVIDENCE.md` criterion 1 |
 | **CPARITY-05** — `scala.deriving.Mirror` derivation | ✅ Validated (both legs) | `22-GATE-EVIDENCE.md` criterion 2 — `MirrorFormalValidationTest` |
-| **CPARITY-06** — v1.1 fidelity surface, additive, "refuse more, ship less" | ✅ Validated (both legs) | `24-GATE-EVIDENCE.md` criterion 3 + `24-REACH-LEDGER.md` (full per-construct table below) |
+| **CPARITY-06** — v0.2 fidelity surface, additive, "refuse more, ship less" | ✅ Validated (both legs) | `24-GATE-EVIDENCE.md` criterion 3 + `24-REACH-LEDGER.md` (full per-construct table below) |
 | **CVALID-01** — Arrow as its own real published jars, `-Werror` + execution, `-Ycheck` ≥1 leg | ✅ Validated (both legs, `-Ycheck:all` on BOTH legs) | `24-GATE-EVIDENCE.md` criterion 1 — `ArrowConsumerProofTest` (headless) + `ArrowTransformAcceptanceTest` (end-to-end via the real Gradle plugin) |
 | **CVALID-02** — version-skew slice, two kotlinc majors, both legs + `-Ycheck` | ✅ Validated (both legs) | `24-GATE-EVIDENCE.md` criterion 2 — `VersionSkewConsumerProofTest` (a REAL kotlinc 1.9.25 vs the pinned 2.4.0) |
 
-**Coverage: 22/22 v1.2 requirements Validated.** No v1.2 requirement deferred to v2 in full — the two
+**Coverage: 22/22 v0.3 requirements Validated.** No v0.3 requirement deferred to v2 in full — the two
 partials below are named, sub-item-level exceptions within an otherwise-Validated requirement (EXTRACT-02)
-or a documented v1.1-boundary limitation orthogonal to any requirement's verdict.
+or a documented v0.2-boundary limitation orthogonal to any requirement's verdict.
 
 ### CPARITY-06 per-construct outcome (from `24-REACH-LEDGER.md`)
 
-| # | v1.1 construct | Outcome | One-line evidence |
+| # | v0.2 construct | Outcome | One-line evidence |
 |---|---|---|---|
 | 1 | Nullable types / nullable-primitive boxing | **SHIPPED** both legs | `new NullableHolder("abc", null)` → `3`; `firstNonBlank(null,"y")` → `"y"` |
 | 2 | Class-member operators (`operator fun plus`) | **SHIPPED** both legs | `(Vec(1,1) + Vec(2,2)).x` → `3` |
 | 3 | Delegated & mutable properties | **SHIPPED** both legs | `Config`: `"L1"` → `"L1\|9"` after `level_=(9)` |
 | 4 | Companion factory methods | **SHIPPED** both legs | `Widget(5).id + Widget.blank().id` → `5` |
-| 5 | Default arguments (shipped omission set) | **SHIPPED** both legs; 2 call shapes **REFUSED** (located, matches IR path's own v1.1 scoping) | `new Prefs()`/`("light")`/`("light",20)` → `"dark/14/false\|light/14/false\|light/20/false"` |
+| 5 | Default arguments (shipped omission set) | **SHIPPED** both legs; 2 call shapes **REFUSED** (located, matches IR path's own v0.2 scoping) | `new Prefs()`/`("light")`/`("light",20)` → `"dark/14/false\|light/14/false\|light/20/false"` |
 | 6 | `typealias` (monomorphic, incl. alias-to-nested-type) | **SHIPPED** both legs; generic alias **REFUSED** (matches IR path) | `greetByName("K").length` → `4`; `LeafAlias` pattern-match → `21` |
 | 7 | Interface delegation | **SHIPPED** both legs, zero front-end code; generic-supertype case **REFUSED** (`APPLIEDtpt`/162, pre-existing) | `new CachingRepo(new InMemory).get("hello")` → `5` |
 | 8 | Inner classes (single-level, non-generic outer) | **SHIPPED** both legs; generic-outer case **LOCATED SKIP** | `new Outer.Inner(o, 5).describe()` → `"x:5"` |
 | 9 | `@JvmInline value class` + unsigned primitives (top-level-`fun` slice) | **SHIPPED** both legs; every deeper shape **REFUSED** (located `FUTURE-05`) | `render(mint(42L))` → `"user-42"`; `twice(21)` (UInt) → `42` |
-| 10 | Generic-constructor type inference | **SHIPPED** in v1.1 (front-end-agnostic); `class X : Interface<Concrete>` residual **REFUSED** (asserted, not fixed) | `AppliedIntRepo : GRepo<Int>` fails loudly with the pre-existing `scala.MatchError: 162` |
+| 10 | Generic-constructor type inference | **SHIPPED** in v0.2 (front-end-agnostic); `class X : Interface<Concrete>` residual **REFUSED** (asserted, not fixed) | `AppliedIntRepo : GRepo<Int>` fails loudly with the pre-existing `scala.MatchError: 162` |
 
 **Verdict: "refuse more, ship less" — the pre-blessed CPARITY-06 close.** All 10 construct groups have a
 SHIPPED slice, both legs; 1 LOCATED SKIP (generic-outer inner class); a bounded set of REFUSED cases, every
@@ -830,7 +830,7 @@ which the front-end already reads faithfully (EXTRACT-01). No CVALID-01 construc
 construct this milestone forces the assembler to consume or patch a real `PermittedSubclasses` attribute —
 the Phase-21 consumer-path sealed fixture has no `object` subclass, and per 24-RESEARCH.md's own guidance a
 bespoke jvm-21-sealed-`object` fixture was deliberately NOT built solely to close this partial, since a
-sealed hierarchy with an `object` subclass is a v1.0 CPARITY-03 concern (already Validated for the
-plain-class case), not a v1.1 CPARITY-06 reach item. Cleanly deferrable past v1.2; not a blocker for any
+sealed hierarchy with an `object` subclass is a v0.1 CPARITY-03 concern (already Validated for the
+plain-class case), not a v0.2 CPARITY-06 reach item. Cleanly deferrable past v0.3; not a blocker for any
 requirement's Validated status (EXTRACT-02 itself is Validated, with this sub-item named explicitly rather
 than silently claimed closed — exactly as it was at Phase 20's own close).

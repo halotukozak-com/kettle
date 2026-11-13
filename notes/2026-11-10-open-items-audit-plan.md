@@ -1,6 +1,6 @@
 # Plan: audit of all unclosed phases, fixes and actions (written 2026-11-10)
 
-Goal: one verified picture of everything that is still open, half-closed or silently skipped in v2.12,
+Goal: one verified picture of everything that is still open, half-closed or silently skipped in v0.21,
 and a decision list for the user. The audit is READ-ONLY: auditors write reports, tick nothing, edit no
 requirement, roadmap or state file; the orchestrator reconciles. No local test runs (CI only).
 

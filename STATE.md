@@ -1,6 +1,6 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.13
+milestone: v0.22
 milestone_name: Repository Move & Rename
 status: planning
 last_updated: "2026-11-13T13:11:32.696Z"
@@ -15,7 +15,7 @@ progress:
 
 # Project State
 
-Full pre-trim history (v1.x-v2.11 decisions, per-session logs): `.planning/milestones/v2.12-STATE-archive-pre-trim-2026-11-10.md`.
+Full pre-trim history (v1.x-v0.20 decisions, per-session logs): `.planning/milestones/v0.21-STATE-archive-pre-trim-2026-11-10.md`.
 Open and skipped work: `.planning/BACKLOG.md`.
 
 ## Project Reference
@@ -24,16 +24,16 @@ See: `.planning/PROJECT.md`.
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v2.12 is shipped. Next milestone v2.13: repository move (999.1), package and group rename (999.6),
-`.planning` to its own branch with a history purge (999.7). Open items carried out of v2.12: Phase 145, 148, 152 (v2.15),
-Phase 151 (v2.14); see `.planning/REQUIREMENTS.md`.
+**Current focus:** v0.21 is shipped. Next milestone v0.22: repository move (999.1), package and group rename (999.6),
+`.planning` to its own branch with a history purge (999.7). Open items carried out of v0.21: Phase 145, 148, 152 (v0.24),
+Phase 151 (v0.23); see `.planning/REQUIREMENTS.md`.
 
 ## Current Position
 
 Phase: Not started (defining requirements)
 Plan: —
 Status: Defining requirements
-Last activity: 2026-11-13 — Milestone v2.13 started
+Last activity: 2026-11-13 — Milestone v0.22 started
 
 ## Standing Rules (user decisions)
 

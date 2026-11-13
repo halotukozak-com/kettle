@@ -2,11 +2,11 @@
 
 Stan na 2026-11-10. Lista zbiera to, do czego chcemy wrócić. Źródła w nawiasach. Każdą pozycję, którą się zamyka, skreślić lub przenieść do MILESTONES/RETROSPECTIVE.
 
-## A. v2.12 — fazy i fale jeszcze nie zamknięte (ROADMAP.md)
+## A. v0.21 — fazy i fale jeszcze nie zamknięte (ROADMAP.md)
 
 | Faza | Stan | Uwagi |
 |---|---|---|
-| 136 (v2.11 residual cleanup) | PARTIAL | DEDUP-09: 0/6 sites `URLClassLoader(`; DEDUP-10: 4 z 6 plików; 7 plików odroczonych przez żywego zewnętrznego pisarza (136 `deferred-items.md`) |
+| 136 (v0.20 residual cleanup) | PARTIAL | DEDUP-09: 0/6 sites `URLClassLoader(`; DEDUP-10: 4 z 6 plików; 7 plików odroczonych przez żywego zewnętrznego pisarza (136 `deferred-items.md`) |
 | 139 (FIXTURE-02b, bulk migration) | w toku | fala 1: 01 ✓; fala 2: 02, 03, 04 ✓; fala 3: 05, 07 w toku, 06 w toku; fala 4: 139-08 (gate) czeka. Checkboxy 139-01..04 w ROADMAP nadal `[ ]` (bookkeeping) |
 | 140 (FIXTURE-02b closing + FIXTURE-03) | NIE zaplanowana | ~39 klas / ~160 fixture'ów (rozszerzenia, value classes, Arrow/KReflect/derived-jar, suspend A/B, C4); lista wyjątków w REQUIREMENTS; re-grep `ScalaOracle.compile(` |
 | 142 (DEDUP-11) | NIE zaplanowana | planować po 140 |
@@ -19,11 +19,11 @@ Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTI
 
 ## B. Pominięte / niedomknięte elementy w już "zamkniętych" fazach
 
-- Biblioteki PARTIAL z sweepu community 2: Okio (6/8, primitive-vararg `ByteString.of` refused), SQLDelight (4/8: generic `QueryResult.Value` refused; Scala impl `QueryResult`/`SqlDriver` pada w runtime `$init$` / interface-vararg `NoSuchMethodError`), arrow-fx-coroutines (każdy `parZip` refused: suspend + parametr z defaultem). To są luki silnika do naprawy w osobnym milestone (pula: memory "v2.6 gap candidates" + Thread A v2.12).
+- Biblioteki PARTIAL z sweepu community 2: Okio (6/8, primitive-vararg `ByteString.of` refused), SQLDelight (4/8: generic `QueryResult.Value` refused; Scala impl `QueryResult`/`SqlDriver` pada w runtime `$init$` / interface-vararg `NoSuchMethodError`), arrow-fx-coroutines (każdy `parZip` refused: suspend + parametr z defaultem). To są luki silnika do naprawy w osobnym milestone (pula: memory "v0.15 gap candidates" + Thread A v0.21).
 - COMMUNITY2-04 (MockK) ma `[ ]` w REQUIREMENTS mimo "Complete (measured FULL PASS)" — sprawdzić bookkeeping (może nigdy nie zatickowane przez 132-02).
 - Retroaktywny gsd-verifier: 139 (po gate), plus ewentualnie 136.
 - 14 katalogów faz 26–34.1 i 57 nadal w `phases/` — kopie już zarchiwizowane w `milestones/v*-phases`, ale pliki `evidence/` się różnią (część istnieje tylko w `phases/`). Zdecydować: scalić do archiwum i usunąć z `phases/`.
-- Tech-debt z auditów v2.10/v2.11 (`milestones/v2.1[01]-MILESTONE-AUDIT.md`): 6 z 8 faz v2.11 ma odroczone, ograniczone pozostałości.
+- Tech-debt z auditów v0.19/v0.20 (`milestones/v0.{19,20}-MILESTONE-AUDIT.md`): 6 z 8 faz v0.20 ma odroczone, ograniczone pozostałości.
 - `defDef` split w Scala3TreePickler (D.2/D.3) oraz przycinanie prozy w komentarzach (B) z audytu refactor/naming/safety 2026-10-30.
 - Backlog `requireNotNull` / `!!` w sealed-hierarchy sweep (KClassDecl i Scala3ClassDef zrobione).
 - 14 pól core-modelu na Name/NonEmptyList odroczonych (~3400+ miejsc); nowy kandydat `MetadataDiagnostic.subject`.
@@ -31,18 +31,18 @@ Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTI
 - Duplikacja kodu: const / type-literal / jvmOwnerIsStatic / URLClassLoader / fixture-description / Gradle-probe.
 - Odniesienia do usuniętych testów: `docs/FEATURE_PARITY.md` wiersz "Default and named parameters", komentarze w 4 testach, `examples/feature-showcase/README.md` (sprzątanie w 140/142).
 - `DataClassRuntimeRoundTrip#determinism` zostaje w Kotlinie (lista wyjątków fazy 140).
-- Frontmatter STATE.md naprawiony 2026-11-10 (stara treść: STATE-frontmatter-archive.md); `progress:` w nim jest nieaktualne (8/8, 30/30 z v2.11) — przeliczyć dla v2.12.
+- Frontmatter STATE.md naprawiony 2026-11-10 (stara treść: STATE-frontmatter-archive.md); `progress:` w nim jest nieaktualne (8/8, 30/30 z v0.20) — przeliczyć dla v0.21.
 
 ## C. Luki silnika / kandydaci na przyszłe milestone'y (z pamięci projektu)
 
-- v2.6 community-build gap candidates (rosnąca pula realnych luk ujawnionych, nienaprawionych) — źródło dla milestone'u fix.
-- v2.5 fidelity gap candidates: m.in. PermittedSubclasses, abstract-member defaults — część nadal otwarta.
-- v1.5-candidates: Status/Response.apply, vararg routes, Clock-now, Lens — sprawdzić, które faktycznie zamknięte.
+- v0.15 community-build gap candidates (rosnąca pula realnych luk ujawnionych, nienaprawionych) — źródło dla milestone'u fix.
+- v0.14 fidelity gap candidates: m.in. PermittedSubclasses, abstract-member defaults — część nadal otwarta.
+- v0.6-candidates: Status/Response.apply, vararg routes, Clock-now, Lens — sprawdzić, które faktycznie zamknięte.
 - BOUNDS-02: czekać na scala/scala3#27176 (bez obejścia przez facade).
 - Kandydat do zbadania: context functions (`T.() -> R` jako Scala 3 context functions + using-forwarders) dla ergonomii kotlinx-html; mechanizm dla luki "two-curried-list".
-- Milestone "pełna dokumentacja" (po v1.5, wciąż aktualny jako życzenie): architektura, użycie, pełna lista funkcji Kotlina i jak osiągnięte, co nie działa i dlaczego.
+- Milestone "pełna dokumentacja" (po v0.6, wciąż aktualny jako życzenie): architektura, użycie, pełna lista funkcji Kotlina i jak osiągnięte, co nie działa i dlaczego.
 - Równoległość derywacji `DerivedJarAssembler` (coroutines, nie Flow) — zbadać wspólny stan emitterów.
-- Kandydat: milestone "community build" kolejne rundy po v2.12.
+- Kandydat: milestone "community build" kolejne rundy po v0.21.
 
 ## D. Wątek B: mini-framework testowy
 
@@ -53,7 +53,7 @@ Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTI
 ## E. Nowe TODO usera (notatki w `.planning/notes/`)
 
 - Rename pakietu `dev.kettle` → `com.halotukozak.kettle` i group → `com.halotukozak` (notes/2026-11-10-rename-package-and-group.md).
-- Wyczyszczenie historii gita z GSD, `.planning/` lokalnie za `.gitignore` (notes/2026-11-10-purge-gsd-from-git-history.md). Zrobić razem z renamem (jeden force-push), po v2.12.
+- Wyczyszczenie historii gita z GSD, `.planning/` lokalnie za `.gitignore` (notes/2026-11-10-purge-gsd-from-git-history.md). Zrobić razem z renamem (jeden force-push), po v0.21.
 - Wcześniejsze notatki w `notes/` (zipfile-util-helpers, własny framework testowy, backlogi ergonomii testów, status sesji).
 
 ## F. CI i środowisko
@@ -87,7 +87,7 @@ Wymagania otwarte w REQUIREMENTS.md: FIXTURE-02b, FIXTURE-03, DEDUP-09/10 (PARTI
 - COMMENT-02: Faza 141 wznowiona (plan 141-04), tik cofnięty do czasu wykonania.
 - 143-06..09 (mapper) nie czekają na 142.
 - Stare stashe `stash@{1}`..`{5}` (2026-09-15 .. 2026-10-27): żaden nie aplikuje się na obecny master (ani wprost, ani odwrotnie).
-  Propozycja: {4} (stray evidence regen) i {3} (WIP 75-03, "abandoned per architecture correction") skasować; {1} (refactor ModuleFacadeRuntimeBacking, przeterminowany przez v2.10/v2.11), {2} (reformat testów emittera + FEATURE_PARITY) i {5} (67 plików, wrzesień) zapisać do `git bundle` poza repo i skasować. WYKONANE 2026-11-10 za zgodą usera: wszystkie pięć zweryfikowanych jako przeterminowane lub bezwartościowe ({1} continue/break: master ma 0 continue/break w obu plikach; {2} reformat IDE + FEATURE_PARITY; {3} porzucone; {4} regeneracja dowodów; {5} nullable{}/nn() już przyjęte w 17 plikach main + niewykorzystany eksperyment `takeIf(pred) holdsIn`). Kopia: bundle w scratchpadzie sesji `stash-archive-2026-11-10.bundle` (refs/archive/stash1..5), `stash@{0}` zostaje (ma gałąź wip/).
+  Propozycja: {4} (stray evidence regen) i {3} (WIP 75-03, "abandoned per architecture correction") skasować; {1} (refactor ModuleFacadeRuntimeBacking, przeterminowany przez v0.19/v0.20), {2} (reformat testów emittera + FEATURE_PARITY) i {5} (67 plików, wrzesień) zapisać do `git bundle` poza repo i skasować. WYKONANE 2026-11-10 za zgodą usera: wszystkie pięć zweryfikowanych jako przeterminowane lub bezwartościowe ({1} continue/break: master ma 0 continue/break w obu plikach; {2} reformat IDE + FEATURE_PARITY; {3} porzucone; {4} regeneracja dowodów; {5} nullable{}/nn() już przyjęte w 17 plikach main + niewykorzystany eksperyment `takeIf(pred) holdsIn`). Kopia: bundle w scratchpadzie sesji `stash-archive-2026-11-10.bundle` (refs/archive/stash1..5), `stash@{0}` zostaje (ma gałąź wip/).
 
 ## I. Program "wspierać wszystkie unsupported constructs" (2026-11-10)
 

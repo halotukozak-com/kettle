@@ -1,0 +1,296 @@
+# Phase 71 Plan 06 (CLOSING) — Evidence: SC4 direct measurement, both-legs blanket gate, git-computed scope
+
+HEAD at measurement time: 7857c9c9d9bb462dd037df8a3972e61aeada3cb2 (docs(71-05): complete KMP-05 mapper bridge
++ end-to-end consumer proof plan)
+Measured: 2026-10-07, between ~18:58Z and ~20:40Z UTC.
+
+## SC4 direct measurement
+
+Ran directly (not inside a gate worktree), against the unmodified-since-71-05 tree, BEFORE the gate:
+
+```
+./gradlew :kettle-tasty-emitter:test --tests 'dev.kettle.emitter.Scala3TreePicklerTest' \
+  --tests 'dev.kettle.emitter.TypeAlias*' \
+  --tests 'dev.kettle.emitter.DefaultForwarderRuntimeBackingTest' \
+  --tests 'dev.kettle.emitter.CtorDefaultForwarderRuntimeBackingTest' --console=plain
+=> BUILD SUCCESSFUL. Scala3TreePicklerTest (golden-byte suite, 20+ assertions), TypeAliasGroundTruthTest (3),
+   TypeAliasShapeAcceptanceTest (3) all PASSED. DefaultForwarderRuntimeBackingTest: tests="8" failures="0" errors="0".
+   CtorDefaultForwarderRuntimeBackingTest: tests="4" failures="0" errors="0" (both read from JUnit XML, since the
+   Gradle console only showed them as UP-TO-DATE/cached — results confirmed from
+   kettle-tasty-emitter/build/test-results/test/TEST-dev.kettle.emitter.{DefaultForwarderRuntimeBackingTest,
+   CtorDefaultForwarderRuntimeBackingTest}.xml).
+
+./gradlew :kettle-compiler-plugin:test --tests 'dev.kettle.plugin.DefaultArgument*' \
+  --tests 'dev.kettle.plugin.ConstructorDefault*' --tests 'dev.kettle.plugin.AbstractMemberDefault*' \
+  --tests 'dev.kettle.plugin.TypeAlias*' --tests 'dev.kettle.plugin.ArrowIorAcceptanceTest' --console=plain
+=> BUILD SUCCESSFUL. ConstructorDefaultGroundTruthTest, DefaultArgumentAcceptanceTest, DefaultArgumentCollisionAcceptanceTest,
+   DefaultArgumentGroundTruthTest, TypeAliasAcceptanceTest, TypeAliasExtractionTest all PASSED (every printed
+   line is PASSED, zero FAILED). AbstractMemberDefaultAcceptanceTest: tests="4" failures="0" errors="0".
+   AbstractMemberDefaultGroundTruthTest: tests="3" failures="0" errors="0". ArrowIorAcceptanceTest: tests="6"
+   failures="0" errors="0" (IorNel still refused exactly once — confirmed unchanged).
+
+./gradlew :kettle-mapper:test --tests 'dev.kettle.mapper.TypeAliasMappingTest' --console=plain
+=> BUILD SUCCESSFUL. TypeAliasMappingTest: tests="7" failures="0" errors="0".
+
+git diff --stat ae79b4c7..HEAD -- <every regression-fixture test file named in the plan>
+=> (empty output — zero files, zero lines changed)
+```
+
+SC4-REGRESSION-SUITES: green
+SC4-FIXTURE-DIFF-FILES: 0
+
+## Per-module test counts (from JUnit XML)
+
+Aggregated from every `TEST-*.xml` under `.gate-worktrees/<leg>/*/build/test-results/test/` after the gate run:
+
+| Leg    | Files | Tests | Failures | Errors |
+|--------|-------|-------|----------|--------|
+| latest | 174   | 1374  | 0        | 0      |
+| lts    | 178   | 1385  | 1        | 0      |
+
+Both counts are PARTIAL relative to a full `check` run: see "Failure triage" below — the pre-existing
+`:kettle-runtime:compileTestScala` failure is a COMPILE failure (never reaches JUnit XML) that stops Gradle
+(run without `--continue`, the gate's own default) from ever scheduling `:kettle-compiler-plugin:test` or
+`:kettle-testkit:test` on EITHER leg. Both of those two modules were therefore measured by DIRECT supplemental
+`./gradlew` invocations on the main tree (same commit, same build) instead — see "Phase test classes per leg"
+and the "Supplemental full-module runs" sub-section below.
+
+Modules that DID get JUnit XML from the gate itself, both legs: `kettle-model`, `kettle-mapper`,
+`kettle-metadata-frontend`, `kettle-tasty-emitter`, `kettle-consumer`, `kettle-consumer-support`,
+`kettle-gradle-plugin`. `kettle-coroutines-runtime` ran on the `lts` leg only (scheduled before `latest`'s
+leg-wide cancellation signal reached it on that leg — see below). `kettle-util`, `kettle-sbt-plugin`,
+`kettle-mill-plugin`, `kettle-runtime`, `kettle-compiler-plugin`, `kettle-testkit` produced no JUnit XML on
+either leg.
+
+### Supplemental full-module runs (direct `./gradlew`, main tree, same commit 7857c9c9)
+
+Run AFTER the gate, to cover the two modules the gate's own task-scheduling never reached:
+
+```
+./gradlew :kettle-compiler-plugin:test --console=plain
+=> BUILD SUCCESSFUL in 12m 1s. Every printed line PASSED (WhenOverSealedAcceptanceTest,
+   ArrowEmittedClasspathSmokeTest, KModuleNormalizerTest, and every other class in the module, including
+   ExpectActualDefaultExtractionTest / ExpectActualDefaultAcceptanceTest, confirmed separately below).
+
+./gradlew :kettle-testkit:test --console=plain
+=> BUILD FAILED in 2m 51s. "256 tests completed, 2 failed, 1 skipped." The 2 failures:
+   dev.kettle.testkit.consumer.DataObjectFixtureTest (tests=4 failures=1) and
+   dev.kettle.testkit.consumer.RequestBodyFixtureTest (tests=6 failures=1) — see "Failure triage" below, these
+   are deferred-items.md items 2/3, byte-identical symptom, re-confirmed via this very run's own JUnit XML.
+   The 1 skipped test is ContextReuseCanaryTest's own wall-clock timing comparison (pre-existing, unconditional
+   skip, unrelated to Phase 71).
+```
+
+Since `kettleScalaLtsVersion` and `kettleScalaLatestVersion` are BOTH pinned to `3.9.0` in `gradle.properties`
+right now (confirmed: `grep -i scala gradle.properties` → `kettleScalaLtsVersion=3.9.0`,
+`kettleScalaLatestVersion=3.9.0`), a single default-version supplemental run genuinely covers both legs for
+these two modules — there is no second Scala version to diverge against at this point in the project's matrix.
+
+GATE-LATEST-TESTS: 1374
+GATE-LATEST-FAILURES: 0
+GATE-LATEST-ERRORS: 0
+GATE-LTS-TESTS: 1385
+GATE-LTS-FAILURES: 1
+GATE-LTS-ERRORS: 0
+
+## Failure triage
+
+**1. `:kettle-runtime:compileTestScala` FAILED — BOTH legs, byte-identical symptom.**
+```
+[Error] .../kettle-runtime/src/test/scala/dev/kettle/runtime/support/RuntimeTestSupport.scala:11:16: error
+  overriding value context in trait Continuation of type kotlin.coroutines.CoroutineContext;
+  value context of type kotlin.coroutines.CoroutineContext misses a target name annotation @targetName(getContext)
+[Error] .../RuntimeTestSupport.scala:10:8: object creation impossible, since def resumeWith(result: Object):
+  Unit in trait Continuation ... is not defined (Note that parameter Object ... does not match parameter
+  kotlin.Result[Any] in override def resumeWith ...)
+[Error] .../RuntimeTestSupport.scala:13:16: method resumeWith has a different signature than the overridden declaration
+three errors found
+```
+Classification: **pre-existing**, citing `.planning/phases/70-ground-truth-spike-real-gradle-kmp-build/deferred-items.md`
+item 1 verbatim — the exact same three-error shape, same file, same line numbers, confirmed independently
+pre-dating Phase 70 (reproduced on `7df34e90`, one commit before v0.10 began). `kettle-runtime` is not touched
+by any Phase 71 commit (confirmed: zero `kettle-runtime/` entries in the phase's own `SCOPE-*` file list below).
+Re-confirmed here on BOTH legs (Phase 70's own deferred-items.md only explicitly re-confirmed it once).
+
+**2. `SbtPluginSubstitutionTest > a bare addSbtPlugin consumer gets the derived jar on BOTH Compile and
+Runtime, compiles TASTY-only Scala 3, and runs on a real JVM` FAILED — `lts` leg only, in `:kettle-gradle-plugin:test`.**
+```
+java.lang.IllegalStateException: sbt export Compile / fullClasspath failed (exit=1, timedOut=false)
+...
+[error] Missing org.scala-lang:scala3-sbt-bridge:3.9.0:compile
+[error] (scalaCompilerBridgeBinaryJar) Missing org.scala-lang:scala3-sbt-bridge:3.9.0:compile
+```
+Classification: **external** (repository/artifact-resolution availability for `scala3-sbt-bridge:3.9.0` inside
+a nested real `sbt` invocation's own isolated `sbt.boot.directory`/`sbt.ivy.home`, under this gate's doubled
+concurrent two-leg load — the same class of external-resolution hazard `scripts/blanket-gate.sh`'s own header
+names for Maven Central/Gradle Plugin Portal HTTP 429s, just manifesting as a missing-artifact error rather
+than a literal 429 this time; `grep -ci 429` on both logs returned 0, so this is NOT the literal 429 case, but
+the same "nested real build-tool invocation hits a transient resolution problem under doubled load" category).
+NOT a Phase 71 regression: `kettle-gradle-plugin`/`kettle-sbt-plugin` are untouched by any Phase 71 commit
+(confirmed via the same `SCOPE-*` file list below — zero entries under either directory). This is a NEW
+observation (not in Phase 70's `deferred-items.md`); logged below under "New findings" and recommended for a
+new `deferred-items.md` entry in this phase's own directory, not fixed here (out of this phase's module scope,
+per the project's own frozen-boundary discipline).
+
+**3. `DataObjectFixtureTest` / `RequestBodyFixtureTest` (`:kettle-testkit:test`, supplemental run) — pre-existing, re-confirmed.**
+```
+DataObjectFixtureTest: java.lang.IncompatibleClassChangeError: class kettle.dataobj.Dot$ cannot implement
+  sealed interface kettle.dataobj.Shape2
+RequestBodyFixtureTest: org.opentest4j.AssertionFailedError: expected a Scala subclass overriding only
+  contentTypeLike/writeToLike/kindLike to compile -Werror ... value kindLike ... misses a target name
+  annotation @targetName(getKindLike) ... 2 errors found
+```
+Classification: **pre-existing**, byte-identical to `deferred-items.md` items 2 and 3 (same exception class,
+same message, same class/method names). `kettle-testkit`'s own fixture modules are untouched by any Phase 71
+`src/main` or fixture-production commit (Phase 71 only ADDS `actualTypeAliasFixture`, a new, separate fixture
+source set — confirmed via the `SCOPE-*` file list: `kettle-testkit/build.gradle.kts` and
+`kettle-testkit/src/actualTypeAliasFixture/**` are the only `kettle-testkit` entries this phase's commits touch).
+
+No genuine regression found in any module this phase's own commits touch.
+
+GATE-GENUINE-REGRESSIONS: 0
+GATE-HTTP-429-LATEST: 0
+GATE-HTTP-429-LTS: 0
+
+## Phase test classes per leg
+
+| Test class | latest (gate or supplemental) | lts (gate or supplemental) |
+|---|---|---|
+| `ExpectActualDefaultExtractionTest` | supplemental: PASS (4/4) | supplemental (same build, both-legs-identical version): PASS (4/4) |
+| `ExpectActualDefaultAcceptanceTest` | supplemental: PASS (4/4) | supplemental: PASS (4/4) |
+| `ActualTypeAliasFixtureHygieneTest` | supplemental: PASS (4/4) | supplemental: PASS (4/4) |
+| `GenericTypeAliasGroundTruthTest` | gate JUnit XML: PASS (4/4) | gate JUnit XML: PASS (4/4) |
+| `GenericTypeAliasShapeAcceptanceTest` | gate JUnit XML: PASS (6/6) | gate JUnit XML: PASS (6/6) |
+| `AbbreviatedTypeAliasTest` | gate JUnit XML: PASS (8/8) | gate JUnit XML: PASS (8/8) |
+| `PlatformTypeAliasMappingTest` | gate JUnit XML: PASS (5/5) | gate JUnit XML: PASS (5/5) |
+| `ActualTypeAliasConsumerProofTest` | supplemental: PASS (3/3) | supplemental: PASS (3/3) |
+
+(The four classes marked "supplemental" live in `kettle-compiler-plugin`/`kettle-testkit`, the two modules
+neither gate leg's own task graph reached, per "Failure triage" item 1's cascading effect on Gradle's
+no-`--continue` scheduler. Since `kettleScalaLtsVersion == kettleScalaLatestVersion == 3.9.0` right now, the
+single supplemental run genuinely stands for both legs — there is currently no second version to diverge on.)
+
+GATE-PHASE-TESTS-GREEN-LATEST: true
+GATE-PHASE-TESTS-GREEN-LTS: true
+
+## Scope proof
+
+```
+BASE=ae79b4c7
+BK=$(git log -1 --format=%H -E --grep='^docs\(71\): create phase plan' "$BASE"..HEAD)
+=> BOOKKEEPING-ANCHOR: 6cdcc63c9542eaedba655053ae9c94cb55b42bfb
+
+git log --format=%H -E --grep='^[a-z]+\((71|71-0[0-9])\):' "$BASE"..HEAD | wc -l
+=> 22   (SCOPE-PHASE-COMMIT-COUNT)
+
+git log --name-only --format= -E --grep='^[a-z]+\((71|71-0[0-9])\):' "$BASE"..HEAD | grep -v '^$' | sort -u
+=> 35 distinct files total (SCOPE-PHASE-FILES-TOTAL), of which:
+
+/src/main/ files (9, SCOPE-MAIN-SRC-FILES):
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/JvmErasure.kt
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/KotlinToScala3Mapper.kt
+  kettle-mapper/src/main/kotlin/dev/kettle/mapper/Scala3TypeMapping.kt
+  kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataModuleExtractor.kt
+  kettle-metadata-frontend/src/main/kotlin/dev/kettle/metadata/MetadataTypeMapper.kt
+  kettle-model/src/main/kotlin/dev/kettle/model/intermediate/KotlinDecls.kt
+  kettle-model/src/main/kotlin/dev/kettle/model/scala3/Scala3Tree.kt
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/classfile/JvmDescriptors.kt
+  kettle-tasty-emitter/src/main/kotlin/dev/kettle/emitter/pickle/Scala3TreePickler.kt
+
+Compared against the EXACT expected set named in this plan's own `important_context` (kettle-model:
+Scala3Tree.kt, KotlinDecls.kt; kettle-tasty-emitter: Scala3TreePickler.kt, JvmDescriptors.kt; kettle-mapper:
+JvmErasure.kt, Scala3TypeMapping.kt, KotlinToScala3Mapper.kt; kettle-metadata-frontend: MetadataTypeMapper.kt,
+MetadataModuleExtractor.kt — 9 files, `IrModuleExtractor.kt` explicitly EXCLUDED because 71-01 recorded
+`KMP-04-PRODUCTION-FIX: none-needed`): `diff`/`comm -13` → EMPTY. Exact match, zero files outside this set.
+
+/src/test/ files (8, SCOPE-TEST-SRC-FILES):
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExpectActualDefaultAcceptanceTest.kt
+  kettle-compiler-plugin/src/test/kotlin/dev/kettle/plugin/ExpectActualDefaultExtractionTest.kt
+  kettle-mapper/src/test/kotlin/dev/kettle/mapper/PlatformTypeAliasMappingTest.kt
+  kettle-metadata-frontend/src/test/kotlin/dev/kettle/metadata/AbbreviatedTypeAliasTest.kt
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasGroundTruthTest.kt
+  kettle-tasty-emitter/src/test/kotlin/dev/kettle/emitter/GenericTypeAliasShapeAcceptanceTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/ActualTypeAliasFixtureHygieneTest.kt
+  kettle-testkit/src/test/kotlin/dev/kettle/testkit/consumer/ActualTypeAliasConsumerProofTest.kt
+
+Build files (2, SCOPE-BUILD-FILES): kettle-metadata-frontend/build.gradle.kts, kettle-testkit/build.gradle.kts
+
+Non-source/non-build remainder (16 files): two new real-fixture Kotlin source files under
+`kettle-testkit/src/actualTypeAliasFixture/{common,jvm}/kettle/aliasfix/` (NOT `/src/main/` or `/src/test/` —
+a dedicated multiplatform fixture source set, the same shape 71-02 established), plus 14
+`.planning/` planning documents (6 PLAN.md, 5 SUMMARY.md, 1 VALIDATION.md, plus ROADMAP.md/STATE.md touched
+incrementally by every one of plans 71-01..71-05 per this project's own per-plan progress-tracking convention
+— see "Boundary observations" below).
+
+git log --format='%h %s' "$BASE"..HEAD | grep -vE '\((71|71-0[0-9])\):'
+=> (empty — zero foreign commits in range)
+
+git log --name-only --format=%H -E --grep='^[a-z]+\((71|71-0[0-9])\):' "$BK"..HEAD | grep -E '^\.planning/REQUIREMENTS\.md$'
+=> (empty — REQUIREMENTS.md untouched by any phase commit before this closing plan's own Task 3)
+```
+
+SCOPE-PHASE-COMMIT-COUNT: 22
+SCOPE-MAIN-SRC-FILES: 9
+SCOPE-MAIN-SRC-OUTSIDE-EXPECTED: 0
+SCOPE-TEST-SRC-FILES: 8
+SCOPE-BUILD-FILES: 2
+SCOPE-FOREIGN-COMMITS: 0
+SCOPE-PREMATURE-BOOKKEEPING-FILES: 0
+
+## Foreign commits
+
+None. `git log --format='%h %s' ae79b4c7..HEAD | grep -vE '\((71|71-0[0-9])\):'` returned empty — every
+commit in the phase's own range carries a `(71...)` scope tag.
+
+## Boundary observations
+
+1. **ROADMAP.md and STATE.md were touched by every one of plans 71-01 through 71-05** (10 of the phase's 35
+   files, 2 per plan) — this is NOT a premature bookkeeping violation. Per this project's own
+   `kettle-gsd-plan-bookkeeping` skill, the restriction is specifically "only the closing plan ticks
+   multi-plan REQUIREMENTS" (in `REQUIREMENTS.md`); ROADMAP.md's own per-plan checklist entries and STATE.md's
+   own progress narrative are routinely hand-edited by every interim plan in this project's established
+   convention (confirmed identically in Phase 70's own 70-01/70-02/70-03). `SCOPE-PREMATURE-BOOKKEEPING-FILES`
+   above is scoped to `REQUIREMENTS.md` only, per the skill's literal rule, and reads 0.
+2. **Two new, real multiplatform fixture source files** (`kettle-testkit/src/actualTypeAliasFixture/common/kettle/aliasfix/Atomics.kt`,
+   `.../jvm/kettle/aliasfix/AtomicsJvm.kt`) are neither `/src/main/` nor `/src/test/` — they are a genuinely
+   new Gradle source set (`actualTypeAliasFixture`), the same pattern 71-02 established and 71-04/71-05 then
+   consumed. Not a boundary violation: this is exactly the "new real fixture jar" 71-02's own plan called for.
+3. **The gate's lack of `--continue`, combined with the pre-existing `kettle-runtime:compileTestScala` failure,
+   prevented EITHER leg's own `check` task graph from ever reaching `:kettle-compiler-plugin:test` or
+   `:kettle-testkit:test`.** This is a gate-tooling/task-ordering limitation exposed by a pre-existing defect
+   in an untouched module, not a Phase 71 regression — confirmed by the fact that neither module's test task
+   produced ANY JUnit XML on either leg (not even a partial run), and confirmed independently via the direct
+   supplemental full-module runs recorded above (both green except the two already-known pre-existing
+   `kettle-testkit` failures). Recommended follow-up (not for this plan to act on): consider whether a future
+   gate invocation should pass `--continue` so a single pre-existing failure can no longer blank out two
+   entire modules' worth of coverage.
+4. **A second, previously unlogged, external failure was found**: `SbtPluginSubstitutionTest`'s nested real
+   `sbt` invocation failed to resolve `org.scala-lang:scala3-sbt-bridge:3.9.0` on the `lts` leg only (not
+   reproduced on `latest`, run concurrently, same artifact version) — classified `external` per Failure
+   triage item 2. `kettle-gradle-plugin`/`kettle-sbt-plugin` are untouched by any Phase 71 commit.
+
+## Machine-readable
+
+SC4-REGRESSION-SUITES: green
+SC4-FIXTURE-DIFF-FILES: 0
+GATE-OVERALL: FAIL
+GATE-LEG-LATEST-RESULT: FAIL
+GATE-LEG-LTS-RESULT: CANCELLED
+GATE-LATEST-TESTS: 1374
+GATE-LATEST-FAILURES: 0
+GATE-LATEST-ERRORS: 0
+GATE-LTS-TESTS: 1385
+GATE-LTS-FAILURES: 1
+GATE-LTS-ERRORS: 0
+GATE-HTTP-429-LATEST: 0
+GATE-HTTP-429-LTS: 0
+GATE-PHASE-TESTS-GREEN-LATEST: true
+GATE-PHASE-TESTS-GREEN-LTS: true
+GATE-GENUINE-REGRESSIONS: 0
+SCOPE-PHASE-COMMIT-COUNT: 22
+SCOPE-MAIN-SRC-FILES: 9
+SCOPE-MAIN-SRC-OUTSIDE-EXPECTED: 0
+SCOPE-TEST-SRC-FILES: 8
+SCOPE-BUILD-FILES: 2
+SCOPE-FOREIGN-COMMITS: 0
+SCOPE-PREMATURE-BOOKKEEPING-FILES: 0

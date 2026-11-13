@@ -24,5 +24,5 @@ Not on a runner yet at the time of writing: push CI run 43420717375 (commit d19f
 
 ## Superseded in part
 
-Backlog 999.10 (ktlint 2.0 bump, now late in v2.13) will empty the unparseable list and make the 17 baseline entries
+Backlog 999.10 (ktlint 2.0 bump, now late in v0.22) will empty the unparseable list and make the 17 baseline entries
 obsolete; this plan's baseline is the interim state for 1.8.0.

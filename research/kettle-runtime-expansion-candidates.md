@@ -1,7 +1,7 @@
 # `kettle-runtime` expansion candidates (research, 2026-10-27)
 
 Status: research only, not scoped to any milestone. Written in response to a direct user request
-("jak moglibyśmy rozwinąć kettle-runtime"), independent of the post-v2.8 repo-cleanup audit.
+("jak moglibyśmy rozwinąć kettle-runtime"), independent of the post-v0.17 repo-cleanup audit.
 
 ## Corrected architectural understanding (load-bearing fact)
 
@@ -32,7 +32,7 @@ Scala coroutine primitives."** Nearly all of `kotlinx-coroutines-core`'s surface
 `Mutex`, `StateFlow`/`SharedFlow`, `Semaphore`, `supervisorScope`, `withTimeout`,
 `CoroutineExceptionHandler`, Flow operators, etc.) is just regular derived classes/functions in the same
 already-derived jar. Expansion is mostly **(a) proof work** — write consumer tests against surface that
-isn't exercised today, treating it like the v2.6/v2.7 "real-library sweep" methodology — and
+isn't exercised today, treating it like the v0.15/v0.16 "real-library sweep" methodology — and
 **(b) fixing the small number of genuine derivation/emission bugs that surface along the way**, plus
 **(c) occasionally adding a hand-written bridge primitive to `kettle-runtime` itself**, but only where the
 gap is a genuine CPS/ABI ergonomics problem (the same category `suspend`/`Future.fromSuspend` already
@@ -40,8 +40,8 @@ solve), not a missing feature in the derived library.
 
 ## Already-disclosed, currently open gaps (found in docs/tests, not new discoveries)
 
-1. **`CoroutineScope.coroutineContext` → real-JVM `IncompatibleClassChangeError`** — disclosed since v2.0
-   Phase 65 (`.planning/milestones/v2.0-phases/65-.../65-GATE-EVIDENCE.md`), still present (no commit found
+1. **`CoroutineScope.coroutineContext` → real-JVM `IncompatibleClassChangeError`** — disclosed since v0.9
+   Phase 65 (`.planning/milestones/v0.9-phases/65-.../65-GATE-EVIDENCE.md`), still present (no commit found
    fixing it; `CoroutineTypesTest.scala`'s test for it still only typechecks the call via an isolated
    `ScalaOracle` compile and explicitly never invokes it, citing the same gate-evidence doc). `javap -v`
    confirms the derived `.class` is genuinely `ACC_INTERFACE`; the mismatch is in what `scalac` *emits* at
@@ -65,7 +65,7 @@ solve), not a missing feature in the derived library.
      real (a narrow bug in Kettle's own code, not a derivation gap), worth a 30-minute check against the
      actual `kotlinx-coroutines-core` source before assuming it's a permanent boundary.
 5. **`kettle-coroutines-runtime` is absent from `publishableModules`**, mirroring `kettle-runtime`'s own
-   identical gap (`.planning/PROJECT.md` L1184-1187) — flagged since v2.0 as possibly intentional
+   identical gap (`.planning/PROJECT.md` L1184-1187) — flagged since v0.9 as possibly intentional
    ("bundled, not independently published"), never explicitly decided either way.
 
 ## Prioritized new candidates
@@ -80,7 +80,7 @@ solve), not a missing feature in the derived library.
    `withTimeout`/`withTimeoutOrNull`, `CoroutineExceptionHandler`, and Flow terminal operators beyond
    `onEach` (`collect`, `toList`, `map`, `filter`). Given the whole jar already derives almost clean
    (`skipped=5`), this is low-risk, high-value measurement work — likely to surface a small number of real
-   gaps rather than require new runtime code, same methodology as the v2.6/v2.7 real-library sweeps.
+   gaps rather than require new runtime code, same methodology as the v0.15/v0.16 real-library sweeps.
 3. **A cancellation bridge for `Future.fromSuspend`.** Today `Future.fromSuspend` builds a one-shot
    `FutureContinuation` with no link back to the underlying `Job`: cancelling or timing out the Scala
    `Future` does not cancel the Kotlin-side coroutine, and cancelling the `Job` doesn't fail the `Future`
@@ -93,7 +93,7 @@ solve), not a missing feature in the derived library.
 5. **Investigate the `SelectBuilder.invoke` skip** (candidate #4 above) as a quick, self-contained task: confirm
    whether it's a genuine permanent gap or a narrow bug in Kettle's own expectation table.
 6. **Decide `kettle-coroutines-runtime`'s `publishableModules` membership** — a 10-minute decision, not
-   engineering work, but it's been an open question since v2.0.
+   engineering work, but it's been an open question since v0.9.
 
 Candidates 1, 2 and 5 are the best next steps if/when this becomes an actual milestone: 1 is a concrete bug
 fix with a real user-facing payoff, 2 is cheap measurement that will likely generate the next round of

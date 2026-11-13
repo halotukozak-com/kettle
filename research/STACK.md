@@ -1,7 +1,7 @@
 # Stack Research
 
 **Domain:** Kotlin compiler version matrix extension (author-side `kctfork`-driven in-process compiler-plugin
-test suite) for Kettle v2.9
+test suite) for Kettle v0.18
 **Researched:** 2026-11-03
 **Confidence:** HIGH for Kotlin version numbers (verified directly against Maven Central `maven-metadata.xml`
 and JetBrains/kotlin's own GitHub releases page); MEDIUM-HIGH for kctfork↔Kotlin-line pairing (verified against
@@ -20,7 +20,7 @@ Kettle precedent, not independently re-tested for the four new lines)
 | `2.3.x` | **`2.3.21`** | `0.12.1` | `0.12.0`'s own release notes say "Updates to Kotlin `2.3.0`" (and makes K2 the only supported frontend); `0.12.1` is a same-generation follow-up (kapt classpath fix, KSP2 memory-leak cleanup, no further Kotlin bump) immediately before `0.13.0` jumps to Kotlin 2.4.0 — same "latest-before-next-jump" pattern as the existing `1.9`/`2.0` pins below. |
 | `2.4.x` | **`2.4.21`** | `0.14.0` | `0.14.0`'s own release notes say "Updates to Kotlin `2.4.20`" — it is also Kettle's existing, already-proven pin for the (now-superseded) "current line" slot, and remains the newest kctfork release on Maven Central (no release yet targets 2.5.x, consistent with 2.5.0 still being in Beta as of this research). |
 
-**Existing pins, for pattern reference (already shipped, v2.2):** `1.9.25` pairs with kctfork `0.4.1` (whose own
+**Existing pins, for pattern reference (already shipped, v0.11):** `1.9.25` pairs with kctfork `0.4.1` (whose own
 release notes say "Update to Kotlin `1.9.23`" — a later patch than the one kctfork itself bundles); `2.0.21`
 pairs with kctfork `0.6.0` (whose own release notes say "Update to Kotlin `2.0.21`" — an exact match). The
 `1.9.25`/`0.4.1` pair is the load-bearing precedent for "override kctfork's bundled Kotlin compiler to a later
@@ -146,5 +146,5 @@ kettleKotlinLine24Version=2.4.21
   patch-override pattern recommended above.
 
 ---
-*Stack research for: Kettle v2.9 Kotlin Version Matrix Extension (kctfork pairing for 2.1.x/2.2.x/2.3.x/2.4.x)*
+*Stack research for: Kettle v0.18 Kotlin Version Matrix Extension (kctfork pairing for 2.1.x/2.2.x/2.3.x/2.4.x)*
 *Researched: 2026-11-03*

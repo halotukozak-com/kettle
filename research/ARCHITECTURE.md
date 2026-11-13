@@ -392,6 +392,6 @@ archived skill did for the three pairings already in production.
   freeze is reusing a value this exact repo validated at full-suite, zero-exclusion fidelity moments ago
 
 ---
-*Architecture research for: Kettle Kotlin version-matrix extension (v2.9), Gradle/CI integration of
+*Architecture research for: Kettle Kotlin version-matrix extension (v0.18), Gradle/CI integration of
 testKt21/testKt22/testKt23/testKt24*
 *Researched: 2026-11-03*

@@ -4,11 +4,11 @@ The original frontmatter was not parseable YAML. Raw text preserved verbatim bel
 
 ```text
 gsd_state_version: 1.0
-milestone: v2.12
-milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup -- two threads in one milestone per
+milestone: v0.21
+milestone_name: v0.21 Community Build Round 2 & v0.20 Residual Cleanup -- two threads in one milestone per
   explicit user direction 2026-11-06 (AskUserQuestion: "Połączyć oba"). Phase: 131 complete.
 status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive fixture infrastructure), 6/6 plans, FIXTURE-02a Complete (Scala 3.9.0 single leg). PHASE138-GATE PASS: kettle-compiler-plugin 666 -> 683 cases (517 -> 537 PASS, 149 -> 146 FAIL) with zero unexplained diff lines, kettle-testkit diff empty (397 PASS / 10 FAIL / 1 SKIP). 49 fixture folders replace 42 migrated @Test methods; modes proven: new-plugin-derive, derived-jar-mode, compile-error, runtime-error, blank scalaOptions, emit-time check keys; expect=crash implemented but unproven. See 138-GATE-EVIDENCE.md and 138-0N-SUMMARY.md. Earlier: PHASE 134 COMPLETE 2026-11-10, 4/4 plans, COMMUNITY2-10 Complete, PHASE134-GATE PASS (see 134-GATE-EVIDENCE.md)."
-  NEXT STEP: gsd-verifier for Phase 138; then /gsd:plan-phase 139 (FIXTURE-02b bulk migration, Thread C). v2.12 is NOT closed: Phases 136 (partial) and 139-146 remain.
+  NEXT STEP: gsd-verifier for Phase 138; then /gsd:plan-phase 139 (FIXTURE-02b bulk migration, Thread C). v0.21 is NOT closed: Phases 136 (partial) and 139-146 remain.
 
   Previously: Phase 135 (KTypeRef Sealed-Hierarchy Remodel) FULLY CLOSED 2026-11-08, 4/4 plans, INVARIANT-06
   Complete. PHASE_HEAD `3095dee6` before/after gate across all 10 GATE_MODULES (both real producers
@@ -37,20 +37,20 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   NEXT STEP: Phase 132/133 (COMMUNITY2 sweep waves, Thread A) remain the open next work -- gsd-verifier for
   Phase 131 was already due before this; otherwise /gsd:plan-phase 132 and 133.
 
-  Previously: Phase 136 (v2.11 Residual Mechanical Cleanup & assertThrows Test Util) EXECUTED 2026-11-07, 2/2
+  Previously: Phase 136 (v0.20 Residual Mechanical Cleanup & assertThrows Test Util) EXECUTED 2026-11-07, 2/2
   plans (136-01 withdrawn), TESTUTIL-01 Complete, DEDUP-09/DEDUP-10 PARTIAL (7 deferred live-foreign-writer
   files). Phase-wide gate PHASE_BASE 8313d887 vs PHASE_HEAD 0cc8d442: zero regressions across 5 modules.
 
   Previously: Phase 131 (Foundation, Candidate Lock & Harness) -- PHASE 131 COMPLETE 2026-11-07, 2/2 plans,
   COMMUNITY2-01 Complete. NEXT STEP: gsd-verifier for Phase 131, then /gsd:plan-phase 132 and 133.
 
-  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II ARCHIVED 2026-11-06 -- milestone fully
+  Previously: v0.20 Idiomatic-Kotlin & Readability Refactor II ARCHIVED 2026-11-06 -- milestone fully
   SHIPPED: 22/22 requirements, 8/8 phases, milestone audit tech_debt (zero critical blockers; 6 of 8 phases
-  carry disclosed, bounded deferred items -- see .planning/milestones/v2.11-MILESTONE-AUDIT.md). Archived
-  to .planning/milestones/v2.11-ROADMAP.md, v2.11-REQUIREMENTS.md, v2.11-MILESTONE-AUDIT.md; ROADMAP.md
+  carry disclosed, bounded deferred items -- see .planning/milestones/v0.20-MILESTONE-AUDIT.md). Archived
+  to .planning/milestones/v0.20-ROADMAP.md, v0.20-REQUIREMENTS.md, v0.20-MILESTONE-AUDIT.md; ROADMAP.md
   collapsed to a one-line SHIPPED entry; REQUIREMENTS.md deleted; PROJECT.md evolved ("Current Milestone:
-  v2.11" replaced with "Current State", 22 new Validated entries, INVARIANT-06 plus the tech-debt residuals
-  recorded as Active); MILESTONES.md got its v2.11 entry; a local-only annotated v2.11 git tag created
+  v0.20" replaced with "Current State", 22 new Validated entries, INVARIANT-06 plus the tech-debt residuals
+  recorded as Active); MILESTONES.md got its v0.20 entry; a local-only annotated v0.20 git tag created
   (push still pending explicit user go-ahead -- unchanged this turn).
 
   Previously: Phase 130 (Milestone Closure) fully closed 2026-11-06 with 2/2 plans. Whole-milestone gate:
@@ -62,7 +62,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   attributed; every foreign episode named by SHA, including `9dc1235b` (first disclosed in this
   gate). All 22/22 requirements re-confirmed Complete with correct phase mapping.
 
-  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 129 (RuntimeBackingPass.kt Decomposition)
+  Previously: v0.20 Idiomatic-Kotlin & Readability Refactor II: Phase 129 (RuntimeBackingPass.kt Decomposition)
   FULLY CLOSED 2026-11-06 -- all 3/3 plans complete, DECOMP-01 Complete. 2 pin commits plus 3 extraction
   refactor commits: `204a5a0d`/`bd2319df` (129-01, 6 new GREEN-first `RuntimeBackingPass.run()` dispatch
   pins for the branches no test reached through `run()` itself -- DefaultForward, CtorDefaultForward,
@@ -111,7 +111,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   Validation). See `129-GATE-EVIDENCE.md`, `129-01-SUMMARY.md`, `129-02-SUMMARY.md`,
   `129-03-SUMMARY.md`.
 
-  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 128 (Build Hygiene, Semantic Helper & Comment
+  Previously: v0.20 Idiomatic-Kotlin & Readability Refactor II: Phase 128 (Build Hygiene, Semantic Helper & Comment
   Cleanup) FULLY CLOSED 2026-11-06 -- all 4/4 plans complete, DEDUP-05, DEDUP-06, BUILD-01, HELPER-01 and
   COMMENT-01 all Complete. 6 atomic refactor commits, authored across 3 wave-1 plans then gated by a 4th
   closing plan: `7e525a43`/`50b86392` (128-01, DEDUP-05/DEDUP-06/BUILD-01, `enableJUnit5ClassLevelParallelism()`
@@ -167,7 +167,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   pre-gate baseline -- no foreign-dirty footprint. NEXT STEP: `/gsd:plan-phase 129` (RuntimeBackingPass.kt
   Decomposition). See `128-GATE-EVIDENCE.md`, `deferred-items.md`, `128-04-SUMMARY.md`.
 
-  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 127 (Remaining requireNotNull/!!/require()
+  Previously: v0.20 Idiomatic-Kotlin & Readability Refactor II: Phase 127 (Remaining requireNotNull/!!/require()
   Invariant Fixes) FULLY CLOSED 2026-11-06 -- all 5/5 plans complete, INVARIANT-02..05 all Complete. 4
   atomic refactor commits, one per cited site, each independently zero-behavior-change-verified by its own
   plan before this closing gate ran: `f03bc949` (127-01, INVARIANT-02, `Scala3TastyEmitter.kt`'s bare
@@ -210,7 +210,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   baseline -- no foreign-dirty footprint. NEXT STEP: `/gsd:plan-phase 128` (Build Hygiene, Semantic Helper &
   Comment Cleanup). See `127-GATE-EVIDENCE.md`, `deferred-items.md`, `127-05-SUMMARY.md`.
 
-  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) FULLY CLOSED
+  Previously: v0.20 Idiomatic-Kotlin & Readability Refactor II: Phase 126 (Callback-Hell Reduction) FULLY CLOSED
   2026-11-06 -- all 5/5 plans complete, CALLBACK-01..05 all Complete. 4 atomic refactor commits, one per
   cited site, each independently zero-behavior-change-verified by its own plan before this closing gate ran:
   `c2c50694` (126-01, `ClassFileFacts.kt`: `readAll` flattened onto a shared `classFilesUnder` helper,
@@ -245,7 +245,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   footprint. NEXT STEP: `/gsd:plan-phase 127` (Remaining requireNotNull/!!/require() Invariant Fixes). See
   `126-GATE-EVIDENCE.md`, `deferred-items.md`, `126-05-SUMMARY.md`.
 
-  Previously: v2.11 Idiomatic-Kotlin & Readability Refactor II: Phase 125 (Scala3TypeRef Sealed-Hierarchy
+  Previously: v0.20 Idiomatic-Kotlin & Readability Refactor II: Phase 125 (Scala3TypeRef Sealed-Hierarchy
   Remodel) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete, INVARIANT-01 Complete. The milestone's
   highest-risk, most-invasive phase: Scala3TypeRef (kettle-model/.../Scala3Tree.kt) went from one flat
   data class with nullable fields and 4 require()s in its own init{} to a sealed hierarchy of 4
@@ -390,7 +390,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   renaming the shared helper from `annotationValue` (this plan's own chosen name) to `value` -- fully
   self-consistent (production definition + all 7 callers + every import), so accepted rather than reverted,
   re-verified, and committed separately (`6d3652e9`); the same literal substitution also landed in
-  `PROJECT.md`/`REQUIREMENTS.md`/`123-RESEARCH.md`/`v2.11-cleanup-audit-A.md`, producing self-contradictory
+  `PROJECT.md`/`REQUIREMENTS.md`/`123-RESEARCH.md`/`v0.20-cleanup-audit-A.md`, producing self-contradictory
   prose there (e.g. "named `value`, not `value`") -- NOT fixed (out of this plan's scope, still uncommitted
   as of this plan's close), flagged for direct review. One unrelated external edit (Kotlin multi-dollar-
   string syntax fix in `SkewFixtureHygieneTest.kt`) incorporated separately (`76f72116`). Proved zero
@@ -407,7 +407,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   .planning/phases/123-test-fixture-production-duplication-cleanup/123-01-SUMMARY.md.
 
   Previously: 2026-11-05 -- REQUIREMENTS.md defined (21 v1 requirements across 6 categories per
-  .planning/research/v2.11-cleanup-audit-A.md/v2.11-cleanup-audit-B.md and the test-speed follow-up's
+  .planning/research/v0.20-cleanup-audit-A.md/v0.20-cleanup-audit-B.md and the test-speed follow-up's
   @CacheableTask finding), then gsd-roadmapper derived 7 phases from those requirements' natural
   file/module clusters and risk profile: Phase 123 (DEDUP-01/02/04, test-fixture & production dedup,
   independent), Phase 124 (DEDUP-03/07/08, model & mapper core dedup, independent, sequenced before Phase
@@ -420,14 +420,14 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   confirmed (21/21 mapped, zero orphans, zero duplicates). ROADMAP.md/STATE.md/REQUIREMENTS.md traceability
   all written immediately, not left as a draft.
 
-  Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit ARCHIVED 2026-11-05 -- milestone
+  Previously: v0.19 Production-Readiness / Idiomatic-Kotlin Refactor Audit ARCHIVED 2026-11-05 -- milestone
   fully SHIPPED: 19/19 requirements, 9/9 phases, milestone audit passed (zero critical cross-phase gaps).
-  Archived to .planning/milestones/v2.10-ROADMAP.md, v2.10-REQUIREMENTS.md, v2.10-MILESTONE-AUDIT.md;
+  Archived to .planning/milestones/v0.19-ROADMAP.md, v0.19-REQUIREMENTS.md, v0.19-MILESTONE-AUDIT.md;
   ROADMAP.md collapsed to a one-line SHIPPED entry; REQUIREMENTS.md deleted; PROJECT.md evolved (Core Value
-  sentence added, Validated section grew 19 entries); MILESTONES.md got its v2.10 entry.
+  sentence added, Validated section grew 19 entries); MILESTONES.md got its v0.19 entry.
 
-  Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 122 (Milestone Closure) FULLY
-  CLOSED 2026-11-05 -- all 2/2 plans complete, closing out the entire 9-phase v2.10 sequence (114-122). Plan
+  Previously: v0.19 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 122 (Milestone Closure) FULLY
+  CLOSED 2026-11-05 -- all 2/2 plans complete, closing out the entire 9-phase v0.19 sequence (114-122). Plan
   122-01 ran a fresh two-detached-worktree before/after gate across all 10 whole-milestone modules
   (kettle-util, kettle-model, kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
   kettle-testkit, kettle-metadata-frontend, kettle-consumer-support, kettle-gradle-plugin) spanning the whole
@@ -436,16 +436,16 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   passing additions (1 named Phase-120 HELPER-01 behavior-change exception plus 25 ordinary coverage
   additions) -- zero unexpected exceptions anywhere. The src/main scope guard resolved to exactly 57 raw diff
   entries minus the 37-file foreign footprint of f06e4903 (a concurrent peer session's already-committed
-  ASM-wrapper migration, not a v2.10 phase commit, named and quoted explicitly since MILESTONE_HEAD cannot
+  ASM-wrapper migration, not a v0.19 phase commit, named and quoted explicitly since MILESTONE_HEAD cannot
   exclude it by any later boundary choice), leaving exactly the 20-file canonical union of every phase's own
   declared files_modified -- zero discrepancy. Plan 122-02 finalized 122-VALIDATION.md to status: complete
   against that real gate verdict and re-confirmed (not re-ticked) all 19 v1 requirements still [x] Complete
   with correct phase mapping. See 122-GATE-EVIDENCE.md and 122-VALIDATION.md for full per-module figures.
-  **v2.10 MILESTONE COMPLETE (engineering) 2026-11-05 -- 9/9 phases, 19/19 requirements Complete, whole-
+  **v0.19 MILESTONE COMPLETE (engineering) 2026-11-05 -- 9/9 phases, 19/19 requirements Complete, whole-
   milestone gate zero regressions. NEXT STEP: /gsd:audit-milestone, then hand-archival (ROADMAP/
   REQUIREMENTS/PROJECT/MILESTONES/STATE + git tag), then /gsd:new-milestone.**
 
-  Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 121 (COMMENT-01/02/03,
+  Previously: v0.19 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 121 (COMMENT-01/02/03,
   Comment Cleanup) FULLY CLOSED 2026-11-05 -- all 5/5 plans complete. Plan 121-05 (closing gate) ran a fresh
   two-detached-worktree before/after gate across all 9 ROADMAP-SC5 modules -- the widest gate module set in
   this milestone (kettle-model, kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
@@ -474,9 +474,9 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   clean.
   **Next step:** Phase 122 (Milestone Closure) is next -- whole-repo scope guard, full-module test re-run
   proving byte-identical counts, GATE-EVIDENCE.md/VALIDATION.md, and requirements/roadmap/state bookkeeping,
-  closing v2.10.
+  closing v0.19.
 
-  Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 120 (HELPER-01/02/03,
+  Previously: v0.19 Production-Readiness / Idiomatic-Kotlin Refactor Audit: Phase 120 (HELPER-01/02/03,
   Semantic Helpers) FULLY CLOSED 2026-11-05 -- all 4/4 plans complete. Plan 120-04 (closing gate) ran a
   fresh two-detached-worktree before/after gate across all 7 modules (kettle-model -- new to this
   milestone's gate, kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
@@ -510,7 +510,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   **Next step:** `/gsd:plan-phase 121` (Comment Cleanup, depends on Phases 115-119 -- all now closed,
   including this phase) is next.
 
-  Previously: v2.10 Phase 119 (REFACTOR-04/05/06, Front-End Extractor & Pickler Decomposition) FULLY CLOSED
+  Previously: v0.19 Phase 119 (REFACTOR-04/05/06, Front-End Extractor & Pickler Decomposition) FULLY CLOSED
   2026-11-05 -- all 6/6 plans complete. Plan 119-06 (closing gate) ran a fresh two-detached-worktree
   before/after gate across all 6 dependent modules (kettle-tasty-emitter, kettle-compiler-plugin,
   kettle-metadata-frontend, kettle-consumer, kettle-testkit, kettle-mapper as control), PHASE_BASE
@@ -539,7 +539,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   protocol explicitly deferred STATE.md/ROADMAP.md edits to the orchestrator, matching 117-04/118-03's
   precedent). Both detached worktrees removed; `git worktree list` confirmed clean.
 
-  Previously: v2.10 Phase 118 (REFACTOR-08, ClassDefMapping.kt File Split) FULLY CLOSED 2026-11-05 -- all
+  Previously: v0.19 Phase 118 (REFACTOR-08, ClassDefMapping.kt File Split) FULLY CLOSED 2026-11-05 -- all
   3/3 plans complete. Plan 118-03 (closing gate) ran a fresh two-detached-worktree before/after gate across
   all 6 ROADMAP-SC5 modules (kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
   kettle-testkit, kettle-metadata-frontend as control), PHASE_BASE 1a1a548d vs PHASE_HEAD ff055054:
@@ -560,7 +560,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   unlike 115-05/116-06 which hand-edited them directly). Both detached worktrees removed; `git worktree
   list` confirmed clean.
 
-  Previously: v2.10 Phase 117 (REFACTOR-07, ModuleMapping.kt decomposition) FULLY CLOSED 2026-11-05 -- all
+  Previously: v0.19 Phase 117 (REFACTOR-07, ModuleMapping.kt decomposition) FULLY CLOSED 2026-11-05 -- all
   4/4 plans complete. Plan 117-04 (closing gate) ran a fresh two-detached-worktree before/after gate across
   all 6 ROADMAP-SC5 modules (kettle-mapper, kettle-compiler-plugin, kettle-tasty-emitter, kettle-consumer,
   kettle-testkit, kettle-metadata-frontend as control), PHASE_BASE c7b5fcd5 vs PHASE_HEAD 4057e409:
@@ -579,7 +579,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   116-06 which hand-edited them directly) and after gsd-verifier independently confirmed all must-haves.
   Both detached worktrees removed; `git worktree list` confirmed clean.
 
-  Previously: v2.10 Phase 115 (FunctionMapping.kt Decomposition) FULLY CLOSED 2026-11-05 -- all 5/5 plans
+  Previously: v0.19 Phase 115 (FunctionMapping.kt Decomposition) FULLY CLOSED 2026-11-05 -- all 5/5 plans
   complete (REFACTOR-01 Complete). Plan 115-04 complete (extracted
   synthesizeOperatorAlias and synthesizeJvmNameAlias -- the last two groups -- out of
   KFunctionDecl.toScala3; both gated on their own explicitly-passed flag (valueClassInSignature /
@@ -636,9 +636,9 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   session's uncommitted kettle-util/Name.kt edit, so every compile/test verification ran in a detached
   worktree per this project's own standing contingency, and every commit was made in the main tree).
 
-  Previously: v2.10 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ROADMAP CREATED 2026-11-04 -- 9
+  Previously: v0.19 Production-Readiness / Idiomatic-Kotlin Refactor Audit: ROADMAP CREATED 2026-11-04 -- 9
   phases (114-122) covering all 19 v1 requirements (REFACTOR-01..08, DEDUP-01..05, HELPER-01..03,
-  COMMENT-01..03), phase numbering continuing from v2.9's own Phase 113 close. Pure refactor milestone --
+  COMMENT-01..03), phase numbering continuing from v0.18's own Phase 113 close. Pure refactor milestone --
   every phase's success criteria require a real before/after test re-run proving byte-identical pass/fail/
   skip counts per touched module, never just a successful compile; kettle-tasty-emitter/.../emitter/
   {classfile,asm}/ stays explicitly out of scope (concurrent peer session's own in-progress ASM-wrapper
@@ -646,7 +646,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
 
   Previously: 2026-11-04 -- REQUIREMENTS.md defined (19 v1 requirements across 4 categories: REFACTOR-01..08
   function/file decomposition, DEDUP-01..05 duplication elimination, HELPER-01..03 semantic helpers,
-  COMMENT-01..03 comment cleanup), seeded by .planning/research/v2.10-cleanup-audit.md's fresh Pass-1
+  COMMENT-01..03 comment cleanup), seeded by .planning/research/v0.19-cleanup-audit.md's fresh Pass-1
   cleanup audit (file:line detail for every finding). gsd-roadmapper then derived phase structure from
   those 19 requirements: Phase 114 (DEDUP-01/02/05, early low-risk dedup), Phase 115 (REFACTOR-01,
   FunctionMapping.kt decomposition), Phase 116 (REFACTOR-02/03 + DEDUP-03/04, ClassDefMapping.kt
@@ -657,7 +657,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   (milestone closure -- whole-repo scope guard, full-module test re-run, GATE-EVIDENCE.md/VALIDATION.md,
   bookkeeping). ROADMAP.md/STATE.md/REQUIREMENTS.md traceability all written immediately, not draft.
 
-  Previously: v2.9 Kotlin Version Matrix Extension SHIPPED 2026-11-04 -- milestone audit PASSED (9/9 requirements
+  Previously: v0.18 Kotlin Version Matrix Extension SHIPPED 2026-11-04 -- milestone audit PASSED (9/9 requirements
   satisfied, 6/6 phases independently verified via gsd-verifier, zero critical cross-phase gaps, a fully
   independent gsd-integration-checker re-verification confirmed all 7 Kotlin lines wired end-to-end with
   zero drift between code and docs: fresh printResolvedVersions, testAllKotlinLines --dry-run, both CI grep
@@ -667,20 +667,20 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   observed failure mode: gsd-tools commit --files was found to commit the WHOLE index rather than scoping
   to --files, swept in 11 files of a concurrent peer session's uncommitted emitter-\>emitter/asm
   restructure into a phase-113 verification commit; fixed via git reset --soft to the pre-commit SHA plus
-  a plain git commit -- <path>, zero content lost, recorded as a standing feedback memory). .planning/v2.9-
-  MILESTONE-AUDIT.md written then moved to .planning/milestones/v2.9-MILESTONE-AUDIT.md; ROADMAP.md
-  collapsed to a one-line v2.9 entry plus a SHIPPED <details> block (full detail archived to
-  milestones/v2.9-ROADMAP.md, 635 -> 490 lines); REQUIREMENTS.md archived to milestones/v2.9-
+  a plain git commit -- <path>, zero content lost, recorded as a standing feedback memory). .planning/v0.18-
+  MILESTONE-AUDIT.md written then moved to .planning/milestones/v0.18-MILESTONE-AUDIT.md; ROADMAP.md
+  collapsed to a one-line v0.18 entry plus a SHIPPED <details> block (full detail archived to
+  milestones/v0.18-ROADMAP.md, 635 -> 490 lines); REQUIREMENTS.md archived to milestones/v0.18-
   REQUIREMENTS.md (archive header prepended) and the original deleted (fresh one awaits /gsd:new-
-  milestone); all six phase directories (108-113) moved to milestones/v2.9-phases/; MILESTONES.md and
+  milestone); all six phase directories (108-113) moved to milestones/v0.18-phases/; MILESTONES.md and
   PROJECT.md given full entries (PROJECT.md's own full evolution review: Core Value sentence added,
-  9 Validated-requirement bullets appended, KTMATRIX-10/11 added to Active as v2.10+ candidates, five new
+  9 Validated-requirement bullets appended, KTMATRIX-10/11 added to Active as v0.19+ candidates, five new
   Key Decisions rows, Current Milestone section replaced with Current State naming the next milestone's
   already-known standing priority -- the idiomatic-Kotlin/production-readiness audit, not yet formally
   scoped). NEXT STEP: /gsd:new-milestone to formally scope that next milestone.
 
   Previously: Phase 113 (CI + Docs Wrap-Up) FULLY CLOSED 2026-11-04 -- 3/3 plans complete (113-01..113-03),
-  KTMATRIX-06/KTMATRIX-07/KTMATRIX-09 all Validated -- v2.9's LAST roadmapped phase, all 6 phases now
+  KTMATRIX-06/KTMATRIX-07/KTMATRIX-09 all Validated -- v0.18's LAST roadmapped phase, all 6 phases now
   CLOSED, all 9 v1 requirements Validated. Plan 113-01 widened testAllKotlinLines (dependsOn all seven
   test tasks, dry-run confirms 7, 0 config-cache problems), printResolvedVersions (full seven-entry
   kettleKotlinMatrix), and both CI grep-assertion gates to all six Kotlin lines; fixed the literal gate's
@@ -715,11 +715,11 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   Plans-list entries, Progress row 0/3 -> 3/3 Complete). STATE.md hand-edited throughout per this
   project's own discipline (gsd-tools state/roadmap write subcommands not run, per
   kettle-gsd-phase-workflow skill's tooling-hazard rule) -- including the progress: frontmatter block
-  (total_plans 13 -> 16, completed_phases 5 -> 6, completed_plans 13 -> 16, percent 83 -> 100). v2.9's own
+  (total_plans 13 -> 16, completed_phases 5 -> 6, completed_plans 13 -> 16, percent 83 -> 100). v0.18's own
   milestone audit has not yet run (per this plan's own instruction, milestone archival is deliberately NOT
   done here). The pre-existing uncommitted edits under kettle-tasty-emitter/.../classfile/ and
   kettle-tasty-emitter/.../asm/ (a concurrent peer session's own in-progress work) were never staged,
-  stashed, reset, or touched by any of this plan's commits. NEXT STEP: run the v2.9 milestone audit
+  stashed, reset, or touched by any of this plan's commits. NEXT STEP: run the v0.18 milestone audit
   (/gsd:audit-milestone), then hand-edited milestone archival if the audit passes.
 
   Previously: Phase 112 (Kotlin 2.3.x Line) FULLY CLOSED 2026-11-04 -- 4/4 plans complete (112-01..112-04),
@@ -913,7 +913,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   mis-parsed this repo's own format in every prior phase). Next: Phase 109 (Kotlin 2.4.x Freeze) is next,
   not yet planned -- run /gsd:plan-phase 109.\"
 
-  Previously: ROADMAP CREATED 2026-11-03 -- v2.9 Kotlin Version Matrix Extension: 6 phases (108-113), 9/9
+  Previously: ROADMAP CREATED 2026-11-03 -- v0.18 Kotlin Version Matrix Extension: 6 phases (108-113), 9/9
   requirements mapped (KTMATRIX-01..09), zero orphans. Phase 108 (stale-docs fix, standalone) -> 109
   (2.4.x freeze) -> 110 (2.1.x line + Gradle-wiring parametrization refactor, KTMATRIX-05 folded in) ->
   111 (2.2.x line + opt-in-flag decision) -> 112 (2.3.x line, applies 111's decision) -> 113 (CI + docs
@@ -921,28 +921,28 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   REQUIREMENTS.md traceability updated (0 -> 9/9 mapped). Original next-step note superseded by this
   phase's close.
 
-  Previously: MILESTONE v2.9 STARTED 2026-11-03 -- Kotlin Version Matrix Extension. PROJECT.md updated
+  Previously: MILESTONE v0.18 STARTED 2026-11-03 -- Kotlin Version Matrix Extension. PROJECT.md updated
   (Current Milestone section replacing Current State). Research completed (kctfork pairing confirmed for
   all four new lines, zero "no usable pairing" case, commit 142e58fd); requirements defined (9 v1
   requirements KTMATRIX-01..09, commit a3c5445e). Original next-step note superseded by this roadmap.
 
-  Previously: MILESTONE v2.8 COMPLETE 2026-10-27 -- kotlinx-html/kotlinx-datetime Residual Gap Fixes shipped:
+  Previously: MILESTONE v0.17 COMPLETE 2026-10-27 -- kotlinx-html/kotlinx-datetime Residual Gap Fixes shipped:
   5/5 requirements (HTMLDSL-03/04/05/06, DATETIME-01), 5 phases (103-107), 15 plans, 88 commits. Milestone
-  audit PASSED (.planning/milestones/v2.8-MILESTONE-AUDIT.md -- 5/5 requirements, 5/5 phases, zero
+  audit PASSED (.planning/milestones/v0.17-MILESTONE-AUDIT.md -- 5/5 requirements, 5/5 phases, zero
   cross-phase integration gaps, 5/5 Nyquist-compliant; one non-blocking tech-debt item: no test exercises
   the Phase 105/106 trailing-block + cross-file-merge intersection). Archived to .planning/milestones/
-  v2.8-ROADMAP.md/v2.8-REQUIREMENTS.md/v2.8-MILESTONE-AUDIT.md; ROADMAP.md collapsed to one-line summary;
+  v0.17-ROADMAP.md/v0.17-REQUIREMENTS.md/v0.17-MILESTONE-AUDIT.md; ROADMAP.md collapsed to one-line summary;
   REQUIREMENTS.md reset for next milestone; PROJECT.md evolved (Current State, 5 new Validated lines,
   Active residual-pool replaced with Resolved note + 1 new tech-debt item, 4 new Key Decisions rows);
-  MILESTONES.md entry added; tagged v2.8. No next milestone scoped yet -- the user's standing priority is
+  MILESTONES.md entry added; tagged v0.17. No next milestone scoped yet -- the user's standing priority is
   a full repo-wide refactor/cleanup audit (decompose oversized files such as KotlinToScala3Mapper.kt,
   remove duplication, minimize comments -- already in progress this session) before scoping new
   engine-gap work. NEXT STEP: continue the repo-wide cleanup audit; /gsd:new-milestone when ready to scope
   new engine-gap work.
 
-  Previously: PHASE 107 COMPLETE 2026-10-26 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 107
+  Previously: PHASE 107 COMPLETE 2026-10-26 -- v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 107
   (kotlinx-datetime/ktor-client-core -- UtcOffset/HttpClient Reachability, Research-First), 2/2 plans
-  CLOSED. This is the FIFTH and LAST of v2.8's 5 phases to close; all 5/5 v2.8 requirements (HTMLDSL-03/04/
+  CLOSED. This is the FIFTH and LAST of v0.17's 5 phases to close; all 5/5 v0.17 requirements (HTMLDSL-03/04/
   05/06, DATETIME-01) are now Complete. 107-01 landed GREEN-first permanent regression coverage for both of
   DATETIME-01's measured, confirmed-non-defect halves: a new kotlinx-datetime-utcoffset-factory-arities
   fixture plus a new KotlinxDatetimeConsumerProofTest method pin UtcOffset()/UtcOffset(Int)/UtcOffset(Int,
@@ -965,10 +965,10 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   wording via the same surgical git-index staging procedure, preserving the owner's own uncommitted
   whole-file table reformat untouched and uncommitted. 107-VALIDATION.md finalized (status: complete,
   nyquist_compliant: true). REQUIREMENTS.md/ROADMAP.md hand-ticked (DATETIME-01 Complete, confirmed
-  non-defect, Phase 107 Progress row 2/2 Complete). **NEXT STEP:** /gsd:audit-milestone for v2.8 (then
+  non-defect, Phase 107 Progress row 2/2 Complete). **NEXT STEP:** /gsd:audit-milestone for v0.17 (then
   archival).
 
-**Previously:** "PHASE 106 COMPLETE 2026-10-26 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 106
+**Previously:** "PHASE 106 COMPLETE 2026-10-26 -- v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 106
   (kotlinx-html -- html/FIDELITY-01 Curried-Call-Shape Mechanism, Research-Gated), 4/4 plans CLOSED. 106-01
   pinned the trailing-block default-overload contract RED-first (mapper unit tests + a whole-jar block-only
   host-method gate) and measured a genuine pre-existing declared-vs-synthesized overload-precedence hazard;
@@ -994,11 +994,11 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   procedure, preserving the owner's own uncommitted whole-file table reformat untouched and uncommitted."
   106-VALIDATION.md finalized (status: complete, nyquist_compliant: true, all 8 Per-Task rows green, a new
   Scope Decisions section, Sign-Off ticked). REQUIREMENTS.md/ROADMAP.md hand-ticked (HTMLDSL-04 Complete,
-  narrowed, Phase 106 Progress row 4/4 Complete). This is the FOURTH of v2.8's 5 phases to close; Phase 107
+  narrowed, Phase 106 Progress row 4/4 Complete). This is the FOURTH of v0.17's 5 phases to close; Phase 107
   remains open, not touched by this plan (confirmed by an empty git diff over its own files). NEXT STEP:
   /gsd:plan-phase 107.
 
-  Previously: \"PHASE 105 COMPLETE 2026-10-25 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 105
+  Previously: \"PHASE 105 COMPLETE 2026-10-25 -- v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 105
   (kotlinx-html -- Property/Function Name-Split Resolution or Disclosure), 2/2 plans CLOSED. 105-01 replaced
   mergeCrossFileToplevelCollisions's blanket \"a top-level property and a function sharing a name are left
   split and reported\" refusal with an overload-key-based merge (JvmErasure.overloadKey) that keeps every
@@ -1018,10 +1018,10 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   owner's own uncommitted whole-file table reformat untouched and uncommitted. 105-VALIDATION.md finalized
   (status: complete, nyquist_compliant: true, all 5 Per-Task rows green, a new Scope Decisions section,
   Sign-Off ticked). REQUIREMENTS.md/ROADMAP.md hand-ticked (HTMLDSL-05 Complete, Phase 105 Progress row 2/2
-  Complete). This is the THIRD of v2.8's 5 phases to close; Phases 106-107 remain open, none touched by this
+  Complete). This is the THIRD of v0.17's 5 phases to close; Phases 106-107 remain open, none touched by this
   plan (confirmed by an empty git diff over their own files). NEXT STEP: /gsd:plan-phase 106.
 
-  Previously: \"PHASE 104 COMPLETE 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 104
+  Previously: \"PHASE 104 COMPLETE 2026-10-24 -- v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 104
   (kotlinx-html -- HTML-Receiver Constructor Parameter Mismatch Fix), 4/4 plans CLOSED. 104-01 pinned the
   star-projection drop RED-first on both producer paths (a new StarProbe coreFixture class, four new unit
   tests, two expect=compile-error consumer fixtures carrying measured real scalac diagnostic fragments) with
@@ -1046,10 +1046,10 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   uncommitted whole-file table reformat untouched and uncommitted. 104-VALIDATION.md finalized (status:
   complete, nyquist_compliant: true, all 8 Per-Task rows green, a new Scope Decisions section, Sign-Off
   ticked). REQUIREMENTS.md/ROADMAP.md hand-ticked (HTMLDSL-06 Complete, Phase 104 Progress row 4/4
-  Complete). This is the SECOND of v2.8's 5 phases to close; Phases 105-107 remain open, none touched by
+  Complete). This is the SECOND of v0.17's 5 phases to close; Phases 105-107 remain open, none touched by
   this plan (confirmed by an empty git diff over their own files). NEXT STEP: /gsd:plan-phase 105.\"
 
-  Previously: \"PHASE 103 COMPLETE 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 103
+  Previously: \"PHASE 103 COMPLETE 2026-10-24 -- v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes: Phase 103
   (kotlinx-html -- Generic-Receiver Default-Bridge Erasure Fix), 3/3 plans CLOSED. 103-01 threaded one
   typeParamBounds map through all five JvmDescriptors call sites in RuntimeBackingSpec.buildDefaultForwarder,
   RED-first (bounded-receiver + bounded-dropped-param/return fixtures) to GREEN with zero test-file edits;
@@ -1071,11 +1071,11 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   confirmed via git diff --cached showing only the one bullet changed and git status --short still showing
   the file modified afterward. 103-VALIDATION.md finalized (status: complete, nyquist_compliant: true, all
   6 Per-Task rows green, Sign-Off ticked). REQUIREMENTS.md/ROADMAP.md hand-ticked (HTMLDSL-03 Complete,
-  Phase 103 Progress row 3/3 Complete). This is the FIRST of v2.8's 5 phases to close; Phases 104-107 remain
+  Phase 103 Progress row 3/3 Complete). This is the FIRST of v0.17's 5 phases to close; Phases 104-107 remain
   open, none touched by this plan (confirmed by an empty git diff over their own files). NEXT STEP:
   /gsd:plan-phase 104.\"
 
-  Previously: \"ROADMAP CREATED 2026-10-24 -- v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes.
+  Previously: \"ROADMAP CREATED 2026-10-24 -- v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes.
   5 phases (103-107) written to ROADMAP.md, one phase per requirement (103=HTMLDSL-03,
   104=HTMLDSL-06, 105=HTMLDSL-05, 106=HTMLDSL-04, 107=DATETIME-01), sequenced narrowest-and-
   most-independent first through two deliberately research-gated phases last, mirroring Phase
@@ -1095,11 +1095,11 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   unexplored at code level this session. 5/5 requirements mapped 1:1 to phases, zero orphans,
   REQUIREMENTS.md traceability table updated. NEXT STEP: /gsd:plan-phase 103.\"
 
-  Previously: \"MILESTONE v2.8 STARTED 2026-10-24 -- kotlinx-html/kotlinx-datetime Residual Gap Fixes. Immediately
-  follows v2.7's archival (commit b0e1b2f8) and the same-day Arrow-ratchet-baseline follow-up fix (commit
+  Previously: \"MILESTONE v0.17 STARTED 2026-10-24 -- kotlinx-html/kotlinx-datetime Residual Gap Fixes. Immediately
+  follows v0.16's archival (commit b0e1b2f8) and the same-day Arrow-ratchet-baseline follow-up fix (commit
   7304d490), per the user's own standing full-autonomy instruction and their explicit AskUserQuestion choice
-  to scope a new milestone from v2.7's own disclosed residuals. PROJECT.md's \"Current State\" section
-  replaced with \"Current Milestone: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes\" (Goal/Target
+  to scope a new milestone from v0.16's own disclosed residuals. PROJECT.md's \"Current State\" section
+  replaced with \"Current Milestone: v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes\" (Goal/Target
   features/Explicitly-out-of-scope bullets). A separate, parallel code/test cleanup fork was ALSO launched
   this same turn (isolated git worktree, per the user's explicit \"tak\" after confirming parallel
   cleanup+milestone work is feasible), working the feedback_kettle_code_duplication backlog items 1-7
@@ -1109,8 +1109,8 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   define REQUIREMENTS.md from the 5-item gap list, then spawn gsd-roadmapper to create the phased roadmap
   continuing numbering from Phase 103.\"
 
-  Previously: \"MILESTONE v2.7 COMPLETE AND ARCHIVED 2026-10-24 -- Community Build Gap Fixes. Milestone audit
-  (.planning/milestones/v2.7-MILESTONE-AUDIT.md) returned status tech_debt (zero critical blockers): 12/12
+  Previously: \"MILESTONE v0.16 COMPLETE AND ARCHIVED 2026-10-24 -- Community Build Gap Fixes. Milestone audit
+  (.planning/milestones/v0.16-MILESTONE-AUDIT.md) returned status tech_debt (zero critical blockers): 12/12
   requirements satisfied across the 3-source cross-reference, 9/9 phases independently goal-backward
   verified (Phases 100/101/102 were missing VERIFICATION.md at execution time -- executed via manual wave
   orchestration rather than the full /gsd:execute-phase skill -- caught and retroactively filled by 3
@@ -1123,17 +1123,17 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   html/FIDELITY-01 curried-call-shape mechanism, property/function name-split refusal, kotlinx-datetime/
   ktor-client-core co-location reachability left unmeasured, a newly-found HTML-receiver constructor
   mismatch). Milestone archived entirely by hand for PROJECT.md/ROADMAP.md's prose sections (ROADMAP.md's
-  v2.7 section collapsed to a one-line summary + <details>, PROJECT.md given its full evolution review --
+  v0.16 section collapsed to a one-line summary + <details>, PROJECT.md given its full evolution review --
   accomplishment sentences in both \"What This Is\" and \"Core Value\", \"Current Milestone\" replaced with
-  \"Current State\", 12 new Validated requirement lines, the v2.6-disclosed Active bullet list replaced
-  with a \"Resolved in v2.7\" note plus 6 new disclosed-residual Active items, 2 Out of Scope additions,
+  \"Current State\", 12 new Validated requirement lines, the v0.15-disclosed Active bullet list replaced
+  with a \"Resolved in v0.16\" note plus 6 new disclosed-residual Active items, 2 Out of Scope additions,
   Context stats, Key Decisions); gsd-tools milestone complete was used for the ROADMAP/REQUIREMENTS/AUDIT
   archival + MILESTONES.md base entry only, and its STATE.md write was caught truncating this file's
   accumulated history (2359 lines collapsed to 17) and reverted via git checkout before any further edit --
   confirms the standing tooling-hazard rule extends to `milestone complete`, not only the previously-named
   state write subcommands. REQUIREMENTS.md deleted (fresh one awaits the next milestone's scoping).
   NEXT STEP: offer /gsd:new-milestone for whatever the user wants to scope next -- the two remaining
-  v2.6-disclosed items (jackson-module-kotlin's reified family, kotlin.time.Instant's mangled-method
+  v0.15-disclosed items (jackson-module-kotlin's reified family, kotlin.time.Instant's mangled-method
   reachability) are confirmed permanent boundaries, not new scope.
 
   Previously: \"PHASE 102 COMPLETE 2026-10-24 -- kotlinx-html: Package-Facade Merge Collision & Hyphen
@@ -1175,8 +1175,8 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   the Arrow `flatMap` paragraph and the multiplatform cross-file-facade bullet were corrected from "an open
   Dotty package-merge limit" to the measured fact (functions now co-located, a real Scala call unexercised).
   `REQUIREMENTS.md`/`ROADMAP.md` hand-ticked (HTMLDSL-01/02 both Complete). This is the LAST open phase of
-  milestone v2.7 (Community Gap Closure) -- all 9 phases (94-102) are now complete, 12/12 requirements
-  Complete. NEXT STEP: /gsd:audit-milestone (v2.7 Community Gap Closure), per this project's own standing
+  milestone v0.16 (Community Gap Closure) -- all 9 phases (94-102) are now complete, 12/12 requirements
+  Complete. NEXT STEP: /gsd:audit-milestone (v0.16 Community Gap Closure), per this project's own standing
   phase-closure-then-audit discipline; not run by this plan.
 
   Previously: \"PHASE 101 COMPLETE 2026-10-23 -- kotlin-logging: scalac Compiler-Crash Research & Fix/Disclosure.
@@ -1431,8 +1431,8 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   removed and replaced with a row in the Engine fidelity and interop fixes table. REQUIREMENTS.md/ROADMAP.md
   hand-ticked. NEXT STEP: /gsd:plan-phase 95.
 
-  Previously: \"ROADMAP CREATED 2026-10-20 -- v2.7 Community Gap Closure. gsd-roadmapper locked the phase
-  structure: 9 phases (94-102), starting from 94 (v2.6's last phase was 93). Phase 94 (Shared Test-Infra
+  Previously: \"ROADMAP CREATED 2026-10-20 -- v0.16 Community Gap Closure. gsd-roadmapper locked the phase
+  structure: 9 phases (94-102), starting from 94 (v0.15's last phase was 93). Phase 94 (Shared Test-Infra
   Resolution & Derived-Stdlib Self-Consistency) covers TESTINFRA-01/STDLIB-01, foundation-first since later
   phases' own real-library proof tests may depend on it being closed first. Phases 95 (kotlinx-
   serialization-json -- Json.Default Name-Collision Fix, SERFIX-01) and 96 (kotlinx-serialization-json --
@@ -1440,7 +1440,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   by reading the real codebase (kettle-mapper's package-facade naming vs kettle-metadata-frontend's
   MetadataMemberExtractor.kt MemberKind.DELEGATION filter), to live in two different modules with two
   different mechanisms, the same same-sweep-different-root-cause test this project already applied to
-  VARARG-02/ERASURE-02 in v2.5. Phase 97 (exposed-core -- Dangling Nested-Type Reference Fixes,
+  VARARG-02/ERASURE-02 in v0.14. Phase 97 (exposed-core -- Dangling Nested-Type Reference Fixes,
   EXPOSED-01/02) deliberately COMBINES both exposed-core findings into one phase, since both are shaped
   identically (a derived TASTY signature dangling-references a nested type Kettle's own representability
   check already refused) -- leaving it to that phase's own research, not this ROADMAP, to confirm whether
@@ -1449,7 +1449,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   COLL-01), and 100 (koin-core static-only object runtime-backing forwarder, DI-01) are three single-themed
   phases, confirmed structurally distinct (MetadataClassExtractor.kt's unresolved-supertype-classifier
   dropping vs DerivedJarAssembler.kt's whole-jar-abort guard vs the object-member runtime-backing
-  instance-dispatch assumption), mirroring this project's v2.4 precedent (three independently-diagnosed bugs
+  instance-dispatch assumption), mirroring this project's v0.13 precedent (three independently-diagnosed bugs
   as three separate phases). Phase 101 (kotlin-logging scalac compiler-crash research & fix/disclosure,
   LOGCRASH-01) is explicitly research-first: the root cause (Kettle-side TASTY emission vs upstream
   scalac/Dotty) is genuinely unknown until measured, and an honest disclosed-not-fixed outcome (mirroring
@@ -1458,38 +1458,38 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   library's in-scope causes in one phase since both block the same DSL entry point; the already-tracked
   FIDELITY-01 default-argument-overload collision (this library's 3rd disclosed cause) stays explicitly out
   of scope, confirmed untouched. 12/12 v1 requirements mapped, zero orphans (REQUIREMENTS.md traceability
-  table). ROADMAP.md's v2.7 section, REQUIREMENTS.md (traceability table), and this file all written. NEXT
+  table). ROADMAP.md's v0.16 section, REQUIREMENTS.md (traceability table), and this file all written. NEXT
   STEP: /gsd:plan-phase 94.
 
-  Previously: \"MILESTONE v2.7 STARTED 2026-10-20 -- Community Gap Closure. Immediately follows v2.6's archival
+  Previously: \"MILESTONE v0.16 STARTED 2026-10-20 -- Community Gap Closure. Immediately follows v0.15's archival
   (commit c1132756), per the user's own standing full-autonomy instruction (don't pause across milestone
-  boundaries) and their explicitly confirmed intent to scope this exact fix milestone from v2.6's 12
-  disclosed gaps. PROJECT.md's \"Current State\" section replaced with \"Current Milestone: v2.7 Community
+  boundaries) and their explicitly confirmed intent to scope this exact fix milestone from v0.15's 12
+  disclosed gaps. PROJECT.md's \"Current State\" section replaced with \"Current Milestone: v0.16 Community
   Gap Closure\" (Goal/Target features/Explicitly-out-of-scope bullets). NEXT STEP: define REQUIREMENTS.md
   from the gap list, then spawn gsd-roadmapper to create the phased roadmap.
 
-  Previously: \"MILESTONE v2.6 COMPLETE AND ARCHIVED 2026-10-20 -- Community Build. Milestone audit
-  (.planning/milestones/v2.6-MILESTONE-AUDIT.md) returned status passed: 13/13 requirements satisfied across
+  Previously: \"MILESTONE v0.15 COMPLETE AND ARCHIVED 2026-10-20 -- Community Build. Milestone audit
+  (.planning/milestones/v0.15-MILESTONE-AUDIT.md) returned status passed: 13/13 requirements satisfied across
   the 3-source cross-reference, 5/5 phases independently goal-backward verified, zero critical cross-phase
   gaps, Nyquist-compliant. A milestone-wide, 2-source-independent zero-engine-fix check across the whole
   `b95c2945..HEAD` range (81 commits) confirmed the binding Rule-1/Rule-3 scope override held with zero
   exceptions -- exactly 3 pre-existing-bug-fix commits, zero sweep-disclosure fixes. Milestone archived
   entirely by hand (never gsd-tools milestone complete, per this project's standing tooling-hazard rule):
-  .planning/milestones/v2.6-ROADMAP.md and .planning/milestones/v2.6-REQUIREMENTS.md created with full
-  phase/requirement detail; .planning/v2.6-MILESTONE-AUDIT.md moved to
-  .planning/milestones/v2.6-MILESTONE-AUDIT.md; ROADMAP.md's v2.6 section collapsed to a one-line summary +
-  <details> (matching v1.0-v2.5's own precedent); REQUIREMENTS.md deleted (fresh one awaits the next
+  .planning/milestones/v0.15-ROADMAP.md and .planning/milestones/v0.15-REQUIREMENTS.md created with full
+  phase/requirement detail; .planning/v0.15-MILESTONE-AUDIT.md moved to
+  .planning/milestones/v0.15-MILESTONE-AUDIT.md; ROADMAP.md's v0.15 section collapsed to a one-line summary +
+  <details> (matching v0.1-v0.14's own precedent); REQUIREMENTS.md deleted (fresh one awaits the next
   milestone's scoping); PROJECT.md given its full evolution review (accomplishment sentences in both
   \"What This Is\" and \"Core Value\", Current Milestone replaced with Current State, 13 new Validated
   requirement lines, a new Active bullet list naming all 12 disclosed gaps, 6 new Key Decisions rows,
-  Context section's milestone-stats + audit entries); RETROSPECTIVE.md got a new v2.6 section plus new
+  Context section's milestone-stats + audit entries); RETROSPECTIVE.md got a new v0.15 section plus new
   Process Evolution / Cumulative Quality rows. NEXT STEP: offer /gsd:new-milestone for a dedicated fix
   milestone scoped from the project_kettle_v2_6_community_build_gap_candidates memory and
   docs/FEATURE_PARITY.md's 12 disclosed gaps, per the standing full-autonomy instruction -- its own internal
   scoping/questioning phase still runs as normal.
 
   Previously: \"PHASE 93 COMPLETE 2026-10-20 -- Closing (Disclosure, Full Collision Check & Blanket Gate), plan 2 of
-  2 (closing plan). This is the final phase of the v2.6 Community Build milestone (Phases 89-93, all
+  2 (closing plan). This is the final phase of the v0.15 Community Build milestone (Phases 89-93, all
   now complete). Task 1 ran the one blanket gate reserved for this whole milestone
   (`./gradlew build --continue --console=plain`, no prior Phase 89-92 plan ran it): BUILD FAILED in
   51m 36s, 2563 JUnit-reported tests across 11 modules, 3 failures / 0 errors / 4 skips, plus one
@@ -1514,21 +1514,21 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   found anywhere in the milestone's diff. `PHASE93-GATE: PASS`. Recorded in `93-GATE-EVIDENCE.md`'s new
   `## Zero engine fix` section (commit `5b3c5786`). Task 3 ticked `COMMUNITY-13` Complete (CONFIRMED)
   in REQUIREMENTS.md with its full measured outcome; hand-edited ROADMAP.md (Phase 93 checkbox, both
-  plan checkboxes, Progress row 2/2 Complete 2026-10-20, the v2.6 milestone-overview bullet's
+  plan checkboxes, Progress row 2/2 Complete 2026-10-20, the v0.15 milestone-overview bullet's
   `(in progress)` replaced with `(phases 89-93 complete, pending independent verification and
   milestone archival)` -- explicitly NOT marked SHIPPED, no milestone archive file added, per this
   plan's own explicit scope boundary); finalized `93-VALIDATION.md` (status: complete,
   nyquist_compliant: true, wave_0_complete: true, all Per-Task rows green, Scope Decision section
   added, Sign-Off checked, approved 2026-10-20). Phase 93 is now CLOSED: 2/2 plans, COMMUNITY-13
-  Complete (CONFIRMED). This closes v2.6 Community Build's entire phase work (89-93, 18/18 plans,
+  Complete (CONFIRMED). This closes v0.15 Community Build's entire phase work (89-93, 18/18 plans,
   13/13 requirements all Complete). Milestone archival (ROADMAP/REQUIREMENTS/PROJECT/MILESTONES/
   STATE, git tag) and the post-milestone audit are explicitly NOT done by this plan -- they are the
   coordinator's own steps, after an independent verifier re-run. NEXT STEP: independent gsd-verifier
-  re-run of Phase 93's own claims (93-01 and 93-02 both), then the user's own v2.6
-  milestone-completion workflow (archival into the shipped-milestone shape every prior milestone v1.0
-  through v2.5 already shows, a git tag, then the Post-milestone audit three-pass sweep this
+  re-run of Phase 93's own claims (93-01 and 93-02 both), then the user's own v0.15
+  milestone-completion workflow (archival into the shipped-milestone shape every prior milestone v0.1
+  through v0.14 already shows, a git tag, then the Post-milestone audit three-pass sweep this
   project's own kettle-gsd-phase-workflow skill requires for a minor-but-substantial milestone like
-  this one) -- this is the final phase of v2.6, there is no Phase 94 in this milestone.
+  this one) -- this is the final phase of v0.15, there is no Phase 94 in this milestone.
 
   Previously: \"PHASE 92 COMPLETE 2026-10-20 -- Sweep Wave 3 (Coroutines & Datetime Re-confirmation), plan 3 of
   3 (closing plan). Aggregates the two prior plans' real, measured verdicts -- the first sweep wave this
@@ -1679,7 +1679,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   probes resolve) confirmed by direct read (Task 1, commit 1d796477). Confirmed by direct grep, nothing
   rebuilt: the Maven Central 429 mitigation (concurrency group line 12-13, per-leg 45s stagger line 68,
   combined ./gradlew build ... --continue invocation line 141, all in .github/workflows/ci.yml) and the
-  Rule-1/Rule-3 scope override (ROADMAP.md's v2.6 overview paragraph plus its 3 per-wave Scope note
+  Rule-1/Rule-3 scope override (ROADMAP.md's v0.15 overview paragraph plus its 3 per-wave Scope note
   restatements at lines 467/493/519) -- both CITE-429 and CITE-OVERRIDE recorded CONFIRMED in the template
   (Task 2, commit 4bc3e306). COMMUNITY-01 ticked Complete (89-RESOLUTION-EVIDENCE.md's verdict is PASS) and
   COMMUNITY-02 ticked Complete (the template has all 11 headings plus both CITE confirmations) in
@@ -1718,8 +1718,8 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   STEP: plan 89-02 (closing plan -- locks the shared acceptance template, confirms the 429 mitigation and
   Rule-1/Rule-3 override already in place, ticks COMMUNITY-01/02, updates ROADMAP.md's progress table).
 
-  Previously: \"ROADMAP CREATED 2026-10-18 -- v2.6 Community Build. gsd-roadmapper locked the phase
-  structure: 5 phases (89-93), starting from 89 (v2.5's last phase was 88). Phase 89 (Foundation, Candidate
+  Previously: \"ROADMAP CREATED 2026-10-18 -- v0.15 Community Build. gsd-roadmapper locked the phase
+  structure: 5 phases (89-93), starting from 89 (v0.14's last phase was 88). Phase 89 (Foundation, Candidate
   Lock & Harness) covers COMMUNITY-01/02; Phase 90 (Sweep Wave 1 -- JSON & reflective-construction
   diversity) covers COMMUNITY-03..06 (kotlinx-serialization-json, jackson-module-kotlin, moshi-kotlin,
   exposed-core); Phase 91 (Sweep Wave 2 -- collections/logging/HTML DSL/reified-generics boundary) covers
@@ -1728,10 +1728,10 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   kotlinx-datetime); Phase 93 (Closing) covers COMMUNITY-13. 13/13 v1 requirements mapped, zero orphans. An
   explicit Rule-1/Rule-3 executor-auto-fix scope override (any real engine gap found while sweeping a
   library in Phases 90-92 is disclosed in docs/FEATURE_PARITY.md, NOT fixed inline) is written into
-  ROADMAP.md's v2.6 overview and restated in each sweep-wave phase's own scope note, per the research's own
+  ROADMAP.md's v0.15 overview and restated in each sweep-wave phase's own scope note, per the research's own
   flagged erosion risk. ROADMAP.md, REQUIREMENTS.md (traceability table), written; STATE.md updated.\"
 
-  Previously: \"MILESTONE v2.6 STARTED 2026-10-18 -- Community Build. Immediately following v2.5's archival
+  Previously: \"MILESTONE v0.15 STARTED 2026-10-18 -- Community Build. Immediately following v0.14's archival
   (status passed, 8/8 requirements, 6/6 phases), per the user's standing full-autonomy instruction and
   their own 2026-10-17 confirmation that community build is the next milestone. Scope confirmed via
   AskUserQuestion: selection signal = Maven Central popularity ranking; breadth = 10+ libraries; pass bar =
@@ -1741,26 +1741,26 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   pass (Stack/Features/Architecture/Pitfalls, milestone-aware) to identify real candidate libraries by
   Maven Central popularity before defining REQUIREMENTS.md.
 
-  Previously: \"MILESTONE v2.5 COMPLETE AND ARCHIVED 2026-10-18 -- Fidelity Gap Closure. Milestone audit
-  (.planning/milestones/v2.5-MILESTONE-AUDIT.md) returned status passed: 8/8 requirements Validated across
+  Previously: \"MILESTONE v0.14 COMPLETE AND ARCHIVED 2026-10-18 -- Fidelity Gap Closure. Milestone audit
+  (.planning/milestones/v0.14-MILESTONE-AUDIT.md) returned status passed: 8/8 requirements Validated across
   the 3-source cross-reference, 6/6 phases independently goal-backward verified, zero critical cross-phase
   gaps, Nyquist-compliant. Milestone archived entirely by hand (never gsd-tools milestone complete, per this
-  project's standing tooling-hazard rule): .planning/milestones/v2.5-ROADMAP.md and
-  .planning/milestones/v2.5-REQUIREMENTS.md created with full phase/requirement detail;
-  .planning/v2.5-MILESTONE-AUDIT.md moved to .planning/milestones/v2.5-MILESTONE-AUDIT.md; ROADMAP.md's
-  v2.5 section collapsed to a one-line summary + <details> (matching v1.0-v2.4's own precedent);
+  project's standing tooling-hazard rule): .planning/milestones/v0.14-ROADMAP.md and
+  .planning/milestones/v0.14-REQUIREMENTS.md created with full phase/requirement detail;
+  .planning/v0.14-MILESTONE-AUDIT.md moved to .planning/milestones/v0.14-MILESTONE-AUDIT.md; ROADMAP.md's
+  v0.14 section collapsed to a one-line summary + <details> (matching v0.1-v0.13's own precedent);
   REQUIREMENTS.md deleted (fresh one awaits the next milestone's scoping); PROJECT.md given its full
   evolution review (accomplishment sentence, Current Milestone replaced with a Planning-Next placeholder,
   8 new Validated requirement lines, Active section's Arrow-sub-gap note replaced with 4 new disclosed
   residuals, 7 new Key Decisions rows, Context section's milestone-stats entry); MILESTONES.md got a new
-  v2.5 entry with 9 key accomplishments; RETROSPECTIVE.md got a new v2.5 section. NEXT STEP: kick off
+  v0.14 entry with 9 key accomplishments; RETROSPECTIVE.md got a new v0.14 section. NEXT STEP: kick off
   /gsd:new-milestone for the user-confirmed \"community build\" effort (download popular real-world Kotlin
   libraries, measure derivability) -- per the standing full-autonomy instruction, start it directly without
   re-asking; its own internal scoping/questioning phase (which libraries, popularity signal, pass bar,
   inline-fix-vs-follow-up-milestone for gaps found) still runs as normal.
 
   Previously: \"PHASE 88 COMPLETE 2026-10-18 -- Raise DSL & kotlin.Result Direct-Position Reach, plan 4 of 4
-  (closing plan). This is the LAST phase of the v2.5 Fidelity Gap Closure milestone: v2.5 now 6/6 phases,
+  (closing plan). This is the LAST phase of the v0.14 Fidelity Gap Closure milestone: v0.14 now 6/6 phases,
   8/8 requirements. RAISE-01 and VALCLASS-12 both ticked Complete in REQUIREMENTS.md. docs/FEATURE_PARITY.md
   and docs/SUPPORT.md corrected: the Raise DSL (either/ensure/raise/recover) moved from Deferred to
   Supported; the stale kotlin.Result-direct-position Deferred rows replaced with the measured outcome
@@ -1775,7 +1775,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   d165dbf9a3d85baab17562f49b9e133428568ff7 in a disposable worktree (PHASE88-GATE: PASS (disclosed)); zero
   production changes beyond 88-02's own four-file fix. Wrote 88-GATE-EVIDENCE.md, finalized 88-VALIDATION.md
   (status: closed, Scope Decision section added). ROADMAP.md Phase 88 row set to 4/4 Complete. NEXT STEP:
-  verifier, then v2.5 milestone audit/archival (tagging, moving ROADMAP/REQUIREMENTS to
+  verifier, then v0.14 milestone audit/archival (tagging, moving ROADMAP/REQUIREMENTS to
   .planning/milestones/, PROJECT.md updates -- not attempted by this plan, left to the orchestrator).
 
   Previously: \"PHASE 88 PLAN 03 COMPLETE 2026-10-17 -- Real Arrow Skip List Re-Measurement and Result-Receiver
@@ -2095,7 +2095,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   return -- a `fun asAny(m: Meters): Any = m` now derives and round-trips correctly on a real JVM (9.0
   direct, 10.5 via an Any parameter), on both Scala legs, with zero test-assertion edits after the fix
   (RED `43fd1619`, fix `c63b1e1f`). SC2 needed zero engine change: Scala-side nullable value-class
-  construction already worked via the companion apply (shipped since v2.0 Phase 62) -- added a new
+  construction already worked via the companion apply (shipped since v0.9 Phase 62) -- added a new
   GREEN-first regression test proving boxNullable(Meters(7.0)) round-trips to \"Meters(v=7.0)|null\" on
   a real JVM (`4173a9fa`), and corrected every stale \"not yet constructible\"/\"Any-position stays
   refused\" claim in ValueClassAcceptanceTest's own KDoc, docs/FEATURE_PARITY.md, and docs/SUPPORT.md.
@@ -2107,11 +2107,11 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   kettle-gsd-tools-state-corruption-hazard discipline). See 83-01-SUMMARY.md. NEXT STEP: plan 83-02 (SC3
   nested-chain root-type construction fix, 3 sites, VALCLASS-11).\"
 
-  Previously: \"ROADMAP CORRECTED 2026-10-13 -- v2.5 Fidelity Gap Closure full rescoping, before any phase
+  Previously: \"ROADMAP CORRECTED 2026-10-13 -- v0.14 Fidelity Gap Closure full rescoping, before any phase
   started. Direct verification against the real codebase (production source, KDoc, passing tests, not
   just docs/FEATURE_PARITY.md's own wording) found the original 16-requirement/12-phase roadmap was
   built on a substantially stale premise: 6 requirements (VALCLASS-10/DEFARG-05/EXTRACT-08/FIDELITY-17/
-  INNER-03/FIDELITY-18 equivalents) were duplicates of work already Validated in v2.0 Phases 58-62.2
+  INNER-03/FIDELITY-18 equivalents) were duplicates of work already Validated in v0.9 Phases 58-62.2
   (INNER-03's duplicate status confirmed via a real passing test named \\\"...-- SHIPPED\\\"), 3 needed
   narrowing to a real residual (VALCLASS-09/11/12), BOUNDS-02 was separately found blocked on an
   unreleased upstream scalac fix (scala/scala3#27176/#27178, milestoned 3.10.1 -- pulled out, stays
@@ -2126,12 +2126,12 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   via any gsd-tools state-mutating subcommand, per this project's own standing corruption-avoidance
   discipline. NEXT STEP: /gsd:plan-phase 83 (or /gsd:discuss-phase 83 first).\"
 
-  Previously: \"ROADMAP CREATED 2026-10-13 -- v2.5 Fidelity Gap Closure. .planning/ROADMAP.md appended
+  Previously: \"ROADMAP CREATED 2026-10-13 -- v0.14 Fidelity Gap Closure. .planning/ROADMAP.md appended
   with 12 phases (83-94) mapping all 16 v1 requirements, zero orphans (superseded by the full rescoping
   above -- this roadmap was built on the stale 16-requirement premise and was replaced before any phase
   started). NEXT STEP: /gsd:plan-phase 83 (or /gsd:discuss-phase 83 first).
 
-  Previously: \"MILESTONE v2.5 STARTED 2026-10-13 -- Fidelity Gap Closure. REQUIREMENTS.md defined: 16 v1
+  Previously: \"MILESTONE v0.14 STARTED 2026-10-13 -- Fidelity Gap Closure. REQUIREMENTS.md defined: 16 v1
   requirements across 3 clusters (BOUNDS-02, VALCLASS-09..13, VARARG-02, ERASURE-02, DEFARG-05/06,
   RAISE-01, FIDELITY-16/17/18, EXTRACT-08, INNER-03), continuing REQ-ID numbering from prior milestones.
   Scope drawn from the user-confirmed project_kettle_v2_5_fidelity_gap_candidates memory plus one
@@ -2139,22 +2139,22 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   accept it permanently). Delivery/tooling breadth cluster explicitly declined, out of scope. Roadmap
   not yet created. NEXT STEP: spawn gsd-roadmapper.
 
-  Previously: \"MILESTONE v2.4 COMPLETE 2026-10-13 -- Engine Bug Fixes shipped, 3/3 requirements
+  Previously: \"MILESTONE v0.13 COMPLETE 2026-10-13 -- Engine Bug Fixes shipped, 3/3 requirements
   (PATHOF-01, JSONCOMPLETION-01, ARROWFACADE-01) Complete across Phases 80-82, 11/11 plans. Milestone
   audit: tech_debt (zero critical blockers; every accumulated deferred item disclosed and measured,
-  see .planning/milestones/v2.4-MILESTONE-AUDIT.md). Integration checker ran a combined real-JVM
+  see .planning/milestones/v0.13-MILESTONE-AUDIT.md). Integration checker ran a combined real-JVM
   acceptance suite across all three phases (Http4kConsumerProofTest + ArrowConsumerProofTest +
   JsonCompletionConsumerProofTest + CompanionFixtureTest, 34+ tests, both Scala legs) for the first
   time and confirmed zero cross-phase interaction regression where Phase 80/81 share the same
   getterSourcedSuperInit function. Archived by hand (never gsd-tools milestone complete, per the
   project's own established corruption-avoidance precedent): ROADMAP.md collapsed Phases 80-82 into
-  a one-line SHIPPED entry linking .planning/milestones/v2.4-ROADMAP.md;
-  .planning/milestones/v2.4-REQUIREMENTS.md archived with all 3 reqs Complete;
+  a one-line SHIPPED entry linking .planning/milestones/v0.13-ROADMAP.md;
+  .planning/milestones/v0.13-REQUIREMENTS.md archived with all 3 reqs Complete;
   .planning/REQUIREMENTS.md deleted (fresh one awaits the next milestone); PROJECT.md given a full
   evolution review (3 new Validated requirement lines, Current Milestone replaced with Current
-  State, 5 new Active tech-debt items plus the user-confirmed v2.5 candidate scope recorded
-  explicitly, 4 new Key Decisions rows); MILESTONES.md and RETROSPECTIVE.md both given their v2.4
-  sections. Git tag v2.4 pending. NEXT STEP: /gsd:new-milestone using the already-recorded v2.5
+  State, 5 new Active tech-debt items plus the user-confirmed v0.14 candidate scope recorded
+  explicitly, 4 new Key Decisions rows); MILESTONES.md and RETROSPECTIVE.md both given their v0.13
+  sections. Git tag v0.13 pending. NEXT STEP: /gsd:new-milestone using the already-recorded v0.14
   fidelity-gap candidate scope (project memory: project_kettle_v2_5_fidelity_gap_candidates --
   erasure/value-class gaps, default-argument gaps, ergonomics/DSL + small fidelity reach; delivery/
   tooling breadth explicitly declined).
@@ -2192,16 +2192,16 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   kettle-testkit, both Scala legs): 1922 tests (3.9.0) / 1527 tests (3.3.8), only the 2 long-standing
   pre-existing kettle-testkit failures (DataObjectFixtureTest/RequestBodyFixtureTest) on both legs,
   zero regressions traced to any Phase 82 commit. ARROWFACADE-01 ticked Complete in REQUIREMENTS.md --
-  all 3 v2.4 requirements (PATHOF-01, JSONCOMPLETION-01, ARROWFACADE-01) now Complete, closing v2.4.
+  all 3 v0.13 requirements (PATHOF-01, JSONCOMPLETION-01, ARROWFACADE-01) now Complete, closing v0.13.
   This file, ROADMAP.md, and REQUIREMENTS.md hand-edited directly (no gsd-tools state-mutating
   subcommand invoked, per this project's own standing kettle-gsd-tools-state-corruption-hazard
-  discipline). See 82-04-SUMMARY.md, 82-GATE-EVIDENCE.md (PHASE82-GATE: PASS). NEXT STEP: v2.4
+  discipline). See 82-04-SUMMARY.md, 82-GATE-EVIDENCE.md (PHASE82-GATE: PASS). NEXT STEP: v0.13
   milestone close (/gsd:audit-milestone, then /gsd:complete-milestone).
   Previously: \"PHASE 81 CLOSED 2026-10-12 (plan 81-04) -- JSON Any-Candidate-Completion Crash Fix, JSONCOMPLETION-01
   Complete, 4/4 plans. Root cause measured, not assumed: dotc's any-candidate-forces-completion mechanism --
   completing any sibling member of an overloaded group (here, any member of the Json/AutoMarshallingJson
   interface at all) forces completing every sibling's own signature, including json(WsMessage.Companion)/
-  json(Body.Companion, ...) -- is the SAME amplifier BYTEARRAY-01/02 (v1.4 Phase 32) already fixed for
+  json(Body.Companion, ...) -- is the SAME amplifier BYTEARRAY-01/02 (v0.5 Phase 32) already fixed for
   okhttp3.RequestBody.create(...), but the broken reference underneath was DIFFERENT: a correctly-shaped,
   owner-qualified Owner.Companion type/value reference that the Kettle-derived owner (WsMessage/Body) simply
   never declared, not an unmapped kotlin.ByteArray builtin. Fix: KotlinToScala3Mapper.withCompanionHandle
@@ -2330,50 +2330,50 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   state-mutating subcommand invoked, per this project's own standing kettle-gsd-tools-state-corruption-hazard
   discipline). pre-phase base: fe73d781. See 80-01-SUMMARY.md. NEXT STEP: plan 80-02 (wire HostPrivateField
   into ModuleFacadeRuntimeBacking.getterSourcedSuperInit as a fourth, last-resort candidate tier).\"
-  Previously: \"ROADMAP CREATED 2026-10-11 -- v2.4 Engine Bug Fixes roadmap written: 3 phases (80-82), one per
+  Previously: \"ROADMAP CREATED 2026-10-11 -- v0.13 Engine Bug Fixes roadmap written: 3 phases (80-82), one per
   independently-diagnosed engine bug (confirmed no shared root cause across the three). Phase 80 (Lens
   Companion-Factory Construction Fix) carries PATHOF-01. Phase 81 (JSON Any-Candidate-Completion Crash Fix)
   carries JSONCOMPLETION-01. Phase 82 (Arrow Package-Facade Overload-Matching Fix) carries ARROWFACADE-01.
   All 3/3 v1 requirements mapped, zero orphans -- REQUIREMENTS.md Traceability table and Coverage block
   updated to match. NEXT STEP: /gsd:plan-phase 80.\"
-  Previously: \"V2.4 MILESTONE STARTED 2026-10-11 -- Engine Bug Fixes. Requirements being defined directly from
-  post-v2.3-repo-audit.md §2.A, skipping a fresh research pass since all 3 bugs are already diagnosed with
-  real, measured evidence (PATHOF-01/JSONCOMPLETION-01 tracked since v1.5/v1.6 in PROJECT.md's Active
+  Previously: \"V0.13 MILESTONE STARTED 2026-10-11 -- Engine Bug Fixes. Requirements being defined directly from
+  post-v0.12-repo-audit.md §2.A, skipping a fresh research pass since all 3 bugs are already diagnosed with
+  real, measured evidence (PATHOF-01/JSONCOMPLETION-01 tracked since v0.6/v0.7 in PROJECT.md's Active
   section; the Arrow overload-matching limit measured in 27-GATE-EVIDENCE.md §4). A 4th candidate from the
   same audit section (self-referencing class-level F-bounds) was re-verified during scoping and found to be
-  a FALSE POSITIVE -- already fixed in v2.0 Phase 60 (BOUNDS-02), the audit's own citation was stale
+  a FALSE POSITIVE -- already fixed in v0.9 Phase 60 (BOUNDS-02), the audit's own citation was stale
   examples/consumer-showcase/README.md text, now corrected (commit 5457720b). NEXT STEP: spawn gsd-roadmapper
   to create the phase structure once requirements are confirmed.
-  Previously: \"V2.3 MILESTONE SHIPPED 2026-10-10 -- Kotlin Reflect Support complete, both phases (78-79) CLOSED,
+  Previously: \"V0.12 MILESTONE SHIPPED 2026-10-10 -- Kotlin Reflect Support complete, both phases (78-79) CLOSED,
   5/5 requirements (KREFLECT-01..05) Complete, milestone audit passed (5/5 requirements satisfied across
   three independent sources, 5/5 integration links wired, zero broken cross-phase wiring, zero orphaned
-  requirements). Archived to .planning/milestones/v2.3-ROADMAP.md/v2.3-REQUIREMENTS.md/
-  v2.3-MILESTONE-AUDIT.md; ROADMAP.md collapsed to a one-line summary; .planning/REQUIREMENTS.md deleted
+  requirements). Archived to .planning/milestones/v0.12-ROADMAP.md/v0.12-REQUIREMENTS.md/
+  v0.12-MILESTONE-AUDIT.md; ROADMAP.md collapsed to a one-line summary; .planning/REQUIREMENTS.md deleted
   (fresh one created when the next milestone starts); phase directories 78-79 moved to
-  .planning/milestones/v2.3-phases/. PROJECT.md given a full evolution review (5 new Validated requirements,
+  .planning/milestones/v0.12-phases/. PROJECT.md given a full evolution review (5 new Validated requirements,
   2 new Active tech-debt items -- KTOOL-03 still deferred, examples/feature-showcase/README.md's stale
   wording -- 6 new Key-Decisions rows, \"Current Milestone\" replaced with \"Current State\"). RETROSPECTIVE.md
-  given a full v2.3 milestone section plus Cross-Milestone Trends table rows and two new Top Lessons. No
+  given a full v0.12 milestone section plus Cross-Milestone Trends table rows and two new Top Lessons. No
   milestone currently in progress. NEXT STEP: /gsd:new-milestone.
-  Previously: \"PHASE 79 CLOSED 2026-10-10 (plan 79-01) -- Documentation Corrections complete, 1/1 plans. v2.3 PHASE SEQUENCE COMPLETE (78-79), 5/5 requirements (KREFLECT-01..05) Complete. docs/USAGE.md gained a \"Kotlin reflection (kotlin-reflect) from Scala\" section: simpleName/qualifiedName/.java/isInstance, property .get()/.name and a function reference's .invoke(...) work with only kotlin-stdlib; KClass.members/KCallable.parameters/.returnType/.call(...)/.callBy(...) need org.jetbrains.kotlin:kotlin-reflect on the consumer's own classpath and otherwise throw KotlinReflectionNotSupportedError; KFunctionN members surface as arity-less KFunction[R], invoked via a cast to FunctionN. docs/FEATURE_PARITY.md's reflective-references row corrected to the same per-operation boundary (no more 'separate and heavier mechanism'), committed as a one-row change via a HEAD-based index blob so the project owner's unrelated uncommitted formatting edit to that file stays uncommitted and byte-identical. Zero code changes in the phase (scope gate: git diff dd357877..HEAD outside docs/.planning is empty). NEXT STEP: /gsd:audit-milestone (v2.3).\"
+  Previously: \"PHASE 79 CLOSED 2026-10-10 (plan 79-01) -- Documentation Corrections complete, 1/1 plans. v0.12 PHASE SEQUENCE COMPLETE (78-79), 5/5 requirements (KREFLECT-01..05) Complete. docs/USAGE.md gained a \"Kotlin reflection (kotlin-reflect) from Scala\" section: simpleName/qualifiedName/.java/isInstance, property .get()/.name and a function reference's .invoke(...) work with only kotlin-stdlib; KClass.members/KCallable.parameters/.returnType/.call(...)/.callBy(...) need org.jetbrains.kotlin:kotlin-reflect on the consumer's own classpath and otherwise throw KotlinReflectionNotSupportedError; KFunctionN members surface as arity-less KFunction[R], invoked via a cast to FunctionN. docs/FEATURE_PARITY.md's reflective-references row corrected to the same per-operation boundary (no more 'separate and heavier mechanism'), committed as a one-row change via a HEAD-based index blob so the project owner's unrelated uncommitted formatting edit to that file stays uncommitted and byte-identical. Zero code changes in the phase (scope gate: git diff dd357877..HEAD outside docs/.planning is empty). NEXT STEP: /gsd:audit-milestone (v0.12).\"
   Previously: \"PHASE 78 CLOSED 2026-10-09 (plan 78-02) -- KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation complete, 2/2 plans. Delivered a `kotlinReflectProbe` Gradle detached configuration resolving `kotlin-reflect` at the project's own `kotlinVersion` pin (isolated from `kotlin-compiler`'s own older transitive `kotlin-reflect:1.6.10`), wired into `test`/`testKt19`/`testKt20` via `-Dkettle.kotlinReflect.jar`. New permanent `KReflectRichSurfaceAcceptanceTest` (2 tests, `kettle-compiler-plugin/src/test`) proves the measured `kotlin-reflect` boundary against a genuinely Kettle-derived (in-place-patched) `Box` class: with `kotlin-reflect.jar` present, `KClass.getMembers`/`KCallable.getParameters`/`.getReturnType`/`.call(...)`/`.callBy(...)` all succeed (observed: `doubled,equals,hashCode,toString,triple,value|1|kotlin.Int|15|15`); with the jar absent, the identical call throws `kotlin.jvm.KotlinReflectionNotSupportedError` in its cause chain, while the lightweight `KClass.getSimpleName`/`.isInstance` surface (`Box|true`) still works either way -- green on default/testKt19/testKt20, zero ledger exclusions needed. Phase gate run (`:kettle-mapper:test`/`:kettle-compiler-plugin:test`/`:kettle-testkit:test`/`:kettle-compiler-plugin:testKt19`/`:kettle-compiler-plugin:testKt20`): all green except the two long-standing pre-existing `kettle-testkit` failures (`DataObjectFixtureTest`/`RequestBodyFixtureTest`), independently reproduced on the pre-phase commit `ad62f53a` in a disposable `git worktree`, confirmed untraced to any Phase 78 commit (see `78-GATE-EVIDENCE.md`). `git diff --stat ad62f53a..HEAD` over `kettle-runtime`/`kettle-tasty-emitter`/`kettle-consumer`/`kettle-metadata-frontend` shows only the already-documented 78-01 `kettle-metadata-frontend` deviation -- zero new `kettle-runtime` bridge code, zero Scala-3-side reflection facade, confirming Phase 78's own success criterion 4. KREFLECT-01/02/03 all ticked Complete in REQUIREMENTS.md; ROADMAP.md shows Phase 78 closed, 2/2 plans. Deferred, carried forward (not built by this phase): the KFunctionN-parameter-type-unrepresentable edge case from 78-01 (a `KFunctionN` whose own parameter type is unrepresentable is still refused even though only the return type `R` survives the collapse) -- worth a documentation note in Phase 79 if it ever becomes user-visible. See `78-02-SUMMARY.md`, `78-GATE-EVIDENCE.md`. NEXT STEP: /gsd:plan-phase 79 (Documentation Corrections).\"
   Previously: \"PHASE 78 (KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation) plan 78-01 COMPLETE 2026-10-09. Collapsed `kotlin.reflect.KFunctionN` to the arity-less, real `kotlin.reflect.KFunction<R>` via one new `isKotlinReflectFunctionType()` when-branch in `Scala3TypeMapping.kt` (keeps only the return-type argument), mirroring the existing `kotlin.FunctionN` -> `kotlin.jvm.functions.FunctionN` fix almost verbatim. Mid-task discovery: a second, INDEPENDENT occurrence of the same no-`.class`-file bug shape existed in `kettle-metadata-frontend`'s own classifier resolution -- `MetadataTypeMapper.isKnownUnbackedBuiltin()` did not recognize `kotlin/reflect/KFunctionN`, so the metadata-path acceptance test still failed with a spurious \"unresolved classifier on the classpath\" diagnostic even after the mapper fix landed; fixed in the same GREEN commit (Rule 1 -- bug, directly blocking this plan's own required metadata-path test). New permanent `KReflectTypeAcceptanceTest` (4 tests, `kettle-compiler-plugin/src/test`) proves both the KFunctionN fix and the already-working `KPropertyN`/`KMutablePropertyN`/`KClass`/`KCallable` fallthrough, on BOTH the IR-plugin and consumer-metadata-frontend generation paths, zero Kettle warnings, zero runtime-backing skips, green on default/testKt19/testKt20 Kotlin legs (no kt19/kt20 ledger exclusions needed). Commits: `db161ec1` (acceptance-test file, from a prior interrupted session, independently re-verified intact), `29fb3a8e` (RED mapper unit tests), `7c781f94` (RED metadata-frontend unit test for the discovered deviation), `954b781e` (GREEN -- both production fixes). KREFLECT-01/02 functionally proven but deliberately left unticked in REQUIREMENTS.md -- 78-02 (closing plan) owns that bookkeeping, per this project's own `kettle-gsd-plan-bookkeeping` convention. ROADMAP.md and this file hand-edited directly (no `gsd-tools state`-mutating subcommand invoked, per this project's own standing `kettle-gsd-tools-state-corruption-hazard` discipline -- one `state advance-plan` call was attempted, errored cleanly on a parse mismatch with no write, confirmed via `git diff --stat` showing zero change to this file). See `78-01-SUMMARY.md`. NEXT STEP: continue Phase 78 with plan 78-02 (kotlinReflectProbe Gradle wiring + rich-surface present/absent kotlin-reflect.jar test + phase gate and closing bookkeeping).\"
-  Previously: \"ROADMAP CREATED 2026-10-09 -- v2.3 Kotlin Reflect Support roadmap written: 2 phases (78-79). Phase 78 (KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation) carries KREFLECT-01/02/03 -- the one real `Scala3TypeMapping.kt` mapper fix (`^KFunction[0-9]+$` -> arity-less `kotlin.reflect.KFunction<R>`) plus two confirmation-only permanent acceptance tests (KPropertyN/KMutablePropertyN/KClass/KCallable fallthrough, and the full rich kotlin-reflect surface with/without kotlin-reflect.jar present). Phase 79 (Documentation Corrections) carries KREFLECT-04/05 -- docs/USAGE.md and docs/FEATURE_PARITY.md corrections, deliberately sequenced after Phase 78 so the docs cite the tested boundary rather than the research's own preliminary measurement. All 5/5 v1 requirements mapped, zero orphans -- REQUIREMENTS.md Traceability table and Coverage block updated to match. NEXT STEP: /gsd:plan-phase 78.
-  Previously: \"V2.3 MILESTONE STARTED 2026-10-09 -- Kotlin Reflect Support. Requirements defined (5 v1 REQ-IDs:
+  Previously: \"ROADMAP CREATED 2026-10-09 -- v0.12 Kotlin Reflect Support roadmap written: 2 phases (78-79). Phase 78 (KFunctionN Type-Mapping Fix & Reflect Fallthrough Confirmation) carries KREFLECT-01/02/03 -- the one real `Scala3TypeMapping.kt` mapper fix (`^KFunction[0-9]+$` -> arity-less `kotlin.reflect.KFunction<R>`) plus two confirmation-only permanent acceptance tests (KPropertyN/KMutablePropertyN/KClass/KCallable fallthrough, and the full rich kotlin-reflect surface with/without kotlin-reflect.jar present). Phase 79 (Documentation Corrections) carries KREFLECT-04/05 -- docs/USAGE.md and docs/FEATURE_PARITY.md corrections, deliberately sequenced after Phase 78 so the docs cite the tested boundary rather than the research's own preliminary measurement. All 5/5 v1 requirements mapped, zero orphans -- REQUIREMENTS.md Traceability table and Coverage block updated to match. NEXT STEP: /gsd:plan-phase 78.
+  Previously: \"V0.12 MILESTONE STARTED 2026-10-09 -- Kotlin Reflect Support. Requirements defined (5 v1 REQ-IDs:
   KREFLECT-01..05) directly from the completed feasibility spike, skipping a fresh generic research pass
   since the feature was already deeply, specifically researched (both open loops independently closed with
   real measurements in a prior session). NEXT STEP: spawn gsd-roadmapper to create the phase structure.
-  Previously: \"V2.2 MILESTONE SHIPPED 2026-10-09 -- Kotlin Version Matrix complete, all 4 phases (74-77) CLOSED,
+  Previously: \"V0.11 MILESTONE SHIPPED 2026-10-09 -- Kotlin Version Matrix complete, all 4 phases (74-77) CLOSED,
   18/18 requirements Validated, milestone audit passed (18/18 across three independent sources, 14/14
-  integration links wired, zero broken cross-phase wiring). Archived to .planning/milestones/v2.2-ROADMAP.md/
-  v2.2-REQUIREMENTS.md/v2.2-MILESTONE-AUDIT.md; ROADMAP.md collapsed to a one-line summary;
+  integration links wired, zero broken cross-phase wiring). Archived to .planning/milestones/v0.11-ROADMAP.md/
+  v0.11-REQUIREMENTS.md/v0.11-MILESTONE-AUDIT.md; ROADMAP.md collapsed to a one-line summary;
   .planning/REQUIREMENTS.md deleted (fresh one created when the next milestone starts). PROJECT.md given a
   full evolution review (18 new Validated requirements, Context/Key-Decisions entries, \"Current Milestone\"
-  replaced with \"Current State\"). RETROSPECTIVE.md given a full v2.2 milestone section plus Cross-Milestone
+  replaced with \"Current State\"). RETROSPECTIVE.md given a full v0.11 milestone section plus Cross-Milestone
   Trends table rows and two new Top Lessons. No milestone currently in progress. NEXT STEP: /gsd:new-milestone
   (kotlin.reflect support is the standing candidate).
   Previously: \"PHASE 77 CLOSED 2026-10-09 (plan 77-04) -- CI/Gate Matrix Finalization & Compatibility Docs
-  complete, 4/4 plans. v2.2 PHASE SEQUENCE COMPLETE (74-77), 18/18 requirements Validated. CI wiring:
+  complete, 4/4 plans. v0.11 PHASE SEQUENCE COMPLETE (74-77), 18/18 requirements Validated. CI wiring:
   testKt19/testKt20 wired into each Scala-leg job's single ./gradlew build invocation (not check), with a
   per-ref concurrency group + strategy.job-index stagger as the designed-in Maven Central 429 mitigation for
   the new ordinary-resolution path (kotlin-compiler-embeddable/kctfork coordinates); the pre-existing
@@ -2387,7 +2387,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   Actions run not yet observed). Still-open hand-offs (not built by this phase): publishing per-Kotlin-line
   compiler-plugin artifacts (Phase 76's own deferred-items.md item 2, open user decision, no phase assigned),
   and the pre-existing kettle-gradle-plugin:test nested-subprocess 429 exposure (named, not fixed). NEXT
-  STEP: /gsd:audit-milestone (v2.2).
+  STEP: /gsd:audit-milestone (v0.11).
   Previously: \"PHASE 76 CLOSED 2026-10-09 (plan 76-06) -- Compiler-Plugin Multi-Version Support complete, 6/6
   plans. KPLUG-01 (matrix-indexed kctfork: frozen catalog aliases kctfork-core-kt19=0.4.1/kctfork-core-kt20=
   0.6.0 alongside the unchanged current-line kctfork=0.14.0), KPLUG-02 (every version-specific compiler-IR
@@ -2424,7 +2424,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   delivered, the compiler-plugin kctfork half (b) is explicitly carried to Phase 76 (see Phase 75's own
   deferred-items.md item 3, including the warning that the per-line selector must be a NEW test-only
   property, not -PkotlinVersion). NEXT STEP: /gsd:plan-phase 76 (Compiler-Plugin Multi-Version Support).
-  Previously: \"ARCHITECTURE CORRECTION 2026-10-08 (user-identified mid-Phase-75) -- the v2.2 matrix tests which
+  Previously: \"ARCHITECTURE CORRECTION 2026-10-08 (user-identified mid-Phase-75) -- the v0.11 matrix tests which
   kotlinc produced the Kotlin INPUT being derived (test fixtures, consumer-path skew jars), NOT which Kotlin
   Gradle Plugin version builds Kettle's own tool. Kettle's own modules always build with Kettle's own
   current/latest pinned Kotlin version; only skew-fixture production (KSKEW-01, unchanged) and
@@ -2455,24 +2455,24 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   continue Phase 75 with plan 75-02.
   Previously: PHASE 74 CLOSED 2026-10-08 (plan 74-05) -- verdict NO-GO, Phase 76 scope
   kctfork-pinning+per-major-source-variants+k1-behavioural-handling (PHASE76-LINE-1.9=dropped,
-  PHASE76-LINE-2.0=dropped), KSPIKE-01..05 Validated (5/18 v2.2 requirements). Cross-phase findings routed
+  PHASE76-LINE-2.0=dropped), KSPIKE-01..05 Validated (5/18 v0.11 requirements). Cross-phase findings routed
   forward: Phase 75's own 6-leg CI matrix needs per-leg source variants or module exclusion for
   kettle-util/kettle-model-test/kettle-testkit at 1.9.25/2.0.21 (both 2.1+-only Kotlin features); Phase 77
   must route kettle-gradle-plugin's Gradle-9.6.1-vs-older-KGP-API-jar-metadata ceiling as a hard per-module
   exclusion, not a fixable source issue. See `74-VERDICT.md`. NEXT STEP: /gsd:plan-phase 75 (Version Matrix
   Core & Consumer-Path Skew Extension) -- Phase 76 remains conditional on this verdict's own named scope.
-  Previously: \"v2.2 Kotlin Version Matrix STARTED 2026-10-08 -- requirements definition next. Previously: \"MILESTONE v2.1 SHIPPED 2026-10-08 -- 4 phases (70-73), 17 plans, 7/7 requirements Validated.
+  Previously: \"v0.11 Kotlin Version Matrix STARTED 2026-10-08 -- requirements definition next. Previously: \"MILESTONE v0.10 SHIPPED 2026-10-08 -- 4 phases (70-73), 17 plans, 7/7 requirements Validated.
   Milestone audit status passed on the first pass -- 7/7 requirements Validated across three independent
   sources, 4/4 phases independently goal-backward verified, zero critical gaps, zero orphaned requirements,
   zero broken cross-phase wiring. Hand-archived (no `gsd-tools milestone complete` subcommand invoked,
-  per this project's own standing avoidance discipline): `.planning/milestones/v2.1-ROADMAP.md`,
-  `v2.1-REQUIREMENTS.md`, `v2.1-MILESTONE-AUDIT.md`, `v2.1-phases/`. ROADMAP.md collapsed to a one-line
+  per this project's own standing avoidance discipline): `.planning/milestones/v0.10-ROADMAP.md`,
+  `v0.10-REQUIREMENTS.md`, `v0.10-MILESTONE-AUDIT.md`, `v0.10-phases/`. ROADMAP.md collapsed to a one-line
   summary; REQUIREMENTS.md deleted (fresh for next milestone); PROJECT.md given a full evolution review.
-  Git tag `v2.1` created locally, not yet pushed. NEXT STEP: /gsd:new-milestone.
+  Git tag `v0.10` created locally, not yet pushed. NEXT STEP: /gsd:new-milestone.
   Previously: \"PHASE 73 CLOSED 2026-10-08 (plan 73-01, CLOSING, docs-only) -- KMP-07 ticked Validated: PROJECT.md Out of Scope
   KMP bullet rewritten to the measured JVM-actual-only scope, KT-59644 recorded as investigated and cleared,
   docs/FEATURE_PARITY.md gains a test-cited Kotlin Multiplatform subsection; zero code files touched
-  (SCOPE-CODE-FILES: 0). v2.1 PHASE SEQUENCE COMPLETE (70-73), 7/7 requirements Validated.\" Previously: \"PHASE 72 CLOSED 2026-10-08 (plan 72-06, CLOSING) -- all four ROADMAP Phase 72 success criteria
+  (SCOPE-CODE-FILES: 0). v0.10 PHASE SEQUENCE COMPLETE (70-73), 7/7 requirements Validated.\" Previously: \"PHASE 72 CLOSED 2026-10-08 (plan 72-06, CLOSING) -- all four ROADMAP Phase 72 success criteria
   measured PASS; all three bookkeeping calls executed: `KMP-02-CALL: tick` (all six `actual` declaration
   kinds -- class/fun/val/object/interface/annotation class -- derive correctly through
   `kettle-compiler-plugin`, one regression fixture per kind, 7/7 tests green via
@@ -2727,7 +2727,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   NEXT STEP: Plan 71-02 (KMP-05 groundwork, same Wave 1) and subsequent Wave 2-4 plans (71-03..71-06) remain.
   Previously: PHASE 70 CLOSED 2026-10-07 -- Ground-Truth Spike: Real Gradle KMP Build, 4/4 plans complete (70-01
   SC1, 70-02 SC4, 70-03 SC2/SC3 + 70-VERDICT.md, 70-04 CLOSING), all four ROADMAP success criteria measured
-  PASS, KMP-01 Validated via `70-GATE-EVIDENCE.md`. This closes the PHASE only, NOT the v2.1 milestone --
+  PASS, KMP-01 Validated via `70-GATE-EVIDENCE.md`. This closes the PHASE only, NOT the v0.10 milestone --
   Phases 71-73 remain, KMP-02..07 all stay Pending. Headline measured values: a real GradleRunner build of
   `kotlin(\"multiplatform\") { jvm() }` through the unmodified `kettle-compiler-plugin` derives every `actual`
   declaration byte-identically (5/5 TASTY) and structurally identically (7/7 declarations) to a plain
@@ -2743,7 +2743,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   leg FAIL, `lts` leg CANCELLED per the script's own early-cancel design) -- judged NOT a Phase 70 regression:
   all three failing tests/tasks (`:kettle-runtime:compileTestScala`'s compile error;
   `DataObjectFixtureTest`/`RequestBodyFixtureTest`'s two `kettle-testkit` failures) were independently
-  reproduced BYTE-IDENTICALLY against `7df34e90` (the last commit of v2.0, one commit before Phase 70 began,
+  reproduced BYTE-IDENTICALLY against `7df34e90` (the last commit of v0.9, one commit before Phase 70 began,
   using the gate's own cached `GRADLE_USER_HOME`), confirming all three predate this phase and live in modules
   this phase's own commits never touch (`SCOPE-MAIN-SRC-FILES: 0`). Logged to this phase's new
   `deferred-items.md`, not fixed -- out of this phase's own scope. Phase 70's own three test classes
@@ -2765,25 +2765,25 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   this phase. NEXT STEP: Phase 71 (Engine Fixes -- Default-Value Fidelity & Typealias Alias-Name Preservation)
   is the genuinely next plannable phase, depending on Phase 70 (now closed); not yet planned. Run
   `/gsd:plan-phase 71` to begin.
-  Previously: MILESTONE v2.0 SHIPPED 2026-10-01 -- 16 phases (56-69, with 62.1/62.2 inserted), 61 plans, 20/24
+  Previously: MILESTONE v0.9 SHIPPED 2026-10-01 -- 16 phases (56-69, with 62.1/62.2 inserted), 61 plans, 20/24
   requirements Validated. Milestone audit status gaps_found (FAIL-gate correctly triggered by 3
   environmentally-blocked coroutines-runtime gate ticks plus 1 pre-existing open BOUNDS-02 scope decision --
   neither a new engineering gap). Completed via the complete-milestone workflow's own documented 'Proceed
   anyway' path (one of its 3 offered options for unsatisfied requirements), known gaps recorded in
   `MILESTONES.md`'s own Known Gaps section, not silently dropped. PROJECT.md given a full evolution review
-  (new v2.0 details block, Validated/Active/Deferred requirement sections updated, Key Decisions +4 rows,
-  Context +2 entries). ROADMAP.md collapsed (1343 -> 275 lines, v2.0 phases folded into one details block,
+  (new v0.9 details block, Validated/Active/Deferred requirement sections updated, Key Decisions +4 rows,
+  Context +2 entries). ROADMAP.md collapsed (1343 -> 275 lines, v0.9 phases folded into one details block,
   matching every prior milestone's own collapse convention) and REQUIREMENTS.md deleted (fresh one created by
-  the next `/gsd:new-milestone`) -- both archived first to `.planning/milestones/v2.0-{ROADMAP,
-  REQUIREMENTS}.md`. All 16 v2.0 phase directories moved to `.planning/milestones/v2.0-phases/` (matching the
-  TRUE established per-milestone archival convention confirmed by inspecting v1.0 through v1.7's own archive
-  dirs -- NOT the 'skip, keep in place' default initially guessed from stale v1.3/v1.4 leftover dirs still
+  the next `/gsd:new-milestone`) -- both archived first to `.planning/milestones/v0.9-{ROADMAP,
+  REQUIREMENTS}.md`. All 16 v0.9 phase directories moved to `.planning/milestones/v0.9-phases/` (matching the
+  TRUE established per-milestone archival convention confirmed by inspecting v0.1 through v0.8's own archive
+  dirs -- NOT the 'skip, keep in place' default initially guessed from stale v0.4/v0.5 leftover dirs still
   sitting unarchived in `.planning/phases/`, a separate, pre-existing, non-blocking cleanup debt item, left
-  untouched). RETROSPECTIVE.md given a full v2.0 section plus two new cross-milestone Top Lessons (#12: a
+  untouched). RETROSPECTIVE.md given a full v0.9 section plus two new cross-milestone Top Lessons (#12: a
   SEVENTH consecutive `gsd-tools` state-mutation corruption, this one the LARGEST yet -- see the
   `update_state`-step incident note below; #13: a subagent misattribution near-miss). Local annotated git tag
-  `v2.0` created -- NOT pushed to origin (standing instruction, never push without explicit request).
-  INCIDENT during this close: `node gsd-tools.cjs milestone complete \"v2.0\" --name \"...\"` -- despite being
+  `v0.9` created -- NOT pushed to origin (standing instruction, never push without explicit request).
+  INCIDENT during this close: `node gsd-tools.cjs milestone complete \"v0.9\" --name \"...\"` -- despite being
   framed as a dedicated, purpose-built milestone-lifecycle command, not the generically-dangerous
   `update-progress`/`advance-plan` -- destructively TRUNCATED this very file by 1,319 lines (3,898 -> 2,586)
   on its very first invocation this milestone, with a normal-looking success JSON and zero data-loss warning,
@@ -2794,16 +2794,16 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   calls that ran successfully in the SAME session (`milestone complete`'s own ROADMAP/REQUIREMENTS/audit-file
   archival side effects, confirmed via `git status`/file inspection) were kept; only its own STATE.md
   side-effect was discarded and redone entirely by hand from this point forward. This is now confirmed
-  dangerous for EVERY MILESTONE this project has shipped since v1.3 (five, now six, of eight total) --
+  dangerous for EVERY MILESTONE this project has shipped since v0.4 (five, now six, of eight total) --
   `gsd-tools milestone complete` specifically, not just the three originally-named subcommands
   (`state update-progress`/`state advance-plan`/`roadmap update-plan-progress`) -- the whole class of
   `gsd-tools` state-mutating subcommands stays untrusted, full stop, 'dedicated lifecycle command' framing
   notwithstanding.
   Previously: \"PHASE 69 CLOSED 2026-10-01 -- Coroutines Milestone Acceptance, 2/2 plans complete (69-01, 69-02), all
   three ROADMAP success criteria measured PASS under this phase's own narrow (62.1/62.2/63/68-style) verdict
-  rule, COROUTINES-06 Validated via `69-GATE-EVIDENCE.md`. Phase 69 is the LAST phase in the v2.0 ROADMAP's
+  rule, COROUTINES-06 Validated via `69-GATE-EVIDENCE.md`. Phase 69 is the LAST phase in the v0.9 ROADMAP's
   own numbered sequence (56 -> ... -> 69, with 62.1/62.2 inserted) -- this closes THIS PHASE only, it is NOT a
-  v2.0 milestone-level completion claim. Zero production code was added anywhere in the repository across the
+  v0.9 milestone-level completion claim. Zero production code was added anywhere in the repository across the
   whole phase -- constructing a new `Flow` from Scala composes for free via the existing, unmodified Phase 67
   `FlowOperatorBlock`, reused unmodified for a different call site (`FlowKt.flow`'s own collector-receiver
   builder vs. `onEach`'s value-transform); the existing `launch`/`collectFlow`/cancellation bridge (Phases
@@ -2821,7 +2821,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   direct Read/Edit/Write only, zero `gsd-tools` state/roadmap/requirements-mutating subcommand invoked anywhere
   in the phase. The both-legs blanket gate's own overall exit was FAIL (lts, Maven Central 429 on
   `kotlin-stdlib:2.3.21`, confined entirely to `:kettle-gradle-plugin:test`'s nested sub-builds -- the
-  identical signature every other v2.0 closing plan this session has independently hit) / CANCELLED (latest,
+  identical signature every other v0.9 closing plan this session has independently hit) / CANCELLED (latest,
   the gate script's own standard behavior once one leg fails) -- the narrow verdict rule's own FAIL-tolerance
   clause genuinely carried the tick here (unlike Phase 68, whose gate happened to come back a clean PASS): all
   nine SC-critical `kettle-coroutines-runtime` test classes (the new acceptance test plus the eight
@@ -2836,7 +2836,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   coroutine cancelled BEFORE its first suspension point is correctly handled by `Future.fromSuspend`'s own
   top-level `Try(call)`, very likely safe but not independently measured, out of this phase's own literal
   ROADMAP scope. `REQUIREMENTS.md`/`ROADMAP.md`/`STATE.md` (this file) all hand-edited -- zero `gsd-tools`
-  state/roadmap/requirements-mutating subcommand invoked. NEXT STEP: Phase 69 is the last phase in the v2.0
+  state/roadmap/requirements-mutating subcommand invoked. NEXT STEP: Phase 69 is the last phase in the v0.9
   ROADMAP's own numbered sequence -- there is no Phase 70 to plan. Phase 65/66/67's own closing gates remain
   separately open (COROUTINES-02/03/04 still Pending in `REQUIREMENTS.md`, freshly re-checked at this very
   close, not silently assumed resolved), blocked only on the same environmental Maven Central 429 condition
@@ -2864,7 +2864,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   `DefaultDispatcher-worker-*` thread (captured real thread names, not just a correct value), composing only
   the existing bridge with zero new mechanism. The both-legs blanket gate itself ran to a clean `OVERALL:
   PASS` on the FIRST attempt (both legs PASS, ~62 minutes wall-clock) -- no retry was needed, and the
-  historical Maven Central 429 condition that blocked every other v2.0 closing plan's gate this session
+  historical Maven Central 429 condition that blocked every other v0.9 closing plan's gate this session
   (62.1/62.2/63/65/66/67) did not recur here; this is a stronger result than the phase's own chosen narrow
   verdict rule (mirroring 62.1/62.2/63) required. A frozen-boundary proof, re-measured across the WHOLE
   phase range (68-01 + 68-02, not just 68-01's own prior claim), confirmed exactly one new file anywhere
@@ -3175,7 +3175,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   not this phase's concern.
 
   Previously: PHASE 62 CLOSED 2026-09-29 -- 7/7 plans complete (62-01..62-07), SC1 PASS, SC2 PASS, SC3
-  DEFERRED to Phase 62.2, SC4 PASS. This closes the PHASE, not the milestone: v2.0 now has 16 phases
+  DEFERRED to Phase 62.2, SC4 PASS. This closes the PHASE, not the milestone: v0.9 now has 16 phases
   (56-69 plus two newly-inserted 62.1/62.2); Phase 62.1 or Phase 63 is next (no hard ordering dependency
   between them). A genuine, ABI-aware value-class derivation capability now exists across both front-end
   paths: extraction (IrModuleExtractor/MetadataClassExtractor stop excluding @JvmInline value class
@@ -3212,7 +3212,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   (Unsigned Arithmetic Semantics) -- no hard ordering dependency between them.
 
   Previously: PHASE 61 CLOSED 2026-09-29 -- 7/7 plans complete (61-01..61-07), SC1 PASS, SC2 PASS, SC3 PASS, A10
-  FIXED (minted as new requirement VALCLASS-08). This closes the PHASE, not the milestone: v2.0 has 14
+  FIXED (minted as new requirement VALCLASS-08). This closes the PHASE, not the milestone: v0.9 has 14
   phases (56-69); Phase 62 is next. `promoteOuterTypeParams` (KotlinToScala3Mapper.kt) leading-promotes a
   generic outer class's own type parameters onto its inner class's declared typeParameters, with a real
   rename/substitution pass for the kotlinc-legal name-collision case 61-02's own real-kotlinc ground truth
@@ -3244,7 +3244,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   sequential pointer above (Phase 62 in progress).
 
   Previously: PHASE 60 CLOSED 2026-09-29 -- 4/4 plans complete (60-01..60-04), SC1 PASS, SC2 PASS, SC3 PASS, SC4
-  PASS. This closes the PHASE, not the milestone: v2.0 has 14 phases (56-69); Phase 61 is next. A new
+  PASS. This closes the PHASE, not the milestone: v0.9 has 14 phases (56-69); Phase 61 is next. A new
   TYPEREFsymbol+prefix writer in Scala3TreePickler.classLevelTypeParam (extending the existing
   Picked/Patch/resolvePatches/addrPlaceholder address-patch machinery, no second mechanism) closes dotc's
   [E046] cyclic-reference crash for a class-level F-bounded type parameter, measured against real dotc TASTY
@@ -3257,7 +3257,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   Builder<T>> and Sorter<T : Comparable<T>> compile, derive and execute through the real kotlinc + Kettle
   plugin + scalac + JVM pipeline on both Scala legs (SC1 PASS), including a real Scala subclass of a
   Kettle-derived open Builder. Zero golden-byte movement on any pre-existing fixture (SC3 PASS). The
-  already-fixed enclosing-class-bound shape (LENS-01, v1.5 Phase 37) is re-verified as a genuine regression
+  already-fixed enclosing-class-bound shape (LENS-01, v0.6 Phase 37) is re-verified as a genuine regression
   check with unmodified test files, green on both legs (SC4 PASS) -- this phase's own new writer did not
   regress that separately-fixed construct. The both-legs blanket gate hit a sustained, fully-classified,
   pre-existing/environmental kettle-gradle-plugin-only network-429 outage (51 nested-build integration
@@ -3273,7 +3273,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   61 (Inner-Class-of-Generic-Outer & Value-Class-in-Generic-Position).
 
   Previously: PHASE 59 CLOSED 2026-09-28 -- 5/5 plans complete (59-01..59-05), SC1 PASS, SC2 PARTIAL, SC3 PASS,
-  SC4 PASS. This closes the PHASE, not the milestone: v2.0 has 14 phases (56-69); Phase 60 is next. The
+  SC4 PASS. This closes the PHASE, not the milestone: v0.9 has 14 phases (56-69); Phase 60 is next. The
   metadata front end now populates KTypeRef.isInterface the same way the IR front end does (commit
   442bd7fc), repairing the 4 Phase-57-disclosed DifferentialEquivalenceTest/NestedClassifierDifferentialTest
   failures `8ff33b52` left red -- confirmed gone again by this plan's own gate. Both JvmErasure.kt
@@ -3296,7 +3296,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   Parameter Pickler Fix).
 
   Previously: PHASE 58 CLOSED 2026-09-28 -- 7/7 plans complete (58-01..58-07), SC1-SC4 all PASS. This closes
-  the PHASE, not the milestone: v2.0 has 14 phases (56-69); Phase 59 is next. DEFARG-04: the abstract-member
+  the PHASE, not the milestone: v0.9 has 14 phases (56-69); Phase 59 is next. DEFARG-04: the abstract-member
   $default host is the interface itself (measured, both jvmTarget 1.8/21), backed by an interface-aware
   INVOKESTATIC forwarder with a $DefaultImpls fallback -- Validated. EXTRACT-07: KClassDecl.permittedSubclasses
   now carries the real ASM PermittedSubclasses attribute on the consumer path, cross-checked against
@@ -3321,7 +3321,7 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   Erasure Fix).
 
   Previously: PHASE 57 CLOSED 2026-09-28 -- 4/4 plans complete (57-01..57-04), SC1-SC4 all PASS. This closes
-  the PHASE, not the milestone: v2.0 has 14 phases (56-69); Phase 58 is next. METALS-01: sbt native BSP
+  the PHASE, not the milestone: v0.9 has 14 phases (56-69); Phase 58 is next. METALS-01: sbt native BSP
   VISIBLE (GO, already propagates, no code needed), sbt Bloop VISIBLE (GO, already propagates, no code
   needed), Mill BSP NOT_VISIBLE (NO-GO, no tool-supported hook evidenced -- Mill's own BSP server resolves
   a separate 'out/mill-bsp-out' task-output namespace not reading KettleModule's override) -- Validated.
@@ -3350,8 +3350,8 @@ status: "PHASE 138 COMPLETE 2026-11-10 (FIXTURE-02a: new compiler-plugin-derive 
   session\", which shrank this file from 3401 to 1805 lines); the full Phase 56 closing detail still lives
   in `ROADMAP.md`'s Progress table/closing narrative, `REQUIREMENTS.md`'s RUNTIME-01/ERASURE-01 entries, and
   this file's own \"## Current Position\" section below (not touched by that compaction).\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
-stopped_at: v2.10 started 2026-11-04 -- defining requirements via repo-wide codebase audit. Previously: v2.9 SHIPPED 2026-11-04, archived entirely by hand to .planning/milestones/v2.9-*.
-  last_updated: "2026-11-04T12:30:00.000Z"  # Plan 113-03 complete, Phase 113 closed, v2.9 roadmap fully complete
+stopped_at: v0.19 started 2026-11-04 -- defining requirements via repo-wide codebase audit. Previously: v0.18 SHIPPED 2026-11-04, archived entirely by hand to .planning/milestones/v0.18-*.
+  last_updated: "2026-11-04T12:30:00.000Z"  # Plan 113-03 complete, Phase 113 closed, v0.18 roadmap fully complete
   last_activity: 2026-11-04 — Executed plan 113-03 (phase-closing gate + validation, autonomous, 2 tasks) top to bottom. Task 1 re-ran both CI grep gates on the final tree (both exit=0), reconfirmed the seven-entry printResolvedVersions matrix, confirmed the dry-run SKIPPED count for testAllKotlinLines = 7, ran the whole-phase scope guard from 452e0176 to HEAD (exactly seven allowed files changed -- ci.yml, README.md, both build.gradle.kts files, both docs, libs.versions.toml -- zero src/, ledger, buildSrc, or gradle.properties edits, nothing under the peer session's classfile/ directory), and confirmed plan 01's seven-line gate commit (cd2f87f1) still valid (git diff --stat cd2f87f1..HEAD outside .planning/docs/README.md empty, no second seven-line run needed); wrote 113-GATE-EVIDENCE.md (PHASE113-GATE: PASS, all four ROADMAP success criteria PASS with quoted evidence, a seven-row No-regression table), finalized 113-VALIDATION.md (status: complete, wave_0_complete: true, every row green, Measured Results + Scope Decision sections added), and wrote deferred-items.md (six disclosed items); committed ef06c44f. Task 2 ticked KTMATRIX-06/07/09 [x] Validated in REQUIREMENTS.md (traceability + coverage counts updated, 6/9 -> 9/9, Pending: 0); ROADMAP.md hand-edited (Phase 113 checkbox, all three 113-0N Plans-list entries, Progress row 0/3 -> 3/3 Complete). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule), including the progress: frontmatter block (total_plans 13 -> 16, completed_phases 5 -> 6, completed_plans 13 -> 16, percent 83 -> 100). The pre-existing uncommitted edits under kettle-tasty-emitter/.../classfile/ and .../asm/ (a concurrent peer session's own in-progress work) were never staged, stashed, reset, or touched.
 
   Previously: 2026-11-04 — Executed plan 111-03 (phase-closing gate + validation, autonomous, 3 tasks) top to bottom. Task 1 corrected kt21.txt's two context-parameter entries' disproved "stable with no flag only from Kotlin 2.2" claim to the verified Preview-2.2.0/Stable-2.4.0 timeline (prose only; cut -d'|' -f1,2 diff vs pre-edit copy empty, line counts unchanged); committed b02024f0. Task 2 re-measured all six gate tasks fresh on the final tree, strictly one at a time, each freshness-checked (0 stale XML files) and diffed against its baseline: testKt19 BUILD FAILED in 9m 25s (579/2, EMPTY diff), testKt20 BUILD FAILED in 9m 4s (593/2, EMPTY diff), testKt21 BUILD SUCCESSFUL in 9m 30s (598/0, EMPTY diff -- also proving Task 1's prose fix a no-op), testKt24 BUILD SUCCESSFUL in 11m 21s (666/0, EMPTY diff), test (default) BUILD SUCCESSFUL in 11m 47s (666/0, EMPTY diff), testKt22 BUILD SUCCESSFUL in 9m 59s (629/0, EMPTY diff vs testKt22-final.txt); committed 00048e0b. The tree fingerprint never moved across the whole gate; a --dry-run config-cache check across all six tasks was BUILD SUCCESSFUL with zero cache-problem lines. Task 3 ran the scope-guard diff across the whole phase (docs/.github/build.gradle.kts/buildSrc/README.md/kt19.txt/kt20.txt/kt24.txt, testAllKotlinLines block, src/main, IrParameterKind -- all empty/zero; the only src-adjacent changes are three comment-only compat-seam range widenings plus the six context-fixture test helpers and KettleCompilation.kt), wrote 111-GATE-EVIDENCE.md (PHASE111-GATE: PASS, SC1-SC3 each PASS with quoted evidence plus a mandatory No-regression table), finalized 111-VALIDATION.md (status: complete, wave_0_complete: true, every row green, Measured Results + Scope Decision sections added), and appended hand-off sections to deferred-items.md for Phase 112 (contextParametersNeedFlag = true on line 23, same decision block on kt23.txt, the unthreaded -Xallow-holdsin-contract gate) and Phase 113; committed 3d4a6132. Wrote and self-checked 111-03-SUMMARY.md. KTMATRIX-03 ticked [x] Validated in REQUIREMENTS.md (traceability + coverage counts updated, 4/9 -> 5/9); ROADMAP.md hand-edited (Phase 111 checkbox, all three 111-0N Plans-list entries, Progress row 0/TBD -> 3/3 Complete). STATE.md hand-edited throughout per this project's own discipline (gsd-tools state/roadmap write subcommands not run, per kettle-gsd-phase-workflow skill's tooling-hazard rule). The pre-existing uncommitted RuntimeBackingSpecBuilders.kt edit was never staged, stashed, or reverted.
@@ -3364,13 +3364,13 @@ stopped_at: v2.10 started 2026-11-04 -- defining requirements via repo-wide code
 
   Previously: Phase 108 FULLY CLOSED 2026-11-03 (1/1 plan complete, KTMATRIX-08 Validated). Phase 109 (Kotlin 2.4.x Freeze) is next, not yet planned. See .planning/phases/108-stale-docs-correctness-fix/108-01-SUMMARY.md and deferred-items.md. (2026-11-03 — Executed Phase 108 plan 108-01 (stale-docs correctness fix, autonomous, 3 tasks) top to bottom. Fixed docs/COMPATIBILITY.md's current-line row (2.4.20 -> 2.5.0-Beta2), docs/version-configuration.md's 4 printResolvedVersions-example values, and README.md's toolchain table row, each committed alone with an explicit pathspec (088ee920, ded44161, b91eebe1). Confirmed kettleKotlinGradlePluginStdlib/kettleKotlinMatrix are current build.gradle.kts output labels, not gradle.properties keys -- no rename. Docs-wide sweep confirmed no other stale 2.4.20 reference outside README's deliberately-kept -PkotlinVersion=2.4.20 override example. Reproduced both CI grep gates locally: this phase's own target gate ("compatibility table lists every tested version") is green; found and logged (not fixed, out of scope) one pre-existing "no hardcoded version literal" gate offender in gradle/libs.versions.toml:48, confirmed pre-dating this phase via git show on commit a76b41e0. KTMATRIX-08 ticked Validated in REQUIREMENTS.md; ROADMAP.md hand-edited (Phase 108 checkbox + 108-01 Plans-list entry + Progress table row).)
 
-  Previously: 2026-10-24 — v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes STARTED immediately after v2.7's archival (commit b0e1b2f8) and the Arrow-ratchet-baseline follow-up fix (commit 7304d490), per the user's own standing full-autonomy instruction and their explicit AskUserQuestion-confirmed choice to scope a new milestone from v2.7's own disclosed residuals rather than stop or jump straight to code cleanup. PROJECT.md's "Current State" section replaced with "Current Milestone: v2.8 kotlinx-html/kotlinx-datetime Residual Gap Fixes" (Goal, 5 target-feature bullets scoped from 102-GATE-EVIDENCE.md's own Scope Decisions, 3 explicitly-out-of-scope bullets confirmed by the user: BOUNDS-02, KMP-08/09, 2 stale docs items). Research skipped — these are already-measured (4 of 5) or research-gated-by-design (1 of 5, DATETIME-01) internal engine residuals, not new domain features needing ecosystem research, matching the v2.5/v2.6/v2.7 precedent. A separate code/test cleanup fork was ALSO launched this same turn in an isolated git worktree, per the user's own explicit "tak" confirming parallel milestone+cleanup work is feasible; it is deliberately scoped away from RuntimeBackingSpec.kt/ClassVisitor/RuntimeBackingSpecFixture to avoid colliding with this milestone's own HTMLDSL-04 work once phases start. NEXT STEP: define REQUIREMENTS.md (5 requirements across 2 categories: HTMLDSL-03..06, DATETIME-01), then spawn gsd-roadmapper to create the phased roadmap continuing numbering from Phase 103.
+  Previously: 2026-10-24 — v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes STARTED immediately after v0.16's archival (commit b0e1b2f8) and the Arrow-ratchet-baseline follow-up fix (commit 7304d490), per the user's own standing full-autonomy instruction and their explicit AskUserQuestion-confirmed choice to scope a new milestone from v0.16's own disclosed residuals rather than stop or jump straight to code cleanup. PROJECT.md's "Current State" section replaced with "Current Milestone: v0.17 kotlinx-html/kotlinx-datetime Residual Gap Fixes" (Goal, 5 target-feature bullets scoped from 102-GATE-EVIDENCE.md's own Scope Decisions, 3 explicitly-out-of-scope bullets confirmed by the user: BOUNDS-02, KMP-08/09, 2 stale docs items). Research skipped — these are already-measured (4 of 5) or research-gated-by-design (1 of 5, DATETIME-01) internal engine residuals, not new domain features needing ecosystem research, matching the v0.14/v0.15/v0.16 precedent. A separate code/test cleanup fork was ALSO launched this same turn in an isolated git worktree, per the user's own explicit "tak" confirming parallel milestone+cleanup work is feasible; it is deliberately scoped away from RuntimeBackingSpec.kt/ClassVisitor/RuntimeBackingSpecFixture to avoid colliding with this milestone's own HTMLDSL-04 work once phases start. NEXT STEP: define REQUIREMENTS.md (5 requirements across 2 categories: HTMLDSL-03..06, DATETIME-01), then spawn gsd-roadmapper to create the phased roadmap continuing numbering from Phase 103.
 progress:
   # Phase 62 CLOSED 2026-09-29 -- 7/7 plans (62-01..62-07); two new phases inserted (62.1, 62.2),
   # total_phases +2. Phase 62.1/62.2/63 all now have real PLAN.md files and are mid-execution (not
   # closed) -- Phase 64 CLOSED 2026-09-29 out of numeric order (1/1 plan, 64-01), see STATE.md's own
   # "Also closed in parallel" disclosure above. total_plans/completed_plans re-measured 2026-09-30 by
-  # counting *-PLAN.md/*-SUMMARY.md on disk across every v2.0 phase directory (56-64.x): 47 total plans
+  # counting *-PLAN.md/*-SUMMARY.md on disk across every v0.9 phase directory (56-64.x): 47 total plans
   # (2+4+7+5+4+7+7+4+4+2+1), 42 completed (2+4+7+5+4+7+7+1+3+1+1) -- prior count (37/37) predated 62.1's
   # own plan authoring and undercounted 62.2/63 plans executed by concurrent sessions since Phase 62's own
   # close. percent stays phase-based (completed_phases/total_phases), unaffected by this plan-count fix.
@@ -3390,7 +3390,7 @@ progress:
   # wave each per the plan's own dependency graph); completed_plans +1 (48 -> 49) after 66-01's own
   # SUMMARY.md landed on disk. total_phases/completed_phases unchanged -- Phase 66 was already counted
   # among the 16 total phases, and is not yet closed.
-  # completed_plans re-measured 2026-09-30 by counting *-SUMMARY.md files on disk across every v2.0 phase
+  # completed_plans re-measured 2026-09-30 by counting *-SUMMARY.md files on disk across every v0.9 phase
   # directory (56-66): 50 (2+4+7+5+4+7+7+3+3+1+1+4+2) -- prior count (49) predated 62.2-03's own
   # SUMMARY.md landing on disk from a concurrent session, and 66-02's own SUMMARY.md (counted here as
   # 66's own "2"). completed_plans +1 (50 -> 51) after THIS plan's own 66-03-SUMMARY.md lands on disk
@@ -3400,7 +3400,7 @@ progress:
   # COROUTINES-03 is Validated.
   # total_plans +3 (54 -> 57) after Phase 67 got its own real PLAN.md files (67-01..67-03, 3 plans, 1 wave
   # each per the plan's own dependency graph) -- not previously counted into this running total.
-  # completed_plans re-measured 2026-09-30 by counting *-SUMMARY.md files on disk across every v2.0 phase
+  # completed_plans re-measured 2026-09-30 by counting *-SUMMARY.md files on disk across every v0.9 phase
   # directory (56-67): 53 (2+4+7+5+4+7+7+3+3+1+1+4+3+2) -- 67-01's and 67-02's own SUMMARY.md files had
   # landed but were never counted in; completed_plans +1 (53 -> 54) after THIS plan's own 67-03-SUMMARY.md
   # lands on disk (written immediately after this Task 3 commit, per this plan's own <output> instruction).
@@ -3427,28 +3427,28 @@ progress:
   # to 68, matching this file's own established truncation convention).
   # Phase 68 CLOSED 2026-10-01 -- 2/2 plans (68-01, 68-02), COROUTINES-05 Validated via
   # 68-GATE-EVIDENCE.md. completed_phases +1 (11 -> 12). total_plans/completed_plans re-measured 2026-10-01
-  # by counting real *-PLAN.md/*-SUMMARY.md files on disk across every v2.0 phase directory: 59 *-PLAN.md
+  # by counting real *-PLAN.md/*-SUMMARY.md files on disk across every v0.9 phase directory: 59 *-PLAN.md
   # files (57 -> 59, +2 for Phase 68's own two now-real PLAN.md files, not previously counted since Phase 68
   # had no plans until this session); completed_plans 57 -> 58 (68-01-SUMMARY.md not previously counted) ->
   # 59 after THIS plan's own 68-02-SUMMARY.md lands on disk (written immediately after this Task 3 commit,
   # per this plan's own <output> instruction). percent recomputed from completed_phases/total_phases
   # (12/16 = 75%).
   # Phase 69 CLOSED 2026-10-01 -- 2/2 plans (69-01, 69-02), COROUTINES-06 Validated via
-  # 69-GATE-EVIDENCE.md. completed_phases +1 (12 -> 13) -- Phase 69 is the LAST phase in the v2.0 ROADMAP's
+  # 69-GATE-EVIDENCE.md. completed_phases +1 (12 -> 13) -- Phase 69 is the LAST phase in the v0.9 ROADMAP's
   # own numbered sequence; total_phases stays 16 (unchanged -- this is a phase-level count, not a claim the
-  # v2.0 milestone itself is complete; Phase 65/66/67 remain ENGINEERING COMPLETE/gate-PENDING, each still
+  # v0.9 milestone itself is complete; Phase 65/66/67 remain ENGINEERING COMPLETE/gate-PENDING, each still
   # counted among the 16, not yet independently closed). total_plans/completed_plans re-measured 2026-10-01
-  # by counting real *-PLAN.md/*-SUMMARY.md files on disk across every v2.0 phase directory: 61 *-PLAN.md
+  # by counting real *-PLAN.md/*-SUMMARY.md files on disk across every v0.9 phase directory: 61 *-PLAN.md
   # files (59 -> 61, +2 for Phase 69's own two now-real PLAN.md files, not previously counted since Phase 69
   # had no plans until this session); completed_plans 59 -> 60 (69-01-SUMMARY.md not previously counted) ->
   # 61 after THIS plan's own 69-02-SUMMARY.md lands on disk (written immediately after this Task 3 commit,
   # per this plan's own <output> instruction). percent recomputed from completed_phases/total_phases
   # (13/16 = 81.25%, truncated to 81, matching this file's own established truncation convention).
-  # v2.5 ROADMAP CREATED 2026-10-13 -- 12 phases (83-94), 0 plans authored yet (plan-phase not yet
-  # run for any v2.5 phase). total_phases/completed_phases/total_plans/completed_plans/percent reset
+  # v0.14 ROADMAP CREATED 2026-10-13 -- 12 phases (83-94), 0 plans authored yet (plan-phase not yet
+  # run for any v0.14 phase). total_phases/completed_phases/total_plans/completed_plans/percent reset
   # to the new milestone's own scope (this field tracks the CURRENT milestone, not a lifetime total --
   # matching this project's own established per-milestone convention).
-  # v2.5 FULLY RESCOPED 2026-10-13, same day, before any phase started -- the 12-phase/16-requirement
+  # v0.14 FULLY RESCOPED 2026-10-13, same day, before any phase started -- the 12-phase/16-requirement
   # roadmap above was built on a stale premise (see STATE.md's own status field for the full account)
   # and was replaced with a 6-phase/8-requirement roadmap (83-88). total_phases corrected 12 -> 6.
   # Phase 83 (Value-Class Position Reach) planned 2026-10-13 -- 3 real PLAN.md files on disk
@@ -3469,9 +3469,9 @@ progress:
   # VARARG-02), Phase 86 (2/2 plans, ERASURE-02), Phase 87 (3/3 plans, DEFARG-06), Phase 88 (4/4 plans,
   # RAISE-01/VALCLASS-12). total_plans 3 -> 18 (3+4+2+2+3+4). completed_phases 1 -> 6, completed_plans
   # 3 -> 18 (all 18 plans across all 6 phases complete). percent recomputed (6/6 = 100%).
-  # v2.5 MILESTONE COMPLETE AND ARCHIVED 2026-10-18 -- 6/6 phases, 18/18 plans, 8/8 requirements
-  # Validated, milestone audit passed, archived to .planning/milestones/v2.5-*.
-  # v2.6 COMMUNITY BUILD STARTED 2026-10-18 -- reset to the new milestone's own scope, per this field's
+  # v0.14 MILESTONE COMPLETE AND ARCHIVED 2026-10-18 -- 6/6 phases, 18/18 plans, 8/8 requirements
+  # Validated, milestone audit passed, archived to .planning/milestones/v0.14-*.
+  # v0.15 COMMUNITY BUILD STARTED 2026-10-18 -- reset to the new milestone's own scope, per this field's
   # own established per-milestone-reset convention. total_phases/total_plans/completed_phases/
   # completed_plans all reset to 0 (no roadmap yet -- awaits research + requirements + roadmap creation).
   # Phases 89-93 CLOSED 2026-10-18 through 2026-10-20: Phase 89 (2/2 plans, COMMUNITY-01/02), Phase 90
@@ -3479,21 +3479,21 @@ progress:
   # COMMUNITY-11/12), Phase 93 (2/2 plans, COMMUNITY-13). total_plans 0 -> 18 (2+6+5+3+2). completed_phases
   # 0 -> 5, completed_plans 0 -> 18 (all 18 plans across all 5 phases complete). percent recomputed
   # (5/5 = 100%).
-  # v2.6 MILESTONE COMPLETE AND ARCHIVED 2026-10-20 -- 5/5 phases, 18/18 plans, 13/13 requirements
-  # satisfied, milestone audit passed, archived to .planning/milestones/v2.6-*. This progress block now
+  # v0.15 MILESTONE COMPLETE AND ARCHIVED 2026-10-20 -- 5/5 phases, 18/18 plans, 13/13 requirements
+  # satisfied, milestone audit passed, archived to .planning/milestones/v0.15-*. This progress block now
   # awaits reset to the next milestone's own scope once /gsd:new-milestone runs for the fix-milestone
   # effort, per this field's own established per-milestone-reset convention.
-  # v2.8 KOTLINX-HTML/KOTLINX-DATETIME RESIDUAL GAP FIXES STARTED 2026-10-24 -- reset to the new
+  # v0.17 KOTLINX-HTML/KOTLINX-DATETIME RESIDUAL GAP FIXES STARTED 2026-10-24 -- reset to the new
   # milestone's own scope, per this field's own established per-milestone-reset convention.
-  # v2.8 ROADMAP CREATED 2026-10-24 -- 5 phases (103-107), one per requirement. total_phases 0 -> 5.
-  # total_plans/completed_plans/completed_phases stay 0 -- plan-phase not yet run for any v2.8 phase.
-  # v2.8 MILESTONE COMPLETE AND ARCHIVED 2026-10-27 -- 5/5 phases, 15/15 plans, 5/5 requirements
-  # Validated, milestone audit passed, archived to .planning/milestones/v2.8-*.
-  # v2.9 KOTLIN VERSION MATRIX EXTENSION STARTED 2026-11-03 -- reset to the new milestone's own scope,
+  # v0.17 ROADMAP CREATED 2026-10-24 -- 5 phases (103-107), one per requirement. total_phases 0 -> 5.
+  # total_plans/completed_plans/completed_phases stay 0 -- plan-phase not yet run for any v0.17 phase.
+  # v0.17 MILESTONE COMPLETE AND ARCHIVED 2026-10-27 -- 5/5 phases, 15/15 plans, 5/5 requirements
+  # Validated, milestone audit passed, archived to .planning/milestones/v0.17-*.
+  # v0.18 KOTLIN VERSION MATRIX EXTENSION STARTED 2026-11-03 -- reset to the new milestone's own scope,
   # per this field's own established per-milestone-reset convention. This reset comment was missing from
   # this block until Phase 110 plan 110-04's own closing bookkeeping caught it (the block had stayed at
-  # v2.8's stale 5/5/15/15/100% values through Phases 108-109's own closes); backfilled here from
-  # ROADMAP.md's own Progress table, which WAS kept current at every phase close. v2.9's ROADMAP has 6
+  # v0.17's stale 5/5/15/15/100% values through Phases 108-109's own closes); backfilled here from
+  # ROADMAP.md's own Progress table, which WAS kept current at every phase close. v0.18's ROADMAP has 6
   # phases (108-113), one per requirement group, matching REQUIREMENTS.md's 9 v1 requirements.
   # total_phases 0 -> 6. Phase 108 CLOSED 2026-11-03 (1/1 plan, KTMATRIX-08), Phase 109 CLOSED 2026-11-04
   # (1/1 plan, KTMATRIX-01). total_plans 0 -> 2, completed_phases 0 -> 2, completed_plans 0 -> 2
@@ -3506,16 +3506,16 @@ progress:
   # (TBD plan count). percent recomputed from completed_phases/total_phases (5/6 = 83%).
   # Phase 113 CLOSED 2026-11-04 -- 3/3 plans (113-01..113-03), KTMATRIX-06/KTMATRIX-07/KTMATRIX-09 all
   # Validated. total_plans +3 (13 -> 16). completed_phases +1 (5 -> 6). completed_plans +3 (13 -> 16).
-  # percent recomputed from completed_phases/total_phases (6/6 = 100%). Phase 113 was v2.9's last
-  # roadmapped phase -- all 6 phases CLOSED, all 9 v1 requirements Validated. v2.9 MILESTONE ENGINEERING
+  # percent recomputed from completed_phases/total_phases (6/6 = 100%). Phase 113 was v0.18's last
+  # roadmapped phase -- all 6 phases CLOSED, all 9 v1 requirements Validated. v0.18 MILESTONE ENGINEERING
   # COMPLETE 2026-11-04, audit PENDING (not yet run; this field's own convention is to await the audit
   # before any "MILESTONE COMPLETE AND ARCHIVED" line, same as every prior milestone).
-  # v2.9 MILESTONE COMPLETE AND ARCHIVED 2026-11-04 -- 6/6 phases, 16/16 plans, 9/9 requirements
-  # Validated, milestone audit passed, archived to .planning/milestones/v2.9-*.
-  # v2.10 PRODUCTION-READINESS / IDIOMATIC-KOTLIN REFACTOR AUDIT STARTED 2026-11-04 -- reset to the new
+  # v0.18 MILESTONE COMPLETE AND ARCHIVED 2026-11-04 -- 6/6 phases, 16/16 plans, 9/9 requirements
+  # Validated, milestone audit passed, archived to .planning/milestones/v0.18-*.
+  # v0.19 PRODUCTION-READINESS / IDIOMATIC-KOTLIN REFACTOR AUDIT STARTED 2026-11-04 -- reset to the new
   # milestone's own scope. total_phases unknown until the roadmapper runs; reset to 0 in the meantime.
-  # v2.10 ROADMAP CREATED 2026-11-04 -- 9 phases (114-122), 0 plans authored yet (plan-phase not yet run
-  # for any v2.10 phase). total_phases 0 -> 9.
+  # v0.19 ROADMAP CREATED 2026-11-04 -- 9 phases (114-122), 0 plans authored yet (plan-phase not yet run
+  # for any v0.19 phase). total_phases 0 -> 9.
   # Phase 114 PLANNED 2026-11-04 -- 4 real PLAN.md files authored (114-01..114-04). total_plans 0 -> 4.
   # Plan 114-01 (DEDUP-01: shared OUTER_BASE_NAME + freshName in kettle-util) completed 2026-11-04.
   # completed_plans 0 -> 1. total_phases/completed_phases unchanged -- Phase 114 not yet closed (114-02,
@@ -3549,15 +3549,15 @@ progress:
   # 53-line orchestration of all 8 helpers) completed 2026-11-04. completed_plans +1 (7 -> 8).
   # total_phases/completed_phases unchanged -- Phase 115 not yet closed (115-05 still open). percent
   # stays phase-based (completed_phases/total_phases = 1/9 = 11).
-  # NOTE: this log fell behind the live milestone between here and v2.10's own close -- the remaining
-  # v2.10 progress (Phases 115-122 closing out, milestone audit passed, archival) happened without a
-  # matching log entry in this block. v2.10 MILESTONE COMPLETE AND ARCHIVED 2026-11-05 -- 9/9 phases,
-  # 19/19 requirements Validated, archived to .planning/milestones/v2.10-*.
-  # v2.11 IDIOMATIC-KOTLIN & READABILITY REFACTOR II STARTED 2026-11-05 -- reset to the new milestone's
+  # NOTE: this log fell behind the live milestone between here and v0.19's own close -- the remaining
+  # v0.19 progress (Phases 115-122 closing out, milestone audit passed, archival) happened without a
+  # matching log entry in this block. v0.19 MILESTONE COMPLETE AND ARCHIVED 2026-11-05 -- 9/9 phases,
+  # 19/19 requirements Validated, archived to .planning/milestones/v0.19-*.
+  # v0.20 IDIOMATIC-KOTLIN & READABILITY REFACTOR II STARTED 2026-11-05 -- reset to the new milestone's
   # own scope. total_phases unknown until the roadmapper runs; reset to 0 in the meantime.
-  # v2.11 ROADMAP CREATED 2026-11-05 -- 7 phases (123-129), 0 plans authored yet (plan-phase not yet run
-  # for any v2.11 phase). total_phases 0 -> 7.
-  # NOTE: this log again fell behind the live milestone (same recurring gap v2.10 hit between Phases
+  # v0.20 ROADMAP CREATED 2026-11-05 -- 7 phases (123-129), 0 plans authored yet (plan-phase not yet run
+  # for any v0.20 phase). total_phases 0 -> 7.
+  # NOTE: this log again fell behind the live milestone (same recurring gap v0.19 hit between Phases
   # 115-122) -- Phase 123 (4 plans, 123-01..123-04) and Phase 124 (3 plans, 124-01..124-03) both PLANNED
   # and FULLY CLOSED 2026-11-05 with no matching log entries here. Catching up now: total_plans +7 (0 ->
   # 7) for those two phases' own plan counts; completed_plans +7 (0 -> 7); completed_phases +2 (0 -> 2).
@@ -3567,7 +3567,7 @@ progress:
   # byte-level dispatch-path pins) completed 2026-11-05. completed_plans +1 (7 -> 8). total_phases/
   # completed_phases unchanged -- Phase 125 not yet closed (125-02..125-04 still open). percent stays
   # phase-based (completed_phases/total_phases = 2/7 = 28).
-  # v2.11 closed 2026-11-06: 8 phases (123-130), 30 plans (4+3+4+5+5+4+3+2), all complete.
+  # v0.20 closed 2026-11-06: 8 phases (123-130), 30 plans (4+3+4+5+5+4+3+2), all complete.
   total_phases: 8
   completed_phases: 8
   total_plans: 30
