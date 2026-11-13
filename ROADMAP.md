@@ -892,7 +892,11 @@ Plans:
 **Milestone**: v0.29. **Goal**: Pull requests run only the affected tests; `main`, nightly and dispatch run everything; a proof run shows the selection never hides a failure. Input: `research/ci-speedup/B-test-suite-and-module-graph.md` (module graph root is `kettle-util`, hidden edges, run-everything list).
 **Requirements**: CI-SELECT-01, CI-PROOF-01
 **Depends on**: PR #36 merged (done)
-**Plans:** 0 plans
+**Plans:** 3 plans
+Plans:
+- [ ] 160-01-PLAN.md — selector script and unit tests, TDD (RED then GREEN)
+- [ ] 160-02-PLAN.md — ci.yml wiring, helper tests in CI, nightly and dispatch triggers, docs/CI.md
+- [ ] 160-03-PLAN.md — proof: one broken change per narrowed area, full-run subset check, nightly net
 **Success Criteria**: (1) a unit-tested selector maps changed paths to jobs and falls back to everything for unmapped paths; (2) ci.yml consumes it on pull requests only; (3) a recorded proof: one broken change per mapped area fails its selected subset.
 
 ### Phase 161: CI-QUEUE-01 — Queue Control
