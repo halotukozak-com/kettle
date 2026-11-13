@@ -49,7 +49,11 @@ object AsmClassFacts {
      * instantiates one of the class's own nested classes counts too: kotlinc regenerates such a class at each
      * inlining and its original may carry markers of its own. Reads the code that [MetadataReader] skips.
      */
-    fun hostHoldsReifiedMarker(bytes: ByteArray, jvmName: String, descriptor: String): Boolean? {
+    fun hostHoldsReifiedMarker(
+        bytes: ByteArray,
+        jvmName: String,
+        descriptor: String
+    ): Boolean? {
         val node = ClassNode().also {
             ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
         }
