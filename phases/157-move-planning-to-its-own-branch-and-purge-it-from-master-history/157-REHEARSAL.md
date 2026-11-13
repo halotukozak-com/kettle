@@ -40,3 +40,23 @@ ln -s ../../../.planning <wt>/.planning
 
 **Commit caveat (confirmed):** `gsd-sdk query commit ... --files .planning/X` does NOT work in either layout. It runs `git add` in the master checkout: with a worktree it fails with "paths are ignored by one of your .gitignore files", with a symlink "pathspec is beyond a symbolic link". It fails loudly (committed:false, exitCode 1/128), nothing is silently committed. Running it from inside `.planning` fails too (`pathspec 'STATE.md' did not match`, or ignored). Workflow change for 157-04 to document: commit planning with `git -C .planning add <files> && git -C .planning commit -m ...` (push with `git -C .planning push origin planning`); GSD workflows/agents that call `gsd-sdk query commit` need that replacement (or a GSD change), and the SUMMARY/STATE writes themselves still work (plain file writes).
 See 157-tools/gsd-access-test.md for the per-entry-point matrix.
+
+## Addendum run (2026-11-13): identity unification + `*.class` purge
+
+Decision: in the same rewrite, map `bartlomiejkozak@proton.me`, `b.kozak@avsystem.com`, `kozak.bart.miej@gmail.com` to `Bartłomiej Kozak <halotukozak@gmail.com>` (157-tools/mailmap, `git filter-repo --mailmap`, applied to master and planning rewrites) and drop every `*.class` path from master history (`--path .planning --path-glob '*.class' --invert-paths`; the planning branch gets only the mailmap). GitHub, renovate[bot] identities untouched.
+
+Fresh scratch: `<scratchpad>/157-rehearsal2/` (src.git mirror, orig clone, run/ with local bare origin.git). Main repo refs, origin and GitHub untouched; `gradle/libs.versions.toml` still uncommitted.
+
+| Metric | Before (orig) | After master | After planning |
+|---|---|---|---|
+| Commits (--all) | 4707 | 2171 (pushed master 2168) | 2962 |
+| .git after gc --aggressive | 34M (39M pre-gc) | 11M | 24M |
+| Unique `*.class` paths in history | 68 | 0 | 0 |
+| Author/committer emails | proton 4776, avsystem 1080, kozak.bart.miej 1 (of 9472 slots) | only halotukozak@gmail.com, noreply@github.com, renovate[bot] | same |
+| v* tags | 20 | 20 | 0 |
+
+Class purge dropped no commits (counts equal the previous rehearsal: 2168 / 2962) and size stayed 11M. After the rewrite, identities in master: 2166 commits Kozak/Kozak, 4 Kozak/GitHub, 1 renovate/GitHub. Pushed to local bare origin: master 2168, planning 2962, 21 tags, 0 old emails, 0 `*.class` paths.
+
+RED/GREEN: `verify.sh pre` on the unrewritten clone failed 4 assertions (.planning, `*.class`, old emails, old tagger emails); `verify.sh post` is GREEN (rc 0) after the rewrite, including the new master-count (1900..2400) and 20-tag checks.
+
+Tooling fixes found: (1) `rewrite.sh --push --remote X` requires X to already be an initialized bare repo (only the default remote is auto-created); (2) verify.sh "only the planning ref" check ignored `refs/remotes/*` after a push created `origin/planning`; (3) the source mirror contained a tag `backup-pre-purge-157` which was rewritten and pushed as the 21st tag: 157-03 should delete it from the rewrite source or exclude it from `--tags` push.

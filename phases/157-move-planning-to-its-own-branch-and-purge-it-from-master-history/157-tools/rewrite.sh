@@ -25,6 +25,8 @@ if [ "$PUSH" = 1 ]; then
   echo "push target: $REMOTE"
   [ -n "$EXPECT" ] && [ "$REMOTE" = "$EXPECT" ] || { echo "refusing: --push needs --expect-url equal to --remote" >&2; exit 1; }
 fi
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+MAILMAP="$HERE/mailmap"
 t() { local s=$(date +%s); "$@"; echo "[timing] $1 ${*:2:2}: $(( $(date +%s)-s ))s"; }
 
 rm -rf "$WORK/work-planning" "$WORK/work-master"
@@ -33,17 +35,17 @@ rm -rf "$WORK/work-planning" "$WORK/work-master"
 git clone -q --no-local "$SRC" "$WORK/work-planning"
 cd "$WORK/work-planning"
 git checkout -q master
-t git filter-repo --force --subdirectory-filter .planning --refs refs/heads/master
+t git filter-repo --force --subdirectory-filter .planning --mailmap "$MAILMAP" --refs refs/heads/master
 git branch -m master planning
 # keep ONLY the planning branch (drop origin/* and tag refs pointing at old history)
 git for-each-ref --format='%(refname)' | grep -v '^refs/heads/planning$' | xargs -n1 git update-ref -d
 git reflog expire --expire=now --all; git gc -q --prune=now
 git remote remove origin 2>/dev/null || true; git remote add origin "$REMOTE"
 
-# 2. master: drop .planning from every commit on every branch/tag
+# 2. master: drop .planning and every *.class path from all history; unify identities
 git clone -q --no-local "$SRC" "$WORK/work-master"
 cd "$WORK/work-master"
-t git filter-repo --force --path .planning --invert-paths
+t git filter-repo --force --path .planning --path-glob '*.class' --invert-paths --mailmap "$MAILMAP"
 
 # 3. ignore .planning (no trailing slash: also matches a symlink)
 [ -z "$(tail -c1 .gitignore 2>/dev/null)" ] || echo >> .gitignore

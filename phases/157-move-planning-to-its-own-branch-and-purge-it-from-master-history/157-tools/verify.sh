@@ -9,6 +9,12 @@ MODE=${1:?}; shift
 master_clean() {
   cd "$1"
   chk "no commit on any ref touches .planning" test "$(git rev-list --all -- .planning | wc -l | tr -d ' ')" = 0
+  chk "no *.class path in any ref's history" test "$(git log --all --name-only --format= -- '*.class' | wc -l | tr -d ' ')" = 0
+  identities_clean
+}
+identities_clean() {
+  chk "no author/committer/tagger with an old email" test "$(git log --all --format='%ae%n%ce' | grep -Ecx 'bartlomiejkozak@proton\.me|b\.kozak@avsystem\.com|kozak\.bart\.miej@gmail\.com')" = 0
+  chk "no tagger with an old email" test "$(git for-each-ref --format='%(taggeremail)' refs/tags | grep -Ec 'bartlomiejkozak@proton\.me|b\.kozak@avsystem\.com|kozak\.bart\.miej@gmail\.com')" = 0
 }
 if [ "$MODE" = pre ]; then master_clean "$1"; exit $fail; fi
 WORK=$1; ORIG=$2
@@ -30,8 +36,13 @@ sed -i.bak '/^\.planning$/d' "$TMP/new/.gitignore"; rm -f "$TMP/new/.gitignore.b
 chk "master tree == old master minus .planning (ignoring the added line)" diff -r "$TMP/old" "$TMP/new" -q
 # planning branch
 cd "$P"
+identities_clean
 chk "planning root has no .planning/ prefix" test "$(git ls-tree --name-only planning | grep -c '^\.planning$')" = 0
-chk "planning clone holds only the planning ref" test "$(git for-each-ref | wc -l | tr -d ' ')" = 1
+chk "planning clone holds only the planning ref" test "$(git for-each-ref --format='%(refname)' | grep -vc '^refs/remotes/')" = 1
+nm=$(git -C "$M" rev-list --count master)
+chk "master commit count $nm within 1900..2400" test "$nm" -ge 1900 -a "$nm" -le 2400
+nt=$(git -C "$M" tag -l 'v[0-9]*' | wc -l | tr -d ' ')
+chk "20 v* tags" test "$nt" = 20
 n=$(git rev-list --count planning)
 chk "planning commit count $n within 2900..3000" test "$n" -ge 2900 -a "$n" -le 3000
 chk "every planning commit has a diff (none empty)" test "$(git rev-list planning | wc -l | tr -d ' ')" = "$n"
