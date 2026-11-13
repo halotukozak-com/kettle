@@ -1,6 +1,6 @@
 package kettle.reach
 
-/**
+/*
  * The medium-effort v1.1 fidelity constructs, layered onto the consumer path from the SAME plain-kotlinc
  * `reachFixture` jar as `ReachSurface.kt` (package `kettle.reach`, NO `dev.kettle` -- `ReachFixtureHygieneTest`
  * grep-asserts). Every construct is run rung-3 on BOTH Scala 3 matrix legs by `InnerClassConsumerProofTest`

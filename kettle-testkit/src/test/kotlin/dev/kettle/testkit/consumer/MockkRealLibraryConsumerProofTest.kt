@@ -54,7 +54,11 @@ class MockkRealLibraryConsumerProofTest {
     private val dslJar: Path = exactlyOne("mockk-dsl-jvm-1.14.11.jar")
     private val siblings: List<Path> = mockkFiles.filterNot { it == libJar }
 
-    private fun assemble(plainJar: Path, tmp: Path, label: String): DerivedJarAssembler.DerivedJar {
+    private fun assemble(
+        plainJar: Path,
+        tmp: Path,
+        label: String
+    ): DerivedJarAssembler.DerivedJar {
         val d = DerivedJarAssembler.assemble(
             plainJar = plainJar,
             classpath = mockkFiles.filterNot { it == plainJar },
@@ -87,7 +91,9 @@ class MockkRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the real jar derives skip-free and the entry points this test drives are not refused`(@TempDir tmp: Path) {
+    fun `the real jar derives skip-free and the entry points this test drives are not refused`(
+        @TempDir tmp: Path
+    ) {
         val headline = derive(tmp)
         val dsl = assemble(dslJar, tmp, "mockk-dsl")
 
@@ -125,9 +131,10 @@ class MockkRealLibraryConsumerProofTest {
         println("MOCKK-DSL-MOCKKDSL-REFUSALS: $dslRefusals")
         dslRefusals.shouldNotBeEmpty()
         withClue("internalMockkClass or internalEvery is refused: ${dsl.mapperUnsupported.map { it.render() }}") {
-            refusedNames(dsl).filter {
-                it in listOf("io.mockk.MockKDsl.internalMockkClass", "io.mockk.MockKDsl.internalEvery")
-            }.shouldBeEmpty()
+            refusedNames(dsl)
+                .filter {
+                    it in listOf("io.mockk.MockKDsl.internalMockkClass", "io.mockk.MockKDsl.internalEvery")
+                }.shouldBeEmpty()
         }
         val internalVerifyConstructs = dsl.mapperUnsupported
             .filter { it.declarationName.toString() == "io.mockk.MockKDsl.internalVerify" }
@@ -149,7 +156,9 @@ class MockkRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `a Scala consumer mocks, stubs and verifies through MockKDsl's non-reified entry points`(@TempDir tmp: Path) {
+    fun `a Scala consumer mocks, stubs and verifies through MockKDsl's non-reified entry points`(
+        @TempDir tmp: Path
+    ) {
         val d = derive(tmp)
         val derived = DerivedJarResult(derivedJar = d.jar, skipped = d.skipped, extraRuntimeJars = siblings)
 

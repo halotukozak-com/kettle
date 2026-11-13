@@ -7,6 +7,11 @@ import kotlin.io.path.name
 
 /** Lists every fixture subdirectory directly under [root] (one level, each containing its own
  *  `setup.properties`), sorted by name for stable test-report ordering. */
+@Suppress(
+    "ktlint:standard:function-signature",
+    "ktlint:standard:if-else-wrapping",
+    "ktlint:standard:multiline-if-else",
+)
 fun discoverFixtureDirs(root: Path): List<Path> =
     if (!Files.isDirectory(root)) []
     else Files.list(root).use { stream ->

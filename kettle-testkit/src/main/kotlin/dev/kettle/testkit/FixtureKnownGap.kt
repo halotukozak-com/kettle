@@ -12,7 +12,8 @@ import kotlin.io.path.name
  */
 object FixtureKnownGap {
     private const val FLIPS_WHEN = "; flips when "
-    private val GAP_DESCRIPTION = Regex("""^(gap\b|known limitation)|\bscoped gap\b|\bis a gap\b""", RegexOption.IGNORE_CASE)
+    private val GAP_DESCRIPTION =
+        Regex("""^(gap\b|known limitation)|\bscoped gap\b|\bis a gap\b""", RegexOption.IGNORE_CASE)
 
     fun parse(props: Properties, setupFile: Path): String? {
         val reason = props.getProperty("knownGapReason") ?: return null
@@ -26,6 +27,5 @@ object FixtureKnownGap {
             val props = Properties().also { p -> Files.newBufferedReader(dir.resolve("setup.properties")).use(p::load) }
             GAP_DESCRIPTION.containsMatchIn(props.getProperty("description").orEmpty().trim()) &&
                 props.getProperty("knownGapReason") == null
-        }
-        .map { it.name }
+        }.map { it.name }
 }

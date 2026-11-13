@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package kettle.ktorglue
 
 import io.ktor.client.request.get

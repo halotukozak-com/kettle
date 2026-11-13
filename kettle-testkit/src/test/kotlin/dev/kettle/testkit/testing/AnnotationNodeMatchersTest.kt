@@ -1,8 +1,8 @@
 package dev.kettle.testkit.testing
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.should
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNot
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -85,6 +85,7 @@ class AnnotationNodeMatchersTest {
 
         val noMv = AnnotationNode("Lkotlin/Metadata;").apply { values = mutableListOf<Any?>("k", 1) }
         shouldThrow<AssertionError> { classWith(noMv).metadataVersion() }.message.orEmpty() shouldContain "'mv'"
-        shouldThrow<AssertionError> { classWith().metadataVersion() }.message.orEmpty() shouldContain "Lkotlin/Metadata;"
+        shouldThrow<AssertionError> { classWith().metadataVersion() }.message.orEmpty() shouldContain
+            "Lkotlin/Metadata;"
     }
 }

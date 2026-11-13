@@ -53,6 +53,7 @@ class FidelityReachProofTest {
      * compile [consumerSrc] `-Werror` and execute `run()`, asserting [expected]. If any match, assert the
      * skip is LOCATED and a Java-interop fallback ([fallbackClassInternalName]) is present.
      */
+    @Suppress("ktlint:standard:max-line-length")
     private fun proveShipsOrLocatedSkip(
         label: String,
         subjectMarkers: List<String>,
@@ -492,13 +493,14 @@ class FidelityReachProofTest {
         )
     }
 
-    /**
+    /*
      * The companion-`apply` form `Prefs(fontSize = 20)` (no `new`, plus an arbitrary-subset omission) is a
      * documented v1.1 scoped gap: the reduced-arity overloads land on `<init>` only, `apply` stays
      * full-arity, and arbitrary-subset (non-trailing, multi-drop) omission needs real Scala default-getters
      * (v2+). Expected outcome: REFUSED -- the consumer compile fails loudly, never a silent wrong answer;
      * the plain jar still carries `Prefs` for Java-interop.
      */
+
     // KNOWN-GAP: Prefs(fontSize = 20) fails to compile (companion apply is full-arity only); flips when companion apply gets default-omission overloads
     @Test
     fun `companion-apply plus arbitrary-subset default omission is REFUSED, not fixed -- Prefs apply fontSize`(
@@ -583,7 +585,7 @@ class FidelityReachProofTest {
         )
     }
 
-    /**
+    /*
      * A NESTED class with defaulted constructor parameters (`DefaultsOuter.Nested(v: Int = 5, w: Int = 7)`).
      * This is a v1.1 boundary: the shared mapper deliberately synthesizes NO reduced-arity `<init>` overload
      * inside a nested class's template (measured scalac patternMatcher crash risk) and emits no diagnostic
@@ -591,6 +593,7 @@ class FidelityReachProofTest {
      * generic-supertype-delegation gap (`IntRepo`): a full-arity call executes, an omitting call FAILS to
      * compile loudly, and the plain jar still carries the class for Java-interop. NOT fixed here.
      */
+
     // KNOWN-GAP: Omitting defaulted arg on nested-class ctor fails to compile; flips when nested-class constructors get reduced-arity overloads
     @Test
     fun `a nested-class default-argument case is REFUSED, not fixed -- DefaultsOuter Nested`(

@@ -117,7 +117,9 @@ class TooNewMetadataVersionAssemblyTest {
         val tooNewDiagnostics = derived.frontEndDiagnostics.filter { it.subject == moduleSubject }
         tooNewDiagnostics shouldHaveSize 1
         tooNewDiagnostics.single().reason shouldContain "99.0.0"
-        withClue("a metadata-version diagnostic must not affect runtime backing -- skipped must stay empty, got: ${derived.skipped}") {
+        withClue(
+            "a metadata-version diagnostic must not affect runtime backing -- skipped must stay empty, got: ${derived.skipped}",
+        ) {
             derived.skipped.shouldBeEmpty()
         }
         println(

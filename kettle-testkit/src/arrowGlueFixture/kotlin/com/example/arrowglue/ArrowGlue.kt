@@ -5,7 +5,7 @@ import arrow.core.Ior
 import arrow.core.Option
 import arrow.core.raise.Raise
 
-/**
+/*
  * A headless-Arrow-gate fixture: a plain-kotlinc glue library over the REAL published
  * `io.arrow-kt:arrow-core:2.2.3` jar -- no `dev.kettle` anywhere in this file or its compiled output
  * (`ArrowGlueFixtureHygieneTest` grep-asserts it). Mirrors `examples/arrow-showcase/kotlin-lib`'s own

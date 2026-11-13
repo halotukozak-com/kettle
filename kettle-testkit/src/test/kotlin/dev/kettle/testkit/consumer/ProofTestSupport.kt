@@ -63,7 +63,11 @@ internal fun deriveOkHttp(
     outJar = tmp.resolve("okhttp-jvm-derived.jar"),
 )
 
-internal fun declaredTypeOf(inspector: TastyInspector, moduleFqn: String, memberName: String): String {
+internal fun declaredTypeOf(
+    inspector: TastyInspector,
+    moduleFqn: String,
+    memberName: String
+): String {
     val module = inspector.moduleClass(moduleFqn)
     val member = module
         .declarations(inspector.context)
