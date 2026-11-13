@@ -24,7 +24,16 @@ import dev.kettle.util.plus
 
 private val dottedNameFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyString> = DeepRecursiveFunction { ref ->
     when (ref) {
-        is Scala3TypeRef.Nested -> callRecursive(ref.owner) dot ref.simpleName
+        is Scala3TypeRef.Nested -> {
+            val simpleNames = mutableListOf<NonEmptyString>()
+            var base: Scala3TypeRef = ref
+            while (base is Scala3TypeRef.Nested) {
+                simpleNames += base.simpleName
+                base = base.owner
+            }
+            val prefix = callRecursive(base).toString() + "."
+            NES(simpleNames.asReversed().joinToString(".", prefix))
+        }
         is Scala3TypeRef.TopLevel -> ref.packageName dot ref.simpleName
         is Scala3TypeRef.Alias -> ref.packageName dot ref.simpleName
         is Scala3TypeRef.EmptyPackageTopLevel -> ref.simpleName
