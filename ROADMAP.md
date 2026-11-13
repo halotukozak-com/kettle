@@ -1250,11 +1250,11 @@ baseline should be recorded before 145-04 lands. Run after Phases 138-140 so tes
      every leg version.
 **Plans**: 5 plans
 Plans:
-- [ ] 145-01-PLAN.md -- wave 1: CI-only measurement of the unchanged suite on 3.3.9 and 3-next (throwaway workflow, failing-test extractor, 145-MEASUREMENT.md)
-- [ ] 145-02-PLAN.md -- wave 2: `kettleScalaPushLegs`/`kettleScalaNonBlockingLegs` keys, unit-tested `scala_legs.py` (validate/matrix/resolve), property-gated nightly repository in settings
-- [ ] 145-03-PLAN.md -- wave 2: measured fixes only: leg-aware version asserts, `scala-line-exclusions/scala-3.3.txt` ledger plus reader, tastyQuery decision, CI gate on the measure branch
-- [ ] 145-04-PLAN.md -- wave 3: ci.yml three-leg matrix (lint/build/test-kt on the LTS leg only, next non-blocking), docs and lint assertions, first-master-run gate
-- [ ] 145-05-PLAN.md -- wave 4: manual-only `scala-nightly.yml`, delete the measurement workflow, docs, first recorded dispatch run
+- [x] 145-01-PLAN.md -- wave 1: CI-only measurement of the unchanged suite on 3.3.9 and 3-next (throwaway workflow, failing-test extractor, 145-MEASUREMENT.md)
+- [x] 145-02-PLAN.md -- wave 2: `kettleScalaPushLegs`/`kettleScalaNonBlockingLegs` keys, unit-tested `scala_legs.py` (validate/matrix/resolve), property-gated nightly repository in settings
+- [x] 145-03-PLAN.md -- wave 2: measured fixes only: leg-aware version asserts, `scala-line-exclusions/scala-3.3.txt` ledger plus reader, tastyQuery decision, CI gate on the measure branch
+- [x] 145-04-PLAN.md -- wave 3: ci.yml three-leg matrix (lint/build/test-kt on the LTS leg only, next non-blocking), docs and lint assertions, first-master-run gate
+- [ ] 145-05-PLAN.md -- wave 4: manual-only `scala-nightly.yml`, delete the measurement workflow, docs, first recorded dispatch run (tasks 1-2 done locally 2026-11-13; the recorded dispatch run is open: needs the workflow on master)
 
 ### Phase 146: TESTFMT-01 — Braces Syntax for Scala Embedded in Test Strings
 
