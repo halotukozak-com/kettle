@@ -1,7 +1,30 @@
-# Requirements: Kettle (carried over after v2.12)
+# Requirements: Kettle (v2.13, plus carry-over from v2.12)
 
 v2.12 shipped on 2026-11-13; its requirements are archived in `milestones/v2.12-REQUIREMENTS.md`. These five were not
 met in v2.12 and moved to later milestones by user decision (2026-11-13). `/gsd:new-milestone` replaces this file.
+
+## v2.13 Requirements (Repository Move & Rename)
+
+- [ ] **REPO-MOVE-01** (user decision 2026-11-12): The repository is transferred from `halotukozak/kettle` to the
+  `halotukozak-com` organization and everything that names the old owner works on the new one (self-hosted runners,
+  `MAVEN_MIRROR_URL`, Renovate and Actions permissions, remotes in the clone and its worktrees), proven by a green CI
+  run. The transfer itself runs only on the user's explicit command.
+- [ ] **PKG-RENAME-01** (user decision 2026-11-13): The package root `dev.kettle` becomes `halotukozak.kettle`, the Maven
+  group `com.halotukozak`, and the Gradle plugin id `com.halotukozak.kettle`, with no alias or relocation for the old
+  names; fixtures and golden files follow, and per-module test counts are unchanged.
+- [ ] **PLANNING-BRANCH-01** (user decision 2026-11-11, restated 2026-11-13): `.planning/` is kept on a dedicated
+  `planning` branch with its own history, is gitignored on master and absent from every master commit; a backup exists
+  before the rewrite. Runs only on the user's explicit command, after REPO-MOVE-01 and PKG-RENAME-01.
+
+### Traceability (v2.13)
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| REPO-MOVE-01 | 155 | Pending |
+| PKG-RENAME-01 | 156 | Pending |
+| PLANNING-BRANCH-01 | 157 | Pending |
+
+## Carried over from v2.12
 
 | Requirement | Phase | Milestone | Status |
 |-------------|-------|-----------|--------|
