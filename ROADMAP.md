@@ -104,12 +104,12 @@ before any batch is migrated.
   <!-- phases: 131-144, 146-150, 153-154 -->
 - 📋 **v2.13 Repository Move, Rename & Tooling (PLANNED, scope not yet approved; drafted 2026-11-13)** — starts only after v2.12 closes
   (audit, complete, cleanup, green CI). Draft scope, in this order, all taken from the Backlog section below and
-  all still BACKLOG (nothing is planned, numbered or started): 999.10 ktlint 2.0 bump and empty unparseable list (first, before the rename); 152 CI wall-clock time (moved from v2.12 by the user 2026-11-13); 999.1 transfer to `halotukozak-com`; 999.6 package
+  all still BACKLOG (nothing is planned, numbered or started): 152 CI wall-clock time (moved from v2.12 by the user 2026-11-13); 999.1 transfer to `halotukozak-com`; 999.6 package
   and group rename to `halotukozak.kettle` / `com.halotukozak`; 999.8 stop requiring experimental Kotlin compiler
-  flags in published modules; 999.9 scalafmt; 999.7 move `.planning` to its own branch and purge it from master's
+  flags in published modules; 999.9 scalafmt; 999.10 ktlint 2.0 bump and empty unparseable list (placed late by the user 2026-11-13, so the alpha can settle; still before 999.7); 999.7 move `.planning` to its own branch and purge it from master's
   history (always last). The user approves the final scope before
   `/gsd:new-milestone` runs.
-  <!-- phases: 999.10, 152, 999.1, 999.6, 999.8, 999.9, 999.7 -->
+  <!-- phases: 152, 999.1, 999.6, 999.8, 999.9, 999.10, 999.7 -->
 - 📋 **v2.14 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v2.12 and becomes the core of its own milestone, where all
   unsupported features are worked on together. Starts after v2.13. Phase 151 keeps its number and its 58 plans:
