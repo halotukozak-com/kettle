@@ -1,0 +1,55 @@
+== javap-parity.py (normalised), pairs: mapper model metadata-frontend tasty-emitter util runtime buildSrc (kettle-coroutines-runtime has no Kotlin sources, so no classes) ==
+STRUCTURAL-DIFF kettle-mapper/build/classes/kotlin/test/dev/kettle/mapper/ClassMemberVarargMappingTest.class public final void no companion member is synthesized for a class member vararg(); before: dup / ifnull @31 / invokevirtual # // Method dev/kettle/model/scala3/Scala3ObjectDef.getMethods:()Ljava/util/List; | after: astore L2 / aload L2 / ifnull @33
+STRUCTURAL-DIFF kettle-mapper/build/classes/kotlin/test/dev/kettle/mapper/SuspendMappingTest.class public final void a suspend function with zero params and a primitive return maps isSuspend and a Continuation completion param(); before: dup / ifnull @147 / invokevirtual # // Method dev/kettle/model/scala3/SuspendClause.getParam:()Ldev/kettle/model/scala3/Scala3Param; | after: astore L3 / aload L3 / ifnull @151
+STRUCTURAL-DIFF kettle-mapper/build/classes/kotlin/test/dev/kettle/mapper/SuspendMappingTest.class public final void a suspend extension function maps receiverParam and trailingUsingParam together on one def(); before: dup / ifnull @196 / invokevirtual # // Method dev/kettle/model/scala3/SuspendClause.getParam:()Ldev/kettle/model/scala3/Scala3Param; | after: astore L3 / aload L3 / ifnull @200
+STRUCTURAL-DIFF kettle-mapper/build/classes/kotlin/test/dev/kettle/mapper/SuspendValueClassReturnMappingTest.class public final void a suspend function returning a reference-underlying value class stays refused(); before: ifeq @147 / aload L6 / invokeinterface #, 1 // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object; | after: ifeq @148 / aload L6 / invokeinterface #, 1 // InterfaceMethod java/util/Iterator.next:()Ljava/lang/Object;
+STRUCTURAL-DIFF kettle-tasty-emitter/build/classes/kotlin/test/dev/kettle/emitter/RuntimeBackingSpecTest.class public final void FIDELITY-09 -- a data class's own companion method beyond apply-unapply gets a CASE_CLASS forwarder(); before: dup / ifnull @361 / invokevirtual # // Method dev/kettle/emitter/classfile/RuntimeBackingSpec$FacadeForwarders.getForwarders:()Ljava/util/List; | after: astore L4 / aload L4 / ifnull @363
+STRUCTURAL-DIFF kettle-tasty-emitter/build/classes/kotlin/test/dev/kettle/emitter/RuntimeBackingSpecTest.class public final void FIDELITY-09 -- a data class with a companion declaring nothing beyond apply-unapply gets no forwarders(); before: dup / ifnull @34 / invokevirtual # // Method dev/kettle/emitter/classfile/RuntimeBackingSpec$FacadeForwarders.getForwarders:()Ljava/util/List; | after: astore L1 / aload L1 / ifnull @36
+STRUCTURAL-DIFF kettle-tasty-emitter/build/classes/kotlin/test/dev/kettle/emitter/RuntimeBackingSpecTest.class public final void a companion's own operator member function gets GETSTATIC_COMPANION_FIELD receiver source(); before: dup / ifnull @339 / invokevirtual # // Method dev/kettle/emitter/classfile/RuntimeBackingSpec$FacadeForwarders.getOperatorAliases:()Ljava/util/List; | after: astore L5 / aload L5 / ifnull @341
+STRUCTURAL-DIFF kettle-tasty-emitter/build/classes/kotlin/test/dev/kettle/emitter/RuntimeBackingSpecTest.class public final void COMPANION-02 -- the primary invoke member's forwarder targets its real JvmName host method(); before: dup / ifnull @241 / invokevirtual # // Method dev/kettle/emitter/classfile/RuntimeBackingSpec$FacadeForwarders.getForwarders:()Ljava/util/List; | after: astore L4 / aload L4 / ifnull @243
+STRUCTURAL-DIFF kettle-tasty-emitter/build/classes/kotlin/test/dev/kettle/emitter/RuntimeBackingSpecTest.class public final void COMPANION-02 -- the NEW alternate-name member's own forwarder ALSO targets the real JvmName host method(); before: dup / ifnull @241 / invokevirtual # // Method dev/kettle/emitter/classfile/RuntimeBackingSpec$FacadeForwarders.getForwarders:()Ljava/util/List; | after: astore L4 / aload L4 / ifnull @243
+STRUCTURAL-DIFF kettle-tasty-emitter/build/classes/kotlin/test/dev/kettle/emitter/RuntimeBackingSpecTest.class public final void COMPANION-02 -- the apply operator alias targets the real JvmName host method, not the Kotlin operator name(); before: dup / ifnull @356 / invokevirtual # // Method dev/kettle/emitter/classfile/RuntimeBackingSpec$FacadeForwarders.getOperatorAliases:()Ljava/util/List; | after: astore L5 / aload L5 / ifnull @358
+STRUCTURAL-DIFF kettle-tasty-emitter/build/classes/kotlin/test/dev/kettle/emitter/RuntimeBackingSpecTest.class public final void COMPANION-02 -- NEGATIVE CONTROL, a plain factory with no JvmName divergence keeps its own name as hostName(); before: dup / ifnull @216 / invokevirtual # // Method dev/kettle/emitter/classfile/RuntimeBackingSpec$FacadeForwarders.getForwarders:()Ljava/util/List; | after: astore L4 / aload L4 / ifnull @218
+classes compared=1468 normalised-noise=20 differences=4
+exit 1
+
+== ACCEPTED-STRUCTURAL: every differing method checked with spillcheck (dup/pop/load/store removed, branch targets dropped): sequences equal ==
+OK-SPILL-ONLY ClassMemberVarargMappingTest.class public final void no companion member is synthesized for a class member vararg(); 41 42
+OK-SPILL-ONLY SuspendMappingTest.class public final void a suspend function with zero params and a primitive return maps isSuspen 153 156
+OK-SPILL-ONLY SuspendMappingTest.class public final void a suspend extension function maps receiverParam and trailingUsingParam t 222 225
+OK-SPILL-ONLY SuspendValueClassReturnMappingTest.class public final void a suspend function returning a reference-underlying value class stays re 153 154
+OK-SPILL-ONLY RuntimeBackingSpecTest.class public final void FIDELITY-09 -- a data class's own companion method beyond apply-unapply  756 757
+OK-SPILL-ONLY RuntimeBackingSpecTest.class public final void FIDELITY-09 -- a data class with a companion declaring nothing beyond ap 44 45
+OK-SPILL-ONLY RuntimeBackingSpecTest.class public final void a companion's own operator member function gets GETSTATIC_COMPANION_FIEL 524 525
+OK-SPILL-ONLY RuntimeBackingSpecTest.class public final void COMPANION-02 -- the primary invoke member's forwarder targets its real J 354 355
+OK-SPILL-ONLY RuntimeBackingSpecTest.class public final void COMPANION-02 -- the NEW alternate-name member's own forwarder ALSO targe 354 355
+OK-SPILL-ONLY RuntimeBackingSpecTest.class public final void COMPANION-02 -- the apply operator alias targets the real JvmName host m 398 399
+OK-SPILL-ONLY RuntimeBackingSpecTest.class public final void COMPANION-02 -- NEGATIVE CONTROL, a plain factory with no JvmName diverg 329 330
+Test-parity compare for each class exited 0 (below).
+
+== test-counts.py compare ==
+tests=4 failures=0 errors=0 skipped=0
+tests=4 failures=0 errors=0 skipped=0
+before: tests=4 failures=0 errors=0 skipped=0
+after:  tests=4 failures=0 errors=0 skipped=0 (allowed additions: 0)
+kettle-util compare exit 0 tests=4 failures=0 errors=0 skipped=0
+tests=151 failures=0 errors=0 skipped=0
+tests=151 failures=0 errors=0 skipped=0
+before: tests=151 failures=0 errors=0 skipped=0
+after:  tests=151 failures=0 errors=0 skipped=0 (allowed additions: 0)
+kettle-model compare exit 0 tests=151 failures=0 errors=0 skipped=0
+tests=142 failures=0 errors=0 skipped=0
+tests=142 failures=0 errors=0 skipped=0
+before: tests=142 failures=0 errors=0 skipped=0
+after:  tests=142 failures=0 errors=0 skipped=0 (allowed additions: 0)
+kettle-metadata-frontend compare exit 0 tests=142 failures=0 errors=0 skipped=0
+tests=324 failures=0 errors=0 skipped=0
+tests=324 failures=0 errors=0 skipped=0
+before: tests=324 failures=0 errors=0 skipped=0
+after:  tests=324 failures=0 errors=0 skipped=0 (allowed additions: 0)
+kettle-mapper compare exit 0 tests=324 failures=0 errors=0 skipped=0
+tests=475 failures=0 errors=0 skipped=3
+tests=475 failures=0 errors=0 skipped=3
+before: tests=475 failures=0 errors=0 skipped=3
+after:  tests=475 failures=0 errors=0 skipped=3 (allowed additions: 0)
+kettle-tasty-emitter compare exit 0 tests=475 failures=0 errors=0 skipped=3
