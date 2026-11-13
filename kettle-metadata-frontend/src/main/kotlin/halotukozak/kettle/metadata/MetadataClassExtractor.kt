@@ -329,7 +329,11 @@ class MetadataClassExtractor(
                         superInterfaces = superInterfaces,
                         functions = kmClass.functions
                             .asSequence()
-                            .mapNotNull { fn -> members.extractFunction(fn, classInternalName, owner = ownerFacts) }
+                            .mapNotNull { fn ->
+                                members.extractFunction(fn, classInternalName, owner = ownerFacts) {
+                                    index.bytesOf(classInternalName)
+                                }
+                            }
                             .map { decl ->
                                 val position = decl.name.toString() to decl.valueParameters.size
                                 if (position in primitiveBoundOverridePositions) {
