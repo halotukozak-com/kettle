@@ -502,14 +502,29 @@ sealed interface RuntimeBackingSpec {
          * empty for every non-suspend [Forwarder].
          */
         val directBridgeParamIndices: Set<Int> = [],
+        /**
+         * The reified type parameters of a Kotlin `inline fun <reified T>` whose host body is rewritten into a
+         * `Class`-taking variant (see [halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter]):
+         * [descriptor] is [hostDescriptor] followed by one `java.lang.Class` per entry, in this order, and
+         * the facade method's body is the rewritten host body instead of a call. Empty for every other forwarder.
+         */
+        val reifiedClassParams: List<NonEmptyString> = [],
     ) {
         init {
             val directBridged = directBridgeReturn || directBridgeParamIndices.isNotEmpty()
+            require(
+                reifiedClassParams.isEmpty() ||
+                    Type.getMethodType(descriptor).argumentCount ==
+                    Type.getMethodType(hostDescriptor).argumentCount + reifiedClassParams.size,
+            ) {
+                "Forwarder $name: $reifiedClassParams reified Class parameters must extend the host " +
+                    "descriptor; got descriptor=$descriptor hostDescriptor=$hostDescriptor"
+            }
             val nothingVoidDivergence =
                 descriptor.replace("Lscala/runtime/Nothing$;", "Ljava/lang/Void;") == hostDescriptor
             require(
                 hostDescriptor == descriptor || varargElementInternalName != null || directBridged ||
-                    nothingVoidDivergence || differsOnlyInReferenceClasses(descriptor, hostDescriptor),
+                    reifiedClassParams.isNotEmpty() || nothingVoidDivergence || differsOnlyInReferenceClasses(descriptor, hostDescriptor),
             ) {
                 "Forwarder $name: hostDescriptor/descriptor divergence must be explained by a vararg, a " +
                     "suspend direct-bridge marker, a Nothing/Void erasure divergence, or a different bound " +

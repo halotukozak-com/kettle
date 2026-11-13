@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package halotukozak.kettle.emitter.reified
 
 import halotukozak.kettle.emitter.asm.AccessFlag
@@ -5,18 +7,28 @@ import halotukozak.kettle.emitter.asm.ClassFileVersion
 import halotukozak.kettle.emitter.asm.ClassWriter
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
+import halotukozak.kettle.emitter.classfile.BackingResult
+import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
+import halotukozak.kettle.emitter.classfile.forwarderLine
+import halotukozak.kettle.emitter.classfile.parseForwarder
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Ok
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Skip
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import java.lang.reflect.InvocationTargetException
 import org.objectweb.asm.Label
+import org.objectweb.asm.util.CheckClassAdapter
+import java.io.PrintWriter
+import java.io.StringWriter
 import org.objectweb.asm.Type as AsmType
 
 /**
@@ -286,5 +298,41 @@ class ReifiedClassVariantRewriterTest {
             }
         val result = rewrite(hostWith(guarded), "guarded", "(Ljava/lang/Object;)Z", "T")
         result.shouldBeInstanceOf<Skip>()
+    }
+
+    @Test
+    fun `the module facade backs a Class-taking forwarder with the rewritten host body and the sidecar keeps it`() {
+        val forwarder = RuntimeBackingSpec.Forwarder(
+            name = NES("isA"),
+            descriptor = NES("(Ljava/lang/Object;Ljava/lang/Class;)Z"),
+            hostInternalName = rkt,
+            hostIsStatic = true,
+            hostDescriptor = NES("(Ljava/lang/Object;)Z"),
+            reifiedClassParams = [NES("T")],
+        )
+        parseForwarder("forwarder", forwarderLine("forwarder", forwarder).removePrefix("forwarder ")) shouldBe forwarder
+
+        val spec = RuntimeBackingSpec.ModuleFacade(
+            rootInternalName = NES("kettle/sample/Tops\$package"),
+            moduleInternalName = NES("kettle/sample/Tops\$package\$"),
+            simpleName = NES("Tops"),
+            facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
+        )
+        val hostBytes = hostWith(isA)
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> ifOrNull(host == rkt) { hostBytes } }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
+        result.value.skippedMembers.shouldBeEmpty()
+
+        val verifyOutput = StringWriter()
+        CheckClassAdapter.verify(org.objectweb.asm.ClassReader(result.value.moduleBytes), false, PrintWriter(verifyOutput))
+        verifyOutput.toString().shouldBeBlank()
+
+        val loader = InMemoryClassLoader(
+            "kettle/sample/Tops\$package\$" to result.value.moduleBytes,
+            parent = javaClass.classLoader,
+        )
+        val module = Class.forName("kettle.sample.Tops\$package\$", true, loader).getField("MODULE\$").get(null)
+        module.call("isA", "s", String::class.java) shouldBe true
+        module.call("isA", 1, String::class.java) shouldBe false
     }
 }

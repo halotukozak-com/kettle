@@ -62,10 +62,11 @@ internal object VarargOverloadDisambiguation {
         val facadeBounds = def.typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
         val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
         val own = def.params.map { it.type }
+        val hostOwn = own.dropLast(def.reifiedClassParams.size)
         val trailing = listOfNotNull(def.suspendClause?.param?.type)
         val effectiveReturn = if (def.suspendClause != null) Scala3TypeRef.OBJECT else def.returnType
         val host = JvmDescriptors.methodDescriptor(
-            leading + own + trailing,
+            leading + hostOwn + trailing,
             effectiveReturn,
             typeParamBounds,
             kotlincHost = true,
