@@ -13,6 +13,10 @@ on:
       - '**'
       - '!**.md'
       - 'docs/COMPATIBILITY.md'
+  # Scheduled and manual runs take no path filter and run every job on every Scala leg.
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
 
 env:
   # workers.max: several self-hosted runners share one machine, so each Gradle build must not claim every core.
@@ -24,6 +28,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# On pull requests the matrix job runs the changed-path selector and only the jobs it selects run.
+# Push, schedule and manual runs run everything.
 jobs:
   # The Scala 3 legs are generated from gradle.properties (kettleScalaPushLegs) by scala_legs.py, so nothing is
   # duplicated here. The first leg is the 3.3.x TASTY floor, `next` is resolved at run time to the newest Maven
@@ -38,8 +44,21 @@ jobs:
       nonblocking-versions: ${{ steps.gen.outputs.nonblocking-versions }}
       floor-version: ${{ steps.gen.outputs.floor-version }}
       next-version: ${{ steps.gen.outputs.next-version }}
+      run-build: ${{ steps.select.outputs.run-build }}
+      run-test-kt: ${{ steps.select.outputs.run-test-kt }}
+      run-test-plugin: ${{ steps.select.outputs.run-test-plugin }}
+      run-test-rest: ${{ steps.select.outputs.run-test-rest }}
+      run-test-gradle-plugin: ${{ steps.select.outputs.run-test-gradle-plugin }}
+      run-showcase: ${{ steps.select.outputs.run-showcase }}
+      run-collect-reports: ${{ steps.select.outputs.run-collect-reports }}
+      reason: ${{ steps.select.outputs.reason }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Helper script tests
+        run: python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
 
       - id: gen
         name: Read the Scala 3 legs from gradle.properties
@@ -47,6 +66,23 @@ jobs:
           set -euo pipefail
           python3 -I .github/scripts/scala_legs.py --properties gradle.properties validate
           python3 -I .github/scripts/scala_legs.py --properties gradle.properties matrix | tee -a "$GITHUB_OUTPUT"
+
+      # Only pull requests narrow the job set; every other event selects everything. A git or script failure fails the job.
+      - id: select
+        name: Select the jobs the changed paths need
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            SOURCE=(--git-range "$BASE_SHA...$HEAD_SHA")
+          else
+            SOURCE=(--paths-file /dev/null)
+          fi
+          python3 -I .github/scripts/select_tests.py --event "$GITHUB_EVENT_NAME" "${SOURCE[@]}" \
+            | sed -E 's/^(build|test-kt|test-plugin|test-rest|test-gradle-plugin|showcase|collect-reports)=/run-\1=/' \
+            | tee -a "$GITHUB_OUTPUT"
 
 
   # Cache policy: the self-hosted runners keep a persistent ~/.gradle (including the local build cache), so
@@ -169,6 +205,7 @@ jobs:
   build:
     name: build (Scala ${{ matrix.scala3-version }})
     needs: matrix
+    if: ${{ needs.matrix.outputs.run-build == 'true' }}
     runs-on: self-hosted
     timeout-minutes: 45
     strategy:
@@ -201,6 +238,7 @@ jobs:
   test-kt:
     name: plugin on Kotlin ${{ matrix.kotlin }} (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
+    if: ${{ needs.matrix.outputs.run-test-kt == 'true' }}
     runs-on: self-hosted
     timeout-minutes: 30
     strategy:
@@ -253,6 +291,7 @@ jobs:
   test-plugin:
     name: test-plugin (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
+    if: ${{ needs.matrix.outputs.run-test-plugin == 'true' }}
     runs-on: self-hosted
     timeout-minutes: 30
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
@@ -293,6 +332,7 @@ jobs:
   test-rest:
     name: test-rest (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
+    if: ${{ needs.matrix.outputs.run-test-rest == 'true' }}
     runs-on: self-hosted
     timeout-minutes: 45
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
@@ -333,6 +373,7 @@ jobs:
   test-gradle-plugin:
     name: test-gradle-plugin (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
+    if: ${{ needs.matrix.outputs.run-test-gradle-plugin == 'true' }}
     runs-on: self-hosted
     timeout-minutes: 45
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
@@ -345,8 +386,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests run the primary Scala leg only; every leg runs on main.
-        scala3-version: ${{ fromJson(github.ref == 'refs/heads/main' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
+        # Pull requests run the primary Scala leg only; every other event runs every leg.
+        scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -386,6 +427,7 @@ jobs:
   showcase:
     name: showcase (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build ]
+    if: ${{ needs.matrix.outputs.run-showcase == 'true' }}
     runs-on: self-hosted
     timeout-minutes: 25
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
@@ -450,7 +492,7 @@ jobs:
   collect-reports:
     name: collect-reports (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, test-plugin, test-rest, test-gradle-plugin, test-kt ]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.matrix.outputs.run-collect-reports == 'true' }}
     runs-on: self-hosted
     timeout-minutes: 15
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
@@ -474,7 +516,7 @@ jobs:
 
       # test-gradle-plugin runs only the primary leg on pull requests.
       - name: Assert the gradle-plugin report layout
-        if: ${{ github.ref == 'refs/heads/main' || contains(fromJson(needs.matrix.outputs.primary-versions), matrix.scala3-version) }}
+        if: ${{ github.event_name != 'pull_request' || contains(fromJson(needs.matrix.outputs.primary-versions), matrix.scala3-version) }}
         run: ls collected/kettle-gradle-plugin/build/reports/tests/test >/dev/null
 
       - name: Upload merged test reports
