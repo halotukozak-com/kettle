@@ -10,7 +10,6 @@ package dev.kettle.testkit
  * silently skip assertions on a future Scala 3.10 line.
  */
 object ScalaVersions {
-
     data class Version(val major: Int, val minor: Int)
 
     /**
