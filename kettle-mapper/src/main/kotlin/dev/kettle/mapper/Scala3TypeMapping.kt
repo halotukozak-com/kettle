@@ -233,8 +233,7 @@ object Scala3TypeMapping {
      * An ORDINARY dotted nested-class reference (`Either.Left`) is representable too — see
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
-    fun unrepresentableInfo(ref: KTypeRef): UnrepresentableInfo? =
-        unrepresentableInfoOf(Position(ref, direct = true))
+    fun unrepresentableInfo(ref: KTypeRef): UnrepresentableInfo? = unrepresentableInfoOf(Position(ref, direct = true))
 
     // `Position.direct` is true for the reference a declaration site itself carries and false for any type
     // argument nested inside it.
@@ -246,27 +245,31 @@ object Scala3TypeMapping {
             // own unboxed underlying under a mangled host name; only the boxed type-argument position is
             // representable.
             direct && ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME &&
-                ref.typeArguments.isNotEmpty() ->
+                ref.typeArguments.isNotEmpty() -> {
                 UnrepresentableInfo(
                     UnsupportedConstruct.VALUE_CLASS,
                     "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
                         "direct parameter, return, receiver and property positions are not yet representable " +
                         "(only construction, member access and use as a type argument are)",
                 )
+            }
 
-            '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
+            '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) -> {
                 UnrepresentableInfo(
                     UnsupportedConstruct.NESTED_TYPE_REFERENCE,
                     "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable",
                 )
+            }
 
             // A type argument is itself a type reference and is subject to every rule above. Checked after
             // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
             // alias to a generic value class) are checked last.
-            else -> ref.typeArguments.firstNotNullOfOrNull { callRecursive(Position(it, direct = false)) }
-                ?: ref.abbreviation
-                    ?.typeArguments
-                    ?.firstNotNullOfOrNull { callRecursive(Position(it, direct = false)) }
+            else -> {
+                ref.typeArguments.firstNotNullOfOrNull { callRecursive(Position(it, direct = false)) }
+                    ?: ref.abbreviation
+                        ?.typeArguments
+                        ?.firstNotNullOfOrNull { callRecursive(Position(it, direct = false)) }
+            }
         }
     }
 
@@ -382,15 +385,21 @@ object Scala3TypeMapping {
         val primitiveArrayElement = PRIMITIVE_ARRAY_ELEMENTS[ref.dottedName]
         when {
             // A type-parameter ref reaching here has already been proven argument-free by unrepresentableReason.
-            ref.isTypeParameterRef -> Scala3TypeRef.typeParam(ref.simpleName)
+            ref.isTypeParameterRef -> {
+                Scala3TypeRef.typeParam(ref.simpleName)
+            }
 
-            ref.isStarProjection -> Scala3TypeRef.ANY_REF_WILDCARD
+            ref.isStarProjection -> {
+                Scala3TypeRef.ANY_REF_WILDCARD
+            }
 
             // Checked BEFORE the generic dotted-simpleName/ownerQualified branch below: a handful of
             // BUILTINS keys (kotlin.collections.Map.Entry, ...) are themselves nested classifiers, and must
             // resolve to their real java.util-owner-chain target rather than fall through to a fabricated
             // kotlin.collections.Map.Entry reference with no real .class file.
-            nullableBox != null -> nullableBox.withTypeArguments(mappedArguments)
+            nullableBox != null -> {
+                nullableBox.withTypeArguments(mappedArguments)
+            }
 
             builtin != null -> builtin.withTypeArguments(mappedArguments)
 

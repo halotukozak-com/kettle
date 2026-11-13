@@ -150,7 +150,9 @@ class KotlinToScala3Mapper {
         fullName: NonEmptyString,
     ) {
         when (val info = Scala3TypeMapping.unrepresentableInfo(ref)) {
-            is Scala3TypeMapping.UnrepresentableInfo -> refuseAndAbort(info.construct, kind, fullName, info.reason)
+            is Scala3TypeMapping.UnrepresentableInfo -> {
+                refuseAndAbort(info.construct, kind, fullName, info.reason)
+            }
 
             else -> {
                 if (ref.dottedName in refusedNestedTypeNames) {
