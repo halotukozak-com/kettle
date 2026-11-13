@@ -62,6 +62,17 @@ object AsmClassFacts {
         return (listOf(host) + variants).any { it.callsReifiedMarker(node.name) }
     }
 
+    /**
+     * Whether every `reifiedOperationMarker` in the host method [jvmName]`[descriptor]` is an is-check, as-cast
+     * or class-literal marker (kinds 3, 1, 4) and the host spawns no regenerated class, has no `$default`
+     * sibling and uses no `invokedynamic`; `false` when the method is not in the class.
+     */
+    fun reifiedMarkersAreSimple(
+        bytes: ByteArray,
+        jvmName: String,
+        descriptor: String,
+    ): Boolean = false
+
     private fun MethodNode.callsReifiedMarker(ownerInternalName: String): Boolean = instructions.any { insn ->
         when (insn) {
             is MethodInsnNode -> insn.owner == INTRINSICS && insn.name == REIFIED_MARKER

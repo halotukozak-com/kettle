@@ -37,6 +37,23 @@ private fun MethodVisitor.callMarkerThenReturnArgument() {
     visitEnd()
 }
 
+private fun MethodVisitor.callMarkerThenReturnArgumentWithComputedKind() {
+    visitCode()
+    visitVarInsn(Opcodes.ILOAD, 1)
+    visitLdcInsn("T")
+    visitMethodInsn(
+        Opcodes.INVOKESTATIC,
+        "kotlin/jvm/internal/Intrinsics",
+        "reifiedOperationMarker",
+        "(ILjava/lang/String;)V",
+        false,
+    )
+    visitVarInsn(Opcodes.ALOAD, 0)
+    visitInsn(Opcodes.ARETURN)
+    visitMaxs(2, 2)
+    visitEnd()
+}
+
 private fun MethodVisitor.instantiateNestedClassThenReturnArgument() {
     visitCode()
     visitTypeInsn(Opcodes.NEW, "$HOST\$1")
@@ -44,6 +61,27 @@ private fun MethodVisitor.instantiateNestedClassThenReturnArgument() {
     visitVarInsn(Opcodes.ALOAD, 0)
     visitInsn(Opcodes.ARETURN)
     visitMaxs(1, 1)
+    visitEnd()
+}
+
+private fun MethodVisitor.callMarker(kind: Int, name: String = "T") {
+    if (kind in 0..5) visitInsn(Opcodes.ICONST_0 + kind) else visitIntInsn(Opcodes.BIPUSH, kind)
+    visitLdcInsn(name)
+    visitMethodInsn(
+        Opcodes.INVOKESTATIC,
+        "kotlin/jvm/internal/Intrinsics",
+        "reifiedOperationMarker",
+        "(ILjava/lang/String;)V",
+        false,
+    )
+}
+
+private fun MethodVisitor.markerOfKindThenReturnArgument(vararg kinds: Int) {
+    visitCode()
+    visitVarInsn(Opcodes.ALOAD, 0)
+    for (kind in kinds) callMarker(kind)
+    visitInsn(Opcodes.ARETURN)
+    visitMaxs(2, 1)
     visitEnd()
 }
 
@@ -98,5 +136,57 @@ class ReifiedMarkerScanTest {
 
         AsmClassFacts.hostHoldsReifiedMarker(bytes, "absent", ID_DESC).shouldBeNull()
         AsmClassFacts.hostHoldsReifiedMarker(bytes, "plainInline", "()V").shouldBeNull()
+    }
+
+    @Test
+    fun `is, as and class-literal markers are simple`() {
+        val bytes = hostClass { staticMethod("isA") { markerOfKindThenReturnArgument(3, 1, 4) } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, "isA", ID_DESC).shouldBeTrue()
+    }
+
+    @Test
+    fun `a typeOf marker is not simple`() {
+        val bytes = hostClass { staticMethod("kindOf") { markerOfKindThenReturnArgument(3, 6) } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, "kindOf", ID_DESC).shouldBeFalse()
+    }
+
+    @Test
+    fun `a safe-cast marker is not simple`() {
+        val bytes = hostClass { staticMethod("safe") { markerOfKindThenReturnArgument(2) } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, "safe", ID_DESC).shouldBeFalse()
+    }
+
+    @Test
+    fun `a host that instantiates one of its own nested classes is not simple`() {
+        val bytes = hostClass { staticMethod("viaObject") { instantiateNestedClassThenReturnArgument() } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, "viaObject", ID_DESC).shouldBeFalse()
+    }
+
+    @Test
+    fun `a host with a default variant is not simple`() {
+        val bytes = hostClass {
+            staticMethod("withDefault") { markerOfKindThenReturnArgument(3) }
+            staticMethod("withDefault\$default") { returnArgument() }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, "withDefault", ID_DESC).shouldBeFalse()
+    }
+
+    @Test
+    fun `a marker call without constant operands is not simple`() {
+        val bytes = hostClass { staticMethod("computed") { callMarkerThenReturnArgumentWithComputedKind() } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, "computed", ID_DESC).shouldBeFalse()
+    }
+
+    @Test
+    fun `a missing host method is not simple`() {
+        val bytes = hostClass { staticMethod("plainInline") { returnArgument() } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, "absent", ID_DESC).shouldBeFalse()
     }
 }
