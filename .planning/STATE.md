@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.12
 milestone_name: v2.12 Community Build Round 2 & v2.11 Residual Cleanup
-status: "Phase 140 executing (plans 01-06 landed, 07-08 in flight, 09-10 pending); Phase 139 closed and verified; CI green on master"
-stopped_at: "Phase 140 wave 3 (plans 07, 08) in flight, 2026-11-10"
-last_updated: "2026-11-10T14:00:00.000Z"
-last_activity: "2026-11-10 - Phase 139 verified; 140-01..06 landed; Phases 142, 145, 147 planned; ci.yml split (147-01) pushed"
+status: "v2.12 shipped 2026-11-13; next: v2.13 (repository move and rename)"
+stopped_at: "v2.12 archived, tagged v2.12 locally"
+last_updated: "2026-11-13T14:00:00.000Z"
+last_activity: "2026-11-13 - v2.12 audited (tech_debt) and archived; 145/148/152/999.8-10 to v2.15, 151 to v2.14"
 progress:
-  total_phases: 17
-  completed_phases: 11
+  total_phases: 20
+  completed_phases: 20
   total_plans: 0
   completed_plans: 0
-  percent: 65
+  percent: 100
 ---
 
 # Project State
@@ -25,19 +25,15 @@ See: `.planning/PROJECT.md`.
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v2.12 Community Build Round 2 & v2.11 Residual Cleanup. Thread C (fixture migration):
-FIXTURE-02b closes in Phase 140; DEDUP-11 (142), SCALA-NIGHTLY-01 (145, single newest-LTS leg),
-CI-PAR-01 (147, parallel CI jobs) are planned; 143/144/146 remain (143-05, 10-24 blocked).
+**Current focus:** v2.12 is shipped. Next milestone v2.13: repository move (999.1), package and group rename (999.6),
+`.planning` to its own branch with a history purge (999.7). Open items carried out of v2.12: Phase 145, 148, 152 (v2.15),
+Phase 151 (v2.14); see `.planning/REQUIREMENTS.md`.
 
 ## Current Position
 
-- Phases 131-139 and 141 complete. Phase 139 verifier: passed (CI run 42809423453 evidence, parity unexplained=0).
-- Phase 140: plans 01-06 landed (99 fixture folders), 07 and 08 executing, 09 (emitter before/after from CI) and
-  10 (closing gate, verdict PASS/FAIL from CI) pending. FIXTURE-02b and FIXTURE-03 stay Pending until 140-10.
-- Phase 142 planned (13 plans; compiler-plugin plans gated on Phase 140 closed). Phase 145 planned (2 plans).
-- Phase 147 closed docs-only 2026-11-12 (147-01/02/03/07 done, 147-04/05/06 closed deferred); no further CI splits.
-  CI-PAR-01 stays Pending (see 147-CLOSING-SUMMARY.md).
-- CI: green on master since commit f4725a92 (runs 42812021957, 42817056674). `arrow-showcase` step removed.
+- v2.12 closed; push CI run 43420717375 for d19f5271 had lint and build green, three jobs died when the self-hosted
+  runners went offline and were re-run (result not yet recorded; it belongs to Phase 148 in v2.15).
+- Nightly Run 2 (43420728744) recorded: tests ran on all three nightly lines.
 
 ## Standing Rules (user decisions)
 

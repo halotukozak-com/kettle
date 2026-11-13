@@ -101,66 +101,13 @@ facade-name sanitization — 12/12 requirements satisfied, milestone audit `tech
 disclosed Arrow ratchet-baseline staleness plus five already-scoped-out kotlinx-html residuals carried
 forward).
 
-## Current Milestone: v2.12 Community Build Round 2 & v2.11 Residual Cleanup
+## Current State
 
-**Goal:** Three threads in one milestone, per explicit user direction 2026-11-06/07: (1) a second
-community-build sweep — real, published, popular Kotlin/JVM libraries *not yet* validated by v2.6's own
-10-library sweep — through the same real derive → real-`scalac`-compile → real-JVM-execution bar, honestly
-disclosing any new engine gaps rather than fixing them inline; (2) close out the small, disclosed v2.11
-tech-debt residuals that are genuinely actionable now (not blocked, not "by design"); and (3) a
-user-initiated, mid-scoping addition — measure and migrate the 292 raw `ScalaOracle.compile(` test call
-sites (127 files) into the `ConsumerFixture`/`TastyDumpFixture` folder pattern where they genuinely fit it.
-
-**Target features (Thread A — Community Build Round 2, candidate list LOCKED 2026-11-07):**
-- `ktor-server-core-jvm:3.6.1`, `kotest-assertions-core-jvm:6.2.6` (matcher DSL only), `mockk-jvm:1.14.11`,
-  `okio-jvm:3.18.2`, `sqldelight:runtime-jvm:2.4.1` (DSL-construction-only), `arrow-fx-coroutines-jvm:2.3.0`,
-  `kotlinx-io-core-jvm:0.9.2`, and `clikt-jvm:5.1.0` (swapped in for `jackson-module-kotlin`, confirmed a
-  duplicate of v2.6 Phase 90's `COMMUNITY-04`), distinct from the 11 already real-library-validated
-  (`arrow-core`, `http4k-core`, `kotlinx-serialization-json`, `exposed-core`, `moshi-kotlin`,
-  `kotlinx-collections-immutable`, `kotlin-logging`, `kotlinx-html`, `koin-core`, `kotlinx-coroutines-core`,
-  `kotlinx-datetime`). MockK/Kotest were v2.6's own "Tier-2/3 stretch candidates" (test-scope, weaker
-  consumer-dependency fit) — legitimately promoted this round, not a reversal.
-- Reuse v2.6's shared per-library acceptance harness/template (archived at
-  `.planning/milestones/v2.6-phases/89-foundation-candidate-lock-harness/89-ACCEPTANCE-TEMPLATE.md`).
-- Every finding disclosed in `docs/FEATURE_PARITY.md`'s Known Gaps per the project's standing
-  diagnostic-only-this-round convention — fixing deferred to a future milestone unless trivial.
-
-**Target features (Thread B — v2.11 residual cleanup):**
-- `INVARIANT-06`: `KTypeRef` gets a sealed-hierarchy treatment — NOT a literal mirror of INVARIANT-01's
-  full sealed-outer-class shape on `Scala3TypeRef` (research found `KTypeRef` has only 1 real invariant,
-  not 4, and a much wider `.copy()` blast radius): a nested `sealed interface Shape` on an otherwise-flat
-  `data class` is the measured-lower-risk design.
-- Route the 6 remaining `URLClassLoader(` sites (3 test files) through `urlClassLoaderOf`.
-- Consolidate the still-duplicated local `classNodeOf`/`metadataAnnotation()`-shaped helpers (6+5 real
-  sites measured), plus the newly-found `reconstructMetadataAnnotation()` duplicate.
-- `TESTUTIL-01` (added 2026-11-07, user-initiated): a new `assertThrows<T>` helper (relaxes JUnit5's own
-  contract to accept `() -> Any`, annotated `@IgnorableReturnValue` for this repo's
-  `-Xreturn-value-checker=full`) in `kettle-util`'s first `java-test-fixtures` source set.
-- `COMMENT-02` (re-sweep for comment-citation residuals outside COMMENT-01's 15 cited sites) split out to
-  its own phase — research measured ~67 files, not 15, too big to bundle with the mechanical items above.
-- Explicitly OUT of this milestone (confirmed "by design", not a leftover): `Scala3TypeRef`'s kept
-  flat-shape companion factory, and the two GSD-tooling-process artifacts (`skeleton_diff.py` backtick bug,
-  gate-evidence step-ordering hazard) — both already fully disclosed in archived phase docs, not Kettle
-  product defects.
-
-**Target features (Thread C — ScalaOracle.compile fixture migration, added 2026-11-07, scope corrected
-2026-11-07 by Phase 137's own triage research):**
-- Triage found 6 structural clusters, not a simple fits/doesn't-fit split: Cluster 1 (56%, ~164 sites/81
-  files, `kettle-compiler-plugin`) needs BRAND-NEW fixture infrastructure — no existing mechanism covers
-  "derive a literal inline Kotlin string through the compiler-plugin pipeline." Cluster 3 (~27 files,
-  typed-model `Scala3ClassDef`/`Scala3SourceUnit` construction) is OUT OF SCOPE, confirmed by a real prior
-  revert (`62282ed0`). Cluster 4 already fits the existing `TastyDumpFixture` mechanism.
-- User decision (2026-11-07): build the new infrastructure for Cluster 1 rather than descoping it — the
-  single largest investment in this milestone.
-- Migrate the classified sites into the new + existing folder families in validated batches, deleting each
-  original `@Test` only once its folder fixture is green.
-- Final repo-wide re-grep for `ScalaOracle.compile(` shows zero matches outside the disclosed Cluster
-  3/5/6 exception lists.
-
-**Previous state:** No milestone in progress 2026-11-06 → 2026-11-06 (same day). **v2.11** "Idiomatic-Kotlin
-& Readability Refactor II" shipped 2026-11-06: 22/22 requirements, 8/8 phases, milestone audit `tech_debt`
-(zero critical blockers; 6 of 8 phases carried disclosed, bounded deferred items — see Active below). Full
-detail: `.planning/MILESTONES.md` and [`.planning/milestones/v2.11-ROADMAP.md`](milestones/v2.11-ROADMAP.md).
+**v2.12** "Community Build Round 2 & v2.11 Residual Cleanup" shipped 2026-11-13 (audit `tech_debt`; see
+`.planning/MILESTONES.md` and [`.planning/milestones/v2.12-ROADMAP.md`](milestones/v2.12-ROADMAP.md)). No milestone is in
+progress. Next: **v2.13** repository move and rename (transfer to `halotukozak-com`, package/group rename, `.planning` to
+its own branch and purged from master history), then v2.14 (unsupported constructs to zero), v2.15 (tooling closure,
+public-ready docs), v2.16 (pins to zero), v2.17 (refactor III). Milestone scopes are sketches in `ROADMAP.md`.
 
 ## Core Value
 
