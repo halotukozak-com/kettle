@@ -1,0 +1,275 @@
+{
+  "100": [],
+  "101": [
+    {
+      "id": 1011,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T10:01:00Z",
+      "started_at": "2026-11-13T10:02:00Z",
+      "completed_at": "2026-11-13T10:07:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-1",
+      "run_attempt": 1
+    },
+    {
+      "id": 1012,
+      "name": "test-plugin",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T10:06:00Z",
+      "started_at": "2026-11-13T10:08:00Z",
+      "completed_at": "2026-11-13T10:23:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-2",
+      "run_attempt": 1
+    }
+  ],
+  "102": [
+    {
+      "id": 1021,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T11:00:00Z",
+      "started_at": "2026-11-13T11:02:00Z",
+      "completed_at": "2026-11-13T11:08:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-1",
+      "run_attempt": 1
+    },
+    {
+      "id": 1022,
+      "name": "test-plugin",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T11:04:00Z",
+      "started_at": "2026-11-13T11:08:00Z",
+      "completed_at": "2026-11-13T11:28:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-2",
+      "run_attempt": 1
+    }
+  ],
+  "103": [
+    {
+      "id": 1031,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T12:02:00Z",
+      "started_at": "2026-11-13T12:02:00Z",
+      "completed_at": "2026-11-13T12:06:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-1",
+      "run_attempt": 1
+    },
+    {
+      "id": 1032,
+      "name": "test-plugin",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-11-13T12:07:00Z",
+      "started_at": "2026-11-13T12:08:00Z",
+      "completed_at": "2026-11-13T12:16:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-3",
+      "run_attempt": 1
+    },
+    {
+      "id": 1033,
+      "name": "showcase",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "created_at": "2026-11-13T12:05:00Z",
+      "started_at": "2026-11-13T12:08:00Z",
+      "completed_at": "2026-11-13T12:17:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": null,
+      "run_attempt": 1
+    }
+  ],
+  "104": [
+    {
+      "id": 1041,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T12:59:00Z",
+      "started_at": "2026-11-13T13:02:00Z",
+      "completed_at": "2026-11-13T13:12:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-1",
+      "run_attempt": 1
+    },
+    {
+      "id": 1042,
+      "name": "test-plugin",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T13:09:00Z",
+      "started_at": "2026-11-13T13:14:00Z",
+      "completed_at": "2026-11-13T13:39:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-3",
+      "run_attempt": 1
+    }
+  ],
+  "105": [
+    {
+      "id": 1051,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T12:45:00Z",
+      "started_at": "2026-11-13T14:02:00Z",
+      "completed_at": "2026-11-13T15:19:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-1",
+      "run_attempt": 1
+    }
+  ],
+  "106": [
+    {
+      "id": 1061,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T13:23:00Z",
+      "started_at": "2026-11-13T15:02:00Z",
+      "completed_at": "2026-11-13T16:41:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-1",
+      "run_attempt": 1
+    }
+  ],
+  "201": [
+    {
+      "id": 2011,
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T15:56:00Z",
+      "started_at": "2026-11-13T16:02:00Z",
+      "completed_at": "2026-11-13T16:05:00Z",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_name": "GitHub Actions 1",
+      "run_attempt": 1
+    },
+    {
+      "id": 2012,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T16:04:00Z",
+      "started_at": "2026-11-13T16:05:00Z",
+      "completed_at": "2026-11-13T16:12:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-1",
+      "run_attempt": 1
+    }
+  ],
+  "202": [
+    {
+      "id": 2021,
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T16:54:00Z",
+      "started_at": "2026-11-13T17:02:00Z",
+      "completed_at": "2026-11-13T17:07:00Z",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_name": "GitHub Actions 2",
+      "run_attempt": 1
+    },
+    {
+      "id": 2022,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T17:05:00Z",
+      "started_at": "2026-11-13T17:08:00Z",
+      "completed_at": "2026-11-13T17:17:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-1",
+      "run_attempt": 1
+    }
+  ],
+  "203": [
+    {
+      "id": 2031,
+      "name": "lint",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T17:55:00Z",
+      "started_at": "2026-11-13T18:02:00Z",
+      "completed_at": "2026-11-13T18:06:00Z",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_name": "GitHub Actions 3",
+      "run_attempt": 2
+    },
+    {
+      "id": 2032,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T18:06:00Z",
+      "started_at": "2026-11-13T18:08:00Z",
+      "completed_at": "2026-11-13T18:19:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-1",
+      "run_attempt": 2
+    }
+  ],
+  "204": [
+    {
+      "id": 2041,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-11-13T19:01:00Z",
+      "started_at": "2026-11-13T19:02:00Z",
+      "completed_at": "2026-11-13T19:03:00Z",
+      "labels": [
+        "self-hosted"
+      ],
+      "runner_name": "ubuntu-1",
+      "run_attempt": 1
+    }
+  ]
+}
