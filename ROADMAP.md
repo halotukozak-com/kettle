@@ -144,6 +144,24 @@ before any batch is migrated.
   (4) a guard that fails the build when a new pin or `@Disabled` appears without a marker, and a counter that
   reaches zero; (5) re-enable or replace the `@Disabled` tests (999.2, 999.4). The user approves the final scope
   before `/gsd:new-milestone` runs.
+- 📋 **v2.17 Refactor, Cleanup & Idiomatic Kotlin III (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
+  request 2026-11-13: a future milestone for refactoring, code cleanup, removing duplicates, IntelliJ IDEA code
+  inspection, idiomatic Kotlin, and removing reinvented wheels. Starts after v2.16; the order is the user's and can
+  be swapped. Draft scope, building on the earlier sweeps (v2.10 production-ready audit, v2.11 refactor II) and on
+  the items they left open: (1) a fresh IDEA inspection run over every module (the IDE integration was not
+  reachable when this was drafted, so the inspection profile and the way to run it headless, for example
+  `idea inspect`, are to be settled first) with findings triaged by severity and by module; (2) duplicate
+  removal: the open code-duplication list (constants, type literals, `jvmOwnerIsStatic`, `URLClassLoader` use,
+  fixture descriptions, Gradle probes) plus `AnnotationNode.value` deduplication and the `RuntimeBackingPass.kt`
+  decomposition once the classfile/asm blocker clears; (3) reinvented wheels: hand-rolled helpers that the Kotlin
+  stdlib, kotlinx libraries or JDK already provide, found by a census and replaced one by one; (4) idiomatic Kotlin:
+  the standing lens (plain constructs, one idiom across similar functions, `for`+`if` over `filter`/`forEach`
+  chains where `continue`/`break` were removed) and the open sealed-hierarchy items (`requireNotNull`/`!!`);
+  (5) smaller functions and files, for example splitting `Scala3TreePickler.defDef`, and trimming comment prose;
+  (6) the type-driven migration queue (14 core-model fields still on `String`/`List`, about 3400 sites) as an
+  optional last slice. Each slice is behaviour-preserving, proven the way 148-03..05 proved the ktlint format
+  (javap parity and per-module test counts before and after). The user approves the final scope before
+  `/gsd:new-milestone` runs.
 
 ## Phases
 
