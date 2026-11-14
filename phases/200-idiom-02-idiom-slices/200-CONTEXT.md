@@ -20,15 +20,29 @@ The idiomatic-Kotlin fix list from the census is applied module by module in beh
 
 ## Verified starting facts (read-only grep, 2026-11-14)
 
-- 126 `src/main` Kotlin files across the build modules (kettle-tasty-emitter 51, kettle-mapper 12, kettle-metadata-frontend 12, kettle-testkit 12, kettle-util 10, kettle-model 8, kettle-compiler-plugin 7, kettle-consumer 4, kettle-gradle-plugin 4, kettle-consumer-support 3; `examples/` and buildSrc are separate). The roadmap's "140 files" counted examples and buildSrc too, so the census must state its file set.
+- 123 `src/main` Kotlin files across the build modules (kettle-tasty-emitter 51, kettle-mapper 12, kettle-metadata-frontend 12, kettle-testkit 12, kettle-util 10, kettle-model 8, kettle-compiler-plugin 7, kettle-consumer 4, kettle-gradle-plugin 4, kettle-consumer-support 3; `examples/` and buildSrc are separate). The earlier figures of 126 and 140 were an arithmetic slip and a count that included examples and buildSrc; BASELINE.md states the file set.
 - Largest files: Scala3TreePickler.kt 1774 lines, RuntimeBackingSpecBuilders.kt 1351, Scala3Tree.kt 1040, ModuleFacadeRuntimeBacking.kt 969, FunctionMapping.kt 760.
-- `inline fun`: 37 declarations in main sources: kettle-util 30 (one file family around NonEmptyString/NonEmptyList/ZipFile), kettle-tasty-emitter 6, kettle-model 1.
+- `inline fun`: 36 declarations in main sources after the census script fix: kettle-util 35 (NonEmptyString 25), kettle-tasty-emitter 1.
 - Value classes declared today: tasty-emitter `asm/AsmCode.kt` (APIVersion, ClassFileVersion, AccessFlag, NewArrayType, MethodHandleKind, FrameType, VerificationType, Opcode), `ClassReader.kt` ParsingOptions, `Type.kt` Type and nested Sort, `model/QualifiedRef.kt` QualifiedRef; kettle-util `NonEmptyString` (with `@PublishedApi internal` members) and `ZipFile` with nested ZipEntries. That is 15 declarations including nested ones, against the roadmap's 13.
-- Type-driven migration queue (user memory, measured 2026-10-30): 14 name-like fields in `kettle-model/.../intermediate/KotlinDecls.kt` and `.../scala3/Scala3Tree.kt`: KTypeRef.simpleName, KTypeParam.name, KValueParam.name, KFunctionDecl.name, KPropertyDecl.name, KClassDecl.simpleName, Scala3TypeRef.simpleName, Scala3TypeParam.name, Scala3Param.name, Scala3DefDef.name, Scala3ValDef.name, Scala3ClassDef.simpleName, Scala3ObjectDef.simpleName, Scala3SourceUnit.rootName; about 3400 construction sites (KClassDecl( ~285-393, Scala3DefDef( 263, Scala3ClassDef( ~128-189). Seven fields already migrated to `Name`/`NonEmptyList`. Rejected (do not re-propose): NonEmptyList for `Scala3CopyOverload.suppliedIndices` and `Scala3CaseClass.caseAccessors`. New candidates not yet measured: `MetadataDiagnostic.subject` (kettle-testkit) and the ~28 String fields in the RuntimeBackingSpec forwarder cluster, which mixes plain names (Name) with JVM internal names (`hostInternalName`, `companionOuterInternalName`) that need their own type, not Name.
-- `!!` appears 3 times in main sources; `requireNotNull`/`checkNotNull` is concentrated in Scala3TreePickler.kt (5), RuntimeBackingSpecCodec.kt (4), RuntimeBackingSpecBuilders.kt (4), RuntimeBackingPass.kt (4), ClassMemberTable.kt (3).
+- The 14 queued name fields and the RuntimeBackingSpec forwarder cluster are already `NonEmptyString` (user confirmed 2026-11-14 that "Name" means `NonEmptyString`); they are not slices of this phase or of the value-class phases.
+- Measured counts (BASELINE.md): `!!` 3; `requireNotNull`/`checkNotNull` 32 (Scala3TreePickler, RuntimeBackingSpecCodec, RuntimeBackingSpecBuilders, RuntimeBackingPass 4 each, ModuleMapping 3); `as?` 31; `as T` 7; `mutable*Of` 88; `.let {` 102; `.forEach` 7; `else null` 3; `Pair`/`Triple` 19; `else -> error/throw` 6; anonymous `object :` 11.
 - No `explicitApi` setting in any build script. ktlint 2.0.0-ALPHA-4 runs through buildSrc `KettleKtlint.kt` with `config/ktlint/baseline.xml`; Kotlin warnings are errors (`allWarningsAsErrors`).
 - Related skills that apply during execution: kettle-type-driven-migration, kettle-value-class-derivation, kettle-kotlin-idiom-helpers, kotlin-continue-break-removal, kotlin-invariant-sealed-hierarchy, repo-wide-pattern-sweep, kettle-measurement-first-planning.
 
 ## Out of scope
 
 Behaviour changes, new features, engine gap fixes (v2.6 gap pool), test hygiene beyond what a touched file needs, and publishing (v0.28).
+
+## Approved ranking and plan order (user, 2026-11-14)
+
+The slices follow RANKED-LIST.md rows, not module groups. Each plan names the modules it touches; within a plan modules go smallest first.
+
+| plan | rows | sites | note |
+|---|---|---|---|
+| 200-01 | 1, 2, 3, 4, 6 | 3 + 6 + 3 + 7 + 7 = 26 | low-risk batch, all modules |
+| 200-02 | 5 | 32 | sealed-variant fields; one hierarchy per commit; before row 11 |
+| 200-03 | 7, 9 | 88 + 19 | `mutable*Of` only for non-escaping locals; Pair/Triple to named data classes |
+| 200-04 | 10, 11 | 11 + 31 | per-site judgement; row 11 after row 5 |
+| 200-05 | 8 (limited) | measured first | only `.let` chains of three or more or nested ones, not wholesale (user decision) |
+
+`explicitApi()` and `internal` by default before v1.0.0 stay in the closing phase. Value-class and type rows (V2, V3, V4) belong to the value-class phases; inline rows I1 and I2 to the inline-audit phase.

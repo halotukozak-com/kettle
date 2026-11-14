@@ -14,3 +14,12 @@ Milestone v0.26. Builds on the open list in the code-duplication memory (Backing
 - Test sources and testkit first (they are not engine files and do not conflict with Phase 151); main sources of the engine only if 185-WORKTREE-PLAN.md marks them startable.
 - Idiom of replacements follows the skills kettle-kotlin-idiom-helpers and kotlin-no-indirection-wrappers. Idiomatic-Kotlin rewrites beyond the dedup itself are v0.30.
 - One PR per plan; no mixed concerns.
+
+## Corrections from the 185 slice map (2026-11-14, supersede the counts above)
+- Item 1 (class-body constants): 0 sites remain; dropped from 186-01.
+- Item 2 (well-known type constants): `KTypeRef` constants already exist and no literal copy of a `Scala3TypeRef` constant remains; the old 186-02 is removed, its only residue (KotlinDecls.kt:210, Nothing) is an optional line in the remaining 186-02.
+- Item 3 (`jvmOwnerIsStatic`): 62 sites, 28 `= true`, 22 of them in RuntimeBackingSpecTest.kt; the default exists only on `toScala3` (FunctionMapping.kt:65 and :600) and the two Scala3 def classes, so judge per site.
+- Item 4 (`URLClassLoader`): 10 files, not 20.
+- Item 5 (`AnnotationNode.value`): already one public definition; nothing to do.
+- Item 6 (Gradle probes): owns kettle-testkit/build.gradle.kts (1384 lines) and kettle-compiler-plugin/build.gradle.kts (registerKotlinLineTestTask 120); both are not engine files and startable now.
+- Plan count is now 2: 186-01 (redundant `jvmOwnerIsStatic = true`) and 186-02 (class-loading helper, Gradle probes, optional Nothing literal).

@@ -1202,16 +1202,14 @@ Plans:
 **Requirements**: REFAC3-02
 **Depends on:** Phase 185-03. Test sources and testkit first; main sources of engine modules only where 185-WORKTREE-PLAN.md says startable.
 **Success criteria:**
-1. `jvmOwnerIsStatic = true` remains only where it is deliberate (62 sites at planning time, each kept site listed with a reason); test-class literals are `const`.
-2. `KTypeRef`/`Scala3TypeRef` hold the shared well-known constants, pinned by a test written first (equality and rendering unchanged); hand-rolled copies are replaced module by module.
-3. One shared helper per kind (`URLClassLoader` over bytes, `AnnotationNode.value`) in a place the module dependency graph allows; the Gradle task graph is identical before and after.
-4. Every PR records javap parity differences=0 and per-testcase compare exit 0.
-**Plans:** 3 plans
+1. `jvmOwnerIsStatic = true` remains only where it is deliberate (62 sites, 28 `= true`, each kept site listed with a reason). Class-body literal constants and well-known type constants need no work (0 sites remain; the Nothing literal at KotlinDecls.kt:210 is an optional residue).
+2. One shared helper for `URLClassLoader` over bytes (10 files) in a place the module dependency graph allows; `AnnotationNode.value` is already single; the Gradle probe boilerplate in kettle-testkit and kettle-compiler-plugin build scripts is shared and the task graph is identical before and after.
+3. Every PR records javap parity differences=0 and per-testcase compare exit 0.
+**Plans:** 2 plans
 
 Plans:
-- [ ] 186-01-PLAN.md — class-body constants and redundant `jvmOwnerIsStatic = true`
-- [ ] 186-02-PLAN.md — well-known type constants and their call sites
-- [ ] 186-03-PLAN.md — shared class-loading and annotation helpers, Gradle probe boilerplate
+- [ ] 186-01-PLAN.md — redundant `jvmOwnerIsStatic = true` in tests
+- [ ] 186-02-PLAN.md — shared class-loading helper, Gradle probe boilerplate, optional Nothing literal
 
 ### Phase 187: REFAC3-WHEELS-01 — Replace Reinvented Wheels
 
@@ -1236,16 +1234,17 @@ Plans:
 **Requirements**: REFAC3-04
 **Depends on:** Phase 185-03 and the Phase 151 PRs touching these files merged (recheck `gh pr list` at the start of each plan); 188-04 also needs the classfile/asm blocker cleared, otherwise it is recorded as deferred.
 **Success criteria:**
-1. `Scala3TreePickler.defDef` and `moduleClass` are at most 40 lines and the file is under 800 lines; proven by a TASTY per-unit hash snapshot before and after (identical), javap differences=0 and per-testcase compare exit 0.
-2. RuntimeBackingSpecBuilders.kt (1351), ModuleFacadeRuntimeBacking.kt (969), FunctionMapping.kt (760), IrModuleExtractor.kt (733) and MetadataClassExtractor.kt (569) are at most 500 lines or accepted with a reason; pure-move commits are separate from extraction commits.
+1. `Scala3TreePickler.defDef` (97) and `pickleClass` (60) are at most 40 lines (`moduleClass` already is) and the file is under 800 lines; proven by a TASTY per-unit hash snapshot before and after (identical), javap differences=0 and per-testcase compare exit 0.
+2. RuntimeBackingSpecBuilders.kt (1351), Scala3Tree.kt (1040), ModuleFacadeRuntimeBacking.kt (969), FunctionMapping.kt (760), IrModuleExtractor.kt (733), KotlinDecls.kt (699), RuntimeBackingSpecCodec.kt (640), MetadataClassExtractor.kt (569), RuntimeBackingSpec.kt (562) and MetadataTypeMapperImpl.kt (514) each have an owning plan and are at most 500 lines or accepted with a reason; pure-move commits are separate from extraction commits; files whose PRs have merged or never conflicted (listed in the phase context) start first.
 3. RuntimeBackingPass.kt is decomposed when the blocker is clear, or the deferral is recorded with the issue link.
-**Plans:** 4 plans
+**Plans:** 5 plans
 
 Plans:
 - [ ] 188-01-PLAN.md — Scala3TreePickler split with TASTY hash proof
-- [ ] 188-02-PLAN.md — runtime-backing builder files by family
-- [ ] 188-03-PLAN.md — FunctionMapping, IrModuleExtractor, MetadataClassExtractor
+- [ ] 188-02-PLAN.md — runtime-backing files by family (builders, facade, codec, spec, case class, enum, plain accessor, ClassFileEditor)
+- [ ] 188-03-PLAN.md — mapper, IR extractor and metadata-frontend files (FunctionMapping, ModuleMapping, ClassDefMapping, CompanionSynthesis, IrModuleExtractor, MetadataClassExtractor, MetadataModuleExtractor)
 - [ ] 188-04-PLAN.md — RuntimeBackingPass.kt decomposition (blocked on classfile/asm)
+- [ ] 188-05-PLAN.md — model files Scala3Tree.kt and KotlinDecls.kt: split by sealed family or accept
 
 ### Phase 189: CLEAN-FILES-01 — Remove Files Without Consumers
 
@@ -1379,20 +1378,21 @@ Plans:
 
 ### Phase 200: IDIOM-02 — Idiom Slices by Module
 
-**Goal:** Approved idiom rows applied per module group under proof P1-P4.
+**Goal:** Approved idiom rows applied in the approved ranking order under proof P1-P4.
 **Requirements**: IDIOM-02
 **Depends on:** Phase 199.
 **Success criteria:**
-1. Each approved row is applied or deferred with a reason.
+1. Each approved row is applied or deferred with a reason; row 8 (`.let`) is limited to chains of three or more and nested ones.
 2. Per slice: empty javap API diff, identical test counts and pass sets on CI, unchanged fixtures, ktlint and warnings green.
-3. Before and after census lines per module group in the summaries.
-**Plans:** 4 plans
+3. Before and after census lines per touched module in the summaries.
+**Plans:** 5 plans
 
 Plans:
-- [ ] 200-01-PLAN.md — kettle-util and kettle-model
-- [ ] 200-02-PLAN.md — kettle-mapper and kettle-metadata-frontend
-- [ ] 200-03-PLAN.md — kettle-tasty-emitter classfile, asm, model packages
-- [ ] 200-04-PLAN.md — emitter pickle and remaining modules
+- [ ] 200-01-PLAN.md — rows 1-4 and 6: `!!`, catch-all `else`, `else null`, unsafe `as T`, `.forEach` (26 sites)
+- [ ] 200-02-PLAN.md — row 5: `requireNotNull`/`checkNotNull` to sealed-variant fields (32 sites)
+- [ ] 200-03-PLAN.md — rows 7 and 9: `mutable*Of` to builders (88), Pair/Triple to data classes (19)
+- [ ] 200-04-PLAN.md — rows 10 and 11: anonymous objects (11), `as?` discipline (31)
+- [ ] 200-05-PLAN.md — row 8 limited: `.let` chains of three or more and nested ones
 
 ### Phase 201: IDIOM-03 — Inline Audit
 
@@ -1416,7 +1416,7 @@ Plans:
 **Depends on:** Phases 199, 201.
 **Success criteria:**
 1. Verdicts for the 15 existing declarations with boxing and mangling facts.
-2. Ranked candidates with boxing, mangling, Java and reflection, and Kettle-derivation judgements, merged with the migration queue.
+2. Ranked candidates V2, V3 and V4 with boxing, mangling, Java and reflection, and Kettle-derivation judgements (V5 and V6 are closed: already `NonEmptyString`).
 3. The pilot is migrated test-first; P1 differs only by predicted mangled signatures; calibration recorded.
 **Plans:** 2 plans
 
@@ -1426,22 +1426,21 @@ Plans:
 
 ### Phase 203: IDIOM-05 — Value-Class and Name Batches
 
-**Goal:** Approved candidates migrated in batches of at most about 600 sites.
+**Goal:** Approved candidates V2, V3 and V4 migrated in batches of at most about 600 sites.
 **Requirements**: IDIOM-05
 **Depends on:** Phase 202.
 **Success criteria:**
-1. Batches A-F (forwarder cluster with JvmInternalName, Kotlin declaration names, KTypeRef and KClassDecl names, Scala3 param and type names, DefDef and ValDef names, ClassDef, ObjectDef, rootName and MetadataDiagnostic.subject) each compile and pass on CI before the next starts.
-2. No raw-string comparison of a migrated field remains in tests.
+1. Batches A-E (typed names in the visitor APIs, typed names in the testkit facts APIs, `JvmInternalName` in the model and forwarder cluster, the remaining internal-name strings, `MetadataDiagnostic.subject`) each compile and pass on CI before the next starts; V3 runs after V2.
+2. No raw-string comparison of a migrated field remains in tests; the sidecar text is byte-identical.
 3. Counts versus estimates recorded; P1 differences limited to predicted signatures.
-**Plans:** 6 plans
+**Plans:** 5 plans
 
 Plans:
-- [ ] 203-01-PLAN.md — batch A: RuntimeBackingSpec cluster
-- [ ] 203-02-PLAN.md — batch B: Kotlin declaration names
-- [ ] 203-03-PLAN.md — batch C: KTypeRef and KClassDecl names
-- [ ] 203-04-PLAN.md — batch D: Scala3 param and type names
-- [ ] 203-05-PLAN.md — batch E: DefDef and ValDef names
-- [ ] 203-06-PLAN.md — batch F: ClassDef, ObjectDef, rootName, MetadataDiagnostic.subject
+- [ ] 203-01-PLAN.md — batch A (V2a): visitor API name parameters
+- [ ] 203-02-PLAN.md — batch B (V2b): testkit facts name parameters and fields
+- [ ] 203-03-PLAN.md — batch C (V3a): `JvmInternalName` in the model and forwarder cluster
+- [ ] 203-04-PLAN.md — batch D (V3b): remaining internal-name strings
+- [ ] 203-05-PLAN.md — batch E (V4): `MetadataDiagnostic.subject`
 
 ### Phase 204: IDIOM-06 — Guard and Closure
 
@@ -1603,7 +1602,7 @@ Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, CLEAN-
 - [ ] **IDIOM-02** (Phase 200): The approved idiom rows are applied module by module, each slice behaviour-preserving under proof P1-P4.
 - [ ] **IDIOM-03** (Phase 201): Every `inline fun` and higher-order function is judged by a written rule; each added or removed `inline` is backed by a bytecode-size or allocation measurement.
 - [ ] **IDIOM-04** (Phase 202): The existing value classes are audited, domain-concept String and primitive candidates are ranked with boxing, mangling, Java and reflection cost, and one pilot is migrated test-first.
-- [ ] **IDIOM-05** (Phase 203): The approved candidates, including the 14 queued core-model fields, are migrated in batches of at most about 600 sites, each proven before the next.
+- [ ] **IDIOM-05** (Phase 203): The approved candidates V2 (typed names in visitor and facts APIs), V3 (`JvmInternalName`) and V4 (`MetadataDiagnostic.subject`) are migrated in batches of at most about 600 sites, each proven before the next.
 - [ ] **IDIOM-06** (Phase 204): A guard keeps the fixed idioms fixed, explicit API mode with deliberate `internal` is on for the published modules, and a closing census shows before and after.
 
 ## Backlog
