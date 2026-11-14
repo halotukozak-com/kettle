@@ -42,3 +42,6 @@ runner-label routing and `max-parallel: 2` (Phase 161, PR #50), `scala_legs.py` 
    `unittest discover -s .github/scripts -p 'test_*.py'`; `scripts/` is outside that discovery.
 6. Still open, now decided by plan 03 Task 1 (checkpoint): whether `test-kt` and `test-gradle-plugin` leave the push
    path for the nightly. Plans 04 and 05 do not depend on the answer.
+7. **No timing tool.** The user rejected committing a timing script and tests (2026-11-14; Phase 159 was dropped for the
+   same reason). Wall-clock, critical path and queue numbers are taken ad hoc with `gh api` / `gh run view` commands
+   written inline in plans 02 and 05 and recorded in 152-BASELINE.md and 152-RESULT.md; nothing is added to the code repo for it.

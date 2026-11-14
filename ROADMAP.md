@@ -950,12 +950,12 @@ filter on `test-rest` or `test-gradle-plugin`, and `examples/feature-showcase` a
   3. The trigger path filter excludes only audit-proven unread paths and a unit test in `.github/scripts` (run by the
      `matrix` job) keeps it so.
   4. Run wall-clock, critical path and queue time before and after come from `gh api` data
-     (`.github/scripts/run_timing.py`), baseline run 43416897582, separated from Phase 160 and 161 effects, in
+     (ad hoc commands, nothing committed), baseline run 43416897582, separated from Phase 160 and 161 effects, in
      152-RESULT.md, or the phase records CI-PENDING; workflow YAML passes `actionlint`.
 **Plans**: 5 plans (4 waves: 01 and 02 in wave 1, then 03, 04, 05; plans 01, 03, 04 serialise on ci.yml and docs/CI.md)
 Plans:
 - [ ] 152-01-PLAN.md -- wave 1: self-hosted run note in the matrix job, docs/CI.md mirror and runner-risk section (CI_RUNNER and JDK capture dropped: on main)
-- [ ] 152-02-PLAN.md -- wave 1: `.github/scripts/run_timing.py` (wall-clock, critical path, queue) with tests, baseline of run 43416897582, delta-only push-filter audit and READ list
+- [ ] 152-02-PLAN.md -- wave 1: baseline of run 43416897582 from ad hoc `gh api` commands (no committed tool), delta-only push-filter audit and READ list
 - [ ] 152-03-PLAN.md -- wave 2: user decision on moving test-kt / test-gradle-plugin off push, selector `push` rule with tests, nightly concurrency group, docs (ci_matrix.py and reduced Scala matrix dropped)
 - [ ] 152-04-PLAN.md -- wave 3: guard test for the trigger `paths` filter against the READ list, widening only if the audit allows
 - [ ] 152-05-PLAN.md -- wave 4: wall-clock before/after from CI data, attribution against Phases 160 and 161, final docs
