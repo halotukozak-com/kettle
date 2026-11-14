@@ -5,7 +5,6 @@ unsupportedCount: 116
 |--------------------------------------------------------------------|-------|
 | nested-class type reference                                        | 0     |
 | inner class                                                        | 0     |
-| suspend function with a @JvmInline value class parameter or return | 0     |
 | reified type parameter                                             | 9     |
 | @JvmInline value class                                             | 105   |
 | @JvmInline value class member with no instance-dispatchable form   | 0     |

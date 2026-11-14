@@ -40,11 +40,11 @@ mostly supported feature). The tables say which.
 
 ## Summary
 
-The enum has 12 categories.
+The enum has 10 categories.
 
 | Status today   | Count | Categories                                                                                                                                                                                  |
 |----------------|-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Refused        | 3     | `REIFIED_TYPE_PARAMETER`, `SUSPEND_VALUE_CLASS_COMPOUNDING`, `VALUE_CLASS_MEMBER_BRIDGE`                |
+| Refused        | 2     | `REIFIED_TYPE_PARAMETER`, `VALUE_CLASS_MEMBER_BRIDGE`                |
 | Partly refused | 8     | `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
 
 Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
@@ -176,7 +176,6 @@ surface and for shapes that are *unmeasured* but not refused.
 |------------------------------------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
 | `@JvmInline value class` (`VALUE_CLASS`)                         | `value class Box<T>(val v: T)`; `fun scaled(m: Meters, by: Double = 2.0): Meters`         | Partly refused: five specific shapes (see note); non-generic value classes ship broadly | The box/unbox ABI for those shapes is unmeasured or depends on the call site                      | Maybe     | A measured ABI and bridge per shape                                       |
 | Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | `value class Meters(val v: Double) { fun scaled(by: Double = 2.0): Meters }`              | Refused, per member; the class itself ships                                    | The instance bridge patched onto the class only covers plain member shapes                        | Maybe     | Extend the bridge per shape (receiver, context, suspend, default, vararg, `Result`) |
-| Suspend returning a reference-underlying value class (`SUSPEND_VALUE_CLASS_COMPOUNDING`) | `suspend fun load(id: Int): UserId` where `UserId` wraps a `String` | Refused | kotlinc returns the bare `String` when the call does not suspend and the `UserId` box after a suspension | Yes | A result-boxing forwarder for the immediate path (measured, not built) |
 
 ### `@JvmInline value class`
 
@@ -207,18 +206,6 @@ receiver, a context parameter, a `suspend` modifier, a defaulted parameter, a `v
 arithmetic and `compareTo` do bridge and execute (`ValueClassMemberBridgeAcceptanceTest`). Pinned by the
 "shape-1" and "shape-2 residual value-class member shapes stay refused" tests in `ValueClassMappingTest`.
 Diagnostic: `[@JvmInline value class member with no instance-dispatchable form; tracked as VALCLASS-07]`.
-
-### Suspend returning a reference-underlying value class
-
-A suspend function whose signature involves a value class over a primitive derives and runs: parameters and
-receivers resolve kotlinc's mangled host name, and a returned value class is typed as the box the continuation
-delivers. A value class over a reference type (`@JvmInline value class UserId(val raw: String)`) returned from
-a suspend function is still refused: kotlinc returns the bare `String` when the call completes without
-suspending and the `UserId` box after a suspension, so a Scala awaiter would see two different classes. If
-the function also has a defaulted parameter, the value-class and default check wins and the diagnostic is
-reported under `VALUE_CLASS`. Diagnostic:
-`[suspend function with a @JvmInline value class parameter or return; tracked as SUSPEND-02]`. The label
-`SUSPEND-02` names the suspend-ABI work that did ship.
 
 ### Suspend with default argument
 

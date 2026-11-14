@@ -52,16 +52,6 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      */
     INNER_CLASS("inner class", "INNER-01"),
 
-    /**
-     * A `suspend fun` returning a `@JvmInline value class` over a REFERENCE type. kotlinc delivers the bare
-     * underlying value when the function completes without suspending and the box after a suspension, so no
-     * single Scala result type is correct on both paths. A value class over a primitive always delivers the
-     * box and is supported. Refused before emission instead.
-     */
-    SUSPEND_VALUE_CLASS_COMPOUNDING(
-        "suspend function with a @JvmInline value class parameter or return",
-        "SUSPEND-02",
-    ),
     REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
 
     /**
