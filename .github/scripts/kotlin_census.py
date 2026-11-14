@@ -19,7 +19,7 @@ LENS_PATTERNS = {
     "else_error": r"\belse\s*->\s*(?:error|throw)\b",
     "anonymous_object": r"\bobject\s*:",
     "companion_object": r"\bcompanion\s+object\b",
-    "inline_fun": r"\binline\s+fun\b",
+    "inline_fun": r"\binline\s+(?:(?:operator|infix|suspend|tailrec|external)\s+)*fun\b",
     "value_class": r"\bvalue\s+class\b",
     "string_name_param": r"(?<!val )(?<!var )\b\w*(?:[Nn]ame|[Oo]wner|[Dd]escriptor|[Dd]esc)\w*\s*:\s*String\b(?!\?)",
     "string_name_field": r"\b(?:val|var)\s+\w*(?:[Nn]ame|[Oo]wner|[Dd]escriptor|[Dd]esc)\w*\s*:\s*String\b(?!\?)",

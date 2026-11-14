@@ -95,6 +95,10 @@ class LensTest(unittest.TestCase):
         source = "inline fun a() {}\n@PublishedApi internal inline fun <reified T> b() {}\ninline val c = 1"
         self.assertEqual(count(source, "inline_fun"), 2)
 
+    def test_inline_fun_with_trailing_modifiers(self):
+        source = "inline operator fun a() {}\ninline infix fun B.c(x: Int) = 1\ninline suspend fun d() {}"
+        self.assertEqual(count(source, "inline_fun"), 3)
+
     def test_value_class(self):
         source = "@JvmInline value class A(val x: Int)\nclass B"
         self.assertEqual(count(source, "value_class"), 1)
