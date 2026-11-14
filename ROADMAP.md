@@ -1148,7 +1148,7 @@ Plans:
 
 ---
 
-### Phase 999.9: Run scalafmt on the hand-written Scala sources and check it in CI (BACKLOG)
+### Phase 999.9: Run scalafmt on the hand-written Scala sources and check it in CI (IN REVIEW 2026-11-14: PR #59 open; only 1 of 25 files needed formatting)
 
 **Goal:** Scala sources are not formatted today: `.scalafmt.conf` (scalafmt 3.11.5, dialect scala3, 120 columns, a `scala212` override for `kettle-sbt-plugin`) is run by nothing, and `docs/CI.md` says so (user observation 2026-11-13). Measured 2026-11-13: 888 tracked `.scala` files, of which 813 are `src/test/resources` fixtures and expected outputs whose text tests compare (must be excluded, as for ktlint), 50 sit in `.planning`, and only 25 are hand-written: `kettle-runtime` (12), `kettle-coroutines-runtime` (5), `kettle-sbt-plugin` (2), `kettle-mill-plugin` (2) and `examples` (4).
 **Method (to scope when promoted):** (1) a `scalafmtCheck` / `scalafmtFormat` pair in `buildSrc`, next to `KettleKtlint.kt`, that excludes `src/test/resources` and `.planning` and honours the `fileOverride` for the Scala 2.12 plugin (decide between a Gradle scalafmt plugin and the scalafmt CLI fetched like ktlint); (2) format the 25 files with a no-behaviour-change proof: compile the touched Scala modules with `-Werror` and run their tests before and after, as in 148-03..05; (3) a step in the `lint` job running `scalafmtCheck` once (not per Scala leg); (4) replace the "not formatted" sentence in `docs/CI.md` and update the build-hygiene skill. Ordering: after the ktlint rollout (Phase 148 and the ktlint 2.0.0 bump) lands, so two formatter sweeps are not mixed; independent of 999.6.
