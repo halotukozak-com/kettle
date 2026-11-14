@@ -752,7 +752,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 
 ### Phases carried out of v0.21 (not shipped; details under Phase Details)
 
-- [ ] **Phase 145: SCALA-NIGHTLY-01** (v0.24) — three push Scala legs and manual nightlies; plans 145-01..05 done except the recorded-run bookkeeping.
+- [x] **Phase 145: SCALA-NIGHTLY-01** (v0.24) — three push Scala legs and manual nightlies; all five plans done, nightly run recorded (2026-11-14).
 - [ ] **Phase 148: LINT-01** (v0.24) — ktlint in CI; plans 148-01..06 done, 148-07 and the green CI proof remain.
 - [ ] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero.
 - [ ] **Phase 152: CI-COST-01** (v0.29) — CI wall-clock time.
@@ -761,7 +761,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 
 ### Phase 145: SCALA-NIGHTLY-01 — Scala Test Legs: 3.3 Floor, 3.9 LTS, 3-next, Manual Nightlies
 
-**Milestone**: moved from v0.21 to v0.24 on 2026-11-13 (user decision); plans 145-01..04 are done and proven on master, 145-05 task 3 (recorded nightly run) is open.
+**Milestone**: moved from v0.21 to v0.24 on 2026-11-13 (user decision); all five plans are done and proven on master; the recorded manual nightly run is in 145-05-NIGHTLY-RUN.md (closed 2026-11-14).
 **Goal**: CI exercises Kettle on three Scala legs on every push and pull request, and offers three nightly legs by
 manual trigger only.
 **Added 2026-11-09**; second revision by the user 2026-11-10 (supersedes both the first nightly-matrix idea and the
@@ -793,7 +793,7 @@ Plans:
 - [x] 145-02-PLAN.md -- wave 2: `kettleScalaPushLegs`/`kettleScalaNonBlockingLegs` keys, unit-tested `scala_legs.py` (validate/matrix/resolve), property-gated nightly repository in settings
 - [x] 145-03-PLAN.md -- wave 2: measured fixes only: leg-aware version asserts, `scala-line-exclusions/scala-3.3.txt` ledger plus reader, tastyQuery decision, CI gate on the measure branch
 - [x] 145-04-PLAN.md -- wave 3: ci.yml three-leg matrix (lint/build/test-kt on the LTS leg only, next non-blocking), docs and lint assertions, first-master-run gate
-- [ ] 145-05-PLAN.md -- wave 4: manual-only `scala-nightly.yml`, delete the measurement workflow, docs, first recorded dispatch run (tasks 1-2 done locally 2026-11-13; the recorded dispatch run is open: needs the workflow on master)
+- [x] 145-05-PLAN.md -- wave 4: manual-only `scala-nightly.yml`, delete the measurement workflow, docs, first recorded dispatch run (run 43420728744, recorded in 145-05-NIGHTLY-RUN.md)
 
 ### Phase 148: LINT-01 — Real ktlint in CI
 
