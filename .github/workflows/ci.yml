@@ -239,12 +239,14 @@ jobs:
 
   test-kt:
     name: plugin on Kotlin ${{ matrix.kotlin }} (Scala ${{ matrix.scala3-version }})
-    needs: [ matrix, build ]
+    needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-test-kt == 'true' }}
     runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
     timeout-minutes: 30
     strategy:
-      fail-fast: false
+      # Pull requests stop the sibling legs of a matrix at the first failure to free the runners; main, the nightly and manual
+      # runs keep every leg so every failure is seen.
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       # max-parallel bounds the legs of one job only; it cannot stop two jobs or two runs from filling the long pool. Here it
       # lets the short test-kt legs release runners to the suites that queue behind them.
       max-parallel: 2
@@ -295,13 +297,13 @@ jobs:
   # task. Their report uploads are path-disjoint, so collect-reports' merge is lossless.
   test-plugin:
     name: test-plugin (Scala ${{ matrix.scala3-version }})
-    needs: [ matrix, build ]
+    needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-test-plugin == 'true' }}
     runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
     timeout-minutes: 30
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       max-parallel: 2
       matrix:
         scala3-version: ${{ fromJson(needs.matrix.outputs.scala3-versions) }}
@@ -337,13 +339,13 @@ jobs:
 
   test-rest:
     name: test-rest (Scala ${{ matrix.scala3-version }})
-    needs: [ matrix, build ]
+    needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-test-rest == 'true' }}
     runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
     timeout-minutes: 45
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       max-parallel: 2
       matrix:
         scala3-version: ${{ fromJson(needs.matrix.outputs.scala3-versions) }}
@@ -379,7 +381,7 @@ jobs:
 
   test-gradle-plugin:
     name: test-gradle-plugin (Scala ${{ matrix.scala3-version }})
-    needs: [ matrix, build ]
+    needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-test-gradle-plugin == 'true' }}
     runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
     timeout-minutes: 45
@@ -391,7 +393,7 @@ jobs:
       # No -PkmpNativeProbe=true: the runner VM is linux-aarch64, which Kotlin/Native does not support as a host,
       # so the `kotlin-native` tagged tests stay excluded here (backlog 999.4).
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       max-parallel: 2
       matrix:
         # Pull requests run the primary Scala leg only; every other event runs every leg.
@@ -434,7 +436,7 @@ jobs:
   # Showcases need only the published plugin modules, not test results, so they run beside the test jobs (read-only cache: not a writer).
   showcase:
     name: showcase (Scala ${{ matrix.scala3-version }})
-    needs: [ matrix, build ]
+    needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-showcase == 'true' }}
     runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
     timeout-minutes: 25
@@ -444,7 +446,7 @@ jobs:
       # just published to ~/.ivy2/local; the mirror alone would make scala-cli look only there and on the mirror.
       COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       max-parallel: 2
       matrix:
         scala3-version: ${{ fromJson(needs.matrix.outputs.scala3-versions) }}
