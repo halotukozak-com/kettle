@@ -192,6 +192,14 @@ class ReifiedClassVariantRewriterTest {
         return Class.forName("kettle.sample.Facade", true, loader).getDeclaredConstructor().newInstance()
     }
 
+    /** A real `scala.reflect.ClassTag` for [cls], built reflectively as the module has no Scala dependency. */
+    private fun tag(cls: Class<*>): Any {
+        val companion = Class.forName("scala.reflect.ClassTag\$").getField("MODULE\$").get(null)
+        return companion.javaClass.methods
+            .single { it.name == "apply" }
+            .invoke(companion, cls)
+    }
+
     private fun Any.call(name: String, vararg args: Any?): Any? =
         javaClass.methods.single { it.name == name }.invoke(this, *args)
 
@@ -199,21 +207,53 @@ class ReifiedClassVariantRewriterTest {
     fun `an is-check variant takes a Class and matches the Kotlin result on a real JVM`() {
         val result = rewrite(hostWith(isA), "isA", "(Ljava/lang/Object;)Z", "T")
         result.shouldBeInstanceOf<Ok>()
-        val facade = loadFacade("isA", "(Ljava/lang/Object;Ljava/lang/Class;)Z", result.ops, Opcode.IRETURN)
+        val facade = loadFacade("isA", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
 
-        facade.call("isA", "s", String::class.java) shouldBe true
-        facade.call("isA", 1, String::class.java) shouldBe false
-        facade.call("isA", null, String::class.java) shouldBe false
+        facade.call("isA", "s", tag(String::class.java)) shouldBe true
+        facade.call("isA", 1, tag(String::class.java)) shouldBe false
+        facade.call("isA", null, tag(String::class.java)) shouldBe false
+    }
+
+    @Test
+    fun `an is-check on a primitive type parameter matches the boxed value`() {
+        val result = rewrite(hostWith(isA), "isA", "(Ljava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade("isA", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
+
+        facade.call("isA", 5, tag(Int::class.javaPrimitiveType!!)) shouldBe true
+        facade.call("isA", 5L, tag(Int::class.javaPrimitiveType!!)) shouldBe false
+        facade.call("isA", 5L, tag(Long::class.javaPrimitiveType!!)) shouldBe true
+        facade.call("isA", true, tag(Boolean::class.javaPrimitiveType!!)) shouldBe true
+        facade.call("isA", "s", tag(Boolean::class.javaPrimitiveType!!)) shouldBe false
+    }
+
+    @Test
+    fun `an as-cast on a primitive type parameter returns the boxed value`() {
+        val result = rewrite(hostWith(castTo), "castTo", "(Ljava/lang/Object;)Ljava/lang/Object;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "castTo",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+            result.ops,
+            Opcode.ARETURN,
+        )
+
+        facade.call("castTo", 3, tag(Int::class.javaPrimitiveType!!)) shouldBe 3
+        facade.call("castTo", 3L, tag(Long::class.javaPrimitiveType!!)) shouldBe 3L
+        shouldThrow<InvocationTargetException> { facade.call("castTo", 3L, tag(Int::class.javaPrimitiveType!!)) }
+            .targetException
+            .shouldBeInstanceOf<ClassCastException>()
     }
 
     @Test
     fun `a class-literal variant returns the Class it was given`() {
         val result = rewrite(hostWith(classNameOfT), "classNameOfT", "()Ljava/lang/String;", "T")
         result.shouldBeInstanceOf<Ok>()
-        val facade = loadFacade("classNameOfT", "(Ljava/lang/Class;)Ljava/lang/String;", result.ops, Opcode.ARETURN)
+        val facade =
+            loadFacade("classNameOfT", "(Lscala/reflect/ClassTag;)Ljava/lang/String;", result.ops, Opcode.ARETURN)
 
-        facade.call("classNameOfT", String::class.java) shouldBe "String"
-        facade.call("classNameOfT", Int::class.javaObjectType) shouldBe "Integer"
+        facade.call("classNameOfT", tag(String::class.java)) shouldBe "String"
+        facade.call("classNameOfT", tag(Int::class.javaPrimitiveType!!)) shouldBe "int"
     }
 
     @Test
@@ -222,13 +262,13 @@ class ReifiedClassVariantRewriterTest {
         result.shouldBeInstanceOf<Ok>()
         val facade = loadFacade(
             "castTo",
-            "(Ljava/lang/Object;Ljava/lang/Class;)Ljava/lang/Object;",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
             result.ops,
             Opcode.ARETURN,
         )
 
-        facade.call("castTo", "s", String::class.java) shouldBe "s"
-        shouldThrow<InvocationTargetException> { facade.call("castTo", 1, String::class.java) }
+        facade.call("castTo", "s", tag(String::class.java)) shouldBe "s"
+        shouldThrow<InvocationTargetException> { facade.call("castTo", 1, tag(String::class.java)) }
             .targetException
             .shouldBeInstanceOf<ClassCastException>()
     }
@@ -239,14 +279,14 @@ class ReifiedClassVariantRewriterTest {
         result.shouldBeInstanceOf<Ok>()
         val facade = loadFacade(
             "either",
-            "(JLjava/lang/Object;Ljava/lang/Class;Ljava/lang/Class;)Z",
+            "(JLjava/lang/Object;Lscala/reflect/ClassTag;Lscala/reflect/ClassTag;)Z",
             result.ops,
             Opcode.IRETURN,
         )
 
-        facade.call("either", 7L, "s", String::class.java, Int::class.javaObjectType) shouldBe true
-        facade.call("either", 7L, 5, String::class.java, Int::class.javaObjectType) shouldBe true
-        facade.call("either", 7L, 2.0, String::class.java, Int::class.javaObjectType) shouldBe false
+        facade.call("either", 7L, "s", tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldBe true
+        facade.call("either", 7L, 5, tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldBe true
+        facade.call("either", 7L, 2.0, tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldBe false
     }
 
     @Test
@@ -316,7 +356,7 @@ class ReifiedClassVariantRewriterTest {
     fun `the module facade backs a Class-taking forwarder with the rewritten host body and the sidecar keeps it`() {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("isA"),
-            descriptor = NES("(Ljava/lang/Object;Ljava/lang/Class;)Z"),
+            descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
             hostInternalName = rkt,
             hostIsStatic = true,
             hostDescriptor = NES("(Ljava/lang/Object;)Z"),
@@ -348,7 +388,7 @@ class ReifiedClassVariantRewriterTest {
             parent = javaClass.classLoader,
         )
         val module = Class.forName("kettle.sample.Tops\$package\$", true, loader).getField("MODULE\$").get(null)
-        module.call("isA", "s", String::class.java) shouldBe true
-        module.call("isA", 1, String::class.java) shouldBe false
+        module.call("isA", "s", tag(String::class.java)) shouldBe true
+        module.call("isA", 1, tag(String::class.java)) shouldBe false
     }
 }

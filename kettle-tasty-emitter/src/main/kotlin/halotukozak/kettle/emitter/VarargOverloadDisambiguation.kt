@@ -62,23 +62,23 @@ internal object VarargOverloadDisambiguation {
         val facadeBounds = def.typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
         val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
         val own = def.params.map { it.type }
-        val hostOwn = own.dropLast(def.reifiedClassParams.size)
         val trailing = listOfNotNull(def.suspendClause?.param?.type)
+        val tags = def.reifiedTagParams.map { it.type }
         val effectiveReturn = if (def.suspendClause != null) Scala3TypeRef.OBJECT else def.returnType
         val host = JvmDescriptors.methodDescriptor(
-            leading + hostOwn + trailing,
+            leading + own + trailing,
             effectiveReturn,
             typeParamBounds,
             kotlincHost = true,
         )
-        val facadeOwn = JvmDescriptors.methodDescriptor(leading + own + trailing, effectiveReturn, facadeBounds)
+        val facadeOwn = JvmDescriptors.methodDescriptor(leading + own + trailing + tags, effectiveReturn, facadeBounds)
         val varargParam = def.params.lastOrNull()?.takeIf { it.isVararg }
             ?: return ForwarderDescriptors(facadeOwn, host, null)
 
         val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
         return ifOrNull(arrayDescriptor.isObjectArrayDescriptor || arrayDescriptor.isPrimitiveArrayDescriptor) {
             val facade = JvmDescriptors.methodDescriptor(
-                leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing,
+                leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing + tags,
                 effectiveReturn,
                 facadeBounds,
             )

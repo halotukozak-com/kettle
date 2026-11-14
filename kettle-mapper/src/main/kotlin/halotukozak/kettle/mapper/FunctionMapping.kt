@@ -145,8 +145,8 @@ private fun KFunctionDecl.mapErased(
         // shared `$default` static bridge; only `primary` (the unchanged full-arity def) stays
         // deferred. `params`/`fn.valueParameters` are the same length and order (the loop above
         // builds `params` by iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
-        // A Class-variant function has no default values, and its aliases would forward to a host
-        // descriptor without the Class parameters, so it stays the single primary def.
+        // A ClassTag-variant function has no default values, and its aliases would forward to a host
+        // descriptor without the ClassTag parameters, so it stays the single primary def.
         if (signature.contextParams.isNotEmpty() || reifiedClassParams.isNotEmpty()) {
             return [primary]
         }
@@ -180,7 +180,7 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
 ): List<Scala3TypeParam> {
     // A reified type parameter is achieved by kotlinc inlining the function at every call site. When the
     // host body uses it reifiedly the compiled fallback method carries a marker call and throws at runtime,
-    // so it is refused unless the markers are simple enough to rewrite into a Class-taking variant; a host
+    // so it is refused unless the markers are simple enough to rewrite into a ClassTag-taking variant; a host
     // with no marker never uses the parameter reifiedly and is an ordinary method. An unknown marker state
     // counts as marker-bearing.
     if (typeParameters.any { it.isReified } && hostHoldsReifiedMarker != false && reifiedClassParams.isEmpty()) {
@@ -339,18 +339,12 @@ private fun KFunctionDecl.erasePrimarySignature(
         receiverParam = receiverParam,
         valueClassInSignature = valueClassInSignature,
         realHostNameMangled = realHostNameMangled,
-        params = params + reifiedClassParams.map(::reifiedClassParam),
+        params = params,
     )
 }
 
-/** The `Class[T]` parameter appended for reified type parameter [typeParam]. */
-private fun reifiedClassParam(typeParam: NonEmptyString): Scala3Param = Scala3Param(
-    NES($$"classOf$$$typeParam"),
-    Scala3TypeRef(NES("java.lang"), NES("Class"), [Scala3TypeRef.TypeParam(typeParam)]),
-)
-
 /**
- * The reified type parameters that get a trailing `Class` parameter: non-empty exactly when the host body's
+ * The reified type parameters that get a trailing `using ClassTag` parameter: non-empty exactly when the host body's
  * markers are all simple (see [KFunctionDecl.reifiedMarkersAreSimple]) and the function is a plain top-level
  * or object member whose compiled signature the facade forwarder can extend. Everything that would change
  * the host descriptor or add a sibling (defaults, vararg, context parameters, suspend, value classes) stays

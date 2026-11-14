@@ -504,8 +504,8 @@ sealed interface RuntimeBackingSpec {
         val directBridgeParamIndices: Set<Int> = [],
         /**
          * The reified type parameters of a Kotlin `inline fun <reified T>` whose host body is rewritten into a
-         * `Class`-taking variant (see [halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter]):
-         * [descriptor] is [hostDescriptor] followed by one `java.lang.Class` per entry, in this order, and
+         * `ClassTag`-taking variant (see [halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter]):
+         * [descriptor] is [hostDescriptor] followed by one `scala.reflect.ClassTag` per entry, in this order, and
          * the facade method's body is the rewritten host body instead of a call. Empty for every other forwarder.
          */
         val reifiedClassParams: List<NonEmptyString> = [],
@@ -517,7 +517,7 @@ sealed interface RuntimeBackingSpec {
                     Type.getMethodType(descriptor).argumentCount ==
                     Type.getMethodType(hostDescriptor).argumentCount + reifiedClassParams.size,
             ) {
-                "Forwarder $name: $reifiedClassParams reified Class parameters must extend the host " +
+                "Forwarder $name: $reifiedClassParams reified ClassTag parameters must extend the host " +
                     "descriptor; got descriptor=$descriptor hostDescriptor=$hostDescriptor"
             }
             val nothingVoidDivergence =

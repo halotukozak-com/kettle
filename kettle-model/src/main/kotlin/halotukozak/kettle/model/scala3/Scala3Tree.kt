@@ -589,15 +589,21 @@ data class Scala3DefDef(
     val hostSourceName: NonEmptyString? = null,
     /**
      * The reified type parameters of a Kotlin `inline fun <reified T>` whose host body is rewritten into a
-     * `Class`-taking variant: the LAST `reifiedClassParams.size` entries of [params] are the `Class[T]`
-     * parameters, in this order, and the real host method takes none of them.
+     * `ClassTag`-taking variant. Each gets one entry of [reifiedTagParams], a trailing `using ClassTag[T]`
+     * clause (`def f[T: ClassTag](...)`) that the real host method does not take.
      */
     val reifiedClassParams: List<NonEmptyString> = [],
 ) : Scala3JvmBackedMember {
-    init {
-        require(reifiedClassParams.size <= params.size) {
-            "$name: ${reifiedClassParams.size} reified Class parameters but only ${params.size} parameters"
+    /** The trailing `using` parameters for [reifiedClassParams], named as scalac names context-bound evidence. */
+    val reifiedTagParams: List<Scala3Param>
+        get() = reifiedClassParams.mapIndexed { index, typeParam ->
+            Scala3Param(
+                NES("evidence\$${index + 1}"),
+                Scala3TypeRef(NES("scala.reflect"), NES("ClassTag"), [Scala3TypeRef.TypeParam(typeParam)]),
+            )
         }
+
+    init {
         require(!valueClassMangledHost || synthesis !is Scala3OperatorAlias) {
             "$name carries valueClassMangledHost alongside an operatorAlias -- a synthesized forwarder is exactly one kind"
         }

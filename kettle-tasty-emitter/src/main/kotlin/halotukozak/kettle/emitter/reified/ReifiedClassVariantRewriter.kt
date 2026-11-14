@@ -17,25 +17,30 @@ import org.objectweb.asm.Type as AsmType
 
 /**
  * Rewrites the compiled fallback body of a Kotlin `inline fun <reified T>` into the body of a method that
- * takes one extra `java.lang.Class` parameter per reified type parameter.
+ * takes one extra trailing `scala.reflect.ClassTag` parameter per reified type parameter, which is what a
+ * Scala `def f[T: ClassTag](...)` compiles to.
  *
  * kotlinc leaves `Intrinsics.reifiedOperationMarker(kind, "T")` in the fallback body, followed by a
  * placeholder operation on `java.lang.Object`; at a real call site the inliner swaps the placeholder for the
- * concrete type. A Scala caller cannot inline, so the placeholder is swapped here for the `Class` argument:
+ * concrete type. A Scala caller cannot inline, so the placeholder is swapped here for the tag's class. The
+ * prologue turns each tag into two `Class` locals: the raw `runtimeClass`, which is the primitive class for
+ * `ClassTag.Int` (so `T::class.java` stays `int.class`, as in Kotlin), and a boxed one for `isInstance` and
+ * `cast`, which fail on a primitive class for every boxed value:
  *
  * ```
- * kind 3 (is)         instanceof Object   ->  aload cls; swap; invokevirtual Class.isInstance
- * kind 1 (as)         checkcast Object    ->  aload cls; swap; invokevirtual Class.cast
- * kind 4 (class lit)  ldc Object.class    ->  aload cls
+ * kind 3 (is)         instanceof Object   ->  aload boxed; swap; invokevirtual Class.isInstance
+ * kind 1 (as)         checkcast Object    ->  aload boxed; swap; invokevirtual Class.cast
+ * kind 4 (class lit)  ldc Object.class    ->  aload raw
  * ```
  *
  * Delegation to another reified function needs nothing extra: kotlinc has already inlined the callee into
  * the host and relabelled its markers with the host's own parameter names.
  *
  * The result is an instruction list to be replayed into an INSTANCE method of a facade whose descriptor is
- * the host's descriptor followed by one `Class` per entry of `reifiedParameterNames`: the host is static,
+ * the host's descriptor followed by one `ClassTag` per entry of `reifiedParameterNames`: the host is static,
  * so every local slot shifts by one for the facade's `this`, and the host's own locals (everything above its
- * parameters) shift again past the `Class` parameters. The trailing return is stripped, like
+ * parameters) shift again past the tag parameters and the boxed-class locals the prologue adds. The raw
+ * class overwrites its tag's slot. The trailing return is stripped, like
  * [InlineBodyTransplantRuntimeBacking.capture], so the caller emits its own correctly-typed one.
  *
  * Anything outside the proven shapes (other marker kinds, `typeOf`, unknown parameter names, try/catch,
@@ -56,6 +61,8 @@ internal object ReifiedClassVariantRewriter {
     private val MARKER = NES("reifiedOperationMarker")
     private val OBJECT = NES("java/lang/Object")
     private val CLASS = NES("java/lang/Class")
+    private val CLASS_TAG = NES("scala/reflect/ClassTag")
+    private val METHOD_TYPE = NES("java/lang/invoke/MethodType")
     private val INIT = NES("<init>")
     private val TRUSTED_PREFIXES = listOf("java/", "javax/", "kotlin/")
 
@@ -90,12 +97,12 @@ internal object ReifiedClassVariantRewriter {
             },
         )
         val capture = captured ?: return Result.Skip(
-            "kettle: the host declares no method $hostName$hostDescriptor to rewrite into a Class-taking variant; skipped",
+            "kettle: the host declares no method $hostName$hostDescriptor to rewrite into a ClassTag-taking variant; skipped",
         )
         capture.rejected?.let {
             return Result.Skip("kettle: cannot rewrite reified $hostName$hostDescriptor -- $it; skipped")
         }
-        return Result.Ok(capture.finishedOps())
+        return Result.Ok(capture.prologue() + capture.finishedOps())
     }
 
     private class Capture(
@@ -112,7 +119,7 @@ internal object ReifiedClassVariantRewriter {
         private var lastConst: Pair<Int, Int>? = null
         private var lastLdc: Triple<String, Int, Int>? = null
         private var pendingKind: Int? = null
-        private var pendingClassSlot = 0
+        private var pendingParameter = 0
         private var lastReturnIndex = -1
         private val labelIndices = mutableSetOf<Int>()
 
@@ -126,9 +133,52 @@ internal object ReifiedClassVariantRewriter {
             if (rejected == null) rejected = reason
         }
 
-        private fun slot(index: Int): Int = if (index < hostParameterSlots) index + 1 else index + 1 + reified.size
+        private fun slot(index: Int): Int = if (index < hostParameterSlots) index + 1 else index + 1 + 2 * reified.size
 
-        private fun classSlot(parameterIndex: Int): Int = hostParameterSlots + 1 + parameterIndex
+        private fun rawClassSlot(parameterIndex: Int): Int = hostParameterSlots + 1 + parameterIndex
+
+        private fun boxedClassSlot(parameterIndex: Int): Int = hostParameterSlots + 1 + reified.size + parameterIndex
+
+        /** Per tag: `raw = tag.runtimeClass(); boxed = MethodType.methodType(raw).wrap().returnType()`. */
+        fun prologue(): List<(MethodVisitor) -> Unit> = reified.indices.map { i ->
+            val raw = rawClassSlot(i)
+            val boxed = boxedClassSlot(i)
+            val op: (MethodVisitor) -> Unit = { visitor ->
+                visitor.visitVarInsn(Opcode.ALOAD, raw)
+                visitor.visitMethodInsn(
+                    Opcode.INVOKEINTERFACE,
+                    CLASS_TAG,
+                    NES("runtimeClass"),
+                    NES("()Ljava/lang/Class;"),
+                    true,
+                )
+                visitor.visitInsn(Opcode.DUP)
+                visitor.visitVarInsn(Opcode.ASTORE, raw)
+                visitor.visitMethodInsn(
+                    Opcode.INVOKESTATIC,
+                    METHOD_TYPE,
+                    NES("methodType"),
+                    NES("(Ljava/lang/Class;)Ljava/lang/invoke/MethodType;"),
+                    false,
+                )
+                visitor.visitMethodInsn(
+                    Opcode.INVOKEVIRTUAL,
+                    METHOD_TYPE,
+                    NES("wrap"),
+                    NES("()Ljava/lang/invoke/MethodType;"),
+                    false,
+                )
+                visitor.visitMethodInsn(
+                    Opcode.INVOKEVIRTUAL,
+                    METHOD_TYPE,
+                    NES("returnType"),
+                    NES("()Ljava/lang/Class;"),
+                    false,
+                )
+                visitor.visitVarInsn(Opcode.ASTORE, boxed)
+            }
+            op
+        }
 
         private fun add(op: (MethodVisitor) -> Unit) {
             if (pendingKind != null) {
@@ -178,7 +228,7 @@ internal object ReifiedClassVariantRewriter {
             val pendingKind = pendingKind
             if (pendingKind == CLASS_LITERAL_KIND && value == AsmType.getObjectType(OBJECT.toString())) {
                 this.pendingKind = null
-                val cls = pendingClassSlot
+                val cls = rawClassSlot(pendingParameter)
                 ops += { it.visitVarInsn(Opcode.ALOAD, cls) }
                 return
             }
@@ -191,7 +241,7 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
             val pendingKind = pendingKind
-            val cls = pendingClassSlot
+            val cls = boxedClassSlot(pendingParameter)
             when {
                 pendingKind == IS_KIND && opcode == Opcode.INSTANCEOF && typeName == OBJECT -> {
                     this.pendingKind = null
@@ -280,11 +330,11 @@ internal object ReifiedClassVariantRewriter {
                 kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND) ->
                     reject("marker kind $kind for '$name' is not an is-check, as-cast or class literal")
 
-                parameterIndex < 0 -> reject("the marker names '$name', which has no Class parameter ($reified)")
+                parameterIndex < 0 -> reject("the marker names '$name', which has no ClassTag parameter ($reified)")
 
                 else -> {
                     pendingKind = kind
-                    pendingClassSlot = classSlot(parameterIndex)
+                    pendingParameter = parameterIndex
                 }
             }
         }

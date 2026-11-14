@@ -49,7 +49,7 @@ class ReifiedTypeParameterAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        // An is-check is rewritten into a Class-taking variant and so is no longer refused.
+        // An is-check is rewritten into a ClassTag-taking variant and so is no longer refused.
         out.kettleWarnings shouldHaveNoEntryContaining "isInstanceOfT"
         out.kettleWarnings.shouldHaveEntryContainingAll("classNameOfT", "FUTURE-01")
         // The ORDINARY declaration alongside them must NOT be refused -- one unrepresentable declaration

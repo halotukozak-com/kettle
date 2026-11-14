@@ -441,13 +441,13 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         // TRAILING position as [..own PARAMs.., SPLITCLAUSE, PARAM]
         // (proof: tastyDumpFixtures/scala-trailing-using-clause-splitclause-placement).
         val trailingUsingClause = pickleUsingParams(
-            listOfNotNull(def.suspendClause?.param),
+            listOfNotNull(def.suspendClause?.param) + def.reifiedTagParams,
             owner,
             methodTypeParamLabels,
         )
 
         val trailingSplitClause = pickleSplitClauseIfBothNonEmpty(
-            leftNonEmpty = def.suspendClause != null,
+            leftNonEmpty = def.suspendClause != null || def.reifiedClassParams.isNotEmpty(),
             rightNonEmpty = def.params.isNotEmpty(),
         )
 

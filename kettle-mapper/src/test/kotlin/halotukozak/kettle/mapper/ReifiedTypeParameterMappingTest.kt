@@ -33,10 +33,10 @@ private fun isA(
 
 private fun mapTop(fn: KFunctionDecl) = KModule([KFileDecl(PKG, NES("Tops.kt"), topLevelFunctions = [fn])]).mapped()
 
-/** A reified function whose host holds only simple markers maps with one trailing `Class[T]` parameter per reified type parameter. */
+/** A reified function whose host holds only simple markers maps with one trailing `using ClassTag[T]` parameter per reified type parameter. */
 class ReifiedTypeParameterMappingTest {
     @Test
-    fun `a simple-marker reified function maps with a trailing Class parameter and is not refused`() {
+    fun `a simple-marker reified function maps with a trailing using ClassTag parameter and is not refused`() {
         val result = mapTop(isA(simple = true))
 
         result.unsupported.shouldBeEmpty()
@@ -47,9 +47,10 @@ class ReifiedTypeParameterMappingTest {
             .methods
             .single { it.name == NES("isA") }
         method.typeParams shouldHaveSize 1
-        method.params.map { it.name } shouldBe [NES("x"), NES("classOf\$T")]
-        method.params.last().type shouldBe
-            Scala3TypeRef(NES("java.lang"), NES("Class"), [Scala3TypeRef.TypeParam(NES("T"))])
+        method.params.map { it.name } shouldBe [NES("x")]
+        method.reifiedTagParams.map { it.name } shouldBe [NES("evidence\$1")]
+        method.reifiedTagParams.single().type shouldBe
+            Scala3TypeRef(NES("scala.reflect"), NES("ClassTag"), [Scala3TypeRef.TypeParam(NES("T"))])
         method.reifiedClassParams shouldBe [NES("T")]
     }
 
@@ -68,7 +69,7 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
-    fun `a marker-free reified function keeps mapping without a Class parameter`() {
+    fun `a marker-free reified function keeps mapping without a ClassTag parameter`() {
         val result = mapTop(isA(simple = true, marker = false))
 
         result.unsupported.shouldBeEmpty()
