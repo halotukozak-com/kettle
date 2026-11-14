@@ -19,10 +19,14 @@ REPO_ROOT="../.."
 echo "== 1/3: publishing Kettle to the build-local test repo =="
 ( cd "$REPO_ROOT" && ./gradlew \
     :kettle-model:publishAllPublicationsToKettleTestRepoRepository \
+    :kettle-util:publishAllPublicationsToKettleTestRepoRepository \
     :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository \
     :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository \
     :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository \
-    :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository )
+    :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository \
+    :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository \
+    :kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository \
+    :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository )
 
 echo "== 2/3: building and publishing kotlin-lib to ~/.ivy2/local (real kotlinc + the real Kettle plugin) =="
 ( cd kotlin-lib && ./gradlew publishIvyPublicationToIvyLocalRepository )
