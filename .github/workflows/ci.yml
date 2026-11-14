@@ -126,6 +126,10 @@ jobs:
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
         run: ./gradlew ktlintCheck --console=plain
 
+      - name: Scala style (scalafmt)
+        if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
+        run: ./gradlew scalafmtCheck --console=plain
+
       # The inverse of the old "assert pinned versions" step. gradle.properties must be the ONLY
       # file carrying a Kotlin or Scala 3 test-matrix version number. Three documented exceptions in
       # gradle/libs.versions.toml: tastyCore (Kettle's own production compile dependency, deliberately pinned
