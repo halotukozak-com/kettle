@@ -77,8 +77,6 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      */
     DEFAULT_ARGUMENT("default argument", "FIDELITY-01"),
 
-    NON_IDENTIFIER_NAME("name that is not a plain identifier", "v1 representability limit"),
-
     /**
      * A sealed hierarchy with a child Kettle cannot emit (for example a `Nothing`-typed or otherwise
      * unemittable subclass). The class itself still ships, as an open type without the sealed
@@ -111,7 +109,6 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * unaffected. Distinct from [CLASS_LEVEL_APPLIED_FBOUND], which is the class-level shape.
      */
     FBOUNDED_METHOD_TYPE_PARAMETER("f-bounded method type parameter", "BOUNDS-02 residual (v2)"),
-    OTHER("unsupported construct", "v1 representability limit"),
 }
 
 /**
