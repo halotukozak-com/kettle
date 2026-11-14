@@ -1014,10 +1014,11 @@ Plans:
 **Requirements**: ZERO-SKIP-01
 **Depends on:** Phase 163 (it re-enables the sbt, Mill and scala-cli spikes and the native probe; this phase covers what is left)
 **Scope:** classify each remaining skip (missing launcher on the runner, environment gate, flaky timing such as the ContextReuseCanary wall-clock test, 20000-deep stack tests, genuinely unsupported); fix or install the cause; replace each loud skip with a real run or delete the test. Reconcile the zero target for PR runs (`test-gradle-plugin` on 3.3.9 and 3.10.1, selector narrowing, primary-leg-only PRs) with CI cost: record it as a dashboard decision, do not widen PR matrices silently.
-**Plans:** 0 plans
+**Plans:** 1 plan so far (the rest after Phase 163)
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 164 to break down)
+- [ ] 164-01 (done as a pull request, no plan file): fixtures that do not run on a Kotlin line or Scala version are reported as SKIPPED with a recorded `skipReason` instead of being filtered out silently (69 fixtures; user decision 2026-11-14). The dashboard card "Nieuruchamiane z powodu wersji" then folds into the SKIPPED counter.
+- [ ] TBD: remaining plans after Phase 163 (run /gsd-plan-phase 164)
 
 <!-- phases 171-204 drafted 2026-11-14 -->
 
