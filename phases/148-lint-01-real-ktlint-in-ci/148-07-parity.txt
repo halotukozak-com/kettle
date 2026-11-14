@@ -1,0 +1,8 @@
+javap parity, kettle-compiler-plugin, origin/main 8b45e321a (base) vs 115e5c7dd (head: baseline dropped, @file:Suppress on two RegistrarCompat.kt)
+classes compared=900 normalised-noise=0 differences=0
+(only kettle-compiler-plugin sources changed; one compat source set is compiled per build, KettleCompilerPluginRegistrarBase.class present in both)
+
+Commit purity: style(148-03) 9d8d916b5 57ea3c385 247b0fdc1 812688be0; style(148-04) ff94b8102 afd223fb3 8c53913ba; style(148-05) cb4aeb680
+-> 205 changed paths, every one ends in .kt.
+
+Whole-repo base-vs-HEAD javap parity NOT run: 83 commits between 9d8d916b5^ and HEAD include behaviour changes, so a diff would not isolate formatting. Formatting parity evidence is per plan: 148-03/04/05-parity.txt.
