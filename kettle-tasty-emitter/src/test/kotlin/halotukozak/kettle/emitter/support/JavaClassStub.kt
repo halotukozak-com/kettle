@@ -46,6 +46,7 @@ object JavaClassStub {
             outDir.toAbsolutePath().toString(),
             srcFile.toAbsolutePath().toString(),
         )
+        srcDir.toFile().deleteRecursively()
         withClue("javac failed for $packageName.$simpleName") { exit shouldBe 0 }
         return outDir.resolve(packageName.replace('.', '/')).resolve("$simpleName.class")
     }
