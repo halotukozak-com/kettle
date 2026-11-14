@@ -208,8 +208,9 @@ arguments) ships.
    (`IllegalAccessException`); for an `internal` constructor the JVM method is public and a Scala-side
    `private[pkg]` forwarder is measured to be feasible, so that sub-case is a gap, not a limit.
 
-Pinned by `ValueClassMappingTest` ("a value class declaring its own type parameter ... direct position stays
-refused", "an internal-constructor value class gets no companion apply ..."). Diagnostic:
+Pinned by `Scala3TypeMappingTest` ("a value class declaring its own type parameter stays refused") and
+`ValueClassMappingTest` ("an internal-constructor value class gets no companion apply and a located
+construction-refuse diagnostic"). Diagnostic:
 `[@JvmInline value class; tracked as FUTURE-05]`. The label `FUTURE-05` is a historical name from when value
 classes were wholly unsupported.
 
