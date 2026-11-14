@@ -1516,16 +1516,16 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val content: ByteRope,
         val patches: List<Patch> = [],
         val labels: Map<String, Int> = emptyMap(),
-    )
-
-    private fun picked(
-        bytes: ByteArray,
-        patches: List<Patch> = [],
-        labels: Map<String, Int> = emptyMap(),
-    ): Picked = Picked(ByteRope(bytes), patches, labels)
+    ) {
+        constructor(
+            bytes: ByteArray,
+            patches: List<Patch> = [],
+            labels: Map<String, Int> = emptyMap(),
+        ) : this(ByteRope(bytes), patches, labels)
+    }
 
     /** An ordinary byte sequence with no pending patches or labels — the common case. */
-    private fun plain(bytes: ByteArray): Picked = picked(bytes)
+    private fun plain(bytes: ByteArray): Picked = Picked(bytes)
 
     /** Concatenates [parts] in order, shifting every patch placeholder and every label by its own piece's start offset. */
     private fun concatPicked(parts: List<Picked>): Picked {
@@ -1721,7 +1721,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val refTag = buffer { writeByte(TastyFormat.TYPEREFdirect()) }
         val placeholderOffset = identPrefix.size + refTag.size
         val bytes = identPrefix + refTag + addrPlaceholder()
-        return picked(bytes, patches = [Patch(placeholderOffset, label)])
+        return Picked(bytes, patches = [Patch(placeholderOffset, label)])
     }
 
     /**
@@ -1734,7 +1734,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val refTag = buffer { writeByte(TastyFormat.TYPEREFsymbol()) }
         val placeholderOffset = refTag.size
         val qual = qualifier(owner.selfRef())
-        return picked(refTag + addrPlaceholder() + qual, patches = [Patch(placeholderOffset, classLabel)])
+        return Picked(refTag + addrPlaceholder() + qual, patches = [Patch(placeholderOffset, classLabel)])
     }
 
     /**
@@ -1750,7 +1750,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         selfLabel: String,
     ): Picked {
         val refTag = buffer { writeByte(TastyFormat.TYPEREFsymbol()) }
-        val selfRef = picked(refTag + addrPlaceholder(), patches = [Patch(refTag.size, selfLabel)])
+        val selfRef = Picked(refTag + addrPlaceholder(), patches = [Patch(refTag.size, selfLabel)])
         val thisTag = plain(buffer { writeByte(TastyFormat.THIS()) })
         return concatPicked([selfRef, thisTag, classSymbolRef(owner, classLabel)])
     }
