@@ -374,10 +374,8 @@ private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
  */
 private fun KFunctionDecl.suspendBoxedReturn(): SuspendBoxedReturn? {
     val rootUnderlying = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
-    return if (isSuspend && rootUnderlying != null && !Scala3TypeMapping.valueClassHasPrimitiveRoot(returnType)) {
+    return ifOrNull(isSuspend && rootUnderlying != null && !Scala3TypeMapping.valueClassHasPrimitiveRoot(returnType)) {
         SuspendBoxedReturn(rootUnderlying, returnType.isNullable)
-    } else {
-        null
     }
 }
 
