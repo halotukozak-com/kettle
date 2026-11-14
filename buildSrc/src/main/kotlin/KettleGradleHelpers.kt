@@ -93,7 +93,9 @@ fun Project.jdk21Launcher(): Provider<JavaLauncher> =
  * `kettle-scala-src`, ~25k `Kotlin-Compilation*` and thousands of fixture directories. Redirecting the tmpdir
  * bounds all of them at once, without touching each call site.
  *
- * The directory stays short on purpose (`<tmp>/ktest-<hash>/<module>-<task>`): the sbt/Mill spike tests open Unix
+ * The directory stays short on purpose (`<tmp>/ktest-<hash>/<module>-<task>`, `kettle-` dropped from the module so
+ * no path segment names the project, which the Mill and sbt purity tests reject in a consumer build): the sbt/Mill
+ * spike tests open Unix
  * domain sockets under their temp directory, and those paths are limited to ~104 characters. The hash is of the
  * checkout path, so concurrent runners on one machine never wipe each other's directory. A failing task leaves its
  * files in place for inspection; the next run clears them.
@@ -104,7 +106,7 @@ fun Project.isolateTestTempDir() {
         "ktest-" + Integer.toHexString(rootProject.projectDir.absolutePath.hashCode()),
     )
     tasks.withType<Test>().configureEach {
-        val tmpDir = File(base, "${project.name}-$name")
+        val tmpDir = File(base, "${project.name.removePrefix("kettle-")}-$name")
         systemProperty("java.io.tmpdir", tmpDir.absolutePath)
         doFirst {
             tmpDir.deleteRecursively()
