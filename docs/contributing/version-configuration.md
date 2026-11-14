@@ -46,6 +46,49 @@ two values sharing a value was never a construction, only a historical accident 
 deliberate, re-derivable no-bump decision, not an oversight, and it holds any time `kettleScalaLatestVersion`
 moves again.
 
+## Toolchain and pinned versions
+
+| Component                      | Version                                                                   | Where it is pinned |
+|--------------------------------|---------------------------------------------------------------------------|--------------------|
+| Gradle                         | 9.9.1 (wrapper)                                                           | `gradle/wrapper/gradle-wrapper.properties` |
+| JDK (toolchain)                | 21                                                                        | `jvmToolchain(21)` in the module build scripts |
+| Kotlin                         | 2.5.0-Beta2 (build; tested Kotlin lines: see `docs/COMPATIBILITY.md`)     | `kettleKotlinVersion` in `gradle.properties` |
+| Scala 3, floor leg             | 3.3.9 (TASTY 28.3-0 acceptance)                                           | `kettleScalaPushLegs` |
+| Scala 3, LTS leg               | 3.9.0                                                                     | `kettleScalaLtsVersion` |
+| Scala 3, next leg              | newest release above the LTS, non-blocking (resolved when CI runs)        | `kettleScalaPushLegs`, `kettleScalaNonBlockingLegs` |
+| tasty-query                    | 1.10.0                                                                    | `tastyQuery` in `gradle/libs.versions.toml` |
+| tasty-core                     | 3.8.4                                                                     | `tastyCore` in `gradle/libs.versions.toml` |
+| JUnit Jupiter                  | 5.14.4                                                                    | `junit` in `gradle/libs.versions.toml` |
+| kctfork                        | 0.14.0 (0.4.1 / 0.6.0 / 0.7.1 / 0.9.0 / 0.12.1 / 0.14.0 for the 1.9 / 2.0 / 2.1 / 2.2 / 2.3 / 2.4 test lines) | `kctfork` and the per-line `kctfork-core-ktNN` entries in `gradle/libs.versions.toml` |
+| sbt (`kettle-sbt-plugin` target) | 1.10.7 (sbt 1.x line; sbt 2.x is out of scope, see `docs/guide/feature-parity.md`) | `kettle-sbt-plugin/project/build.properties` |
+
+`tasty-core` is Kettle's own production compile dependency and stays at `3.8.4` although the Scala 3 LTS leg is
+`3.9.0`. The two are independent pins, not a typo (see "Deliberately NOT a knob" above).
+
+Kotlin and Scala 3 versions live in `gradle.properties` as Gradle properties; everything else lives in
+`gradle/libs.versions.toml`. Version ranges are not permitted in either file: a range would let JUnit resolve to a
+6.x release, and neither kctfork nor the Kotlin test framework are verified against JUnit 6 yet.
+
+## Running the build
+
+```bash
+./gradlew build                                   # default leg (kettleScalaLatestVersion)
+./gradlew build -PscalaTestVersion=3.9.0          # LTS leg, same as CI
+./gradlew build -PkotlinVersion=2.4.20            # override the Kotlin version for one invocation
+./gradlew -q printResolvedVersions                # which Kotlin/Scala versions did this build resolve?
+./gradlew :kettle-testkit:test                    # harness only
+./gradlew :kettle-model:checkModelPurity          # fails the build if kettle-model gains a compiler/Scala dependency
+```
+
+The Gradle daemon needs a supported JDK to run on. If your `JAVA_HOME` points at an unsupported JDK, set it
+explicitly before invoking the wrapper, for example `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` on macOS.
+Compilation and tests themselves always run on the JDK 21 toolchain regardless of which JDK launches Gradle.
+
+`kettle-sbt-plugin` is intentionally not part of this Gradle build (it is not in the `include(...)` list of
+`settings.gradle.kts`): it is built and published only through the real `sbt` launcher, because sbt plugins publish
+under sbt's own Ivy cross-version convention, which has no Gradle-buildable equivalent. See
+[`modules.md`](modules.md).
+
 ## Checking what a build resolved
 
 `./gradlew -q printResolvedVersions` prints five `key=value` lines showing exactly what a given invocation
