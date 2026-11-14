@@ -10,6 +10,10 @@ people who work on Kettle itself. [`COMPATIBILITY.md`](COMPATIBILITY.md) belongs
   reads natively: the problem, the modules and the generation paths.
 - [`guide/usage.md`](guide/usage.md) — a practical adoption guide, one subsection per build tool that has a working
   delivery path.
+- [`guide/configuration.md`](guide/configuration.md) — the settings an adopter can change: cache root and tool
+  repository.
+- [`guide/troubleshooting.md`](guide/troubleshooting.md) — what a refusal looks like, the `kettleDoctor` task and the
+  known rough edges.
 - [`guide/feature-parity.md`](guide/feature-parity.md) — what Kettle supports today, what is deferred and what is a
   permanent boundary.
 - [`guide/unsupported-constructs.md`](guide/unsupported-constructs.md) — what Kettle refuses to translate, why, and

@@ -202,7 +202,6 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 | Function-literal-with-receiver DSL *ergonomics* | functional use ships; no matching Scala syntax |
 | `kotlin-reflect` rich surface (`.call`, `.members`) | ⚠️ needs the consumer's own `kotlin-reflect` jar |
 | Metals/BSP-visible symbols (sbt/Mill) | unverified risk, needs its own spike |
-| `doctor`/dry-run diagnostic subcommand | not attempted |
 | A true scala-cli-native wrapper | the shadow-repo approach measured as a no-go |
 | sbt 2.x | incompatible plugin cross-suffix |
 | `kettle-sbt-plugin` on Maven Central | published to a local test repo only today |

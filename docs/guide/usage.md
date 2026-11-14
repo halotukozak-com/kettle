@@ -196,7 +196,7 @@ gap that more engineering time closes. There is no `--plugin`
 or hook mechanism in scala-cli that runs after dependency resolution and before compilation, the exact point
 every other delivery layer hooks. Kettle will not ship a scala-cli plugin.
 
-The honest answer is a manual redirect: run `scala-cli export --sbt` (or `scala-cli export --mill`) to
+The honest answer is a manual redirect: run `scala-cli export --power --sbt` (or `scala-cli export --power --mill`) to
 materialize your scala-cli project as a real sbt or Mill project, then apply the corresponding Kettle plugin
 documented above to the exported project.
 
@@ -211,7 +211,7 @@ shape may shift between scala-cli releases.
 ### sbt redirect
 
 ```bash
-scala-cli export --sbt -o exported-sbt .
+scala-cli export --power --sbt -o exported-sbt .
 cd exported-sbt
 ```
 
@@ -232,7 +232,7 @@ directive survive the export untouched — nothing needs re-declaring.
 ### Mill redirect
 
 ```bash
-scala-cli export --mill -o exported-mill .
+scala-cli export --power --mill -o exported-mill .
 cd exported-mill
 ```
 
