@@ -68,3 +68,7 @@ Ordering note: rows 1-4 and 6 can run first as one low-risk slice batch; 5 depen
 ## Approval needed
 
 Reply `approved`, or reorder/cut rows (cut rows move to a `Deferred` section). Specific questions: (a) is "Name" = `NonEmptyString`, so V5 and V6 are just closed; (b) V2/V3 in or out; (c) row 8 (`.let`, 102 sites) wholesale or only chains of three or more.
+
+## Approval (user, 2026-11-14)
+
+(a) "Name" = NonEmptyString; V5 and V6 are closed (confirmed in code: the model has no String name fields left). (b) V2 and V3 are IN. (c) Row 8 (`.let`): only chains of three or more or nested ones, not wholesale. (d) V4 (`MetadataDiagnostic.subject`) is IN (user: "rozwin").
