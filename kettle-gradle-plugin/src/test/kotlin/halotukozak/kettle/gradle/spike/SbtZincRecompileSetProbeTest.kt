@@ -78,7 +78,6 @@ class SbtZincRecompileSetProbeTest {
         SbtPluginFixture.writeConsumer(
             projectDir = kettleProjectDir,
             pluginRepo = pluginRepo,
-            scalaVersion = scalaVersion,
             buildSbtBody = zincBuildSbtBody(scalaVersion, kotlinVersion, "kettle-zinc-probe", fixtureRepo, "1.0"),
             extraSourceFiles = zincSourceFiles(kettleLeg = true),
         )

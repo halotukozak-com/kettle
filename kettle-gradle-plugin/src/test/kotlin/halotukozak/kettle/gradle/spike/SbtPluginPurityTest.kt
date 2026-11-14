@@ -198,7 +198,6 @@ class SbtPluginPurityTest {
         SbtPluginFixture.writeConsumer(
             projectDir = projectDir,
             pluginRepo = repo,
-            scalaVersion = scalaVersion,
             buildSbtBody = buildSbtBody,
         )
 

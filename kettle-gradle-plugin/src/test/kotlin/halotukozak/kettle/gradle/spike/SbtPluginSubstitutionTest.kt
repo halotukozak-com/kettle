@@ -87,7 +87,6 @@ class SbtPluginSubstitutionTest {
         SbtPluginFixture.writeConsumer(
             projectDir = projectDir,
             pluginRepo = pluginRepo,
-            scalaVersion = scalaVersion,
             buildSbtBody = buildSbtBody,
             extraSourceFiles = mapOf(
                 "src/main/scala/kettle/consumer/transform/TransformConsumer.scala" to transformSource,

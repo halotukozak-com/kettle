@@ -121,7 +121,6 @@ object SbtPluginFixture {
     fun writeConsumer(
         projectDir: Path,
         pluginRepo: Path,
-        @Suppress("UNUSED_PARAMETER") scalaVersion: String,
         extraPluginsSbtLines: String = "",
         buildSbtBody: String,
         extraSourceFiles: Map<String, String> = emptyMap(),
@@ -189,7 +188,6 @@ object SbtPluginFixture {
         return writeConsumer(
             projectDir = projectDir,
             pluginRepo = pluginRepo,
-            scalaVersion = scalaVersion,
             extraPluginsSbtLines = extraPluginsSbtLines,
             buildSbtBody = buildSbtBody,
             extraSourceFiles = mapOf(
@@ -256,7 +254,6 @@ object SbtPluginFixture {
         return writeConsumer(
             projectDir = projectDir,
             pluginRepo = pluginRepo,
-            scalaVersion = scalaVersion,
             buildSbtBody = buildSbtBody,
             extraSourceFiles = mapOf(
                 "src/main/scala/kettle/consumer/arrow/ArrowTransformConsumer.scala" to
