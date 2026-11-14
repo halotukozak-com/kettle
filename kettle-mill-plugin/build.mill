@@ -65,7 +65,7 @@ object `package` extends ScalaModule, PublishModule {
     description = "Kettle Kotlin-jar substitution for Mill",
     organization = "com.halotukozak",
     url = "https://github.com/kettle/kettle",
-    licenses = Seq(License.MIT),
+    licenses = Seq(License.ApacheVersion2),
     versionControl = VersionControl.github("kettle", "kettle"),
     developers = Seq(),
   )
