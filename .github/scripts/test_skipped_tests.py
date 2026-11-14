@@ -57,6 +57,12 @@ class SkippedTestsTest(unittest.TestCase):
         self.assertEqual((result["total"], result["unexplained"], result["by_design"]), (1, 0, 1))
         self.assertEqual(result["tests"][0]["kind"], "by-design")
 
+    def test_assumption_wrapper_prefix_is_stripped_before_classifying(self):
+        message = "org.opentest4j.TestAbortedException: Assumption failed: not applicable on Kotlin line 19: K1"
+        self.write("testKt19", "TEST-A.xml", suite("A", skipped("A", "t", message)))
+        result = skipped_tests.collect(self.root)
+        self.assertEqual((result["unexplained"], result["by_design"]), (0, 1))
+
     def test_skip_without_message_is_unexplained_with_empty_reason(self):
         self.write("test", "TEST-A.xml", suite("A", skipped("A", "t")))
         result = skipped_tests.collect(self.root)

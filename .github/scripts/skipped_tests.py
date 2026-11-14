@@ -13,6 +13,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 BY_DESIGN_PREFIX = "not applicable on"
+ASSUMPTION_PREFIX = "org.opentest4j.TestAbortedException: Assumption failed: "
 BY_DESIGN = "by-design"
 UNEXPLAINED = "unexplained"
 
@@ -44,7 +45,7 @@ def collect(root, leg=None):
                 continue
             key = (case.get("classname", ""), case.get("name", ""))
             reason = skip.get("message") or ""
-            kind = BY_DESIGN if reason.startswith(BY_DESIGN_PREFIX) else UNEXPLAINED
+            kind = BY_DESIGN if reason.removeprefix(ASSUMPTION_PREFIX).startswith(BY_DESIGN_PREFIX) else UNEXPLAINED
             record = records.setdefault(
                 key, {"class": key[0], "name": key[1], "reason": reason, "kind": kind, "legs": []})
             label = leg or task
