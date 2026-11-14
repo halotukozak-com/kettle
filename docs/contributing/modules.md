@@ -1,9 +1,9 @@
 # Modules
 
 Full inventory of every module currently in the repository — `ls -d kettle-*/` is the authoritative list;
-this document is generated against that, not the other way around. See [`ARCHITECTURE.md`](ARCHITECTURE.md)
+this document is generated against that, not the other way around. See [`architecture.md`](architecture.md)
 for how these modules compose into the three generation paths and four delivery layers, and
-[`USAGE.md`](USAGE.md) for how a consumer actually applies them.
+[`usage.md`](../guide/usage.md) for how a consumer actually applies them.
 
 **Current modules (14):** `kettle-util`, `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`,
 `kettle-metadata-frontend`, `kettle-compiler-plugin`, `kettle-consumer`, `kettle-consumer-support`,
@@ -209,7 +209,7 @@ applied only to compile the module's own tests.
 (`trigger = allRequirements` — one `addSbtPlugin(...)` line is the entire setup) that resolves
 `com.halotukozak:kettle-consumer` into a **hidden Ivy configuration** (`config("kettle-tool").hide`) nothing on
 `Compile`/`Runtime` extends, and overrides `Compile`/`Runtime`'s `managedClasspath` (the measured-correct
-override point — see `ARCHITECTURE.md`) via `KettleClasspathOverride`, which classifies (via
+override point — see `architecture.md`) via `KettleClasspathOverride`, which classifies (via
 `kettle-consumer-support`'s `KotlinJarClassifier`), checks the cache (`DerivedJarCache`), and on a miss
 derives via a genuine `sbt.Fork.java` subprocess invocation of `ConsumerMain`.
 
@@ -225,7 +225,7 @@ regardless of the *consumer* project's own Scala version), which has no Gradle-b
 (`kettle-sbt-plugin/build.sbt`'s own `publish`/`publishTo`), currently to the same local
 `build/kettle-test-repo` the Gradle modules publish into — **not yet to Maven Central or an sbt plugin
 registry** (an explicitly deferred distribution concern, not a delivery-correctness gap — see
-`FEATURE_PARITY.md`). `kettleVersion` in `build.sbt` is a hand-maintained literal kept in sync with the root
+`feature-parity.md`). `kettleVersion` in `build.sbt` is a hand-maintained literal kept in sync with the root
 Gradle build's own `version` — there is no automated single source of truth across the Gradle/sbt boundary
 today.
 
@@ -250,7 +250,7 @@ plugin publishes under Mill's own cross-version convention — one suffix per Mi
 `kettle-mill-plugin_mill1_3`. It is built and published only with a real self-bootstrapped Mill 1.0.6
 launcher (`kettle-mill-plugin/build.mill`), currently into the same local `build/kettle-test-repo` the
 Gradle modules publish to — **not yet to Maven Central or any public registry** (a distribution gap, not a
-delivery-correctness one — see `FEATURE_PARITY.md`). `kettleVersion` in `build.mill` is a hand-maintained
+delivery-correctness one — see `feature-parity.md`). `kettleVersion` in `build.mill` is a hand-maintained
 literal kept in sync with the root Gradle build's own `version`; there is no automated single source of
 truth across the Gradle/Mill boundary.
 
@@ -258,5 +258,5 @@ truth across the Gradle/Mill boundary.
 
 - **A scala-cli plugin/wrapper** — not planned. scala-cli exposes no post-resolution extension point at all,
   so there is nothing for an automatic integration to hook. The shipped answer is the documented
-  `scala-cli export --sbt|--mill` redirect (see [`USAGE.md`](USAGE.md) and
-  [`ARCHITECTURE.md`](ARCHITECTURE.md)), not a new module.
+  `scala-cli export --sbt|--mill` redirect (see [`usage.md`](../guide/usage.md) and
+  [`architecture.md`](architecture.md)), not a new module.

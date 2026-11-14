@@ -136,7 +136,7 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
    `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` through `kt24.txt`. `API-ABSENT` entries drop the
    whole source file from that line's compiled test source set (the construct the file probes does not exist
    on that line's compiler); every other category is a runtime test filter instead. For the exact run/excluded
-   counts and their breakdown per line, see [`COMPATIBILITY.md`](COMPATIBILITY.md) — one place to keep those
+   counts and their breakdown per line, see [`COMPATIBILITY.md`](../COMPATIBILITY.md) — one place to keep those
    numbers current.
 
    `testKt19` through `testKt24` are not part of `check`, so a local `./gradlew build` stays fast. CI runs
@@ -170,11 +170,11 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
      `Stagger Scala legs` step delays leg N by `N x 45s` (leg 0 never waits), a workflow `concurrency` group
      keeps one run in flight per branch/PR (superseded PR runs are cancelled), and each leg resolves all of
      its tasks in a single Gradle invocation.
-- The stagger step now spaces three legs. `-PkettleScalaNightlyRepo=true` is only for the manual nightly workflow. See "Manual Scala nightly run" in [`CI.md`](CI.md); nothing in the support tables may rest on a nightly result.
+- The stagger step now spaces three legs. `-PkettleScalaNightlyRepo=true` is only for the manual nightly workflow. See "Manual Scala nightly run" in [`ci.md`](ci.md); nothing in the support tables may rest on a nightly result.
 - GitHub Actions concurrency: the per-leg jobs of three legs run beside the single-leg jobs; check that the total
   stays under the lowest plan's limit of 20 concurrent jobs.
 
-See [`COMPATIBILITY.md`](COMPATIBILITY.md) for the user-facing table of which Kotlin/Scala combinations this
+See [`COMPATIBILITY.md`](../COMPATIBILITY.md) for the user-facing table of which Kotlin/Scala combinations this
 layout actually tests.
 
 ## Why 3.LTS / 3.NEXT are not usable
@@ -192,7 +192,7 @@ succeeding 3.3 — Kettle's own "latest" matrix leg (`kettleScalaLatestVersion`)
 release. The LTS leg (`kettleScalaLtsVersion`) names the same release today; the two keys stay separate on
 purpose, so they can diverge with a one-line edit to either one. CI itself resolves a concrete version for the
 `next` leg when the run starts. (The TASTY stamp Kettle emits, 28.3-0, is a separate decision tracked in
-`docs/tasty-version-target.md` — it does not move just because the LTS value does.)
+`tasty-version-target.md` — it does not move just because the LTS value does.)
 
 Conclusion: tracking a release track forward (e.g. always building against "whatever the current LTS is") is a
 deliberate, one-line `gradle.properties` version bump in this project, not an automatic version-string
@@ -216,7 +216,7 @@ No other edit is needed. Run `./gradlew build --continue -PscalaTestVersion=<new
    actually resolved, via `halotukozak.kettle.testkit.ScalaVersions.atLeast`, not from a hardcoded version. Today the three
    assertions are skipped on the 3.3 floor leg and run on the 3.9.0 leg.
 4. If the change alters which Scala version stamps the minimum TASTY version Kettle targets, follow
-   `docs/tasty-version-target.md`'s own procedure too.
+   `tasty-version-target.md`'s own procedure too.
 
 There is no Scala-line exclusion ledger: tests that differ between Scala lines are leg-aware (`ScalaVersions` and
 per-line golden files), unlike the Kotlin lines' `kotlin-line-exclusions/` ledgers.
@@ -257,5 +257,5 @@ version bump therefore usually needs a matching kctfork bump in `gradle/libs.ver
 (step 2 above). Today this ceiling is already exceeded on the current line on purpose: the pinned
 `kettleKotlinVersion` is `2.5.0-Beta2`, but the pinned `kctfork` `0.14.0` bundles, unforced,
 `kotlin-compiler-embeddable:2.4.20` — one minor behind — because no kctfork release targets `2.5.x` yet. See
-[`COMPATIBILITY.md`](COMPATIBILITY.md#known-gap-the-current-lines-in-process-compiler) for the measured
+[`COMPATIBILITY.md`](../COMPATIBILITY.md#known-gap-the-current-lines-in-process-compiler) for the measured
 classpath and the disclosure of this gap.
