@@ -30,6 +30,29 @@ Every Gradle test invocation passes `--continue` (one failing module does not hi
 
 Gradle caching: the self-hosted runners keep a persistent `~/.gradle` with the local build cache, so setup-gradle's Actions cache is switched off there (`cache-disabled: runner.environment == 'self-hosted'`); measured 2026-11-13 it never restored or saved on these runners. Cacheable tasks are served from the local build cache (`:kettle-compiler-plugin:test` is; `:kettle-gradle-plugin:test` and the `testKt<NN>` tasks are not). On a GitHub-hosted runner the Actions cache is on again and the writer jobs are `build`, `test-plugin` and `test-rest` on `main`.
 
+## Runner pool and queue control
+
+The three self-hosted runners `ubuntu-1..3` share one machine. They are split by label, in addition to the implicit `self-hosted`: `ubuntu-1` carries `ci-fast`, `ubuntu-2` and `ubuntu-3` carry `ci-long`. The short jobs (`matrix`, `lint`, `build`, `collect-reports`) take their runner from the repository variable `CI_FAST_RUNNER`, the jobs that run a test suite (`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin`, `showcase`) from `CI_LONG_RUNNER`. A new job is classed by whether it runs a test suite: if it does, it is long.
+
+Both variables default to `self-hosted` (`runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}`), so with no variable set the workflow behaves exactly as before, and it still works on a fork or a fresh runner. Apply the labels to the runners first, then set the variables, so no job ever asks for a label that no runner carries:
+
+```
+gh variable set CI_FAST_RUNNER --body ci-fast
+gh variable set CI_LONG_RUNNER --body ci-long
+```
+
+To roll back, `gh variable delete CI_FAST_RUNNER` and `gh variable delete CI_LONG_RUNNER`.
+
+`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` set `max-parallel: 2` on their matrices. This bounds the legs of one job only; it does not cap how many runners different jobs or different runs occupy together. Its use is that the 18 short `test-kt` legs hand runners to the suites queued behind them.
+
+Concurrency allows one run per ref: a newer push cancels the run in progress on every ref except `main`, where a run in progress finishes and only the newest waiting run is kept.
+
+Queue wait is measured as `created_at` to `started_at` of each job from `gh api repos/halotukozak-com/kettle/actions/runs/<id>/jobs`. Such samples are small and overlap each other, so they indicate, not benchmark.
+
+### Scheduler decision
+
+Whether to adopt actions-runner-controller or another autoscaler was considered. Inputs: three runners on one machine, 70 to 89 percent utilised, no job priority in Actions, and runner groups unavailable on the Free plan. Outcome: not worth it now. actions-runner-controller needs a Kubernetes cluster that does not exist, and the machine, not the runner count, is the capacity limit: an autoscaler would add pods onto the same cores and the shared `~/.gradle`. Revisit if a second machine or a hosted pool is added, or if the p90 queue wait of short jobs stays above two minutes after the label split. No scheduler is implemented.
+
 ## Selective test execution
 
 On a pull request the `matrix` job runs `.github/scripts/select_tests.py` on the files the pull request changes (`git diff --name-only <base>...<head>`) and exposes one flag per job (`run-build`, `run-test-kt`, `run-test-plugin`, `run-test-rest`, `run-test-gradle-plugin`, `run-showcase`, `run-collect-reports`) plus a `reason`. A job whose flag is false is skipped, which shows as skipped and never as failed. `lint` always runs. `build` runs when any test job or `showcase` is selected, and `collect-reports` only when all four report producers are selected, so a skipped producer never leaves it with missing artifacts. A selected job therefore never depends on a skipped `build`.
