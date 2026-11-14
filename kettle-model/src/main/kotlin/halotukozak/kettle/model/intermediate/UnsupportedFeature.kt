@@ -77,13 +77,14 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     ),
 
     /**
-     * Used by `KotlinToScala3Mapper.resolveDefaultOverloadCollisions`: when a synthesized non-trailing
-     * single-drop overload's JVM-erased signature collides with an existing overload of the same name,
-     * that specific overload is refused with a located diagnostic (the omitted parameter must then be
-     * supplied explicitly) and the module still compiles. Also used for a Kotlin SECONDARY constructor
-     * that carries a defaulted parameter, which Kettle does not represent. Interface and abstract members
-     * and top-level extension functions DO get default-argument overloads; a class-member extension
-     * function and a signature over the overload budget get none, silently.
+     * Raised at two sites. `resolveDefaultOverloadCollisions`: a synthesized non-trailing default-argument
+     * overload whose JVM-erased signature collides with an existing overload of the same name is
+     * skipped with a located diagnostic (the parameter must then be supplied explicitly; plan 34 probe:
+     * a Scala default getter cannot read earlier parameters or reproduce kotlinc's `name$default`, and
+     * `(using DummyImplicit)` leaves the call ambiguous). `diagnoseSecondaryConstructors`: a public
+     * secondary constructor with a defaulted parameter that sits in a nested class or takes a
+     * value-class or unrepresentable parameter type. Other secondary constructors with defaults derive
+     * (plan 12), as do interface, abstract and top-level extension members.
      */
     DEFAULT_ARGUMENT("default argument", "FIDELITY-01"),
 
@@ -108,20 +109,23 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     MEMBER_NAME_COLLISION("member name collision with a synthesized member", "v1 representability limit"),
 
     /**
-     * A class-level (or trait/enum-class-level) type parameter whose upper bound shape the class-level
-     * bound-writing path cannot emit: several bounds at once, or a bound that names another type
-     * parameter. A single bound, including a self-referencing one such as `class Sorter<T : Comparable<T>>`,
-     * ships (`ClassLevelFBoundNarrowingTest`); the earlier `scala.MatchError: 162` from writing the
-     * tree-position `APPLIEDtpt` tag in the `TYPEBOUNDS` hi-slot is fixed. A class-level bound consisting
-     * only of plain (non-applied) traits is unaffected.
+     * A class-level (or trait/enum-class-level) type parameter with SEVERAL interface-only bounds, one of
+     * them applied (`class Ranked<T> where T : Comparable<T>, T : java.io.Serializable`). kotlinc erases
+     * it to the first bound while dotc's `erasedGlb` picks an interface by its own order, so the host
+     * class lacks the descriptors a Scala caller links against (measured `NoSuchMethodError`, plan 32;
+     * control `unsup151-32-control-multi-bound-interfaces`). A single bound, a sibling-parameter bound
+     * and a class-led multi-bound ship. Not a (c): reconciling it needs overloads on the host class, so
+     * it stays open as a (b) lift.
      */
     CLASS_LEVEL_APPLIED_FBOUND("class-level applied type-parameter bound", "BOUNDS-02 residual (v2)"),
 
     /**
-     * A METHOD (or top-level function) type parameter with MULTIPLE upper bounds one of which references
-     * the parameter itself. A single self-referencing bound -- `fun <T : Comparable<T>> maxOf(...)` --
-     * ships. A SIBLING-typed bound (Arrow's `Atomic.update <V, U : V, R>`) is not self-referential and is
-     * unaffected. Distinct from [CLASS_LEVEL_APPLIED_FBOUND], which is the class-level shape.
+     * A CLASS-MEMBER method type parameter with MULTIPLE upper bounds one of which references the
+     * parameter itself. A single self-referencing bound ships, and so does the multi-bound form on a
+     * top-level or object function (a facade forwarder carries the Scala erasure, plan 33). A class
+     * member has no forwarder to reconcile kotlinc's first-bound erasure with dotc's `erasedGlb` (control
+     * `unsup151-33-control-class-member`). Not a (c): it stays open as a (b) lift. Distinct from
+     * [CLASS_LEVEL_APPLIED_FBOUND], which is the class-level shape.
      */
     FBOUNDED_METHOD_TYPE_PARAMETER("f-bounded method type parameter", "BOUNDS-02 residual (v2)"),
 }
