@@ -1006,7 +1006,11 @@ Plans:
 2. The example was run from a clean checkout and its output is pasted verbatim; the command is in the README.
 3. Every relative link resolves (link check run and recorded); no claim of "supports all of Kotlin": limits point to the guide.
 4. The old README text is not lost: facts moved to `docs/` pages (Phase 166) are listed in the plan summary.
-**Plans:** 0 plans
+**Plans:** 3 plans
+Plans:
+- [ ] 165-01-PLAN.md — link checker, README fact inventory, move the facts that have no docs home
+- [ ] 165-02-PLAN.md — run the feature-showcase example from a clean checkout and record the output verbatim
+- [ ] 165-03-PLAN.md — reader-first README, claim checks, moved-facts summary
 
 ### Phase 166: DOCS-SPLIT-01 — Split `docs/` Into a User Guide and Contributor Internals
 
@@ -1018,7 +1022,12 @@ Plans:
 2. A table maps each of the 11 current pages to its new place (moved, merged, split or deleted); no page disappears without a row.
 3. Every claim about a build step or task name was checked against the current build files (the plan records how); planning IDs (phase numbers, requirement IDs) do not appear in the guide.
 4. Link check green; `docs/CI.md` and other files referenced by CI scripts (path filters, selector) are not broken: the CI selector tests pass.
-**Plans:** 0 plans
+**Plans:** 4 plans
+Plans:
+- [ ] 166-01-PLAN.md — link checker, link baseline, reference inventory, layout and 11-page mapping table
+- [ ] 166-02-PLAN.md — contributor part: move five pages, split the architecture page, update references
+- [ ] 166-03-PLAN.md — guide part: move five pages, docs index, README links, CI-safety check
+- [ ] 166-04-PLAN.md — configuration and troubleshooting pages, build-claim check, identifier scrub, mapping summary
 
 ### Phase 167: DOCS-FEATURES-01 — Full Kotlin-Feature List and the Not-Working Register
 
