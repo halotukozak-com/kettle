@@ -158,7 +158,12 @@ class ReifiedClassVariantRewriterTest {
     )
 
     private fun emptyClass(access: AccessFlag): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-        visit(ClassFileVersion.V1_8, access or AccessFlag.SUPER, NES("kettle/sample/Other"), superName = NES("java/lang/Object"))
+        visit(
+            ClassFileVersion.V1_8,
+            access or AccessFlag.SUPER,
+            NES("kettle/sample/Other"),
+            superName = NES("java/lang/Object"),
+        )
         visitEnd()
         toByteArray()
     }
