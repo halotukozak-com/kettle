@@ -148,13 +148,27 @@ class ReifiedClassVariantRewriterTest {
         name: String,
         descriptor: String,
         vararg reified: String,
+        hostClassBytes: (halotukozak.kettle.util.NonEmptyString) -> ByteArray? = { null },
     ): ReifiedClassVariantRewriter.Result = ReifiedClassVariantRewriter.rewrite(
         hostBytes,
         NES(name),
         NES(descriptor),
         reified.map { NES(it) },
-        hostClassBytes = { null },
+        hostClassBytes = hostClassBytes,
     )
+
+    private fun emptyClass(access: AccessFlag): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(ClassFileVersion.V1_8, access or AccessFlag.SUPER, NES("kettle/sample/Other"), superName = NES("java/lang/Object"))
+        visitEnd()
+        toByteArray()
+    }
+
+    private val instanceOfOther: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("isOther", "(Ljava/lang/Object;)Z") {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitTypeInsn(Opcode.INSTANCEOF, NES("kettle/sample/Other"))
+            visitInsn(Opcode.IRETURN)
+        }
 
     /** Loads a facade whose single instance method [name]`[descriptor]` carries [ops] plus [returnOpcode]. */
     private fun loadFacade(
@@ -302,6 +316,37 @@ class ReifiedClassVariantRewriterTest {
         val result = rewrite(hostWith(typeOf), "typeOfT", "()Ljava/lang/Object;", "T")
         result.shouldBeInstanceOf<Skip>()
         result.reason shouldContain "marker kind 5"
+    }
+
+    @Test
+    fun `a type instruction on a public class of the same input is kept`() {
+        val result = rewrite(
+            hostWith(instanceOfOther),
+            "isOther",
+            "(Ljava/lang/Object;)Z",
+            "T",
+            hostClassBytes = { emptyClass(AccessFlag.PUBLIC) },
+        )
+        result.shouldBeInstanceOf<Ok>()
+    }
+
+    @Test
+    fun `a type instruction on a non-public class of the same input is refused`() {
+        val result = rewrite(
+            hostWith(instanceOfOther),
+            "isOther",
+            "(Ljava/lang/Object;)Z",
+            "T",
+            hostClassBytes = { emptyClass(AccessFlag(0)) },
+        )
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "kettle/sample/Other"
+    }
+
+    @Test
+    fun `a type instruction on a class absent from the input is refused`() {
+        val result = rewrite(hostWith(instanceOfOther), "isOther", "(Ljava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Skip>()
     }
 
     @Test

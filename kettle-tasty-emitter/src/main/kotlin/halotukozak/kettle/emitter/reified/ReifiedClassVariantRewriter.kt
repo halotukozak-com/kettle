@@ -192,6 +192,9 @@ internal object ReifiedClassVariantRewriter {
 
         private fun isTrusted(owner: NonEmptyString): Boolean = TRUSTED_PREFIXES.any { owner.startsWith(it) }
 
+        private fun isPublicClassOfInput(owner: NonEmptyString): Boolean =
+            hostClassBytes(owner)?.let { ClassReader(it).access.isPublic } ?: false
+
         override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
             val shifted = slot(varIndex)
             add { it.visitVarInsn(opcode, shifted) }
@@ -267,8 +270,8 @@ internal object ReifiedClassVariantRewriter {
                     }
                 }
 
-                !isTrusted(typeName) -> {
-                    reject("a type instruction on $typeName, which is not a platform or stdlib class")
+                !isTrusted(typeName) && !isPublicClassOfInput(typeName) -> {
+                    reject("a type instruction on $typeName, which is neither a platform or stdlib class nor a public class of the input")
                     add { it.visitTypeInsn(opcode, typeName) }
                 }
 
