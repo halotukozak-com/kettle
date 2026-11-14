@@ -564,12 +564,13 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   each of a generic type alias, an applied generic type (`kotlin.Array` with no type argument) and a `vararg` that
   is not last. Measured on Scala 3.9.0, not yet fixed.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt`)
-- **A suspend function with a default-valued parameter is refused (SUSPEND-02)**, the single most common refusal of
+- **A suspend function with a default-valued parameter was refused (SUSPEND-02); this is lifted and the label is retired.**
+  Historical measurement, kept for the record: it was the single most common refusal of
   the real-library sweep. It removes 24 entries from `io.ktor:ktor-server-core-jvm:3.6.1`, most of the 44 from
   `io.arrow-kt:arrow-fx-coroutines-jvm:2.3.0` (every `parZip` overload, reached instead through the plain Java
   `ParZipKt`), 2 from `app.cash.sqldelight:runtime-jvm:2.4.1` and 6 from `io.kotest:kotest-assertions-core-jvm:6.2.6`
   (the Kotest ones are suspend functions that also take a `@JvmInline value class`). None sat on a call path a smoke
-  test needed except arrow-fx `parZip`. Measured on Scala 3.9.0, not yet fixed.
+  test needed except arrow-fx `parZip`. Measured on Scala 3.9.0 before the lift.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/ArrowFxCoroutinesRealLibraryConsumerProofTest.kt`)
 - **A `vararg` that is not last, or whose element is a JVM primitive, is refused.** Scala 3 requires a repeated
   parameter to be last in its clause, and a primitive element type needs a `byte[]`-style unpacking forwarder the

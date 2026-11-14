@@ -10,8 +10,8 @@ A refusal is a located skip, never a crash and never silent. The declaration is 
 Scala 3 surface, the rest of the module still derives, and the build reports one line per refusal:
 
 ```
-Kettle: function Suspend.greetDefault: is a suspend function AND has a default-valued parameter; ...
-  [at Suspend.kt:3] [suspend function with a default-valued parameter; tracked as SUSPEND-02]
+Kettle: function Box.of: <reason>
+  [at Box.kt:3] [<category label>; tracked as <label>]
 ```
 
 On the author-side compiler plugin this is a compiler `WARNING`; on the consumer-side path it lands in the
@@ -22,7 +22,7 @@ Two things to know when reading the bracketed tail:
 
 - The first bracket holds the category's label; each section below shows the exact bracket for its construct.
 - `tracked as` is a historical label. Several of them name an early requirement that has since shipped
-  (for example `SUSPEND-02`, `INNER-01`, `FIDELITY-01`), so it does **not** mean the gap is open under that
+  (for example `FUTURE-05`, `INNER-01`, `FIDELITY-01`), so it does **not** mean the gap is open under that
   name. Read the "Status today" column here instead.
 
 Some refusals are narrower than their category name suggests (the unsupported shape is one corner of a
@@ -211,17 +211,6 @@ member taking or returning `kotlin.Result` directly. `kotlin.time.Duration`'s ar
 and execute (`ValueClassMemberBridgeAcceptanceTest`). Pinned by "value-class member compounds of suspend with a
 default parameter or with kotlin Result stay refused per-member" in `ValueClassMappingTest`.
 Diagnostic: `[@JvmInline value class member with no instance-dispatchable form; tracked as VALCLASS-07]`.
-
-### Suspend with default argument
-
-The single most common refusal in the real-library sweeps (24 entries in Ktor's server core, most of
-`arrow-fx-coroutines` including every `parZip`, entries in SQLDelight and Kotest). Suspend functions and
-default arguments each work alone. The refusal exists because the combination, a trailing `Continuation`
-parameter next to kotlinc's mask-based `$default` method, was never measured, so Kettle refuses rather than
-emit an unverified shape. Both halves of the machinery exist, so this looks like a contained job (inferred).
-Pinned by `SuspendMappingTest` ("a suspend function with a default-valued parameter is refused, and the module
-still maps every other declaration"). Diagnostic:
-`[suspend function with a default-valued parameter; tracked as SUSPEND-02]`.
 
 ## 5. Default arguments
 
