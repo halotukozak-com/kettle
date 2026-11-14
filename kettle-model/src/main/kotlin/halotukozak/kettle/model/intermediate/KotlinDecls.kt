@@ -478,9 +478,9 @@ data class KPlainClass(
     /**
      * True when an [isInner] class's OUTER class declares its own type parameters, so the inner class
      * captures them. The mapper promotes the outer's type parameters onto the inner class for the
-     * single-level case; an inner data class or an inner class in an object is refused with a located
-     * [UnsupportedConstruct.INNER_CLASS]
-     * diagnostic. The flag is carried on the declaration because the extractor has no diagnostic channel —
+     * single-level case. An inner data class or an inner class in an object cannot occur in Kotlin source
+     * (kotlinc rejects both); a hand-built declaration of either is refused with a located
+     * [UnsupportedConstruct.INNER_CLASS] diagnostic. The flag is carried on the declaration because the extractor has no diagnostic channel —
      * the `UnsupportedFeature` registry is populated exclusively by `KotlinToScala3Mapper.refuse`.
      */
     val isOuterGeneric: Boolean = false,

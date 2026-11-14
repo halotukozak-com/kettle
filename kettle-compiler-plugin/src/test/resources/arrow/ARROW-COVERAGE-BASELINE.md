@@ -3,7 +3,6 @@ unsupportedCount: 116
 
 | UnsupportedConstruct                                               | count |
 |--------------------------------------------------------------------|-------|
-| nested class                                                       | 0     |
 | nested-class type reference                                        | 0     |
 | inner class                                                        | 0     |
 | reified type parameter                                             | 9     |

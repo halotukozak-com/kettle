@@ -128,7 +128,7 @@ inherited static members, tracked at scala/scala3#27176; Kettle does not work ar
 | Construct (`ENUM_NAME`)                         | Kotlin that is refused                                                              | Status today                                                                    | Why                                                                                      | Could we? | Condition                                                                     |
 |-------------------------------------------------|-------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|-----------|-------------------------------------------------------------------------------|
 | Nested-class type reference (`NESTED_TYPE_REFERENCE`) | `fun mode(): Outer.Mode` where `Mode` was refused; a nested class with a backticked name | Partly refused: a reference to a refused nested type, or a path segment that is not a plain identifier; `Outer.Inner` ships | A reference cannot be emitted when its target was never emitted, or when a path segment needs name encoding | No (non-identifier segment); the cascade shrinks with each refused nested type | Non-identifier segment: none found (measured); cascade: only for nested types that are still refused |
-| Inner class (`INNER_CLASS`)                     | `inner data class Row(val v: Int)`; `object Registry { inner class Entry }` | Partly refused: inner data class, inner class inside an `object`/companion; single-level (also of a generic outer) and multi-level chains ship | The outer instance is folded into the constructor, which breaks for data classes and has no measured shape for the other two | Maybe     | Measure those shapes, or switch to path-dependent types (needs `SELECTtpt`)  |
+| Inner class (`INNER_CLASS`)                     | `inner data class Row(val v: Int)`; `object Registry { inner class Entry }` | Refused only for source kotlinc itself rejects (`inner` is not allowed in an `object`, a companion or on a `data class`); single-level (also of a generic outer) and multi-level chains ship | Not reachable from Kotlin source: kotlinc 2.0.21 reports `modifier 'inner' is not applicable inside 'standalone object'` / `'companion object'` and makes `inner` and `data` mutually incompatible. The refusal stays as a backstop for a hand-built declaration | No: nothing to lift | None needed; re-measure on newer kotlinc lines before retiring the entry |
 | Sealed hierarchy with an unemittable child (`SEALED_HIERARCHY_NOT_EMITTABLE`) | `sealed interface Sink`, with an `internal class RealSink : Sink` | Partly refused: the hierarchy still ships, as an ordinary open type with no exhaustiveness | A `sealed` Scala type whose `@Child` points at a type Kettle did not emit would compile `match` as exhaustive and fail at run time | Maybe     | Shrinks as the causes close; a non-public child stays a deliberate refusal    |
 
 ### Nested-class type reference
@@ -145,10 +145,11 @@ an owner-qualified name and ship. Pinned by `NestedTypeReferenceRefusalAcceptanc
 Supported: a single-level `inner class`, including one inside a generic outer (the outer's type parameters
 are promoted onto the inner class). The outer instance becomes a leading constructor parameter; this is
 deliberately not Scala's path-dependent `outer.Inner` model, which would need a `SELECTtpt` node the pickler
-has never written. Refused: (1) an inner `data class`, because the folded-in outer would show up in
-`copy`, `componentN` and the `Mirror`; (2) an inner class declared inside a companion or an `object`.
-Multi-level chains (`A.B.C`) are hosted level by level in nested companions. Case (2) is reported as "not supported" with no
-recorded measurement, so it is untested rather than proven impossible (inferred). Pinned by
+has never written. Refused as a backstop: (1) an inner `data class`; (2) an inner class declared inside a companion or an
+`object`. Neither occurs in real input: kotlinc 2.0.21 rejects both (`inner` is not applicable inside a
+standalone object or companion object, and `inner` and `data` are incompatible modifiers), so they are
+unreachable source. They are refused only for a hand-built declaration. Measured on kotlinc 2.0.21 only; other
+compiler lines were not tried. Multi-level chains (`A.B.C`) are hosted level by level in nested companions. Pinned by
 `InnerClassMappingTest`. Diagnostic: `[inner class; tracked as INNER-01]`.
 
 ### Sealed hierarchy with an unemittable child
