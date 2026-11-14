@@ -912,8 +912,13 @@ Plans:
 **Milestone**: v0.29. **Goal**: Fail-fast ordering, working Gradle build and compile caches on self-hosted runners (config cache never hits today; `test-gradle-plugin` and `testKt<NN>` run with unchanged inputs), test sharding for the longest suites, and a flaky-test retry policy that cannot hide a real failure.
 **Requirements**: CI-SPEED-01
 **Depends on**: Phase 160
-**Plans:** 0 plans
-**Success Criteria**: each change has a measured wall-clock effect recorded in `162-RESULT.md`; the cache hit rate is shown from a CI run.
+**Plans:** 4 plans (4 waves: all four edit ci.yml and docs/CI.md, so they serialise; each is independently valuable and stays out of Phase 152's push-path scope)
+Plans:
+- [ ] 162-01-PLAN.md -- wave 1: failure-history baseline, lint gates the suites, matrix fail-fast on pull requests only (user picks A/B/C)
+- [ ] 162-02-PLAN.md -- wave 2: diagnose cache-key misses with Gradle debug output, make testKt<NN> relocatable and cacheable, gradle-plugin test stays uncached unless launcher identity is declared, optional persistent configuration cache, hit rate from CI
+- [ ] 162-03-PLAN.md -- wave 3: TDD flaky_report.py, test-retry plugin scoped to the spike classes (maxRetries 2, maxFailures 3, per-job budget), warnings for every retried test
+- [ ] 162-04-PLAN.md -- wave 4: measured go/no-go, then shard `:kettle-gradle-plugin:test` by tool (sbt, mill, rest = complement) with a guard test and completeness check
+**Success Criteria**: each change has a measured wall-clock effect recorded in `162-RESULT.md` (from ad hoc `gh` data, or CI-PENDING with the commands); the cache hit rate is shown from a CI run; the retry policy is proven not to turn a deterministic failure green; the selector's run-everything rule is untouched.
 
 ### Phase 163: TEST-ENABLE-01 — Re-enable the sbt, Mill and scala-cli Spikes and the Native Probe (was backlog 999.4)
 
