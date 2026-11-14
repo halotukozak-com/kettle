@@ -188,3 +188,7 @@ Kettle is under active development. Both delivery paths (author-side compiler pl
 Gradle/sbt/Mill) are shipped and validated against real published libraries, including Arrow. For exactly
 what's supported today, what's deferred, and known gaps, see [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) —
 that file is the single source of truth and is kept current as the project evolves.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
