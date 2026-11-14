@@ -47,8 +47,9 @@ class UnsupportedFeatureTest {
     }
 
     @Test
-    fun `the retired OTHER and NON_IDENTIFIER_NAME categories are not registered`() {
-        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf listOf("OTHER", "NON_IDENTIFIER_NAME")
+    fun `the retired OTHER, NON_IDENTIFIER_NAME and NESTED_CLASS categories are not registered`() {
+        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf
+            listOf("OTHER", "NON_IDENTIFIER_NAME", "NESTED_CLASS")
     }
 
     @Test
