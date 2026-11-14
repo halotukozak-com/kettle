@@ -8,7 +8,7 @@ package kettle.dataobj
  * `org.http4k:http4k-core:6.58.0.0` — `sealed class BodyMode { data object Memory : BodyMode(); data
  * object Stream : BodyMode() }` — a shape confirmed NOT closed by the
  * `kettle-model` `require` fix alone:
- *   - `KotlinToScala3Mapper` refuses every class-body-nested `object` (`UnsupportedConstruct.NESTED_CLASS`),
+ *   - `KotlinToScala3Mapper` used to refuse every class-body-nested `object`,
  *   - `SealedHierarchySynthesis` then downgrades `Body2` to a plain open type
  *     (`UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE`),
  *   - a Scala consumer writing `Body2.Mem` gets `-- [E006] Expected a term, but found a type: Body2`.

@@ -32,17 +32,23 @@ data class KSourceLocation(val fileName: NonEmptyString, val line: Int) {
  * allow supporting it.
  */
 enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
-    NESTED_CLASS("nested class", "v1 representability limit"),
+    /**
+     * A reference to a nested class that cannot be emitted: either its target was refused, or a path segment
+     * is not a plain identifier. The second case is a measured limit: scalac flat-encodes `Outer$Weird name`
+     * to `Outer$Weird$u0020name`, so no Scala-side reference reaches the real Kotlin class
+     * (151-52-MEASUREMENTS.md). UNCONFIRMED until the `unsup151-52-*` fixtures are green on the pinned
+     * compilers in CI.
+     */
     NESTED_TYPE_REFERENCE("nested-class type reference", "v1 representability limit"),
 
     /**
-     * A Kotlin `inner class` sub-case Kettle does not represent. Distinct from [NESTED_CLASS], which is
-     * about a STATIC nested declaration Kettle cannot host on the outer's companion: this category is
-     * specifically about the OUTER-INSTANCE relationship. The single-level case is supported, including
+     * A Kotlin `inner class` sub-case Kettle does not represent. This category is
+     * about the OUTER-INSTANCE relationship. The single-level case is supported, including
      * one nested in a generic outer class (the outer's type parameters are promoted onto the inner
      * class). Refused, loudly and with a location rather than as a wrong-arity constructor and a
-     * `NoSuchMethodError` at the consumer's runtime: an inner `data class`, an inner class inside a
-     * companion or `object`, and a chain of more than one inner level.
+     * `NoSuchMethodError` at the consumer's runtime: an inner `data class` and an inner class inside a
+     * companion or `object`. Multi-level chains are hosted level by level. No committed (c) proof exists for
+     * the remaining shapes; they are lift candidates.
      */
     INNER_CLASS("inner class", "INNER-01"),
 
@@ -67,13 +73,14 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     ),
 
     /**
-     * Used by `KotlinToScala3Mapper.resolveDefaultOverloadCollisions`: when a synthesized non-trailing
-     * single-drop overload's JVM-erased signature collides with an existing overload of the same name,
-     * that specific overload is refused with a located diagnostic (the omitted parameter must then be
-     * supplied explicitly) and the module still compiles. Also used for a Kotlin SECONDARY constructor
-     * that carries a defaulted parameter, which Kettle does not represent. Interface and abstract members
-     * and top-level extension functions DO get default-argument overloads; a class-member extension
-     * function and a signature over the overload budget get none, silently.
+     * Raised at two sites. `resolveDefaultOverloadCollisions`: a synthesized non-trailing default-argument
+     * overload whose JVM-erased signature collides with an existing overload of the same name is
+     * skipped with a located diagnostic (the parameter must then be supplied explicitly; plan 34 probe:
+     * a Scala default getter cannot read earlier parameters or reproduce kotlinc's `name$default`, and
+     * `(using DummyImplicit)` leaves the call ambiguous). `diagnoseSecondaryConstructors`: a public
+     * secondary constructor with a defaulted parameter that sits in a nested class or takes a
+     * value-class or unrepresentable parameter type. Other secondary constructors with defaults derive
+     * (plan 12), as do interface, abstract and top-level extension members.
      */
     DEFAULT_ARGUMENT("default argument", "FIDELITY-01"),
 
@@ -81,32 +88,44 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * A sealed hierarchy with a child Kettle cannot emit (for example a `Nothing`-typed or otherwise
      * unemittable subclass). The class itself still ships, as an open type without the sealed
      * `PermittedSubclasses` closure, and the located diagnostic names the child.
+     *
+     * The `@Metadata` versus `PermittedSubclasses` disagreement is retained as a (c), pinned by
+     * `PermittedSubclassesDisagreementTest`. The other triggers (hidden child with an unrepresentable
+     * supertype, no committed (c) proof) are lift candidates.
      */
     SEALED_HIERARCHY_NOT_EMITTABLE("sealed hierarchy with an unemittable child", "SEALED-01"),
 
     /**
-     * A member whose Scala name would clash with another declaration in the same emitted unit. Raised at
-     * more than one site with different meanings: a cross-file facade merge, a companion `apply`
-     * re-homing, an operator alias, a synthesized companion member, and receiver and context
-     * parameter name clashes. The `reason` text says which.
+     * A member whose Scala name or erased signature would clash with another declaration in the same
+     * emitted unit. Every remaining raise site has a measured (c) control on the pinned compiler: a
+     * companion `apply` re-homing or synthesized member whose erased signature is already occupied
+     * (`unsup151-56-control-occupied-apply`, `unsup151-56-control-value-class-same-apply`), an extension
+     * receiver named like a companion (`unsup151-25-control-extension-named-like-companion`), an operator
+     * alias onto a second `apply` (`unsup151-24-control-operator-alias-collision`) and an encoded-name
+     * collision (`unsup151-15-control-encoded-name-collision`). The value-versus-value cross-file guard
+     * and the property-named-like-a-companion guard are unreachable (kotlinc rejects the source). The
+     * `reason` text says which.
      */
     MEMBER_NAME_COLLISION("member name collision with a synthesized member", "v1 representability limit"),
 
     /**
-     * A class-level (or trait/enum-class-level) type parameter whose upper bound shape the class-level
-     * bound-writing path cannot emit: several bounds at once, or a bound that names another type
-     * parameter. A single bound, including a self-referencing one such as `class Sorter<T : Comparable<T>>`,
-     * ships (`ClassLevelFBoundNarrowingTest`); the earlier `scala.MatchError: 162` from writing the
-     * tree-position `APPLIEDtpt` tag in the `TYPEBOUNDS` hi-slot is fixed. A class-level bound consisting
-     * only of plain (non-applied) traits is unaffected.
+     * A class-level (or trait/enum-class-level) type parameter with SEVERAL interface-only bounds, one of
+     * them applied (`class Ranked<T> where T : Comparable<T>, T : java.io.Serializable`). kotlinc erases
+     * it to the first bound while dotc's `erasedGlb` picks an interface by its own order, so the host
+     * class lacks the descriptors a Scala caller links against (measured `NoSuchMethodError`, plan 32;
+     * control `unsup151-32-control-multi-bound-interfaces`). A single bound, a sibling-parameter bound
+     * and a class-led multi-bound ship. Not a (c): reconciling it needs overloads on the host class, so
+     * it stays open as a (b) lift.
      */
     CLASS_LEVEL_APPLIED_FBOUND("class-level applied type-parameter bound", "BOUNDS-02 residual (v2)"),
 
     /**
-     * A METHOD (or top-level function) type parameter with MULTIPLE upper bounds one of which references
-     * the parameter itself. A single self-referencing bound -- `fun <T : Comparable<T>> maxOf(...)` --
-     * ships. A SIBLING-typed bound (Arrow's `Atomic.update <V, U : V, R>`) is not self-referential and is
-     * unaffected. Distinct from [CLASS_LEVEL_APPLIED_FBOUND], which is the class-level shape.
+     * A CLASS-MEMBER method type parameter with MULTIPLE upper bounds one of which references the
+     * parameter itself. A single self-referencing bound ships, and so does the multi-bound form on a
+     * top-level or object function (a facade forwarder carries the Scala erasure, plan 33). A class
+     * member has no forwarder to reconcile kotlinc's first-bound erasure with dotc's `erasedGlb` (control
+     * `unsup151-33-control-class-member`). Not a (c): it stays open as a (b) lift. Distinct from
+     * [CLASS_LEVEL_APPLIED_FBOUND], which is the class-level shape.
      */
     FBOUNDED_METHOD_TYPE_PARAMETER("f-bounded method type parameter", "BOUNDS-02 residual (v2)"),
 }

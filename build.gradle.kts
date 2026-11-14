@@ -11,6 +11,11 @@ allprojects {
     version = "0.1.0-SNAPSHOT"
 }
 
+// Tests leak temp directories; give each Test task its own, self-cleaning java.io.tmpdir (see helper).
+subprojects {
+    isolateTestTempDir()
+}
+
 // kettle-gradle-plugin's functional test runs a REAL Gradle build in a temp directory.
 // That build resolves the Kettle compiler plugin exactly the way any consumer would — by Maven coordinate,
 // off a repository — because the Kotlin Gradle Plugin puts SubpluginArtifact coordinates on a

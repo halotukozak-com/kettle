@@ -115,13 +115,11 @@ class NestedObjectSealedChildTest {
     }
 
     @Test
-    fun `no NESTED_CLASS or SEALED_HIERARCHY_NOT_EMITTABLE diagnostic is produced for the sealed-child module`() {
+    fun `no SEALED_HIERARCHY_NOT_EMITTABLE diagnostic is produced for the sealed-child module`() {
         val result = fileWith(PKG, sealedBody2()).mapped()
         result.unsupported
-            .filter {
-                it.construct == UnsupportedConstruct.NESTED_CLASS ||
-                    it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
-            }.shouldBeEmpty()
+            .filter { it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE }
+            .shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef
