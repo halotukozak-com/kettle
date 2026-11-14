@@ -1,0 +1,108 @@
+== 1/3: publishing Kettle to the build-local test repo ==
+Starting a Gradle Daemon, 2 incompatible and 4 stopped Daemons could not be reused, use --status for details
+Calculating task graph as no cached configuration is available for tasks: :kettle-model:publishAllPublicationsToKettleTestRepoRepository :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
+> Task :buildSrc:checkKotlinCompilerVersion
+> Task :buildSrc:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buildSrc:compileKotlin FROM-CACHE
+> Task :buildSrc:compileJava NO-SOURCE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:pluginDescriptors
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+
+> Task :buildSrc:jar
+:jar: No valid plugin descriptors were found in META-INF/gradle-plugins
+
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-util:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-compiler-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-consumer-support:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-consumer-support:processResources NO-SOURCE
+> Task :kettle-compiler-plugin:processResources
+> Task :kettle-gradle-plugin:pluginDescriptors
+> Task :kettle-gradle-plugin:kettleVersionResource FROM-CACHE
+> Task :kettle-gradle-plugin:processResources
+> Task :kettle-util:compileKotlin FROM-CACHE
+> Task :kettle-util:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:generatePomFileForMavenPublication
+> Task :kettle-model:generatePomFileForMavenPublication
+> Task :kettle-gradle-plugin:generatePomFileForPluginMavenPublication
+> Task :kettle-compiler-plugin:generatePomFileForMavenPublication
+> Task :kettle-mapper:generatePomFileForMavenPublication
+> Task :kettle-gradle-plugin:generatePomFileForKettleConsumerPluginMarkerMavenPublication
+> Task :kettle-gradle-plugin:generatePomFileForKettlePluginMarkerMavenPublication
+> Task :kettle-consumer-support:compileKotlin FROM-CACHE
+> Task :kettle-consumer-support:compileJava NO-SOURCE
+> Task :kettle-consumer-support:classes UP-TO-DATE
+> Task :kettle-model:compileKotlin FROM-CACHE
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-consumer-support:jar
+> Task :kettle-gradle-plugin:publishKettlePluginMarkerMavenPublicationToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:publishKettleConsumerPluginMarkerMavenPublicationToKettleTestRepoRepository
+> Task :kettle-model:jar
+> Task :kettle-mapper:compileKotlin FROM-CACHE
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-gradle-plugin:compileKotlin FROM-CACHE
+> Task :kettle-gradle-plugin:compileJava NO-SOURCE
+> Task :kettle-gradle-plugin:classes
+> Task :kettle-model:generateMetadataFileForMavenPublication
+> Task :kettle-mapper:jar
+> Task :kettle-model:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-model:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:jar
+> Task :kettle-mapper:generateMetadataFileForMavenPublication
+> Task :kettle-gradle-plugin:generateMetadataFileForPluginMavenPublication
+> Task :kettle-mapper:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-tasty-emitter:compileKotlin FROM-CACHE
+> Task :kettle-gradle-plugin:publishPluginMavenPublicationToKettleTestRepoRepository
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:jar
+> Task :kettle-tasty-emitter:generateMetadataFileForMavenPublication
+> Task :kettle-tasty-emitter:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-compiler-plugin:compileKotlin FROM-CACHE
+> Task :kettle-compiler-plugin:compileJava NO-SOURCE
+> Task :kettle-compiler-plugin:classes
+> Task :kettle-compiler-plugin:jar
+> Task :kettle-compiler-plugin:generateMetadataFileForMavenPublication
+> Task :kettle-compiler-plugin:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository
+
+BUILD SUCCESSFUL in 26s
+40 actionable tasks: 31 executed, 9 from cache
+Configuration cache entry stored.
+== 2/3: building and publishing kotlin-lib to ~/.ivy2/local (real kotlinc + the real Kettle plugin) ==
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+A problem occurred configuring root project 'feature-showcase-kotlin-lib'.
+> Could not resolve all artifacts for configuration 'classpath'.
+   > Could not resolve com.halotukozak:kettle-consumer-support:0.1.0-SNAPSHOT.
+     Required by:
+         buildscript of root project 'feature-showcase-kotlin-lib' > com.halotukozak.kettle:com.halotukozak.kettle.gradle.plugin:0.1.0-SNAPSHOT:20261114.115416-1 > com.halotukozak:kettle-gradle-plugin:0.1.0-SNAPSHOT:20261114.115416-1
+      > Could not resolve com.halotukozak:kettle-consumer-support:0.1.0-SNAPSHOT.
+         > Unable to load Maven meta-data from https://plugins.gradle.org/m2/com/halotukozak/kettle-consumer-support/0.1.0-SNAPSHOT/maven-metadata.xml.
+            > Could not GET 'https://repo.maven.apache.org/maven2/com/halotukozak/kettle-consumer-support/0.1.0-SNAPSHOT/maven-metadata.xml'. Received status code 429 from server: Too Many Requests
+> There is 1 more failure with an identical cause.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 29s
+./run.sh  3.98s user 0.86s system 8% cpu 58.442 total

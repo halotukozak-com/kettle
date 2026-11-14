@@ -1,0 +1,228 @@
+== 1/3: publishing Kettle to the build-local test repo ==
+Calculating task graph as no cached configuration is available for tasks: :kettle-model:publishAllPublicationsToKettleTestRepoRepository :kettle-util:publishAllPublicationsToKettleTestRepoRepository :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository :kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
+> Task :buildSrc:checkKotlinCompilerVersion
+> Task :buildSrc:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buildSrc:compileKotlin UP-TO-DATE
+> Task :buildSrc:compileJava NO-SOURCE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:pluginDescriptors UP-TO-DATE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :kettle-compiler-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-util:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-consumer-support:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-util:processResources NO-SOURCE
+> Task :kettle-compiler-plugin:processResources UP-TO-DATE
+> Task :kettle-consumer-support:processResources NO-SOURCE
+> Task :kettle-gradle-plugin:kettleVersionResource UP-TO-DATE
+> Task :kettle-mapper:generatePomFileForMavenPublication
+> Task :kettle-compiler-plugin:generatePomFileForMavenPublication
+> Task :kettle-tasty-emitter:generatePomFileForMavenPublication
+> Task :kettle-util:generatePomFileForMavenPublication
+> Task :kettle-model:generatePomFileForMavenPublication
+> Task :kettle-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :kettle-gradle-plugin:generatePomFileForKettleConsumerPluginMarkerMavenPublication
+> Task :kettle-gradle-plugin:generatePomFileForKettlePluginMarkerMavenPublication
+> Task :kettle-consumer:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-consumer:processResources NO-SOURCE
+> Task :kettle-gradle-plugin:processResources UP-TO-DATE
+> Task :kettle-gradle-plugin:generatePomFileForPluginMavenPublication
+> Task :kettle-consumer:generatePomFileForMavenPublication
+> Task :kettle-consumer-support:generatePomFileForMavenPublication
+> Task :kettle-metadata-frontend:generatePomFileForMavenPublication
+> Task :kettle-util:compileKotlin UP-TO-DATE
+> Task :kettle-util:compileJava NO-SOURCE
+> Task :kettle-util:classes UP-TO-DATE
+> Task :kettle-gradle-plugin:publishKettleConsumerPluginMarkerMavenPublicationToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:publishKettlePluginMarkerMavenPublicationToKettleTestRepoRepository
+> Task :kettle-consumer-support:compileKotlin UP-TO-DATE
+> Task :kettle-model:compileKotlin UP-TO-DATE
+> Task :kettle-consumer-support:compileJava NO-SOURCE
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-consumer-support:classes UP-TO-DATE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-model:jar UP-TO-DATE
+> Task :kettle-consumer-support:jar UP-TO-DATE
+> Task :kettle-mapper:compileKotlin UP-TO-DATE
+> Task :kettle-tasty-emitter:compileKotlin UP-TO-DATE
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-model:generateMetadataFileForMavenPublication
+> Task :kettle-tasty-emitter:jar UP-TO-DATE
+> Task :kettle-mapper:jar UP-TO-DATE
+> Task :kettle-consumer-support:generateMetadataFileForMavenPublication
+> Task :kettle-tasty-emitter:generateMetadataFileForMavenPublication
+> Task :kettle-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :kettle-mapper:generateMetadataFileForMavenPublication
+> Task :kettle-gradle-plugin:compileJava NO-SOURCE
+> Task :kettle-consumer-support:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:classes UP-TO-DATE
+> Task :kettle-model:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-model:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:jar UP-TO-DATE
+> Task :kettle-compiler-plugin:compileKotlin UP-TO-DATE
+> Task :kettle-gradle-plugin:generateMetadataFileForPluginMavenPublication
+> Task :kettle-compiler-plugin:compileJava NO-SOURCE
+> Task :kettle-compiler-plugin:classes UP-TO-DATE
+> Task :kettle-mapper:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-compiler-plugin:jar UP-TO-DATE
+> Task :kettle-tasty-emitter:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-compiler-plugin:generateMetadataFileForMavenPublication
+> Task :kettle-gradle-plugin:publishPluginMavenPublicationToKettleTestRepoRepository
+> Task :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-util:jar
+> Task :kettle-util:generateMetadataFileForMavenPublication
+> Task :kettle-compiler-plugin:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-util:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-util:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-metadata-frontend:compileKotlin FROM-CACHE
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-metadata-frontend:jar
+> Task :kettle-metadata-frontend:generateMetadataFileForMavenPublication
+> Task :kettle-metadata-frontend:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository
+> Task :kettle-consumer:compileKotlin FROM-CACHE
+> Task :kettle-consumer:compileJava NO-SOURCE
+> Task :kettle-consumer:classes UP-TO-DATE
+> Task :kettle-consumer:jar
+> Task :kettle-consumer:generateMetadataFileForMavenPublication
+> Task :kettle-consumer:publishMavenPublicationToKettleTestRepoRepository
+> Task :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository
+
+BUILD SUCCESSFUL in 7s
+57 actionable tasks: 35 executed, 2 from cache, 20 up-to-date
+Configuration cache entry stored.
+== 2/3: building and publishing kotlin-lib to ~/.ivy2/local (real kotlinc + the real Kettle plugin) ==
+
+> Task :generateDescriptorFileForIvyPublication
+Publication of Gradle Module Metadata is disabled because you have configured an Ivy repository with a non-standard layout
+
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+
+> Task :kettleAttachTastyMain
+Kettle: attributed /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/kettle-clean/examples/feature-showcase/kotlin-lib/build/classes/kotlin/main — backed=56 skipped=0 patched=38 created=0 unchanged=8
+
+> Task :classes
+> Task :jar
+> Task :generateMetadataFileForIvyPublication SKIPPED
+> Task :publishIvyPublicationToIvyLocalRepository
+
+[Incubating] Problems report is available at: file:///private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/kettle-clean/examples/feature-showcase/kotlin-lib/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 36s
+5 actionable tasks: 5 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.1/userguide/configuration_cache_enabling.html
+== 3/3: compiling and running the Scala 3 consumer (dependencies declared as //> using directives) ==
+Checking https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/maven-metadata.xml
+Checked https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/maven-metadata.xml
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/maven-metadata.xml
+Failed to download https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/maven-metadata.xml
+Checking https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/maven-metadata.xml
+Checked https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/maven-metadata.xml
+Downloading https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/maven-metadata.xml
+Failed to download https://repo1.maven.org/maven2/org/scala-lang/scala3-library_3/maven-metadata.xml
+[90mCompiling project (Scala 3.3.8, JVM (21))[0m
+[90mCompiled project (Scala 3.3.8, JVM (21))[0m
+Checking https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/maven-metadata.xml
+Checked https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/maven-metadata.xml
+Downloading https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/maven-metadata.xml
+Failed to download https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/maven-metadata.xml
+Downloading https://repo1.maven.org/maven2/com/example/features/feature-showcase-kotlin-lib/maven-metadata.xml
+Failed to download https://repo1.maven.org/maven2/com/example/features/feature-showcase-kotlin-lib/maven-metadata.xml
+Downloading https://repo1.maven.org/maven2/com/example/features/feature-showcase-kotlin-lib/maven-metadata.xml.sha1
+Failed to download https://repo1.maven.org/maven2/com/example/features/feature-showcase-kotlin-lib/maven-metadata.xml.sha1
+Downloading https://repo1.maven.org/maven2/com/example/features/feature-showcase-kotlin-lib/
+Failed to download https://repo1.maven.org/maven2/com/example/features/feature-showcase-kotlin-lib/
+[[33mhint[0m] ./scala-consumer/Main.scala:3:16
+[[33mhint[0m] "kotlin-stdlib is outdated, update to 2.4.21"
+[[33mhint[0m]      kotlin-stdlib 2.4.0 -> org.jetbrains.kotlin:kotlin-stdlib:2.4.21
+[[33mhint[0m] //> using dep "org.jetbrains.kotlin:kotlin-stdlib:2.4.0"
+[[33mhint[0m]                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+=== Core Shapes ===
+p1 = Point(3, 4), as case class toString: Point(x=3, y=4)
+p1.copy(x = 10, y = p1.y) = Point(x=10, y=4)
+  Hello, Ada!
+  Good day, Dr. Ada.
+  Good day, Mx. Ada.
+describePoint(p1) = Point(3, 4)
+defaultOrigin = Point(x=0, y=0)
+p1.manhattanDistanceTo(defaultOrigin) = 7
+Registry.describe(a circle) = registry: circle, Registry.count() = 1
+counter.value = 10 [written from Scala], counter.increment() = 11, counter.value = 11
+  circle -> circle, area = 12.566370614359172
+  rectangle -> rectangle, area = 12.0
+  triangle -> triangle, area = 15.0
+Direction.values.length = 4
+  NORTH -> opposite = SOUTH
+  SOUTH -> opposite = NORTH
+  EAST -> opposite = WEST
+  WEST -> opposite = EAST
+boxedShape.value = Circle(radius=1.0)
+sink.count() = 1
+new Box(Circle(1.0)) [inferred] = com.example.features.Box@61dc03ce, Box(Circle(1.0)) [bare, inferred] = com.example.features.Box@50f8360d
+Pair(Tag("k"), Circle(2.0)) [both type args inferred] -> k:2.0
+
+=== Extended Fidelity ===
+greet("Bob", "hi") = hi, Bob
+greet("Bob") [defaulted greeting] = hello, Bob
+describePoint(p = p1) [named] = Point(3, 4)
+r.area() = 12, r.resize(newWidth = 10).area() = 50
+(v1 + v2).show() = 11,22
+(-v1).show() = -1,-2
+grid(3) = 35
+adder(7) = 107
+greetNullable(null) = hello nobody
+greetNullable("Cleo") = hello Cleo
+findEven(4) = 4, findEven(5) = null
+lazyHolder.value [by lazy] = computed-once
+tracked.current [custom delegate] = 42
+mutableTracked.current [custom read-write delegate, written from Scala] = 7
+Coord(7, 8).show() = (7, 8)
+widget.publicMethod() = widget:gadget:internal-detail
+applyTransformer(5, x => x * x) = 25
+applyTwice(3, x => x + 1) = 5
+build(b => { b.append("hello "); b.append("world") }) = hello world
+applyRef(6) [built from ::square] = 36
+
+=== JVM Interop Pain Points row 7: context parameters ===
+greetWithLog("Grace") = hello Grace, logger.seen = greeting Grace
+
+=== v0.2 Extended Kotlin Fidelity ===
+person.copy(name = "bob") = Person(name=bob, age=30), person.copy(age = 31) = Person(name=ann, age=31)
+middleDefault(1, 3) = 5, middleDefault(a = 1, c = 3) = 5
+new Sized(3).area() = 15
+store.find(7) = row7, store.count = 3, cursor 0->9 (written from Scala), Store as Repo = row1:3
+typealias BoxAlias = AliasedBox -- signature=11, Mirror=5, match=8
+typealias Handler = (Int) -> String -- applyHandler(n => "n="+n, 3) = n=3
+new Outer.Inner(outer, 5).describe() = L:5
+raw(stretch(3.0)) = 6.0, nameOf(greetName("bob")) = hi bob
+addU(2,3) = 5, wideU(2L,3L) = 5, byteU(7) = 7, shortU(9) = 9
+
+Done.
+./run.sh  4.32s user 0.95s system 10% cpu 48.660 total
