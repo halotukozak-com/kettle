@@ -920,7 +920,12 @@ Plans:
 **Milestone**: v0.29. **Goal**: see Phase 999.4 below: install the launchers on the runners, re-enable the 16 test classes and the `kotlin-native` probe, run them as a nightly or labelled-runner job.
 **Requirements**: TEST-ENABLE-01
 **Depends on**: Phase 161 (labelled runners)
-**Plans:** 0 plans
+**Plans:** 3 plans
+
+Plans:
+- [ ] 163-01-PLAN.md -- wave 1: user installs and records sbt, Mill and scala-cli on the long runners, docs/CI.md launchers section
+- [ ] 163-02-PLAN.md -- wave 2: guard test first, `external-launcher` tag gate in build.gradle.kts, swap @Disabled for the tag in the 16 classes
+- [ ] 163-03-PLAN.md -- wave 3: nightly/dispatch external-tools workflow, trim test-gradle-plugin, docs, recorded green run and Kotlin/Native probe decision
 
 ### Phase 152: CI-COST-01 — Cut CI Wall-Clock Time: Self-Hosted Runner Variable, Wider paths-ignore (goal revised 2026-11-13)
 
