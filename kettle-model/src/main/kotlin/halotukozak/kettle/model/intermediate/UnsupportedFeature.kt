@@ -28,7 +28,7 @@ data class KSourceLocation(val fileName: NonEmptyString, val line: Int) {
  * never about a particular library. [trackedAs] is the label printed at the end of every diagnostic
  * (`[<label>; tracked as <trackedAs>]`); several values are historical identifiers that existing
  * acceptance tests pin verbatim, so treat them as stable text, not as a live pointer to an open item.
- * `docs/UNSUPPORTED_CONSTRUCTS.md` explains, per category, what is refused today, why, and what would
+ * `docs/guide/unsupported-constructs.md` explains, per category, what is refused today, why, and what would
  * allow supporting it.
  */
 enum class UnsupportedConstruct(val label: String, val trackedAs: String) {

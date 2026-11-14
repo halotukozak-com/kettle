@@ -49,7 +49,7 @@ instead. Row 29 is complete but not demonstrated here either, since its richer s
 own extra `kotlin-reflect` jar dependency, which this showcase doesn't add. The rest (21, 23, 26, 27, 28, 31)
 are genuine gaps, deliberately left undemonstrated rather than faked (row 31's own workaround, `new`, IS
 used throughout `Main.scala`, since that's the correct fix, not a fake). This table is a snapshot --
-[`docs/FEATURE_PARITY.md`](../../docs/FEATURE_PARITY.md) is the continuously-updated source; re-check there
+[`docs/guide/feature-parity.md`](../../docs/guide/feature-parity.md) is the continuously-updated source; re-check there
 before trusting a status here on an old checkout.
 
 ### Run it

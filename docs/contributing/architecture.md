@@ -42,7 +42,7 @@ Two structural facts worth calling out because they explain a lot of the source 
 - Writes are temp-file-then-`ATOMIC_MOVE`, so a crash mid-write can never leave a file `lookup()` would
   treat as a hit.
 - Default root: `<user.home>/.kettle/consumer-cache`, overridable by the caller (each build-tool
-  integration exposes its own override — see `USAGE.md`).
+  integration exposes its own override — see `usage.md`).
 
 The sbt and Mill delivery layers both use this cache. The Gradle consumer path does **not**: Gradle's own
 `@CacheableTransform` + `PathSensitivity.NONE` + `@Input`-annotated `kettleVersion`/`scalaVersion`
@@ -124,7 +124,7 @@ Kettle ships no scala-cli plugin and will not. The supported answer is `scala-cl
 `export --mill`) followed by the corresponding plugin above. Both redirects are exercised end to end on
 every test run by real harnesses (`ScalaCliExportSbtTest`, `ScalaCliExportMillTest`), each driving a real
 export, a real sbt/Mill compile, and a real forked-JVM run against a TASTY-only Kotlin construct. The exact
-per-export edits are in [`USAGE.md`](USAGE.md).
+per-export edits are in [`usage.md`](../guide/usage.md).
 
 ### Anti-patterns measured and avoided
 

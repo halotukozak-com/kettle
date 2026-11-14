@@ -69,7 +69,7 @@ Measured with `./gradlew -q :kettle-compiler-plugin:dependencies --configuration
 No kctfork release targets Kotlin 2.5.x yet, so there is nothing to pair with: forcing an override onto a
 compiler kctfork itself has never built against would trade a disclosed, known skew for an undiagnosed one.
 Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
-[`version-configuration.md`](version-configuration.md)'s "Known ceiling" section.
+[`version-configuration.md`](contributing/version-configuration.md)'s "Known ceiling" section.
 
 ## Not covered
 
@@ -104,5 +104,5 @@ line suites in one invocation.
 ## Where the versions come from
 
 `gradle.properties` is the single source of truth for every version in the table above — see
-[`version-configuration.md`](version-configuration.md) for the full knob-by-knob breakdown. Update this table
+[`version-configuration.md`](contributing/version-configuration.md) for the full knob-by-knob breakdown. Update this table
 when those values change.

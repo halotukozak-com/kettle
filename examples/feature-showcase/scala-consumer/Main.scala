@@ -4,7 +4,7 @@
 //> using dep "com.example.features:feature-showcase-kotlin-lib:0.1.0"
 
 // A real, standalone Scala 3 source file that consumes the `feature-showcase-kotlin-lib` jar Kettle built --
-// exercising every ✅ Complete / 🚧 Partial row of `docs/FEATURE_PARITY.md`'s Core Shapes and Extended
+// exercising every ✅ Complete / 🚧 Partial row of `docs/guide/feature-parity.md`'s Core Shapes and Extended
 // Fidelity tables, real kotlinc -> real Kettle plugin -> real scalac -> real JVM. See README.md (or run.sh)
 // next to this file for build/run instructions, and README.md's own top-level table for what's covered
 // here versus what's deliberately NOT (still Deferred or Out of scope).

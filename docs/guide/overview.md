@@ -1,14 +1,14 @@
-# Architecture
+# How Kettle works
 
-How Kettle turns a Kotlin JVM library into TASTY a Scala 3 compiler reads natively — the generation paths,
-the shared translation pipeline, caching, and per-build-tool classpath substitution.
+How Kettle turns a Kotlin JVM library into TASTY a Scala 3 compiler reads natively — the problem, the modules
+and the generation paths.
 
 The internals of the shared pipeline, caching and classpath substitution are in
 [`../contributing/architecture.md`](../contributing/architecture.md).
 
-See also: [`../README.md`](../README.md) (overview), [`MODULES.md`](MODULES.md) (module-by-module reference),
-[`USAGE.md`](USAGE.md) (adoption guide), [`FEATURE_PARITY.md`](FEATURE_PARITY.md) (status table),
-[`tasty-version-target.md`](tasty-version-target.md), [`version-configuration.md`](version-configuration.md).
+See also: [`../../README.md`](../../README.md) (overview), [`modules.md`](../contributing/modules.md) (module-by-module reference),
+[`usage.md`](usage.md) (adoption guide), [`feature-parity.md`](feature-parity.md) (status table),
+[`tasty-version-target.md`](../contributing/tasty-version-target.md), [`version-configuration.md`](../contributing/version-configuration.md).
 
 ## The problem
 
@@ -20,7 +20,7 @@ declaration is typechecked as if it had been written in Scala 3.
 
 There is no public, general-purpose TASTY writer to build on; `kettle-tasty-emitter` is a hand-built pickler
 written directly against `dotty.tools.tasty`'s format constants (see
-[`tasty-version-target.md`](tasty-version-target.md) for exactly which TASTY version and why).
+[`tasty-version-target.md`](../contributing/tasty-version-target.md) for exactly which TASTY version and why).
 
 ## Modules at a glance
 
@@ -40,7 +40,7 @@ written directly against `dotty.tools.tasty`'s format constants (see
 - **`kettle-mill-plugin`** — the Mill consumer-side delivery layer; built with Mill, not Gradle.
 - **`kettle-testkit`** — the shared three-tier verification harness; test-only, never shipped.
 
-Per-module responsibilities and dependency rules: [`MODULES.md`](MODULES.md).
+Per-module responsibilities and dependency rules: [`modules.md`](../contributing/modules.md).
 
 ## Three generation paths, one shared core
 

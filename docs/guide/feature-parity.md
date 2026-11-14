@@ -1,7 +1,7 @@
 # Feature Parity
 
 What Kettle supports today, what's explicitly deferred, and what's a permanent boundary. See
-[`ARCHITECTURE.md`](ARCHITECTURE.md) for how it works and [`USAGE.md`](USAGE.md) for how to use what's
+[`overview.md`](overview.md) for how it works and [`usage.md`](usage.md) for how to use what's
 shipped.
 
 Every status below cites a concrete evidence file — a test class, a mapper source file, or a diagnostic
@@ -17,7 +17,7 @@ enum entry — not a planning document.
 | sbt/Mill scope-lock spikes                                 | **Shipped, validated** | `kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtMajorVersionSplitProbeTest.kt`, `ShadowMavenRepoProbeTest.kt` — real sbt 1.10.7/2.0.4 + real Mill 0.12.5/1.0.6 measured                                                                                                                                                   |
 | sbt consumer-side delivery (`kettle-sbt-plugin`)           | **Shipped, validated** | `SbtPluginSubstitutionTest.kt`, `SbtPluginCacheNoOpTest.kt`, `SbtPluginHostileNeighborTest.kt`, `SbtPluginArrowValidationTest.kt` — real sbt 1.10.7, both `Compile`/`Runtime` scopes, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof, real published Arrow executed on a real forked JVM                                   |
 | Mill consumer-side delivery (`kettle-mill-plugin`)         | **Shipped, validated** | `MillPluginSubstitutionTest.kt`, `MillPluginCacheNoOpTest.kt`, `MillPluginHostileNeighborTest.kt`, `MillPluginArrowValidationTest.kt` — real self-bootstrapped Mill 1.0.6, both `compileClasspath`/`runClasspath` targets, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof across a persistent daemon, real published Arrow |
-| scala-cli — honest documented answer                       | **Shipped, validated** | [`USAGE.md`](USAGE.md) § "scala-cli" + `ScalaCliExportSbtTest.kt`/`ScalaCliExportMillTest.kt` — real `scala-cli export --sbt` and `--mill`, each retrofitted with the corresponding Kettle plugin, compiling a TASTY-only construct and executing on a real JVM                                                                            |
+| scala-cli — honest documented answer                       | **Shipped, validated** | [`usage.md`](usage.md) § "scala-cli" + `ScalaCliExportSbtTest.kt`/`ScalaCliExportMillTest.kt` — real `scala-cli export --sbt` and `--mill`, each retrofitted with the corresponding Kettle plugin, compiling a TASTY-only construct and executing on a real JVM                                                                            |
 
 (All test paths above are under `kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/` unless
 otherwise qualified.)
@@ -52,7 +52,7 @@ otherwise qualified.)
 - Jar classification and the on-disk cache-key format live in `kettle-consumer-support`, reused unchanged by
   the Gradle path (delegating rather than duplicating) and by the sbt path.
 - Real measured scratch-project probes settled sbt-major scope (1.x only) and ruled out a shared "shadow
-  Maven repo" substitution mechanism across tools (see [`ARCHITECTURE.md`](ARCHITECTURE.md)).
+  Maven repo" substitution mechanism across tools (see [`architecture.md`](../contributing/architecture.md#classpath-substitution-per-build-tool)).
 - One `addSbtPlugin(...)` line substitutes derived jars on both `Compile` and `Runtime`; cached (second
   consecutive build is a no-op, proven by identical file mtimes across a cold/warm/re-derive three-run
   sequence); isolated (a hostile-neighboring-plugin negative control and a genuine `Class.forName`-based
@@ -234,7 +234,7 @@ Constructs Kettle does not support, split by whether the boundary is permanent o
 work. Each row cites where the reason is recorded.
 
 For every refusal diagnostic Kettle can emit, with a Kotlin example, the root cause and what it would take
-to lift, see [`UNSUPPORTED_CONSTRUCTS.md`](UNSUPPORTED_CONSTRUCTS.md).
+to lift, see [`unsupported-constructs.md`](unsupported-constructs.md).
 
 ### Out-of-scope (permanent)
 
@@ -278,8 +278,8 @@ to lift, see [`UNSUPPORTED_CONSTRUCTS.md`](UNSUPPORTED_CONSTRUCTS.md).
 
 Deliberately not given their own construct rows: delivery mechanisms (covered by the status table at the
 top of this document); a construct re-validated a second time on the consumer path (one row, not two); and
-build/toolchain configurability (shipped and documented in [`version-configuration.md`](version-configuration.md)
-and [`USAGE.md`](USAGE.md), not a Kotlin construct).
+build/toolchain configurability (shipped and documented in [`version-configuration.md`](../contributing/version-configuration.md)
+and [`usage.md`](usage.md), not a Kotlin construct).
 
 ## Known gaps and limitations found along the way
 
@@ -327,7 +327,7 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
   that should have landed doesn't seem to show up locally.
 - **`kettle-sbt-plugin` version drift risk.** `kettle-sbt-plugin/build.sbt`'s `kettleVersion` literal must be
   kept in sync by hand with the root Gradle build's own `version` — there is no automated single source of
-  truth across the Gradle/sbt tooling boundary (see [`MODULES.md`](MODULES.md)). Not a bug today (both are
+  truth across the Gradle/sbt tooling boundary (see [`modules.md`](../contributing/modules.md)). Not a bug today (both are
   `0.1.0-SNAPSHOT`), but a real maintenance hazard for a future real release.
 - **Cache-invalidation granularity for a dependency-version bump.** "A dependency-version bump invalidates
   exactly the right targets" is proven only at Gradle-transform-cache-invalidation granularity, never at

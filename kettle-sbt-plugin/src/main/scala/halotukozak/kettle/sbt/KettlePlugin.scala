@@ -65,7 +65,7 @@ object KettlePlugin extends AutoPlugin {
    * substitution pass over an already-derived, still-`@Metadata`-carrying jar would be a real bug -- this
    * single override point makes that impossible by construction).
    *
-   * BOTH `Compile` and `Runtime` are mandatory, per `docs/ARCHITECTURE.md`'s anti-pattern note -- wiring
+   * BOTH `Compile` and `Runtime` are mandatory, per `docs/contributing/architecture.md`'s anti-pattern note -- wiring
    * only `Compile` was the exact historical mistake on the Gradle side.
    */
   private def scopedOverride(config: Configuration): Setting[_] =

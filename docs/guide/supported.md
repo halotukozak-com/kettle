@@ -192,7 +192,7 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 |---|---|
 | F-bounds: all-interface round trip, method level | real JVM erasure divergence between Kotlin and Scala |
 | Value class returned through a bare type parameter (`fun <T> f(m: Meters): T`) | refused; boxing depends on the call site — unmeasured |
-| Value class as a top-level/object property, nested-class member, or interface member | an interface's own abstract property getter is confirmed broken (real accessor is name-mangled, no forwarder reaches it); nested-class members, top-level/object properties, and interface default/abstract member functions are unmeasured — see `docs/FEATURE_PARITY.md`'s Deferred table |
+| Value class as a top-level/object property, nested-class member, or interface member | an interface's own abstract property getter is confirmed broken (real accessor is name-mangled, no forwarder reaches it); nested-class members, top-level/object properties, and interface default/abstract member functions are unmeasured — see `feature-parity.md`'s Deferred table |
 | Default args on abstract/interface members | only concrete-member defaults ship |
 | Default-argument omission limits | `copy()` supports only trailing + one non-final drop; non-suffix subsets of the trailing run (except a defaulted function-typed last parameter, kept after each positional prefix) and over-budget signatures fall back to trailing + single-drop; erasure-colliding subsets are skipped with a diagnostic |
 | `PermittedSubclasses` attribute | captured but not consumed |
@@ -239,9 +239,9 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 
 | Example | Shows |
 |---|---|
-| [`feature-showcase`](../examples/feature-showcase/) | The full construct map, one demo per row above |
-| [`consumer-showcase`](../examples/consumer-showcase/) | Consumer-only path — Arrow, http4k, kotlinx-datetime, OkHttp, zero Kotlin toolchain |
-| [`coroutines-showcase`](../examples/coroutines-showcase/) | `suspend fun`, `Flow`, real `kotlinx-coroutines-core` |
+| [`feature-showcase`](../../examples/feature-showcase/) | The full construct map, one demo per row above |
+| [`consumer-showcase`](../../examples/consumer-showcase/) | Consumer-only path — Arrow, http4k, kotlinx-datetime, OkHttp, zero Kotlin toolchain |
+| [`coroutines-showcase`](../../examples/coroutines-showcase/) | `suspend fun`, `Flow`, real `kotlinx-coroutines-core` |
 
 ## Delivery
 
@@ -252,6 +252,6 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 | Mill | ✅ consumer-side, one `KettleModule` mixin |
 | scala-cli | ✅ via `scala-cli export --sbt\|--mill` + the matching plugin |
 
-See [`USAGE.md`](USAGE.md) for setup per tool, [`ARCHITECTURE.md`](ARCHITECTURE.md) for how derivation
-works under the hood, and [`FEATURE_PARITY.md`](FEATURE_PARITY.md) for the same list with a test-file
+See [`usage.md`](usage.md) for setup per tool, [`overview.md`](overview.md) for how derivation
+works under the hood, and [`feature-parity.md`](feature-parity.md) for the same list with a test-file
 citation behind every row.

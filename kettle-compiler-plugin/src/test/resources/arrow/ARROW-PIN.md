@@ -113,7 +113,7 @@ individual unsupported declaration:
    `NonEmptySet`/`raise.Trace`'s own `value class` nature — used to hard-throw (`UnsupportedOperationException`/an
    unhandled `ClassKind` branch), aborting extraction of every OTHER
    declaration in the same file. `IrModuleExtractor.extractClass` now returns `null` (skips) for these three
-   cases instead, consistent with ARCHITECTURE.md's own "skip with warning, not abort the module" design.
+   cases instead, consistent with docs/contributing/architecture.md's own "skip with warning, not abort the module" design.
    A general, diagnosable unsupported-feature registry remains 08-04's job.
 2. A top-level Kotlin extension PROPERTY with its own type parameter (`arrow.atomic.Atomic.kt`'s
    `public var <T> Atomic<T>.value: T`) crashed TASTY emission with

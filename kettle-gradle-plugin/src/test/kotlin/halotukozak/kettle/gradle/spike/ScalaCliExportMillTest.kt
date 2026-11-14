@@ -99,7 +99,7 @@ class ScalaCliExportMillTest {
         val exportedMainScala = Files.readString(exportDir.resolve("project/src/Main.scala"))
         withClue(
             "scala-cli now exports Mill $exportedMillVersion (== the ${MillPluginFixture.MILL_VERSION} line " +
-                "kettle-mill-plugin targets) -- the documented Mill-major-mismatch pitfall in docs/USAGE.md no " +
+                "kettle-mill-plugin targets) -- the documented Mill-major-mismatch pitfall in docs/guide/usage.md no " +
                 "longer applies and must be updated",
         ) {
             exportedMillVersion shouldNotStartWith MillPluginFixture.MILL_VERSION

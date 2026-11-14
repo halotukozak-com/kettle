@@ -235,7 +235,7 @@ plainly below rather than force-passed. Every proof fragment named here is a lit
     `inline fun <reified T>` on `org.http4k.format.Jackson`, in the separate `http4k-format-jackson` artifact
     (not `http4k-core`); Kettle's own existing mapper refusal (`KotlinToScala3Mapper.kt`'s
     `KFunctionDecl.map`, `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, see
-    [`../../docs/FEATURE_PARITY.md`](../../docs/FEATURE_PARITY.md)) excludes any function carrying a
+    [`../../docs/guide/feature-parity.md`](../../docs/guide/feature-parity.md)) excludes any function carrying a
     `reified` type parameter BEFORE any other mapping step, so `auto` never becomes a callable Scala member
     -- a compile-time exclusion, the same permanent Kotlin inline/reified language boundary as `suspend fun`
     is for a non-coroutine caller, not a Kettle engine gap. The documented non-inline alternative,

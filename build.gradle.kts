@@ -19,7 +19,7 @@ subprojects {
 // kettle-gradle-plugin's functional test runs a REAL Gradle build in a temp directory.
 // That build resolves the Kettle compiler plugin exactly the way any consumer would — by Maven coordinate,
 // off a repository — because the Kotlin Gradle Plugin puts SubpluginArtifact coordinates on a
-// kotlinCompilerPluginClasspath configuration and resolves them (ARCHITECTURE.md Anti-Pattern 3 forbids the
+// kotlinCompilerPluginClasspath configuration and resolves them (docs/contributing/architecture.md Anti-Pattern 3 forbids the
 // project dependency that would otherwise short-circuit this). Nothing is published remotely yet, so these
 // four modules publish into a build-local file repository the fixture project points at.
 //

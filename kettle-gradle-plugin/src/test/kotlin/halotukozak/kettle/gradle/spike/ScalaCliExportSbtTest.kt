@@ -111,7 +111,7 @@ class ScalaCliExportSbtTest {
         }
         withClue(
             "scala-cli now exports sbt $exportedSbtVersion (sbt 1.x) -- the documented sbt-major-mismatch " +
-                "pitfall in docs/USAGE.md no longer applies and must be updated",
+                "pitfall in docs/guide/usage.md no longer applies and must be updated",
         ) {
             exportedSbtVersion shouldNotStartWith "1."
         }
