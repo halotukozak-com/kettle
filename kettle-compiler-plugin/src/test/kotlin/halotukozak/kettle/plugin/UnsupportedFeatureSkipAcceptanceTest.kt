@@ -19,7 +19,7 @@ import java.nio.file.Path
  * fixture BEFORE Arrow's real source is ever pointed at the registry.
  *
  * **What this does NOT prove:** nothing about Arrow itself, and nothing about the registry's OTHER
- * categories (`NESTED_CLASS`, ...) — [UnsupportedFeatureRegistryTest] already
+ * categories (`VALUE_CLASS`, ...) — [UnsupportedFeatureRegistryTest] already
  * covers those at the mapper-unit level; this test's whole point is the real-pipeline rung for
  * exactly one representative category; the Scala consumer rung lives in the `unsupportedskip-*` plugin-derive fixture.
  */

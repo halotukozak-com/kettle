@@ -28,7 +28,7 @@ import java.nio.file.Path
  *
  * `data object` support requires two things: relaxing `kettle-model`'s `require` that a data class have
  * primary-constructor parameters (the bare and sealed-sibling cases), and letting `KotlinToScala3Mapper`
- * map a class-body-nested `object` instead of refusing it as `UnsupportedConstruct.NESTED_CLASS` (the
+ * map a class-body-nested `object` instead of refusing it (the
  * nested-sealed case, since the refusal also downgrades the hierarchy via `SealedHierarchySynthesis`).
  * Without either fix, extraction fails outright with `IllegalArgumentException: <Name> is a data class
  * but has no primary-constructor parameters` from `KClassDecl.<init>`.
@@ -115,10 +115,8 @@ class DataObjectFixtureTest {
             it.declarationName.toString().startsWith("kettle.dataobj.")
         }
         kettleDataobjRefusals
-            .filter {
-                it.construct == UnsupportedConstruct.NESTED_CLASS ||
-                    it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
-            }.shouldBeEmpty()
+            .filter { it.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE }
+            .shouldBeEmpty()
 
         val src = """
             package kettle.consumer.dataobj

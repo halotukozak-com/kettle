@@ -47,14 +47,20 @@ class UnsupportedFeatureTest {
     }
 
     @Test
-    fun `the retired OTHER and NON_IDENTIFIER_NAME categories are not registered`() {
-        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf listOf("OTHER", "NON_IDENTIFIER_NAME")
+    fun `the retired OTHER, NON_IDENTIFIER_NAME and NESTED_CLASS categories are not registered`() {
+        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf
+            listOf("OTHER", "NON_IDENTIFIER_NAME", "NESTED_CLASS")
+    }
+
+    @Test
+    fun `the lifted UNNAMED_PACKAGE category is not registered`() {
+        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf listOf("UNNAMED_PACKAGE")
     }
 
     @Test
     fun `render starts with the pre-08-04 backward-compatible prefix`() {
         val feature = UnsupportedFeature(
-            construct = UnsupportedConstruct.NESTED_CLASS,
+            construct = UnsupportedConstruct.MEMBER_NAME_COLLISION,
             declarationKind = NES("function"),
             declarationName = NES("kettle.sample.foo"),
             reason = NES("some reason"),
@@ -65,7 +71,7 @@ class UnsupportedFeatureTest {
     @Test
     fun `render with a real location includes the at-location suffix`() {
         val feature = UnsupportedFeature(
-            construct = UnsupportedConstruct.NESTED_CLASS,
+            construct = UnsupportedConstruct.MEMBER_NAME_COLLISION,
             declarationKind = NES("function"),
             declarationName = NES("kettle.sample.foo"),
             reason = NES("some reason"),
@@ -77,7 +83,7 @@ class UnsupportedFeatureTest {
     @Test
     fun `render with UNKNOWN location omits the at-location suffix`() {
         val feature = UnsupportedFeature(
-            construct = UnsupportedConstruct.NESTED_CLASS,
+            construct = UnsupportedConstruct.MEMBER_NAME_COLLISION,
             declarationKind = NES("function"),
             declarationName = NES("kettle.sample.foo"),
             reason = NES("some reason"),
@@ -88,21 +94,31 @@ class UnsupportedFeatureTest {
     @Test
     fun `constructing with a blank declarationKind throws`() {
         shouldThrow<IllegalArgumentException> {
-            UnsupportedFeature(UnsupportedConstruct.NESTED_CLASS, NES(""), NES("kettle.sample.foo"), NES("reason"))
+            UnsupportedFeature(
+                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                NES(""),
+                NES("kettle.sample.foo"),
+                NES("reason"),
+            )
         }
     }
 
     @Test
     fun `constructing with a blank declarationName throws`() {
         shouldThrow<IllegalArgumentException> {
-            UnsupportedFeature(UnsupportedConstruct.NESTED_CLASS, NES("function"), NES(""), NES("reason"))
+            UnsupportedFeature(UnsupportedConstruct.MEMBER_NAME_COLLISION, NES("function"), NES(""), NES("reason"))
         }
     }
 
     @Test
     fun `constructing with a blank reason throws`() {
         shouldThrow<IllegalArgumentException> {
-            UnsupportedFeature(UnsupportedConstruct.NESTED_CLASS, NES("function"), NES("kettle.sample.foo"), NES(""))
+            UnsupportedFeature(
+                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                NES("function"),
+                NES("kettle.sample.foo"),
+                NES(""),
+            )
         }
     }
 }

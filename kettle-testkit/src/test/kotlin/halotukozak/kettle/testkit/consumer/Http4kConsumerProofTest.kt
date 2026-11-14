@@ -174,7 +174,7 @@ class Http4kConsumerProofTest {
             },
         )
 
-        // (a) the jar deriving is NOT the same as the hierarchy surviving (Pitfall 1) -- no NESTED_CLASS /
+        // (a) the jar deriving is NOT the same as the hierarchy surviving (Pitfall 1) -- no
         // SEALED_HIERARCHY_NOT_EMITTABLE refusal may name http4k's own data-object sealed hierarchies.
         //
         // 2026-10-22 premise correction: `org.http4k.lens.ParamMeta` is an ordinary Kotlin `open class`, not
@@ -187,10 +187,7 @@ class Http4kConsumerProofTest {
         // named set below; `BodyMode`
         // (genuinely sealed) and `ServerConfig` (zero offending entries either way) remain.
         val namedHierarchyRefusals = d.mapperUnsupported.filter { feature ->
-            (
-                feature.construct == UnsupportedConstruct.NESTED_CLASS ||
-                    feature.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
-            ) &&
+            feature.construct == UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE &&
                 (
                     feature.declarationName.toString().startsWith("org.http4k.core.BodyMode") ||
                         feature.declarationName.toString().startsWith("org.http4k.server.ServerConfig")
