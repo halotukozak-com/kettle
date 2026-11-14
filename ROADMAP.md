@@ -883,7 +883,7 @@ Plans:
 - [ ] 151-10-PLAN.md — closing: retire TYPE_ALIAS, APPLIED_GENERIC_TYPE
 - [ ] 151-11-PLAN.md — lift suspend + value class
 - [ ] 151-12-PLAN.md — lift secondary-constructor defaults
-- [ ] 151-13-PLAN.md — closing: suspend lane
+- [x] 151-13-PLAN.md — closing: suspend lane
 - [ ] 151-14-PLAN.md — non-last vararg call-shape decision checkpoint
 - [ ] 151-15-PLAN.md — lift NON_IDENTIFIER_NAME via @targetName
 - [ ] 151-16-PLAN.md — lift non-last and interface vararg
