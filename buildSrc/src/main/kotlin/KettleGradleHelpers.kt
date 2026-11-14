@@ -17,6 +17,7 @@ import org.gradle.jvm.toolchain.JavaToolchainService
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.withType
+import java.io.File
 
 /**
  * A resolvable, non-consumable, non-transitive configuration used to pull in exactly one external
@@ -82,6 +83,36 @@ fun Project.enableJUnit5ClassLevelParallelism() {
 /** The JDK 21 launcher [DeriveKettleJar] runs `ConsumerMain` under. */
 fun Project.jdk21Launcher(): Provider<JavaLauncher> =
     extensions.getByType<JavaToolchainService>().launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
+
+/**
+ * Gives every `Test` task of this project its own `java.io.tmpdir` and empties it before the task runs and
+ * after it passes.
+ *
+ * Many tests (and `Kotlin-Compilation`, which the compiler-plugin tests use) create temp directories and never
+ * delete them. On a long-lived self-hosted runner that filled a 72 GB disk in three days: ~190k
+ * `kettle-scala-src`, ~25k `Kotlin-Compilation*` and thousands of fixture directories. Redirecting the tmpdir
+ * bounds all of them at once, without touching each call site.
+ *
+ * The directory stays short on purpose (`<tmp>/ktest-<hash>/<module>-<task>`): the sbt/Mill spike tests open Unix
+ * domain sockets under their temp directory, and those paths are limited to ~104 characters. The hash is of the
+ * checkout path, so concurrent runners on one machine never wipe each other's directory. A failing task leaves its
+ * files in place for inspection; the next run clears them.
+ */
+fun Project.isolateTestTempDir() {
+    val base = File(
+        System.getProperty("java.io.tmpdir"),
+        "ktest-" + Integer.toHexString(rootProject.projectDir.absolutePath.hashCode()),
+    )
+    tasks.withType<Test>().configureEach {
+        val tmpDir = File(base, "${project.name}-$name")
+        systemProperty("java.io.tmpdir", tmpDir.absolutePath)
+        doFirst {
+            tmpDir.deleteRecursively()
+            tmpDir.mkdirs()
+        }
+        doLast { tmpDir.deleteRecursively() }
+    }
+}
 
 /**
  * Registers a task that fails the build if this module resolves any artifact whose filename contains

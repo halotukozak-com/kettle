@@ -133,6 +133,7 @@ object ScalaOracle {
             } ?: error("dotc Driver.process returned null")
         } finally {
             Thread.currentThread().contextClassLoader = originalContextLoader
+            srcDir.toFile().deleteRecursively()
         }
 
         val hasErrors = reporter.javaClass.getMethod("hasErrors").invoke(reporter) as Boolean
