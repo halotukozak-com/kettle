@@ -164,7 +164,7 @@ before any batch is migrated.
   (6) the type-driven migration queue: MOVED to milestone v0.30 (value-class slice). Each slice is behaviour-preserving, proven the way 148-03..05 proved the ktlint format
   (javap parity and per-module test counts before and after). The user approves the final scope before
   `/gsd:new-milestone` runs.
-  <!-- phases:  -->
+  <!-- phases: 185, 186, 187, 188, 192 -->
 
 - 📋 **v0.27 Repository Cleanup (PLANNED, scope approved to plan by the user 2026-11-14; drafted 2026-11-13)** — user request 2026-11-13: a
   thorough general cleanup of the repository: files that are not needed, and comments that refer to GSD, milestones,
@@ -786,6 +786,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 186: REFAC3-DEDUP-01** (v0.26) — remove duplicate helpers and literals.
 - [ ] **Phase 187: REFAC3-WHEELS-01** (v0.26) — replace reinvented wheels.
 - [ ] **Phase 188: REFAC3-SPLIT-01** (v0.26) — smaller functions and files (blocked on Phase 151; RuntimeBackingPass.kt also on classfile/asm).
+- [ ] **Phase 192: REFAC3-SUPPRESS-01** (v0.26) — remove or justify every suppress, guard with a ratchet (after PRs #55 and #64; max-line-length batches wait for the blocker PRs listed in its context).
 - [ ] **Phase 189: CLEAN-FILES-01** (v0.27) — remove files without consumers (after Phases 166-167 for docs/).
 - [ ] **Phase 190: CLEAN-RESIDUE-01** (v0.27) — planning residue and comment hygiene.
 - [ ] **Phase 191: CLEAN-GATE-01** (v0.27) — repository hygiene and the grep gate.
@@ -1261,6 +1262,26 @@ Plans:
 - [ ] 188-05-PLAN.md — model files Scala3Tree.kt and KotlinDecls.kt: split by sealed family or accept; adds `KTypeRef.NOTHING` (the :210 Nothing literal)
 - [ ] 188-06-PLAN.md — runtime-backing files waiting for PRs #40/#42 (RuntimeBackingSpecBuilders, ModuleFacadeRuntimeBacking, RuntimeBackingSpecCodec, RuntimeBackingSpec)
 
+### Phase 192: REFAC3-SUPPRESS-01 — Remove or Justify Every Suppress
+
+**Milestone**: v0.26
+**Goal:** Every `@Suppress`, `@file:Suppress` and `@nowarn` in the repo is either removed or carries a comment with the reason, and a CI guard keeps it that way.
+**Requirements**: REFAC3-SUPPRESS-01
+**Depends on:** PR #55 merged (its verified keep-list is used, not redone) and PR #64 merged (guard pattern and the lint-job step); 192-02..04 depend on 192-01; 192-03 touches `AnnotationNode.value` only after the Phase 186 slice that dedupes it; 192-05 depends on 192-02..04. Per-plan `blockers:` name the open PRs (#40, #42, #48, #52, #58, #59, #60, #61, #68 on 2026-11-14) whose files a batch must leave until they merge; the list is in 192-CONTEXT.md.
+**Success criteria:**
+1. A tested guard (`.github/scripts/check_suppress_justification.py`, allow-list and ratchet budget file in `.github/`, arrow fixtures excluded) fails in the lint job on a suppress without a justification comment, proven red then green on a DRAFT PR.
+2. The 134 ktlint max-line-length suppresses are wrapped or extracted module by module, or covered by a file-scoped `.editorconfig` section the user approved at the single checkpoint, or kept with a comment.
+3. UNCHECKED_CAST, UNUSED_PARAMETER, DEPRECATION and the single-case test suppresses are removed or justified; the main-code ones (filename, `unused`, UnusedReceiverParameter, UnstableApiUsage, NOTHING_TO_INLINE) are renamed, deleted or justified, with javap `differences=0` for any renamed main file.
+4. At close the dashboard shows no unexplained suppress outside fixture input, the ceiling equals the final count, and compile with `allWarningsAsErrors` and `ktlintCheck` are green on CI.
+**Plans:** 5 plans
+
+Plans:
+- [ ] 192-01-PLAN.md — justification guard script, allow-list and ratchet budget, lint-job wiring
+- [ ] 192-02-PLAN.md — max-line-length cases (134), module by module (checkpoint:decision on the editorconfig policy)
+- [ ] 192-03-PLAN.md — UNCHECKED_CAST, UNUSED_PARAMETER, DEPRECATION and single-case test/fixture suppresses
+- [ ] 192-04-PLAN.md — main-code suppresses: filename renames, `unused`, UnusedReceiverParameter, UnstableApiUsage, NOTHING_TO_INLINE
+- [ ] 192-05-PLAN.md — closing: all justified, ceiling at the final number, contributor rule, dashboard note
+
 ### Phase 189: CLEAN-FILES-01 — Remove Files Without Consumers
 
 **Milestone**: v0.27
@@ -1605,11 +1626,12 @@ Plans:
 - [ ] **REFAC3-02** (Phase 186): The open duplication list (constants, type literals, `jvmOwnerIsStatic`, `URLClassLoader`, `AnnotationNode.value`, Gradle probes) is closed with javap parity and per-testcase parity per slice.
 - [ ] **REFAC3-03** (Phase 187): Reinvented wheels are replaced only after an equivalence verdict backed by a characterisation test.
 - [ ] **REFAC3-04** (Phase 188): The largest engine functions and files are split along documented seams; the pickler is proven by a TASTY hash snapshot, the rest by javap and test parity.
+- [ ] **REFAC3-SUPPRESS-01** (Phase 192): Every suppress in the repo (arrow vendored fixtures excluded) is removed or justified with a comment, and a CI guard with a one-way ceiling keeps it that way.
 - [ ] **CLEAN-01** (Phase 189): Tracked files without a consumer are removed group by group, found by reference and dynamic-access analysis.
 - [ ] **CLEAN-02** (Phase 190): No planning residue or narration comments remain outside the allowed places; test renames are proven by a rename table.
 - [ ] **CLEAN-03** (Phase 191): Stale worktrees, branches and ignore patterns are pruned as approved, and a CI grep gate, proven red then green, prevents regressions.
 
-Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, CLEAN-01 189, CLEAN-02 190, CLEAN-03 191 (all Pending).
+Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3-SUPPRESS-01 192, CLEAN-01 189, CLEAN-02 190, CLEAN-03 191 (all Pending).
 
 
 - [ ] **PUBLISH-01** (Phase 195): A release version is derived from a `vX.Y.Z[-pre]` tag by a tested script and accepted by the build only as an explicit `-PreleaseVersion`; every publishable module produces main, sources and javadoc jars, POM and module metadata, enforced by the publication checker; the default snapshot build is unchanged.
