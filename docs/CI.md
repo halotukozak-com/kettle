@@ -127,9 +127,9 @@ Scala sources are not formatted: `.scalafmt.conf` is run by nothing.
 
 Suppression policy: use `@Suppress("ktlint:standard:<rule>")` on the narrowest declaration. Never disable a rule in `.editorconfig` to reduce counts.
 
-### Known baseline
+### Baseline
 
-`config/ktlint/baseline.xml` records 17 violations that existed when the check was wired: the `filename` rule on the two `RegistrarCompat.kt` files (one per compat source set, the name is shared on purpose) and 15 findings in `kettle-compiler-plugin/src/testFixtures/.../LookupMatchers.kt`. They are baselined instead of fixed because the files were out of scope for the formatting work. Entries are keyed by file, line, column and rule, so editing a baselined line needs `./gradlew ktlintBaseline`; fixing a file means deleting its entries (or regenerating) in the same change.
+There is no baseline: `config/ktlint/baseline.xml` is absent and every file ktlint can parse is clean. The two `RegistrarCompat.kt` files (one per compat source set, the name is shared on purpose) carry `@file:Suppress("ktlint:standard:filename")`. `./gradlew ktlintBaseline` regenerates a baseline if one is ever needed again.
 
 ### IDE
 
