@@ -1,5 +1,6 @@
 package halotukozak.kettle.plugin.ir
 
+import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -11,7 +12,6 @@ import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
-import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
@@ -63,7 +63,8 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
         val operand = expression.typeOperand
         if (operand.mentionsReified) {
             found = true
-            unclassifiable = unclassifiable || operand.classifierOrNull !in reified || expression.operator !in SIMPLE_OPERATORS
+            unclassifiable =
+                unclassifiable || operand.classifierOrNull !in reified || expression.operator !in SIMPLE_OPERATORS
         }
         return super.visitTypeOperator(expression)
     }

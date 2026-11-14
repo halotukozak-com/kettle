@@ -19,16 +19,16 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
-import java.lang.reflect.InvocationTargetException
 import org.objectweb.asm.Label
 import org.objectweb.asm.util.CheckClassAdapter
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.lang.reflect.InvocationTargetException
 import org.objectweb.asm.Type as AsmType
 
 /**
@@ -284,10 +284,22 @@ class ReifiedClassVariantRewriterTest {
                 val start = Label()
                 val end = Label()
                 val handler = Label()
-                visitTryCatchBlock(start, end, handler, halotukozak.kettle.emitter.asm.Type.getObjectType(NES("java/lang/Exception")))
+                visitTryCatchBlock(
+                    start,
+                    end,
+                    handler,
+                    halotukozak.kettle.emitter.asm.Type
+                        .getObjectType(NES("java/lang/Exception")),
+                )
                 visitLabel(start)
                 visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("checkNotNull"), NES("(Ljava/lang/Object;)V"), false)
+                visitMethodInsn(
+                    Opcode.INVOKESTATIC,
+                    intrinsics,
+                    NES("checkNotNull"),
+                    NES("(Ljava/lang/Object;)V"),
+                    false,
+                )
                 visitLabel(end)
                 visitInsn(Opcode.ICONST_1)
                 visitInsn(Opcode.IRETURN)
@@ -324,7 +336,11 @@ class ReifiedClassVariantRewriterTest {
         result.value.skippedMembers.shouldBeEmpty()
 
         val verifyOutput = StringWriter()
-        CheckClassAdapter.verify(org.objectweb.asm.ClassReader(result.value.moduleBytes), false, PrintWriter(verifyOutput))
+        CheckClassAdapter.verify(
+            org.objectweb.asm.ClassReader(result.value.moduleBytes),
+            false,
+            PrintWriter(verifyOutput),
+        )
         verifyOutput.toString().shouldBeBlank()
 
         val loader = InMemoryClassLoader(
