@@ -1054,7 +1054,12 @@ Plans:
 1. A written audit lists the checks and results: secret scan of the tree and of all history (tool and version named), personal data (names, emails, local paths such as `/Users/...`), internal runner names and hosts in `ci.yml` and docs, `.planning` references from tracked files, and a dependency licence report with compatibility against the chosen licence.
 2. A clean-clone build and test from scratch (no caches, no local config) is run once; the result and the exact commands are recorded.
 3. Each finding has a state: fixed (commit), accepted (user decision id) or deferred to v1.0.0 with a reason; zero findings stay unclassified.
-**Plans:** 0 plans
+**Plans:** 3 plans
+
+Plans:
+- [ ] 169-01-PLAN.md — secrets, personal data, runner names and planning references: tree and history evidence
+- [ ] 169-02-PLAN.md — clean-clone build and third-party licence report
+- [ ] 169-03-PLAN.md — classify findings, history-purge list, user decisions, close the audit
 
 ### Phase 170: COORDS-01 — Publishing Coordinates
 
@@ -1066,7 +1071,13 @@ Plans:
 2. Each published POM has name, description, URL, licence, developers and SCM; the licence entry stays a placeholder-free value only after the decision, and the plan says which fields wait.
 3. A test or script fails when a publishable module lacks the metadata or uses a different group.
 4. Nothing is uploaded to any remote repository.
-**Plans:** 0 plans
+**Plans:** 4 plans
+
+Plans:
+- [ ] 170-01-PLAN.md — publication metadata and coordinates checker, test-first
+- [ ] 170-02-PLAN.md — shared POM metadata for every publication, verified with a temporary local publish
+- [ ] 170-03-PLAN.md — docs/PUBLISHING.md checked against the publish output; sbt and Mill metadata aligned
+- [ ] 170-04-PLAN.md — licence in every POM (waits for decision licence-choice), checker enforces it
 
 ## Backlog
 
