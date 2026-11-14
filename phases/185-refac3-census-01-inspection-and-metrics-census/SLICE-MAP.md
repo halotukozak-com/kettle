@@ -1,6 +1,6 @@
 # Slice and conflict map (generated, not committed)
 
-Sources: tools/code_metrics.py at origin/main e9af640e2; open PRs from `gh pr list` (changed files via `gh pr view --json files`).
+Sources: .planning/tools/code_metrics.py at origin/main e9af640e2; open PRs from `gh pr list` (changed files via `gh pr view --json files`).
 (151) marks the Phase 151 PRs: #40, #42 (draft), #48. #52 (deep-chain-cost) and #55 (suppress-warnings) also touch engine files.
 
 ## Open PRs and their engine/main-source overlap

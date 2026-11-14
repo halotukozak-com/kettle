@@ -9,7 +9,7 @@ Scala3TreePickler.kt 1774 lines, defDef about 104 lines, moduleClass about 98, p
 All of these are engine files. This phase waits until the Phase 151 PRs that touch them have merged (185-03 gives the per-file list; check `gh pr list` again at the start of each plan). RuntimeBackingPass.kt decomposition is additionally blocked on the classfile/asm migration cited at ROADMAP.md lines 160 and 745 and in METRICS.md; the plan that needs it carries the check and is skipped (not weakened) if the blocker is still open.
 
 ## Targets (not CI gates)
-Target functions <= 40 lines and files <= 500 lines wherever a natural seam exists; the census lists the exceptions that stay (for example a generated-style table), each with a reason. 500 lines per file and 40 lines per function are targets, not CI gates (user decision); each plan reports against them with an explicit ACCEPTED list checked by `tools/code_metrics.py`.
+Target functions <= 40 lines and files <= 500 lines wherever a natural seam exists; the census lists the exceptions that stay (for example a generated-style table), each with a reason. 500 lines per file and 40 lines per function are targets, not CI gates (user decision); each plan reports against them with an explicit ACCEPTED list checked by `.planning/tools/code_metrics.py`.
 
 ## Technique
 Skill kotlin-extract-helper-zero-behavior-change: extract with identical argument order and evaluation order, no signature change on public API, no reordering of side effects (the pickler's `patchScopeCounter` scopes are side-effect order dependent). Use `return`-based early exit helpers instead of continue/break (kotlin-continue-break-removal).

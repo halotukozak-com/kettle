@@ -1,6 +1,6 @@
 # Metrics census (generated, not committed)
 
-Measured on origin/main e9af640e2 (2026-11-14) with `python3 -I tools/code_metrics.py --fun-rows 0` from branch chore/metrics-script (28 unit tests: `python3 -I -m unittest discover -s tools`). The script's blind spots are in its docstring (text-level parse).
+Measured on origin/main e9af640e2 (2026-11-14) with `python3 -I .planning/tools/code_metrics.py --fun-rows 0` from branch chore/metrics-script (28 unit tests: `python3 -I -m unittest discover -s tools`). The script's blind spots are in its docstring (text-level parse).
 
 Scope: tracked .kt/.scala/.kts files outside `src/*test*/` and `src/*fixture*/` source sets; this includes examples/, buildSrc/ and the build.gradle.kts files. Kotlin-only for comparison with CONTEXT: 25,486 lines in non-test .kt files (25,358 under src/main) versus 24,696 at planning time.
 
