@@ -1,7 +1,11 @@
 package halotukozak.kettle.emitter.classfile
 
+import halotukozak.kettle.emitter.asm.MethodVisitor
+import halotukozak.kettle.emitter.asm.Opcode
+import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import org.objectweb.asm.Label
 
 /**
  * Suspend-specific real-host descriptor verification for [RuntimeBackingSpec.SuspendForward.suspendForwarders]
@@ -19,6 +23,58 @@ import halotukozak.kettle.util.NonEmptyString
  * forwarder's own generic skip reason.
  */
 internal object SuspendRuntimeBacking {
+    private val COROUTINE_SUSPENDED_OWNER = NES("kotlin/coroutines/intrinsics/IntrinsicsKt")
+    private val GET_COROUTINE_SUSPENDED = NES("getCOROUTINE_SUSPENDED")
+    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = NES("()Ljava/lang/Object;")
+    private val BOX_IMPL = NES("box-impl")
+    private val OBJECT_DESCRIPTOR = NES("Ljava/lang/Object;")
+
+    /**
+     * Returns the host call's result on the stack from a suspend forwarder whose function returns a value
+     * class over a reference type: `COROUTINE_SUSPENDED` and an already boxed value are returned unchanged,
+     * a `null` of a nullable return is returned as the absent value, and any other bare underlying value is
+     * boxed with the value class's real `box-impl`.
+     */
+    fun MethodVisitor.emitBoxedValueClassReturn(boxed: RuntimeBackingSpec.BoxedReturn) {
+        val notSuspended = Label()
+        val bare = Label()
+        val present = Label()
+        visitInsn(Opcode.DUP)
+        visitMethodInsn(
+            Opcode.INVOKESTATIC,
+            COROUTINE_SUSPENDED_OWNER,
+            GET_COROUTINE_SUSPENDED,
+            GET_COROUTINE_SUSPENDED_DESCRIPTOR,
+            false,
+        )
+        visitJumpInsn(Opcode.IF_ACMPNE, notSuspended)
+        visitInsn(Opcode.ARETURN)
+        visitLabel(notSuspended)
+        visitInsn(Opcode.DUP)
+        visitTypeInsn(Opcode.INSTANCEOF, boxed.boxInternalName)
+        visitJumpInsn(Opcode.IFEQ, bare)
+        visitInsn(Opcode.ARETURN)
+        visitLabel(bare)
+        if (boxed.nullableReturn) {
+            visitInsn(Opcode.DUP)
+            visitJumpInsn(Opcode.IFNONNULL, present)
+            visitInsn(Opcode.ARETURN)
+            visitLabel(present)
+        }
+        val root = Type.getType(boxed.rootDescriptor)
+        if (root.descriptor != OBJECT_DESCRIPTOR) {
+            visitTypeInsn(Opcode.CHECKCAST, root)
+        }
+        visitMethodInsn(
+            Opcode.INVOKESTATIC,
+            boxed.boxInternalName,
+            BOX_IMPL,
+            NES("(${boxed.rootDescriptor})L${boxed.boxInternalName};"),
+            false,
+        )
+        visitInsn(Opcode.ARETURN)
+    }
+
     /**
      * Resolves [forwarder]'s real host method on [hostClassBytes] and returns its real JVM name: the declared
      * name when it exists (always for [RuntimeBackingSpec.HostNameResolution.EXACT], and for a mangled forwarder

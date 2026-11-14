@@ -168,6 +168,34 @@ class ReifiedClassVariantRewriterTest {
         toByteArray()
     }
 
+    private fun classWithPublicConstructor(access: AccessFlag): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+            visit(
+                ClassFileVersion.V1_8,
+                access or AccessFlag.SUPER,
+                NES("kettle/sample/Other"),
+                superName = NES("java/lang/Object"),
+            )
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+                visitCode()
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+                visitInsn(Opcode.RETURN)
+                visitMaxs(1, 1)
+                visitEnd()
+            }
+            visitEnd()
+            toByteArray()
+        }
+
+    private val newOther: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("newOther", "()Ljava/lang/Object;") {
+            visitTypeInsn(Opcode.NEW, NES("kettle/sample/Other"))
+            visitInsn(Opcode.DUP)
+            visitMethodInsn(Opcode.INVOKESPECIAL, NES("kettle/sample/Other"), NES("<init>"), NES("()V"), false)
+            visitInsn(Opcode.ARETURN)
+        }
+
     private val instanceOfOther: Triple<String, String, MethodVisitor.() -> Unit> =
         Triple("isOther", "(Ljava/lang/Object;)Z") {
             visitVarInsn(Opcode.ALOAD, 0)
@@ -343,6 +371,31 @@ class ReifiedClassVariantRewriterTest {
             "(Ljava/lang/Object;)Z",
             "T",
             hostClassBytes = { emptyClass(AccessFlag(0)) },
+        )
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "kettle/sample/Other"
+    }
+
+    @Test
+    fun `a public constructor of a public class of the same input is kept`() {
+        val result = rewrite(
+            hostWith(newOther),
+            "newOther",
+            "()Ljava/lang/Object;",
+            "T",
+            hostClassBytes = { classWithPublicConstructor(AccessFlag.PUBLIC) },
+        )
+        result.shouldBeInstanceOf<Ok>()
+    }
+
+    @Test
+    fun `a constructor of a non-public class of the same input is refused`() {
+        val result = rewrite(
+            hostWith(newOther),
+            "newOther",
+            "()Ljava/lang/Object;",
+            "T",
+            hostClassBytes = { classWithPublicConstructor(AccessFlag(0)) },
         )
         result.shouldBeInstanceOf<Skip>()
         result.reason shouldContain "kettle/sample/Other"

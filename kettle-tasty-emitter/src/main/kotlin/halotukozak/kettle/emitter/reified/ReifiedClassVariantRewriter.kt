@@ -307,7 +307,7 @@ internal object ReifiedClassVariantRewriter {
                 return
             }
             when {
-                opcode == Opcode.INVOKESPECIAL && !(name == INIT && isTrusted(owner)) ->
+                opcode == Opcode.INVOKESPECIAL && !(name == INIT && (isTrusted(owner) || isPublicClassOfInput(owner))) ->
                     reject("invokespecial $owner.$name$descriptor")
 
                 !isTrusted(owner) &&

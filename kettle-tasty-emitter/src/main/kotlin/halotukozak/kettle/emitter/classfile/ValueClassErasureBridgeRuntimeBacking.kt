@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.resolve
 import halotukozak.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.widenErasedCtor
 import halotukozak.kettle.util.NES
@@ -50,7 +51,8 @@ internal object ValueClassErasureBridgeRuntimeBacking {
 
     /** Emits [forwarder]'s whole body into [mv]: `ALOAD 0`; load every declared parameter from local
      *  slots; `INVOKEVIRTUAL` [target]; return [forwarder]'s own return type (identical to [target]'s --
-     *  only the name diverges, by construction). */
+     *  only the name diverges, by construction), boxing the bare result first when [forwarder] has a
+     *  [RuntimeBackingSpec.BoxedReturn]. */
     private fun emitBody(
         mv: MethodVisitor,
         forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
@@ -63,7 +65,12 @@ internal object ValueClassErasureBridgeRuntimeBacking {
             slot += argType.size
         }
         visitMethodInsn(Opcode.INVOKEVIRTUAL, forwarder.hostInternalName, target, forwarder.descriptor, false)
-        visitInsn(Type.getReturnType(forwarder.descriptor).getOpcode(Opcode.IRETURN))
+        val boxedReturn = forwarder.boxedReturn
+        if (boxedReturn != null) {
+            emitBoxedValueClassReturn(boxedReturn)
+        } else {
+            visitInsn(Type.getReturnType(forwarder.descriptor).getOpcode(Opcode.IRETURN))
+        }
     }
 
     /**

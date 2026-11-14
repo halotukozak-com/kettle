@@ -57,9 +57,31 @@ internal val FORWARDER_HOST_DESC = NES("hostdesc")
  *  every other optional suffix is. */
 internal val FORWARDER_DIRECT_BRIDGE = NES("directbridge")
 
-/** The optional, outermost (rightmost) `forwarder` sidecar token introducing the comma-joined reified type
+/** The optional `forwarder` sidecar token (immediately before the always-last [BOXED_RETURN]) introducing the comma-joined reified type
  *  parameter names -- see [Forwarder.reifiedClassParams]. */
 internal val FORWARDER_REIFIED = NES("reified")
+
+/** The optional, always-last `forwarder`/`suspendforwarder`/`valueclasserasureforwarder` sidecar token introducing
+ *  a [RuntimeBackingSpec.BoxedReturn] as `boxreturn <boxInternalName> <rootDescriptor> <0|1>`. */
+internal val BOXED_RETURN = NES("boxreturn")
+
+/** [BOXED_RETURN] and its three values, or the empty string when [boxed] is null. */
+internal fun boxedReturnSuffix(boxed: RuntimeBackingSpec.BoxedReturn?): String = if (boxed == null) {
+    ""
+} else {
+    " $BOXED_RETURN ${boxed.boxInternalName} ${boxed.rootDescriptor} ${if (boxed.nullableReturn) 1 else 0}"
+}
+
+/** Splits a trailing [boxedReturnSuffix] off [parts]; the first is the parsed value, the second the remaining parts. */
+internal fun splitBoxedReturn(parts: List<NonEmptyString>): Pair<RuntimeBackingSpec.BoxedReturn?, List<NonEmptyString>> {
+    val present = parts.size >= 4 && parts[parts.size - 4] == BOXED_RETURN
+    return if (present) {
+        RuntimeBackingSpec.BoxedReturn(parts[parts.size - 3], parts[parts.size - 2], parts.last() == NES("1")) to
+            parts.dropLast(4)
+    } else {
+        null to parts
+    }
+}
 
 internal val RECEIVER_NONE = NES("none")
 internal val RECEIVER_ALOAD_THIS = NES("this")
@@ -79,6 +101,7 @@ internal enum class SidecarSuffixTag(val token: NonEmptyString, val arity: Int) 
     SUSPEND(NES("suspend"), arity = 0),
     MANGLED(NES("mangled"), arity = 0),
     UNDERLYING(NES("underlying"), arity = 1),
+    BOXED_RETURN(NES("boxreturn"), arity = 3),
     ;
 
     companion {
@@ -178,14 +201,14 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
     }
     return "$directive ${name.escapeSidecarName()} ${hostName.escapeSidecarName()} $descriptor $hostInternalName " +
         (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + hostDescSuffix +
-        mangledSuffix + directBridgeSuffix + reifiedSuffix
+        mangledSuffix + directBridgeSuffix + reifiedSuffix + boxedReturnSuffix(forwarder.boxedReturn)
 }
 
 /** Parses one [Forwarder] line's body (everything after its directive token, e.g. `"forwarder "` /
  *  `"suspendforwarder "`) -- shared by [Forwarder]/`suspendForwarders`'s directives, whose bodies are
  *  byte-identical; [originalLine] is only for error messages. */
 internal fun parseForwarder(originalLine: String, body: String): Forwarder {
-    val allParts = body.split(" ").map { it.toNonEmpty() }
+    val [boxedReturn, allParts] = splitBoxedReturn(body.split(" ").map { it.toNonEmpty() })
     val hasReified = allParts.size >= 2 && allParts[allParts.size - 2] == FORWARDER_REIFIED
     val reifiedClassParams = if (hasReified) allParts.last().split(",").map { it.toNonEmpty() } else []
     val rawParts = if (hasReified) allParts.dropLast(2) else allParts
@@ -247,5 +270,6 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         directBridgeReturn = directBridgeReturn,
         directBridgeParamIndices = directBridgeParamIndices,
         reifiedClassParams = reifiedClassParams,
+        boxedReturn = boxedReturn,
     )
 }

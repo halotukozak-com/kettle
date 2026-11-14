@@ -5,6 +5,7 @@ package halotukozak.kettle.emitter.classfile
 import halotukozak.kettle.emitter.VarargOverloadDisambiguation
 import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.Accessor
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.BoxedReturn
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CaseClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CopyOverload
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CtorDefaultForwarder
@@ -346,6 +347,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                     },
                     rootInternalName,
                     d.name,
+                    d.boxedReturn(),
                 )
             }
         }.orEmpty()
@@ -795,6 +797,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
             directBridgeReturn = def.directBridgeReturn,
             directBridgeParamIndices = bridgedParamIndices,
+            boxedReturn = def.boxedReturn(),
         )
     }
     // A top-level/module/companion `val` property (objectDef.values) had NO forwarder
@@ -1116,6 +1119,7 @@ private fun buildDefaultForwarder(
                 HostNameResolution.EXACT
             },
             underlyingFieldName = valueClassUnderlying?.name,
+            boxedReturn = def.boxedReturn(),
         )
     }
 }
@@ -1294,6 +1298,18 @@ private fun buildDirectBoxBridge(
             companionFieldName = companionFieldName,
         )
     }
+}
+
+/**
+ * The box step of a suspend [def] returning a value class over a reference type, or null for every other
+ * def. The value class is [def]'s own return type; `box-impl` takes the root underlying type.
+ */
+private fun Scala3DefDef.boxedReturn(): BoxedReturn? = suspendClause?.boxedReturn?.let { boxed ->
+    BoxedReturn(
+        JvmDescriptors.internalNameOf(returnType),
+        JvmDescriptors.descriptorOf(boxed.rootUnderlying),
+        boxed.nullableReturn,
+    )
 }
 
 /**
