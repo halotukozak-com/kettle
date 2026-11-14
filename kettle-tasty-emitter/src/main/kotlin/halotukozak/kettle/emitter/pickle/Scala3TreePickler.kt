@@ -1513,38 +1513,42 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * combined ([concatPicked]) or wrapped ([lengthFramedPicked]).
      */
     private data class Picked(
-        val bytes: ByteArray,
+        val content: ByteRope,
         val patches: List<Patch> = [],
         val labels: Map<String, Int> = emptyMap(),
     )
 
+    private fun picked(
+        bytes: ByteArray,
+        patches: List<Patch> = [],
+        labels: Map<String, Int> = emptyMap(),
+    ): Picked = Picked(ByteRope(bytes), patches, labels)
+
     /** An ordinary byte sequence with no pending patches or labels — the common case. */
-    private fun plain(bytes: ByteArray): Picked = Picked(bytes)
+    private fun plain(bytes: ByteArray): Picked = picked(bytes)
 
     /** Concatenates [parts] in order, shifting every patch placeholder and every label by its own piece's start offset. */
     private fun concatPicked(parts: List<Picked>): Picked {
         var offset = 0
         val patches = mutableListOf<Patch>()
         val labels = mutableMapOf<String, Int>()
-        val byteParts = mutableListOf<ByteArray>()
-        for ((bytes, patches1, labels1) in parts) {
-            byteParts += bytes
+        for ((content, patches1, labels1) in parts) {
             for ((placeholderOffset, targetLabel) in patches1) {
                 patches += Patch(placeholderOffset + offset, targetLabel)
             }
             for ((label, at) in labels1) {
                 labels[label] = at + offset
             }
-            offset += bytes.size
+            offset += content.size
         }
-        return Picked(concat(byteParts), patches, labels)
+        return Picked(ByteRope(parts.map { it.content }), patches, labels)
     }
 
     /** [lengthFramed], but shifting [content]'s patches/labels by the prepended tag+length prefix width. */
     private fun lengthFramedPicked(tag: Int, content: Picked): Picked {
         val prefix = buffer {
             writeByte(tag)
-            writeNat(content.bytes.size)
+            writeNat(content.content.size)
         }
         return concatPicked([plain(prefix), content])
     }
@@ -1557,19 +1561,20 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * — real dotc's OWN fixed-width address-patching primitive (the same one `TastyBuffer.fillAddr` calls),
      * guaranteeing a byte-identical address encoding to what a real Scala 3 compiler itself would write.
      * A [Picked] with no patches (the overwhelmingly common case — no method declares its own type
-     * parameters) returns [Picked.bytes] untouched, with no `TastyBuffer` allocation at all.
+     * parameters) returns its bytes untouched, with no `TastyBuffer` allocation at all.
      */
     private fun resolvePatches(picked: Picked): ByteArray {
-        if (picked.patches.isEmpty()) return picked.bytes
-        val buf = TastyBuffer(picked.bytes.size)
-        buf.writeBytes(picked.bytes, picked.bytes.size)
+        val bytes = picked.content.toByteArray()
+        if (picked.patches.isEmpty()) return bytes
+        val buf = TastyBuffer(bytes.size)
+        buf.writeBytes(bytes, bytes.size)
         for ((placeholderOffset, targetLabel) in picked.patches) {
             val target = requireNotNull(picked.labels[targetLabel]) {
                 "no label '$targetLabel' for a method-type-parameter self-reference patch"
             }
             buf.putNat(placeholderOffset, target, TastyBuffer.AddrWidth())
         }
-        return buf.bytes().copyOf(picked.bytes.size)
+        return buf.bytes().copyOf(bytes.size)
     }
 
     /**
@@ -1716,7 +1721,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val refTag = buffer { writeByte(TastyFormat.TYPEREFdirect()) }
         val placeholderOffset = identPrefix.size + refTag.size
         val bytes = identPrefix + refTag + addrPlaceholder()
-        return Picked(bytes, patches = [Patch(placeholderOffset, label)])
+        return picked(bytes, patches = [Patch(placeholderOffset, label)])
     }
 
     /**
@@ -1729,7 +1734,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val refTag = buffer { writeByte(TastyFormat.TYPEREFsymbol()) }
         val placeholderOffset = refTag.size
         val qual = qualifier(owner.selfRef())
-        return Picked(refTag + addrPlaceholder() + qual, patches = [Patch(placeholderOffset, classLabel)])
+        return picked(refTag + addrPlaceholder() + qual, patches = [Patch(placeholderOffset, classLabel)])
     }
 
     /**
@@ -1745,7 +1750,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         selfLabel: String,
     ): Picked {
         val refTag = buffer { writeByte(TastyFormat.TYPEREFsymbol()) }
-        val selfRef = Picked(refTag + addrPlaceholder(), patches = [Patch(refTag.size, selfLabel)])
+        val selfRef = picked(refTag + addrPlaceholder(), patches = [Patch(refTag.size, selfLabel)])
         val thisTag = plain(buffer { writeByte(TastyFormat.THIS()) })
         return concatPicked([selfRef, thisTag, classSymbolRef(owner, classLabel)])
     }
