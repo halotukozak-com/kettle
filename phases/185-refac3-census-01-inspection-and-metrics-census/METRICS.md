@@ -4,7 +4,7 @@ Measured on origin/main e9af640e2 (2026-11-14) with `python3 -I tools/code_metri
 
 Scope: tracked .kt/.scala/.kts files outside `src/*test*/` and `src/*fixture*/` source sets; this includes examples/, buildSrc/ and the build.gradle.kts files. Kotlin-only for comparison with CONTEXT: 25,486 lines in non-test .kt files (25,358 under src/main) versus 24,696 at planning time.
 
-## Gate numbers
+## Targets (not CI gates)
 - file target <= 500 lines, function target <= 40 lines (line of `fun` to the end of its body; an upper bound).
 - Result: 13 files above 500 (12 .kt plus kettle-testkit/build.gradle.kts at 1384); 70 functions above 40 (2 of them build-script functions in .kts).
 

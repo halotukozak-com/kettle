@@ -2,7 +2,7 @@
 
 **Gathered:** 2026-11-14 (planning only; nothing executed)
 **Requirements:** PUBLISH-04
-**Depends on:** Phase 197
+**Depends on:** Phase 197 (and through it Phase 170; not on main yet). Rehearsal runs from `main`, so `release.yml` must be merged by the user first
 
 ## Goal
 
@@ -13,7 +13,7 @@ The whole path is proven once with a pre-release or staging version that is veri
 - Licence: Apache-2.0 (user decision 2026-11-14; PR #62). The licence entry in every POM is Phase 170 plan 04.
 - First published tag is `v1.0.0`. Tags stay local until then; rehearsals use pre-release or staging versions only and never publish a final version.
 - The repository stays private until `v1.0.0`. No account, token, key or secret is created by an agent; each is a user-action checkpoint named in the plan that needs it.
-- Open, kept as explicit decision checkpoints (not decided here): `publishing-namespace` (which Maven Central namespace), `security-contact` (SECURITY.md address), `licence-headers` (SPDX/headers in sources or none).
+- Decided by the user 2026-11-14 (`.planning/DECISIONS-2026-11-14.md`, final, not asked again): publishing namespace `com.halotukozak` (same as alpaca, Sonatype Central); no licence headers in sources; security contact is GitHub private vulnerability reporting (no mailbox); jobs with secrets run on GitHub-hosted runners only; v0.28 also publishes the sbt and Mill plugins, once their launchers are verified on a GitHub-hosted runner. What stays a user action is credentials, tokens, keys and repository settings only.
 
 ## Verified starting facts (read-only grep, 2026-11-14)
 

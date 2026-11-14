@@ -10,7 +10,7 @@ Backlog 999.2: `DeepRuntimeBackingSpecTest` (kettle-tasty-emitter, `.../emitter/
 So "re-enable at 20000 deep" cannot be met by a constant-factor fix. The design decision is between:
 (a) make the algorithms linear/quadratic-with-small-constant where the format allows (stop re-copying subtrees in the pickler: that removes the cubic term; names stay quadratic by the TASTy/classfile format),
 (b) re-scope the Deep tests to a depth that finishes in seconds (for example 1000 to 2000) plus a growth-rate assertion (time or byte-size at d and 2d), and delete the 20000 claim, which is then documented as a format limit.
-The user decides after plan 01's measurements; default recommendation: (a) for the cubic term, then (b) for the depth.
+Decided by the user 2026-11-14: BOTH (a) for the cubic term and (b) a reduced depth with a growth-rate assertion; no checkpoint remains.
 
 ## Where the code is
 

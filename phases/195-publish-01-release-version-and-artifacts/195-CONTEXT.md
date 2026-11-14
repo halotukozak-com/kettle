@@ -2,7 +2,7 @@
 
 **Gathered:** 2026-11-14 (planning only; nothing executed)
 **Requirements:** PUBLISH-01
-**Depends on:** Phase 170 (coordinates and POM metadata, checker)
+**Depends on:** Phase 170 (coordinates and POM metadata, checker). Blocker: Phase 170 is not on main yet (checked 2026-11-14: `.github/scripts/check_publication.py` and `docs/PUBLISHING.md` do not exist); plans 170-01 to 170-04 must be executed and merged first
 
 ## Goal
 
@@ -13,7 +13,7 @@ A release version can be injected from a tag without touching the default snapsh
 - Licence: Apache-2.0 (user decision 2026-11-14; PR #62). The licence entry in every POM is Phase 170 plan 04.
 - First published tag is `v1.0.0`. Tags stay local until then; rehearsals use pre-release or staging versions only and never publish a final version.
 - The repository stays private until `v1.0.0`. No account, token, key or secret is created by an agent; each is a user-action checkpoint named in the plan that needs it.
-- Open, kept as explicit decision checkpoints (not decided here): `publishing-namespace` (which Maven Central namespace), `security-contact` (SECURITY.md address), `licence-headers` (SPDX/headers in sources or none).
+- Decided by the user 2026-11-14 (`.planning/DECISIONS-2026-11-14.md`, final, not asked again): publishing namespace `com.halotukozak` (same as alpaca, Sonatype Central); no licence headers in sources; security contact is GitHub private vulnerability reporting (no mailbox); jobs with secrets run on GitHub-hosted runners only; v0.28 also publishes the sbt and Mill plugins, once their launchers are verified on a GitHub-hosted runner. What stays a user action is credentials, tokens, keys and repository settings only.
 
 ## Verified starting facts (read-only grep, 2026-11-14)
 
@@ -27,4 +27,4 @@ A release version can be injected from a tag without touching the default snapsh
 
 ## Out of scope
 
-Signing, remote upload, workflows (Phases 196-198). sbt and Mill publishing mechanics (decision checkpoint in Phase 196 plan 02).
+Signing, remote upload, workflows (Phases 196-198). sbt and Mill publishing (plan 196-03; the release version reaches their build files through plan 196-03, not here).

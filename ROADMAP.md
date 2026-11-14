@@ -145,7 +145,7 @@ before any batch is migrated.
   overlap be taken out of this milestone; (3) fix or delete each pin one by one, test-first: lift the gap and
   flip the assertion, or rule the case out as a documented intended negative (then it stops being a pin);
   (4) a guard that fails the build when a new pin or `@Disabled` appears without a marker, and a counter that
-  reaches zero; (5) re-enable or replace the `@Disabled` tests of 999.2 (the Deep tests: design the fix early, implement after Phase 151 because it touches `RuntimeBackingSpec` and `Scala3TreePickler`; 999.4 moved to v0.29 by the user 2026-11-13). The user approves the final scope
+  reaches zero; (5) re-enable or replace the `@Disabled` tests of 999.2 (the Deep tests: design the fix early, implement after Phase 151 because it touches `RuntimeBackingSpec` and `Scala3TreePickler`; 999.4 moved to v0.29 by the user 2026-11-13). User decisions 2026-11-14 (DECISIONS-2026-11-14.md): "never" pins become documented intended negatives; upstream-blocked pins (scala/scala3#27176) get a separate counter; only small single-place mapper gaps get a fix phase (178-180), larger gaps go to a next-milestone list and the own-work budget is 0; Deep tests get both the pickler fix and a reduced depth with a growth-rate assertion; the `Weird name` case is refused early with a diagnostic. Phases 178-182 depend on Phase 177 (PR #64, the guard and budget file). The user approves the final scope
   before `/gsd:new-milestone` runs.
   <!-- phases: 999.2 -->
 - 📋 **v0.26 Refactor, Cleanup & Idiomatic Kotlin III (PLANNED, scope approved to plan by the user 2026-11-14; drafted 2026-11-13)** — user
@@ -287,7 +287,7 @@ before any batch is migrated.
   scope before `/gsd:new-milestone` runs.
   <!-- phases:  -->
 
-- 📋 **v0.31 Documentation Site (PLANNED, scope approved 2026-11-14 by the user; phases 171-175 drafted 2026-11-14, 11 plans written)** — user request 2026-11-14: a pretty landing page and user-friendly documentation, built from `docs/guide/`. Decisions (user): generator Astro Starlight; hosting: CI builds the site and uploads a preview artifact now, deploy to GitHub Pages only after the repository goes public in v1.0.0 (the repository is private and Pages is unavailable on the Free plan for private repositories; nothing may be exposed meanwhile); licence MIT. Design: `site/` at the repository root, `docs/guide/` stays the single prose source (a tested sync script turns it into Starlight content, no committed copy), links validated at build time, a text scan keeps planning identifiers and private details out of the site, Lighthouse thresholds measured then enforced, a guarded `if: false` deploy job plus `site/DEPLOY.md` make the v1.0.0 switch-on mechanical. The README (Phase 165 plan 03) becomes short and links to the guide, and later to the site. Blockers: PR #60 (docs split) must be merged before 171-02; Phase 167 content joins the site by one table row once Phase 151 closes; Phase 165-03 and Phase 170 for the final README; the actual deploy is v1.0.0. Open questions: contributor pages on the site or not, runner choice for the site job. Starts after v0.24 closes its docs part (166), parallel to the engine milestones.
+- 📋 **v0.31 Documentation Site (PLANNED, scope approved 2026-11-14 by the user; phases 171-175 drafted 2026-11-14, 11 plans written)** — user request 2026-11-14: a pretty landing page and user-friendly documentation, built from `docs/guide/`. Decisions (user): generator Astro Starlight; hosting: CI builds the site and uploads a preview artifact now, deploy to GitHub Pages only after the repository goes public in v1.0.0 (the repository is private and Pages is unavailable on the Free plan for private repositories; nothing may be exposed meanwhile); licence Apache-2.0. Design: `site/` at the repository root, `docs/guide/` stays the single prose source (a tested sync script turns it into Starlight content, no committed copy), links validated at build time, a text scan keeps planning identifiers and private details out of the site, Lighthouse thresholds measured then enforced, a guarded `if: false` deploy job plus `site/DEPLOY.md` make the v1.0.0 switch-on mechanical. The README (Phase 165 plan 03) becomes short and links to the guide, and later to the site. Blockers: PR #60 (docs split) must be merged before 171-02; Phase 167 content joins the site by one table row once Phase 151 closes; Phase 165-03 and Phase 170 for the final README; the actual deploy is v1.0.0. Decided: contributor pages are NOT on the site; the docs job runs on `ubuntu-latest`. Starts after v0.24 closes its docs part (166), parallel to the engine milestones.
   **Drafted phases (2026-11-14):** 171 SITE-SCAFFOLD-01, 172 SITE-CONTENT-01, 173 SITE-LANDING-01, 174 SITE-CI-01, 175 SITE-QUALITY-01; requirements SITE-01..SITE-06 are listed under "v0.31 Requirements".
   <!-- phases: 171, 172, 173, 174, 175 -->
 
@@ -758,7 +758,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 ### Phases carried out of v0.21 (not shipped; details under Phase Details)
 
 - [x] **Phase 145: SCALA-NIGHTLY-01** (v0.24) — three push Scala legs and manual nightlies; all five plans done, nightly run recorded (2026-11-14).
-- [ ] **Phase 148: LINT-01** (v0.24) — ktlint in CI; plans 148-01..06 done, 148-07 and the green CI proof remain.
+- [x] **Phase 148: LINT-01** (v0.24) — ktlint in CI; all seven plans done, `lint` job green on main (run of 2026-11-14 09:05, 95a8f604).
 - [ ] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero.
 - [ ] **Phase 152: CI-COST-01** (v0.29) — CI wall-clock time.
 
@@ -1070,29 +1070,29 @@ Plans:
 
 **Goal:** CI builds and checks the site on every pull request and on main and uploads a preview artifact; deploy exists but is off.
 **Requirements**: SITE-04
-**Depends on:** Phases 171-172.
+**Depends on:** Phases 171-172; 174-02 also needs PR #60 merged (`docs/contributing/ci.md`).
 **Success criteria:**
-1. `docs-site.yml` runs on `site/**` and `docs/**` changes: `npm ci`, tests, link-validated build, checks, upload of `site-preview` (14 days); least-privilege permissions, no secrets; a structure test asserts the deploy job is `if: false`.
-2. `ci.yml` excludes `site/**` so a site-only change does not start the Gradle matrix, while a mixed change still does; selector tests and `docs/contributing/ci.md` match.
-3. A draft pull request run is recorded: green, artifact downloaded and served locally.
+1. `docs-site.yml` runs on `site/**` and `docs/**` changes: `npm ci`, tests, link-validated build, checks, upload of `site-preview` (14 days) on `ubuntu-latest`; least-privilege permissions, no secrets; a structure test asserts the deploy job is `if: false`.
+2. `ci.yml` excludes `site/**` so a site-only change does not start the Gradle matrix, while a mixed change still does; `.github/scripts/test_ci_paths.py` (new, written first) asserts `!site/**` in both `paths` blocks before the `docs/COMPATIBILITY.md` re-include; `docs/contributing/ci.md` matches.
+3. A draft pull request run is recorded in `174-PR-RUN.md`: green, artifact downloaded and served locally (174-01 Task 3).
 **Plans:** 2 plans
 Plans:
 - [ ] 174-01-PLAN.md — docs-site workflow with guarded deploy job, structure test, site README
-- [ ] 174-02-PLAN.md — ci.yml path exclusion, selector tests, CI doc
+- [ ] 174-02-PLAN.md — ci.yml path exclusion, new `test_ci_paths.py`, CI doc
 
 ### Phase 175: SITE-QUALITY-01 — Quality Gates, README Hook-up and Exposure Guard
 
 **Goal:** Accessibility and performance are enforced, nothing is exposed before v1.0.0, and the README is a short front door.
 **Requirements**: SITE-05, SITE-06
-**Depends on:** Phase 174; README plan 165-03 (completes it, does not duplicate); Phase 170 for final coordinates.
+**Depends on:** Phase 174; README plan 165-03 (completes it, does not duplicate; 175-03 is blocked until it is executed and PR #60 is merged); Phase 170 for final coordinates.
 **Success criteria:**
 1. Lighthouse CI runs in the workflow on the landing page and one guide page; thresholds were set after a recorded measurement (accessibility and best-practices at least 0.95, SEO at least 0.9, performance at least 0.85), local filesystem reports only.
 2. An exposure guard fails on an enabled deploy job, private URLs, local paths, runner labels or `.planning` in the output, and on a missing noindex while the site is not indexable; `site/DEPLOY.md` lists the v1.0.0 switch-on steps.
 3. `README.md` is at most 80 lines, keeps the verified example and the versions table equal to `docs/COMPATIBILITY.md`, links to the guide (site URL swapped in at v1.0.0), and claims nothing about publication or a public repository.
 **Plans:** 3 plans
 Plans:
-- [ ] 175-01-PLAN.md — Lighthouse CI measured thresholds and workflow step
-- [ ] 175-02-PLAN.md — exposure guard, noindex switch, deploy hand-off page
+- [ ] 175-01-PLAN.md — noindex switch, Lighthouse CI measured thresholds (with noindex) and workflow step
+- [ ] 175-02-PLAN.md — exposure guard (checks the noindex switch), deploy hand-off page
 - [ ] 175-03-PLAN.md — short README and docs index note
 
 
@@ -1102,9 +1102,9 @@ Plans:
 **Requirements**: PINS-01, PINS-02
 **Depends on:** none to start; rows that Phase 151 flips are removed, so the census is re-checked once 151 closes (Phase 181 re-runs it). The doc page moves in v0.24 Phase 166: the guard must not hard-code its path.
 **Success criteria:**
-1. `CENSUS.md` lists all 66 pins and every `@Disabled` with evidence (ran or read), gap group and owner; stale pins are listed with the edit that removes them.
+1. `CENSUS.md` lists all 68 pins (27 source markers, 41 fixture keys) and every `@Disabled` with evidence (ran or read), gap group and owner; stale pins are listed with the edit that removes them.
 2. `.github/scripts/check_known_gaps.py` (with a unittest twin) exits 1 on a bare `@Disabled`, a malformed marker, a count above `.github/known-gaps-budget.txt`, or a stale allow-list entry; it exits 0 on main and runs in the lint job.
-3. The two Deep tests carry markers; the 17 spike tests are allow-listed as 999.4 / v0.29.
+3. The two Deep tests carry markers; the 16 spike `@Disabled` files are allow-listed as 999.4 / v0.29 (the earlier count of 17 was wrong); the two Deep tests now carry markers and are counted in the 68.
 **Plans:** 2 plans
 Plans:
 - [ ] 177-01-PLAN.md — refresh the census and run every unclear row
@@ -1114,7 +1114,7 @@ Plans:
 
 **Goal:** Lift the run-time `NoSuchMethodError` pins: `abstractdefault-a/-b` (missing `$`-static forwarder, `DefaultForwarderRuntimeBacking.kt`) and `ifacedelegmeta-a` (box flag missing on delegated generic var setters, `FunctionMapping.kt`).
 **Requirements**: PINS-03
-**Depends on:** none; take `RuntimeBackingSpecBuilders.kt` after the open Phase 151 plans if they still edit it.
+**Depends on:** Phase 177 (PR #64, branch feat/known-gap-guard: budget file and guard); take `RuntimeBackingSpecBuilders.kt` after the open Phase 151 plans if they still edit it.
 **Success criteria:**
 1. Each fixture is flipped first and fails with the recorded `NoSuchMethodError`, then passes after the fix, in plugin and derived-jar mode.
 2. Neighbouring `abstractdefault-*` and box-flag fixtures stay green; the budget file drops by the removed pins.
@@ -1127,7 +1127,7 @@ Plans:
 
 **Goal:** `Point(1)` works for a class with a defaulted constructor parameter (pin `ctordefault-new-companion-apply-gap`).
 **Requirements**: PINS-04
-**Depends on:** Phase 151's default-omission plans (same machinery); start after they land.
+**Depends on:** Phase 177 (PR #64: budget file and guard) and Phase 151's default-omission plans (same machinery); start after they land.
 **Success criteria:**
 1. The flipped fixture fails with scalac "missing argument" first; the summary records why the ctor-default forwarder alone does not enable it and the chosen mechanism.
 2. `Point(1)`, `Point(1, 2)` and `new Point(1)` work; case/data-class apply fixtures stay green; budget lowered by 1.
@@ -1139,11 +1139,11 @@ Plans:
 
 **Goal:** Types declared inside a Kotlin companion are members of the Scala companion object (`unsup151-54-*`), and a real class with a non-identifier name no longer compiles-then-fails-at-run-time (`unsup151-52-real-class-unreachable`).
 **Requirements**: PINS-05
-**Depends on:** Phase 151 naming plans (it created these fixtures and may still change `NestedClassRouting.kt`); the first task re-runs the rows and drops any 151 already flipped.
+**Depends on:** Phase 177 (PR #64: budget file and guard) and Phase 151 naming plans (it created these fixtures and may still change `NestedClassRouting.kt`); the first task re-runs the rows and drops any 151 already flipped.
 **Success criteria:**
 1. Each fixture and its `-jar` twin is flipped first and fails with the recorded symptom, then passes.
 2. Emitted JVM names of already-supported nested shapes do not change (name-table and sealed-hierarchy tests green in CI).
-3. The 52 case records emit-versus-refuse with evidence; a refusal is documented as an intended negative.
+3. The `Weird name` case (unsup151-52-real-class-unreachable and -jar) is refused early with a diagnostic (user decision 2026-11-14, not emitted under another name) and documented as an intended negative; the Sqldelight `QueryResult.Value` pin (class in companion) flips with the companion re-homing if it becomes constructible.
 **Plans:** 2 plans
 Plans:
 - [ ] 180-01-PLAN.md — re-home companion-nested class and enums onto the Scala companion
@@ -1154,11 +1154,11 @@ Plans:
 **BLOCKED on Phase 151 finishing and on Phases 178-180 and 182.**
 **Goal:** Sort the leftover pins, turn stale and intended-negative ones into ordinary documented tests, and set the guard budget to zero.
 **Requirements**: PINS-06, PINS-07
-**Depends on:** 151, 178, 179, 180, 182. Needs two user decisions (181-CONTEXT.md): how to count pins that cannot reach zero by own work (scala/scala3#27176, "never" cases) and which still-open real gaps get a fix phase here.
+**Depends on:** 151, 177, 178, 179, 180, 182 (frontmatter of 181-01 lists them). The two decisions are locked (DECISIONS-2026-11-14.md): "never" cases (unsignedarith) become documented intended negatives; upstream-blocked pins (scala/scala3#27176) get a separate `KNOWN-GAP-UPSTREAM` counter; only small single-place mapper gaps get fix phases (178-180), larger gaps go to a next-milestone list, own-work budget is 0.
 **Success criteria:**
 1. The census is re-run on main; no row is 'read'; each row has one class.
 2. No marker or `knownGapReason` remains on a stale or intended-negative test; each negative appears in the unsupported-constructs page; `ConsumerFixtureKnownGapTest` and `PluginDeriveFixtureKnownGapTest` stay green.
-3. `.github/known-gaps-budget.txt` is 0 (own-work) and the guard passes.
+3. `.github/known-gaps-budget.txt` is 0 (own-work), the upstream counter is tracked apart, the doc comment in `FixtureKnownGap.kt` no longer matches the marker pattern, the larger real gaps are listed for the next milestone, and the guard passes.
 **Plans:** 2 plans
 Plans:
 - [ ] 181-01-PLAN.md — re-run the census, flip-test the read-only rows, classify, get the decisions
@@ -1169,14 +1169,14 @@ Plans:
 **Design (plan 01) can run now; implementation (plan 02) is BLOCKED on Phase 151** (touches `RuntimeBackingSpec` and `Scala3TreePickler`). Backlog 999.4 is not here (v0.29 Phase 163).
 **Goal:** Re-enable `DeepRuntimeBackingSpecTest` and `DeepTreePicklerTest`. Output is Theta(depth^2) by format, so the plan chooses between removing the cubic re-copy in the pickler and re-scoping the depth with a growth-rate assertion.
 **Requirements**: PINS-08
-**Depends on:** 177 (markers), 151 (for plan 02).
+**Depends on:** 177 (PR #64: markers, budget, guard), 151 (for plan 02).
 **Success criteria:**
-1. `DESIGN.md` has a depth sweep, attributes the cubic term to named functions and recommends an option; the user confirms.
-2. A 200-deep pickle byte-equality test passes before and after; both Deep tests run enabled within the CI time-box; `test-rest` time is not worse.
+1. `DESIGN.md` has a depth sweep and attributes the cubic term to named functions (`concatPicked`, `lengthFramedPicked`, not `ownerReference` as the guard-PR marker says); the decision is locked by the user 2026-11-14: both the pickler fix and a reduced depth with a growth-rate assertion.
+2. A 200-deep pickle byte-equality test passes before and after; both Deep tests run enabled at the reduced depth within the CI time-box with a d versus 2d growth-rate assertion; the `test-rest` duration before and after is recorded in the summary.
 **Plans:** 2 plans
 Plans:
 - [ ] 182-01-PLAN.md — depth sweep, attribution, options and recommendation
-- [ ] 182-02-PLAN.md — decision checkpoint, equality test first, implement, re-enable
+- [ ] 182-02-PLAN.md — equality test first, pickler fix, reduced depth plus growth-rate assertion, re-enable
 
 
 ### Phase 185: REFAC3-CENSUS-01 — Inspection and Metrics Census
@@ -1188,7 +1188,7 @@ Plans:
 **Success criteria:**
 1. A tested script lists files above 500 lines (13 at planning time) and functions above 40 lines per module; the thresholds are recorded as the milestone's targets.
 2. A headless IDEA inspection runs from the command line with a named profile and no quick-fixes applied, or its impossibility is recorded with the fallback; every finding is routed to Phase 186, 187, 188 or dropped with a reason.
-3. `185-WORKTREE-PLAN.md` marks each slice file startable or `waits for Phase 151` from the changed files of the open PRs.
+3. `SLICE-MAP.md` marks each slice file startable or `waits for Phase 151` from the changed files of the open PRs.
 **Plans:** 3 plans
 
 Plans:
@@ -1201,16 +1201,16 @@ Plans:
 **Milestone**: v0.26
 **Goal:** The open duplication list is closed with no behaviour change: redundant arguments, class-body constants, well-known type constants, shared class-loading and annotation helpers, Gradle probe boilerplate.
 **Requirements**: REFAC3-02
-**Depends on:** Phase 185-03. Test sources and testkit first; main sources of engine modules only where 185-WORKTREE-PLAN.md says startable.
+**Depends on:** Phase 185-03. Test sources and testkit first; main sources of engine modules only where SLICE-MAP.md says startable.
 **Success criteria:**
-1. `jvmOwnerIsStatic = true` remains only where it is deliberate (62 sites, 28 `= true`, each kept site listed with a reason). Class-body literal constants and well-known type constants need no work (0 sites remain; the Nothing literal at KotlinDecls.kt:210 is an optional residue).
-2. One shared helper for `URLClassLoader` over bytes (10 files) in a place the module dependency graph allows; `AnnotationNode.value` is already single; the Gradle probe boilerplate in kettle-testkit and kettle-compiler-plugin build scripts is shared and the task graph is identical before and after.
+1. `jvmOwnerIsStatic = true` remains only where it is deliberate (62 sites, 28 `= true`, each kept site listed with a reason). Class-body literal constants and well-known type constants need no work (0 sites remain; the Nothing literal at KotlinDecls.kt:210 moves to 188-05).
+2. The existing kettle-util `urlClassLoaderOf` is extended with a temp-dir/bytes variant used by the 7 emitter and testkit sites (10 files mention `URLClassLoader` in total); `AnnotationNode.value` is already single; the Gradle probe boilerplate in kettle-testkit and kettle-compiler-plugin build scripts is shared and the task graph is identical before and after.
 3. Every PR records javap parity differences=0 and per-testcase compare exit 0.
 **Plans:** 2 plans
 
 Plans:
 - [ ] 186-01-PLAN.md — redundant `jvmOwnerIsStatic = true` in tests
-- [ ] 186-02-PLAN.md — shared class-loading helper, Gradle probe boilerplate, optional Nothing literal
+- [ ] 186-02-PLAN.md — extend kettle-util class-loading helper, Gradle probe boilerplate
 
 ### Phase 187: REFAC3-WHEELS-01 — Replace Reinvented Wheels
 
@@ -1233,29 +1233,30 @@ Plans:
 **Milestone**: v0.26
 **Goal:** The largest engine functions and files are split along documented seams with no change in emitted output.
 **Requirements**: REFAC3-04
-**Depends on:** Phase 185-03 and the Phase 151 PRs touching these files merged (recheck `gh pr list` at the start of each plan); 188-04 also needs the classfile/asm blocker cleared, otherwise it is recorded as deferred.
+**Depends on:** Phase 185-03; per-plan `blockers:` name the Phase 151 PRs that must merge first (recheck `gh pr list` at the start of each plan); 188-04 also needs the classfile/asm blocker (this file, line 160 and the v2.x tech-debt note near line 745) cleared, otherwise it is recorded as deferred.
 **Success criteria:**
 1. `Scala3TreePickler.defDef` (97) and `pickleClass` (60) are at most 40 lines (`moduleClass` already is) and the file is under 800 lines; proven by a TASTY per-unit hash snapshot before and after (identical), javap differences=0 and per-testcase compare exit 0.
-2. RuntimeBackingSpecBuilders.kt (1351), Scala3Tree.kt (1040), ModuleFacadeRuntimeBacking.kt (969), FunctionMapping.kt (760), IrModuleExtractor.kt (733), KotlinDecls.kt (699), RuntimeBackingSpecCodec.kt (640), MetadataClassExtractor.kt (569), RuntimeBackingSpec.kt (562) and MetadataTypeMapperImpl.kt (514) each have an owning plan and are at most 500 lines or accepted with a reason; pure-move commits are separate from extraction commits; files whose PRs have merged or never conflicted (listed in the phase context) start first.
+2. RuntimeBackingSpecBuilders.kt (1351), Scala3Tree.kt (1040), ModuleFacadeRuntimeBacking.kt (969), FunctionMapping.kt (760), IrModuleExtractor.kt (733), KotlinDecls.kt (699), RuntimeBackingSpecCodec.kt (640), MetadataClassExtractor.kt (569), RuntimeBackingSpec.kt (562) and MetadataTypeMapperImpl.kt (514) each have an owning plan and are at most 500 lines (a target, not a CI gate) or accepted with a reason in an ACCEPTED list that `tools/code_metrics.py` is checked against; pure-move commits are separate from extraction commits; files whose PRs have merged or never conflicted (listed in the phase context) start first.
 3. RuntimeBackingPass.kt is decomposed when the blocker is clear, or the deferral is recorded with the issue link.
-**Plans:** 5 plans
+**Plans:** 6 plans
 
 Plans:
 - [ ] 188-01-PLAN.md — Scala3TreePickler split with TASTY hash proof
-- [ ] 188-02-PLAN.md — runtime-backing files by family (builders, facade, codec, spec, case class, enum, plain accessor, ClassFileEditor)
+- [ ] 188-02-PLAN.md — runtime-backing files no open PR touches (CaseClassRuntimeBacking, ClassFileEditor, PlainAccessorRuntimeBacking, EnumRuntimeBacking; startable now)
 - [ ] 188-03-PLAN.md — mapper, IR extractor and metadata-frontend files (FunctionMapping, ModuleMapping, ClassDefMapping, CompanionSynthesis, IrModuleExtractor, MetadataClassExtractor, MetadataModuleExtractor)
 - [ ] 188-04-PLAN.md — RuntimeBackingPass.kt decomposition (blocked on classfile/asm)
-- [ ] 188-05-PLAN.md — model files Scala3Tree.kt and KotlinDecls.kt: split by sealed family or accept
+- [ ] 188-05-PLAN.md — model files Scala3Tree.kt and KotlinDecls.kt: split by sealed family or accept; adds `KTypeRef.NOTHING` (the :210 Nothing literal)
+- [ ] 188-06-PLAN.md — runtime-backing files waiting for PRs #40/#42 (RuntimeBackingSpecBuilders, ModuleFacadeRuntimeBacking, RuntimeBackingSpecCodec, RuntimeBackingSpec)
 
 ### Phase 189: CLEAN-FILES-01 — Remove Files Without Consumers
 
 **Milestone**: v0.27
 **Goal:** Tracked files that nothing reads are found by consumer, not by name, and removed one group at a time.
 **Requirements**: CLEAN-01
-**Depends on:** Phases 166 and 167 merged (or docs/ excluded).
+**Depends on:** none. `docs/` is EXCLUDED from the census until Phases 166 and 167 are merged (decision 2026-11-14).
 **Success criteria:**
-1. A tested script classifies every tracked file by reference count and dynamic-access flag (directory globbed or listed by code); no flagged file is removed without a recorded hand check; `ask-user` rows wait for the user.
-2. Each removal group is one commit, with the touched modules compiling and per-testcase counts equal (except removed tests, listed and justified).
+1. A tested script (`tools/unreferenced.py`, in the repo) classifies every tracked file by reference count and dynamic-access flag (directory globbed or listed by code); no flagged file is removed without a recorded hand check; `ask-user` rows wait for the user.
+2. Each removal group is one commit, with the touched modules compiling and per-testcase counts equal except the removed tests, whose list must equal the compare's missing-test output exactly.
 **Plans:** 2 plans
 
 Plans:
@@ -1267,16 +1268,16 @@ Plans:
 **Milestone**: v0.27
 **Goal:** No tracked file outside `.planning` cites a phase, milestone label, requirement ID, rule ID or planning path except in the written allowed places, and comments keep only a non-obvious why.
 **Requirements**: CLEAN-02
-**Depends on:** Phase 190-01 first; 190-03 on engine files after Phase 188 and the Phase 151 PRs settle.
+**Depends on:** 190-01 depends on nothing (pure census, starts first); 190-02 on 190-01 (docs/ also on Phases 166/167); 190-03 on 190-01, 190-02, Phase 188 (all plans settled) and the Phase 151 PRs touching the same engine files.
 **Success criteria:**
-1. A tested residue script enumerates every hit (18 files, 10 Kotlin hits at planning time) with an action and the allowed-place list.
+1. A tested residue script in the repo (`scripts/check-residue.py`, allow-list `scripts/residue-allowlist.txt`) enumerates every hit (18 files, 10 Kotlin hits at planning time) with an action and has a `--check` mode for CI.
 2. Non-code files are cleaned with `.gitignore` non-comment lines byte-identical and the CI job graph unchanged.
-3. Source comments are reworded or deleted per the comment rule; the 8 residue-named tests are renamed with a rename table and per-testcase compare passes under it; javap differences=0 for main modules.
+3. Source comments are reworded or deleted per the comment rule; the 8 residue-named tests are renamed with a rename table and per-testcase compare passes under it; javap differences=0 for touched main modules only (non-code files: CI job-graph diff; test-only modules: rename table).
 4. Residue in the untracked `.claude/skills` is listed for the user.
 **Plans:** 3 plans
 
 Plans:
-- [ ] 190-01-PLAN.md — residue script and census
+- [ ] 190-01-PLAN.md — residue script (`scripts/check-residue.py`) and census
 - [ ] 190-02-PLAN.md — non-code files (build, CI, docs, examples, .gitignore)
 - [ ] 190-03-PLAN.md — source comments, test renames, local skills list
 
@@ -1285,7 +1286,7 @@ Plans:
 **Milestone**: v0.27
 **Goal:** Stale worktrees, branches and ignore patterns are pruned as the user approves, and a CI gate keeps planning residue from returning.
 **Requirements**: CLEAN-03
-**Depends on:** 191-01 none; 191-02 needs the user's approved delete list; 191-03 needs Phase 190 green. Absorbs Phase 999.5.
+**Depends on:** 191-01 none; 191-02 `autonomous: false` with a `checkpoint:decision` for the user's approved delete list; 191-03 needs 190-01, 190-03 and 191-02 (Phase 190 green); the gate script `scripts/check-residue.py` comes from 190-01. Absorbs Phase 999.5.
 **Success criteria:**
 1. An inventory lists every worktree (dirty, merged, open PR), branch and tag with a proposed action; nothing is deleted without the user's list; `origin/planning` and open-PR branches are never touched; `git branch -d` only.
 2. `.gitignore` is audited pattern by pattern; no tracked-but-ignored file remains.
@@ -1302,7 +1303,7 @@ Plans:
 
 **Goal:** A release version can come from a tag without touching the snapshot default, and every published module ships the artifact set Maven Central requires.
 **Requirements**: PUBLISH-01
-**Depends on:** Phase 170 (checker and metadata).
+**Depends on:** Phase 170 (checker and metadata). Blocker: Phase 170 is not on main yet; its plans 170-01 to 170-04 must be executed and merged first (`check_publication.py`, `docs/PUBLISHING.md`).
 **Success criteria:**
 1. `release_version.py` maps `v1.0.0` and `v1.2.3-rc.1` to versions and rejects malformed tags, tests first.
 2. `-PreleaseVersion=X` sets the version of every module; without it the version stays `0.1.0-SNAPSHOT` and CI is unchanged.
@@ -1318,26 +1319,28 @@ Plans:
 
 **Goal:** Signed artifacts and inert remote targets; credentials and namespace stay user actions.
 **Requirements**: PUBLISH-02
-**Depends on:** Phase 195. User checkpoints: publishing-namespace, portal token, plugin-portal key, signing key, security-contact, licence-headers.
+**Depends on:** Phase 195 (and Phase 170). Decided 2026-11-14, not asked again: namespace `com.halotukozak`, no licence headers, security contact = GitHub private vulnerability reporting, sbt and Mill plugins published too. User checkpoint (credentials only): portal token, plugin-portal key and secret, signing key, switching on private vulnerability reporting.
 **Success criteria:**
 1. With a release version and a key in the environment every artifact has a verifying `.asc`; without the key the build fails naming the variable; without a release version nothing changes.
 2. The Central upload mechanism is chosen from a recorded comparison (staging and drop support required).
 3. Remote tasks and `publishPlugins` are skipped unless release version, credentials and `-Pkettle.publish.remote=true` are all present; `--validate-only` result recorded.
 4. No key or token appears in the repository.
-**Plans:** 2 plans
+5. The sbt and Mill plugins take a release version, sign from the environment and publish inertly by the same three guards; the checker covers their coordinates. Their remote publication is conditional on the launchers working on a GitHub-hosted runner (proved in Phase 197).
+**Plans:** 3 plans
 
 Plans:
 - [ ] 196-01-PLAN.md — signing with a throwaway-key rehearsal, signature check, docs
-- [ ] 196-02-PLAN.md — mechanism spike, user checkpoint, inert wiring
+- [ ] 196-02-PLAN.md — mechanism spike, credentials checkpoint, inert wiring
+- [ ] 196-03-PLAN.md — sbt and Mill plugins: release-aware version, signing, inert publication, checker coverage
 
 ### Phase 197: PUBLISH-03 — Release and Dry-Run Workflows
 
 **Goal:** Tag-gated release behind approval, and a secret-free dry run on pull requests; secrets never reach a self-hosted runner.
 **Requirements**: PUBLISH-03
-**Depends on:** Phases 195, 196. User checkpoint: environment `release` and secrets (confirm the private-repository plan supports required reviewers).
+**Depends on:** Phases 195, 196 (and Phase 170). User checkpoint: environment `release` with deployment policy `main` plus tags `v*`, and its secrets (confirm the private-repository plan supports required reviewers).
 **Success criteria:**
-1. `check_workflows.py` fails on secrets or environments in self-hosted jobs, `pull_request_target`, unpinned actions in publishing workflows, missing `permissions`, secrets outside the publish job; current workflows pass.
-2. `publish-dry-run.yml` is green on GitHub-hosted runners with a throwaway key and no secret.
+1. `check_workflows.py [--publishing NAME[,NAME...]]... FILE...` fails on secrets or environments in self-hosted jobs, `pull_request_target` and secrets outside the publish job (all files), and on unpinned actions and missing `permissions` (only files in the publishing list); an empty file set fails; `ci.yml` and `scala-nightly.yml` pass without a publishing list.
+2. `publish-dry-run.yml` is green on GitHub-hosted runners with a throwaway key and no secret, publishing the Gradle modules and the sbt and Mill plugins; it is proven on a draft pull request (workflows trigger on `pull_request`, not on a bare branch push).
 3. `release.yml` runs verify, the CI gate (via `workflow_call`), the approved publish job and the GitHub release; secrets only in `publish`.
 4. `docs/PUBLISHING.md` documents the path and names secrets without values.
 **Plans:** 3 plans
@@ -1351,7 +1354,7 @@ Plans:
 
 **Goal:** The path is proven once without a public release, and v1.0.0 has a runbook.
 **Requirements**: PUBLISH-04
-**Depends on:** Phase 197 and the user checkpoints. No tag is pushed; the rehearsal is a dispatch with a pre-release version staged as `USER_MANAGED`.
+**Depends on:** Phase 197 (and Phase 170) and the user checkpoints. No tag is pushed; the rehearsal is a `workflow_dispatch` from `main` (the environment admits main and `v*` tags) with a pre-release version staged as `USER_MANAGED`.
 **Success criteria:**
 1. REHEARSAL.md records run URL, job results, checker output and deployment state; the user dropped the deployment.
 2. The plugin portal step ran only as `--validate-only`; the residual risk is written down.
@@ -1366,10 +1369,10 @@ Plans:
 
 **Goal:** A script-backed census, a measured baseline and one ranked list the user approves.
 **Requirements**: IDIOM-01
-**Depends on:** none.
+**Depends on:** none. The census script is delivered by pull request #65 (`.github/scripts/kotlin_census.py`, open 2026-11-14); phases 200, 202 and 204 depend on it being merged.
 **Success criteria:**
 1. `kotlin_census.py` counts every lens over `src/main` with comments and strings stripped; tests first.
-2. BASELINE.md has the per-module table over the 126-file set and the CI test counts.
+2. BASELINE.md has the per-module table over the 123-file set and the CI test counts.
 3. RANKED-LIST.md holds every idiom row and value-class candidate with real site counts and an owning plan; the user approved it.
 **Plans:** 2 plans
 
@@ -1381,10 +1384,10 @@ Plans:
 
 **Goal:** Approved idiom rows applied in the approved ranking order under proof P1-P4.
 **Requirements**: IDIOM-02
-**Depends on:** Phase 199.
+**Depends on:** Phase 199 and the merge of pull request #65 (`.github/scripts/kotlin_census.py`). Each slice is proven on a draft pull request (`ci.yml` runs only on pushes to main and pull requests); the agent never merges it.
 **Success criteria:**
 1. Each approved row is applied or deferred with a reason; row 8 (`.let`) is limited to chains of three or more and nested ones.
-2. Per slice: empty javap API diff, identical test counts and pass sets on CI, unchanged fixtures, ktlint and warnings green.
+2. Per slice: javap API diff empty or limited to the differences the plan allows and lists (row 5 reshaped variants, row 9 and 10 new named classes), identical test counts and pass sets on CI, unchanged fixtures, ktlint and warnings green.
 3. Before and after census lines per touched module in the summaries.
 **Plans:** 5 plans
 
@@ -1447,16 +1450,17 @@ Plans:
 
 **Goal:** Gains protected, API deliberate, outcome measured.
 **Requirements**: IDIOM-06
-**Depends on:** Phases 200-203.
+**Depends on:** Phases 200-203 and the merge of pull request #65.
 **Success criteria:**
-1. A guard task in the lint job fails on new `!!`, catch-all `else -> error` and raw internal-name strings beyond the allowlist.
-2. `explicitApi()` is on for the published modules; the public API diff was approved by the user.
+1. A guard (`.github/scripts/idiom_guard.py`, reusing the census lenses) in the lint job fails on new `!!`, catch-all `else -> error` and raw internal-name strings beyond the allowlist.
+2. `explicitApi()` is on for the ten published modules with `internal` by default; main and test sources of every module, the testkit, `examples/` and the sbt and Mill plugins compile; the public API diff (mangled value-class signatures accepted) was approved by the user before it was pushed.
 3. CLOSING-CENSUS.md shows before, after, delta and identical test counts; deferred items routed.
-**Plans:** 2 plans
+**Plans:** 3 plans
 
 Plans:
-- [ ] 204-01-PLAN.md — guard and explicit API mode
-- [ ] 204-02-PLAN.md — closing census and roadmap close
+- [ ] 204-01-PLAN.md — idiom guard on the census lenses, ktlint rules, CI wiring (autonomous)
+- [ ] 204-02-PLAN.md — closing census and roadmap close (after 204-03)
+- [ ] 204-03-PLAN.md — `explicitApi()` and `internal` by default, API diff, user approval checkpoint (not autonomous)
 
 
 ## v0.24 Requirements
@@ -1547,7 +1551,7 @@ Plans:
 
 **Goal:** The names under which Kettle will be published are fixed and verified locally. Publishing CI is v0.28 and is out of scope.
 **Requirements**: DOCS-06
-**Depends on:** none; the licence field in the POM waits for the licence decision (Phase 168). Maven Central namespace ownership for `com.halotukozak` is a user action (decision `publishing-namespace`).
+**Depends on:** none; the licence field in the POM waits for the licence decision (Phase 168). Maven Central namespace ownership for `com.halotukozak` is a user action (the namespace itself is decided).
 **Success criteria:**
 1. The group (`com.halotukozak`), each artifact id, the Gradle plugin ids (`com.halotukozak.kettle`, `com.halotukozak.kettle.consumer`) and the sbt/Mill plugin coordinates are listed in one doc page and equal what `publishToMavenLocal` produces (checked by running it and listing the repository).
 2. Each published POM has name, description, URL, licence, developers and SCM; the licence entry stays a placeholder-free value only after the decision, and the plan says which fields wait.
@@ -1577,10 +1581,10 @@ Plans:
 - [ ] **PINS-02** (Phase 177): CI fails when a `@Disabled`/`@Ignore` or a source marker appears without a well-formed `KNOWN-GAP: <reason>; flips when <condition>` and when the pin count exceeds a committed budget (ratchet); the 999.4 spike tests are an explicit allow-list.
 - [ ] **PINS-03** (Phase 178): A Scala implementor can call plain and defaulted members of a derived Kotlin interface, and delegated primitive-bound generic var setters link; the 3 pins flip to passing tests.
 - [ ] **PINS-04** (Phase 179): `Point(1)` on a class with a defaulted constructor parameter compiles and runs via a reduced-arity companion apply; the pin flips.
-- [ ] **PINS-05** (Phase 180): Types declared inside a Kotlin companion are reachable from Scala through the companion object, and a real class with a non-identifier name either links or is refused with a diagnostic; the pins (with -jar twins) flip.
+- [ ] **PINS-05** (Phase 180): Types declared inside a Kotlin companion are reachable from Scala through the companion object, and a real class with a non-identifier name is refused early with a diagnostic (user decision 2026-11-14); the pins (with -jar twins) flip.
 - [ ] **PINS-06** (Phase 181): Every remaining pin is classified (stale, intended negative, upstream-blocked, real gap); stale ones are deleted, intended negatives become documented non-pins.
-- [ ] **PINS-07** (Phase 181): The pin budget is 0 for own-work gaps (upstream-blocked ones counted apart if the user chooses so); the guard enforces it.
-- [ ] **PINS-08** (Phase 182): `DeepRuntimeBackingSpecTest` and `DeepTreePicklerTest` are enabled at a depth where they finish in the CI time-box, with the pickle byte-equality regression test; backlog 999.2 closes.
+- [ ] **PINS-07** (Phase 181): The pin budget is 0 for own-work gaps (upstream-blocked ones counted apart under `KNOWN-GAP-UPSTREAM`, user decision 2026-11-14; larger real gaps are listed for the next milestone); the guard enforces it.
+- [ ] **PINS-08** (Phase 182): `DeepRuntimeBackingSpecTest` and `DeepTreePicklerTest` are enabled at a reduced depth with a growth-rate assertion after the pickler fix removes the cubic re-copy, with the pickle byte-equality regression test; backlog 999.2 closes.
 
 ## 4. Requirements (add under "v0.26 Requirements" / "v0.27 Requirements" headings, same style as DOCS-05)
 
@@ -1596,8 +1600,8 @@ Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, CLEAN-
 
 
 - [ ] **PUBLISH-01** (Phase 195): A release version is derived from a `vX.Y.Z[-pre]` tag by a tested script and accepted by the build only as an explicit `-PreleaseVersion`; every publishable module produces main, sources and javadoc jars, POM and module metadata, enforced by the publication checker; the default snapshot build is unchanged.
-- [ ] **PUBLISH-02** (Phase 196): Artifacts are signed from an in-memory key in the environment (required only for release versions, verified locally with a throwaway key); the Central Portal upload mechanism and the plugin-portal path are chosen and wired but cannot upload without a release version, credentials and an explicit flag; user decisions and credential creation are recorded checkpoints.
-- [ ] **PUBLISH-03** (Phase 197): A tested checker enforces the runner and secret rules; a pull-request dry run on GitHub-hosted runners proves signed publication with no real secret; a `v*`-tag release workflow runs verify, the full CI gate, an approval-protected `release` environment and a GitHub release, with secrets only in the publish job.
+- [ ] **PUBLISH-02** (Phase 196): Artifacts are signed from an in-memory key in the environment (required only for release versions, verified locally with a throwaway key); the Central Portal upload mechanism and the plugin-portal path are chosen and wired but cannot upload without a release version, credentials and an explicit flag; the sbt and Mill plugins are released the same way (release-aware version, signing, inert publication, covered by the checker); credential creation is a recorded user checkpoint and the namespace, licence-header and security-contact decisions are applied, not re-asked.
+- [ ] **PUBLISH-03** (Phase 197): A tested checker enforces the runner and secret rules; a pull-request dry run on GitHub-hosted runners proves signed publication of the Gradle modules and the sbt and Mill plugins with no real secret (launcher availability on the hosted runner is the proof the plugins' publication is conditional on); a `v*`-tag release workflow runs verify, the full CI gate, an approval-protected `release` environment (deployment policy: `main` and tags `v*`) and a GitHub release, with secrets only in the publish job.
 - [ ] **PUBLISH-04** (Phase 198): One rehearsal with a pre-release version staged and dropped is recorded, and `docs/RELEASING.md` lets a maintainer release `v1.0.0` from the runbook; no document claims anything is published.
 - [ ] **IDIOM-01** (Phase 199): A script-backed census and baseline exist for every idiom lens, inline use and value-class candidate, with one ranked list that the user approved.
 - [ ] **IDIOM-02** (Phase 200): The approved idiom rows are applied module by module, each slice behaviour-preserving under proof P1-P4.

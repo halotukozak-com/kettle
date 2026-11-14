@@ -1,6 +1,6 @@
 # Ranked slice list (for user approval)
 
-Date: 2026-11-14. Source: `IDIOM-BASELINE-199.md` plus read-only greps. Order key: risk ascending, sites ascending, dependency order. Proof types are P1 (javap API parity), P2 (test pass sets), P3 (testkit fixtures unchanged), P4 (ktlint and warnings-as-errors). Nothing here changes code.
+Date: 2026-11-14. Source: `BASELINE.md` plus read-only greps. Order key: risk ascending, sites ascending, dependency order. Proof types are P1 (javap API parity), P2 (test pass sets), P3 (testkit fixtures unchanged), P4 (ktlint and warnings-as-errors). Nothing here changes code.
 
 ## Findings that change the plan
 

@@ -11,5 +11,6 @@ Milestone v0.27 item (4).
 - A branch is deletable only if it is merged into main (`git branch --merged origin/main`) or the user names it; open PRs' branches (`gh pr list`) are never touched; an agent worktree with uncommitted changes is never removed (check `git -C <wt> status --short`).
 
 ## Rules
+- The throwaway red-run branch of 191-03 (`tmp/residue-gate-red`) is a remote branch too: it is deleted only through the approved list.
 - No remote deletion without the user's explicit list: the plan produces the list, the user approves, then deletion runs. Local pruning of merged branches and clean worktrees is allowed within the plan.
-- The gate reuses 190's residue script; it fails CI on `Phase \d+`, `.planning` and milestone labels outside the allowed places. It lands LAST, after 190 is green, so the gate never fires on its own introduction.
+- The gate reuses 190-01's residue script, which lives in the repo as `scripts/check-residue.py` (allow-list `scripts/residue-allowlist.txt`) because CI cannot read `.planning`; it fails CI on `Phase \d+`, `.planning` and milestone labels outside the allowed places. It lands LAST, after 190 is green, so the gate never fires on its own introduction.

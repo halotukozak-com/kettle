@@ -16,6 +16,7 @@ A `site/` directory builds a Starlight site from the repository's guide pages wi
 
 - Location `site/` at the repository root; own `package.json` and committed `package-lock.json`; npm, Node 22 LTS, exact versions pinned (resolve with `npm view` at execution time, record in the plan summary; never `latest`).
 - Single source of truth: `docs/guide/*.md` plus `docs/COMPATIBILITY.md`. `site/scripts/sync-docs.mjs` copies them to `site/src/content/docs/` (git-ignored) and adds Starlight front matter (title from the first `# H1`, description from the first paragraph, sidebar order from a table in the script) and rewrites relative `.md` links to site routes. Rejected: committing copied pages (drift), symlinks (break on Windows checkouts and Astro content collections).
+- Content layout (Starlight docs, `StarlightPage`): `site/src/content/docs/` is generated and git-ignored; the hand-written landing page is the tracked `site/src/pages/index.astro` (Phase 173); the sync never writes `index`.
 - `site` and `base` come from the environment (`SITE_URL`, `SITE_BASE`), default none and `/`, so the preview artifact opens from any path and the later Pages deploy sets both without a code change.
 - Contributor pages (`docs/contributing/`) are NOT on the site in this milestone (open question to the user); the guide links to them on GitHub only after the repository is public, so the site does not link to them at all.
 - Site text carries no phase, plan or requirement identifiers and no claim that the repository is public or any artifact is published.

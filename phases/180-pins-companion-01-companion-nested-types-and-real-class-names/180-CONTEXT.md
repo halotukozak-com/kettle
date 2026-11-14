@@ -8,7 +8,7 @@
 Two groups of proven-open (2026-11-14) gaps in the pluginDeriveFixtures, both about where a nested Kotlin type lands in the Scala namespace:
 
 1. `unsup151-54-class-in-companion`, `-enum-in-companion`, `-enum-in-interface-companion` (and their `-jar` twins): a class or enum declared inside a Kotlin companion is the real class `Widget$Companion$Row`, but Scala sees no member `Row` on the companion object ("not a member of object"). Flip condition in the pins: re-home companion-nested types onto the Scala companion object.
-2. `unsup151-52-real-class-unreachable` (and `-jar`): a real nested class with a non-identifier name (`` `Weird name` ``) compiles from Scala but fails with `NoClassDefFoundError Outer$Weird$u0020name` because scalac flat-encodes the name differently from the JVM name Kotlin emits. Either emit the name scalac looks up, or refuse earlier with a diagnostic (then the fixture stops being a pin and becomes an intended negative with a refusal assertion).
+2. `unsup151-52-real-class-unreachable` (and `-jar`): a real nested class with a non-identifier name (`` `Weird name` ``) compiles from Scala but fails with `NoClassDefFoundError Outer$Weird$u0020name` because scalac flat-encodes the name differently from the JVM name Kotlin emits. Decided by the user 2026-11-14: refuse earlier with a diagnostic (the fixture stops being a pin and becomes an intended negative with a refusal assertion); the name is not emitted under another name.
 
 ## Where the code is (verified by grep, 2026-11-14)
 

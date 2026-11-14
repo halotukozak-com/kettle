@@ -1,7 +1,7 @@
 # Phase 181: PINS-NEGATIVES-01 - Intended Negatives and the Zero Gate - Context
 
 **Gathered:** 2026-11-14 (planning only)
-**Status:** Drafted, not executed. BLOCKED on Phase 151 (UNSUP-ZERO-01) finishing and on Phases 178-180 and 182.
+**Status:** Drafted, not executed. BLOCKED on Phase 151 (UNSUP-ZERO-01) finishing, on Phase 177 (PR #64, guard and budget file) and on Phases 178-180 and 182.
 
 ## Phase Boundary
 
@@ -13,10 +13,10 @@ After the engine fixes, every pin that is left is one of: (a) fixed by Phase 151
 - scala/scala3#27176: FBoundAcceptance, ClassLevelFBounded, FBoundedMethodTypeParam, JvmErasureBounds, unsup151-32/33. Upstream-blocked; memory rule: wait for upstream, no workaround facade.
 - invariant star projection (IrModuleExtractorTest x3, ktor-client x2), generic value class direct position (Scala3TypeMappingTest x3, ValueClassMappingTest 1070, unsup151-30), value-class member compounds / suspend ref-underlying, vararg disambiguation, default omission (DefaultArgumentMappingTest 404, FidelityReachProofTest 504/597, copypartial-b, unsup151-12-*), naming refusals (unsup151-15, -25, -52-nested-class-name-refused), kotlinx-html x3, intersect-known-limitation, unsignedarith ("never"), SqldelightRuntime QueryResult.Value, DifferentialEquivalenceTest multifile (frozen IR path).
 
-## Decisions needed from the user (asked in the milestone report)
+## Decisions (locked by the user, DECISIONS-2026-11-14.md; no waiting)
 
-1. Pins that cannot reach zero by our own work (scala/scala3#27176; unsignedarith "never"): either keep a second marker class that the guard counts separately (`KNOWN-GAP-UPSTREAM:`, budget tracked, not part of "zero"), or reclassify them as intended negatives with the upstream issue linked. Plan 02 implements whichever is chosen; default if unanswered: reclassify "never" cases as negatives and keep upstream-blocked ones under a separate counter so the "own-work" count still reaches zero.
-2. Which still-open real gaps (item d) get their own fix phase in v0.25 versus a later milestone. Default: only those the census marks small (one mapper site); the rest go to a successor milestone and the budget gate stays above zero until then.
+1. Pins that cannot reach zero by own work: "never" cases (unsignedarith) become documented intended negatives (marker and knownGapReason removed, page entry). Upstream-blocked pins (scala/scala3#27176) stay under a separate marker class `KNOWN-GAP-UPSTREAM:` with its own counter; the own-work count reaches zero without them.
+2. Real gaps still open (item d): only small single-place mapper gaps (one mapper site) get a fix phase in v0.25, and only Phases 178-180 are that budget. The budget for own work in plan 02 is 0 and it is met by classifying, not by building: every larger gap is listed in the successor-milestone list in the summary (reified markers, generic value classes, vararg disambiguation, star projection, kotlinx-html curried derivation, suspend value-class returns, and so on) and is converted to a documented limit (intended negative) or an upstream counter row, never left as an own-work pin. No new fix phases are added by this phase.
 
 ## Overlaps and blockers
 
