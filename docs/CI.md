@@ -8,7 +8,7 @@ The repository lives at `halotukozak-com/kettle`; the self-hosted runners `ubunt
 
 ## Scala matrix
 
-The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` from `gradle.properties` and emits the list of Scala 3 versions (a single version when they are equal, two otherwise). Every other job fans out over that list, so each job below exists once per Scala version. Nothing in the workflow hard-codes a Kotlin or Scala version.
+The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` from `gradle.properties` and emits the list of Scala 3 versions (a single version when they are equal, two otherwise). Every other job fans out over that list, so each job below exists once per Scala version. On a pull request every job runs the primary (LTS) leg only, so the floor and `next` legs are exercised by pushes to `main`, the nightly schedule and manual runs; those events run every leg. Nothing in the workflow hard-codes a Kotlin or Scala version.
 
 ## Jobs
 
