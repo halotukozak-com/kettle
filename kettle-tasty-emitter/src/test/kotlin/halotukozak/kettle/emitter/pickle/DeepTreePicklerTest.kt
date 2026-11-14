@@ -81,6 +81,7 @@ class DeepTreePicklerTest {
         pickleOnSmallStack(unitOf(holder(values = [value])))
     }
 
+    // KNOWN-GAP: the owner-chain walk in Scala3TreePickler.ownerReference is quadratic at 20000 deep; flips when the walk is linear
     @Disabled(
         "quadratic owner-chain walk in Scala3TreePickler.ownerReference makes the 20000-deep case run for tens of minutes; tracked as backlog 999.2",
     )

@@ -13,6 +13,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
+// KNOWN-GAP: each 20000-deep case takes tens of minutes in RuntimeBackingSpec.allFor; flips when the superlinear cost is removed
 @Disabled(
     "each 20000-deep case takes tens of minutes: a superlinear cost in RuntimeBackingSpec.allFor, tracked as backlog 999.2",
 )
