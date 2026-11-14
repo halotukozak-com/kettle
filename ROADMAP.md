@@ -1014,11 +1014,24 @@ Plans:
 **Requirements**: ZERO-SKIP-01
 **Depends on:** Phase 163 (it re-enables the sbt, Mill and scala-cli spikes and the native probe; this phase covers what is left)
 **Scope:** classify each remaining skip (missing launcher on the runner, environment gate, flaky timing such as the ContextReuseCanary wall-clock test, 20000-deep stack tests, genuinely unsupported); fix or install the cause; replace each loud skip with a real run or delete the test. Reconcile the zero target for PR runs (`test-gradle-plugin` on 3.3.9 and 3.10.1, selector narrowing, primary-leg-only PRs) with CI cost: record it as a dashboard decision, do not widen PR matrices silently.
-**Plans:** 1 plan so far (the rest after Phase 163)
+**Success criteria:**
+1. `skipped_tests.py` (unit-tested first) counts SKIPPED from JUnit XML with a reason per test and splits `unexplained` from `by design` (`not applicable on ...` reason from PR #68); `collect-reports` records `skipped-tests-scala-<ver>.json` for the dashboard.
+2. After Phases 163 and 182 the first `main` run lists 0 unexplained SKIPPED tests (29 before: 25 launcher, 3 Deep, 1 ContextReuseCanary); no `@Disabled`, `@EnabledIf*`, `@DisabledIf*` or `assume*` remains in the sources, guarded by a test.
+3. Every excluded test tag (`external-launcher`, `kotlin-native`, `benchmark`) has a named nightly job (the Kotlin/Native probe on a hosted x86-64 runner); a script test fails when a tag has no job.
+4. The PR-versus-main matrix difference and the missing Scala x Kotlin combinations (test-kt runs on the primary Scala leg only) are a recorded decision with measured cost (164-DECISION.md); only the option the user picked is applied.
+5. The main-only gate (`--fail-on-unexplained`, per-leg by-design expectation file) is green on a real `main` run.
+**Plans:** 7 plans (164-01 done as a pull request)
 
 Plans:
-- [ ] 164-01 (done as a pull request, no plan file): fixtures that do not run on a Kotlin line or Scala version are reported as SKIPPED with a recorded `skipReason` instead of being filtered out silently (69 fixtures; user decision 2026-11-14). The dashboard card "Nieuruchamiane z powodu wersji" then folds into the SKIPPED counter.
-- [ ] TBD: remaining plans after Phase 163 (run /gsd-plan-phase 164)
+- [ ] 164-01 (done as a pull request #68, no plan file): fixtures that do not run on a Kotlin line or Scala version are reported as SKIPPED with a recorded `skipReason` instead of being filtered out silently (69 fixtures; user decision 2026-11-14). The dashboard card "Nieuruchamiane z powodu wersji" then folds into the SKIPPED counter.
+- [ ] 164-02-PLAN.md -- wave 1: tested skip counter script, XML in the uploads, JSON artifact from collect-reports (needs PR #68 merged)
+- [ ] 164-03-PLAN.md -- wave 2: Deep-stack tests confirmed enabled after Phase 182, no own fix (needs Phase 182)
+- [ ] 164-04-PLAN.md -- wave 2: ContextReuseCanary wall-clock test to a `benchmark` tag, nightly run (needs Phase 163 plan 03 for the workflow)
+- [ ] 164-05-PLAN.md -- wave 3: launcher skips re-measured after Phase 163, Kotlin/Native probe on a hosted runner, tag-has-a-job guard (needs Phase 163 merged)
+- [ ] 164-06-PLAN.md -- wave 3: PR-versus-main matrix decision with cost, checkpoint:decision for the user, then only the chosen option
+- [ ] 164-07-PLAN.md -- wave 4: main-only gate on unexplained skips with per-leg expectation, final numbers (needs 163, 182 and 164-02..06)
+
+Decision on version-gated fixtures: out of the zero target with a recorded reason (recommendation in 164-CONTEXT.md, confirmed by the user in 164-06).
 
 <!-- phases 171-204 drafted 2026-11-14 -->
 
