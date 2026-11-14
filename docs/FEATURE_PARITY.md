@@ -348,7 +348,7 @@ and [`USAGE.md`](USAGE.md), not a Kotlin construct).
 - **The delegated-property DSL is unreachable, exposed-core** (`org.jetbrains.exposed:exposed-core:1.6.0`).
   `var name by Users.name` needs `exposed-dao`'s own live-transaction machinery, which Kettle's derivation
   does not model. An explicit, locked-scope exclusion, not a surprise finding.
-- **Several other `NESTED_CLASS`-refused `OBJECT`/`ENUM_CLASS` declarations on `Table`/`Op`/vendor classes
+- **Several other `OBJECT`/`ENUM_CLASS` declarations that were refused as nested classes on `Table`/`Op`/vendor classes
   have no other live carrier, exposed-core** (`org.jetbrains.exposed:exposed-core:1.6.0`). `TableEngine`,
   `Dual`, `CharsetOption`, `TRUE`, `FALSE`, `MySQL`, `MariaDB`, `PostgreSQL`, `Oracle`, `H2MajorVersion`, and
   `H2CompatibilityMode` are all still refused with a diagnostic, the same representability limit
