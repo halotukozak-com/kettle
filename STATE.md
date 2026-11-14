@@ -61,3 +61,7 @@ rename, single force-push, needs explicit user consent); real ktlint wiring; IDE
 ## Session Continuity
 
 Last session: 2026-11-10. Resume with `/gsd:progress`; next: 140-07/08 results, push, 140-09, 140-10, then 147 gate evidence.
+
+### Roadmap Evolution
+
+- Phase 164 added (2026-11-14): ZERO-SKIP-01, zero skipped tests and the full Scala/Kotlin matrix on every run.

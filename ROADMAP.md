@@ -965,6 +965,17 @@ Plans:
 - [ ] 152-04-PLAN.md -- wave 3: guard test for the trigger `paths` filter against the READ list, widening only if the audit allows
 - [ ] 152-05-PLAN.md -- wave 4: wall-clock before/after from CI data, attribution against Phases 160 and 161, final docs
 
+### Phase 164: ZERO-SKIP-01 — Zero Skipped Tests and the Full Scala/Kotlin Matrix on Every Run
+
+**Goal:** Every test runs on every supported Scala (3.3.9, 3.9.0, 3.10.1) and Kotlin (1.9-2.4) leg, and no test is skipped. The dashboard tab "Wersje Scali i Kotlina" tracks two numbers with target 0: SKIPPED tests in the latest `main` run (29 distinct on 2026-11-14) and job combinations `main` runs that pull requests do not.
+**Requirements**: ZERO-SKIP-01
+**Depends on:** Phase 163 (it re-enables the sbt, Mill and scala-cli spikes and the native probe; this phase covers what is left)
+**Scope:** classify each remaining skip (missing launcher on the runner, environment gate, flaky timing such as the ContextReuseCanary wall-clock test, 20000-deep stack tests, genuinely unsupported); fix or install the cause; replace each loud skip with a real run or delete the test. Reconcile the zero target for PR runs (`test-gradle-plugin` on 3.3.9 and 3.10.1, selector narrowing, primary-leg-only PRs) with CI cost: record it as a dashboard decision, do not widen PR matrices silently.
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 164 to break down)
+
 ## Backlog
 
 ### Phase 999.2: Fix the quadratic cost of 20000-deep nested-object chains in RuntimeBackingSpec.allFor and Scala3TreePickler.ownerReference, then re-enable the two Deep tests (PARTIAL 2026-11-13: constants cut; the two Deep tests stay @Disabled at 20000 deep, output is Theta(depth^2))
