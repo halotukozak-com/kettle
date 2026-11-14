@@ -10,7 +10,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeEmpty
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -22,7 +22,7 @@ import kotlin.io.path.name
  * `sbt publish`'d-then-`addSbtPlugin`'d artifact (earlier probes only ever wrote settings inline into a
  * scratch `build.sbt`). Both tests record verbatim CONFIRMED/REFUTED (resp. CLOSED/OPEN) evidence lines.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class SbtPluginPurityTest {
     /** `kettle-consumer` but NOT `kettle-consumer-support` -- the support jar legitimately IS present. */
     private val kettleConsumerNotSupport = Regex("kettle-consumer(?!-support)")

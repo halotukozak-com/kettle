@@ -39,7 +39,10 @@ class ExternalLauncherTagGuardTest {
 
     private val spikeTestClasses: List<Class<*>> by lazy {
         val packageName = ExternalLauncherTagGuardTest::class.java.packageName
-        val classesRoot = Path.of(ExternalLauncherTagGuardTest::class.java.protectionDomain.codeSource.location.toURI())
+        val classesRoot = Path.of(
+            ExternalLauncherTagGuardTest::class.java.protectionDomain.codeSource.location
+                .toURI(),
+        )
         val packageDir = classesRoot.resolve(packageName.replace('.', '/'))
         Files.list(packageDir).use { entries ->
             entries

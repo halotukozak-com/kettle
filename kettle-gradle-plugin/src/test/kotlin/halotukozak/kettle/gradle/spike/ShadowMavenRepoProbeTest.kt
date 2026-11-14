@@ -8,7 +8,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -22,7 +22,7 @@ import java.nio.file.Path
  * each build tool needs its own classpath-task/target override. This class does not try to make the
  * shadow win; it records what happens.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class ShadowMavenRepoProbeTest {
     @Test
     fun `with a byte-divergent shadow repo prepended, a clean-cache resolve picks one jar and its hash is recorded`(

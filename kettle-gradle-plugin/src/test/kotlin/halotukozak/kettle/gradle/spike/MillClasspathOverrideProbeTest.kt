@@ -7,7 +7,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.nulls.shouldNotBeNull
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.net.URI
@@ -30,7 +30,7 @@ import java.time.Duration
  * is the `mill-dist-<v>-mill.sh` script published to Maven Central (`com.lihaoyi:mill-dist`); this probe
  * downloads it and points `kettle.millLauncher` at it for the run.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class MillClasspathOverrideProbeTest {
     @Test
     fun `a Mill runClasspath override returns PathRefs into the task dest on the chosen Mill line`(
