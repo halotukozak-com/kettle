@@ -52,6 +52,11 @@ class UnsupportedFeatureTest {
     }
 
     @Test
+    fun `the lifted UNNAMED_PACKAGE category is not registered`() {
+        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf listOf("UNNAMED_PACKAGE")
+    }
+
+    @Test
     fun `render starts with the pre-08-04 backward-compatible prefix`() {
         val feature = UnsupportedFeature(
             construct = UnsupportedConstruct.NESTED_CLASS,

@@ -95,10 +95,15 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     SEALED_HIERARCHY_NOT_EMITTABLE("sealed hierarchy with an unemittable child", "SEALED-01"),
 
     /**
-     * A member whose Scala name would clash with another declaration in the same emitted unit. Raised at
-     * more than one site with different meanings: a cross-file facade merge, a companion `apply`
-     * re-homing, an operator alias, a synthesized companion member, and receiver and context
-     * parameter name clashes. The `reason` text says which.
+     * A member whose Scala name or erased signature would clash with another declaration in the same
+     * emitted unit. Every remaining raise site has a measured (c) control on the pinned compiler: a
+     * companion `apply` re-homing or synthesized member whose erased signature is already occupied
+     * (`unsup151-56-control-occupied-apply`, `unsup151-56-control-value-class-same-apply`), an extension
+     * receiver named like a companion (`unsup151-25-control-extension-named-like-companion`), an operator
+     * alias onto a second `apply` (`unsup151-24-control-operator-alias-collision`) and an encoded-name
+     * collision (`unsup151-15-control-encoded-name-collision`). The value-versus-value cross-file guard
+     * and the property-named-like-a-companion guard are unreachable (kotlinc rejects the source). The
+     * `reason` text says which.
      */
     MEMBER_NAME_COLLISION("member name collision with a synthesized member", "v1 representability limit"),
 
