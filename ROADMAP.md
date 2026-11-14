@@ -109,7 +109,7 @@ before any batch is migrated.
   <!-- phases: 155-158 -->
 - 📋 **v0.23 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v0.21 and becomes the core of its own milestone, where all
-  unsupported features are worked on together. Starts after v0.22. Phase 151 keeps its number and its 58 plans:
+  unsupported features are worked on together. Starts after v0.22. Phase 151 keeps its number and its 63 plans (plans 60-64 added 2026-11-14 for the value-class lane residue):
   46 have a SUMMARY (the lifted features are already on master), 12 remain (151-36, 151-38 optional, 151-50 and the
   closings 151-10, 13, 20, 23, 27, 31, 35, 37, 39). Because v0.22 renames the packages (156) and moves `.planning`
   (157) first, the remaining plans' file paths (`dev/kettle`) and their `.planning` references must be re-pointed
@@ -868,7 +868,7 @@ there is not reformatted twice.
 **Added 2026-11-12** (user decision).
 **Requirements**: UNSUP-ZERO-01
 **Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise
-**Plans**: 58 plans (25 waves, at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, plan 55 in wave 22 and plan 56 in wave 14, plans 57 and 58 (empty-package reference in the models, then the UNNAMED_PACKAGE lift, after plan 47 landed only its pickler half) in waves 15 and 16, closing plans 31, 37, 20, 23, 13, 27, 39 moved to waves 14, 21, 22, 23, 24, 18, 25; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
+**Plans**: 63 plans (28 waves, at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, plan 55 in wave 22 and plan 56 in wave 14, plans 57 and 58 (empty-package reference in the models, then the UNNAMED_PACKAGE lift, after plan 47 landed only its pickler half) in waves 15 and 16, closing plans 31, 37, 20, 23, 13, 27, 39 moved to waves 14, 21, 22, 23, 24, 18, 25; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
 
 Plans:
 - [ ] 151-01-PLAN.md — census and frozen per-library baselines (evidence only)
@@ -930,6 +930,11 @@ Plans:
 - [ ] 151-57-PLAN.md — empty-package type reference in both models, both front ends, erasure and the pickler type-reference writers (wave 15, after 47, 45, 30, 12, 8, 56)
 - [ ] 151-58-PLAN.md — resume plan 47: lift the UNNAMED_PACKAGE mapper refusal, delete the entry, update baseline and docs (wave 16, after 57 and 47)
 - [ ] 151-59-PLAN.md — finish plan 49: lift suspend returning a value class over a reference type via a result-boxing forwarder, then delete SUSPEND_VALUE_CLASS_COMPOUNDING (wave 23, after 49 and 55)
+- [ ] 151-60-PLAN.md — lift suspend + default-valued parameter on a value-class member (`$default` target with Continuation before the mask) (wave 24, after 49, 55, 59 and PR #42 merged)
+- [ ] 151-61-PLAN.md — lift suspend + kotlin.Result on a value-class member (hash scan for Result), delete valueClassMemberBridgeGap (wave 25, after 60)
+- [ ] 151-62-PLAN.md — lift the generic value class in direct position via the erasure-bridge path (wave 26, after 48 and 61)
+- [ ] 151-63-PLAN.md — lift the `internal` value-class constructor as `private[pkg] apply` (decision checkpoint on package-not-module semantics; the only model change: privateWithin in Scala3Tree and Scala3TreePickler) (wave 27, after 62)
+- [ ] 151-64-PLAN.md — close the value-class lane: delete VALUE_CLASS_MEMBER_BRIDGE, narrow VALUE_CLASS to the proven vararg guard and `private` constructor, baseline, docs (wave 28, after 61, 62, 63; plan 39 runs after it)
 
 ### Phase 160: CI-SELECT-01 — Selective Test Execution With a Safety Net
 
