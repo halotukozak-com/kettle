@@ -10,7 +10,7 @@ Artifacts are signed with an in-memory key supplied only through the environment
 
 ## Decisions already made
 
-- Licence: MIT, copyright Bartłomiej Kozak (user decision 2026-11-14). The licence entry in every POM is Phase 170 plan 04.
+- Licence: Apache-2.0 (user decision 2026-11-14; PR #62). The licence entry in every POM is Phase 170 plan 04.
 - First published tag is `v1.0.0`. Tags stay local until then; rehearsals use pre-release or staging versions only and never publish a final version.
 - The repository stays private until `v1.0.0`. No account, token, key or secret is created by an agent; each is a user-action checkpoint named in the plan that needs it.
 - Open, kept as explicit decision checkpoints (not decided here): `publishing-namespace` (which Maven Central namespace), `security-contact` (SECURITY.md address), `licence-headers` (SPDX/headers in sources or none).

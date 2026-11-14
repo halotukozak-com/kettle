@@ -10,7 +10,7 @@ A `site/` directory builds a Starlight site from the repository's guide pages wi
 
 - Generator: Astro Starlight (built-in Pagefind search, dark mode, accessible defaults).
 - The repository is private and Pages is unavailable on the Free plan for private repositories. The site is built and uploaded as a CI artifact only. Deploy to GitHub Pages happens after the repository goes public in v1.0.0. Nothing may be exposed meanwhile.
-- Licence of the repository: MIT (decision `licence-choice` answered; the site footer and docs name it, the file itself belongs to Phase 168).
+- Licence of the repository: Apache-2.0 (decision `licence-choice` answered; the site footer and docs name it, the file itself belongs to Phase 168).
 
 ## Decisions made while planning (change only with the user)
 

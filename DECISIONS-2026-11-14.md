@@ -1,6 +1,6 @@
 # User decisions 2026-11-14 (planning of v0.25-v0.31)
 
-- Licence: MIT, copyright Bartłomiej Kozak. Licence headers: none. Security contact: GitHub private vulnerability reporting.
+- Licence: Apache-2.0 (the user's own PR #62 supersedes the earlier MIT answer; LICENSE plus NOTICE). Licence headers: none. Security contact: GitHub private vulnerability reporting.
 - Publishing namespace: `com.halotukozak` (same as alpaca, Sonatype Central).
 - Site: Astro Starlight; built in CI now, deployed to GitHub Pages only after v1.0.0; URL `kettle.halotukozak.com` (`SITE_URL=https://kettle.halotukozak.com`, `SITE_BASE=/`). `docs/contributing/` stays off the public site.
 - Jobs with secrets (publishing, dry run) run on GitHub-hosted runners; self-hosted runners are removed before the repository goes public.
