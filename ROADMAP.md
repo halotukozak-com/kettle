@@ -115,13 +115,13 @@ before any batch is migrated.
   (157) first, the remaining plans' file paths (`dev/kettle`) and their `.planning` references must be re-pointed
   before they run. The user approves the final scope before `/gsd:new-milestone` runs.
   <!-- phases: 151 -->
-- 📋 **v0.24 Public-Ready Documentation & Repository (PLANNED, scope not yet approved; drafted 2026-11-13)** — user
+- 📋 **v0.24 Public-Ready Documentation & Repository (PLANNED, scope approved 2026-11-14 by the user; phases 165-170 drafted 2026-11-14, no plans yet; drafted 2026-11-13)** — user
   request 2026-11-13: human-readable docs, a proper README, and the repository prepared to become public. Starts
   after v0.23. Measured 2026-11-13 as the starting point: `halotukozak/kettle` is private; `README.md` has 190 lines;
   `docs/` already holds ARCHITECTURE, MODULES, USAGE, COMPATIBILITY, FEATURE_PARITY, UNSUPPORTED_CONSTRUCTS,
   version-configuration, tasty-version-target, TEST_PINS, SUPPORT and CI (written for contributors and agents rather
   than first-time readers); the repository root has no `LICENSE`, `CONTRIBUTING`, `SECURITY` or `CODE_OF_CONDUCT`.
-  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v0.21 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Phases moved here by the user 2026-11-13, in this order: 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain, moved from v0.21); (152 CI wall-clock time moved on to milestone v0.29 CI Speed-Up, user decision 2026-11-13); then the tooling backlog items 999.8 stop requiring experimental Kotlin compiler flags in published modules; 999.9 scalafmt; 1550 ktlint 2.0 bump and empty unparseable list (late, so the alpha can settle; they run after the v0.22 rename and `.planning` purge, so the mass format touches the renamed tree once). Draft scope for the docs part: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
+  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v0.21 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Phases moved here by the user 2026-11-13, in this order: 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain, moved from v0.21); (152 CI wall-clock time moved on to milestone v0.29 CI Speed-Up, user decision 2026-11-13); then the tooling backlog items 999.8 stop requiring experimental Kotlin compiler flags in published modules; 999.9 scalafmt; 999.10 ktlint 2.0 bump (the earlier text said "1550", a typo for 999.10; Phase 155 is the v0.22 transfer and is already shipped) and empty unparseable list (late, so the alpha can settle; they run after the v0.22 rename and `.planning` purge, so the mass format touches the renamed tree once). Draft scope for the docs part: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
   `com.halotukozak` group, supported Kotlin and Scala versions, status and limits); (2) rewrite or split `docs/` into a
   guide for users versus internals for contributors, with the full Kotlin-feature list and what does not work and why
   (the earlier full-docs request); (3) licence choice and headers, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`,
@@ -131,7 +131,8 @@ before any batch is migrated.
   `com.halotukozak.kettle`); the publishing CI itself is milestone v0.28 (user decision 2026-11-13). Flipping the repository to public is NOT part of this milestone: it is milestone v1.0.0 (user decision 2026-11-13). It happens only after 157 (history purge)
   and 155 (transfer) from v0.22, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
-  <!-- phases: 145, 148, 999.8, 999.9, 1550 -->
+  **Drafted phases (2026-11-14):** 165 README-01, 166 DOCS-SPLIT-01, 167 DOCS-FEATURES-01 (blocked on Phase 151), 168 REPO-FILES-01 (blocked on the licence decision), 169 PUBLIC-AUDIT-01, 170 COORDS-01; requirements DOCS-01..DOCS-07 are listed under "v0.24 Requirements" before the Backlog. The order and blockers are in Phase Details.
+  <!-- phases: 145, 148, 165, 166, 167, 168, 169, 170, 999.8, 999.9, 999.10 -->
 - 📋 **v0.25 Pins to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: bring the
   number of pinned known gaps down to zero. Starts after v0.24 (the milestone order is the user's; it can be
   swapped). A pin is a test that locks behaviour which is not the target (convention in `docs/TEST_PINS.md`,
@@ -757,6 +758,15 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero.
 - [ ] **Phase 152: CI-COST-01** (v0.29) — CI wall-clock time.
 
+### Phases drafted for v0.24 (2026-11-14)
+
+- [ ] **Phase 165: README-01** (v0.24) — reader-first README.
+- [ ] **Phase 166: DOCS-SPLIT-01** (v0.24) — docs split into a user guide and contributor internals.
+- [ ] **Phase 167: DOCS-FEATURES-01** (v0.24) — full Kotlin-feature list and the not-working register (blocked on Phase 151).
+- [ ] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, templates (blocked on the licence decision).
+- [ ] **Phase 169: PUBLIC-AUDIT-01** (v0.24) — public-readiness audit.
+- [ ] **Phase 170: COORDS-01** (v0.24) — publishing coordinates.
+
 ## Phase Details
 
 ### Phase 145: SCALA-NIGHTLY-01 — Scala Test Legs: 3.3 Floor, 3.9 LTS, 3-next, Manual Nightlies
@@ -975,6 +985,88 @@ Plans:
 
 Plans:
 - [ ] TBD (run /gsd-plan-phase 164 to break down)
+
+## v0.24 Requirements
+
+- [ ] **DOCS-01** (Phase 165): `README.md` is reader-first: what Kettle is, a 5-minute example that was run, install coordinates, supported Kotlin and Scala versions, status and limits, links to the guide.
+- [ ] **DOCS-02** (Phase 166): `docs/` has a user guide (adopting Kettle) and a contributor part (architecture, modules, CI, pins) in separate places, and every existing page has a home or is deleted.
+- [ ] **DOCS-03** (Phase 167): A complete list of supported Kotlin features, each with the mechanism that implements it, and a list of what does not work, each with the reason; both generated from or checked against the real registry and tests.
+- [ ] **DOCS-04** (Phase 168): The repository root has `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and issue and pull-request templates; the licence is the one the user chose.
+- [ ] **DOCS-05** (Phase 169): A written public-readiness audit (secrets, personal data, internal paths and runner names, third-party licences, clean-clone build) with every finding fixed or accepted by the user.
+- [ ] **DOCS-06** (Phase 170): Publishing coordinates (Maven Central group, Gradle plugin id, artifact names, POM metadata) are fixed, documented and checked locally; no publishing CI.
+- [ ] **DOCS-07** (Phases 145, 148, 999.8, 999.9, 999.10): tooling closure carried into v0.24 as listed in the v0.24 milestone bullet (LINT-01, SCALA-NIGHTLY-01 and the backlog items); their requirement IDs stay with those phases.
+
+### Phase 165: README-01 — Reader-First README
+
+**Goal:** A first-time reader learns in the README what Kettle is, runs a 5-minute example and finds the install coordinates, without opening `docs/`.
+**Requirements**: DOCS-01
+**Depends on:** Phase 170 for the final coordinates (use the current `com.halotukozak` names; update once 170 closes). Not blocked on Phase 151 (limits link to the guide).
+**Success criteria:**
+1. The README sections are: what and why, 5-minute example, install, supported versions, status and limits, links; the version table equals `docs/COMPATIBILITY.md` (checked by a script or by hand with the diff recorded).
+2. The example was run from a clean checkout and its output is pasted verbatim; the command is in the README.
+3. Every relative link resolves (link check run and recorded); no claim of "supports all of Kotlin": limits point to the guide.
+4. The old README text is not lost: facts moved to `docs/` pages (Phase 166) are listed in the plan summary.
+**Plans:** 0 plans
+
+### Phase 166: DOCS-SPLIT-01 — Split `docs/` Into a User Guide and Contributor Internals
+
+**Goal:** `docs/` separates what an adopter reads from what a contributor or agent reads, with an index.
+**Requirements**: DOCS-02
+**Depends on:** none (structure and prose only). Can run in parallel with Phase 151; the feature list and the not-working register are Phase 167.
+**Success criteria:**
+1. `docs/` has an index; the guide part covers architecture overview, how to adopt Kettle (Gradle, sbt, Mill, scala-cli as supported today), configuration and troubleshooting; the contributor part holds the module map, CI, test pins, version targets.
+2. A table maps each of the 11 current pages to its new place (moved, merged, split or deleted); no page disappears without a row.
+3. Every claim about a build step or task name was checked against the current build files (the plan records how); planning IDs (phase numbers, requirement IDs) do not appear in the guide.
+4. Link check green; `docs/CI.md` and other files referenced by CI scripts (path filters, selector) are not broken: the CI selector tests pass.
+**Plans:** 0 plans
+
+### Phase 167: DOCS-FEATURES-01 — Full Kotlin-Feature List and the Not-Working Register
+
+**BLOCKED on Phase 151 (UNSUP-ZERO-01) finishing** (its remaining plans change what works; writing earlier produces stale pages). Also depends on Phase 166 for the page location.
+**Goal:** The user's full-docs request (2026-09-16 items 3 and 4): a complete list of Kotlin features Kettle handles, with how each is achieved, and a list of what does not work, with why.
+**Requirements**: DOCS-03
+**Depends on:** Phase 151 closed; Phase 166.
+**Success criteria:**
+1. Each supported feature row names the mechanism (for example the default-argument mask bridge, folded outer parameter for inner classes) and a test or fixture that proves it; rows without a proof are not listed as supported.
+2. The not-working list equals the final `UnsupportedConstruct` registry and `docs/UNSUPPORTED_CONSTRUCTS.md` after 151 (a script or test compares the two lists), each with the reason; if the registry is empty the page says so and lists the remaining design limits (for example the stdlib-reach issue scala/scala3#27176).
+3. `docs/FEATURE_PARITY.md` and the new list agree (no feature in one and missing in the other); disagreements are resolved against code, not planning prose.
+4. A reviewer who has not read the planning files can find, for any Kotlin construct, whether it works.
+**Plans:** 0 plans
+
+### Phase 168: REPO-FILES-01 — Licence and Community Files
+
+**BLOCKED on the user's licence decision** (dashboard decision `licence-choice`, queued 2026-11-14). Do not pick a licence in the plan.
+**Goal:** The repository carries a licence and the standard community files.
+**Requirements**: DOCS-04
+**Depends on:** the licence decision; Phase 169 third-party licence results (the chosen licence must be compatible with the dependencies).
+**Success criteria:**
+1. `LICENSE` holds the chosen licence text unchanged; the README and the published POM metadata name it (POM part checked in Phase 170); the file-header decision (headers or none) is the user's answer, applied or consistently not applied.
+2. `CONTRIBUTING.md` (build, test, format commands that were run), `SECURITY.md` (a private reporting channel the user named), `CODE_OF_CONDUCT.md` and issue and PR templates exist under `.github/`; the contact address is supplied by the user, not invented.
+3. The templates render (checked on a draft in the private repo, no comments posted) and the commands in `CONTRIBUTING.md` match `docs/CI.md`.
+**Plans:** 0 plans
+
+### Phase 169: PUBLIC-AUDIT-01 — Public-Readiness Audit
+
+**Goal:** Everything that would be embarrassing or harmful once the repository is public is found and either fixed or accepted by the user. Making it public stays in v1.0.0.
+**Requirements**: DOCS-05
+**Depends on:** none to start; best after Phases 157 and 155 (shipped in v0.22) and before 168 completes. Fixes to history are not done here: findings in history go to the v1.0.0 purge plan.
+**Success criteria:**
+1. A written audit lists the checks and results: secret scan of the tree and of all history (tool and version named), personal data (names, emails, local paths such as `/Users/...`), internal runner names and hosts in `ci.yml` and docs, `.planning` references from tracked files, and a dependency licence report with compatibility against the chosen licence.
+2. A clean-clone build and test from scratch (no caches, no local config) is run once; the result and the exact commands are recorded.
+3. Each finding has a state: fixed (commit), accepted (user decision id) or deferred to v1.0.0 with a reason; zero findings stay unclassified.
+**Plans:** 0 plans
+
+### Phase 170: COORDS-01 — Publishing Coordinates
+
+**Goal:** The names under which Kettle will be published are fixed and verified locally. Publishing CI is v0.28 and is out of scope.
+**Requirements**: DOCS-06
+**Depends on:** none; the licence field in the POM waits for the licence decision (Phase 168). Maven Central namespace ownership for `com.halotukozak` is a user action (decision `publishing-namespace`).
+**Success criteria:**
+1. The group (`com.halotukozak`), each artifact id, the Gradle plugin ids (`com.halotukozak.kettle`, `com.halotukozak.kettle.consumer`) and the sbt/Mill plugin coordinates are listed in one doc page and equal what `publishToMavenLocal` produces (checked by running it and listing the repository).
+2. Each published POM has name, description, URL, licence, developers and SCM; the licence entry stays a placeholder-free value only after the decision, and the plan says which fields wait.
+3. A test or script fails when a publishable module lacks the metadata or uses a different group.
+4. Nothing is uploaded to any remote repository.
+**Plans:** 0 plans
 
 ## Backlog
 
