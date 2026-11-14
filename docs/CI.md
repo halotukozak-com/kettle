@@ -12,7 +12,11 @@ The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` fr
 
 ## Jobs
 
-`lint` and `build` start as soon as `matrix` finishes. `build` compiles every module and test class once; `test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` wait for it (`needs: build`) and then run concurrently, restoring the compile and build-cache entries that `build` saved on main instead of recompiling the same modules. On a pull request `build` does not save the cache, so the gate only orders the jobs there. If `build` fails, the dependent jobs are skipped and `collect-reports` fails on the missing reports.
+`lint` and `build` start as soon as `matrix` finishes. `build` compiles every module and test class once; `test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` wait for it and for `lint` (`needs: [ matrix, build, lint ]`) and then run concurrently, restoring the compile and build-cache entries that `build` saved on main instead of recompiling the same modules. On a pull request `build` does not save the cache, so the gate only orders the jobs there. If `build` or `lint` fails, the dependent jobs are skipped and `collect-reports` fails on the missing reports. `lint` takes under a minute and runs alongside `build`, so the gate adds at most a few seconds to a green run and stops a ktlint, version-literal or compatibility-table failure from starting the long suites.
+
+### Fail-fast
+
+Two things stop work early. First, the `lint` and `build` gate above: a red `lint` or `build` means no suite starts. Second, on pull requests the matrices of `test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` use `fail-fast`, so the first failing leg cancels the sibling legs of that job; the other suites are independent jobs and still finish. Pushes to `main`, the nightly schedule and `workflow_dispatch` are exempt: every leg runs, so every failure is seen. `lint`, `build` and `collect-reports` never fail fast. The changed-path selector is unaffected: push, schedule and manual runs still select every job.
 
 | job | what it runs | cache role |
 |-----|--------------|------------|
