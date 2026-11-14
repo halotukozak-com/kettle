@@ -55,17 +55,21 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
     REIFIED_TYPE_PARAMETER("reified type parameter", "FUTURE-01"),
 
     /**
-     * A `@JvmInline value class` shape the table-stakes erase path cannot represent: a generic value
-     * class, one with a default-valued parameter, a bare type-parameter return, a value-class `vararg`, or a
-     * non-public constructor. Plain single-field value classes over a primitive or `String` are
-     * supported.
+     * A `@JvmInline value class` shape that is still refused: a generic value class (other than
+     * `kotlin.Result`) in a direct parameter, return, receiver or property position; a value-class `vararg`
+     * (kotlinc itself rejects such source, so only non-kotlinc input reaches this guard); or a non-public
+     * constructor, which derives the class but gives it no `apply` (the real `constructor-impl` of a
+     * `private` constructor is private, measured as an `IllegalAccessException`; an `internal` one is
+     * public on the JVM). Value classes with default-valued parameters, a bare type-parameter return,
+     * generic construction and use as a type argument are supported.
      */
     VALUE_CLASS("@JvmInline value class", "FUTURE-05"),
 
     /**
-     * A `@JvmInline value class`'s own declared member with no real instance-dispatchable form on the
-     * compiled class (kotlinc compiles it static-only, since nothing else needs it dispatchable). The
-     * class itself still derives and ships; only this one member is refused, per-member, not the class.
+     * A `@JvmInline value class`'s own declared member whose shape the instance bridge patched onto the
+     * class does not cover: a `suspend` member with a default-valued parameter, or a `suspend` member taking
+     * or returning `kotlin.Result` directly. The class itself still derives and ships; only this one member
+     * is refused, per-member, not the class.
      */
     VALUE_CLASS_MEMBER_BRIDGE(
         "@JvmInline value class member with no instance-dispatchable form",
