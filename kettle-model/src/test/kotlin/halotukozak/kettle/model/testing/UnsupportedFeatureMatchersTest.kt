@@ -18,14 +18,14 @@ class UnsupportedFeatureMatchersTest {
         at: KSourceLocation = KSourceLocation.UNKNOWN,
     ) = UnsupportedFeature(construct, NES("function"), NES(name), NES("not representable"), at)
 
-    private val nested = refusal(UnsupportedConstruct.NESTED_CLASS, "Outer.Inner")
+    private val nested = refusal(UnsupportedConstruct.VALUE_CLASS, "Outer.Inner")
     private val collision = refusal(UnsupportedConstruct.MEMBER_NAME_COLLISION, "Host.apply", location)
     private val secondCollision = refusal(UnsupportedConstruct.MEMBER_NAME_COLLISION, "Host.copy")
     private val all = listOf(nested, collision, secondCollision)
 
     @Test
     fun `shouldHaveSingleRefusal returns the one matching feature`() {
-        (all shouldHaveSingleRefusal UnsupportedConstruct.NESTED_CLASS) shouldBe nested
+        (all shouldHaveSingleRefusal UnsupportedConstruct.VALUE_CLASS) shouldBe nested
     }
 
     @Test
@@ -90,9 +90,9 @@ class UnsupportedFeatureMatchersTest {
 
     @Test
     fun `shouldHaveConstruct fails with both constructs and the rendered feature`() {
-        val error = shouldThrow<AssertionError> { collision shouldHaveConstruct UnsupportedConstruct.NESTED_CLASS }
+        val error = shouldThrow<AssertionError> { collision shouldHaveConstruct UnsupportedConstruct.VALUE_CLASS }
 
-        error.message.orEmpty() shouldContain "expected construct NESTED_CLASS but was MEMBER_NAME_COLLISION:"
+        error.message.orEmpty() shouldContain "expected construct VALUE_CLASS but was MEMBER_NAME_COLLISION:"
         error.message.orEmpty() shouldContain collision.render()
     }
 

@@ -32,17 +32,23 @@ data class KSourceLocation(val fileName: NonEmptyString, val line: Int) {
  * allow supporting it.
  */
 enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
-    NESTED_CLASS("nested class", "v1 representability limit"),
+    /**
+     * A reference to a nested class that cannot be emitted: either its target was refused, or a path segment
+     * is not a plain identifier. The second case is a measured limit: scalac flat-encodes `Outer$Weird name`
+     * to `Outer$Weird$u0020name`, so no Scala-side reference reaches the real Kotlin class
+     * (151-52-MEASUREMENTS.md). UNCONFIRMED until the `unsup151-52-*` fixtures are green on the pinned
+     * compilers in CI.
+     */
     NESTED_TYPE_REFERENCE("nested-class type reference", "v1 representability limit"),
 
     /**
-     * A Kotlin `inner class` sub-case Kettle does not represent. Distinct from [NESTED_CLASS], which is
-     * about a STATIC nested declaration Kettle cannot host on the outer's companion: this category is
-     * specifically about the OUTER-INSTANCE relationship. The single-level case is supported, including
+     * A Kotlin `inner class` sub-case Kettle does not represent. This category is
+     * about the OUTER-INSTANCE relationship. The single-level case is supported, including
      * one nested in a generic outer class (the outer's type parameters are promoted onto the inner
      * class). Refused, loudly and with a location rather than as a wrong-arity constructor and a
-     * `NoSuchMethodError` at the consumer's runtime: an inner `data class`, an inner class inside a
-     * companion or `object`, and a chain of more than one inner level.
+     * `NoSuchMethodError` at the consumer's runtime: an inner `data class` and an inner class inside a
+     * companion or `object`. Multi-level chains are hosted level by level. No committed (c) proof exists for
+     * the remaining shapes; they are lift candidates.
      */
     INNER_CLASS("inner class", "INNER-01"),
 
@@ -92,6 +98,10 @@ enum class UnsupportedConstruct(val label: String, val trackedAs: String) {
      * A sealed hierarchy with a child Kettle cannot emit (for example a `Nothing`-typed or otherwise
      * unemittable subclass). The class itself still ships, as an open type without the sealed
      * `PermittedSubclasses` closure, and the located diagnostic names the child.
+     *
+     * The `@Metadata` versus `PermittedSubclasses` disagreement is retained as a (c), pinned by
+     * `PermittedSubclassesDisagreementTest`. The other triggers (hidden child with an unrepresentable
+     * supertype, no committed (c) proof) are lift candidates.
      */
     SEALED_HIERARCHY_NOT_EMITTABLE("sealed hierarchy with an unemittable child", "SEALED-01"),
 

@@ -45,7 +45,7 @@ The enum has 12 categories.
 | Status today   | Count | Categories                                                                                                                                                                                  |
 |----------------|-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Refused        | 3     | `REIFIED_TYPE_PARAMETER`, `SUSPEND_VALUE_CLASS_COMPOUNDING`, `VALUE_CLASS_MEMBER_BRIDGE`                |
-| Partly refused | 9     | `NESTED_CLASS`, `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
+| Partly refused | 8     | `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
 
 Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
 source, or that now ships, has no entry here.
@@ -127,23 +127,9 @@ inherited static members, tracked at scala/scala3#27176; Kettle does not work ar
 
 | Construct (`ENUM_NAME`)                         | Kotlin that is refused                                                              | Status today                                                                    | Why                                                                                      | Could we? | Condition                                                                     |
 |-------------------------------------------------|-------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|-----------|-------------------------------------------------------------------------------|
-| Nested class (`NESTED_CLASS`)                   | `class Outer { object Registry; enum class Mode { A, B } }`                         | Partly refused: nested object and nested enum; nested classes, interfaces, data classes and sealed-child objects ship | Nested declarations are hosted in the outer's companion, and that mechanism only handles classes, interfaces and sealed-child objects | Maybe     | Extend companion hosting (and runtime backing) to plain objects and enums (inferred) |
-| Nested-class type reference (`NESTED_TYPE_REFERENCE`) | `fun mode(): Outer.Mode` where `Mode` was refused; a nested class with a backticked name | Partly refused: a reference to a refused nested type, or a path segment that is not a plain identifier; `Outer.Inner` ships | A reference cannot be emitted when its target was never emitted, or when a path segment needs name encoding | Maybe     | Follows `NESTED_CLASS`    |
-| Inner class (`INNER_CLASS`)                     | `inner data class Row(val v: Int)`; `object Registry { inner class Entry }`; `inner class` two levels deep | Partly refused: inner data class, inner class inside an `object`/companion, multi-level; single-level (also of a generic outer) ships | The outer instance is folded into the constructor, which breaks for data classes and has no measured shape for the other two | Maybe     | Measure those shapes, or switch to path-dependent types (needs `SELECTtpt`)  |
+| Nested-class type reference (`NESTED_TYPE_REFERENCE`) | `fun mode(): Outer.Mode` where `Mode` was refused; a nested class with a backticked name | Partly refused: a reference to a refused nested type, or a path segment that is not a plain identifier; `Outer.Inner` ships | A reference cannot be emitted when its target was never emitted, or when a path segment needs name encoding | No (non-identifier segment); the cascade shrinks with each refused nested type | Non-identifier segment: none found (measured); cascade: only for nested types that are still refused |
+| Inner class (`INNER_CLASS`)                     | `inner data class Row(val v: Int)`; `object Registry { inner class Entry }` | Partly refused: inner data class, inner class inside an `object`/companion; single-level (also of a generic outer) and multi-level chains ship | The outer instance is folded into the constructor, which breaks for data classes and has no measured shape for the other two | Maybe     | Measure those shapes, or switch to path-dependent types (needs `SELECTtpt`)  |
 | Sealed hierarchy with an unemittable child (`SEALED_HIERARCHY_NOT_EMITTABLE`) | `sealed interface Sink`, with an `internal class RealSink : Sink` | Partly refused: the hierarchy still ships, as an ordinary open type with no exhaustiveness | A `sealed` Scala type whose `@Child` points at a type Kettle did not emit would compile `match` as exhaustive and fail at run time | Maybe     | Shrinks as the causes close; a non-public child stays a deliberate refusal    |
-
-### Nested class
-
-The category fires for a nested `object` that is not a sealed child of its owner, and for a nested `enum
-class`; each is reported with its outer-qualified name, and the outer class and its other members still ship.
-Nested `class`/`interface`/`data class` declarations are hosted in the outer's companion object, and a nested
-`object` that is a declared sealed child of its owner is routed the same way (`BodyMode`-shaped hierarchies
-keep exhaustiveness). That the sealed-child object path exists suggests plain nested objects are within
-reach (inferred); nested enums also need the enum runtime backing, which is a larger step (inferred). Real
-hits: the many `object`/`enum class` members of `exposed-core`'s `Table` and `Op`. Pinned by
-`NestedObjectSealedChildTest` ("a nested object inside a NON-sealed class is still refused NESTED_CLASS",
-"a nested enum class is still refused NESTED_CLASS") and `NestedClassMappingTest`.
-Diagnostic: `[nested class; tracked as v1 representability limit]`.
 
 ### Nested-class type reference
 
@@ -160,9 +146,9 @@ Supported: a single-level `inner class`, including one inside a generic outer (t
 are promoted onto the inner class). The outer instance becomes a leading constructor parameter; this is
 deliberately not Scala's path-dependent `outer.Inner` model, which would need a `SELECTtpt` node the pickler
 has never written. Refused: (1) an inner `data class`, because the folded-in outer would show up in
-`copy`, `componentN` and the `Mirror`; (2) an inner class declared inside a companion or an `object`;
-(3) a multi-level chain (`A.B.C`), reported on the middle class. Case (2) and (3) are reported as "not supported" with no
-recorded measurement, so they are untested rather than proven impossible (inferred). Pinned by
+`copy`, `componentN` and the `Mirror`; (2) an inner class declared inside a companion or an `object`.
+Multi-level chains (`A.B.C`) are hosted level by level in nested companions. Case (2) is reported as "not supported" with no
+recorded measurement, so it is untested rather than proven impossible (inferred). Pinned by
 `InnerClassMappingTest`. Diagnostic: `[inner class; tracked as INNER-01]`.
 
 ### Sealed hierarchy with an unemittable child
