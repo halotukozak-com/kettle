@@ -7,6 +7,7 @@ import halotukozak.kettle.testkit.discoverFixtureDirs
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
+import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.Timeout
@@ -37,12 +38,11 @@ class PluginDeriveFixtureFactoryTest {
         val kotlinLine = System.getProperty("kettle.kotlinLine")
         return fixtures
             .map { dir -> dir to PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties")) }
-            .filterNot { (_, spec) -> kotlinLine != null && kotlinLine in spec.skipKotlinLines }
-            .filter { (_, spec) -> spec.minScalaVersion?.let { appliesToOracle(it) } ?: true }
-            .filter { (_, spec) -> spec.maxScalaVersion?.let { !exceedsOracle(it) } ?: true }
             .map { (dir, spec) ->
                 val displayName = FixtureDescription.displayName(dir.name, spec.description)
+                val skipped = skipMessage(spec, kotlinLine)
                 DynamicTest.dynamicTest(displayName) {
+                    Assumptions.assumeTrue(skipped == null, skipped)
                     val tmp = Files.createTempDirectory("kettle-plugin-derive-fixture-${dir.name}")
                     val result = PluginDeriveFixtureRunner.run(dir, tmp)
                     // Print BEFORE asserting -- a red run must never destroy its own evidence.
@@ -50,6 +50,19 @@ class PluginDeriveFixtureFactoryTest {
                     result.shouldHavePassed()
                 }
             }
+    }
+
+    /** Why [spec] does not apply to the current Kotlin line / Scala oracle, or null when it does. */
+    private fun skipMessage(spec: PluginDeriveFixtureSpec, kotlinLine: String?): String? {
+        val gate = when {
+            kotlinLine != null && kotlinLine in spec.skipKotlinLines -> "Kotlin line $kotlinLine"
+            spec.minScalaVersion?.let { !appliesToOracle(it) } == true ->
+                "Scala ${ScalaOracle.scalaVersion} (needs >= ${spec.minScalaVersion})"
+            spec.maxScalaVersion?.let { exceedsOracle(it) } == true ->
+                "Scala ${ScalaOracle.scalaVersion} (applies up to ${spec.maxScalaVersion})"
+            else -> return null
+        }
+        return "not applicable on $gate: ${spec.skipReason}"
     }
 
     private fun exceedsOracle(maxScalaVersion: String): Boolean {
