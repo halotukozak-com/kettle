@@ -89,7 +89,12 @@ class UnsupportedFeatureTest {
     @Test
     fun `constructing with a blank declarationKind throws`() {
         shouldThrow<IllegalArgumentException> {
-            UnsupportedFeature(UnsupportedConstruct.MEMBER_NAME_COLLISION, NES(""), NES("kettle.sample.foo"), NES("reason"))
+            UnsupportedFeature(
+                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                NES(""),
+                NES("kettle.sample.foo"),
+                NES("reason"),
+            )
         }
     }
 
@@ -103,7 +108,12 @@ class UnsupportedFeatureTest {
     @Test
     fun `constructing with a blank reason throws`() {
         shouldThrow<IllegalArgumentException> {
-            UnsupportedFeature(UnsupportedConstruct.MEMBER_NAME_COLLISION, NES("function"), NES("kettle.sample.foo"), NES(""))
+            UnsupportedFeature(
+                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                NES("function"),
+                NES("kettle.sample.foo"),
+                NES(""),
+            )
         }
     }
 }
