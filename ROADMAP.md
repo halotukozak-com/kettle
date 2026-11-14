@@ -927,45 +927,38 @@ Plans:
 - [ ] 163-02-PLAN.md -- wave 2: guard test first, `external-launcher` tag gate in build.gradle.kts, swap @Disabled for the tag in the 16 classes
 - [ ] 163-03-PLAN.md -- wave 3: nightly/dispatch external-tools workflow, trim test-gradle-plugin, docs, recorded green run and Kotlin/Native probe decision
 
-### Phase 152: CI-COST-01 — Cut CI Wall-Clock Time: Self-Hosted Runner Variable, Wider paths-ignore (goal revised 2026-11-13)
+### Phase 152: CI-COST-01 — Cut CI Wall-Clock Time: Push-Path Scope, Path-Filter Guard, Measurement (goal revised 2026-11-13, plans reconciled with main 2026-11-14)
 
 **Milestone**: moved from v0.21 to v0.24 on 2026-11-13, then to v0.29 CI Speed-Up the same day (user decision).
 **Goal**: The whole CI workflow finishes faster, measured as wall-clock time of a run (revised 2026-11-13, user:
 the earlier goal of cutting billable job minutes no longer applies, all jobs run on self-hosted runners). The three
 push Scala legs stay (user 2026-11-13, supersedes the "one Scala leg on push" decision), and docs-only commits cost
 nothing. See `152-DECISIONS.md` for the revised decisions and the one open question.
-**Added 2026-11-12**; decisions approved by the user: (1) push/PR runs one Kotlin leg (the default pin) and one Scala
-leg (the default pin); `test-kt` legs 19 to 24, extra Scala legs and `test-gradle-plugin` (12.6 job minutes) run from a
-nightly `schedule` cron and `workflow_dispatch`, regressions on older lines surface next day, the `build` gate and
-`collect-reports` keep working; (2) FIRST, and already in place: the user moved every job to `runs-on: self-hosted`
-and added the `.github/actions/maven-mirror` composite action, so plan 01 verifies and documents that, keeps
-`self-hosted` as the default and makes it overridable by repository variable `CI_RUNNER` (self-hosted jobs are not
-billed; results are not from the clean hosted image); (3) wider `paths-ignore` only after a per-directory audit
-(`examples/feature-showcase` is read by the showcase job and stays unignored); (4) path-filtering of `test-rest` or
-`test-gradle-plugin` was rejected by the user and is not planned (superseded by Phase 160 with the run-everything safety rule, user 2026-11-13).
-**Depends on**: Phase 147 (required: both edit `.github/workflows/ci.yml`). Phases 145 (widens the Scala matrix to
-three push legs, which this phase reduces to one on push, superseding 145 criterion 1 on the push path while its
-manual nightlies stay) and 148 also edit ci.yml: run 152 after them, or re-read ci.yml and adapt (plan 03 reads
-whatever matrix generation exists).
+**Added 2026-11-12.** Reconciled 2026-11-14 with main (selector, runner-label routing, `scala_legs.py`, nightly
+`schedule`, markdown path filter all landed): the 2026-11-12 decisions "one Scala leg on push", the `CI_RUNNER`
+variable and the `paths-ignore` widening are superseded by `152-DECISIONS.md` (items 1 to 6). Still binding: no path
+filter on `test-rest` or `test-gradle-plugin`, and `examples/feature-showcase` and `docs/COMPATIBILITY.md` stay included.
+**Depends on**: Phases 147, 145, 148, 160 and 161 (all merged or shipped on main); re-read ci.yml and
+`.github/scripts/select_tests.py` at execution time.
 **Requirements**: CI-COST-01
-**Success Criteria** (what must be TRUE):
-  1. `runs-on` of every job comes from repository variable `CI_RUNNER` with default `self-hosted` (the user's setup is
-     not undone), the maven-mirror and runner setup are documented in docs/CI.md, and `showcase` no longer needs
-     `JAVA_HOME_21_X64`.
-  2. A push/PR run starts one Scala leg and the default Kotlin line only; `schedule` and `workflow_dispatch` start the
-     full matrix (`scripts/ci_matrix.py`, unit-tested); `build` still gates and `collect-reports` still publishes
-     `test-reports-scala-<ver>` in both modes.
-  3. `paths-ignore` contains only audit-proven unread paths and a unit-tested guard script keeps it so.
-  4. Job minutes before and after come from `gh run view` data (`scripts/ci_job_minutes.py compare`, runner type
-     recorded per run) and are in 152-RESULT.md, or the phase records CI-PENDING; workflow YAML passes `actionlint`.
-**Plans**: 5 plans (4 waves: 01 and 02 in wave 1, then 03, 04, 05; plans 01, 03, 04 serialise on ci.yml)
+**Success Criteria** (what must be TRUE, reconciled 2026-11-14 with origin/main 2a3f308d8):
+  1. Runner routing stays on `CI_FAST_RUNNER` / `CI_LONG_RUNNER` (PR #50, no `CI_RUNNER`); every self-hosted run shows a
+     visible note, and docs/CI.md documents the maven mirror and the runner risks.
+  2. The three push Scala legs stay. The user decides which groups (`test-kt`, `test-gradle-plugin`, both or none) leave
+     the push path; the choice is implemented once, in `select_tests.py`, with `schedule` and `workflow_dispatch` still
+     running everything, `collect-reports` and the artifact contract intact, and a separate concurrency group for the nightly.
+  3. The trigger path filter excludes only audit-proven unread paths and a unit test in `.github/scripts` (run by the
+     `matrix` job) keeps it so.
+  4. Run wall-clock, critical path and queue time before and after come from `gh api` data
+     (`.github/scripts/run_timing.py`), baseline run 43416897582, separated from Phase 160 and 161 effects, in
+     152-RESULT.md, or the phase records CI-PENDING; workflow YAML passes `actionlint`.
+**Plans**: 5 plans (4 waves: 01 and 02 in wave 1, then 03, 04, 05; plans 01, 03, 04 serialise on ci.yml and docs/CI.md)
 Plans:
-- [ ] 152-01-PLAN.md -- wave 1: verify and document the existing self-hosted runner and maven mirror, `CI_RUNNER` override (default self-hosted), JDK capture, runner note
-- [ ] 152-02-PLAN.md -- wave 1: job-minute tool with tests, baseline table of run 43198161861, per-directory paths-ignore audit
-- [ ] 152-03-PLAN.md -- wave 2: `scripts/ci_matrix.py`, reduced push matrix, nightly schedule and dispatch full matrix, docs
-- [ ] 152-04-PLAN.md -- wave 3: audit-proven `paths-ignore` widening with a guard script
-- [ ] 152-05-PLAN.md -- wave 4: before/after job-minute comparison from CI data, final docs
-
+- [ ] 152-01-PLAN.md -- wave 1: self-hosted run note in the matrix job, docs/CI.md mirror and runner-risk section (CI_RUNNER and JDK capture dropped: on main)
+- [ ] 152-02-PLAN.md -- wave 1: `.github/scripts/run_timing.py` (wall-clock, critical path, queue) with tests, baseline of run 43416897582, delta-only push-filter audit and READ list
+- [ ] 152-03-PLAN.md -- wave 2: user decision on moving test-kt / test-gradle-plugin off push, selector `push` rule with tests, nightly concurrency group, docs (ci_matrix.py and reduced Scala matrix dropped)
+- [ ] 152-04-PLAN.md -- wave 3: guard test for the trigger `paths` filter against the READ list, widening only if the audit allows
+- [ ] 152-05-PLAN.md -- wave 4: wall-clock before/after from CI data, attribution against Phases 160 and 161, final docs
 
 ## Backlog
 
