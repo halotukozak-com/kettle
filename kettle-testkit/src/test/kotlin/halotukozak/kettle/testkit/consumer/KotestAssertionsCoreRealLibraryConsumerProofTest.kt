@@ -278,6 +278,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             ["shouldBeWithin", "shouldNotBeWithin", "shouldHaveAnnotation"].forAll { name ->
                 variants.filter { it.endsWith(".$name") }.shouldHaveSize(1)
             }
+            variants shouldHaveSize 8
         }
     }
 
@@ -299,10 +300,10 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
 
             object AnnotationProbe {
               def run: String = {
-                classOf[Annotated].shouldHaveAnnotation[Annotated, java.lang.Deprecated]()
+                shouldHaveAnnotation[Annotated, java.lang.Deprecated](classOf[Annotated])()
                 val failure =
                   try {
-                    classOf[Bare].shouldHaveAnnotation[Bare, java.lang.Deprecated]()
+                    shouldHaveAnnotation[Bare, java.lang.Deprecated](classOf[Bare])()
                     "no failure"
                   } catch {
                     case e: AssertionError => e.getMessage

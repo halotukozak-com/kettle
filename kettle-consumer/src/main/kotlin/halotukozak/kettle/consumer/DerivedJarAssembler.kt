@@ -6,10 +6,12 @@ import halotukozak.kettle.emitter.classfile.TastyAttributionPass
 import halotukozak.kettle.emitter.classfile.allFor
 import halotukozak.kettle.mapper.KotlinToScala3Mapper
 import halotukozak.kettle.mapper.mapped
+import halotukozak.kettle.metadata.ClasspathIndex
 import halotukozak.kettle.metadata.MetadataDiagnostic
 import halotukozak.kettle.metadata.MetadataModuleExtractor
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.UnsupportedFeature
+import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.ZipFile
 import java.io.BufferedOutputStream
 import java.nio.file.Files
@@ -71,7 +73,14 @@ object DerivedJarAssembler {
         outJar: Path,
     ): DerivedJar {
         val extracted = MetadataModuleExtractor.extractFrom(plainJar, classpath)
-        return assembleFromModule(plainJar, extracted.module, extracted.diagnostics, workRoot, outJar)
+        return assembleFromModule(
+            plainJar,
+            extracted.module,
+            extracted.diagnostics,
+            workRoot,
+            outJar,
+            ClasspathIndex.of(classpath)::bytesOf,
+        )
     }
 
     private fun assembleFromModule(
@@ -80,6 +89,7 @@ object DerivedJarAssembler {
         frontEndDiagnostics: List<MetadataDiagnostic>,
         workRoot: Path,
         outJar: Path,
+        classpathClassBytes: (NonEmptyString) -> ByteArray?,
     ): DerivedJar {
         val work = Files.createDirectories(workRoot.resolve("derived-work"))
 
@@ -125,7 +135,7 @@ object DerivedJarAssembler {
 
         // Runs RuntimeBackingPass.run(work) first, then attributes every .tasty's sibling .class with the
         // TASTY/Scala attributes.
-        val report = TastyAttributionPass.run(work)
+        val report = TastyAttributionPass.run(work, classpathClassBytes)
 
         // TastyAttributionPass matches a .tasty to its sibling .class by directory-relative path only, so
         // a META-INF/versions/N/ versioned copy is structurally invisible to it. Patch every versioned copy

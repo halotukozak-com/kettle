@@ -9,6 +9,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -28,8 +29,9 @@ import java.util.concurrent.TimeUnit
  * data class construction -- is reached through the plain Java `ObjectMapper.readValue(String, Class<T>)`
  * overload inherited unmodified from `jackson-databind`, never through any `readValue<T>` reified
  * extension: every one of this jar's own `readValue`/`readValues`/`treeToValue`/`convertValue`/
- * `addMixIn`/`configOverride` extensions and `jacksonTypeRef<T>()` is `inline fun <reified ...>`, Kettle's
- * permanent `REIFIED_TYPE_PARAMETER` boundary, and is never called from this Scala consumer.
+ * `addMixIn`/`configOverride` extensions and `jacksonTypeRef<T>()` is `inline fun <reified ...>`. The
+ * `readValue`-family extensions stay behind Kettle's `REIFIED_TYPE_PARAMETER` boundary and are never called
+ * from this Scala consumer; `addMixIn` is called through its ClassTag variant.
  */
 class JacksonModuleKotlinRealLibraryConsumerProofTest {
     private val files: List<Path> = withClue(
@@ -156,6 +158,7 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
         withClue("skips: ${d.skipped}") {
             variants.count { it.endsWith(".addMixIn") } shouldBe 3
             variants.count { it.endsWith(".configOverride") } shouldBe 2
+            variants shouldHaveSize 5
         }
     }
 
