@@ -1,6 +1,7 @@
 package halotukozak.kettle.testkit.consumer
 
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -26,6 +27,22 @@ class ArrowCensusWiringTest {
     @Test
     fun `the census lists modules`() {
         modules.shouldNotBeEmpty()
+    }
+
+    @Test
+    fun `every excluded census entry carries a reason`() {
+        val censusFile = System.getProperty("kettle.arrowCensus.file").shouldNotBeNull()
+        val excluded = File(censusFile)
+            .readLines()
+            .map { it.trim().split(' ') }
+            .filter { it.size == 3 && it[2].startsWith("excluded") }
+        excluded.shouldNotBeEmpty()
+        excluded.forEach { (artifact, _, status) ->
+            withClue("$artifact has no reason after 'excluded:'") {
+                status.substringAfter("excluded:", "").shouldNotBeBlank()
+            }
+        }
+        excluded.map { it[0] } shouldContain "arrow-optics-compose"
     }
 
     @TestFactory

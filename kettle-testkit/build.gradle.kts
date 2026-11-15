@@ -1318,6 +1318,7 @@ tasks.test {
     val arrowCensusProbeFiles = arrowCensusFiles.toMap()
     val arrowCensusProbeUnresolved = arrowCensusUnresolved.toMap()
     val arrowCensusRelease = kettleArrowRelease
+    val arrowCensusFile = layout.projectDirectory.file("arrow-census-modules.txt").asFile.absolutePath
     val kotlinxIoCoreProbeFiles = files(kotlinxIoCoreProbe)
     val cliktProbeFiles = files(cliktProbe)
     val evidenceRoot = layout.buildDirectory.get()
@@ -1435,6 +1436,7 @@ tasks.test {
                 "-Dkettle.sqldelightRuntimeJvm.files=${sqldelightRuntimeProbeFiles.asPath}",
                 "-Dkettle.arrowFxCoroutinesJvm.files=${arrowFxCoroutinesProbeFiles.asPath}",
                 "-Dkettle.arrowCensus.release=$arrowCensusRelease",
+                "-Dkettle.arrowCensus.file=$arrowCensusFile",
                 "-Dkettle.arrowCensus.modules=${arrowCensusProbeFiles.keys.joinToString(",")}",
             ) + arrowCensusProbeFiles.map { (artifact, probeFiles) ->
                 "-Dkettle.arrowCensus.$artifact.files=${probeFiles.asPath}"
