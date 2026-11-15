@@ -471,6 +471,16 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         )
     }
 
+    // A Scala implementor of a TASTY trait gets a mixin forwarder per concrete member that calls the trait's
+    // `<name>$` static; the real Kotlin interface declares none.
+    val interfaceStaticForwardersSpec = classDef?.takeIf { it.isTrait }?.let {
+        InterfaceStaticForwarders(
+            rootInternalName = rootInternalName,
+            moduleInternalName = null,
+            simpleName = unit.rootName,
+        )
+    }
+
     return listOfNotNull(
         ownSpec,
         defaultForwardSpec,
@@ -482,6 +492,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         suspendMemberSpec,
         companionFacadeSpec,
         valueClassConstructionSpec,
+        interfaceStaticForwardersSpec,
     ) + (objectDef?.let { nestedSpecsFor(it) }.orEmpty())
 }
 
