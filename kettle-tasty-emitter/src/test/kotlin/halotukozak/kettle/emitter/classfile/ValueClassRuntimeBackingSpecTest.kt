@@ -119,7 +119,7 @@ class ValueClassRuntimeBackingSpecTest {
 
     @Test
     fun `a non-public-constructor value class gets no VALUE_CLASS spec at all`() {
-        val unit = mapMeters(KVisibility.INTERNAL)
+        val unit = mapMeters(KVisibility.PRIVATE)
         RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().firstOrNull().shouldBeNull()
     }
 

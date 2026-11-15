@@ -618,6 +618,12 @@ data class Scala3DefDef(
      * clause (`def f[T: ClassTag](...)`) that the real host method does not take.
      */
     val reifiedClassParams: List<NonEmptyString> = [],
+    /**
+     * The package this method is qualified-private to (`private[pkg] def`), or null for an unrestricted method.
+     * Pickled as `PRIVATEqualified` over a reference to the package, so scalac rejects a caller outside it;
+     * the compiled method itself stays public.
+     */
+    val privateWithin: NonEmptyString? = null,
 ) : Scala3JvmBackedMember {
     /** The trailing `using` parameters for [reifiedClassParams], named as scalac names context-bound evidence. */
     val reifiedTagParams: List<Scala3Param>

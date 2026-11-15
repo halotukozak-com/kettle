@@ -1211,7 +1211,7 @@ class ValueClassMappingTest {
             primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
         )
         val result = mapModuleWithClass(userId)
-        result.diagnostics.none { it.toString().contains("not public") }.shouldBeTrue()
+        result.diagnostics.none { it.contains("not public") }.shouldBeTrue()
         val apply = result.units
             .single()
             .unit.objectDef
