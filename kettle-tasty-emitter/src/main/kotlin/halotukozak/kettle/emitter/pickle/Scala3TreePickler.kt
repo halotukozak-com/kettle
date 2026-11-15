@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package halotukozak.kettle.emitter.pickle
 
 import dotty.tools.tasty.TastyBuffer
@@ -103,14 +105,17 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val members = cls.methods.map { defDef(it, cls) } + cls.values.flatMap { value ->
             // A MUTABLE value gets its own setter DEFDEF as an immediately-following sibling,
             // matching real scalac's own placement.
-            listOf(plain(valDef(value, cls))) + if (value.isMutable) listOf(
-                plain(
-                    mutableSetterDefDef(
-                        value,
-                        cls,
-                    ),
-                ),
-            ) else emptyList()
+            listOfNotNull(
+                plain(valDef(value, cls)),
+                ifOrNull(value.isMutable) {
+                    plain(
+                        mutableSetterDefDef(
+                            value,
+                            cls,
+                        ),
+                    )
+                }
+            )
         }
 
         val template = lengthFramedPicked(
@@ -797,7 +802,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     private val moduleClassFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, Picked> =
         DeepRecursiveFunction { (obj, owner) ->
             val nameRef = moduleClassNameRef(obj)
-            val parents = classParentApply(obj.classParent) + concat(obj.traitParents.map { identTpt(it, owner = null) })
+            val parents =
+                classParentApply(obj.classParent) + concat(obj.traitParents.map { identTpt(it, owner = null) })
             val selfDef = buffer {
                 writeByte(TastyFormat.SELFDEF())
                 writeNat(names.utf8(SELF_NAME))
@@ -846,9 +852,10 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
     private val nestedObjectMembersFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<Picked>> =
         DeepRecursiveFunction { (obj, objOwner) ->
-            val companionMembers = DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<Picked>> { (nestedObj, owner) ->
-                [plain(moduleValue(nestedObj, owner = owner)), callRecursive(moduleClassFunction, nestedObj, owner)]
-            }
+            val companionMembers =
+                DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<Picked>> { (nestedObj, owner) ->
+                    [plain(moduleValue(nestedObj, owner = owner)), callRecursive(moduleClassFunction, nestedObj, owner)]
+                }
 
             // One TYPEDEF/VALDEF/TYPEDEF$ triple per nested case class, in the order TYPEDEF(Inner),
             // VALDEF(Inner), TYPEDEF(Inner$) (proof: `ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS`).
@@ -878,7 +885,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             } else {
                 Scala3TypeRef(null, obj.simpleName, owner = objOwner)
             }
-            val standaloneNested = standaloneNestedObjects.flatMap { callRecursive(companionMembers, it, standaloneOwner) }
+            val standaloneNested =
+                standaloneNestedObjects.flatMap { callRecursive(companionMembers, it, standaloneOwner) }
             paired + standaloneNested
         }
 
@@ -1242,29 +1250,6 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         }
 
     /**
-     * `TYPEPARAM name TYPEBOUNDStpt(lo, hi)` — no flags, no variance.
-     *
-     * Same intern-order requirement as [classLevelTypeParam]: name before bounds.
-     *
-     * [primaryConstructor] now calls [selfAwareConstructorLevelTypeParam] instead
-     * of this plain, unaware writer (see [primaryConstructor]'s own KDoc), so this function has no
-     * remaining call site — kept, `@Suppress`ed rather than deleted, so it stays reachable transitively
-     * rather than being inlined or renamed. Its body is intentionally UNCHANGED.
-     */
-    @Suppress("unused")
-    private fun constructorLevelTypeParam(param: Scala3TypeParam): ByteArray {
-        val nameRef = names.utf8(param.name.toString())
-        val bounds = lengthFramed(
-            TastyFormat.TYPEBOUNDStpt(),
-            typeRef(param.lowerBound, owner = null) + upperBoundTree(param, owner = null),
-        )
-        return lengthFramed(
-            TastyFormat.TYPEPARAM(),
-            buffer { writeNat(nameRef) } + bounds,
-        )
-    }
-
-    /**
      * [constructorLevelTypeParam], but aware that [param]'s own bound may reference ANOTHER of the SAME
      * DEFDEF's type parameters — real Arrow source does exactly this (`arrow.atomic.Atomic.update`'s
      * `<V, U: V, R>`, found against the real vendored subset): `U`'s
@@ -1371,7 +1356,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 // tree position and `TYPEBOUNDS` where the semantic reader resolves the argument.
                 is Scala3TypeRef.UpperBoundedWildcard -> lengthFramed(
                     if (semantic) TastyFormat.TYPEBOUNDS() else TastyFormat.TYPEBOUNDStpt(),
-                    callRecursive(Scala3TypeRef.NOTHING, owner, semantic) + callRecursive(ref.upperBound, owner, semantic),
+                    callRecursive(Scala3TypeRef.NOTHING, owner, semantic) + callRecursive(
+                        ref.upperBound,
+                        owner,
+                        semantic,
+                    ),
                 )
 
                 is Scala3TypeRef.TypeParam -> {
