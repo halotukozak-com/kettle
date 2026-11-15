@@ -92,7 +92,10 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * the same marker+mask `<init>` call [emitBody] makes, and returns the new instance. The supplied arguments
      * start at slot 1 because slot 0 is the companion module, exactly as slot 0 is `this` in [emitBody].
      */
-    fun MethodVisitor.emitApplyBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: NonEmptyString) {
+    fun MethodVisitor.emitApplyBody(
+        forwarder: RuntimeBackingSpec.CtorDefaultForwarder,
+        rootInternalName: NonEmptyString,
+    ) {
         visitTypeInsn(Opcode.NEW, rootInternalName)
         visitInsn(Opcode.DUP)
         invokeMarkerMaskConstructor(forwarder, rootInternalName)

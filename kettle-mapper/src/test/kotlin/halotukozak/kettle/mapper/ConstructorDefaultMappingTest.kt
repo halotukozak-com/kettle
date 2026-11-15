@@ -401,7 +401,9 @@ class ConstructorDefaultMappingTest {
 
         result.companionApplies().map { it.params.map { p -> p.name.toString() } } shouldBe
             [["a", "b", "c"], ["a", "b"], ["a"]]
-        result.companionApplies().mapNotNull { (it.synthesis as? Scala3CtorDefaultApply)?.forward?.mask } shouldBe [4, 6]
+        result.companionApplies().mapNotNull {
+            (it.synthesis as? Scala3CtorDefaultApply)?.forward?.mask
+        } shouldBe [4, 6]
     }
 
     @Test
