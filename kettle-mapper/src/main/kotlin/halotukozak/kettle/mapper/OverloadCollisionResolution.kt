@@ -148,17 +148,3 @@ internal fun defaultOverloadDroppedIndexSets(
         }
     }
 }
-
-internal fun KFunctionDecl.valueClassMemberBridgeGap(prefix: String): String? = when {
-    isSuspend && valueParameters.any { it.hasDefault } -> {
-        $$"$$prefix that is a suspend function with a default-valued parameter; the Continuation-carrying <name>-impl$default overload is not bridged"
-    }
-
-    isSuspend && (returnType.isDirectResult() || valueParameters.any { it.type.isDirectResult() }) -> {
-        "$prefix that is a suspend function taking or returning kotlin.Result directly; the Result box bridge is not combined with the Continuation-carrying form"
-    }
-
-    else -> {
-        null
-    }
-}

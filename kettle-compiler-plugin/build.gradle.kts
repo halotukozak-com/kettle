@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
@@ -200,12 +201,17 @@ fun Test.configureKettlePluginTest() {
     // own execution classloader (invokeObjectMethod) is isolated from this task's own classpath above -- it
     // only sees whatever its caller explicitly lists, so the derived-stdlib jar's path is exposed below too.
     val derivedStdlibJarFiles = derivedStdlibEntries
-    inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
+    // Locations differ per checkout, contents do not: relative and name-only sensitivity keep the cache key
+    // identical across the self-hosted runners' workspaces, so an entry stored by one runner serves the others.
+    inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath").withPathSensitivity(PathSensitivity.NAME_ONLY)
     inputs.files(kotlinReflectProbe).withPropertyName("kotlinReflectProbeFile")
-    inputs.dir(coreFixtureSrcDir).withPropertyName("coreFixtureSrcDir")
+        .withPathSensitivity(PathSensitivity.NAME_ONLY)
+    inputs.dir(coreFixtureSrcDir).withPropertyName("coreFixtureSrcDir").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(dataEnumSealedFixtureSrcDir).withPropertyName("dataEnumSealedFixtureSrcDir")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(nestedClassifierFixtureSrcDir).withPropertyName("nestedClassifierFixtureSrcDir")
-    inputs.dir(reachFixtureSrcDir).withPropertyName("reachFixtureSrcDir")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(reachFixtureSrcDir).withPropertyName("reachFixtureSrcDir").withPathSensitivity(PathSensitivity.RELATIVE)
     // Captured at configuration time: a CommandLineArgumentProvider is part of the task state the
     // configuration cache serializes, and reading script-level vals from inside it drags the build-script
     // object along. The classpath stays a FileCollection so `.asPath` still resolves at execution time; the
@@ -361,6 +367,7 @@ fun registerKotlinLineTestTask(
         // The two jars are picked by file-name prefix since the FileCollection's order is not guaranteed.
         val kctforkFixtureFiles = files(kctforkFixture)
         inputs.files(kctforkFixture).withPropertyName("kctforkFixtureKt${line}Classpath")
+            .withPathSensitivity(PathSensitivity.NAME_ONLY)
         jvmArgumentProviders.add(
             CommandLineArgumentProvider {
                 val stdlibJar = kctforkFixtureFiles.single { it.name.startsWith("kotlin-stdlib-") }

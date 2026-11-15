@@ -142,7 +142,7 @@ inherited static members, tracked at scala/scala3#27176; Kettle does not work ar
 
 | Construct (`ENUM_NAME`)                         | Kotlin that is refused                                                              | Status today                                                                    | Why                                                                                      | Could we? | Condition                                                                     |
 |-------------------------------------------------|-------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|-----------|-------------------------------------------------------------------------------|
-| Nested-class type reference (`NESTED_TYPE_REFERENCE`) | `fun mode(): Outer.Mode` where `Mode` was refused; a nested class with a backticked name | Partly refused: a reference to a refused nested type, or a path segment that is not a plain identifier; `Outer.Inner` ships | A reference cannot be emitted when its target was never emitted, or when a path segment needs name encoding | No (non-identifier segment); the cascade shrinks with each refused nested type | Non-identifier segment: none found (measured); cascade: only for nested types that are still refused |
+| Nested-class type reference (`NESTED_TYPE_REFERENCE`) | `fun mode(): Outer.Mode` where `Mode` was refused; a nested class with a backticked name | Partly refused: a reference to a refused nested type, a path segment that is not a plain identifier, or a nested class whose own name is not a plain identifier (refused with a diagnostic naming the class, never emitted under another name); `Outer.Inner` ships | A reference cannot be emitted when its target was never emitted, or when a path segment needs name encoding | No (non-identifier segment); the cascade shrinks with each refused nested type | Non-identifier segment: none found (measured); cascade: only for nested types that are still refused |
 | Inner class (`INNER_CLASS`)                     | `inner data class Row(val v: Int)`; `object Registry { inner class Entry }` | Refused only for source kotlinc itself rejects (`inner` is not allowed in an `object`, a companion or on a `data class`); single-level (also of a generic outer) and multi-level chains ship | Not reachable from Kotlin source: kotlinc 2.0.21 reports `modifier 'inner' is not applicable inside 'standalone object'` / `'companion object'` and makes `inner` and `data` mutually incompatible. The refusal stays as a backstop for a hand-built declaration | No: nothing to lift | None needed; re-measure on newer kotlinc lines before retiring the entry |
 | Sealed hierarchy with an unemittable child (`SEALED_HIERARCHY_NOT_EMITTABLE`) | `sealed interface Sink`, with an `internal class RealSink : Sink` | Partly refused: the hierarchy still ships, as an ordinary open type with no exhaustiveness | A `sealed` Scala type whose `@Child` points at a type Kettle did not emit would compile `match` as exhaustive and fail at run time | Maybe     | Shrinks as the causes close; a non-public child stays a deliberate refusal    |
 
@@ -190,7 +190,7 @@ surface and for shapes that are *unmeasured* but not refused.
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                                                                    | Status today                                                                   | Why                                                                                               | Could we? | Condition                                                                 |
 |------------------------------------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
 | `@JvmInline value class` (`VALUE_CLASS`)                         | `fun use(b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: three specific shapes (see note); non-generic value classes ship broadly | A generic value class in a direct signature position is not yet mapped; a non-public constructor is a deliberate access decision | Maybe     | Map the direct generic position; the private constructor stays by design |
-| Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | `value class Meters(val v: Double) { suspend fun load(by: Int = 1): Meters }`            | Partly refused, per member: only `suspend` combined with a defaulted parameter or a direct `kotlin.Result` | The instance bridge is not combined with the Continuation-carrying `$default` or the `Result` box form | Maybe     | Bridge the two `suspend` compounds |
+| Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | none: every member shape ships, including `suspend` with a defaulted parameter or a direct `kotlin.Result` | No longer raised: no member is refused                                         | The instance bridge now covers the Continuation-carrying `$default` and the `Result` box form    | Yes       | The entry is kept only until the registry is trimmed                      |
 
 ### `@JvmInline value class`
 
@@ -219,12 +219,11 @@ construction-refuse diagnostic"). Diagnostic:
 
 A member of a value class compiles to a static method (or a name-mangled one), and Kettle patches an
 instance-dispatchable bridge onto the class for it. Members with an extension receiver, a context parameter, a
-`suspend` modifier, a defaulted parameter, a `vararg` or a direct `kotlin.Result` ship. Two compounds are still
-refused individually with a shape-specific reason: a `suspend` member with a defaulted parameter, and a `suspend`
-member taking or returning `kotlin.Result` directly. `kotlin.time.Duration`'s arithmetic and `compareTo` bridge
-and execute (`ValueClassMemberBridgeAcceptanceTest`). Pinned by "value-class member compounds of suspend with a
-default parameter or with kotlin Result stay refused per-member" in `ValueClassMappingTest`.
-Diagnostic: `[@JvmInline value class member with no instance-dispatchable form]`.
+`suspend` modifier, a defaulted parameter, a `vararg` or a direct `kotlin.Result` ship, including the
+compounds of `suspend` with a defaulted parameter and of `suspend` with a direct `kotlin.Result`.
+`kotlin.time.Duration`'s arithmetic and `compareTo` bridge and
+execute (`ValueClassMemberBridgeAcceptanceTest`). The category is no longer raised anywhere; the entry stays
+in the registry until it is trimmed.
 
 ## 5. Default arguments
 

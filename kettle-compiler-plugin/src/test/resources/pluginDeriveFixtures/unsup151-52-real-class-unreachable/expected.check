@@ -1,1 +1,1 @@
-java.lang.NoClassDefFoundError: kettle/sample/Outer$Weird$u0020name
+not a member of object kettle.sample.Outer
