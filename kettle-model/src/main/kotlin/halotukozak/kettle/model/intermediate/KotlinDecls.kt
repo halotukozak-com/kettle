@@ -333,8 +333,10 @@ data class KFunctionDecl(
     val hostHoldsReifiedMarker: Boolean? = null,
     /**
      * True when every `reifiedOperationMarker` in the host body is an is-check, as-cast or class literal and
-     * nothing else (no `typeOf`, no regenerated crossinline class, no `$default` sibling), so a variant taking
-     * one `java.lang.Class` per reified type parameter can be produced by rewriting the host bytecode.
+     * nothing else (no `typeOf`, no `$default` sibling), and every class of its own the host instantiates (a
+     * regenerated object or crossinline lambda) can be cloned with the classes as state (not a suspend lambda,
+     * not generic in a type variable, not a singleton), so a variant taking one `java.lang.Class` per reified
+     * type parameter can be produced by rewriting the host bytecode.
      * Only meaningful together with [hostHoldsReifiedMarker]; false when unknown.
      */
     val reifiedMarkersAreSimple: Boolean = false,

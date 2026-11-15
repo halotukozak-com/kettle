@@ -1111,4 +1111,47 @@ class ReifiedClassVariantRewriterTest {
         result.value.skippedMembers.shouldBeEmpty()
         result.value.extraClasses.keys.toList() shouldBe listOf(anonymousClone)
     }
+
+    @Test
+    fun `a nullable as-cast marker names its parameter without the question mark and lets null through`() {
+        val nullableCast: Triple<String, String, MethodVisitor.() -> Unit> =
+            Triple("castToNullable", "(Ljava/lang/Object;)Ljava/lang/Object;") {
+                visitInsn(Opcode.ICONST_0)
+                visitVarInsn(Opcode.ISTORE, 1)
+                visitVarInsn(Opcode.ALOAD, 0)
+                marker(1, "T?")
+                visitTypeInsn(Opcode.CHECKCAST, NES("java/lang/Object"))
+                visitInsn(Opcode.ARETURN)
+            }
+        val result = rewrite(hostWith(nullableCast), "castToNullable", "(Ljava/lang/Object;)Ljava/lang/Object;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "castToNullable",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+            result.ops,
+            Opcode.ARETURN,
+        )
+
+        facade.call("castToNullable", "s", tag(String::class.java)) shouldBe "s"
+        facade.call("castToNullable", null, tag(String::class.java)) shouldBe null
+        shouldThrow<InvocationTargetException> { facade.call("castToNullable", 1, tag(String::class.java)) }
+            .targetException
+            .shouldBeInstanceOf<ClassCastException>()
+    }
+
+    @Test
+    fun `a nullable is-check marker is still refused`() {
+        val nullableIs: Triple<String, String, MethodVisitor.() -> Unit> =
+            Triple("isNullable", "(Ljava/lang/Object;)Z") {
+                visitInsn(Opcode.ICONST_0)
+                visitVarInsn(Opcode.ISTORE, 1)
+                visitVarInsn(Opcode.ALOAD, 0)
+                marker(3, "T?")
+                visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+                visitInsn(Opcode.IRETURN)
+            }
+        val result = rewrite(hostWith(nullableIs), "isNullable", "(Ljava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "T?"
+    }
 }

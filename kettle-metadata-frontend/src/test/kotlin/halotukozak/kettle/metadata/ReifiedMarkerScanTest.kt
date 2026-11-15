@@ -122,7 +122,75 @@ private fun ClassWriter.staticMethod(name: String, body: MethodVisitor.() -> Uni
     visitMethod(flags, name, ID_DESC, null, null).body()
 }
 
+private const val NESTED = "$HOST\$1"
+
+private fun nestedClass(
+    superName: String = "java/lang/Object",
+    signature: String? = null,
+    clinitReifies: Boolean = false,
+    withMarker: Boolean = true,
+): ByteArray {
+    val writer = ClassWriter(0)
+    writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, NESTED, signature, superName, null)
+    if (withMarker) {
+        writer.visitMethod(Opcodes.ACC_PUBLIC, "test", ID_DESC, null, null).markerOfKindThenReturnArgument(3)
+    }
+    if (clinitReifies) {
+        with(writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
+            visitCode()
+            visitMethodInsn(Opcodes.INVOKESTATIC, "kotlin/jvm/internal/Intrinsics", "needClassReification", "()V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+    }
+    writer.visitEnd()
+    return writer.toByteArray()
+}
+
 class ReifiedMarkerScanTest {
+    private fun nestedIsSimple(nested: ByteArray?): Boolean {
+        val bytes = hostClass { staticMethod("viaObject") { instantiateNestedClassThenReturnArgument() } }
+        return AsmClassFacts.reifiedMarkersAreSimple(bytes, "viaObject", ID_DESC) { name ->
+            nested.takeIf { name == NESTED }
+        }
+    }
+
+    @Test
+    fun `a marker-bearing nested class that can be cloned keeps the host simple`() {
+        nestedIsSimple(nestedClass()).shouldBeTrue()
+    }
+
+    @Test
+    fun `a marker-free nested class keeps the host simple`() {
+        nestedIsSimple(nestedClass(withMarker = false)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a nested class whose bytes cannot be read makes the host not simple`() {
+        nestedIsSimple(null).shouldBeFalse()
+    }
+
+    @Test
+    fun `a nested suspend lambda makes the host not simple`() {
+        nestedIsSimple(nestedClass(superName = "kotlin/coroutines/jvm/internal/SuspendLambda")).shouldBeFalse()
+    }
+
+    @Test
+    fun `a nested class with a superclass generic in a type variable makes the host not simple`() {
+        nestedIsSimple(nestedClass(signature = "Lkettle/scan/Base<TT;>;")).shouldBeFalse()
+    }
+
+    @Test
+    fun `a nested class with a concrete generic superclass keeps the host simple`() {
+        nestedIsSimple(nestedClass(signature = "Lkettle/scan/Base<Ljava/lang/String;>;")).shouldBeTrue()
+    }
+
+    @Test
+    fun `a nested singleton lambda makes the host not simple`() {
+        nestedIsSimple(nestedClass(clinitReifies = true)).shouldBeFalse()
+    }
+
     @Test
     fun `a host method without a marker call is marker free`() {
         val bytes = hostClass { staticMethod("plainInline") { returnArgument() } }
