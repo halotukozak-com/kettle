@@ -242,6 +242,23 @@ body {
   margin-top: 0;
 }
 
+/* One surface from the file tab down to the code: the tab bar and tab take the code background, the tab's own top
+   accent is removed, and the frame clips everything to a single radius, so the gradient edge is the only border. */
+.panel .expressive-code {
+  --ec-frm-edTabBarBg: var(--ec-frm-edBg);
+  --ec-frm-edActTabBg: var(--ec-frm-edBg);
+  --ec-frm-edTabBarBrdCol: transparent;
+  --ec-frm-edActTabBrdCol: transparent;
+  --ec-frm-edActTabIndHt: 0px;
+  --ec-frm-edTabBarBrdBtmCol: var(--kettle-rule);
+  --ec-frm-edTabBrdRad: 0px;
+}
+
+.panel .frame {
+  overflow: hidden;
+  border-radius: 0.55rem;
+}
+
 /* Show the samples exactly as written: no arrow ligatures for -> and =>. */
 .landing pre,
 .landing code {
@@ -285,13 +302,31 @@ body {
 }
 
 .mini {
-  margin-top: 3rem;
+  margin-top: 2.5rem;
 }
 
 .mini-title {
   margin-bottom: 0;
-  font-size: 1.15rem;
-  color: var(--sl-color-white);
+  font-size: 1.05rem;
+  color: var(--sl-color-gray-1);
+}
+
+/* Both panels of a pair share one height, so the seam never overhangs a shorter panel. */
+.side {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel,
+.panel .expressive-code,
+.panel .frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panel .frame pre {
+  flex: 1;
 }
 
 .source {

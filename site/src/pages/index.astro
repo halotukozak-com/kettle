@@ -15,37 +15,57 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 // Sources: Shapes.kt holds the Kotlin declarations; Main.scala is the Scala call site of the same fixture.
 const kotlinSource = 'examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt';
 const scalaSource = 'examples/feature-showcase/scala-consumer/Main.scala';
-const kotlinFile = 'Shapes.kt';
 const scalaFile = 'Main.scala';
-const kotlinSample = excerpt(kotlinSource, 'sealed class Shape', '}', { dropDocComments: true });
-const scalaSample = excerpt(
-  scalaSource,
-  '  val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))',
-  '    println(s"  ${describeShape(shape)} -> $description")',
-);
-
-// Two short pairs from the same fixture: a data class used as a case class, and an enum used as a Scala 3 enum.
 const pointLine = 'data class Point(val x: Int, val y: Int)';
-const minis = [
+const greetLine = 'fun greet(name: String, greeting: String = "hello"): String = "$greeting, $name"';
+const kotlinDefaults = 'examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Defaults.kt';
+
+// Four short pairs, each cut by whole lines from the fixture: sealed hierarchy with an exhaustive match, data class used
+// as a case class, enum used as a Scala 3 enum, and a Kotlin default argument called with and without it.
+const examples = [
+  {
+    name: 'sealed',
+    label: 'Sealed hierarchies',
+    kotlin: excerpt(kotlinSource, 'sealed class Shape', 'data class Triangle(val base: Double, val height: Double) : Shape()'),
+    scala: excerpt(
+      scalaSource,
+      '  val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))',
+      '    println(s"  ${describeShape(shape)} -> $description")',
+    ),
+    kotlinFile: 'Shapes.kt',
+  },
   {
     name: 'data',
-    heading: 'Data classes become case classes',
+    label: 'Data classes',
     kotlin: excerpt(kotlinSource, pointLine, pointLine),
     scala: excerpt(
       scalaSource,
       '  val p1 = Point(3, 4)',
       '  println(s"p1.copy(x = 10, y = p1.y) = ${p1.copy(x = 10, y = p1.y)}")',
     ),
+    kotlinFile: 'Shapes.kt',
   },
   {
     name: 'enum',
-    heading: 'Enums stay enums',
+    label: 'Enums',
     kotlin: excerpt(kotlinSource, 'enum class Direction { NORTH, SOUTH, EAST, WEST }', '}'),
     scala: excerpt(
       scalaSource,
       '  val allDirections = Direction.values',
       '  for d <- allDirections do println(s"  $d -> opposite = ${opposite(d)}")',
     ),
+    kotlinFile: 'Shapes.kt',
+  },
+  {
+    name: 'defaults',
+    label: 'Default arguments',
+    kotlin: excerpt(kotlinDefaults, greetLine, greetLine),
+    scala: excerpt(
+      scalaSource,
+      '  println(s"greet(\\"Bob\\", \\"hi\\") = ${greet("Bob", "hi")}")',
+      '  println(s"greet(\\"Bob\\") [defaulted greeting] = ${greet("Bob")}")',
+    ),
+    kotlinFile: 'Defaults.kt',
   },
 ];
 
@@ -71,43 +91,23 @@ const head = [
     <Hero />
 
     <section class="example" aria-labelledby="example-title">
-      <h2 id="example-title">Write Kotlin, match on it in Scala</h2>
+      <h2 id="example-title">Write Kotlin, use it from Scala</h2>
       <p class="lead">
-        A sealed Kotlin hierarchy becomes a sealed Scala 3 hierarchy. The match below has no fallback case, and the Scala
-        compiler still checks it for exhaustiveness.
-      </p>
-      <Seam name="shapes">
-        <Fragment slot="kotlin">
-          <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}`}>
-            <Code code={kotlinSample} lang="kotlin" title={kotlinFile} wrap />
-          </div>
-        </Fragment>
-        <Fragment slot="scala">
-          <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}`}>
-            <Code code={scalaSample} lang="scala" title={scalaFile} wrap />
-          </div>
-        </Fragment>
-      </Seam>
-    </section>
-
-    <section class="example" aria-labelledby="more-title">
-      <h2 id="more-title">Plain Kotlin types, plain Scala usage</h2>
-      <p class="lead">
-        Data classes arrive as case classes with <code>copy</code> and pattern matching. Enums arrive as Scala 3 enums,
-        and <code>values</code> works.
+        Kettle derives Scala 3 types from your Kotlin declarations, so ordinary Scala works on them: pattern matching with
+        exhaustiveness checking, <code>copy</code>, enums and default arguments.
       </p>
       {
-        minis.map(({ name, heading, kotlin, scala }) => (
+        examples.map(({ name, label, kotlin, scala, kotlinFile }) => (
           <div class="mini">
-            <h3 class="mini-title">{heading}</h3>
+            <h3 class="mini-title">{label}</h3>
             <Seam name={name}>
               <Fragment slot="kotlin">
-                <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${heading}`}>
+                <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${label}`}>
                   <Code code={kotlin} lang="kotlin" title={kotlinFile} wrap />
                 </div>
               </Fragment>
               <Fragment slot="scala">
-                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}, ${heading}`}>
+                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}, ${label}`}>
                   <Code code={scala} lang="scala" title={scalaFile} wrap />
                 </div>
               </Fragment>
