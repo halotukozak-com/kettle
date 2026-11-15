@@ -107,7 +107,7 @@ If branch protection is ever enabled, require one job that always runs (`lint`),
 - The `resolve` job asks `scala_legs.py resolve nightly-3.3 | nightly-3.9 | nightly-main` for the newest matching version in the `repo.scala-lang.org` `maven-nightlies` metadata (3.3.x, 3.9.x and the main line). A line that does not resolve is omitted with a warning; no resolved line fails the job.
 - The `suite` job runs `./gradlew test --continue -PscalaTestVersion=<resolved> -PkettleScalaNightlyRepo=true` per line, with `continue-on-error`, and uploads `nightly-<line>` (failing-test summary, Gradle log, JUnit XML). It does not run the `testKt<N>` tasks or the showcase.
 - `-PkettleScalaNightlyRepo=true` enables the nightly repository for the root build only. Nested fixture builds that declare their own repositories cannot resolve a nightly; those failures are expected infrastructure failures and show up as such in the run summary.
-- The run is early warning only. No table in README, `COMPATIBILITY.md` or `FEATURE_PARITY.md` may cite a nightly or `3-next` result as support.
+- The run is early warning only. No table in README, `COMPATIBILITY.md` or `feature-parity.md` may cite a nightly or `3-next` result as support.
 
 ## The report artifact contract
 

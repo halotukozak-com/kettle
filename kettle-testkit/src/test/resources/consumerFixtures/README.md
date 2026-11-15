@@ -52,7 +52,7 @@ Each subfolder here is one test, discovered and run by `ConsumerFixtureFactoryTe
       hand-written `@Test` method used to carry. Shown in the test's own display name and printed in
       diagnostics.
     - `knownGapReason` (optional) -- `<reason>; flips when <condition>` on a fixture that pins non-target behaviour;
-      see `docs/TEST_PINS.md`.
+      see `docs/contributing/test-pins.md`.
 - One or more `*.scala` files -- the real Scala 3 consumer source (s), compiled together against the derived
   jar. Real, syntax-highlighted source files, never a Kotlin string literal.
 - `expected.check` -- the expected text, per `expect` above.

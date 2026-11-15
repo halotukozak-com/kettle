@@ -2,7 +2,7 @@
 
 What Kettle refuses to translate, why, and what it would take to lift each refusal. One row per diagnostic
 category (`UnsupportedConstruct` in `kettle-model`). For the wider picture of what ships, see
-[`FEATURE_PARITY.md`](FEATURE_PARITY.md); for how the pipeline works, see [`ARCHITECTURE.md`](ARCHITECTURE.md).
+[`feature-parity.md`](feature-parity.md); for how the pipeline works, see [`overview.md`](overview.md).
 
 ## How a refusal looks
 
@@ -169,7 +169,7 @@ Diagnostic: `[sealed hierarchy with an unemittable child; tracked as SEALED-01]`
 ## 4. Value classes and suspend compounding
 
 Each feature below ships on its own; the refusals are for combinations or corners that nobody has measured
-end to end. See the value-class rows of [`FEATURE_PARITY.md`](FEATURE_PARITY.md) for the large supported
+end to end. See the value-class rows of [`feature-parity.md`](feature-parity.md) for the large supported
 surface and for shapes that are *unmeasured* but not refused.
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                                                                    | Status today                                                                   | Why                                                                                               | Could we? | Condition                                                                 |
@@ -275,7 +275,7 @@ Diagnostic: `[member name collision with a synthesized member; tracked as v1 rep
 ## Related, not refused
 
 Some limits never produce one of these diagnostics. They live in
-[`FEATURE_PARITY.md`](FEATURE_PARITY.md): the Deferred table (unmeasured value-class positions, remaining
+[`feature-parity.md`](feature-parity.md): the Deferred table (unmeasured value-class positions, remaining
 default-argument limits), the permanent-boundary table (contracts, `@DslMarker`, `expect` declarations), and
 the known-gaps list (for example a `Nothing`-typed class member and extension properties, which the metadata
 front end skips with its own diagnostic).

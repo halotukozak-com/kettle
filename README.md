@@ -16,23 +16,25 @@ There are two ways to get there, depending on who controls the Kotlin library's 
 
 Both paths feed the same core translation pipeline — Kotlin extraction → `kettle-model` IR →
 `kettle-mapper` → Scala 3 tree model → `kettle-tasty-emitter` → `.tasty` bytes — so a fidelity fix made once
-benefits both. Full explanation: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+benefits both. Full explanation: [`docs/guide/overview.md`](docs/guide/overview.md).
 
 **Start here:**
 
-- [`docs/SUPPORT.md`](docs/SUPPORT.md) — what's supported, at a glance: a quick table, code snippets, no
+- [`docs/README.md`](docs/README.md) — index of the user guide and the contributor part.
+- [`docs/guide/supported.md`](docs/guide/supported.md) — what's supported, at a glance: a quick table, code snippets, no
   evidence citations. Read this first.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the whole system works, both delivery paths, caching,
-  classpath substitution per build tool.
-- [`docs/MODULES.md`](docs/MODULES.md) — every module, its responsibility, dependency rules, frozen-boundary
+- [`docs/guide/overview.md`](docs/guide/overview.md) — how the whole system works: the modules and the generation
+  paths. Caching and classpath substitution per build tool are in
+  [`docs/contributing/architecture.md`](docs/contributing/architecture.md).
+- [`docs/contributing/modules.md`](docs/contributing/modules.md) — every module, its responsibility, dependency rules, frozen-boundary
   status.
-- [`docs/USAGE.md`](docs/USAGE.md) — how to actually adopt Kettle today, per build tool, with real
+- [`docs/guide/usage.md`](docs/guide/usage.md) — how to actually adopt Kettle today, per build tool, with real
   copy-pasteable snippets.
 - [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) — which Kotlin and Scala 3 versions are tested, per
   delivery path.
-- [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) — what's shipped, what's deferred, what's in progress,
+- [`docs/guide/feature-parity.md`](docs/guide/feature-parity.md) — what's shipped, what's deferred, what's in progress,
   and known gaps, for every delivery mechanism and Kotlin language construct.
-- [`docs/UNSUPPORTED_CONSTRUCTS.md`](docs/UNSUPPORTED_CONSTRUCTS.md) — every refusal diagnostic: a Kotlin example,
+- [`docs/guide/unsupported-constructs.md`](docs/guide/unsupported-constructs.md) — every refusal diagnostic: a Kotlin example,
   why it is refused, and what it would take to support it.
 
 ## Modules
@@ -50,7 +52,7 @@ benefits both. Full explanation: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 | `kettle-testkit`           | Three-tier verification harness (structural, semantic, real-compiler round trip).                                                                      | Used by every module's tests; not shipped.                                                |
 | `kettle-sbt-plugin`        | sbt wiring for the consumer-side path — one `addSbtPlugin(...)` line.                                                                                  | Built with the real `sbt` launcher only; not in `settings.gradle.kts`.                    |
 
-Full detail, including current frozen-boundary status per module: [`docs/MODULES.md`](docs/MODULES.md).
+Full detail, including current frozen-boundary status per module: [`docs/contributing/modules.md`](docs/contributing/modules.md).
 
 ## Toolchain and pinned versions
 
@@ -66,7 +68,7 @@ Full detail, including current frozen-boundary status per module: [`docs/MODULES
 | tasty-core                     | 3.8.4                                                                     |
 | JUnit Jupiter                  | 5.14.4                                                                    |
 | kctfork                        | 0.14.0 (0.4.1 / 0.6.0 / 0.7.1 / 0.9.0 / 0.12.1 / 0.14.0 for the 1.9 / 2.0 / 2.1 / 2.2 / 2.3 / 2.4 test lines) |
-| sbt (kettle-sbt-plugin target) | 1.10.7 (sbt 1.x line; sbt 2.x out of scope, see `docs/FEATURE_PARITY.md`) |
+| sbt (kettle-sbt-plugin target) | 1.10.7 (sbt 1.x line; sbt 2.x out of scope, see `docs/guide/feature-parity.md`) |
 
 `tasty-core` is Kettle's own production compile dependency (see below) and deliberately stays at `3.8.4` even
 though `Scala 3 — latest` moved to `3.9.0` — the two rows are independent pins, not a typo.
@@ -95,7 +97,7 @@ dependency (`kettle-tasty-emitter`'s pickler primitives) and is pinned independe
 never silently change what Kettle itself compiles against.
 
 `./gradlew -q printResolvedVersions` prints the Kotlin and Scala 3 versions a given invocation actually resolved.
-See [docs/version-configuration.md](docs/version-configuration.md).
+See [docs/contributing/version-configuration.md](docs/contributing/version-configuration.md).
 
 ## Verification tiers
 
@@ -135,7 +137,7 @@ Compilation and tests themselves always run on the JDK 21 toolchain regardless o
 `kettle-sbt-plugin` is intentionally **not** part of this Gradle build (it is not in `settings.gradle.kts`'s
 `include(...)`) — it is built and published only via the real `sbt` launcher, because sbt plugins publish
 under sbt's own Ivy cross-version convention, which has no Gradle-buildable equivalent. See
-[`docs/MODULES.md`](docs/MODULES.md) for why.
+[`docs/contributing/modules.md`](docs/contributing/modules.md) for why.
 
 ## CI
 
@@ -148,7 +150,7 @@ literal reappears in a build file, the version catalog, or the workflow itself.
 ## TASTY version target
 
 Kettle emits TASTY **28.3-0** (the version stamped by Scala 3.3.8), which is readable by every Scala 3
-compiler from 3.3.8 upward. See [docs/tasty-version-target.md](docs/tasty-version-target.md).
+compiler from 3.3.8 upward. See [docs/contributing/tasty-version-target.md](docs/contributing/tasty-version-target.md).
 
 ## Real-world validation
 
@@ -170,7 +172,7 @@ declaration-site variance, named and default arguments, operator overloading, co
 delegated and mutable properties, `internal` visibility, context parameters, `fun interface`/SAM conversion,
 and function-typed parameters/returns.
 
-**What it cannot do yet:** see [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) for the full, current
+**What it cannot do yet:** see [`docs/guide/feature-parity.md`](docs/guide/feature-parity.md) for the full, current
 list of shipped, deferred, and in-progress features by delivery mechanism and by Kotlin construct.
 [`ARROW-COVERAGE-BASELINE.md`](kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md) is the
 measured, per-construct list specifically for real vendored Arrow (a ratcheted regression test, not just documentation).
@@ -186,7 +188,7 @@ cd examples/feature-showcase && ./run.sh
 
 Kettle is under active development. Both delivery paths (author-side compiler plugin, consumer-side for
 Gradle/sbt/Mill) are shipped and validated against real published libraries, including Arrow. For exactly
-what's supported today, what's deferred, and known gaps, see [`docs/FEATURE_PARITY.md`](docs/FEATURE_PARITY.md) —
+what's supported today, what's deferred, and known gaps, see [`docs/guide/feature-parity.md`](docs/guide/feature-parity.md) —
 that file is the single source of truth and is kept current as the project evolves.
 
 ## License

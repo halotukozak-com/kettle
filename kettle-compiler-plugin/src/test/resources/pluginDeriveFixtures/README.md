@@ -110,7 +110,7 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
       hand-written `@Test` method used to carry. Shown in the test's own display name and printed in
       diagnostics.
     - `knownGapReason` (optional) -- `<reason>; flips when <condition>` on a fixture that pins non-target behaviour;
-      see `docs/TEST_PINS.md`.
+      see `docs/contributing/test-pins.md`.
 - One or more `*.kt` files (omit entirely when `arrowCore=true`) -- the literal Kotlin fixture source(s).
   Every `*.kt` file physically present in the folder IS the input; no property names it. Exactly one file
   compiles via `KettleEmittedClasspath.from`/`compilePlainFixtureJar` (single-file path); two or more files
