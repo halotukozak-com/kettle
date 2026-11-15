@@ -176,6 +176,22 @@ TASTY read-back facts — Tier 1/2), `ScalaOracle` (loads a real, isolated Scala
 compiler round trip), plus fixture helpers (`ScalaFixtures`, `ConsumerFixtures`, `ConsumerJarOracle`,
 `ClassFileFacts`, `ScalaInterop`, `ScalaVersions`).
 
+**Verification tiers:**
+
+1. **Tier 1/2, structural and semantic read-back.** `TastyInspector` wraps `tasty-query`'s `Context` over arbitrary
+   classpath entries and exposes TASTY-only facts (case-class flag, sealed-hierarchy parent linkage, declared
+   members). `TastyQueryReadBackTest` proves emitted TASTY loads and reads back correctly as a real semantic model,
+   not just opaque bytes.
+2. **Tier 3, real-compiler round trip.** `ScalaOracle` compiles a hand-written Scala 3 consumer against emitted TASTY
+   output and executes it, asserting the actual runtime value. `RealCompilerRoundTripTest` exercises the happy path
+   plus two negative cases (a type error and a lost sealed-exhaustivity warning under `-Werror`).
+
+`ScalaOracle` loads the Scala 3 compiler in an isolated `URLClassLoader`, so the version under test is exactly the one
+selected by `-PscalaTestVersion` and is unaffected by `tasty-query`'s own transitive Scala 3 library.
+
+Every feature is held to the same bar: real Kotlin/jar input, the real Kettle mechanism, real `scalac`, real JVM
+execution, never typecheck-only success.
+
 **Dependency rule:** used (test-scope) by every other module; itself has no production consumers. Not
 published, not shipped.
 

@@ -87,6 +87,39 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
   is reworked for those two lines.
 - Scala 3 versions other than the one in the table above are not tested.
 
+## Real-world validation
+
+Kettle is validated against real Arrow on both delivery paths:
+
+- **Author-side**: a pinned subset of real `arrow-core` source (Arrow 2.2.3), vendored at
+  `kettle-compiler-plugin/src/test/resources/arrow/` with full provenance in that directory's
+  [`ARROW-PIN.md`](../kettle-compiler-plugin/src/test/resources/arrow/ARROW-PIN.md).
+  [`examples/feature-showcase/`](../examples/feature-showcase/README.md) demonstrates every shipped Kotlin construct
+  end to end (real kotlinc, real Kettle plugin, real `scalac`, real JVM execution).
+- **Consumer-side**: real `io.arrow-kt:arrow-core:2.2.3` from Maven Central, with no Kettle anywhere in Arrow's own
+  build, consumed through the Gradle `com.halotukozak.kettle.consumer` plugin and through `kettle-sbt-plugin`. Both
+  compile with `-Werror` and execute `Either`/`Option`/`Ior`/extension-function/variance usage on a real JVM on the
+  3.9.0 LTS leg, on the 3.3 floor leg (TASTY acceptance) and, non-blockingly, on `next`.
+
+What a Scala 3 consumer can do today, on either path: construct and pattern-match data classes and sealed hierarchies
+(including exhaustiveness checking) with genuine `unapply` destructuring; call extension functions with Scala 3
+dot-syntax; call top-level functions and properties with no wrapper class; use declaration-site variance, named and
+default arguments, operator overloading, companion factory patterns, delegated and mutable properties, `internal`
+visibility, context parameters, `fun interface`/SAM conversion, and function-typed parameters and returns. The
+per-construct tables are in [`guide/supported.md`](guide/supported.md) and
+[`guide/feature-parity.md`](guide/feature-parity.md).
+
+What it cannot do yet is listed in [`guide/feature-parity.md`](guide/feature-parity.md).
+[`ARROW-COVERAGE-BASELINE.md`](../kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md) is the
+measured, per-construct list for the vendored Arrow subset (a ratcheted regression test, not only documentation).
+
+Run it yourself:
+
+```bash
+./gradlew :kettle-compiler-plugin:test --tests "halotukozak.kettle.plugin.Arrow*" -PscalaTestVersion=3.9.0
+cd examples/feature-showcase && ./run.sh
+```
+
 ## How CI runs the matrix
 
 CI runs one `build` job per distinct Scala 3 version among `kettleScalaLtsVersion`/`kettleScalaLatestVersion`.
