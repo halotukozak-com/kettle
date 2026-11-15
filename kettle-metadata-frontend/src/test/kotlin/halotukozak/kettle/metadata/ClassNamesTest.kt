@@ -7,7 +7,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
-class SplitClassNameTest {
+class ClassNamesTest {
     @Test
     fun `a nested class type reference keeps the dot-qualified simple name`() {
         val (packageName, simpleName) = splitClassName("com/widget/Outer.Companion")

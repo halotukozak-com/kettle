@@ -1,5 +1,3 @@
-@file:Suppress("UnstableApiUsage")
-
 package halotukozak.kettle.gradle
 
 import halotukozak.kettle.gradle.consumer.KettleDerivedJarTransform

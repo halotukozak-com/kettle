@@ -29,7 +29,6 @@ import java.util.concurrent.TimeUnit
  * hand against the library's own fully public, non-reified `KSerializer`/`SerializersModuleBuilder`/
  * `PolymorphicSerializer` API -- this is a deliberate scope decision, not an engine gap.
  */
-@Suppress("ktlint:standard:property-naming")
 class KotlinxSerializationJsonRealLibraryConsumerProofTest {
     private val files: List<Path> = withClue(
         "kettle.kotlinxSerializationJsonJvm.files is not set -- run via Gradle: ./gradlew :kettle-testkit:test",
@@ -141,7 +140,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
     // content`). Each probe is compiled in its own unit, so a failure in one cannot hide the other or break
     // the DefaultProbe/PolymorphicProbe compile.
     //language=Scala
-    private val JSON_OBJECT_MAP_ACCESS_SCALA = """
+    private val jsonObjectMapAccessScala = """
         package kettle.consumer.serializationjson
         object JsonObjectMapAccessProbe {
           def run: String = {
@@ -163,7 +162,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
         val d = derive(tmp)
         val outDir = tmp.resolve("out-object-map-access")
         val result = ConsumerJarOracle.compileAgainst(
-            mapOf("JsonObjectMapAccessProbe.scala" to JSON_OBJECT_MAP_ACCESS_SCALA),
+            mapOf("JsonObjectMapAccessProbe.scala" to jsonObjectMapAccessScala),
             outDir,
             listOf(d.jar) + siblings + listOf(fixtureJar),
         )

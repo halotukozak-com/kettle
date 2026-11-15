@@ -60,7 +60,10 @@ fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstO
     it.desc == METADATA_DESC
 }
 
-/** The value stored under [key] in this annotation's flat `[key, value, ...]` list, or `null` if absent. */
+/**
+ * The value stored under [key] in this annotation's flat `[key, value, ...]` list, or `null` if absent. The cast to
+ * [T] is unchecked because T is erased: each caller names the type the annotation stores under that key.
+ */
 @Suppress("UNCHECKED_CAST")
 fun <T> AnnotationNode.value(key: String): T? = nullable {
     val vs = values.nn()

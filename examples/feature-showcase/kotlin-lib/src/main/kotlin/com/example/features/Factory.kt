@@ -1,5 +1,3 @@
-@file:Suppress("ktlint:standard:filename")
-
 package com.example.features
 
 // Companion factory patterns. `companion object { operator fun invoke(...) }` lets a Kotlin caller write

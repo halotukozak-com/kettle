@@ -1,5 +1,3 @@
-@file:Suppress("ktlint:standard:filename")
-
 package com.example.features
 
 // A single-level `inner class`: the outer instance is folded into the inner class's own primary

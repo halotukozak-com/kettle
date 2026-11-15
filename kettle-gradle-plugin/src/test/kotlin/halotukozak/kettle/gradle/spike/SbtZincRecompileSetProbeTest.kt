@@ -35,7 +35,6 @@ import kotlin.streams.asSequence
 class SbtZincRecompileSetProbeTest {
     @Test
     @Timeout(value = 45, unit = TimeUnit.MINUTES)
-    @Suppress("ktlint:standard:max-line-length")
     fun `Zinc's own recompile set after a one-class dependency bump is measured on a Kettle leg and a no-Kettle control leg`(
         @TempDir temp: Path,
     ) {
@@ -138,9 +137,10 @@ class SbtZincRecompileSetProbeTest {
         val controlBumpSet = controlLeg.bumpRecompiled.toSet()
         val extraVsControl = (kettleBumpSet - controlBumpSet).toList()
 
+        val overInvalidation = "NO-GO (over-invalidation, Kettle-attributable)"
         val verdict = when {
             "DirectUser" !in kettleBumpSet -> "NO-GO (under-invalidation)"
-            "Independent" in kettleBumpSet || extraVsControl.isNotEmpty() -> "NO-GO (over-invalidation, Kettle-attributable)"
+            "Independent" in kettleBumpSet || extraVsControl.isNotEmpty() -> overInvalidation
             else -> "GO"
         }
 
