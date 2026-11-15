@@ -105,7 +105,7 @@ test('every Scala leg of the push matrix is shown, the non-blocking one as not a
 
 test('a Kotlin line without consumer-side coverage says so and links to the Not covered section', { skip }, () => {
   const text = decode(body());
-  assert.ok(text.includes('needs a jar compiled by that line'));
+  assert.ok(text.includes('no fixture for this line'));
   assert.match(body(), /href="[^"]*\/compatibility\/#not-covered"/);
 });
 
@@ -131,7 +131,8 @@ test('no claim of publication, production readiness or full support', { skip }, 
 test('the content needs no JavaScript: headings and samples are in the HTML', { skip }, () => {
   const text = decode(body());
   assert.ok(text.includes('case Circle(radius)'));
-  assert.ok(text.includes('Apache-2.0'));
+  assert.ok(!html().includes('landing-footer'), 'the made-with footer is the only footer');
+  assert.ok(text.includes('made with ❤️ and coffee'));
 });
 
 test('every showcase sample has recorded output in the HTML, labelled as recorded', { skip }, () => {

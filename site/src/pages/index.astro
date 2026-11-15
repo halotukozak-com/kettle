@@ -111,9 +111,6 @@ const libraries = [
   },
 ];
 
-// The version shown in the footer is the one the build declares for local builds.
-const version = /\?:\s*"([^"]+)"/.exec(readRepoFile('build.gradle.kts'))?.[1] ?? 'unreleased';
-
 // Social card. Without a configured site URL the image address stays relative to the site base.
 const description = 'Kettle turns a Kotlin library into TASTY, the format Scala 3 reads natively.';
 const head = [
@@ -145,8 +142,8 @@ const head = [
     <section aria-labelledby="derive-title">
       <h2 id="derive-title">What can be derived</h2>
       <p class="lead">
-        Each card shows real Kotlin, the Scala that calls it and, where there is a Run button, what that Scala printed
-        when the feature showcase ran. The full list is in the supported-constructs guide.
+        Each card shows Kotlin, the Scala that calls it and, behind the Run button, the output recorded when the
+        feature showcase ran. The coroutines card shows a runtime test instead and has no output.
       </p>
       <DerivedCards />
       <p class="more"><a href={`${base}/supported/`}>The full list of what is supported</a></p>
@@ -181,7 +178,7 @@ const head = [
     <section class="example" aria-labelledby="example-title">
       <h2 id="example-title">Deeper examples</h2>
       <p class="lead">
-        Four more examples from your own Kotlin, then published libraries used from a Gradle or sbt build.
+        Four more examples from the feature showcase, then Arrow and http4k called from Scala.
       </p>
       {
         examples.map(({ name, label, kotlin, scala, kotlinFile }) => (
@@ -242,7 +239,8 @@ const head = [
         </div>
       </div>
       <p class="source">
-        The first four samples come from the feature showcase in the repository, which CI builds and runs end to end.
+        The Kotlin and Scala samples above, except the Arrow and http4k ones, come from <code>examples/feature-showcase</code>,
+        which CI builds and runs. The Arrow and http4k samples are fixtures of the <code>kettle-testkit</code> module.
       </p>
     </section>
 
@@ -252,16 +250,16 @@ const head = [
         <li>
           <h3>Gradle plugin</h3>
           <p>
-            Add the plugin to your own Kotlin library and every build also writes the TASTY that Scala 3 needs. Or apply it
-            on the consuming side to a Kotlin jar you did not write.
+            Add the plugin to your own Kotlin library and every build also writes the TASTY. Or apply the consumer plugin
+            in a Scala 3 project to derive TASTY for a Kotlin jar you did not write.
           </p>
           <a href={`${base}/usage/`}>Gradle usage</a>
         </li>
         <li>
           <h3>sbt or Mill consumer</h3>
           <p>
-            Add one plugin line to a Scala 3 build and depend on a plain Kotlin jar. No step on the Kotlin side. sbt 1.x
-            and Mill 1.0 are covered.
+            Add one plugin line to a Scala 3 build and depend on a plain Kotlin jar. The Kotlin side needs no change. This
+            covers sbt 1.x (not sbt 2) and Mill 1.0. Neither the sbt plugin nor the Mill plugin is on a public registry yet.
           </p>
           <a href={`${base}/usage/#sbt-consumer-side`}>sbt usage</a>
         </li>
@@ -277,8 +275,11 @@ const head = [
     <section aria-labelledby="versions-title">
       <h2 id="versions-title">Supported versions</h2>
       <p class="lead">
-        The Scala 3 floor is 3.3.9. Every Kotlin line below is measured on the LTS version, and the floor leg checks that
-        Scala 3.3 accepts the TASTY Kettle writes.
+        The oldest Scala 3 line Kettle targets is 3.3, tested on 3.3.9. That leg runs the current Kotlin line only and
+        checks that Scala 3.3 accepts the TASTY Kettle writes. The older Kotlin lines are tested on Scala 3.9.0. Only
+        the current line's compiler plugin is published.
+        The current line's plugin tests compile in-process with Kotlin 2.4.20 through kctfork, one minor behind the pin;
+        Details explains why.
       </p>
       <VersionMatrix />
       <h3 class="subhead">Tested versions in detail</h3>
@@ -288,20 +289,11 @@ const head = [
     <section aria-labelledby="limits-title">
       <h2 id="limits-title">What does not work yet</h2>
       <p class="lead">
-        Kettle skips what it cannot translate, says where, and derives the rest of the module. These are the refusals the
-        guide lists. Reified type parameters are the one that matters most for libraries such as Ktor, Kotest and Koin.
+        Kettle skips a declaration it cannot translate, reports where, and derives the rest of the module. Reified type
+        parameters are the most frequent refusal in Ktor, Kotest, MockK and Koin.
       </p>
       <Limitations />
     </section>
 
-    <footer class="landing-footer">
-      <p>Licensed under Apache-2.0. Version {version}.</p>
-      <p>
-        <a href={`${base}/overview/`}>How it works</a>
-        <a href={`${base}/feature-parity/`}>Feature parity</a>
-        <a href={`${base}/troubleshooting/`}>Troubleshooting</a>
-        <a href={`${base}/unsupported-constructs/`}>Unsupported constructs</a>
-      </p>
-    </footer>
   </div>
 </StarlightPage>

@@ -34,11 +34,11 @@ export function landingStats() {
   const current = kotlin.find((line) => line.current);
   if (current?.pluginRuns == null) throw new Error('docs/COMPATIBILITY.md gives no test count for the current Kotlin line');
   return [
-    { value: current.pluginRuns, label: 'compiler-plugin tests run on the current Kotlin line', source: 'docs/COMPATIBILITY.md' },
-    { value: consumerFixtureCount(), label: 'consumer fixtures that compile Scala against a derived jar', source: fixturesDir },
+    { value: current.pluginRuns, label: 'compiler-plugin test cases run on the current Kotlin line', source: 'docs/COMPATIBILITY.md' },
+    { value: consumerFixtureCount(), label: 'consumer fixtures: Scala code compiled against a jar Kettle derived', source: fixturesDir },
     { value: kotlin.length, label: 'Kotlin compiler lines under test', source: 'docs/COMPATIBILITY.md' },
-    { value: legs.length, label: 'Scala 3 versions built on every push', source: 'gradle.properties' },
-    { value: knownGapBudget(readRepoFile('.github/known-gaps-budget.txt')), label: 'known gaps, each pinned to a test, never allowed to grow', source: '.github/known-gaps-budget.txt' },
-    { value: refusalCategories(readRepoFile('docs/guide/unsupported-constructs.md')), label: 'categories of construct Kettle refuses with a located message', source: 'docs/guide/unsupported-constructs.md' },
+    { value: legs.length, label: 'Scala 3 CI legs: the 3.3 floor, the LTS and the newest release', source: 'gradle.properties' },
+    { value: knownGapBudget(readRepoFile('.github/known-gaps-budget.txt')), label: 'known gaps, each marked in a test or fixture; CI fails if the count grows', source: '.github/known-gaps-budget.txt' },
+    { value: refusalCategories(readRepoFile('docs/guide/unsupported-constructs.md')), label: 'refusal categories in the unsupported-constructs guide', source: 'docs/guide/unsupported-constructs.md' },
   ];
 }

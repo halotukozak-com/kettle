@@ -23,7 +23,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       </thead>
       <tbody>
         {
-          kotlin.map(({ line, label, current, consumerTested, pluginTested, pluginRuns }) => (
+          kotlin.map(({ line, label, current, consumerTested, pluginTested, pluginRuns, knownFailures }) => (
             <tr>
               <th scope="row" class="kline">
                 <div class="kwrap">
@@ -40,7 +40,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 {
                   !consumerTested && (
                     <small class="sub">
-                      needs a jar compiled by that line, <a href={`${base}/compatibility/#not-covered`}>not covered</a>
+                      no fixture for this line, <a href={`${base}/compatibility/#not-covered`}>not covered</a>
                     </small>
                   )
                 }
@@ -50,7 +50,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                   <span class="dot" aria-hidden="true" />
                   {pluginTested ? 'tested' : 'not yet'}
                 </span>
-                {pluginRuns !== null && <small class="sub">{pluginRuns} run</small>}
+                {pluginRuns !== null && <small class="sub">{pluginRuns} run{knownFailures > 0 && `, ${knownFailures} known failures`}</small>}
               </td>
             </tr>
           ))

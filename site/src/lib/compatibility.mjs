@@ -43,6 +43,7 @@ export function parseCompatibility(markdown, gradleProperties) {
       consumerTested: consumer.startsWith('tested'),
       pluginTested: plugin.startsWith('tested'),
       pluginRuns: runs === null ? null : Number(runs[1]),
+      knownFailures: Number(/(\d+) known failure/.exec(plugin)?.[1] ?? 0),
     };
   });
   const measuredOn = [...new Set(rows.flatMap(([, , versions]) => unquote(versions).split(/[,\s]+/).filter(Boolean)))];

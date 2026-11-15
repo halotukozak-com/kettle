@@ -15,7 +15,7 @@ export function featureCards() {
     {
       name: 'enums',
       title: 'Enum classes',
-      text: 'A Kotlin enum class becomes a Scala 3 enum, with values, valueOf and ordinal.',
+      text: 'A Kotlin enum class becomes a Scala 3 enum with values, valueOf and ordinal.',
       kotlinFile: 'Shapes.kt',
       kotlin: excerpt(`${kotlinDir}/Shapes.kt`, 'enum class Direction { NORTH, SOUTH, EAST, WEST }', '}'),
       scala: scala('enums'),
@@ -60,7 +60,7 @@ export function featureCards() {
     {
       name: 'delegated',
       title: 'Delegated properties',
-      text: 'A property backed by lazy or a custom delegate reads like any other. A read-write delegate can be assigned from Scala.',
+      text: 'A property backed by lazy or a custom delegate reads like any other property. Scala can assign to a read-write delegated property.',
       kotlinFile: 'Delegated.kt',
       kotlin: excerpt(`${kotlinDir}/Delegated.kt`, 'class LazyHolder {', '}'),
       scala: scala('delegated'),
@@ -87,7 +87,7 @@ export function featureCards() {
     {
       name: 'coroutines',
       title: 'Coroutines',
-      text: 'A suspend function derives as a method with a trailing using Continuation clause. A small runtime bridge lets plain Scala call kotlinx.coroutines types such as Flow.',
+      text: 'A suspend function derives as a method with a trailing using Continuation clause. The kettle-coroutines-runtime module lets plain Scala call kotlinx.coroutines types such as Flow.',
       scalaFile: 'SuspendFlowBridgeTest.scala',
       scala: excerpt(coroutinesTest, '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)', '    )'),
       proof: 'From a test of the kettle-coroutines-runtime module.',

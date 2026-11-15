@@ -33,9 +33,9 @@ kettleScalaNonBlockingLegs=next
 test('Kotlin lines carry label, patch, consumer status and plugin run count', () => {
   const { kotlin } = parseCompatibility(DOC, GRADLE);
   assert.deepEqual(kotlin, [
-    { line: '1.9.25', label: '1.9', current: false, consumerTested: true, pluginTested: true, pluginRuns: 579 },
-    { line: '2.4.21', label: '2.4', current: false, consumerTested: false, pluginTested: true, pluginRuns: 666 },
-    { line: '2.5.0-Beta2', label: '2.5', current: true, consumerTested: true, pluginTested: true, pluginRuns: 666 },
+    { line: '1.9.25', label: '1.9', current: false, consumerTested: true, pluginTested: true, pluginRuns: 579, knownFailures: 2 },
+    { line: '2.4.21', label: '2.4', current: false, consumerTested: false, pluginTested: true, pluginRuns: 666, knownFailures: 0 },
+    { line: '2.5.0-Beta2', label: '2.5', current: true, consumerTested: true, pluginTested: true, pluginRuns: 666, knownFailures: 0 },
   ]);
 });
 

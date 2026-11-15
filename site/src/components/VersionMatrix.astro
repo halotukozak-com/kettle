@@ -12,7 +12,8 @@ const [floor] = legs;
 
 function cell(line, leg) {
   if (measuredOn.includes(leg.label)) {
-    const parts = [line.pluginTested ? 'compiler plugin' : null, line.consumerTested ? 'jar derivation' : null].filter(Boolean);
+    const plugin = line.knownFailures > 0 ? `compiler plugin, ${line.knownFailures} known failures` : 'compiler plugin';
+    const parts = [line.pluginTested ? plugin : null, line.consumerTested ? 'jar derivation' : null].filter(Boolean);
     return { state: parts.length > 0 ? 'ok' : 'off', text: parts.length > 0 ? parts.join(' and ') : 'not tested' };
   }
   if (line.current && leg.leg === floor.leg) return { state: 'ok', text: 'TASTY acceptance, plugin and runtime suites, showcase' };

@@ -9,17 +9,21 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <ul class="limits">
   {
-    limits.map(({ name, example, status, partial, why }) => (
+    limits.map(({ name, example, status, partial, why }) => {
+      const detail = status.replace(/^Partly refused[:,]?\s*(per member:\s*)?/, '').replace(/\s*\(see note\)/, '').replace(/^three specific shapes;\s*/, '').replaceAll('`', '');
+      const plain = (text) => text.replaceAll('`', '');
+      return (
       <li>
         <div class="limit-head">
           <h3>{name}</h3>
           <span class={partial ? 'pill off' : 'pill stop'}>{partial ? 'Partly refused' : 'Refused'}</span>
         </div>
-        {partial && <p class="limit-status">{status.replace(/^Partly refused:\s*/, '').replaceAll('`', '')}</p>}
-        <p class="limit-why">{why}.</p>
-        <p class="limit-example"><code>{example.replaceAll('`', '')}</code></p>
+        {partial && <p class="limit-status">{detail}</p>}
+        <p class="limit-why">{plain(why)}.</p>
+        {example !== 'see note' && <p class="limit-example"><code>{plain(example)}</code></p>}
       </li>
-    ))
+      );
+    })
   }
 </ul>
 <p class="more"><a href={`${base}/unsupported-constructs/`}>Every refusal, with what it would take to lift it</a></p>
