@@ -94,7 +94,7 @@ class ObjectNestedDeclarationsMappingTest {
     }
 
     @Test
-    fun `an enum inside a class companion is not hosted because its JVM name goes through the companion class`() {
+    fun `an enum inside a class companion is hosted under its real companion-qualified name`() {
         val companion = KClassDecl(
             packageName = PKG,
             simpleName = NES("Companion"),
@@ -111,6 +111,6 @@ class ObjectNestedDeclarationsMappingTest {
 
         val hosted = widget.mappedObject()
 
-        hosted.nestedClasses.map { it.simpleName } shouldContainExactly [NES("Companion")]
+        hosted.nestedClasses.map { it.simpleName } shouldContainExactly [NES("Companion\$Kind"), NES("Companion")]
     }
 }
