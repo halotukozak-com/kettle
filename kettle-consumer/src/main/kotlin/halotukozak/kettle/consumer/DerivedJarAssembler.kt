@@ -158,7 +158,7 @@ object DerivedJarAssembler {
                     val target = work.resolve(entry.name)
                     Files.createDirectories(target.parent)
                     if (signed && entry.name == "META-INF/MANIFEST.MF") {
-                        val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                        val bytes = zip.getBytes(entry)
                         Files.write(target, SignedJarHygiene.stripSignature(bytes))
                     } else {
                         zip.getInputStream(entry).use { input ->
