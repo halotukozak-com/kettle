@@ -57,7 +57,10 @@ import org.objectweb.asm.Type as AsmType
  * the public member; it never makes a host or a multifile part resolvable. A string-concat `invokedynamic`
  * is replayed as is.
  *
- * Anything outside the proven shapes (other marker kinds, `typeOf`, unknown parameter names, try/catch,
+ * A try/catch block is replayed with its labels, so the exception table stays valid; a handler type must be a
+ * platform, stdlib or public class. A reified marker inside a handler is an ordinary is-check on the caught value.
+ *
+ * Anything outside the proven shapes (other marker kinds, `typeOf`, unknown parameter names,
  * switches, any other `invokedynamic`, calls into non-public members) is refused with a reason instead of
  * rewritten.
  */
@@ -184,11 +187,20 @@ internal object ReifiedClassVariantRewriter {
         var markerCount = 0
             private set
         private val labelIndices = mutableSetOf<Int>()
+        private val tryCatchOps = mutableListOf<(MethodVisitor) -> Unit>()
 
-        /** Instructions to replay, without the trailing return (and any end-of-scope labels after it). */
+        /**
+         * Exception-table entries followed by the instructions to replay, without the trailing return. The
+         * end-of-scope labels after the return are dropped unless an exception-table entry refers to one.
+         */
         fun finishedOps(): List<(MethodVisitor) -> Unit> {
             val onlyLabelsAfterReturn = (lastReturnIndex + 1 until ops.size).all { it in labelIndices }
-            return if (lastReturnIndex >= 0 && onlyLabelsAfterReturn) ops.subList(0, lastReturnIndex) else ops
+            val body = when {
+                lastReturnIndex < 0 || !onlyLabelsAfterReturn -> ops
+                tryCatchOps.isNotEmpty() -> ops.filterIndexed { index, _ -> index != lastReturnIndex }
+                else -> ops.subList(0, lastReturnIndex)
+            }
+            return tryCatchOps + body
         }
 
         /**
@@ -477,8 +489,13 @@ internal object ReifiedClassVariantRewriter {
             labelIndices += ops.lastIndex
         }
 
-        override fun visitTryCatchBlock(start: Label, end: Label, handler: Label, type: Type) =
-            reject("has a try/catch block")
+        override fun visitTryCatchBlock(start: Label, end: Label, handler: Label, type: Type) {
+            val handlerType = type.internalName
+            if (!isTrusted(handlerType) && !isPublicClass(handlerType)) {
+                reject("a try/catch handler type $handlerType, which is neither a platform or stdlib class nor a public class")
+            }
+            tryCatchOps += { it.visitTryCatchBlock(start, end, handler, type) }
+        }
 
         override fun visitInvokeDynamicInsn(
             name: NonEmptyString,
