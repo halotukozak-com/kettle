@@ -107,13 +107,14 @@ before any batch is migrated.
   scanning deferred to v1.0.0) — see [`.planning/milestones/v0.22-ROADMAP.md`](milestones/v0.22-ROADMAP.md) and
   [`.planning/MILESTONES.md`](MILESTONES.md).
   <!-- phases: 155-158 -->
-- 📋 **v0.23 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
+- 📋 **v0.23 Unsupported Constructs to Zero (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v0.21 and becomes the core of its own milestone, where all
   unsupported features are worked on together. Starts after v0.22. Phase 151 keeps its number and its 69 plans (plans 60-64 added 2026-11-14 for the value-class lane residue, plans 65-69 added 2026-11-15 to widen reified-function support):
   46 have a SUMMARY (the lifted features are already on master), 12 remain (151-36, 151-38 optional, 151-50 and the
   closings 151-10, 13, 20, 23, 27, 31, 35, 37, 39). Because v0.22 renames the packages (156) and moves `.planning`
   (157) first, the remaining plans' file paths (`dev/kettle`) and their `.planning` references must be re-pointed
   before they run. The user approves the final scope before `/gsd:new-milestone` runs.
+  **Decided 2026-11-15:** the zero target allows documented intended negatives (a refusal that stays is fine when it states why); `typeOf` stays refused (deferred KType macro); every `UnsupportedConstruct` gets a `reason` field (plan 151-70, after the diagnostic-ids change is merged).
   <!-- phases: 151 -->
 - 📋 **v0.24 Public-Ready Documentation & Repository (PLANNED, scope approved 2026-11-14 by the user; phases 165-170 drafted 2026-11-14, no plans yet; drafted 2026-11-13)** — user
   request 2026-11-13: human-readable docs, a proper README, and the repository prepared to become public. Starts
@@ -216,7 +217,7 @@ before any batch is migrated.
 
 - 📋 **Parallel work rule (user, 2026-11-13)** — after v0.29, v0.23 (engine, Phase 151) runs in parallel with the CI and docs parts of v0.24 (145, 148-07, docs); the mass format (ktlint 2.0, scalafmt) and Phase 153 (zero warnings) wait for a window with no open engine PRs; the idiomatic-Kotlin, inline and value-class work (v0.26, v0.30) goes module by module after Phase 151, because it touches the same files; only isolated cleanups and analysis run alongside it.
 
-- 📋 **v0.29 CI Speed-Up (PLANNED, scope not yet approved; drafted 2026-11-13)** — user request 2026-11-13: schedule
+- 📋 **v0.29 CI Speed-Up (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-13)** — user request 2026-11-13: schedule
   it early, and make CI faster, possibly by not running every test on every change. Execution order: right after
   v0.22 and ahead of v0.23 (the number is only a label, assigned last so the 0.x tags and labels stay stable; the
   order is the user's). Phase 152 CI-COST-01 (self-hosted runner variable, reduced push matrix with a nightly full
@@ -244,7 +245,7 @@ before any batch is migrated.
   ordering (cheap lint and compile first, longest suites started as early as possible) and flaky-test handling
   (retry policy that does not hide real failures); (7) a CI-time guard in the docs (`docs/CI.md`) with the
   before and after numbers. Success is measured as median PR wall-clock and p90 main wall-clock before and after.
-  The user approves the final scope before `/gsd:new-milestone` runs.
+  **Decided 2026-11-15:** the scope above is approved in full, ordered in two stages: first the queue control (point 5), the wall-clock baseline (point 1) and the docs-only rule (part of point 3); then selective test execution (point 2), caching and sharding (point 4) and the rest, each only after the baseline exists. Zero skipped tests and the full matrix are counted on `main` and the nightly run; pull requests keep the reduced matrix.
   Phase 999.4 (re-enable the sbt, Mill and scala-cli spike tests and the Kotlin/Native probe in CI) joins this milestone by user decision 2026-11-13: launchers on the runners, the probe flag, and the slow suites as a nightly or labelled-runner job rather than every pull request.
   <!-- phases: 152, 160-163 -->
 
@@ -298,7 +299,7 @@ before any batch is migrated.
   **Drafted phases (2026-11-15):** 205 ARROW-MEASURE-01, 206 ARROW-MEASURE-02, 207 ARROW-VALUE-01, 208 ARROW-DEFAULT-01, 209 ARROW-REIFIED-01, 210 ARROW-ANNOT-01, 211 ARROW-CTOR-01, 212 ARROW-SEALED-01, 213 ARROW-EXTPROP-01, 214 ARROW-NEW-01 (placeholder), 215 ARROW-CLOSE-01. Order: measure, then clusters by count and dependency (207 before 211), then closure. Fix phases 207-213 can run in parallel with each other once 206 exists.
   <!-- phases: 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215 -->
 
-- 📋 **v1.0.0 Public Release (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision 2026-11-13: making
+- 📋 **v1.0.0 Public Release (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-13)** — user decision 2026-11-13: making
   the repository public is its own milestone, and the version 1.0.0 is reserved for it. Starts after v0.24 (public-ready
   docs and repository), v0.27 if the cleanup is kept before it, and v0.28 (publishing CI); every 0.x milestone is a pre-public one.
   Draft scope: (1) the pre-public checklist run one last time (secrets and personal data in the tree and in history,
@@ -308,7 +309,7 @@ before any batch is migrated.
   PR-only), secret scanning and push protection, auto-merge, plus the Actions review (allow-list, SHA pinning of
   `uses:`, workflow token permissions); (4) publish tag `v1.0.0` and the first release through the v0.28 publishing CI; (5) post-release checks: clean-clone build from the public URL, CI on
   a first outside-style PR, Renovate and Dependency Dashboard. Dependabot security updates stay off (user decision
-  2026-11-13). The user approves the final scope before `/gsd:new-milestone` runs.
+  2026-11-13). **Decided 2026-11-15:** scope approved; the pre-public checklist also covers a scrub of internal identifiers in test-resource baseline logs (for example `ARROW-COVERAGE-BASELINE.md`), and the settings that need a public repository stay after the user flips it.
   <!-- phases:  -->
 ## Phases
 
