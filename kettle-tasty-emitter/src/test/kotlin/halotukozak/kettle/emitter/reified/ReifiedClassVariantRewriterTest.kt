@@ -16,6 +16,7 @@ import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Ok
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Skip
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
 import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -59,11 +60,17 @@ class ReifiedClassVariantRewriterTest {
     }
 
     private fun hostWith(vararg methods: Triple<String, String, MethodVisitor.() -> Unit>): ByteArray =
+        classWith(rkt, *methods)
+
+    private fun classWith(
+        className: NonEmptyString,
+        vararg methods: Triple<String, String, MethodVisitor.() -> Unit>,
+    ): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                rkt,
+                className,
                 superName = NES("java/lang/Object"),
             )
             for ((name, descriptor, body) in methods) {
@@ -412,6 +419,54 @@ class ReifiedClassVariantRewriterTest {
         val result = rewrite(hostWith(isA), "isA", "(Ljava/lang/Object;)Z", "U")
         result.shouldBeInstanceOf<Skip>()
         result.reason shouldContain "T"
+    }
+
+    private val part = NES("kettle/sample/RKt__Part")
+
+    /** The multi-file facade stub kotlinc emits: loads the parameters and forwards to the part's method. */
+    private val isAStub: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("isA", "(Ljava/lang/Object;)Z") {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKESTATIC, part, NES("isAReified"), NES("(Ljava/lang/Object;)Z"), false)
+            visitInsn(Opcode.IRETURN)
+        }
+
+    private val partBytes: ByteArray = classWith(part, Triple("isAReified", isA.second, isA.third))
+
+    private fun stubInput(owner: NonEmptyString): ByteArray? = if (owner == part) partBytes else null
+
+    @Test
+    fun `a multi-file facade stub is resolved to its part class and the part body is rewritten`() {
+        val result = rewrite(
+            hostWith(isAStub),
+            "isA",
+            "(Ljava/lang/Object;)Z",
+            "T",
+            hostClassBytes = ::stubInput,
+        )
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade("isA", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
+
+        facade.call("isA", "s", tag(String::class.java)) shouldBe true
+        facade.call("isA", 1, tag(String::class.java)) shouldBe false
+    }
+
+    @Test
+    fun `a multi-file facade stub whose part is absent from the input is refused`() {
+        val result = rewrite(hostWith(isAStub), "isA", "(Ljava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Skip>()
+    }
+
+    @Test
+    fun `a host holding no reified marker is refused instead of replayed`() {
+        val unmarked: Triple<String, String, MethodVisitor.() -> Unit> =
+            Triple("unmarked", "(Ljava/lang/Object;)Z") {
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitInsn(Opcode.IRETURN)
+            }
+        val result = rewrite(hostWith(unmarked), "unmarked", "(Ljava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "marker"
     }
 
     @Test

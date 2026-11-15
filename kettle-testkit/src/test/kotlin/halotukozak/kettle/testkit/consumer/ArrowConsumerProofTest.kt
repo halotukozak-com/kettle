@@ -19,7 +19,12 @@ import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Modifier
+import java.lang.reflect.Proxy
+import java.net.URLClassLoader
 import java.nio.file.Path
+import java.util.jar.JarFile
 
 /**
  * Deriving the whole real, unmodified `arrow-core-jvm-2.2.3.jar` is not diagnostic-free: Arrow's real
@@ -819,5 +824,69 @@ class ArrowConsumerProofTest {
             classBytesFromJar(derived.extraRuntimeJars[0], "arrow/core/raise/ResultRaise.class"),
         )
         resultRaiseFacts.shouldHaveMethod("bind", "(Lkotlin/Result;)Ljava/lang/Object;")
+    }
+
+    /**
+     * Arrow's `catch` and `recover` live in `@JvmMultifileClass` files: the facade method is a stub and the
+     * body with its reified marker sits in the part class. A ClassTag variant derived from the stub would
+     * forward to the unrewritten part method and throw `UnsupportedOperationException` on a real JVM, so
+     * every ClassTag variant in the derived jar is called here and none may throw it. The two
+     * `filterIsInstance` variants have no such stub and must stay emitted.
+     */
+    @Test
+    fun `no derived arrow ClassTag variant reaches an unrewritten reified body on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val d = DerivedJarAssembler.assemble(
+            plainJar = arrowCoreJvmJar,
+            classpath = arrowSiblingJars,
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
+        val loader = URLClassLoader(
+            ([d.jar] + arrowSiblingJars + ScalaOracle.classpathEntries + kettleRuntimeJar)
+                .map { it.toUri().toURL() }
+                .toTypedArray(),
+            ClassLoader.getPlatformClassLoader(),
+        )
+        val classTagClass = loader.loadClass("scala.reflect.ClassTag")
+        val tag = loader.loadClass($$"scala.reflect.ClassTag$").let {
+            it.getMethod("apply", Class::class.java).invoke(it.getField($$"MODULE$").get(null), Throwable::class.java)
+        }
+
+        fun argumentFor(type: Class<*>): Any? = when {
+            type == classTagClass -> tag
+            type.isInterface -> Proxy.newProxyInstance(loader, arrayOf(type)) { _, _, _ -> error("probe") }
+            type.name == "arrow.core.Either" ->
+                loader.loadClass($$"arrow.core.Either$Left").getConstructor(Any::class.java).newInstance(RuntimeException("probe"))
+            else -> null
+        }
+
+        val packageFacades = JarFile(d.jar.toFile()).use { jar ->
+            jar.entries().asSequence().map { it.name }.filter { it.endsWith($$"$package$.class") }.toList()
+        }
+        val variants = packageFacades
+            .map { loader.loadClass(it.removeSuffix(".class").replace('/', '.')) }
+            .flatMap { owner ->
+                owner.declaredMethods
+                    .filter { !Modifier.isStatic(it.modifiers) && it.parameterTypes.lastOrNull() == classTagClass }
+                    .map { owner to it }
+            }
+        println("[ArrowConsumerProofTest] derived ClassTag variants: ${variants.map { (o, m) -> "${o.name}.${m.name}" }}")
+
+        val throwing = variants.filter { (owner, method) ->
+            val receiver = owner.getField($$"MODULE$").get(null)
+            try {
+                method.invoke(receiver, *method.parameterTypes.map(::argumentFor).toTypedArray())
+                false
+            } catch (e: InvocationTargetException) {
+                e.cause is UnsupportedOperationException
+            }
+        }.map { (owner, method) -> "${owner.name}.${method.name}" }
+
+        withClue("ClassTag variants that call an unrewritten reified body: $throwing") {
+            throwing.shouldBeEmpty()
+        }
+        variants.count { (_, method) -> method.name == "filterIsInstance" } shouldBe 2
     }
 }
