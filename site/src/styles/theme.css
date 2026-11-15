@@ -127,54 +127,16 @@ h4 {
   letter-spacing: -0.02em;
 }
 
-/* Site footer, copied from the made documentation site: "Generated with" on the left, a GitHub link and the sign-off on the right. */
+/* Site footer: one small centred line below the page content. */
 .made-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1.5rem;
   margin-top: 2rem;
   padding: 1rem 1.5rem;
   border-top: 1px solid var(--kettle-rule);
-  background: var(--kettle-surface);
+  text-align: center;
   color: var(--sl-color-gray-2);
   font-size: 0.875rem;
 }
 
-.made-left,
-.made-right {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.made-right a {
-  display: inline-flex;
-  padding: 0.25rem;
-  border-radius: 0.25rem;
-}
-
-.made-right a:focus-visible {
-  outline: 3px solid var(--kettle-orange);
-  outline-offset: 2px;
-}
-
-.made-logo-dark {
-  display: none;
-}
-
-:root:not([data-theme='light']) .made-logo-light {
-  display: none;
-}
-
-:root:not([data-theme='light']) .made-logo-dark {
-  display: inline;
-}
-
-@media (max-width: 40rem) {
-  .made-footer {
-    justify-content: center;
-    text-align: center;
-  }
+.made-footer p {
+  margin: 0;
 }

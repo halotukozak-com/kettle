@@ -172,15 +172,14 @@ test('the landing page has two ways in, the unsupported scala-cli one is gone, a
   assert.ok(!text.includes('These are published Kotlin jars'));
 });
 
-test('the footer copied from the made site renders on the landing page and on a guide page', { skip }, () => {
+test('the footer shows the made-with line on the landing page and on a guide page, and nothing copied from elsewhere', { skip }, () => {
   for (const page of [html(), readFileSync(join(DIST, 'usage', 'index.html'), 'utf8')]) {
     const footer = /<footer class="made-footer"[\s\S]*?<\/footer>/.exec(page)?.[0];
-    assert.ok(footer, 'the made footer is missing');
+    assert.ok(footer, 'the footer is missing');
     const text = decode(footer);
-    assert.ok(text.includes('Generated with'));
     assert.ok(text.includes('made with ❤️ and coffee'));
-    assert.match(footer, /href="https:\/\/github\.com\/halotukozak\/made"/);
-    assert.match(footer, /aria-label="made on GitHub"/);
+    assert.ok(!text.includes('Generated with'));
+    assert.ok(!/scaladoc/i.test(footer));
   }
 });
 
@@ -188,4 +187,21 @@ test('the first recorded line of each sample is in the page', { skip }, () => {
   const recorded = JSON.parse(readFileSync(join(SITE, 'src/data/showcase-output.json'), 'utf8'));
   const text = decode(body());
   for (const { lines } of Object.values(recorded.examples)) assert.ok(text.includes(lines[0]));
+});
+
+test('dark is the default theme: the head script starts from dark and ignores the OS preference without a stored choice', { skip }, () => {
+  for (const page of [html(), readFileSync(join(DIST, 'usage', 'index.html'), 'utf8')]) {
+    const script = /<script>\s*window\.StarlightThemeProvider[\s\S]*?<\/script>/.exec(page)?.[0] ?? '';
+    assert.ok(script, 'the theme provider script is missing');
+    assert.match(script, /stored === null\s*\?\s*['"]dark['"]/, 'a first visit must resolve to dark');
+    assert.match(script, /localStorage\.getItem\(['"]starlight-theme['"]\)/, 'a stored choice must still be read');
+    assert.match(script, /prefers-color-scheme: light/, 'the explicit auto choice must still follow the OS');
+  }
+});
+
+test('the theme toggle still offers dark, light and auto, with dark selected first', { skip }, () => {
+  const select = /<select[\s\S]*?<\/select>/.exec(html())?.[0] ?? '';
+  const values = [...select.matchAll(/<option[^>]*value="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(values.sort(), ['auto', 'dark', 'light']);
+  assert.match(select, /<option[^>]*value="dark"[^>]*selected|<option[^>]*selected[^>]*value="dark"/);
 });
