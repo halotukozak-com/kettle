@@ -5,7 +5,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
  * `src/test/resources/junit-platform.properties` rather than a class-level annotation, whose own name
  * would otherwise inflate a literal test-annotation occurrence count.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class SbtPluginHostileNeighborTest {
     @Test
     @Order(1)

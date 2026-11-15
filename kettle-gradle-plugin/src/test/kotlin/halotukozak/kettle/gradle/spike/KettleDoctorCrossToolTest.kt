@@ -16,7 +16,7 @@ import io.kotest.matchers.string.shouldMatch
 import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.util.GradleVersion
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
  * dataenum fixture jar + kotlin-stdlib), all rendered through the one shared [KettleDoctorReport] --
  * never a per-tool reimplementation of the decision or the line format.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class KettleDoctorCrossToolTest {
     private val rowPattern = Regex(KettleDoctorReport.ROW_PATTERN)
 

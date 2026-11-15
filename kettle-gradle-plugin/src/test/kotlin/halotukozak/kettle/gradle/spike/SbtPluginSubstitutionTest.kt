@@ -11,7 +11,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit
  * a successful compile), compiles a TASTY-only Scala 3 construct (impossible via Java interop, so a green
  * compile is direct evidence the derived jar was used), and runs on a real forked JVM (rung-3 evidence).
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class SbtPluginSubstitutionTest {
     @Test
     @Timeout(value = 25, unit = TimeUnit.MINUTES)

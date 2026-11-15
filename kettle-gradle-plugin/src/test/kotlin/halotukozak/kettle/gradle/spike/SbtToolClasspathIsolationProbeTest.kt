@@ -9,7 +9,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -21,7 +21,7 @@ import java.nio.file.Path
  * config + a genuine `Fork.java` subprocess) is tested first; Pattern 2 (`extraProjects`) is escalated to
  * only if this leaks or the fork mechanism proves unreachable.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class SbtToolClasspathIsolationProbeTest {
     @Test
     fun `kettle-consumer resolves into a hidden Ivy config without leaking onto Compile or Runtime`(

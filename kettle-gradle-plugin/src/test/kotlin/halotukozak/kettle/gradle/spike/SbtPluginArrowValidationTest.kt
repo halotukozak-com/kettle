@@ -11,7 +11,7 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit
  * exactly mirroring the Gradle precedent's own scope (the `X.right()`/`X.left()` package-facade surface is
  * deliberately not re-exercised there either).
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class SbtPluginArrowValidationTest {
     @Test
     @Timeout(value = 40, unit = TimeUnit.MINUTES)

@@ -16,7 +16,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNot
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotStartWith
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit
  * project carrying a plain Kotlin jar dependency, retrofitted with the real published `kettle-sbt-plugin`,
  * compiles a TASTY-only Scala 3 construct and executes it on a real forked JVM.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class ScalaCliExportSbtTest {
     @Test
     @Timeout(value = 35, unit = TimeUnit.MINUTES)

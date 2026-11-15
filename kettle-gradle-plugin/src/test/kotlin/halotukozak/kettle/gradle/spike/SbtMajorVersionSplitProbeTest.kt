@@ -5,7 +5,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldStartWith
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -16,7 +16,7 @@ import java.nio.file.Path
  * `SUMMARY.md`/`STACK.md` claim one artifact cannot serve both. This class CONFIRMS or REFUTES that with
  * two real builds of the same source, and captures the cross-suffix evidence verdict.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class SbtMajorVersionSplitProbeTest {
     @Test
     fun `the same AutoPlugin source targets Scala 2_12 under sbt 1_x and Scala 3 under sbt 2_x`(

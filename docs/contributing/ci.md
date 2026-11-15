@@ -57,6 +57,18 @@ Queue wait is measured as `created_at` to `started_at` of each job from `gh api 
 
 Whether to adopt actions-runner-controller or another autoscaler was considered. Inputs: three runners on one machine, 70 to 89 percent utilised, no job priority in Actions, and runner groups unavailable on the Free plan. Outcome: not worth it now. actions-runner-controller needs a Kubernetes cluster that does not exist, and the machine, not the runner count, is the capacity limit: an autoscaler would add pods onto the same cores and the shared `~/.gradle`. Revisit if a second machine or a hosted pool is added, or if the p90 queue wait of short jobs stays above two minutes after the label split. No scheduler is implemented.
 
+### Build-tool launchers
+
+The `kettle-gradle-plugin` test classes tagged `external-launcher` shell out to a real sbt, Mill and scala-cli. They are left out of a plain `:kettle-gradle-plugin:test` and run with `-PexternalLaunchers=true`. A launcher that is missing or not executable fails those tests; they are never skipped.
+
+| tool | path | version on the runners |
+|------|------|------------------------|
+| sbt | `/usr/local/bin/sbt` (link to `/opt/sbt-1.10.7/bin/sbt`) | script 1.10.7 |
+| Mill | `/usr/local/bin/mill` (wrapper script) | 0.12.5, selected with `MILL_VERSION=0.12.5`; the tests assume this version |
+| scala-cli | `/usr/local/bin/scala-cli` | 1.19.0 |
+
+The runners are ARM64 Linux with OpenJDK 21. Every runner that can receive a long job (`ci-long`) must carry the three launchers at these paths; `ubuntu-1`, `ubuntu-2` and `ubuntu-3` share one machine, so one set of files serves all three. Nothing in CI installs them: whoever maintains the runner machine installs them by hand and updates this table when a version changes. The first sbt or Mill start downloads its toolchain from Maven Central and can hit HTTP 429 from the shared address, so warm each launcher once after installing it, through the Maven mirror if one is set. The Kotlin/Native probe is separate and needs no launcher.
+
 ## Selective test execution
 
 On a pull request the `matrix` job runs `.github/scripts/select_tests.py` on the files the pull request changes (`git diff --name-only <base>...<head>`) and exposes one flag per job (`run-build`, `run-test-kt`, `run-test-plugin`, `run-test-rest`, `run-test-gradle-plugin`, `run-showcase`, `run-collect-reports`) plus a `reason`. A job whose flag is false is skipped, which shows as skipped and never as failed. `lint` always runs. `build` runs when any test job or `showcase` is selected, and `collect-reports` only when all four report producers are selected, so a skipped producer never leaves it with missing artifacts. A selected job therefore never depends on a skipped `build`.

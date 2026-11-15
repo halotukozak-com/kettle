@@ -7,7 +7,7 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -31,7 +31,7 @@ import kotlin.streams.asSequence
  * mtime observable has no false positives. The verdict is COMPUTED and RECORDED, never asserted; only
  * measurement validity is asserted.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class SbtZincRecompileSetProbeTest {
     @Test
     @Timeout(value = 45, unit = TimeUnit.MINUTES)

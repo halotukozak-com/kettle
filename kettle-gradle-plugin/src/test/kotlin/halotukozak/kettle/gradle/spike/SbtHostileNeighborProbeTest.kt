@@ -5,7 +5,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -17,7 +17,7 @@ import java.nio.file.Path
  * [SbtToolClasspathIsolationProbeTest] proved sufficient) neutralises that. A green result here is what
  * lets the sbt derivation be scoped as "fork, don't shade".
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class SbtHostileNeighborProbeTest {
     @Test
     fun `a conflicting global-plugin ASM changes neither the host classpath nor the forked derivation`(

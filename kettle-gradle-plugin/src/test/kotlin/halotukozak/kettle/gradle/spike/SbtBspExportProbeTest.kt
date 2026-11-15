@@ -6,7 +6,7 @@ import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -22,7 +22,7 @@ import kotlin.streams.asSequence
  * BSP path itself, not a broken plugin. No BSP-layer result is asserted VISIBLE: NOT_VISIBLE is a recorded
  * finding, never a test failure.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
+@Tag("external-launcher")
 class SbtBspExportProbeTest {
     @Test
     @Timeout(value = 40, unit = TimeUnit.MINUTES)

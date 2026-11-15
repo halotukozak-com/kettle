@@ -191,8 +191,14 @@ val kettleTestRepoPublishTasks = listOf(
 ).map { "$it:publishAllPublicationsToKettleTestRepoRepository" }
 
 tasks.test {
+    // The `external-launcher` tagged classes shell out to a real sbt, Mill or scala-cli and take about half
+    // an hour in total, so a plain test run leaves them out; -PexternalLaunchers=true runs them, and a
+    // launcher that is missing on the machine then fails those tests loudly.
+    val runExternalLaunchers = findTypedProperty<String>("externalLaunchers") == "true"
+    val runKotlinNativeProbe = findTypedProperty<String>("kmpNativeProbe") == "true"
     useJUnitPlatform {
-        if (findTypedProperty<String>("kmpNativeProbe") != "true") excludeTags("kotlin-native")
+        if (!runKotlinNativeProbe) excludeTags("kotlin-native")
+        if (!runExternalLaunchers) excludeTags("external-launcher")
     }
     // A real Gradle build (GradleRunner) AND an in-process scalac both run inside this task now
     // (ScalaConsumerDependencyTest) — matches kettle-compiler-plugin's own maxHeapSize for the same reason.
@@ -208,7 +214,7 @@ tasks.test {
     systemProperty("kettle.version", project.version.toString())
     systemProperty("kettle.kotlinVersion", kotlinVersion)
     // Kotlin/Native-target KMP probe: the `kotlin-native` tagged tests run only with true (KGP downloads the
-    // toolchain); any other value excludes them (backlog 999.4).
+    // toolchain); any other value excludes them.
     systemProperty("kettle.kmpNativeProbe", findTypedProperty<String>("kmpNativeProbe") ?: "auto")
     // The REAL external build-tool launchers the spike probes shell out to.
     // Overridable with -PsbtLauncher / -PmillLauncher; a probe test fails when the binary is absent.
