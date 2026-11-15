@@ -77,6 +77,7 @@ kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/ModuleMapping.kt
 kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/NestedClassRouting.kt
 kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/Scala3TypeMapping.kt
 kettle-mapper/src/test/kotlin/halotukozak/kettle/mapper/CompanionFactoryRelocationTest.kt
+kettle-mapper/src/test/kotlin/halotukozak/kettle/mapper/CompanionNestedTypeMappingTest.kt
 kettle-mapper/src/test/kotlin/halotukozak/kettle/mapper/CrossFileToplevelMergeTest.kt
 kettle-mapper/src/test/kotlin/halotukozak/kettle/mapper/DefaultArgumentMappingTest.kt
 kettle-mapper/src/test/kotlin/halotukozak/kettle/mapper/JvmErasureBoundsTest.kt

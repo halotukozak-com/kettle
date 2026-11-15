@@ -45,7 +45,10 @@ class CompanionNestedTypeMappingTest {
         val result = fileWith(PKG, widgetWith(companionOf(row))).mapped()
         result.diagnostics.shouldBeEmpty()
 
-        val objectDef = result.units.single().unit.objectDef.shouldNotBeNull()
+        val objectDef = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
         val hosted = objectDef.nestedClasses.single { it.simpleName == NES("Companion\$Row") }
         JvmErasure.internalNameOf(Scala3TypeRef(null, hosted.simpleName, owner = hosted.owner)) shouldBe
             NES("kettle/sample/Widget\$Companion\$Row")
@@ -64,7 +67,10 @@ class CompanionNestedTypeMappingTest {
         val result = fileWith(PKG, widgetWith(companionOf(kind))).mapped()
         result.diagnostics.shouldBeEmpty()
 
-        val objectDef = result.units.single().unit.objectDef.shouldNotBeNull()
+        val objectDef = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
         objectDef.typeAliases.map { it.name } shouldContain NES("Kind")
         val facade = objectDef.nestedObjects.single { it.simpleName == NES("Kind") }
         facade.jvmFacadeInternalName shouldBe NES("kettle/sample/Widget\$Companion\$Kind")
@@ -84,7 +90,10 @@ class CompanionNestedTypeMappingTest {
         val result = fileWith(PKG, holder).mapped()
         result.diagnostics.shouldBeEmpty()
 
-        val objectDef = result.units.single().unit.objectDef.shouldNotBeNull()
+        val objectDef = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
         objectDef.nestedClasses.map { it.simpleName } shouldBe listOf(NES("Row"))
         objectDef.typeAliases.shouldBeEmpty()
     }
@@ -116,7 +125,12 @@ class CompanionNestedTypeMappingTest {
         val result = fileWith(PKG, outer).mapped()
 
         result.diagnostics.shouldBeEmpty()
-        result.units.single().unit.objectDef.shouldNotBeNull().nestedClasses.map { it.simpleName } shouldBe
+        result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .map { it.simpleName } shouldBe
             listOf(NES("Inner"))
     }
 }
