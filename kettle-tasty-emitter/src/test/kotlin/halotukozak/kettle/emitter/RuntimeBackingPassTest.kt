@@ -11,10 +11,12 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
+import halotukozak.kettle.emitter.classfile.DefaultReceiverSource
 import halotukozak.kettle.emitter.classfile.JvmNames
 import halotukozak.kettle.emitter.classfile.RuntimeBackingPass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.TastyAttributionPass
+import halotukozak.kettle.emitter.classfile.parse
 import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.testing.shouldHaveBackedCount
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
@@ -1059,5 +1061,162 @@ class RuntimeBackingPassTest {
         ) {
             ClassFileFacts.read(tmp.resolve("kettle/sample/Leaf.class")).shouldHaveMethod("size", "()I")
         }
+    }
+
+    @Test
+    fun `a box-typed var whose real setter takes the primitive gets a setter that unboxes`(
+        @TempDir tmp: Path,
+    ) {
+        writeClass(
+            tmp,
+            "kettle/sample/IntCell",
+            buildClass(
+                "kettle/sample/IntCell",
+                "java/lang/Object",
+                fields = [FieldSpec(AccessFlag.PRIVATE, "stored", "I")],
+                methods = [
+                    noArgCtorCalling("java/lang/Object"),
+                    MethodSpec(AccessFlag.PUBLIC, "getValue", "()Ljava/lang/Integer;") {
+                        visitVarInsn(Opcode.ALOAD, 0)
+                        visitFieldInsn(Opcode.GETFIELD, NES("kettle/sample/IntCell"), NES("stored"), NES("I"))
+                        visitMethodInsn(
+                            Opcode.INVOKESTATIC,
+                            NES("java/lang/Integer"),
+                            NES("valueOf"),
+                            NES("(I)Ljava/lang/Integer;"),
+                            false,
+                        )
+                        visitInsn(Opcode.ARETURN)
+                    },
+                    MethodSpec(AccessFlag.PUBLIC, "setValue", "(I)V") {
+                        visitVarInsn(Opcode.ALOAD, 0)
+                        visitVarInsn(Opcode.ILOAD, 1)
+                        visitFieldInsn(Opcode.PUTFIELD, NES("kettle/sample/IntCell"), NES("stored"), NES("I"))
+                        visitInsn(Opcode.RETURN)
+                    },
+                ],
+            ),
+        )
+        writeSidecar(
+            tmp,
+            RuntimeBackingSpec.PlainAccessors(
+                rootInternalName = NES("kettle/sample/IntCell"),
+                moduleInternalName = null,
+                simpleName = NES("IntCell"),
+                accessors = [RuntimeBackingSpec.Accessor(NES("value"), NES("Ljava/lang/Integer;"), isMutable = true)],
+            ),
+        )
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        report.skipped.shouldBeEmpty()
+        ClassFileFacts.read(tmp.resolve("kettle/sample/IntCell.class"))
+            .shouldHaveMethod($$"value_$eq", "(Ljava/lang/Integer;)V")
+        urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
+            val cell = Class.forName("kettle.sample.IntCell", true, loader)
+            val instance = cell.getConstructor().newInstance()
+            cell.getMethod($$"value_$eq", Class.forName("java.lang.Integer")).invoke(instance, 9)
+            cell.getMethod("getValue").invoke(instance) shouldBe 9
+        }
+    }
+
+    private fun greeterInterfaceBytes(): ByteArray = buildClass(
+        "kettle/sample/Greeter",
+        "java/lang/Object",
+        access = AccessFlag.PUBLIC or AccessFlag.INTERFACE or AccessFlag.ABSTRACT,
+        methods = [
+            MethodSpec(AccessFlag.PUBLIC or AccessFlag.ABSTRACT, "name", "()Ljava/lang/String;"),
+            MethodSpec(AccessFlag.PUBLIC, "hello", "(IJ)Ljava/lang/String;") {
+                visitLdcInsn("hi")
+                visitInsn(Opcode.ARETURN)
+            },
+        ],
+    )
+
+    private fun interfaceStaticForwardersSpec() = RuntimeBackingSpec.InterfaceStaticForwarders(
+        rootInternalName = NES("kettle/sample/Greeter"),
+        moduleInternalName = null,
+        simpleName = NES("Greeter"),
+    )
+
+    @Test
+    fun `a derived interface gets a dollar-suffixed static for each concrete member and none for an abstract one`(
+        @TempDir tmp: Path,
+    ) {
+        writeClass(tmp, "kettle/sample/Greeter", greeterInterfaceBytes())
+        writeSidecar(tmp, interfaceStaticForwardersSpec())
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        report.skipped.shouldBeEmpty()
+        val facts = ClassFileFacts.read(tmp.resolve("kettle/sample/Greeter.class"))
+        facts.shouldHaveMethod($$"hello$", "(Lkettle/sample/Greeter;IJ)Ljava/lang/String;")
+        facts.shouldNotHaveMethod($$"name$", "(Lkettle/sample/Greeter;)Ljava/lang/String;")
+        urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
+            val greeter = Class.forName("kettle.sample.Greeter", true, loader)
+            val proxy = java.lang.reflect.Proxy.newProxyInstance(loader, arrayOf(greeter)) { _, _, _ -> null }
+            greeter.getMethod($$"hello$", greeter, Int::class.javaPrimitiveType, Long::class.javaPrimitiveType)
+                .invoke(null, proxy, 1, 2L) shouldBe "hi"
+        }
+    }
+
+    @Test
+    fun `interface static forwarders run after the sibling spec that adds a member to the same interface`(
+        @TempDir tmp: Path,
+    ) {
+        val defaultForwardSpec = RuntimeBackingSpec.DefaultForward(
+            rootInternalName = NES("kettle/sample/Greeter"),
+            moduleInternalName = null,
+            simpleName = NES("Greeter"),
+            defaultForwarders = [
+                RuntimeBackingSpec.DefaultForwarder(
+                    name = NES("hello"),
+                    descriptor = NES("()Ljava/lang/String;"),
+                    hostInternalName = NES("kettle/sample/Greeter"),
+                    defaultMethodDescriptor = NES("(Lkettle/sample/Greeter;IJILjava/lang/Object;)Ljava/lang/String;"),
+                    receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                    mask = 3,
+                    droppedParamDescriptors = [NES("I"), NES("J")],
+                ),
+            ],
+        )
+        writeClass(
+            tmp,
+            "kettle/sample/Greeter",
+            buildClass(
+                "kettle/sample/Greeter",
+                "java/lang/Object",
+                access = AccessFlag.PUBLIC or AccessFlag.INTERFACE or AccessFlag.ABSTRACT,
+                methods = [
+                    MethodSpec(AccessFlag.PUBLIC or AccessFlag.ABSTRACT, "name", "()Ljava/lang/String;"),
+                    MethodSpec(
+                        AccessFlag.PUBLIC or AccessFlag.STATIC,
+                        $$"hello$default",
+                        "(Lkettle/sample/Greeter;IJILjava/lang/Object;)Ljava/lang/String;",
+                    ) {
+                        visitLdcInsn("hi")
+                        visitInsn(Opcode.ARETURN)
+                    },
+                ],
+            ),
+        )
+        // The sidecar of the static forwarders sorts BEFORE the default-forward one here on purpose.
+        Files.writeString(
+            tmp.resolve("kettle/sample/Greeter.a.kettle-backing"),
+            RuntimeBackingSpec.render(interfaceStaticForwardersSpec()),
+        )
+        Files.writeString(tmp.resolve("kettle/sample/Greeter.b.kettle-backing"), RuntimeBackingSpec.render(defaultForwardSpec))
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        report.skipped.shouldBeEmpty()
+        ClassFileFacts.read(tmp.resolve("kettle/sample/Greeter.class"))
+            .shouldHaveMethod($$"hello$", "(Lkettle/sample/Greeter;)Ljava/lang/String;")
+    }
+
+    @Test
+    fun `an interface static forwarders sidecar round-trips`() {
+        val spec = interfaceStaticForwardersSpec()
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
     }
 }

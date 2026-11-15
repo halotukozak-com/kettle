@@ -31,6 +31,7 @@ companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpec): Strin
     is DirectBoxBridgeRoot -> "direct_box_bridge"
     is ValueClassMemberBridgeRoot -> "value_class_member_bridge"
     is ValueClassErasureBridge -> "value_class_erasure_bridge"
+    is InterfaceStaticForwarders -> "interface_static_forwarders"
 }
 
 /** Renders [spec] as the deterministic `.kettle-backing` sidecar text, ending in a newline. */
@@ -49,6 +50,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
         is DirectBoxBridgeRoot -> KIND_DIRECT_BOX_BRIDGE
         is ValueClassMemberBridgeRoot -> KIND_VALUE_CLASS_MEMBER_BRIDGE
         is ValueClassErasureBridge -> KIND_VALUE_CLASS_ERASURE_BRIDGE
+        is InterfaceStaticForwarders -> KIND_INTERFACE_STATIC_FORWARDERS
     }
     this += "root ${spec.rootInternalName}"
     // Written even when null -- an empty-after-prefix "module " line round-trips as null in
@@ -631,6 +633,12 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             simpleName = requiredSimple,
             valueClassErasureForwarders = valueClassErasureForwarders,
             erasedCtorDescriptor = erasedCtorDescriptor,
+        )
+
+        KIND_INTERFACE_STATIC_FORWARDERS -> InterfaceStaticForwarders(
+            rootInternalName = requiredRoot,
+            moduleInternalName = moduleInternalName,
+            simpleName = requiredSimple,
         )
 
         else -> throw IllegalArgumentException("unknown kind '$kind'")

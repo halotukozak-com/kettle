@@ -30,6 +30,7 @@ object RuntimeBackingPass {
         val backedFiles = mutableListOf<Path>()
         val skippedReasons = mutableListOf<String>()
         val verifiedMembers = mutableListOf<String>()
+        val interfaceStaticForwarders = mutableListOf<RuntimeBackingSpec.InterfaceStaticForwarders>()
 
         val sidecars = Files.walk(rootDir).use { stream ->
             stream
@@ -99,6 +100,10 @@ object RuntimeBackingPass {
                         is RuntimeBackingSpec.ModuleFacade -> {
                             applyModuleFacade(spec, rootDir, backedFiles, skippedReasons)
                         }
+
+                        is RuntimeBackingSpec.InterfaceStaticForwarders -> {
+                            interfaceStaticForwarders += spec
+                        }
                     }
                 }
             } finally {
@@ -106,7 +111,22 @@ object RuntimeBackingPass {
             }
         }
 
+        // Last: the statics forward every member the other specs added to the same interface.
+        for (spec in interfaceStaticForwarders) {
+            applyInterfaceStaticForwarders(spec, rootDir.resolve(spec.rootInternalName.toString() + ".class"), backedFiles)
+        }
+
         return Report(backedFiles, skippedReasons, verifiedMembers)
+    }
+
+    private fun applyInterfaceStaticForwarders(
+        spec: RuntimeBackingSpec.InterfaceStaticForwarders,
+        rootClassFile: Path,
+        backedFiles: MutableList<Path>,
+    ) {
+        val augmented = InterfaceStaticForwarderRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile)) ?: return
+        Files.write(rootClassFile, augmented)
+        backedFiles.add(rootClassFile)
     }
 
     private fun applyCaseClass(
