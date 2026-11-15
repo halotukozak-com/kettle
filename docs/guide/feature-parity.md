@@ -488,15 +488,16 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   working alternative — constructing via `Instant.Companion`/`Clock.System.INSTANCE.now()` rather than
   calling the mangled arithmetic members directly — is unaffected and confirmed working end to end. Measured,
   not yet fixed. (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt`)
-- **Okio's primitive-`vararg` `ByteString.of(vararg data: Byte)` is refused at derivation, so it is not callable
-  from Scala** (`com.squareup.okio:okio-jvm:3.18.2`). The mapper reports `function okio.Companion.of: its vararg
+- **Okio's primitive-`vararg` `ByteString.of(vararg data: Byte)` was refused at derivation; this is lifted** (the
+  measurement below predates the lift; `ByteString.of(72, 73)` now builds the real `ByteString` in
+  `OkioRealLibraryConsumerProofTest`, "ByteString Companion of with primitive vararg bytes builds the real ByteString") (`com.squareup.okio:okio-jvm:3.18.2`). The mapper reports `function okio.Companion.of: its vararg
   parameter 'data' has a JVM-primitive element type; only reference element types are supported`
   (a derivation skip at the call site, not a whole-jar abort). A Scala caller that writes
-  `ByteString.of(72, 73)` gets `[E134] None of the overloaded alternatives of method of in object ByteString ...
+  `ByteString.of(72, 73)` got `[E134] None of the overloaded alternatives of method of in object ByteString ...
   match arguments ((72 : Int), (73 : Int))`, because the surviving `of` overloads are only the array/`ByteBuffer`
   forms. Mechanism: a Kotlin `vararg` becomes a Scala repeated parameter, which needs a forwarder that unpacks
   the sequence into the real JVM array; for a primitive element type that means building a `byte[]`, which the
-  mapper does not do yet, so it drops the overload rather than emit a broken one. The rest of the surface
+  mapper did not do at the time, so it dropped the overload rather than emit a broken one; a `NEWARRAY` forwarder now builds it. The rest of the surface
   probed (`Buffer` construction/`writeUtf8`/`readUtf8`/`writeByte`/`readByte`, `ByteString.encodeUtf8`,
   `ByteString.utf8`/`size`, the generic `use` extension) works end to end. Also seen, not a failing call: the
   runtime-backing pass logs `okio/ByteString has none of its expected fields or getter methods ([size]); runtime
@@ -507,7 +508,8 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   `@JvmInline value class` entries (the `Unsigned.write*` functions), 2 sealed hierarchies with an unemittable
   child (`BufferedSink`, `BufferedSource`) and the primitive-`vararg` entry above; the metadata
   front-end additionally refuses 9 extension properties and reports 3 unresolved supertype classifiers
-  (`kotlin/Cloneable`, `kotlin/Comparable`). Measured on Scala 3.9.0, not yet fixed.
+  (`kotlin/Cloneable`, `kotlin/Comparable`). Measured on Scala 3.9.0; the primitive-`vararg` part is lifted since, the other
+  counts were not re-measured.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt`)
 - **SQLDelight's generic `@JvmInline value class QueryResult.Value<T>` is refused, so it cannot be constructed
   from Scala** (`app.cash.sqldelight:runtime-jvm:2.4.1`). The mapper reports `class app.cash.sqldelight.db.Value:
@@ -522,7 +524,8 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   property) and the 4 vararg-not-last entries covered below, 2 suspend functions with a default-valued parameter,
   1 sealed hierarchy with an unemittable child (`QueryResult`) and 1 reified type
   parameter; the metadata front-end also reports an unresolved `kotlin/Throwable` supertype classifier.
-  Measured on Scala 3.9.0, not yet fixed.
+  Measured on Scala 3.9.0, not yet fixed. The 4 vararg-not-last entries and the 2 suspend-with-default entries in that
+  count are lifted since (see the entries below); the count was not re-measured.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt`)
 - **A Scala class cannot yet usefully implement SQLDelight's `SqlDriver` / `QueryResult` interfaces** (the
   consumer-implements-a-derived-interface direction, `app.cash.sqldelight:runtime-jvm:2.4.1`). A hand-written
@@ -536,18 +539,22 @@ and [`usage.md`](usage.md), not a Kotlin construct).
      `val`, so Scala treats `QueryResult` as an initialising trait; a Kotlin interface has no `$init$`, and
      Kotlin's `getValue()` would have no implementation. No Scala class can implement `QueryResult`, and with
      `QueryResult.Value` also refused, a Scala `SqlCursor.next()` cannot return a result.
-  2. *Compiles but fails at runtime* — the real Kotlin vararg `SqlDriver.notifyListeners(vararg queryKeys: String)`
-     on an interface: `java.lang.NoSuchMethodError: 'void app.cash.sqldelight.db.SqlDriver.notifyListeners(scala.collection.immutable.Seq)'`.
-     The derived trait declares a plain Scala repeated parameter and the Scala override erases to the `Seq`
-     signature, so the real `notifyListeners(String[])` is never implemented; an interface has no runtime-backing
-     forwarder to bridge `Seq` to `String[]`. A vararg on a concrete derived class (the Okio case above) is a
-     different path.
-  3. *Derivation skip at the call site* — `SqlDriver.addListener` / `SqlDriver.removeListener` are refused
+  2. *Compiles but failed at runtime, lifted* — the real Kotlin vararg `SqlDriver.notifyListeners(vararg queryKeys: String)`
+     on an interface gave `java.lang.NoSuchMethodError: 'void app.cash.sqldelight.db.SqlDriver.notifyListeners(scala.collection.immutable.Seq)'`.
+     The derived trait declared a plain Scala repeated parameter and the Scala override erased to the `Seq`
+     signature, so the real `notifyListeners(String[])` was never implemented. A vararg on an abstract member now
+     keeps its `Array` type, so the override matches the host descriptor and the call reaches the Java method
+     (`SqldelightRuntimeRealLibraryConsumerProofTest`, "the real vararg notifyListeners is overridden and called
+     with an Array of String that reaches the Java method"). A vararg on a concrete derived class (the Okio case
+     above) is a different path.
+  3. *Derivation skip at the call site, lifted* — `SqlDriver.addListener` / `SqlDriver.removeListener` were refused
      (`its vararg parameter 'queryKeys' is not the last parameter; Scala 3 requires a repeated parameter to be
-     last in its clause`), so `driver.addListener(...)` fails with `value addListener is not a member of
-     app.cash.sqldelight.db.SqlDriver`; an implementor can still satisfy the JVM interface with plain
-     `(Array[String], Query.Listener)` methods.
-  `EnumColumnAdapter` remains the proven, working, lower-risk construct from this library. Measured, not yet fixed.
+     last in its clause`), so `driver.addListener(...)` failed with `value addListener is not a member of
+     app.cash.sqldelight.db.SqlDriver`. A Kotlin vararg that is not last is now encoded as a plain `Array[T]` at its
+     original position, so `driver.addListener(Array("k1", "k2"), listener)` compiles and runs (`SqldelightRuntimeRealLibraryConsumerProofTest`,
+     "SqlDriver addListener is callable through the derived interface with an Array of String -- non-last vararg lifted").
+  `EnumColumnAdapter` remains the proven, working, lower-risk construct from this library. Measured, not yet fixed
+  except for item 3.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt`)
 - **kotest-assertions-core's reified matcher overloads are refused, leaving only the `KClass`-taking forms**
   (`io.kotest:kotest-assertions-core-jvm:6.2.6`). `shouldBeInstanceOf<T>()` and `shouldBeTypeOf<T>()` (no-arg and
@@ -558,7 +565,9 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   `shouldContain`, `shouldBeEmpty`, `shouldBeBlank` and `shouldHaveSize` against real fixtures. The `Spec`-class
   family (`kotest-runner-junit5`, `kotest-framework-engine`) is outside what was probed. Confirmed boundary, same
   family as the other reified-generics entries above; `shouldBeTypeOf(KClass)` was not exercised. The wider
-  library-wide refusals (127 `mapperUnsupported` entries, none at a call site this probe exercised) also include
+  library-wide refusals (127 `mapperUnsupported` entries, none at a call site this probe exercised) were counted before
+  the vararg and suspend-with-default lifts below, so the vararg, suspend and `@JvmInline value class` counts are
+  superseded and were not re-measured; they included
   48 `vararg` parameters with a JVM-primitive element type (`shouldContainAll`, `shouldContainExactly`,
   `shouldContainInOrder` and their negations), 9 entries refused as a member name collision with a synthesized
   member (a cross-file top-level function with the same erased signature, for example in
@@ -566,7 +575,8 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   suspend functions, for example `Eventually.eventually`; 4 plain, for example
   `Retry.retry`), and one
   each of a generic type alias, an applied generic type (`kotlin.Array` with no type argument) and a `vararg` that
-  is not last. Measured on Scala 3.9.0, not yet fixed.
+  is not last. Measured on Scala 3.9.0; the reified-generics, default-argument and name-collision refusals are not
+  fixed.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt`)
 - **A suspend function with a default-valued parameter was refused; this is lifted.**
   Historical measurement, kept for the record: it was the single most common refusal of
@@ -576,15 +586,18 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   (the Kotest ones are suspend functions that also take a `@JvmInline value class`). None sat on a call path a smoke
   test needed except arrow-fx `parZip`. Measured on Scala 3.9.0 before the lift.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/ArrowFxCoroutinesRealLibraryConsumerProofTest.kt`)
-- **A `vararg` that is not last, or whose element is a JVM primitive, is refused.** Scala 3 requires a repeated
-  parameter to be last in its clause, and a primitive element type needs a `byte[]`-style unpacking forwarder the
-  mapper does not build. Not-last: Ktor (`RoutingBuilder.accept`/`contentType`, `HostsRoutingBuilder.port`,
+- **A `vararg` that is not last, or whose element is a JVM primitive, was refused; both are lifted.** Scala 3
+  requires a repeated parameter to be last in its clause, so a Kotlin vararg that is not last is now encoded as a
+  plain `Array[T]` at its original position (`kettle-mapper/src/test/kotlin/halotukozak/kettle/mapper/VarargMappingTest.kt`;
+  fixtures `unsup151-16-non-last-vararg` and `unsup151-16-non-last-vararg-jar`), and a primitive element type is
+  unpacked by a forwarder that builds the real JVM array. Historical measurement, kept for the record. Not-last: Ktor (`RoutingBuilder.accept`/`contentType`, `HostsRoutingBuilder.port`,
   `EmbeddedServer.embeddedServer`), MockK (`mockkClass`), SQLDelight (4 entries, `SqlDriver.addListener`/
   `removeListener`) and Kotest (1, `byReflectionIgnoringFields`). Primitive element: Kotest (48) and Okio (1,
-  `ByteString.of`). Measured on Scala 3.9.0, not yet fixed.
+  `ByteString.of`). Measured on Scala 3.9.0 before the lift.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt`)
-- **Ktor's server routing DSL derives, but its reified and vararg-not-last overloads are refused, so only the plain
-  `route`/`routing` surface is callable from Scala** (`io.ktor:ktor-server-core-jvm:3.6.1`). The headline jar derives
+- **Ktor's server routing DSL derives, but its reified overloads are refused (the vararg-not-last and
+  suspend-with-default refusals measured here are lifted since), so only the plain `route`/`routing` surface was
+  measured as callable from Scala** (`io.ktor:ktor-server-core-jvm:3.6.1`). The headline jar derives
   with 0 `skipped`, 34 `frontEndDiagnostics` (31 of them extension properties, for example `ApplicationCallPipeline.call`
   and `RoutingNode.path`, refused by the metadata front-end) and 69 `mapperUnsupported`: 25 reified type parameters,
   24 suspend functions with a default-valued parameter, 7 default arguments, 6 other unsupported constructs (vararg
@@ -595,12 +608,13 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   method returns the child selector `admin`, and a full in-process `testApplication` routing round trip returns
   `hello, kettle` when the suspend driver is written in plain Kotlin outside the derived jar (a never-derived glue
   fixture), so the Scala call site stays a plain static method. None of the refusals touches a call site this probe
-  exercised. Same family as the entries above (reified generics, suspend-with-default, vararg-not-last). Measured,
-  not yet fixed.
+  exercised. Same family as the entries above (reified generics, suspend-with-default, vararg-not-last). Measured
+  before the vararg-not-last and suspend-with-default lifts, which are not reflected in the counts above; the
+  reified-generics refusals are not fixed.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/KtorServerCoreRealLibraryConsumerProofTest.kt`)
 - **MockK's headline `mockk<T>()` and `mockkClass(...)` are not callable from Scala, so a mock is built through
   `MockKDsl.internalMockkClass`** (`io.mockk:mockk-jvm:1.14.11`). `mockk<T>()` is reified and `mockkClass` has a
-  vararg parameter that is not last; both are refused, as are the headline `verify` overloads that omit defaulted
+  vararg parameter that is not last (a shape that is lifted since; this measurement predates it); both were refused, as are the headline `verify` overloads that omit defaulted
   parameters (the full-arity `verify` is emitted), `slot`, `spyk`, `mockkObject`, `mockkStatic`, `mockkConstructor`,
   `coVerify`, `confirmVerified` and the `clear*` family. The headline derives with 0 `skipped`, 56
   `frontEndDiagnostics` and 89 `mapperUnsupported`. `MockK.every` is not refused. The `MockKDsl` entry points live
@@ -611,7 +625,7 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   verifies calls (a wrong expected count fails as it should), all inside the derived `MockK.useImpl`. Inline mock
   maker self-attach works on JDK 21 without an extra JVM flag (it only prints the dynamic-agent-load warning).
   Confirmed boundary, same family as the reified-generics and default-argument entries above. Measured, not yet
-  fixed.
+  fixed; the `mockkClass` vararg-not-last part is lifted since and was not re-measured.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/MockkRealLibraryConsumerProofTest.kt`)
 - **clikt's `by argument()` / `by option()` delegated-property DSL has no Scala spelling; a consumer calls
   `provideDelegate` and `getValue` itself** (`com.github.ajalt.clikt:clikt-jvm:5.1.0`). Not an engine defect: Scala
@@ -625,8 +639,9 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   a real `KProperty` (built with `Reflection.property1`); Clikt null-checks it and `null` throws. The extension
   properties are the same refusal as the `ktor-client-core` entry above. Measured, not an engine fix.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/CliktRealLibraryConsumerProofTest.kt`)
-- **arrow-fx-coroutines' `parZip` (every overload) is refused as a suspend function with a default-valued parameter,
-  so it is reached through the plain Java `ParZipKt`** (`io.arrow-kt:arrow-fx-coroutines-jvm:2.3.0`). The headline
+- **arrow-fx-coroutines' `parZip` (every overload) was refused as a suspend function with a default-valued parameter,
+  so it was reached through the plain Java `ParZipKt`; that refusal is lifted** (the measurement below predates the
+  lift and was not re-measured) (`io.arrow-kt:arrow-fx-coroutines-jvm:2.3.0`). The headline
   derives with 0 `skipped`, 9 `frontEndDiagnostics` (the `errorOrNull` extension property and four annotation
   classes) and 44 `mapperUnsupported`: `ParZip.parZip` (8 overloads), `ParMap.parMap`/`parMapNotNull`/
   `parMapOrAccumulate`, `ParZipOrAccumulate.parZipOrAccumulate`, `Race2.raceN`, `Race3.raceN`,
@@ -637,7 +652,8 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   factory) and `CountDownLatch` (including its suspend `await`, through `Future.fromSuspend`) derive cleanly and
   run; `ParZipKt.parZip` called as a Java static with `suspend`/`suspend3` bridges returns `3` for two branches.
   `Future.fromSuspend` needs `kotlin-stdlib-derived.jar` at run time besides `kettle-runtime`. Same family as the
-  suspend and value-class entries above. Measured, not yet fixed.
+  suspend and value-class entries above. Measured before the suspend-with-default lift; the value-class and type-alias
+  refusals are not re-measured.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/ArrowFxCoroutinesRealLibraryConsumerProofTest.kt`)
 - **kotlinx-io's `Sink`, `Source` and `files.FileSystem` are refused as sealed hierarchies with an unemittable
   child; there is no call-site gap** (`org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.2`). Each sealed
