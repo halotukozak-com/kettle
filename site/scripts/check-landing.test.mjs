@@ -274,6 +274,8 @@ test('border animations run only when motion is allowed', { skip }, () => {
     assert.ok(!new RegExp(`animation(-name)?:[^;{}]*\\b${name}\\b`).test(outside), `${name} is applied outside the gated block`);
   }
   assert.ok(!/seam-glint|hero-seam::before/.test(css), 'the hero bar is meant to stay static');
+  assert.ok(!/draw-across/.test(css), 'the horizontal rules do not draw in');
+  assert.ok(!/\.hero-seam[^{}]*\{[^{}]*(animation|transition|transform)/.test(css), 'the hero rule has no motion');
   assert.match(css, /@property --edge-angle/);
   assert.ok(html().includes('class="seam-arrow"'));
   assert.ok(!html().includes('seam-dot'), 'the travelling light is gone');
