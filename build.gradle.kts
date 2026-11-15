@@ -6,9 +6,16 @@ plugins {
     id("org.jetbrains.kotlin.jvm") apply false
 }
 
+fun requireReleaseVersion(version: String) {
+    require(!version.endsWith("-SNAPSHOT")) { "releaseVersion must not be a snapshot: $version" }
+    require(Regex("""\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?""").matches(version)) {
+        "releaseVersion must be MAJOR.MINOR.PATCH[-prerelease]: $version"
+    }
+}
+
 allprojects {
     group = "com.halotukozak"
-    version = "0.1.0-SNAPSHOT"
+    version = findTypedProperty<String>("releaseVersion")?.also(::requireReleaseVersion) ?: "0.1.0-SNAPSHOT"
 }
 
 // Tests leak temp directories; give each Test task its own, self-cleaning java.io.tmpdir (see helper).
