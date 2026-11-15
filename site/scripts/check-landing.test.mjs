@@ -413,3 +413,11 @@ test('the matrix calls the 3.3 leg oldest supported and explains it', { skip }, 
   assert.ok(text.includes('oldest supported') && !text.includes('TASTy floor'));
   assert.match(text, /title="The oldest Scala 3 line Kettle targets\. This leg checks that scalac 3\.3 accepts the TASTy output\."/);
 });
+
+test('Scala samples read like a worksheet: no object, def run or @main wrapper', { skip }, async () => {
+  const { featureCards, promotedPairs } = await import('../src/lib/cards.mjs');
+  for (const { name, scala } of [...promotedPairs(), ...featureCards()]) {
+    assert.ok(!/^\s*(object |def run\b|@main\b)/m.test(scala), `${name} shows a wrapper`);
+    assert.ok(!/^\s/.test(scala), `${name} is not dedented to its first statement`);
+  }
+});
