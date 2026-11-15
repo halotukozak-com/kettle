@@ -100,6 +100,15 @@ class CheckSuppressJustificationTest(unittest.TestCase):
         code, _, err = self.repo(files).run()
         self.assertEqual(code, 0, err)
 
+    def test_feature_showcase_is_excluded(self):
+        files = {"examples/feature-showcase/kotlin-lib/A.kt": '@file:Suppress("unused")\nclass A\n'}
+        code, _, err = self.repo(files).run()
+        self.assertEqual(code, 0, err)
+
+    def test_other_examples_are_still_counted(self):
+        files = {"examples/arrow-showcase/A.kt": '@file:Suppress("unused")\nclass A\n'}
+        self.assertEqual(self.repo(files).run()[0], 1)
+
     def test_arrow_directory_is_excluded(self):
         files = {ARROW: '@Suppress("unused")\nclass A\n'}
         code, _, err = self.repo(files).run()
