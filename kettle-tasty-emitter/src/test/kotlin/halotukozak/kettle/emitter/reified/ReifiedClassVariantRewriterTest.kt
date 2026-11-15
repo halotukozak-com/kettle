@@ -65,31 +65,30 @@ class ReifiedClassVariantRewriterTest {
     private fun classWith(
         className: NonEmptyString,
         vararg methods: Triple<String, String, MethodVisitor.() -> Unit>,
-    ): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                ClassFileVersion.V1_8,
-                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                className,
-                superName = NES("java/lang/Object"),
-            )
-            for ((name, descriptor, body) in methods) {
-                with(
-                    visitMethod(
-                        AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
-                        NES(name),
-                        NES(descriptor),
-                    ).shouldNotBeNull(),
-                ) {
-                    visitCode()
-                    body()
-                    visitMaxs(0, 0)
-                    visitEnd()
-                }
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+            className,
+            superName = NES("java/lang/Object"),
+        )
+        for ((name, descriptor, body) in methods) {
+            with(
+                visitMethod(
+                    AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
+                    NES(name),
+                    NES(descriptor),
+                ).shouldNotBeNull(),
+            ) {
+                visitCode()
+                body()
+                visitMaxs(0, 0)
+                visitEnd()
             }
-            visitEnd()
-            toByteArray()
         }
+        visitEnd()
+        toByteArray()
+    }
 
     /** `isA`: `iconst_0; istore_1; aload_0; marker(3, "T"); instanceof Object; ireturn`. */
     private val isA: Triple<String, String, MethodVisitor.() -> Unit> =
@@ -195,8 +194,17 @@ class ReifiedClassVariantRewriterTest {
             toByteArray()
         }
 
+    /** A reified `is` check on a null whose result is dropped, so a body under test still holds a marker. */
+    private fun MethodVisitor.markedIsCheck() {
+        visitInsn(Opcode.ACONST_NULL)
+        marker(3, "T")
+        visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+        visitInsn(Opcode.POP)
+    }
+
     private val newOther: Triple<String, String, MethodVisitor.() -> Unit> =
         Triple("newOther", "()Ljava/lang/Object;") {
+            markedIsCheck()
             visitTypeInsn(Opcode.NEW, NES("kettle/sample/Other"))
             visitInsn(Opcode.DUP)
             visitMethodInsn(Opcode.INVOKESPECIAL, NES("kettle/sample/Other"), NES("<init>"), NES("()V"), false)
@@ -205,6 +213,7 @@ class ReifiedClassVariantRewriterTest {
 
     private val instanceOfOther: Triple<String, String, MethodVisitor.() -> Unit> =
         Triple("isOther", "(Ljava/lang/Object;)Z") {
+            markedIsCheck()
             visitVarInsn(Opcode.ALOAD, 0)
             visitTypeInsn(Opcode.INSTANCEOF, NES("kettle/sample/Other"))
             visitInsn(Opcode.IRETURN)
