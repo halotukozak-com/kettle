@@ -129,7 +129,7 @@ class SafetyRuleTest(unittest.TestCase):
             "kettle-util/src/main/X.kt",
             "kettle-model/build.gradle.kts",
             "kettle-testkit/build.gradle.kts",
-            "scripts/blanket-gate.sh",
+            "scripts/any-script.sh",
         ]
         for path in paths:
             with self.subTest(path=path):
