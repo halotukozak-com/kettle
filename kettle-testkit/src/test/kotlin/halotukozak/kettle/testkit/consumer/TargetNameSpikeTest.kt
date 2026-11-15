@@ -82,7 +82,6 @@ class TargetNameSpikeTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    @Suppress("ktlint:standard:max-line-length")
     fun `targetName disambiguates a same-erasure vararg overload across separate compilation and real JVM execution`(
         @TempDir tmp: Path,
     ) {
@@ -202,9 +201,10 @@ class TargetNameSpikeTest {
         if (verdict.startsWith("@targetName WORKS")) {
             val thrown = arm3Outcome.exceptionOrNull()
             val returned = arm3Outcome.getOrNull()
+            val wrongReturn = "Arm 3 returned $returned, expected 12 (only correct per-overload dispatch produces 12)"
             verdict = when {
                 thrown != null -> "Arm 3 threw ${thrown::class.qualifiedName}: ${thrown.message}"
-                returned != 12 -> "Arm 3 returned $returned, expected 12 (only correct per-overload dispatch produces 12)"
+                returned != 12 -> wrongReturn
                 else -> verdict
             }
         }

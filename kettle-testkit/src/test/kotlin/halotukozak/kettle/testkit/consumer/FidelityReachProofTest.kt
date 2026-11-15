@@ -53,7 +53,6 @@ class FidelityReachProofTest {
      * compile [consumerSrc] `-Werror` and execute `run()`, asserting [expected]. If any match, assert the
      * skip is LOCATED and a Java-interop fallback ([fallbackClassInternalName]) is present.
      */
-    @Suppress("ktlint:standard:max-line-length")
     private fun proveShipsOrLocatedSkip(
         label: String,
         subjectMarkers: List<String>,
@@ -111,12 +110,10 @@ class FidelityReachProofTest {
             ) {
                 reachFixtureJar shouldContainClassEntry fallbackClassInternalName
             }
+            val renderedUnsupported = unsupported.map { it.render() }
             println(
-                "[FidelityReachProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${
-                    unsupported.map {
-                        it.render()
-                    }
-                } skips=$skips",
+                "[FidelityReachProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: " +
+                    "diag=$diag unsupported=$renderedUnsupported skips=$skips",
             )
         }
     }

@@ -32,7 +32,7 @@ Two things stop work early. First, the `lint` and `build` gate above: a red `lin
 
 Every Gradle test invocation passes `--continue` (one failing module does not hide the others) and `-PscalaTestVersion=<ver>`.
 
-Gradle caching: the self-hosted runners keep a persistent `~/.gradle` with the local build cache, so setup-gradle's Actions cache is switched off there (`cache-disabled: runner.environment == 'self-hosted'`); measured 2026-11-13 it never restored or saved on these runners. Cacheable tasks are served from the local build cache (`:kettle-compiler-plugin:test` is; `:kettle-gradle-plugin:test` and the `testKt<NN>` tasks are not). On a GitHub-hosted runner the Actions cache is on again and the writer jobs are `build`, `test-plugin` and `test-rest` on `main`.
+Gradle caching: the self-hosted runners keep a persistent `~/.gradle` with the local build cache, so setup-gradle's Actions cache is switched off there (`cache-disabled: runner.environment == 'self-hosted'`); measured 2026-11-13 it never restored or saved on these runners. Cacheable tasks are served from the local build cache, shared by the runners on one machine: `:kettle-compiler-plugin:test` and the `testKt<NN>` tasks are, and their cache keys do not depend on the checkout path (fixture directories use relative, jars name-only path sensitivity), so an entry stored by one runner serves the others. This pays off on a re-run of an identical tree (rerun of failed jobs, the push after a merge of an unchanged pull request head); a change to compiler-plugin sources still re-executes them. A hit shows as `FROM-CACHE` in the Gradle log. `:kettle-gradle-plugin:test` is not relied on for hits: it shells out to the sbt, Mill and scala-cli launchers and the dependency mirror, which Gradle cannot see, so a hit could hide a real failure. The configuration cache is not reused between jobs (the checkout clean removes `.gradle/configuration-cache`); it saves only a few seconds per job. On a GitHub-hosted runner the Actions cache is on again and the writer jobs are `build`, `test-plugin` and `test-rest` on `main`.
 
 ## Runner pool and queue control
 
@@ -95,11 +95,12 @@ Rule families, first match wins per path and the selections of all changed paths
 
 | paths | jobs selected |
 |-------|---------------|
-| `docs/**`, root `*.md`, `renovate.json`, `.editorconfig`, `config/**`, `LICENSE*` | none |
+| `docs/**`, root `*.md`, `renovate.json`, `.editorconfig`, `.gitignore`, `.scalafmt.conf`, `config/**`, `LICENSE*`, `NOTICE` | none |
 | `examples/**` | `showcase` |
 | `kettle-testkit/src/main`, `src/testFixtures`, `src/*Fixture*` | `test-plugin`, `test-kt`, `test-rest`, `test-gradle-plugin` |
 | `kettle-testkit/src/test` | `test-rest` |
-| `kettle-model`, `kettle-mapper`, `kettle-metadata-frontend`, `kettle-tasty-emitter`, `kettle-consumer` | every test job and `showcase` |
+| `src/test` of `kettle-util`, `kettle-model`, `kettle-mapper`, `kettle-metadata-frontend`, `kettle-tasty-emitter`, `kettle-consumer` | `test-rest` |
+| rest of `kettle-model`, `kettle-mapper`, `kettle-metadata-frontend`, `kettle-tasty-emitter`, `kettle-consumer` | every test job and `showcase` |
 | `kettle-consumer-support` | `test-rest`, `test-gradle-plugin`, `showcase` |
 | `kettle-compiler-plugin/src/test` | `test-plugin`, `test-kt` |
 | rest of `kettle-compiler-plugin` | `test-plugin`, `test-kt`, `test-gradle-plugin`, `showcase` |
@@ -159,7 +160,7 @@ Suppression policy: use `@Suppress("ktlint:standard:<rule>")` on the narrowest d
 
 ### Baseline
 
-There is no baseline: `config/ktlint/baseline.xml` is absent and every file ktlint can parse is clean. The two `RegistrarCompat.kt` files (one per compat source set, the name is shared on purpose) carry `@file:Suppress("ktlint:standard:filename")`. `./gradlew ktlintBaseline` regenerates a baseline if one is ever needed again.
+There is no baseline: `config/ktlint/baseline.xml` is absent and every file ktlint can parse is clean. `./gradlew ktlintBaseline` regenerates a baseline if one is ever needed again.
 
 ### IDE
 

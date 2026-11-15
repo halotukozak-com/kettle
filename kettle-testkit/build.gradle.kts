@@ -1,3 +1,6 @@
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import java.time.Duration
 
@@ -30,6 +33,63 @@ val scalaTestVersion: String =
 // Resolved independently of the test classpath so the oracle's Scala version is exactly
 // scalaTestVersion and is not affected by the scala3-library tasty-query brings transitively.
 val scalaOracle = resolvableProbe("scalaOracle")
+
+// The one Arrow release (gradle.properties) every io.arrow-kt probe and fixture resolves, so no module
+// is measured at a different release than another; -PkettleArrowRelease=<X> overrides per invocation.
+val kettleArrowRelease: String =
+    findTypedProperty<String>("kettleArrowRelease")
+        ?: error("kettleArrowRelease (gradle.properties) is not set")
+
+// The releases of the pre-existing real-library proofs (arrowCoreProbe, the glue fixture, arrowFxCoroutinesProbe).
+val kettleArrowCoreProofRelease: String =
+    findTypedProperty<String>("kettleArrowCoreProofRelease")
+        ?: error("kettleArrowCoreProofRelease (gradle.properties) is not set")
+val kettleArrowFxProofRelease: String =
+    findTypedProperty<String>("kettleArrowFxProofRelease")
+        ?: error("kettleArrowFxProofRelease (gradle.properties) is not set")
+
+// One resolvable probe per candidate line of arrow-census-modules.txt (the published jar, its transitive
+// jars and kotlin-stdlib). The file is a configuration-cache input through providers.fileContents.
+val arrowCensusModules: List<Pair<String, String>> =
+    providers
+        .fileContents(layout.projectDirectory.file("arrow-census-modules.txt"))
+        .asText
+        .get()
+        .lineSequence()
+        .map { it.trim().split(' ') }
+        .filter { it.size == 3 && (it[2] == "candidate" || it[2] == "pending-decision") }
+        .map { (artifact, packaging) -> artifact to packaging }
+        .toList()
+
+val arrowCensusProbes: Map<String, Configuration> =
+    arrowCensusModules.associate { (artifact, _) -> artifact to resolvableProbe("arrowCensusProbe-$artifact") }
+
+// A module whose class path does not resolve must reach the wiring test as a named failure instead of
+// breaking the configuration cache or every other module: the files are a lenient view, and the
+// resolution failures are reported next to them.
+val arrowCensusFiles: Map<String, FileCollection> =
+    arrowCensusProbes.mapValues { (_, probe) -> probe.incoming.artifactView { isLenient = true }.files }
+
+val arrowCensusUnresolved: Map<String, Provider<String>> =
+    arrowCensusProbes.mapValues { (_, probe) ->
+        probe.incoming.resolutionResult.rootComponent.map { root ->
+            val seen = mutableSetOf<ResolvedComponentResult>()
+            val pending = ArrayDeque(listOf(root))
+            val failures = mutableListOf<String>()
+            while (pending.isNotEmpty()) {
+                val component = pending.removeFirst()
+                if (!seen.add(component)) continue
+                for (dependency in component.dependencies) {
+                    when (dependency) {
+                        is UnresolvedDependencyResult ->
+                            failures += "${dependency.attempted}: ${dependency.failure.message?.lineSequence()?.first()}"
+                        is ResolvedDependencyResult -> pending.addLast(dependency.selected)
+                    }
+                }
+            }
+            failures.joinToString(" | ")
+        }
+    }
 
 // The single pinned Kotlin version (gradle.properties), used to resolve a REAL kotlinc for the
 // multiplatform actual-typealias fixture below -- never floated independently of that knob.
@@ -305,7 +365,7 @@ val nestedClassifierFixtureElements = configurations.create("nestedClassifierFix
 artifacts.add(nestedClassifierFixtureElements.name, nestedClassifierFixtureJar)
 
 // A resolvable, non-consumable configuration exposing
-// the REAL published io.arrow-kt:arrow-core:2.2.3 jar (Gradle variant-selects arrow-core-jvm) plus its
+// the REAL published io.arrow-kt:arrow-core jar at kettleArrowCoreProofRelease (Gradle variant-selects arrow-core-jvm) plus its
 // three sibling jars (arrow-atomic-jvm, arrow-annotations-jvm, arrow-exception-utils-jvm) and
 // kotlin-stdlib (matching kettleKotlinVersion) as a resolved file list to :kettle-testkit:test -- this
 // never builds Arrow, it is a pure Maven-Central resolve.
@@ -1040,7 +1100,7 @@ dependencies {
     "kotlinPinnedStdlib"("org.jetbrains.kotlin:kotlin-stdlib:$kettlePinnedKotlinVersion")
 
     // The REAL published Arrow jar, resolved (never built) for the headless Arrow gate.
-    "arrowCoreProbe"("io.arrow-kt:arrow-core:2.2.3")
+    "arrowCoreProbe"("io.arrow-kt:arrow-core:$kettleArrowCoreProofRelease")
     // The REAL published OkHttp jar, resolved (never built) for the corrupted-classfile gate.
     "okhttpProbe"("com.squareup.okhttp3:okhttp-jvm:5.5.0")
     "okhttpProbe"(kotlin("stdlib"))
@@ -1092,14 +1152,20 @@ dependencies {
     "okioProbe"(kotlin("stdlib"))
     "sqldelightRuntimeProbe"("app.cash.sqldelight:runtime-jvm:2.4.1")
     "sqldelightRuntimeProbe"(kotlin("stdlib"))
-    "arrowFxCoroutinesProbe"("io.arrow-kt:arrow-fx-coroutines-jvm:2.3.0")
+    "arrowFxCoroutinesProbe"("io.arrow-kt:arrow-fx-coroutines-jvm:$kettleArrowFxProofRelease")
     "arrowFxCoroutinesProbe"(kotlin("stdlib"))
     "kotlinxIoCoreProbe"("org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.2")
     "kotlinxIoCoreProbe"(kotlin("stdlib"))
     "cliktProbe"("com.github.ajalt.clikt:clikt-jvm:5.1.0")
     "cliktProbe"(kotlin("stdlib"))
+    arrowCensusModules.forEach { (artifact, packaging) ->
+        val coordinate =
+            if (packaging == "kmp") "io.arrow-kt:$artifact-jvm:$kettleArrowRelease" else "io.arrow-kt:$artifact:$kettleArrowRelease"
+        add(arrowCensusProbes.getValue(artifact).name, coordinate)
+        add(arrowCensusProbes.getValue(artifact).name, kotlin("stdlib"))
+    }
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO com.halotukozak here.
-    "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:2.2.3")
+    "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:$kettleArrowCoreProofRelease")
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
     "koinModuleFixtureImplementation"("io.insert-koin:koin-core-jvm:4.2.2")
     "koinModuleFixtureImplementation"(kotlin("stdlib"))
@@ -1189,6 +1255,9 @@ tasks.test {
     inputs.files(okioProbe).withPropertyName("okioProbeFiles")
     inputs.files(sqldelightRuntimeProbe).withPropertyName("sqldelightRuntimeProbeFiles")
     inputs.files(arrowFxCoroutinesProbe).withPropertyName("arrowFxCoroutinesProbeFiles")
+    arrowCensusFiles.forEach { (artifact, files) ->
+        inputs.files(files).withPropertyName("arrowCensusProbeFiles-$artifact")
+    }
     inputs.files(kotlinxIoCoreProbe).withPropertyName("kotlinxIoCoreProbeFiles")
     inputs.files(cliktProbe).withPropertyName("cliktProbeFiles")
     // Everything the argument provider below needs, captured at configuration time. A
@@ -1254,6 +1323,10 @@ tasks.test {
     val okioProbeFiles = files(okioProbe)
     val sqldelightRuntimeProbeFiles = files(sqldelightRuntimeProbe)
     val arrowFxCoroutinesProbeFiles = files(arrowFxCoroutinesProbe)
+    val arrowCensusProbeFiles = arrowCensusFiles.toMap()
+    val arrowCensusProbeUnresolved = arrowCensusUnresolved.toMap()
+    val arrowCensusRelease = kettleArrowRelease
+    val arrowCensusFile = layout.projectDirectory.file("arrow-census-modules.txt").asFile.absolutePath
     val kotlinxIoCoreProbeFiles = files(kotlinxIoCoreProbe)
     val cliktProbeFiles = files(cliktProbe)
     val evidenceRoot = layout.buildDirectory.get()
@@ -1370,6 +1443,14 @@ tasks.test {
                 "-Dkettle.okioJvm.files=${okioProbeFiles.asPath}",
                 "-Dkettle.sqldelightRuntimeJvm.files=${sqldelightRuntimeProbeFiles.asPath}",
                 "-Dkettle.arrowFxCoroutinesJvm.files=${arrowFxCoroutinesProbeFiles.asPath}",
+                "-Dkettle.arrowCensus.release=$arrowCensusRelease",
+                "-Dkettle.arrowCensus.file=$arrowCensusFile",
+                "-Dkettle.arrowCensus.modules=${arrowCensusProbeFiles.keys.joinToString(",")}",
+            ) + arrowCensusProbeFiles.map { (artifact, probeFiles) ->
+                "-Dkettle.arrowCensus.$artifact.files=${probeFiles.asPath}"
+            } + arrowCensusProbeUnresolved.map { (artifact, unresolved) ->
+                "-Dkettle.arrowCensus.$artifact.unresolved=${unresolved.get()}"
+            } + listOf(
                 "-Dkettle.kotlinxIoCoreJvm.files=${kotlinxIoCoreProbeFiles.asPath}",
                 "-Dkettle.cliktJvm.files=${cliktProbeFiles.asPath}",
                 "-Dkettle.ktorGlueFixture.jar=" +

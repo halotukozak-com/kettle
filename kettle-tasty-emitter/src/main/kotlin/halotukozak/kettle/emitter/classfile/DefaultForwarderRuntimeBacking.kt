@@ -159,6 +159,9 @@ internal object DefaultForwarderRuntimeBacking {
         var slot = 1 +
             (if (forwarder.receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) defaultArgTypes[0].size else 0)
         var droppedIndex = 0
+        var suppliedIndex = 0
+        val ownArgTypes = Type.getArgumentTypes(forwarder.descriptor)
+        val ownOffset = if (forwarder.receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) 1 else 0
         repeat(originalParamCount) { i ->
             if (forwarder.mask and (1 shl i) != 0) {
                 pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
@@ -166,6 +169,10 @@ internal object DefaultForwarderRuntimeBacking {
             } else {
                 val argType = defaultArgTypes[receiverCount + i]
                 visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+                if (ownArgTypes[ownOffset + suppliedIndex].isBoxedResultOver(argType)) {
+                    with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
+                }
+                suppliedIndex++
                 slot += argType.size
             }
         }
@@ -185,9 +192,19 @@ internal object DefaultForwarderRuntimeBacking {
         if (boxedReturn != null) {
             emitBoxedValueClassReturn(boxedReturn)
         } else {
-            visitInsn(Type.getReturnType(forwarder.defaultMethodDescriptor).getOpcode(Opcode.IRETURN))
+            val hostReturn = Type.getReturnType(forwarder.defaultMethodDescriptor)
+            if (Type.getReturnType(forwarder.descriptor).isBoxedResultOver(hostReturn)) {
+                with(DirectBoxBridgeRuntimeBacking) { emitBoxImpl() }
+                visitInsn(Opcode.ARETURN)
+            } else {
+                visitInsn(hostReturn.getOpcode(Opcode.IRETURN))
+            }
         }
     }
+
+    /** True when this new method's own type is `kotlin.Result` while the real host takes or returns bare `Object` there. */
+    private fun Type.isBoxedResultOver(host: Type): Boolean =
+        descriptor == NES("Lkotlin/Result;") && host.descriptor == NES("Ljava/lang/Object;")
 
     /**
      * [RuntimeBackingSpec.DefaultForward] only: augments [rootClassBytes] (kotlinc's real, already-compiled

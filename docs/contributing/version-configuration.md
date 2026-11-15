@@ -168,8 +168,8 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
    | `compatKt19` | `MessageCollectorCompat.kt` | line 19 |
    | `compatKt20` | `MessageCollectorCompat.kt` | lines 20, 21, 22, 23 |
    | `compatKt24` | `MessageCollectorCompat.kt` + `ir/IrCompat.kt` (unified IR shape) | line 24 and the default `main` (current line) |
-   | `compatPluginIdDirect` | `RegistrarCompat.kt` (non-override `pluginId`) | lines 19, 20, 21, 22 |
-   | `compatPluginIdOverride` | `RegistrarCompat.kt` (override `pluginId`; `CompilerPluginRegistrar.getPluginId` is abstract from 2.3.0) | line 23, line 24, default `main` |
+   | `compatPluginIdDirect` | `KettleCompilerPluginRegistrarBase.kt` (non-override `pluginId`) | lines 19, 20, 21, 22 |
+   | `compatPluginIdOverride` | `KettleCompilerPluginRegistrarBase.kt` (override `pluginId`; `CompilerPluginRegistrar.getPluginId` is abstract from 2.3.0) | line 23, line 24, default `main` |
 
    `:kettle-compiler-plugin:testAllKotlinLines` runs `test` plus all six `testKtNN` tasks in one invocation;
    it is a convenience aggregate, not wired into `check`. Each of these tasks honours `-PscalaTestVersion`

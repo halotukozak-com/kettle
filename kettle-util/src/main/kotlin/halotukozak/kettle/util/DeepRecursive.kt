@@ -27,6 +27,7 @@ suspend fun <T, R, A, B, C, S> DeepRecursiveScope<T, R>.callRecursive(
     c: C,
 ): S = function.callRecursive(Triple(a, b, c))
 
+// The receiver only selects the overload and the body is never reached, so both inspections fire by design.
 @Suppress("UnusedReceiverParameter", "unused")
 @Deprecated(
     level = DeprecationLevel.ERROR,
@@ -37,6 +38,7 @@ suspend fun <T, R, A, B, C, S> DeepRecursiveScope<T, R>.callRecursive(
 fun <A, B, R> DeepRecursiveScope2<A, B, R>.invoke(a: A, b: B): R =
     throw UnsupportedOperationException("Should not be called from DeepRecursiveScope")
 
+// The receiver only selects the overload and the body is never reached, so both inspections fire by design.
 @Suppress("UnusedReceiverParameter", "unused")
 @Deprecated(
     level = DeprecationLevel.ERROR,

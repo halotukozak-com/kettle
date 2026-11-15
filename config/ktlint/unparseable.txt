@@ -181,6 +181,7 @@ kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/CompanionFixt
 kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/DefaultBridgeFixtureTest.kt
 kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/DerivedTastyLoadSweep.kt
 kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/JsonCompletionConsumerProofTest.kt
+kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt
 kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/KotlinxDatetimeConsumerProofTest.kt
 kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/MultiFileClassGroundTruthTest.kt
 kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/MultiFileFacadeFixtureTest.kt

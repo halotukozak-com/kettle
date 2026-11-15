@@ -119,9 +119,13 @@ class SbtPluginArrowValidationTest {
         val runtimeCp = extractClasspathLine(exportRuntimeResult.output)
 
         val kotlinStdlibProbeJar = Path.of(
-            System.getProperty("kettle.kotlinStdlibProbe.jar").shouldNotBeNull()
+            System.getProperty("kettle.arrowStdlibProbe.jar").shouldNotBeNull()
                 .substringBefore(File.pathSeparatorChar),
         )
+        withClue("the probe jar must be the stdlib version the sbt fixture pins") {
+            kotlinStdlibProbeJar.fileName.toString() shouldBe
+                "kotlin-stdlib-${KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE.substringAfterLast(':')}.jar"
+        }
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
 
         val compileFindings = assertArrowClasspath(compileCp, "Compile", kotlinStdlibSha256)

@@ -1,3 +1,5 @@
+// The fixtures are suspend functions that never suspend on purpose, and they block a thread on a latch to control
+// when a coroutine resumes, so both IDE inspections would fire on code that is the point of the test.
 @file:Suppress("RedundantSuspendModifier", "BlockingMethodInNonBlockingContext")
 
 package halotukozak.kettle.runtime.fixture

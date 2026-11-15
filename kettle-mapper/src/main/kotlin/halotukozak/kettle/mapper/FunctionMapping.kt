@@ -193,18 +193,6 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
         )
     }
 
-    // A value class's own static-only member ships behind a patched instance bridge; only the
-    // shapes that bridge does not cover stay refused. Gated on ownerIsValueClass (matching this
-    // check's two siblings below) because hasDispatchableTwin=false also means "a plain/companion
-    // object's own static-only member" since the extractor-side fix widened that fact -- that
-    // shape is bridged entirely differently (jvmOwnerIsStatic, no value-class erasure involved) and
-    // must never hit this value-class-specific refusal.
-    if (ownerIsValueClass && !hasDispatchableTwin) {
-        valueClassMemberBridgeGap("is a static-only @JvmInline value class member")?.let { reason ->
-            mapper.refuseAndAbort(UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE, "function", fullName, reason)
-        }
-    }
-
     // A method-level type parameter is representable -- measurement showed the DEFDEF-level
     // TYPEPARAM's flags match constructorLevelTypeParam's shape exactly (no PRIVATE/LOCAL/variance), so
     // Scala3TreePickler needs no new writer, only this mapper-gate change. Reuse mapTypeParam, which
@@ -426,11 +414,6 @@ private fun KFunctionDecl.buildPrimaryDefDef(
     }
 
     val valueClassMemberBridge = ownerIsValueClass && (!hasDispatchableTwin || signature.realHostNameMangled)
-    if (valueClassMemberBridge && hasDispatchableTwin) {
-        valueClassMemberBridgeGap("is a name-mangled @JvmInline value class member")?.let { reason ->
-            mapper.refuseAndAbort(UnsupportedConstruct.VALUE_CLASS_MEMBER_BRIDGE, "function", fullName, reason)
-        }
-    }
 
     return Scala3DefDef(
         name = name,
@@ -478,7 +461,11 @@ private fun KFunctionDecl.synthesizeDefaultOverloads(
             primary.copy(
                 params = params.subList(0, keepCount).toList(),
                 isAbstract = false,
-                synthesis = Scala3DefaultForward(droppedParams = droppedParams, mask = mask),
+                synthesis = Scala3DefaultForward(
+                    droppedParams = droppedParams,
+                    mask = mask,
+                    droppedDirectResultIndices = (keepCount until params.size).filterTo(mutableSetOf()) { it in directBridgeParamIndices },
+                ),
                 // A dropped-suffix overload's own params list shrinks -- keep only indices
                 // that still exist, so Scala3DefDef's own indices-in-range invariant never
                 // trips. DIRECT_BOX_BRIDGE never bridges a defaultForward sibling anyway
@@ -516,6 +503,7 @@ private fun KFunctionDecl.synthesizeDefaultOverloads(
         synthesis = Scala3DefaultForward(
             droppedParams = dropped.sorted().map { params[it] }.toNonEmpty(),
             mask = dropped.sumOf { 1 shl it },
+            droppedDirectResultIndices = dropped.filterTo(mutableSetOf()) { it in directBridgeParamIndices },
         ),
         // Generalizes the single-index safety clamp above to an arbitrary dropped SET:
         // every bridged index that is itself dropped is excluded, and every surviving

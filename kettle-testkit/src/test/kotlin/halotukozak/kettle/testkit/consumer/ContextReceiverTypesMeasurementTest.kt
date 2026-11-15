@@ -75,6 +75,7 @@ class ContextReceiverTypesMeasurementTest {
      * bothers to look.
      */
     @OptIn(ExperimentalContextParameters::class, ExperimentalContextReceivers::class)
+    // The test reads the deprecated contextReceiverTypes field on purpose to show it stays empty.
     @Suppress("DEPRECATION", "DEPRECATION_ERROR")
     @Test
     fun `the real compiled weight function shows contextParameters populated and contextReceiverTypes empty`() {

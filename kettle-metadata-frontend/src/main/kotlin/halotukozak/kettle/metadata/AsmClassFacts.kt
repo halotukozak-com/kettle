@@ -70,7 +70,7 @@ object AsmClassFacts {
     /**
      * Whether every `reifiedOperationMarker` in the host method [jvmName]`[descriptor]` is an is-check, as-cast
      * or class-literal marker (kinds 3, 1, 4) and the host spawns no regenerated class, has no `$default`
-     * sibling and uses no `invokedynamic`; `false` when the method is not in the class.
+     * sibling and uses no `invokedynamic` other than string concatenation; `false` when the method is not in the class.
      */
     fun reifiedMarkersAreSimple(
         bytes: ByteArray,
@@ -86,11 +86,14 @@ object AsmClassFacts {
     }
 
     private fun AbstractInsnNode.isSimpleForClassVariant(ownerInternalName: String): Boolean = when (this) {
-        is InvokeDynamicInsnNode -> false
+        is InvokeDynamicInsnNode -> isStringConcat()
         is TypeInsnNode -> opcode != Opcodes.NEW || !desc.startsWith("$ownerInternalName\$")
         is MethodInsnNode -> !(owner == INTRINSICS && name == REIFIED_MARKER) || markerKind() in SIMPLE_MARKER_KINDS
         else -> true
     }
+
+    private fun InvokeDynamicInsnNode.isStringConcat(): Boolean =
+        bsm.owner == STRING_CONCAT_FACTORY && bsmArgs.all { it is String || it is Int }
 
     /** The constant kind pushed by the `iconst`/`bipush` before the `ldc` name of this marker call, `null` if computed. */
     private fun MethodInsnNode.markerKind(): Int? {
@@ -118,6 +121,7 @@ object AsmClassFacts {
     }
 
     private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
+    private const val STRING_CONCAT_FACTORY = "java/lang/invoke/StringConcatFactory"
     private const val REIFIED_MARKER = "reifiedOperationMarker"
 
     /** `reifiedOperationMarker` kinds: 1 as-cast, 3 is-check, 4 class literal. */
