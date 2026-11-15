@@ -1,13 +1,17 @@
 ---
 import { Icon } from '@astrojs/starlight/components';
+
+// The landing page is dark only. It ignores a stored light choice without overwriting it, so the docs pages keep it.
+const isLanding = Astro.locals.starlightRoute.entry.data.template === 'splash';
 ---
 
 {/* Dark is the default. A stored choice wins: 'light' or 'dark' from the toggle, and '' means the visitor picked auto. */}
-<script is:inline>
+<script is:inline define:vars={{ isLanding }}>
 	window.StarlightThemeProvider = (() => {
 		const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('starlight-theme') : null;
-		const theme =
-			stored === null
+		const theme = isLanding
+			? 'dark'
+			: stored === null
 				? 'dark'
 				: stored || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';

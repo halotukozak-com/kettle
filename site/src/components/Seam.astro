@@ -9,7 +9,7 @@ const Heading = `h${level}`;
     <Heading class="side-title" id={`${name}-kotlin`}>{kotlinHeading}</Heading>
     <slot name="kotlin" />
   </section>
-  <div class="seam" aria-hidden="true"><span>TASTY</span></div>
+  <div class="seam" aria-hidden="true"><i class="seam-dot"></i><span>TASTY</span></div>
   <section class="side scala" aria-labelledby={`${name}-scala`}>
     <Heading class="side-title" id={`${name}-scala`}>Scala 3</Heading>
     <slot name="scala" />

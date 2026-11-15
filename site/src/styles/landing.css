@@ -1,5 +1,6 @@
 /* Landing page only: imported by src/pages/index.astro, never loaded on guide pages. */
 :root {
+  color-scheme: dark;
   --sl-content-width: 72rem;
 
   /* Decorative fills (never used for text): the Kotlin side runs violet to orange, the Scala side is red. */
@@ -235,7 +236,7 @@ body {
 .pair {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(0, 1fr) 3.5rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 5.25rem minmax(0, 1fr);
   margin-top: 1.5rem;
 }
 
@@ -312,10 +313,14 @@ body {
   white-space: inherit;
 }
 
+/* The seam: a slim gradient connector with a TASTY pill on it, from the Kotlin side to the Scala side. */
 .seam {
+  --seam-line: linear-gradient(180deg, #7f52ff, #c711e1 30%, #f88909 55%, #dc322f 80%, #8f1d1b);
   position: relative;
   display: grid;
   place-items: center;
+  align-self: stretch;
+  margin-block: 2.2rem 3.25rem;
 }
 
 .seam::before,
@@ -323,29 +328,35 @@ body {
   content: '';
   position: absolute;
   inset: 0 auto 0 50%;
-  width: 6px;
-  margin-left: -3px;
-  background:
-    var(--kotlin-fill-down) left / 3px 100% no-repeat,
-    var(--scala-fill-down) right / 3px 100% no-repeat;
-  border-radius: 3px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--seam-line);
+  border-radius: 2px;
 }
 
 .seam::after {
-  filter: blur(10px);
-  opacity: 0.8;
+  filter: blur(9px);
+  opacity: 0.65;
 }
 
 .seam span {
   position: relative;
   z-index: 1;
-  padding: 0.75rem 0;
-  background: var(--sl-color-black);
-  color: var(--sl-color-gray-3);
+  padding: 0.3rem 0.75rem;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(var(--kettle-surface), var(--kettle-surface)) padding-box,
+    var(--seam-line) border-box;
+  color: var(--sl-color-gray-1);
   font-family: var(--sl-font-mono);
-  font-size: 0.8rem;
-  letter-spacing: 0.15em;
-  writing-mode: vertical-rl;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.seam-dot {
+  display: none;
 }
 
 .mini {
@@ -400,23 +411,8 @@ body {
   }
 
   .seam {
-    height: 3.5rem;
-  }
-
-  .seam::before,
-  .seam::after {
-    inset: 50% 0 auto 0;
-    width: auto;
-    height: 6px;
-    margin: -3px 0 0;
-    background:
-      var(--kotlin-fill) top / 100% 3px no-repeat,
-      var(--scala-fill) bottom / 100% 3px no-repeat;
-  }
-
-  .seam span {
-    padding: 0 0.75rem;
-    writing-mode: horizontal-tb;
+    height: 4.5rem;
+    margin-block: 0;
   }
 }
 
@@ -734,6 +730,38 @@ body {
     animation: draw-down 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
 
+  /* One light travels down the connector, Kotlin to Scala, only while the seam is on screen (script adds .live). */
+  .seam.live .seam-dot {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 0;
+    z-index: 0;
+    width: 7px;
+    height: 7px;
+    margin-left: -3.5px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 10px 2px rgb(255 255 255 / 0.55);
+    opacity: 0;
+    animation: seam-flow 6s cubic-bezier(0.45, 0.05, 0.4, 1) infinite;
+  }
+
+  @keyframes seam-flow {
+    0% {
+      top: 0;
+      opacity: 0;
+    }
+    8%,
+    80% {
+      opacity: 1;
+    }
+    100% {
+      top: calc(100% - 7px);
+      opacity: 0;
+    }
+  }
+
   @keyframes draw-across {
     from {
       transform: scale(0, 1);
@@ -744,14 +772,6 @@ body {
     from {
       transform: scale(1, 0);
     }
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (max-width: 40rem) {
-  .seam::before,
-  .seam::after {
-    transform-origin: left;
-    animation-name: draw-across;
   }
 }
 
@@ -812,8 +832,21 @@ body {
   margin: 0.6rem 0 0;
 }
 
-.run[data-ready]:not(.on) .run-out,
-.run.on .run-out .pending {
+/* With JavaScript the output is laid over its own Scala panel, inside the gradient edge, so showing it moves nothing. */
+.run-out.overlay {
+  position: absolute;
+  inset: 2px;
+  z-index: 3;
+  display: flex;
+  margin: 0;
+  visibility: hidden;
+}
+
+.run-out.overlay.on {
+  visibility: visible;
+}
+
+.run-out.on .pending {
   visibility: hidden;
 }
 
@@ -829,6 +862,20 @@ body {
   white-space: pre;
   max-height: 11rem;
   overflow: auto;
+}
+
+.run-out.overlay pre {
+  flex: 1;
+  max-height: none;
+  border-radius: 0.55rem;
+}
+
+.panel {
+  position: relative;
+}
+
+.card .scala > .panel:has(.run-out) {
+  min-height: 11rem;
 }
 
 .run-out pre::before {
@@ -907,7 +954,7 @@ body {
 }
 
 /* Border motion, two effects, all of it off with reduced motion:
-   1. a short bright arc travels along an edge: the hero pipeline and seam on a slow loop (paused while off screen),
+   1. a short bright arc travels along an edge: the hero pipeline on a slow loop (paused while off screen),
       buttons and panels while hovered or focused;
    2. when a card is revealed, its panel edge is drawn once and its glow settles to the resting level.
    Only transforms, opacities, dash offsets and registered numbers or angles move, on a handful of elements at a time. */
@@ -1004,35 +1051,8 @@ body {
     }
   }
 
-  .hero-seam::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 16%;
-    border-radius: 3px;
-    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95), transparent);
-    animation: seam-glint 8s cubic-bezier(0.45, 0.05, 0.4, 1) 1s infinite backwards;
-  }
-
-  @keyframes seam-glint {
-    0% {
-      transform: translateX(0);
-      opacity: 0;
-    }
-    8%,
-    42% {
-      opacity: 1;
-    }
-    50%,
-    100% {
-      transform: translateX(525%);
-      opacity: 0;
-    }
-  }
-
   .hero.offscreen .pl-glint,
-  .hero.offscreen .pl-arrow,
-  .hero.offscreen .hero-seam::before {
+  .hero.offscreen .pl-arrow {
     animation-play-state: paused;
   }
 

@@ -12,6 +12,10 @@
     const targets =
       '.landing section > h2, .landing section > .lead, .group-title, .group-lead, .mini, .cards > .card, .ways > li, .limits > li, .vdetail, .e2e .steps-caption';
     document.addEventListener('DOMContentLoaded', () => {
+      const seamWatch = new IntersectionObserver((entries) => {
+        for (const entry of entries) entry.target.classList.toggle('live', entry.isIntersecting);
+      });
+      document.querySelectorAll('.seam').forEach((seam) => seamWatch.observe(seam));
       const hero = document.querySelector('.hero');
       if (hero) {
         new IntersectionObserver(([entry]) => hero.classList.toggle('offscreen', !entry.isIntersecting)).observe(hero);

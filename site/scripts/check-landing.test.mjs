@@ -197,7 +197,7 @@ test('the first recorded line of each sample is in the page', { skip }, () => {
 
 test('dark is the default theme: the head script starts from dark and ignores the OS preference without a stored choice', { skip }, () => {
   for (const page of [html(), readFileSync(join(DIST, 'usage', 'index.html'), 'utf8')]) {
-    const script = /<script>\s*window\.StarlightThemeProvider[\s\S]*?<\/script>/.exec(page)?.[0] ?? '';
+    const script = /<script>[^]*?window\.StarlightThemeProvider[\s\S]*?<\/script>/.exec(page)?.[0] ?? '';
     assert.ok(script, 'the theme provider script is missing');
     assert.match(script, /stored === null\s*\?\s*['"]dark['"]/, 'a first visit must resolve to dark');
     assert.match(script, /localStorage\.getItem\(['"]starlight-theme['"]\)/, 'a stored choice must still be read');
@@ -206,7 +206,7 @@ test('dark is the default theme: the head script starts from dark and ignores th
 });
 
 test('the theme toggle still offers dark, light and auto, with dark selected first', { skip }, () => {
-  const select = /<select[\s\S]*?<\/select>/.exec(html())?.[0] ?? '';
+  const select = /<select[\s\S]*?<\/select>/.exec(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8'))?.[0] ?? '';
   const values = [...select.matchAll(/<option[^>]*value="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(values.sort(), ['auto', 'dark', 'light']);
   assert.match(select, /<option[^>]*value="dark"[^>]*selected|<option[^>]*selected[^>]*value="dark"/);
@@ -227,10 +227,12 @@ test('the landing sections come in order, with one merged derive section and one
   assert.equal(text.split('Tested versions in detail').length - 1, 1);
 });
 
-test('the feature cards are one column and the Run output is laid out before it is revealed', { skip }, () => {
+test('the Run output is laid over its Scala panel, so revealing it moves nothing', { skip }, () => {
   const css = readdirSync(join(DIST, '_astro')).filter((file) => file.endsWith('.css')).map((file) => readFileSync(join(DIST, '_astro', file), 'utf8')).join('');
-  assert.match(css, /\.run\[data-ready\]:not\(\.on\) \.run-out/);
-  assert.match(css, /visibility:\s*hidden/);
+  const overlay = /\.run-out\.overlay\{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(overlay, /position:\s*absolute/);
+  assert.match(overlay, /visibility:\s*hidden/);
+  assert.match(css, /\.run-out\.overlay\.on\{visibility:\s*visible/);
 });
 
 test('there is no "More language features" heading and the feature cards follow the core patterns directly', { skip }, () => {
@@ -267,13 +269,26 @@ test('border animations run only when motion is allowed', { skip }, () => {
   const start = css.indexOf('@media (prefers-reduced-motion:no-preference){.pipeline .pl-glint');
   assert.ok(start > 0, 'no motion-gated block holds the border animations');
   const outside = css.slice(0, start) + css.slice(css.indexOf('@media print', start));
-  for (const name of ['glint', 'seam-glint', 'arrow-pulse', 'edge-turn', 'edge-draw', 'edge-settle']) {
+  for (const name of ['glint', 'arrow-pulse', 'edge-turn', 'edge-draw', 'edge-settle']) {
     assert.match(css.slice(start), new RegExp(`@keyframes ${name}\\b`), `${name} keyframes missing from the gated block`);
     assert.ok(!new RegExp(`animation(-name)?:[^;{}]*\\b${name}\\b`).test(outside), `${name} is applied outside the gated block`);
   }
+  assert.ok(!/seam-glint|hero-seam::before/.test(css), 'the hero bar is meant to stay static');
   assert.match(css, /@property --edge-angle/);
+  assert.ok(html().includes('class="seam-dot"'));
+  const flow = css.indexOf('.seam.live');
+  assert.ok(flow > 0 && css.lastIndexOf('@media', flow) === css.lastIndexOf('@media (prefers-reduced-motion:no-preference)', flow), 'the seam light runs outside the motion query');
   assert.match(css, /\.pl-glint\{display:none/);
   assert.equal(html().match(/class="pl-glint /g)?.length, 6);
   assert.match(css, /\.hero\.offscreen[^{]*\{animation-play-state:paused/);
   assert.match(css, /@property --arc-a/);
+});
+
+test('the landing page is dark only and has no theme select; a guide page keeps the select', { skip }, () => {
+  assert.match(html(), /<html[^>]*data-theme="dark"/);
+  assert.match(html(), /const isLanding = true/);
+  assert.ok(!html().includes('<starlight-theme-select'), 'the landing page offers a theme choice');
+  const guide = readFileSync(join(DIST, 'usage', 'index.html'), 'utf8');
+  assert.match(guide, /<starlight-theme-select/);
+  assert.match(guide, /const isLanding = false/);
 });
