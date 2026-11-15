@@ -178,7 +178,6 @@ class IrModuleExtractorTest {
 
     // KNOWN-GAP: Invariant star projection dropped on IR path; flips when invariant star projection gets a safe representation
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a star projection against an invariant parameter is still dropped, no single type is sound for it on the IR path`() {
         val ref = starProbeParamType("shelf")
 
@@ -269,7 +268,6 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a member function only sees Regular parameters, and an extension receiver is now populated instead of skipped`() {
         // IrParameterKind.ExtensionReceiver is represented via KFunctionDecl.extensionReceiver -- see the
         // dedicated `extension functions` section below for the full behavior matrix.
@@ -377,7 +375,6 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a user-authored toString override on a data class is preserved while the other synthesized members are still excluded`() {
         val file = extract(
             "Named.kt",
@@ -404,7 +401,6 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a plain enum class extracts ENUM_CLASS with ordinal-ordered entries and no body overrides, and does not throw`() {
         val file = extract("Color.kt", "package kettle.sample\nenum class Color { RED, GREEN, BLUE }")
         val color = file.classes.single()
@@ -431,7 +427,6 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `an enum with per-entry anonymous bodies marks hasBodyOverride true and does not surface the entry classes as nested`() {
         val file = extract(
             "State.kt",
@@ -621,7 +616,6 @@ class IrModuleExtractorTest {
     """.trimIndent()
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a zero-arg extension function extracts a populated extensionReceiver with no valueParameters and no skipped kinds`() {
         val file = extract("Ext2.kt", extensionFixture)
         val double = file.topLevelFunctions.single { it.name == NES("double") }
@@ -680,7 +674,6 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a class-member extension function extracts identically to the top-level case -- the dispatch receiver stays unrepresented`() {
         val file = extract("Ext2.kt", extensionFixture)
         val described = file.classes
@@ -905,7 +898,6 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a class in the default package is referenced as an empty-package type from a parameter, return type and parent`() {
         val file = extract(
             "Plain.kt",

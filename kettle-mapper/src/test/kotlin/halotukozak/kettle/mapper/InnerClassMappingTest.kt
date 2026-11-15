@@ -71,7 +71,6 @@ class InnerClassMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `an inner class of a generic outer is promoted -- outer type parameters lead, folded ctor param applies them`() {
         val ginner = KClassDecl(
             packageName = PKG,

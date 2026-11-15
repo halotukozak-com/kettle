@@ -437,7 +437,6 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    @Suppress("ktlint:standard:max-line-length")
     fun `SqlDriver addListener is callable through the derived interface with an Array of String -- non-last vararg lifted`(
         @TempDir tmp: Path,
     ) {

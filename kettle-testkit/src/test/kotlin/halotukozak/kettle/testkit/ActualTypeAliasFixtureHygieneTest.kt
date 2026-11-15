@@ -106,7 +106,6 @@ class ActualTypeAliasFixtureHygieneTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `newRef, readRef and jvmRef use-site types are measured and the jvm-file use site carries an abbreviatedType`() {
         val jvmFacade = readMetadata(jar, "kettle/aliasfix/AtomicsJvmKt.class") as KotlinClassMetadata.FileFacade
         val commonFacade = readMetadata(jar, "kettle/aliasfix/AtomicsKt.class") as KotlinClassMetadata.FileFacade

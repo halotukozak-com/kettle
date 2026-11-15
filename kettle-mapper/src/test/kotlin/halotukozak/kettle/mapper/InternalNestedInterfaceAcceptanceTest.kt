@@ -54,7 +54,6 @@ class InternalNestedInterfaceAcceptanceTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `an internal-visibility nested interface implemented by a public sibling class is excluded from mapping, leaving the sibling's superinterface reference dangling`() {
         val result = deriveOpModule()
 

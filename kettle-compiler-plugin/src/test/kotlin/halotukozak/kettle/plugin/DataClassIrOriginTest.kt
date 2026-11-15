@@ -124,7 +124,6 @@ class DataClassIrOriginTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a data class has isData true and real equals, hashCode, toString, copy and componentN declarations before extraction`() {
         val module = captureIrModule(
             "Point.kt",
@@ -230,7 +229,6 @@ class DataClassIrOriginTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `an enum class with constructor-arg entries is ENUM_CLASS with two ordered IrEnumEntry declarations, no anonymous body`() {
         val module = captureIrModule(
             "Color.kt",
@@ -278,7 +276,6 @@ class DataClassIrOriginTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a data class with no fields at all is not representable -- Kotlin requires at least one primary-constructor parameter`() {
         // Documentary regression guard, not an IR-origin measurement: confirms the documented
         // kotlinlang.org rule still holds on this exact toolchain, so KClassDecl's own `isData implies

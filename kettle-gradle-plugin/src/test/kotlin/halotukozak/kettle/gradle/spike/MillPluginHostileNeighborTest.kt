@@ -43,7 +43,6 @@ class MillPluginHostileNeighborTest {
     @Test
     @Order(1)
     @Timeout(value = 30, unit = TimeUnit.MINUTES)
-    @Suppress("ktlint:standard:max-line-length")
     fun `a real conflicting ASM on a sibling module leaves the KettleModule probe tool-clean across two invocations sharing one persistent daemon`(
         @TempDir temp: Path,
     ) {

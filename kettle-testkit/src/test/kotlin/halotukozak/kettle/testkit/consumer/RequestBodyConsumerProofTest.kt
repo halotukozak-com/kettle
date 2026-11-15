@@ -209,7 +209,6 @@ class RequestBodyConsumerProofTest {
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    @Suppress("ktlint:standard:max-line-length")
     fun `the real okhttp RequestBody surface still has the measured 15 create overloads and 6-method abstractness split`() {
         val companion = classNodeFromJar(okhttpJvmJar, $$"okhttp3/RequestBody$Companion.class")
         val requestBody = classNodeFromJar(okhttpJvmJar, "okhttp3/RequestBody.class")

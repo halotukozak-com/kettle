@@ -74,7 +74,6 @@ class PermittedSubclassesPrecedenceTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `@Metadata has an extra child not in PermittedSubclasses -- reason names PermittedSubclasses and the missing internal name`() {
         val decl = shapeWith(
             sealedSubclasses = [
@@ -102,7 +101,6 @@ class PermittedSubclassesPrecedenceTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a non-emittable child AND a disagreement -- the pre-existing declared-inside-another-class-body reason wins, unchanged text`() {
         val decl = shapeWith(
             sealedSubclasses = [
@@ -118,7 +116,6 @@ class PermittedSubclassesPrecedenceTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `end to end -- a disagreeing sealed Shape maps to exactly one SEALED_HIERARCHY_NOT_EMITTABLE refusal and is emitted unsealed`() {
         val circle = KClassDecl(
             packageName = PKG,

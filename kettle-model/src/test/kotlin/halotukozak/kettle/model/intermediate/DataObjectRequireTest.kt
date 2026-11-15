@@ -51,7 +51,6 @@ class DataObjectRequireTest {
     // parameter only on KPlainClass and KObject, so the exclusion is a compile error, not a runtime check.
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `isData OBJECT with a non-empty primary constructor -- a shape kotlinc never emits -- current behaviour recorded, not pinned`() {
         // Kotlin's own compiler never emits `data object Foo(val x: Int)` -- a real `data object` is always
         // a zero-arg singleton. This combination is therefore synthetic, so this test deliberately does not

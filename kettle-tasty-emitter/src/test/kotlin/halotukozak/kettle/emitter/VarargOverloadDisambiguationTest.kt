@@ -117,7 +117,6 @@ class VarargOverloadDisambiguationTest {
     // Arrow's real sort(A, vararg A) shape: a leading bounded param plus a bounded vararg -- kotlinc erases
     // both the leading param and the vararg's own bracketed element to the bound, javap-measured.
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `descriptorsOf erases a bounded vararg element to its bound in host and element name, matching Arrow's sort shape`() {
         val bounded = Scala3DefDef(
             name = NES("sort"),

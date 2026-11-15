@@ -474,7 +474,6 @@ class Scala3TreeTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a receiverParam with hasParamClause false is rejected -- extension functions are always fully parenthesized`() {
         shouldThrow<IllegalArgumentException> {
             Scala3DefDef(
@@ -607,7 +606,6 @@ class Scala3TreeTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a nestedObjects entry with no matching nestedClasses entry but no apply method is a standalone singleton and constructs`() {
         // A standalone nested singleton (no nestedClasses sibling, no synthesised `apply`) is a legal shape:
         // a Kotlin `object`/`data object` that is a sealed-hierarchy child declared in its parent's class
@@ -618,7 +616,6 @@ class Scala3TreeTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a nestedObjects entry with no matching nestedClasses entry that DOES carry an apply method is still rejected as an orphaned companion`() {
         // The discriminator is [Scala3ObjectDef.methods] carrying a synthesised `apply` -- a nested
         // case-class companion ALWAYS carries one (CaseClassSynthesis.companionMembers), so an unpaired
@@ -630,7 +627,6 @@ class Scala3TreeTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a nestedObjects entry with an operator-alias apply forwarder is a legitimate standalone singleton, not an orphaned companion`() {
         // A real Kotlin `operator fun invoke(...)` forwards through the operator-alias mechanism to a
         // Scala method literally named "apply" -- a genuine business method, not CaseClassSynthesis output.

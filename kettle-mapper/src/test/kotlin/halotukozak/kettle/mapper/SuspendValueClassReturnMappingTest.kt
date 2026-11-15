@@ -219,7 +219,6 @@ class SuspendValueClassReturnMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend function returning a value class with a default-valued parameter is boxed and gets a reduced-arity overload`() {
         val fn = KFunctionDecl(
             NES("scaled"),

@@ -39,7 +39,6 @@ class CollectionSupertypeClassifierExtractionTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `BareListSupertype's List supertype is admitted as a superInterface with zero unresolved-classifier diagnostic`() {
         val (decl, diagnostics) = extract("kettle/collectionsupertype/BareListSupertype")
 
@@ -56,7 +55,6 @@ class CollectionSupertypeClassifierExtractionTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `BareSetSupertype's Set supertype is admitted as a superInterface with zero unresolved-classifier diagnostic`() {
         val (decl, diagnostics) = extract("kettle/collectionsupertype/BareSetSupertype")
 
@@ -73,7 +71,6 @@ class CollectionSupertypeClassifierExtractionTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `ExplicitOverrideOnBareListSupertype's explicitly declared size stays a single, correctly-overriding property -- stability control`() {
         val (decl, _) = extract("kettle/collectionsupertype/ExplicitOverrideOnBareListSupertype")
 

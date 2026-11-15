@@ -50,7 +50,6 @@ class AllLibrariesCollisionTest {
 
     @Test
     @Timeout(value = 90, unit = TimeUnit.MINUTES)
-    @Suppress("ktlint:standard:max-line-length")
     fun `all nine derivable sweep libraries are checked together for namespace collision and a combined consumer compiles`(
         @TempDir tmp: Path,
     ) {

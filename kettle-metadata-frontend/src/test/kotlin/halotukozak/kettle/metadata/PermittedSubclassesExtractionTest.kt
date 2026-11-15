@@ -27,7 +27,6 @@ class PermittedSubclassesExtractionTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `extracted Shape and Polygon permittedSubclasses match both the raw attribute and translated @Metadata children`() {
         val result = MetadataModuleExtractor.extractFrom(dataEnumSealedFixtureJar, [kotlinStdlibJar])
         val shape = classNamed(result, "Shape")

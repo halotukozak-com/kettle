@@ -132,7 +132,6 @@ class ExtensionMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `two extension functions with the same name and different receiver types map to two independent DefDefs with distinct receiver types`() {
         val describeOnBox = KFunctionDecl(
             NES("describe"),
@@ -185,7 +184,6 @@ class ExtensionMappingTest {
      * front ends rename a clashing receiver before building the declaration.
      */
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `an extension function whose receiver name collides with its own parameter is refused at construction, never reaching the mapper in a bad state`() {
         shouldNotThrowAny {
             val fn = KFunctionDecl(

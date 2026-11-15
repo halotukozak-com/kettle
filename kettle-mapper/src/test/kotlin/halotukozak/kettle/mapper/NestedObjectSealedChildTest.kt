@@ -65,7 +65,6 @@ class NestedObjectSealedChildTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a nested object sealed child is routed into the parent's companion with a bare name and owner-qualified JVM facade`() {
         val result = fileWith(PKG, sealedBody2(memIsData = false)).mapped()
         result.diagnostics.shouldBeEmpty()

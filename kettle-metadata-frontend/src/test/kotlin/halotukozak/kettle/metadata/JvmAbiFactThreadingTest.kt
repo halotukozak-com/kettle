@@ -64,7 +64,6 @@ class JvmAbiFactThreadingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `Envelope Companion invoke keeps its Kotlin source name, but carries the real JvmName-renamed method name create`() {
         val invoke = envelopeCompanion.functions.single { it.name == "invoke" }
 

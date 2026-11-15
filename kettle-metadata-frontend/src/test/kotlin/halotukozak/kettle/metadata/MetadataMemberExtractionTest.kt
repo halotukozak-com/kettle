@@ -202,7 +202,6 @@ class MetadataMemberExtractionTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a real DELEGATION forwarder function is kept as a declared member, with no box flag on an unboxed descriptor`() {
         val h = ReachHarness()
         val cachingRepo = h.index.kmClassOf(NES("kettle/reach/CachingRepo")).shouldNotBeNull()

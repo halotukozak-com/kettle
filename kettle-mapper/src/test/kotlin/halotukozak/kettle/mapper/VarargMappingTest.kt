@@ -83,7 +83,6 @@ class VarargMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a trailing vararg of a parametrized element type on a top-level function maps with isVararg true and the applied element preserved`() {
         val fn = KFunctionDecl(
             NES("echoPairs"),

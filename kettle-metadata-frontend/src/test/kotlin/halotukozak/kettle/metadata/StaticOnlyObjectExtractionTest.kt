@@ -46,7 +46,6 @@ class StaticOnlyObjectExtractionTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `MixedStaticAndInstanceObject's staticOnly is false while ordinary stays true on the SAME object -- per-member granularity`() {
         val decl = extract("kettle/staticonly/MixedStaticAndInstanceObject")
         val staticOnly = decl.functions.single { it.name == NES("staticOnly") }
@@ -70,7 +69,6 @@ class StaticOnlyObjectExtractionTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a companion's own JvmName-renamed function keeps hasDispatchableTwin true -- real compiled name must be checked`() {
         val decl = extract("kettle/staticonly/JvmNameDivergentCompanionHost\$Companion")
         val apiName = decl.functions.single { it.name == NES("apiName") }

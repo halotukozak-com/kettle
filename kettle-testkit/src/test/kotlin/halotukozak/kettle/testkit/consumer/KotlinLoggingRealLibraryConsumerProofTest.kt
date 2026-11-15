@@ -127,7 +127,6 @@ class KotlinLoggingRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    @Suppress("ktlint:standard:max-line-length")
     fun `setting KotlinLoggingConfiguration's derived var property from Scala compiles and executes correctly, reading back the real assigned value`(
         @TempDir tmp: Path,
     ) {

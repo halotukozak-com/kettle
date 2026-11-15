@@ -177,7 +177,6 @@ class InnerClassConsumerProofTest {
      * output.
      */
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `an inner class of a generic outer constructs with an explicit type argument and reads the bare captured type parameter -- SHIPPED`(
         @TempDir tmp: Path,
     ) {

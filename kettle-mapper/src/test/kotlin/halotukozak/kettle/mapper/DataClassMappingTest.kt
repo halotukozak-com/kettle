@@ -298,7 +298,6 @@ class DataClassMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `data class with an existing companion still gains the Mirror Product parent, MirroredMonoType alias and fromProduct`() {
         val create = KFunctionDecl(NES("create"), KTypeRef.INT)
         val companion = KClassDecl(
