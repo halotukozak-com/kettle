@@ -77,6 +77,7 @@ internal object ReifiedClassVariantRewriter {
         hostDescriptor: NonEmptyString,
         reifiedParameterNames: List<NonEmptyString>,
         hostClassBytes: (NonEmptyString) -> ByteArray?,
+        @Suppress("UNUSED_PARAMETER") externalClassBytes: (NonEmptyString) -> ByteArray? = { null },
     ): Result = rewrite(hostBytes, hostName, hostDescriptor, reifiedParameterNames, hostClassBytes, followStub = true)
 
     private fun rewrite(
