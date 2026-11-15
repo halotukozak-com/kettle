@@ -43,6 +43,11 @@ import org.objectweb.asm.Type as AsmType
  * class overwrites its tag's slot. The trailing return is stripped, like
  * [InlineBodyTransplantRuntimeBacking.capture], so the caller emits its own correctly-typed one.
  *
+ * A host that holds no marker is never rewritten, because replaying it would call a method that still
+ * throws. The one exception is a `@JvmMultifileClass` facade stub (loads, one static call into a
+ * `<host>__*` part class of the input, return): it is resolved one hop to the part method that holds the
+ * markers, which is then rewritten.
+ *
  * Anything outside the proven shapes (other marker kinds, `typeOf`, unknown parameter names, try/catch,
  * switches, `invokedynamic`, calls into non-public members) is refused with a reason instead of rewritten.
  */
@@ -72,6 +77,15 @@ internal object ReifiedClassVariantRewriter {
         hostDescriptor: NonEmptyString,
         reifiedParameterNames: List<NonEmptyString>,
         hostClassBytes: (NonEmptyString) -> ByteArray?,
+    ): Result = rewrite(hostBytes, hostName, hostDescriptor, reifiedParameterNames, hostClassBytes, followStub = true)
+
+    private fun rewrite(
+        hostBytes: ByteArray,
+        hostName: NonEmptyString,
+        hostDescriptor: NonEmptyString,
+        reifiedParameterNames: List<NonEmptyString>,
+        hostClassBytes: (NonEmptyString) -> ByteArray?,
+        followStub: Boolean,
     ): Result {
         var captured: Capture? = null
         val hostParameterSlots = Type.getArgumentTypes(hostDescriptor).sumOf { it.size }
@@ -99,11 +113,21 @@ internal object ReifiedClassVariantRewriter {
         val capture = captured ?: return Result.Skip(
             "kettle: the host declares no method $hostName$hostDescriptor to rewrite into a ClassTag-taking variant; skipped",
         )
+        if (capture.markerCount == 0) {
+            val part = if (followStub) capture.partTarget(ClassReader(hostBytes).className, hostClassBytes) else null
+            return part?.let { (bytes, target) ->
+                rewrite(bytes, target.name, target.descriptor, reifiedParameterNames, hostClassBytes, followStub = false)
+            } ?: Result.Skip(
+                "kettle: cannot rewrite reified $hostName$hostDescriptor -- ${capture.rejected ?: "the host holds no reified marker, so replaying it would call an unrewritten method"}; skipped",
+            )
+        }
         capture.rejected?.let {
             return Result.Skip("kettle: cannot rewrite reified $hostName$hostDescriptor -- $it; skipped")
         }
         return Result.Ok(capture.prologue() + capture.finishedOps())
     }
+
+    private data class MethodRef(val owner: NonEmptyString, val name: NonEmptyString, val descriptor: NonEmptyString)
 
     private class Capture(
         private val reified: List<NonEmptyString>,
@@ -121,12 +145,33 @@ internal object ReifiedClassVariantRewriter {
         private var pendingKind: Int? = null
         private var pendingParameter = 0
         private var lastReturnIndex = -1
+        private var instructionCount = 0
+        private var loadCount = 0
+        private val staticCalls = mutableListOf<MethodRef>()
+
+        var markerCount = 0
+            private set
         private val labelIndices = mutableSetOf<Int>()
 
         /** Instructions to replay, without the trailing return (and any end-of-scope labels after it). */
         fun finishedOps(): List<(MethodVisitor) -> Unit> {
             val onlyLabelsAfterReturn = (lastReturnIndex + 1 until ops.size).all { it in labelIndices }
             return if (lastReturnIndex >= 0 && onlyLabelsAfterReturn) ops.subList(0, lastReturnIndex) else ops
+        }
+
+        /**
+         * The part method a `@JvmMultifileClass` facade stub forwards to, with its class bytes, or null when
+         * the body is anything but parameter loads, one static call into a `<hostOwner>__*` class of the
+         * input, and a return.
+         */
+        fun partTarget(
+            hostOwner: NonEmptyString,
+            hostClassBytes: (NonEmptyString) -> ByteArray?,
+        ): Pair<ByteArray, MethodRef>? {
+            val target = staticCalls.singleOrNull() ?: return null
+            val forwardsOnly = lastReturnIndex >= 0 && instructionCount == loadCount + 2
+            if (!forwardsOnly || !target.owner.startsWith("${hostOwner}__")) return null
+            return hostClassBytes(target.owner)?.let { it to target }
         }
 
         private fun reject(reason: String) {
@@ -186,6 +231,7 @@ internal object ReifiedClassVariantRewriter {
                 pendingKind = null
             }
             ops += op
+            instructionCount++
             lastConst = null
             lastLdc = null
         }
@@ -197,6 +243,7 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
             val shifted = slot(varIndex)
+            if (opcode.underlying in Opcode.ILOAD.underlying..Opcode.ALOAD.underlying) loadCount++
             add { it.visitVarInsn(opcode, shifted) }
         }
 
@@ -314,6 +361,7 @@ internal object ReifiedClassVariantRewriter {
                     !InlineBodyTransplantRuntimeBacking.isPublicMember(hostClassBytes, owner, name, descriptor, false) ->
                     reject("calls non-public target $owner.$name$descriptor")
             }
+            if (opcode == Opcode.INVOKESTATIC) staticCalls += MethodRef(owner, name, descriptor)
             add { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
         }
 
@@ -325,6 +373,7 @@ internal object ReifiedClassVariantRewriter {
                 return
             }
             val [name, kind, constIndex] = ldc
+            markerCount++
             while (ops.size > constIndex) ops.removeLast()
             lastConst = null
             lastLdc = null
