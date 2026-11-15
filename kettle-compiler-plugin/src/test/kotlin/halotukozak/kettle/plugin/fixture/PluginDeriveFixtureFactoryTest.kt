@@ -54,15 +54,23 @@ class PluginDeriveFixtureFactoryTest {
 
     /** Why [spec] does not apply to the current Kotlin line / Scala oracle, or null when it does. */
     private fun skipMessage(spec: PluginDeriveFixtureSpec, kotlinLine: String?): String? {
+        val kind: PluginDeriveGateKind
         val gate = when {
-            kotlinLine != null && kotlinLine in spec.skipKotlinLines -> "Kotlin line $kotlinLine"
-            spec.minScalaVersion?.let { !appliesToOracle(it) } == true ->
+            kotlinLine != null && kotlinLine in spec.skipKotlinLines -> {
+                kind = spec.gateKind ?: error("fixture with skipKotlinLines has no gateKind")
+                "Kotlin line $kotlinLine"
+            }
+            spec.minScalaVersion?.let { !appliesToOracle(it) } == true -> {
+                kind = PluginDeriveGateKind.NOT_APPLICABLE
                 "Scala ${ScalaOracle.scalaVersion} (needs >= ${spec.minScalaVersion})"
-            spec.maxScalaVersion?.let { exceedsOracle(it) } == true ->
+            }
+            spec.maxScalaVersion?.let { exceedsOracle(it) } == true -> {
+                kind = PluginDeriveGateKind.NOT_APPLICABLE
                 "Scala ${ScalaOracle.scalaVersion} (applies up to ${spec.maxScalaVersion})"
+            }
             else -> return null
         }
-        return "not applicable on $gate: ${spec.skipReason}"
+        return gateSkipMessage(kind, gate, spec.skipReason)
     }
 
     private fun exceedsOracle(maxScalaVersion: String): Boolean {

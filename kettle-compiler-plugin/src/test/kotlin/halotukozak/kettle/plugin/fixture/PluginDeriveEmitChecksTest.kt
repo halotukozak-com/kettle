@@ -58,13 +58,46 @@ class PluginDeriveEmitChecksTest {
         @TempDir dir: Path
     ) {
         for (gate in ["skipKotlinLines=19", "minScalaVersion=3.4", "maxScalaVersion=3.9"]) {
-            shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, gate)) }
+            val kind = if (gate.startsWith("skipKotlinLines")) arrayOf("gateKind=not-applicable") else emptyArray()
+            shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, gate, *kind)) }
                 .message!! shouldContain "skipReason"
-            shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, gate, "skipReason=  ")) }
+            shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, gate, *kind, "skipReason=  ")) }
                 .message!! shouldContain "skipReason"
         }
-        PluginDeriveFixtureSpec.parse(setup(dir, "skipKotlinLines=19", "skipReason=why")).skipReason shouldBe "why"
+        PluginDeriveFixtureSpec
+            .parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=not-supported"))
+            .skipReason shouldBe "why"
         PluginDeriveFixtureSpec.parse(setup(dir)).skipReason.shouldBeNull()
+    }
+
+    @Test
+    fun `a Kotlin line gate needs a known gateKind and a gateKind needs a Kotlin line gate`(
+        @TempDir dir: Path
+    ) {
+        shouldThrow<IllegalStateException> {
+            PluginDeriveFixtureSpec.parse(setup(dir, "skipKotlinLines=19", "skipReason=why"))
+        }.message!! shouldContain "gateKind"
+        shouldThrow<IllegalStateException> {
+            PluginDeriveFixtureSpec.parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=bogus"))
+        }.message!! shouldContain "gateKind"
+        shouldThrow<IllegalStateException> {
+            PluginDeriveFixtureSpec.parse(setup(dir, "minScalaVersion=3.4", "skipReason=why", "gateKind=not-applicable"))
+        }.message!! shouldContain "gateKind"
+        PluginDeriveFixtureSpec
+            .parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=not-applicable"))
+            .gateKind shouldBe PluginDeriveGateKind.NOT_APPLICABLE
+        PluginDeriveFixtureSpec
+            .parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=not-supported"))
+            .gateKind shouldBe PluginDeriveGateKind.NOT_SUPPORTED
+        PluginDeriveFixtureSpec.parse(setup(dir)).gateKind.shouldBeNull()
+    }
+
+    @Test
+    fun `the skip message tells a not-applicable gate from a not-supported one`() {
+        gateSkipMessage(PluginDeriveGateKind.NOT_APPLICABLE, "Kotlin line 19", "no context parameters") shouldBe
+            "not applicable (construct absent on this line) on Kotlin line 19: no context parameters"
+        gateSkipMessage(PluginDeriveGateKind.NOT_SUPPORTED, "Kotlin line 19", "K1 merges differently") shouldBe
+            "not supported (K1 behavioural) on Kotlin line 19: K1 merges differently"
     }
 
     @Test
