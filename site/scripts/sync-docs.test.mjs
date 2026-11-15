@@ -134,13 +134,21 @@ test('syncDocs writes each page with front matter and rewritten links', () => {
   assert.deepEqual(readdirSync(outDir).sort(), ['compatibility.md', 'overview.md', 'usage.md']);
   const usage = readFileSync(join(outDir, 'usage.md'), 'utf8');
   assert.match(usage, /^---\ntitle: "Usage"\ndescription: "How to use it\. See overview and compat\."\nsidebar:\n {2}order: 1\n {2}label: "Usage"\n---\n/);
-  assert.ok(usage.includes('[overview](../overview/#how)'));
-  assert.ok(usage.includes('[compat](../compatibility/)'));
-  assert.ok(readFileSync(join(outDir, 'compatibility.md'), 'utf8').includes('[guide](../usage/)'));
+  assert.ok(usage.includes('[overview](/overview/#how)'));
+  assert.ok(usage.includes('[compat](/compatibility/)'));
+  assert.ok(readFileSync(join(outDir, 'compatibility.md'), 'utf8').includes('[guide](/usage/)'));
   assert.deepEqual(leaving, [{ file: 'guide/overview.md', href: '../contributing/modules.md' }]);
   const overview = readFileSync(join(outDir, 'overview.md'), 'utf8');
   assert.ok(overview.includes('and modules.'));
   assert.ok(!overview.includes('contributing'));
+});
+
+test('page links carry the site base so the link validator can check them', () => {
+  const { srcDir, outDir } = fixture(SOURCES);
+  syncDocs({ srcDir, outDir, table: TABLE, base: '/kettle/' });
+  const usage = readFileSync(join(outDir, 'usage.md'), 'utf8');
+  assert.ok(usage.includes('[overview](/kettle/overview/#how)'));
+  assert.ok(usage.includes('[compat](/kettle/compatibility/)'));
 });
 
 test('a table description overrides the first paragraph', () => {

@@ -144,7 +144,7 @@ function tableErrors(srcDir, table) {
   return errors;
 }
 
-export function syncDocs({ srcDir, outDir, table = TABLE }) {
+export function syncDocs({ srcDir, outDir, table = TABLE, base = '/' }) {
   const errors = tableErrors(srcDir, table);
   if (errors.length > 0) throw new Error(errors.join('\n'));
   const slugByFile = new Map(table.map(({ file, slug }) => [file, slug]));
@@ -155,7 +155,7 @@ export function syncDocs({ srcDir, outDir, table = TABLE }) {
     const resolveLink = (href) => {
       const [path, anchor] = href.split('#');
       const target = slugByFile.get(posix.normalize(posix.join(posix.dirname(file), path)));
-      return target === undefined ? null : `../${target}/${anchor === undefined ? '' : `#${anchor}`}`;
+      return target === undefined ? null : `${base}${target}/${anchor === undefined ? '' : `#${anchor}`}`;
     };
     const page = transform(readFileSync(join(srcDir, file), 'utf8'), { order, label, description, resolveLink });
     writeFileSync(join(outDir, `${slug}.md`), render(page.frontmatter, page.body));
@@ -164,12 +164,18 @@ export function syncDocs({ srcDir, outDir, table = TABLE }) {
   return { pages: table.length, leaving };
 }
 
+function siteBase() {
+  const base = process.env.SITE_BASE ?? '/';
+  return `${base.startsWith('/') ? '' : '/'}${base}${base.endsWith('/') ? '' : '/'}`;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   try {
     const { pages, leaving } = syncDocs({
       srcDir: join(root, '..', 'docs'),
       outDir: join(root, 'src', 'content', 'docs'),
+      base: siteBase(),
     });
     for (const { file, href } of leaving) console.warn(`leaves the site: ${file} -> ${href}`);
     console.log(`synced ${pages} pages`);
