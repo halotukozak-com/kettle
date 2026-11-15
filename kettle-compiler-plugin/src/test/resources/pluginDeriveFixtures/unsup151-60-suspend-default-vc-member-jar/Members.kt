@@ -14,6 +14,8 @@ class Gate {
 value class Distance(val metres: Int) {
     suspend fun trailing(a: Int, b: Int = 5): String = "$metres:$a:$b"
 
+    suspend fun mixed(other: Distance, k: Int = 3): String = "$metres+${other.metres}:$k"
+
     suspend fun leading(a: Int = 1, b: Int): String = "$metres:$a:$b"
 
     suspend fun later(gate: Gate, a: Int, b: Int = 5): String = suspendCoroutine { cont ->

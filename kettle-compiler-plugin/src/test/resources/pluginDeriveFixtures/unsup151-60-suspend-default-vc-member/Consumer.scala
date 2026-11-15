@@ -31,6 +31,8 @@ object Consumer {
       get(Future.fromSuspend(d.trailing(1, 9))),
       get(Future.fromSuspend(d.leading(4))),
       get(Future.fromSuspend(d.leading(3, 4))),
+      get(Future.fromSuspend(d.mixed(2))),
+      get(Future.fromSuspend(d.mixed(2, 4))),
       later(None),
       later(Some(8)),
       get(Future.fromSuspend(t.repeat())),
