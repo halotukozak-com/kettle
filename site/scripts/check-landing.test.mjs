@@ -277,10 +277,7 @@ test('border animations run only when motion is allowed', { skip }, () => {
   assert.ok(!/draw-across/.test(css), 'the horizontal rules do not draw in');
   assert.ok(!/\.hero-seam[^{}]*\{[^{}]*(animation|transition|transform)/.test(css), 'the hero rule has no motion');
   assert.match(css, /@property --edge-angle/);
-  assert.ok(html().includes('class="seam-arrow"'));
-  assert.ok(!html().includes('seam-dot'), 'the travelling light is gone');
-  const flow = css.indexOf('.seam.live .seam-arrow');
-  assert.ok(flow > 0 && css.lastIndexOf('@media', flow) === css.lastIndexOf('@media (prefers-reduced-motion:no-preference)', flow), 'the seam light runs outside the motion query');
+  assert.ok(!html().includes('seam-arrow') && !/seam-nudge/.test(css), 'the chip and its arrow nudge are gone');
   assert.match(css, /\.pl-glint\{display:none/);
   assert.equal(html().match(/class="pl-glint /g)?.length, 6);
   assert.match(css, /\.hero\.offscreen[^{]*\{animation-play-state:paused/);
@@ -304,4 +301,28 @@ test('there is no font switcher', { skip }, () => {
 test('landing code windows have no copy button; documentation code blocks keep theirs', { skip }, () => {
   assert.equal((html().match(/class="copy"/g) ?? []).length, 3, 'only the build-file snippets keep a copy button');
   assert.match(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8'), /class="copy"/);
+});
+
+test('each Run pair has flow dots in an otherwise empty gutter, motion-gated', { skip }, () => {
+  const gutters = [...html().matchAll(/<div class="seam"[^>]*>(.*?)<\/div>/g)].map((m) => m[1]);
+  const dots = gutters.map((g) => (g.match(/class="flow-dot"/g) ?? []).length);
+  assert.ok(dots.every((n) => n === 0 || n === 5) && dots.some((n) => n === 5), 'pairs with a Run button carry five dots, the others none');
+  for (const gutter of gutters) assert.ok(!/TASTy|\.class/.test(gutter.replace(/<[^>]*>/g, '')), 'no text in the gutter');
+  const source = readFileSync(join(SITE, 'src', 'components', 'RunOutput.astro'), 'utf8');
+  assert.ok(source.indexOf('if (reduced)') < source.indexOf('flow(dots)'), 'reduced motion returns before the dots run');
+  assert.match(readFileSync(join(SITE, 'src', 'styles', 'landing.css'), 'utf8'), /prefers-reduced-motion:\s*reduce\)\s*\{\s*\.flow-dot\s*\{\s*display:\s*none/);
+});
+
+test('the landing has no empty title panel before the hero', { skip }, () => {
+  assert.ok(!/<div class="sl-container"><\/div>/.test(html()) || /content-panel:has\(> \.sl-container:empty\)/.test(readFileSync(join(SITE, 'src', 'styles', 'landing.css'), 'utf8')));
+});
+
+test('the landing header has no search; documentation keeps it, after the site title', { skip }, () => {
+  assert.ok(!/<site-search/.test(html()));
+  const usage = readFileSync(join(DIST, 'usage', 'index.html'), 'utf8');
+  assert.ok(usage.indexOf('class="site-title') > 0 && usage.indexOf('<site-search') > usage.indexOf('class="site-title'));
+});
+
+test('the hero no longer carries the Java interop sentence', { skip }, () => {
+  assert.ok(!/Java interop/.test(html()));
 });

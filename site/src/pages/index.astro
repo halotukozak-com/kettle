@@ -143,7 +143,7 @@ const head = [
         examples.map(({ name, label, kotlin, scala, kotlinFile }) => (
           <div class="mini">
             <h4 class="mini-title">{label}</h4>
-            <Seam name={name} level={5}>
+            <Seam name={name} level={5} flow>
               <Fragment slot="kotlin">
                 <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${label}`}>
                   <Code code={kotlin} lang="kotlin" title={kotlinFile} meta="nocopy" />

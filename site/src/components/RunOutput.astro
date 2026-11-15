@@ -19,6 +19,30 @@ const { id, lines, prompt, label = 'Recorded output' } = Astro.props;
 <script>
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // A few dots cross the gutter from the Kotlin window to the Scala window: left to right beside it, top to bottom when
+  // the windows are stacked. Returns how long the crossing takes, so the output can appear as it ends.
+  const flow = (dots: HTMLElement[]) => {
+    const stacked = window.matchMedia('(max-width: 40rem)').matches;
+    const span = stacked ? 40 : 56;
+    const duration = 700;
+    const stagger = 70;
+    dots.forEach((dot, n) => {
+      dot.getAnimations().forEach((running) => running.cancel());
+      const lane = (n % 3) - 1;
+      const at = (along: number) => `translate(${stacked ? lane * 10 : along}px, ${stacked ? along : lane * 9}px)`;
+      dot.animate(
+        [
+          { transform: `${at(-span)} scale(0.6)`, opacity: 0 },
+          { transform: `${at(-span * 0.6)} scale(1)`, opacity: 1, offset: 0.2 },
+          { transform: `${at(span * 0.6)} scale(1)`, opacity: 1, offset: 0.8 },
+          { transform: `${at(span)} scale(0.6)`, opacity: 0 },
+        ],
+        { duration, delay: n * stagger, easing: 'ease-in-out', fill: 'backwards' },
+      );
+    });
+    return duration + stagger * (dots.length - 1) - 120;
+  };
+
   for (const root of document.querySelectorAll<HTMLElement>('[data-run]')) {
     const button = root.querySelector<HTMLButtonElement>('.run-button')!;
     const label = root.querySelector<HTMLElement>('.run-label')!;
@@ -48,6 +72,7 @@ const { id, lines, prompt, label = 'Recorded output' } = Astro.props;
 
     button.addEventListener('click', () => {
       window.clearTimeout(timer);
+      root.closest('.pair')?.querySelectorAll<HTMLElement>('.flow-dot').forEach((dot) => dot.getAnimations().forEach((a) => a.cancel()));
       if (button.getAttribute('aria-expanded') === 'true') {
         set(false);
         return;
@@ -57,6 +82,8 @@ const { id, lines, prompt, label = 'Recorded output' } = Astro.props;
         mark(rows.length);
         return;
       }
+      const dots = [...(root.closest('.pair')?.querySelectorAll<HTMLElement>('.flow-dot') ?? [])];
+      const crossing = dots.length > 0 ? flow(dots) : 0;
       let shown = 0;
       const next = () => {
         shown += 1;
@@ -64,7 +91,7 @@ const { id, lines, prompt, label = 'Recorded output' } = Astro.props;
         if (shown < rows.length) timer = window.setTimeout(next, 140);
       };
       mark(0);
-      next();
+      timer = window.setTimeout(next, crossing);
     });
   }
 </script>

@@ -236,7 +236,7 @@ body {
 .pair {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(0, 1fr) 6.5rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1fr);
   margin-top: 1.5rem;
 }
 
@@ -313,54 +313,26 @@ body {
   white-space: inherit;
 }
 
-/* The seam: a small TASTy chip with an arrow in the gap between the two panels; their violet and red edges carry the rest. */
 .seam {
-  --seam-line: linear-gradient(135deg, #7f52ff, #c711e1 45%, #dc322f);
-  display: grid;
-  place-items: center;
+  position: relative;
   align-self: stretch;
   margin-block: 2.2rem 3.25rem;
 }
 
-.seam span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.9rem 1rem 0.8rem;
-  border: 1.5px solid transparent;
-  border-radius: 1.1rem;
-  background:
-    linear-gradient(var(--kettle-surface), var(--kettle-surface)) padding-box,
-    var(--seam-line) border-box;
-  color: var(--sl-color-gray-1);
-  font-family: var(--sl-font-mono);
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.seam i {
-  font-style: normal;
-}
-
-.seam i:last-of-type {
-  font-weight: 600;
-  color: var(--sl-color-gray-2);
-}
-
-.seam-sep {
-  width: 1.8rem;
-  height: 2px;
-  background: var(--seam-line);
-  opacity: 0.8;
-}
-
-.seam-arrow {
-  display: block;
-  margin-top: 0.1rem;
-  font-size: 1.25rem;
-  line-height: 1;
+/* The gutter stays empty. Pressing Run sends a few dots across it (see flow in RunOutput.astro). */
+.flow-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: -0.25rem 0 0 -0.25rem;
+  border-radius: 50%;
+  background: var(--kettle-flow-yellow);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--kettle-flow-yellow) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .mini {
@@ -415,25 +387,8 @@ body {
   }
 
   .seam {
-    height: 4.25rem;
+    height: 3rem;
     margin-block: 0;
-  }
-
-  .seam span {
-    flex-direction: row;
-    gap: 0.7rem;
-    padding: 0.5rem 1.1rem;
-    border-radius: 999px;
-  }
-
-  .seam-sep {
-    width: 2px;
-    height: 0.9rem;
-  }
-
-  .seam-arrow {
-    margin-top: 0;
-    transform: rotate(90deg);
   }
 }
 
@@ -735,49 +690,6 @@ body {
     margin-bottom: 0.2rem;
     font-size: 0.8rem;
     color: var(--sl-color-gray-2);
-  }
-}
-
-/* The horizontal rules are static: they are simply there on load. */
-@media (prefers-reduced-motion: no-preference) {
-  /* The arrow on the chip nudges toward the Scala side once every few seconds, only while its seam is on screen. */
-  .seam.live .seam-arrow {
-    animation: seam-nudge 5s ease-in-out infinite;
-  }
-
-  @keyframes seam-nudge {
-    0%,
-    70%,
-    100% {
-      transform: translateX(0);
-    }
-    80% {
-      transform: translateX(4px);
-    }
-    90% {
-      transform: translateX(0);
-    }
-  }
-
-}
-
-@media (prefers-reduced-motion: no-preference) and (max-width: 40rem) {
-  .seam.live .seam-arrow {
-    animation-name: seam-nudge-down;
-  }
-
-  @keyframes seam-nudge-down {
-    0%,
-    70%,
-    100% {
-      transform: rotate(90deg) translateX(0);
-    }
-    80% {
-      transform: rotate(90deg) translateX(4px);
-    }
-    90% {
-      transform: rotate(90deg) translateX(0);
-    }
   }
 }
 
@@ -1214,5 +1126,16 @@ body {
   .reveal-on .rv:not(.in) {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* Starlight always renders a title panel; the landing has no title, so the empty one would only add padding and a hairline. */
+.content-panel:has(> .sl-container:empty) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-dot {
+    display: none;
   }
 }

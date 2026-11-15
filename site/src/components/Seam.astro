@@ -1,6 +1,6 @@
 ---
-// The two named slots are the Kotlin side and the Scala side; the seam between them is decorative.
-const { name, kotlinHeading = 'Kotlin', level = 3 } = Astro.props;
+// The two named slots are the Kotlin side and the Scala side; the gutter between them is decorative and, when `flow` is set, holds the dots that cross it when Run is pressed.
+const { name, kotlinHeading = 'Kotlin', level = 3, flow = false } = Astro.props;
 const Heading = `h${level}`;
 ---
 
@@ -9,7 +9,7 @@ const Heading = `h${level}`;
     <Heading class="side-title" id={`${name}-kotlin`}>{kotlinHeading}</Heading>
     <slot name="kotlin" />
   </section>
-  <div class="seam" aria-hidden="true"><span><i>TASTy</i><u class="seam-sep"></u><i>.class</i><b class="seam-arrow">→</b></span></div>
+  <div class="seam" aria-hidden="true">{flow && [0, 1, 2, 3, 4].map((n) => <i class="flow-dot" style={`--n:${n}`} />)}</div>
   <section class="side scala" aria-labelledby={`${name}-scala`}>
     <Heading class="side-title" id={`${name}-scala`}>Scala 3</Heading>
     <slot name="scala" />
