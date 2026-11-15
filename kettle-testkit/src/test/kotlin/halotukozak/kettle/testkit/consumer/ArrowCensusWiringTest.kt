@@ -4,6 +4,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldBeEmpty
 import io.kotest.matchers.string.shouldNotBeBlank
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
@@ -30,6 +31,8 @@ class ArrowCensusWiringTest {
     @TestFactory
     fun `every census module resolves a class path`(): List<DynamicTest> = modules.map { module ->
         DynamicTest.dynamicTest(module) {
+            val unresolved = System.getProperty("kettle.arrowCensus.$module.unresolved").orEmpty()
+            withClue("$module has unresolved dependencies: $unresolved") { unresolved.shouldBeEmpty() }
             val files = System.getProperty("kettle.arrowCensus.$module.files")
             withClue("kettle.arrowCensus.$module.files is not set") { files.shouldNotBeNull() }
             val jars = files.split(File.pathSeparatorChar).filter { it.isNotBlank() }.map(::File)
