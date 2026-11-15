@@ -31,6 +31,7 @@ class ExternalLauncherTagGuardTest {
             "SbtPluginSubstitutionTest",
             "SbtToolClasspathIsolationProbeTest",
             "SbtZincRecompileSetProbeTest",
+            "ScalaCliDerivedJarProbeTest",
             "ScalaCliExportMillTest",
             "ScalaCliExportSbtTest",
             "ShadowMavenRepoProbeTest",
