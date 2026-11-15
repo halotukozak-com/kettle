@@ -362,7 +362,7 @@ body {
   }
 }
 
-/* Three ways in */
+/* Two ways in */
 .ways {
   display: grid;
   gap: 2rem;
@@ -379,7 +379,7 @@ body {
 
 @media (min-width: 48rem) {
   .ways {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2.5rem;
   }
 }
@@ -667,8 +667,10 @@ body {
   white-space: nowrap;
 }
 
-.landing-footer a + a {
-  margin-left: 1.25rem;
+.landing-footer p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
 }
 
 /* The seams draw once on load; nothing depends on it. */
@@ -705,43 +707,8 @@ body {
   }
 }
 
-/* What carries over */
-.areas {
-  display: grid;
-  gap: 1.75rem 2.5rem;
-  margin: 1.5rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.areas li {
-  border-top: 3px solid;
-  border-image: var(--seam-across) 1;
-  padding-top: 0.9rem;
-}
-
-.areas h3 {
-  margin: 0 0 0.4rem;
-}
-
-.areas p {
-  margin: 0;
-}
-
 .more {
   margin-top: 1.5rem;
-}
-
-@media (min-width: 40rem) {
-  .areas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 64rem) {
-  .areas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 .proof {

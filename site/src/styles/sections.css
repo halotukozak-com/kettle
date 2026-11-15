@@ -1,0 +1,385 @@
+/* Landing page only: the pipeline figure, the four-step diagram, the feature cards, the numbers and the limitations. */
+
+/* Hero pipeline */
+.pipeline {
+  max-width: 30rem;
+  margin: 2.5rem 0 0;
+  color: var(--sl-color-gray-3);
+}
+
+.pipeline svg,
+.flow svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pl-node,
+.flow-node {
+  fill: var(--kettle-surface);
+  stroke-width: 2.5;
+}
+
+.pl-name {
+  fill: var(--sl-color-white);
+  font: 700 16px var(--sl-font);
+}
+
+.pl-label {
+  fill: var(--sl-color-gray-2);
+  font: 600 11.5px var(--sl-font-mono);
+}
+
+.pl-arrow,
+.flow-arrow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* How it works */
+.how {
+  margin-top: 2rem;
+  color: var(--sl-color-gray-3);
+}
+
+.flow-h {
+  display: none;
+}
+
+.flow-v {
+  max-width: 14rem;
+  margin: 0 0 1.5rem;
+}
+
+.flow-num {
+  fill: var(--kettle-orange);
+  font: 800 30px var(--sl-font);
+}
+
+.flow-name {
+  fill: var(--sl-color-white);
+  font: 700 22px var(--sl-font);
+}
+
+.how-steps {
+  display: grid;
+  gap: 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.how-steps li {
+  counter-increment: step;
+  padding-top: 0.9rem;
+  border-top: 3px solid;
+  border-image: var(--seam-across) 1;
+}
+
+.how-steps h3::before {
+  content: counter(step) '. ';
+  color: var(--kettle-orange);
+}
+
+.how-steps p {
+  margin: 0 0 0.5rem;
+  color: var(--sl-color-gray-2);
+}
+
+.how-steps .mods {
+  font-size: 0.85rem;
+}
+
+.landing .how-steps .mods code {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 48rem) {
+  .flow-h {
+    display: block;
+    margin-bottom: 2rem;
+  }
+
+  .flow-v {
+    display: none;
+  }
+
+  .how-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem;
+  }
+}
+
+/* Feature cards */
+.cards {
+  display: grid;
+  gap: 2.5rem 2rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.card h3 {
+  margin: 0;
+  padding-top: 0.9rem;
+  border-top: 3px solid;
+  border-image: var(--seam-across) 1;
+}
+
+.card > p {
+  margin: 0;
+  color: var(--sl-color-gray-2);
+}
+
+.card .kotlin .panel,
+.card .scala .panel {
+  --ec-frm-frameBoxShdCssVal: none;
+}
+
+.card .kotlin .panel {
+  box-shadow: 0 0 40px -16px var(--kettle-glow-kotlin);
+}
+
+.card .scala .panel {
+  box-shadow: 0 0 40px -16px var(--kettle-glow-scala);
+}
+
+.card .proof {
+  margin: 0;
+}
+
+.card .run {
+  margin-top: 0;
+}
+
+@media (min-width: 48rem) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card.wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 72rem) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* End to end */
+.steps-caption {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: e2e;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.steps-caption li {
+  counter-increment: e2e;
+  color: var(--sl-color-gray-1);
+}
+
+.steps-caption li::before {
+  content: counter(e2e);
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-right: 0.6rem;
+  border-radius: 50%;
+  background: var(--kettle-gradient);
+  color: var(--kettle-on-gradient);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.e2e .side {
+  gap: 0.9rem;
+}
+
+/* Numbers */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats li {
+  padding: 1.1rem 1.1rem 1rem;
+  border: 1px solid var(--kettle-rule);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
+}
+
+.stats p {
+  margin: 0;
+}
+
+.stat-value {
+  font-size: clamp(2.5rem, 9vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--kettle-stop-2);
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .stat-value {
+    background-image: var(--kettle-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+.stat-label {
+  margin-top: 0.6rem !important;
+  color: var(--sl-color-gray-1);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.stat-source {
+  margin-top: 0.5rem !important;
+  font-size: 0.75rem;
+  color: var(--sl-color-gray-3);
+}
+
+.landing .stat-source code {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 48rem) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+/* Version matrix */
+.vgrid {
+  margin: 1.5rem 0 2.5rem;
+  padding: 1.25rem 1.25rem 1rem;
+  border: 1px solid var(--kettle-rule);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
+}
+
+.vmatrix-grid th small {
+  display: block;
+  font-weight: 500;
+  color: var(--sl-color-gray-3);
+}
+
+.vmatrix-grid .chip {
+  margin-left: 0.5rem;
+}
+
+.vmatrix-grid .pill {
+  align-items: flex-start;
+  border-radius: 0.7rem;
+  padding-block: 0.2rem;
+}
+
+.vmatrix-grid .pill .dot {
+  flex: none;
+  margin-top: 0.4rem;
+}
+
+.pill.none,
+.pill.track {
+  border-style: dashed;
+  border-color: var(--sl-color-gray-4);
+  color: var(--sl-color-gray-2);
+}
+
+.pill.none .dot,
+.pill.track .dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.pill.stop {
+  border-color: var(--kettle-red);
+  color: var(--kettle-red);
+}
+
+@media (max-width: 40rem) {
+  .vgrid {
+    padding: 1rem 0.9rem 0.75rem;
+  }
+}
+
+/* Limitations */
+.limits {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.limits li {
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--kettle-rule);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
+}
+
+.limit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.limit-head h3 {
+  margin: 0;
+}
+
+.limits p {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  color: var(--sl-color-gray-2);
+}
+
+.limits .limit-example {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.landing .limits code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media (min-width: 48rem) {
+  .limits {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.subhead {
+  margin: 2.5rem 0 0 !important;
+  color: var(--sl-color-gray-1);
+}

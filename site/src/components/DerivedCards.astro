@@ -1,0 +1,35 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import RunOutput from './RunOutput.astro';
+import recorded from '../data/showcase-output.json';
+import { featureCards } from '../lib/cards.mjs';
+
+const cards = featureCards();
+---
+
+<ul class="cards">
+  {
+    cards.map(({ name, title, text, kotlinFile, kotlin, scala, scalaFile = 'Main.scala', run, proof, wide }) => (
+      <li class={wide ? 'card wide' : 'card'}>
+        <h3>{title}</h3>
+        <p>{text}</p>
+        {
+          kotlin && (
+            <div class="kotlin">
+              <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${title}`}>
+                <Code code={kotlin} lang="kotlin" title={kotlinFile} wrap />
+              </div>
+            </div>
+          )
+        }
+        <div class="scala">
+          <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}, ${title}`}>
+            <Code code={scala} lang="scala" title={scalaFile} wrap />
+          </div>
+          {run && <RunOutput id={`${name}-run`} lines={recorded.examples[run].lines} prompt="$ scala-cli run Main.scala" />}
+        </div>
+        {proof && <p class="proof">{proof}</p>}
+      </li>
+    ))
+  }
+</ul>
