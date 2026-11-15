@@ -22,6 +22,13 @@ PACKAGING = re.compile(r"<packaging>\s*([^<\s]+)\s*</packaging>")
 RELEASE = re.compile(r"<release>\s*([^<\s]+)\s*</release>")
 
 
+# Exclusions decided by hand, kept across regeneration. The reason is a single token (the file is space separated).
+# arrow-optics-compose: androidx.compose.runtime:runtime is not on Maven Central, the only configured repository.
+MANUAL_EXCLUSIONS = {
+    "arrow-optics-compose": "compose-runtime-not-on-maven-central",
+}
+
+
 class FetchError(Exception):
     def __init__(self, url, status):
         super().__init__(f"GET {url} failed with HTTP status {status}")
@@ -94,6 +101,8 @@ def list_candidate_artifacts(source):
 
 
 def classify(artifact, packaging, multiplatform):
+    if artifact in MANUAL_EXCLUSIONS:
+        return Entry(artifact, "kmp" if multiplatform else "jvm-only", f"excluded:{MANUAL_EXCLUSIONS[artifact]}")
     if artifact.endswith("-ksp-plugin"):
         return Entry(artifact, "jvm-only", "excluded:ksp-plugin")
     if artifact.endswith("-compiler-plugin"):
