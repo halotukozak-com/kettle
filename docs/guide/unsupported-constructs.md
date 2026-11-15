@@ -47,6 +47,24 @@ The enum has 10 categories.
 Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
 source, or that now ships, has no entry here.
 
+## Why each construct is refused
+
+One sentence per category. An entry that says *pending* is not done yet and is a candidate to lift; the others
+are refused by design or because of a platform limit.
+
+| Category | Label | Reason |
+|----------|-------|--------|
+| `NESTED_TYPE_REFERENCE` | nested-class type reference | A reference to a nested class that was itself refused, or whose name is not a plain identifier, cannot be written on the Scala side. |
+| `INNER_CLASS` | inner class | An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so only hand-built input reaches this refusal. |
+| `REIFIED_TYPE_PARAMETER` | reified type parameter | Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time. |
+| `VALUE_CLASS` | @JvmInline value class | A generic value class in a direct signature position is pending; a value-class vararg is rejected by kotlinc; a non-public constructor is a deliberate access decision. |
+| `VALUE_CLASS_MEMBER_BRIDGE` | @JvmInline value class member with no instance-dispatchable form | The instance bridge does not yet combine with a suspend member that has a default parameter or takes or returns kotlin.Result directly; this is pending. |
+| `DEFAULT_ARGUMENT` | default argument | Two overloads with one JVM-erased signature cannot coexist, and secondary constructors with defaults are not modelled; a trailing or non-trailing default elsewhere ships. |
+| `SEALED_HIERARCHY_NOT_EMITTABLE` | sealed hierarchy with an unemittable child | A sealed Scala type whose child was never emitted would claim exhaustiveness and fail at run time, so the hierarchy ships as an open type instead. |
+| `MEMBER_NAME_COLLISION` | member name collision with a synthesized member | One Scala object or package cannot hold two members with the same name or erased signature, so the colliding member is skipped and its neighbors ship. |
+| `CLASS_LEVEL_APPLIED_FBOUND` | class-level applied type-parameter bound | With several interface bounds kotlinc and Scala erase a type parameter to different bounds, so the host class would lack the expected descriptors; a fix is pending. |
+| `FBOUNDED_METHOD_TYPE_PARAMETER` | f-bounded method type parameter | A class member with several bounds, one naming itself, erases differently in kotlinc and Scala and has no forwarder to reconcile them; a fix is pending. |
+
 ## 1. Signature and type-system limits
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                         | Status today                                       | Why                                                                                          | Could we? | Condition                                                                  |

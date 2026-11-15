@@ -265,6 +265,73 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         value shouldBe "alpha"
     }
 
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `bounded reified matchers get a ClassTag variant`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        val variants = ClassTagVariantScan.variants(d.jar)
+        println("KOTEST-ASSERTIONS-CORE-CLASSTAG-VARIANTS: ${variants.size} $variants")
+        withClue("skips: ${d.skipped}") {
+            ["shouldBeWithin", "shouldNotBeWithin", "shouldHaveAnnotation"].forAll { name ->
+                variants.filter { it.endsWith(".$name") }.shouldHaveSize(1)
+            }
+            variants shouldHaveSize 8
+        }
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the derived shouldHaveAnnotation passes on an annotated class and fails on a bare one`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.kotest
+            import io.kotest.matchers.types.*
+
+            @java.lang.Deprecated
+            class Annotated
+            class Bare
+
+            object AnnotationProbe {
+              def run: String = {
+                shouldHaveAnnotation[Annotated, java.lang.Deprecated](classOf[Annotated])()
+                val failure =
+                  try {
+                    shouldHaveAnnotation[Bare, java.lang.Deprecated](classOf[Bare])()
+                    "no failure"
+                  } catch {
+                    case e: AssertionError => e.getMessage
+                  }
+                failure
+              }
+            }
+        """.trimIndent()
+        val outDir = tmp.resolve("out-annotation")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("AnnotationProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[KotestAssertionsCoreRealLibraryConsumerProofTest] AnnotationProbe compiler output:\n${result.output}")
+        result.shouldCompile()
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotest.AnnotationProbe",
+            "run",
+        )
+        println("KOTEST-ASSERTIONS-CORE-E2E-ANNOTATION: $value")
+        value.toString() shouldContain "Bare"
+        value.toString() shouldContain "Deprecated"
+    }
+
     // KNOWN-GAP: Reified shouldBeInstanceOf is absent; asserts compile failure; flips when reified inline functions are supported
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)

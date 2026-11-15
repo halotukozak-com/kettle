@@ -218,7 +218,7 @@ internal fun mapDataClassCompanion(
             decl.simpleName,
             typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name) },
         )
-        val surface = caseClassCompanionSurface(selfType, classDef.ctorParams, classDef.typeParams)
+        val surface = caseClassCompanionSurface(selfType, classDef.ctorParams, classDef.typeParams, classDef.methods)
         if (companion == null) {
             Scala3ObjectDef(
                 pkg,
@@ -363,6 +363,7 @@ private fun caseClassCompanionSurface(
     selfType: Scala3TypeRef,
     ctorParams: List<Scala3Param>,
     typeParams: List<Scala3TypeParam>,
+    ctorOverloads: List<Scala3DefDef> = [],
 ): CaseClassCompanionSurface {
     val isGeneric = typeParams.isNotEmpty()
     val companionTypeParams = typeParams.map { it.copy(variance = Scala3Variance.INVARIANT) }
@@ -370,7 +371,8 @@ private fun caseClassCompanionSurface(
         selfType,
         ctorParams,
         companionTypeParams,
-    ) + if (isGeneric) [] else CaseClassSynthesis.mirrorMembers(selfType)
+    ) + CaseClassSynthesis.reducedApplies(selfType, ctorParams, companionTypeParams, ctorOverloads) +
+        if (isGeneric) [] else CaseClassSynthesis.mirrorMembers(selfType)
     return CaseClassCompanionSurface(
         synthesized = synthesized,
         mirrorTraitParents = if (isGeneric) [] else [CaseClassSynthesis.mirrorParent()],

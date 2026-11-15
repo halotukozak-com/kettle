@@ -7,9 +7,11 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.classfile.BackingResult
 import halotukozak.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking
+import halotukozak.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking.emitApplyBody
 import halotukozak.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.RuntimeBackingPass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
+import halotukozak.kettle.emitter.classfile.parse
 import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -47,6 +49,10 @@ class CtorDefaultForwarderRuntimeBackingTest {
             insns += opcodeName(opcode.underlying)
         }
 
+        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+            insns += "${opcodeName(opcode.underlying)} $typeName"
+        }
+
         override fun visitLdcInsn(value: Any?) {
             insns += "LDC $value"
         }
@@ -82,6 +88,9 @@ class CtorDefaultForwarderRuntimeBackingTest {
             Opcodes.ACONST_NULL -> "ACONST_NULL"
             Opcodes.INVOKESPECIAL -> "INVOKESPECIAL"
             Opcodes.RETURN -> "RETURN"
+            Opcodes.ARETURN -> "ARETURN"
+            Opcodes.NEW -> "NEW"
+            Opcodes.DUP -> "DUP"
             else -> "OP_$op"
         }
 
@@ -119,6 +128,44 @@ class CtorDefaultForwarderRuntimeBackingTest {
         )
         emit(forwarder) shouldBe
             listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
+    }
+
+    @Test
+    fun `a companion apply allocates the root and returns it after the marker+mask constructor call`() {
+        // data class Point(x: Int, y: Int = 2) dropping y: the companion's own slot 0 is skipped, the supplied
+        // x is read from slot 1, and the freshly constructed instance is returned.
+        val forwarder = RuntimeBackingSpec.CtorDefaultForwarder(
+            descriptor = NES("(I)V"),
+            defaultCtorDescriptor = NES("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            mask = 2,
+            droppedParamDescriptors = [NES("I")],
+        )
+        with(Recorder()) {
+            emitApplyBody(forwarder, NES("kettle/sample/Point"))
+            insns
+        } shouldBe
+            listOf("NEW kettle/sample/Point", "DUP", "ILOAD 1", "ICONST_0", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "ARETURN")
+    }
+
+    @Test
+    fun `a data-class spec keeps its reduced companion applies through render and parse`() {
+        val forwarder = RuntimeBackingSpec.CtorDefaultForwarder(
+            descriptor = NES("(I)V"),
+            defaultCtorDescriptor = NES("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            mask = 2,
+            droppedParamDescriptors = [NES("I")],
+        )
+        val spec = RuntimeBackingSpec.CaseClass(
+            rootInternalName = NES("kettle/sample/Point"),
+            moduleInternalName = NES("kettle/sample/Point\$"),
+            simpleName = NES("Point"),
+            accessors = [
+                RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
+                RuntimeBackingSpec.Accessor(NES("y"), NES("I")),
+            ],
+            ctorDefaultApplies = [forwarder],
+        )
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
     }
 
     @Test

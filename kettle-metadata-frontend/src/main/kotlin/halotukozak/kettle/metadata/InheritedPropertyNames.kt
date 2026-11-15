@@ -132,7 +132,7 @@ internal class InheritedPropertyNames private constructor(
                                 ?.mapTo(jvmNoArgMethodNames) { it.name.toNonEmpty() }
 
                             node.superName?.let { pending += NES(it) }
-                            node.interfaces?.forEach { pending += NES(it) }
+                            for (interfaceName in node.interfaces.orEmpty()) pending += NES(interfaceName)
                         }
                     }
                 }

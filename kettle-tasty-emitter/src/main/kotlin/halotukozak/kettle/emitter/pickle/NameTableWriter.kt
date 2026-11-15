@@ -73,7 +73,7 @@ class NameTableWriter {
         return intern(Key.Signed(original, resultTypeDottedName, paramTypeDottedNames), SIGNED) {
             it.writeNat(originalRef)
             it.writeNat(resultRef)
-            paramRefs.forEach { ref -> it.writeNat(ref) }
+            for (ref in paramRefs) it.writeNat(ref)
         }
     }
 
@@ -106,7 +106,7 @@ class NameTableWriter {
     ): Int = intern(Key.SignedRef(originalRef, resultRef, paramRefs), SIGNED) {
         it.writeNat(originalRef)
         it.writeNat(resultRef)
-        paramRefs.forEach { ref -> it.writeNat(ref) }
+        for (ref in paramRefs) it.writeNat(ref)
     }
 
     /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
