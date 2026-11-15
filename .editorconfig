@@ -95,5 +95,10 @@ ktlint = disabled
 ktlint = disabled
 
 
+# The feature showcase is example code that mirrors Kotlin features, one file per feature, so its file names follow
+# the feature rather than the single class a file holds.
+[examples/feature-showcase/**/*.kt]
+ktlint_standard_filename = disabled
+
 [*.yml]
 indent_size = 2

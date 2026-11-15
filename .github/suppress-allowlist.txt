@@ -1,0 +1,4 @@
+kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/unsup151-48-value-class-bare-type-param-jar/Bare.kt:UNCHECKED_CAST	fixture input, not edited
+kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/unsup151-48-value-class-bare-type-param/Bare.kt:UNCHECKED_CAST	fixture input, not edited
+kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/unsup151-48-value-class-default-bare-type-param-jar/Bare.kt:UNCHECKED_CAST	fixture input, not edited
+kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/unsup151-48-value-class-default-bare-type-param/Bare.kt:UNCHECKED_CAST	fixture input, not edited

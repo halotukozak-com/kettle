@@ -107,8 +107,7 @@ class SealedMappingTest {
             superInterfaces = [KTypeRef(PKG, NES("Result"))],
         )
 
-        @Suppress("ktlint:standard:property-naming")
-        val result_ = KClassDecl(
+        val resultDecl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Result"),
             shape = KInterface(
@@ -116,7 +115,7 @@ class SealedMappingTest {
                 sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, NES("Loading")), isObject = true)],
             ),
         )
-        val result = fileWith(PKG, result_, loading).mapped()
+        val result = fileWith(PKG, resultDecl, loading).mapped()
         result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .first { it.unit.rootName == NES("Result") }

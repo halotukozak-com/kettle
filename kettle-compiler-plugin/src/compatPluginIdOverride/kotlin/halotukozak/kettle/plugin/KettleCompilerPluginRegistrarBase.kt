@@ -1,5 +1,3 @@
-@file:Suppress("ktlint:standard:filename")
-
 package halotukozak.kettle.plugin
 
 import halotukozak.kettle.model.KettlePluginCoordinates
