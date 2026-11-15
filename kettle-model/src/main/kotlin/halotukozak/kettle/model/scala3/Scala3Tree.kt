@@ -624,7 +624,18 @@ data class Scala3DefDef(
      * the compiled method itself stays public.
      */
     val privateWithin: NonEmptyString? = null,
+    /**
+     * The underlying type each bridged generic value class position wraps, keyed by param index,
+     * [BRIDGE_RECEIVER] or [BRIDGE_RETURN]. Absent when unknown; the real host method is then matched on any
+     * reference type at that position.
+     */
+    val directBridgeUnderlying: Map<Int, Scala3TypeRef> = emptyMap(),
 ) : Scala3JvmBackedMember {
+    companion {
+        const val BRIDGE_RECEIVER: Int = -1
+        const val BRIDGE_RETURN: Int = -2
+    }
+
     /** The trailing `using` parameters for [reifiedClassParams], named as scalac names context-bound evidence. */
     val reifiedTagParams: List<Scala3Param>
         get() = reifiedClassParams.mapIndexed { index, typeParam ->

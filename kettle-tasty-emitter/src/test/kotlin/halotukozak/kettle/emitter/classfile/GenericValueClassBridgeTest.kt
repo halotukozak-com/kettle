@@ -16,6 +16,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -224,6 +225,80 @@ class GenericValueClassBridgeTest {
                 "INVOKESTATIC kettle/sample/BoxKt.shout-fmjqIBg(Ljava/lang/Object;)Ljava/lang/String;",
                 "INSN_${Opcode.ARETURN}",
             )
+    }
+
+    @Test
+    fun `an unbridged type-parameter position resolves to a host that erased it to its bound`() {
+        val least = Scala3DefDef(
+            name = NES("least"),
+            returnType = Scala3TypeRef.OBJECT,
+            receiverParam = Scala3Param(NES("receiver"), boxOfString),
+            jvmOwnerInternalName = facadeInternalName,
+            valueClassMangledHost = true,
+            directBridgeReceiver = true,
+        )
+        val host = stubHostBytes(
+            facadeInternalName.toString(),
+            StubMethod("least-GZgkXh4", "(Ljava/util/List;)Ljava/lang/Comparable;", isStatic = true),
+        )
+        val bytes = moduleBytes(applyFacade(facadeUnit(least), host))
+
+        instructionsOf(bytes, "least", "(Lkettle/sample/Box;)Ljava/lang/Object;") shouldBe
+            listOf(
+                "VAR_${Opcode.ALOAD} 1",
+                "INVOKEVIRTUAL $boxInternalName.unbox-impl()Ljava/util/List;",
+                "INVOKESTATIC kettle/sample/BoxKt.least-GZgkXh4(Ljava/util/List;)Ljava/lang/Comparable;",
+                "INSN_${Opcode.ARETURN}",
+            )
+    }
+
+    @Test
+    fun `overloads over value classes with different underlying types resolve by the underlying type`() {
+        fun gather(underlying: Scala3TypeRef) = Scala3DefDef(
+            name = NES("gather"),
+            returnType = Scala3TypeRef.STRING,
+            receiverParam = Scala3Param(NES("receiver"), boxOfString),
+            jvmOwnerInternalName = facadeInternalName,
+            valueClassMangledHost = true,
+            directBridgeReceiver = true,
+            directBridgeUnderlying = mapOf(Scala3DefDef.BRIDGE_RECEIVER to underlying),
+        )
+        val host = stubHostBytes(
+            facadeInternalName.toString(),
+            StubMethod("gather-aaaa", "(Ljava/util/List;)Ljava/lang/String;", isStatic = true),
+            StubMethod("gather-bbbb", "(Ljava/util/Set;)Ljava/lang/String;", isStatic = true),
+        )
+        val set = Scala3TypeRef(NES("java.util"), NES("Set"))
+        val list = Scala3TypeRef.LIST
+
+        val viaSet = moduleBytes(applyFacade(facadeUnit(gather(set)), host))
+        val viaList = moduleBytes(applyFacade(facadeUnit(gather(list)), host))
+
+        instructionsOf(viaSet, "gather", "(Lkettle/sample/Box;)Ljava/lang/String;") shouldContain
+            "INVOKESTATIC kettle/sample/BoxKt.gather-bbbb(Ljava/util/Set;)Ljava/lang/String;"
+        instructionsOf(viaList, "gather", "(Lkettle/sample/Box;)Ljava/lang/String;") shouldContain
+            "INVOKESTATIC kettle/sample/BoxKt.gather-aaaa(Ljava/util/List;)Ljava/lang/String;"
+    }
+
+    @Test
+    fun `a renamed host keeps its JvmName instead of the Kotlin source name`() {
+        val joined = Scala3DefDef(
+            name = NES("joined"),
+            returnType = Scala3TypeRef.STRING,
+            receiverParam = Scala3Param(NES("receiver"), boxOfString),
+            jvmOwnerInternalName = facadeInternalName,
+            valueClassMangledHost = true,
+            directBridgeReceiver = true,
+            jvmMethodName = NES("joinedRenamed"),
+        )
+        val host = stubHostBytes(
+            facadeInternalName.toString(),
+            StubMethod("joinedRenamed", "(Ljava/util/List;)Ljava/lang/String;", isStatic = true),
+        )
+        val bytes = moduleBytes(applyFacade(facadeUnit(joined), host))
+
+        instructionsOf(bytes, "joined", "(Lkettle/sample/Box;)Ljava/lang/String;") shouldContain
+            "INVOKESTATIC kettle/sample/BoxKt.joinedRenamed(Ljava/util/List;)Ljava/lang/String;"
     }
 
     @Test

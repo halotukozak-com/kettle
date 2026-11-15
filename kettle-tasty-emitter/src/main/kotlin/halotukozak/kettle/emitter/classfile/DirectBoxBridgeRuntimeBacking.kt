@@ -187,18 +187,22 @@ internal object DirectBoxBridgeRuntimeBacking {
         if (wantedParams.size != actualParams.size) return false
         val paramsMatch = wantedParams.indices.all { index ->
             if (index in bridge.paramBridgedIndices) {
-                actualParams[index].isReference()
+                wantedParams[index].erasesTo(actualParams[index])
             } else {
-                wantedParams[index] == actualParams[index]
+                wantedParams[index].erasesTo(actualParams[index])
             }
         }
         val returnMatches = if (bridge.returnBridged) {
-            actual.returnType.isReference()
+            wanted.returnType.erasesTo(actual.returnType)
         } else {
-            wanted.returnType == actual.returnType
+            wanted.returnType.erasesTo(actual.returnType)
         }
         return paramsMatch && returnMatches
     }
+
+    /** Equal, or an `Object` position that the real host erased to a bound (a bounded type parameter). */
+    private fun Type.erasesTo(actual: Type): Boolean =
+        this == actual || (descriptor == NES("Ljava/lang/Object;") && actual.isReference())
 
     private fun Type.isReference(): Boolean = sort == Type.Sort.OBJECT || sort == Type.Sort.ARRAY
 

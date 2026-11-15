@@ -1348,11 +1348,22 @@ private fun buildDirectBoxBridge(
         val bridged = (if (def.directBridgeReceiver) setOf(def.contextParams.size) else emptySet()) +
             def.directBridgeParamIndices.map { it + leading.size }
         val descriptor = JvmDescriptors.methodDescriptor(all, def.returnType)
+        val receiverOffset = def.contextParams.size
         val hostParamDescriptors = all.mapIndexed { index, type ->
-            if (index in bridged) "Ljava/lang/Object;" else JvmDescriptors.descriptorOf(type)
+            if (index in bridged) {
+                val key = if (def.directBridgeReceiver && index == receiverOffset) {
+                    Scala3DefDef.BRIDGE_RECEIVER
+                } else {
+                    index - leading.size
+                }
+                def.directBridgeUnderlying[key]?.let(JvmDescriptors::descriptorOf) ?: "Ljava/lang/Object;"
+            } else {
+                JvmDescriptors.descriptorOf(type)
+            }
         }
         val hostReturnDescriptor = if (def.directBridgeReturn) {
-            "Ljava/lang/Object;"
+            def.directBridgeUnderlying[Scala3DefDef.BRIDGE_RETURN]?.let(JvmDescriptors::descriptorOf)
+                ?: "Ljava/lang/Object;"
         } else {
             JvmDescriptors.descriptorOf(def.returnType)
         }
@@ -1362,7 +1373,7 @@ private fun buildDirectBoxBridge(
             descriptor = descriptor,
             hostInternalName = host,
             hostName = if (def.valueClassMangledHost && def.bridgesGenericValueClass()) {
-                def.hostSourceName ?: def.name
+                def.jvmMethodName ?: def.hostSourceName ?: def.name
             } else {
                 def.jvmMethodName ?: def.name
             },

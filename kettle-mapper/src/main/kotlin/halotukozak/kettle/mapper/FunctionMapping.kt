@@ -46,6 +46,14 @@ internal fun KTypeRef.isDirectResult(): Boolean = dottedName == KOTLIN_RESULT_DO
 internal fun KTypeRef.isBridgedGenericValueClass(): Boolean =
     isValueClass && !isNullable && typeArguments.isNotEmpty() && dottedName != KOTLIN_RESULT_DOTTED_NAME
 
+/**
+ * The Scala view of the underlying type a bridged generic value class wraps (`List<E>` for `NonEmptyList<E>`),
+ * or null when it is unknown or itself a value class. kotlinc erases the position to it, so the runtime
+ * backing uses it to tell same-named overloads over different value classes apart.
+ */
+private fun KTypeRef.bridgedUnderlying(): Scala3TypeRef? =
+    valueClassUnderlying?.takeIf { !it.isValueClass }?.let { runCatching { it.toScala3() }.getOrNull() }
+
 /** True when a bridged generic value class position can be backed for this function shape. */
 private fun KFunctionDecl.genericValueClassBridgeable(): Boolean =
     !isSuspend && !isAbstract && valueParameters.none { it.hasDefault || it.isVararg }
@@ -378,6 +386,7 @@ private class DirectResultBridges(
     val directBridgeReturn: Boolean,
     val directBridgeParamIndices: Set<Int>,
     val directBridgeReceiver: Boolean,
+    val directBridgeUnderlying: Map<Int, Scala3TypeRef>,
 )
 
 private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
@@ -406,7 +415,20 @@ private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
     val receiverType = extensionReceiver?.type
     val directBridgeReceiver = !isAbstract &&
         (receiverType?.isDirectResult() == true || receiverType?.isBridgedGenericValueClass() == true)
-    return DirectResultBridges(directBridgeReturn, directBridgeParamIndices, directBridgeReceiver)
+    val underlying = buildMap {
+        if (directBridgeReturn && returnType.isBridgedGenericValueClass()) {
+            returnType.bridgedUnderlying()?.let { put(Scala3DefDef.BRIDGE_RETURN, it) }
+        }
+        receiverType
+            ?.takeIf { directBridgeReceiver && it.isBridgedGenericValueClass() }
+            ?.bridgedUnderlying()
+            ?.let { put(Scala3DefDef.BRIDGE_RECEIVER, it) }
+        for (index in directBridgeParamIndices) {
+            val type = valueParameters[index].type
+            if (type.isBridgedGenericValueClass()) type.bridgedUnderlying()?.let { put(index, it) }
+        }
+    }
+    return DirectResultBridges(directBridgeReturn, directBridgeParamIndices, directBridgeReceiver, underlying)
 }
 
 /**
@@ -462,6 +484,7 @@ private fun KFunctionDecl.buildPrimaryDefDef(
         directBridgeReturn = bridges.directBridgeReturn,
         directBridgeParamIndices = bridges.directBridgeParamIndices,
         directBridgeReceiver = bridges.directBridgeReceiver,
+        directBridgeUnderlying = bridges.directBridgeUnderlying,
         valueClassMemberBridge = valueClassMemberBridge,
         reifiedClassParams = reifiedClassParams,
     )
