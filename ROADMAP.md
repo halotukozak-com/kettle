@@ -1543,7 +1543,7 @@ Plans:
 **Plans:** 4 plans
 
 Plans:
-- [ ] 205-01-PLAN.md — generated module list at the one pinned release (`kettleArrowRelease`), 31 coordinates, proposed split (wave 1)
+- [x] 205-01-PLAN.md — generated module list at the one pinned release (`kettleArrowRelease`), 31 coordinates, proposed split (wave 1)
 - [ ] 205-02-PLAN.md — consumer-lane wiring: existing probes follow the pin, one probe per module, configuration-cache-safe (wave 2)
 - [ ] 205-03-PLAN.md — dashboard scratch test and `measure-arrow.sh` over all modules, per-module failure isolation, git-ref argument (outside the repo, wave 3)
 - [ ] 205-04-PLAN.md — `arrow-build.py` one lane per module, census run, per-module table, NEW causes to Phase 214 (outside the repo, wave 4)
