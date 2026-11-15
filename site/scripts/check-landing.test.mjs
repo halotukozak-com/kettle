@@ -1,3 +1,4 @@
+import { parseCompatibility } from '../src/lib/compatibility.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -52,11 +53,10 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/ContextParams.kt', 'context(logger: Logger)'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  val logger = new Logger()'],
     ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)'],
-    ['examples/coroutines-showcase/build.sbt', '  ("org.jetbrains.kotlinx" % "kotlinx-coroutines-core-jvm" % "1.8.0")'],
     ['kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/EitherSwapConsumer.scala', '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()'],
-    ['examples/consumer-showcase/build.sbt', '  "io.arrow-kt" % "arrow-core-jvm" % "2.2.3",'],
     ['kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/Sc1RoutesVarargProbe.scala', '    val h1 = "/r1".bind(Method.GET).to((req: Request) => Response(Status.OK, "HTTP/1.1"))'],
-    ['examples/consumer-showcase/build.sbt', '  "org.http4k" % "http4k-core" % "6.58.0.0",'],
+    ['kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleConsumerSampleProject.kt', '                id("com.halotukozak.kettle.consumer") version "$kettleVersion"'],
+    ['examples/consumer-showcase/project/plugins.sbt', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")'],
   ];
   const text = decode(body());
   for (const [path, firstLine] of samples) {
@@ -80,9 +80,41 @@ test('the versions strip lists every Kotlin line and Scala version of the compat
 
 test('the versions matrix is a semantic table with a caption and scoped headers', { skip }, () => {
   const page = body();
-  assert.ok((page.match(/<caption>/g) ?? []).length >= 2);
+  assert.ok((page.match(/<caption>/g) ?? []).length >= 1);
   assert.match(page, /<th scope="col">Kotlin line<\/th>/);
+  assert.match(page, /<th scope="col">Derive from a jar<\/th>/);
+  assert.match(page, /<th scope="col">Compiler plugin<\/th>/);
   assert.match(page, /<th scope="row"/);
+});
+
+test('every Scala leg of the push matrix is shown, the non-blocking one as not a support claim', { skip }, () => {
+  const text = decode(body());
+  const { legs } = parseCompatibility(
+    readFileSync(join(REPO, 'docs/COMPATIBILITY.md'), 'utf8'),
+    readFileSync(join(REPO, 'gradle.properties'), 'utf8'),
+  );
+  assert.ok(legs.length >= 3);
+  for (const { label, blocking } of legs) {
+    assert.ok(text.includes(label), `missing Scala leg ${label}`);
+    if (!blocking) {
+      assert.ok(text.includes('tracked, non-blocking'));
+      assert.ok(text.includes('not a support claim'));
+    }
+  }
+  assert.ok(text.includes('make no claim'));
+});
+
+test('a Kotlin line without consumer-side coverage says so and links to the Not covered section', { skip }, () => {
+  const text = decode(body());
+  assert.ok(text.includes('needs a jar compiled by that line'));
+  assert.match(body(), /href="[^"]*\/compatibility\/#not-covered"/);
+});
+
+test('the library block names scala-cli honestly and shows build files, not scala-cli ones', { skip }, () => {
+  const text = decode(body());
+  assert.ok(text.includes('scala-cli has no Kettle integration'));
+  assert.ok(text.includes('build.gradle.kts'));
+  assert.ok(!/using dep .*kettle/i.test(text));
 });
 
 test('the headline is the chosen slogan', { skip }, () => {

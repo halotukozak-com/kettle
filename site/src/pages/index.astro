@@ -18,12 +18,12 @@ const kotlinDir = `${showcase}/kotlin-lib/src/main/kotlin/com/example/features`;
 const scalaSource = `${showcase}/scala-consumer/Main.scala`;
 const scalaFile = 'Main.scala';
 const fixtures = 'kettle-testkit/src/test/resources/consumerFixtures';
-const consumerBuild = 'examples/consumer-showcase/build.sbt';
+const gradleSample = 'kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleConsumerSampleProject.kt';
+const sbtPlugins = 'examples/consumer-showcase/project/plugins.sbt';
 const coroutinesTest = 'kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala';
 
-// Seven pairs across the capability areas: a sealed hierarchy with an exhaustive match, extension functions, variance and
-// context parameters from the showcase, then coroutines, Arrow and http4k, where the left panel is the dependency line of
-// a published jar (it has no Kotlin source to show) and the right panel is Scala from a fixture CI runs.
+// Four pairs across the capability areas: a sealed hierarchy with an exhaustive match, extension functions, variance and
+// context parameters, all from the showcase. Published libraries follow in their own block below.
 const examples = [
   {
     name: 'sealed',
@@ -78,56 +78,34 @@ const examples = [
       '  println(s"greetWithLog(\\"Grace\\") = $greeted, logger.seen = ${logger.seen.toString}")',
     ),
   },
+];
+
+// Build files for the library block: the Gradle consumer plugin as the sample project of the Gradle plugin tests writes it,
+// and the sbt plugin line of the consumer showcase. There is no scala-cli file on purpose: it has no Kettle integration.
+const gradleBuild = excerpt(gradleSample, '            plugins {', '            }');
+const sbtBuild = excerpt(sbtPlugins, 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")');
+const libraries = [
   {
-    name: 'coroutines',
-    label: 'Coroutines and Flow',
-    kotlinFile: 'build.sbt',
-    kotlinLang: 'scala',
-    scalaFile: 'SuspendFlowBridgeTest.scala',
-    kotlin: excerpt(
-      'examples/coroutines-showcase/build.sbt',
-      '  ("org.jetbrains.kotlinx" % "kotlinx-coroutines-core-jvm" % "1.8.0")',
-      '  ("org.jetbrains.kotlinx" % "kotlinx-coroutines-core-jvm" % "1.8.0")',
-    ),
-    scala: excerpt(
-      coroutinesTest,
-      '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)',
-      '    Await.result(future, 5.seconds)',
-    ),
-    proof:
-      'Published kotlinx-coroutines, no Kotlin source of its own. The Scala is a test in the kettle-coroutines-runtime module, which CI runs.',
-  },
-  {
-    name: 'arrow',
-    label: 'Arrow: Either',
-    kotlinFile: 'build.sbt',
-    kotlinLang: 'scala',
-    scalaFile: 'EitherSwapConsumer.scala',
-    kotlin: excerpt(
-      consumerBuild,
-      '  "io.arrow-kt" % "arrow-core-jvm" % "2.2.3",',
-      '  "io.arrow-kt" % "arrow-core-jvm" % "2.2.3",',
-    ),
-    scala: excerpt(`${fixtures}/arrow-either-swap/EitherSwapConsumer.scala`, '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()', '    }'),
-    proof: 'Published Arrow, no Kotlin source of its own. The Scala is the arrow-either-swap fixture of the kettle-testkit module, which CI runs.',
+    name: 'Arrow',
+    file: 'EitherSwapConsumer.scala',
+    code: excerpt(`${fixtures}/arrow-either-swap/EitherSwapConsumer.scala`, '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()', '    }'),
+    proof: 'the arrow-either-swap fixture of the kettle-testkit module',
   },
   {
     name: 'http4k',
-    label: 'http4k: routing',
-    kotlinFile: 'build.sbt',
-    kotlinLang: 'scala',
-    scalaFile: 'Sc1RoutesVarargProbe.scala',
-    kotlin: excerpt(
-      consumerBuild,
-      '  "org.http4k" % "http4k-core" % "6.58.0.0",',
-      '  "org.http4k" % "http4k-core" % "6.58.0.0",',
-    ),
-    scala: excerpt(
+    file: 'Sc1RoutesVarargProbe.scala',
+    code: excerpt(
       `${fixtures}/http4k-routes-vararg-handler-count/Sc1RoutesVarargProbe.scala`,
       '    val h1 = "/r1".bind(Method.GET).to((req: Request) => Response(Status.OK, "HTTP/1.1"))',
       '    routes(h1, h2).routes.size()',
     ),
-    proof: 'Published http4k, no Kotlin source of its own. The Scala is the http4k-routes-vararg-handler-count fixture of the kettle-testkit module, which CI runs.',
+    proof: 'the http4k-routes-vararg-handler-count fixture of the kettle-testkit module',
+  },
+  {
+    name: 'kotlinx-coroutines',
+    file: 'SuspendFlowBridgeTest.scala',
+    code: excerpt(coroutinesTest, '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)', '    Await.result(future, 5.seconds)'),
+    proof: 'a test of the kettle-coroutines-runtime module',
   },
 ];
 
@@ -202,29 +180,58 @@ const head = [
     <section class="example" aria-labelledby="example-title">
       <h2 id="example-title">Write Kotlin, use it from Scala</h2>
       <p class="lead">
-        Kettle derives Scala 3 declarations from your Kotlin ones, so ordinary Scala code works on them. Seven short
-        examples: your own Kotlin, then published libraries.
+        Kettle derives Scala 3 declarations from your Kotlin ones, so ordinary Scala code works on them. Four short
+        examples from your own Kotlin, then a published library used from a Gradle or sbt build.
       </p>
       {
-        examples.map(({ name, label, kotlin, scala, kotlinFile, kotlinLang = 'kotlin', scalaFile: scalaTitle = scalaFile, proof }) => (
+        examples.map(({ name, label, kotlin, scala, kotlinFile }) => (
           <div class="mini">
             <h3 class="mini-title">{label}</h3>
             <Seam name={name}>
               <Fragment slot="kotlin">
                 <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${label}`}>
-                  <Code code={kotlin} lang={kotlinLang} title={kotlinFile} wrap />
+                  <Code code={kotlin} lang="kotlin" title={kotlinFile} wrap />
                 </div>
               </Fragment>
               <Fragment slot="scala">
-                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaTitle}, ${label}`}>
-                  <Code code={scala} lang="scala" title={scalaTitle} wrap />
+                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}, ${label}`}>
+                  <Code code={scala} lang="scala" title={scalaFile} wrap />
                 </div>
               </Fragment>
             </Seam>
-            {proof && <p class="proof">{proof}</p>}
           </div>
         ))
       }
+      <div class="mini">
+        <h3 class="mini-title">Use a Kotlin library from Scala</h3>
+        <div class="libs">
+        <Seam name="libs" kotlinHeading="Build file">
+          <Fragment slot="kotlin">
+            <div class="panel" tabindex="0" role="region" aria-label="Gradle build file sample, build.gradle.kts">
+              <Code code={gradleBuild} lang="kotlin" title="build.gradle.kts" wrap />
+            </div>
+            <div class="panel" tabindex="0" role="region" aria-label="sbt plugin file sample, project/plugins.sbt">
+              <Code code={sbtBuild} lang="scala" title="project/plugins.sbt" wrap />
+            </div>
+          </Fragment>
+          <Fragment slot="scala">
+            {
+              libraries.map(({ name, file, code }) => (
+                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${file}, ${name}`}>
+                  <Code code={code} lang="scala" title={`${name}: ${file}`} wrap />
+                </div>
+              ))
+            }
+          </Fragment>
+        </Seam>
+        </div>
+        <p class="proof">
+          These are published Kotlin jars with no Kotlin source of their own, so the left side is the build file that
+          derives them. The Scala on the right is exercised in CI: {libraries.map(({ name, proof }) => `${name}, ${proof}`).join('; ')}.
+          scala-cli has no Kettle integration; export the project with <code>scala-cli export --sbt</code> or <code>--mill</code>,{' '}
+          <a href={`${base}/usage/#scala-cli--no-automatic-integration-ever`}>see the usage guide</a>.
+        </p>
+      </div>
       <p class="source">
         The first four samples come from the feature showcase in the repository, which CI builds and runs end to end.
       </p>

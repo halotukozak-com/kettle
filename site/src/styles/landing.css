@@ -386,61 +386,126 @@ body {
 /* Tested versions */
 .versions {
   display: grid;
-  gap: 2rem;
+  gap: 2.5rem;
   margin-top: 1.5rem;
 }
 
-.matrix {
+.vcard {
+  padding: 1.25rem 1.25rem 1rem;
+  border: 1px solid var(--kettle-rule);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
+}
+
+.vmatrix {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.95rem;
 }
 
-.matrix caption {
+.vmatrix caption {
   padding-bottom: 0.75rem;
   text-align: left;
   font-weight: 650;
-  color: var(--sl-color-gray-3);
+  color: var(--sl-color-gray-2);
 }
 
-.matrix th,
-.matrix td {
-  padding: 0.7rem 0.75rem;
+.vmatrix th,
+.vmatrix td {
+  padding: 0.65rem 0.75rem;
   border-bottom: 1px solid var(--kettle-rule);
   text-align: left;
   vertical-align: middle;
 }
 
-.matrix thead th {
-  border-bottom: 2px solid var(--sl-color-gray-3);
-  font-weight: 650;
-  color: var(--sl-color-white);
+.vmatrix thead th {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
 }
 
-.matrix code {
-  font-size: 1rem;
-  color: var(--sl-color-white);
+.vmatrix tbody tr:last-child th,
+.vmatrix tbody tr:last-child td {
+  border-bottom: 0;
 }
 
-.matrix .kotlin-cell {
+.kwrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-left: 0.6rem;
   border-left: 4px solid;
   border-image: var(--kotlin-fill-down) 1;
-  white-space: nowrap;
 }
 
-.matrix tbody th.scala-cell {
-  border-left: 4px solid;
-  border-image: var(--scala-fill-down) 1;
-  white-space: nowrap;
+/* The library block stacks several panels per side; they keep their own height. */
+.libs .side {
+  gap: 0.9rem;
 }
 
-.legs {
-  max-width: 28rem;
+.libs .side h3 {
+  margin-bottom: 0;
+}
+
+.libs .panel {
+  flex: 0 0 auto;
+}
+
+.klabel {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+
+.kpatch {
+  font-size: 0.8rem;
+  color: var(--sl-color-gray-2);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.1rem 0.7rem 0.1rem 0.55rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.pill .dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pill.ok {
+  border-color: var(--sl-color-green);
+  color: var(--sl-color-green-high);
+}
+
+.pill.off {
+  border-style: dashed;
+  border-color: var(--sl-color-gray-3);
+  color: var(--sl-color-gray-2);
+}
+
+.pill.off .dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.sub {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--sl-color-gray-2);
 }
 
 .chip {
   display: inline-block;
-  margin-left: 0.5rem;
   padding: 0.1rem 0.6rem;
   border: 1px solid var(--sl-color-gray-3);
   border-radius: 999px;
@@ -450,40 +515,76 @@ body {
   color: var(--sl-color-gray-1);
 }
 
-td .chip {
-  margin-left: 0;
-}
-
-.chip.kotlin {
-  border-color: var(--kettle-violet);
-  background: color-mix(in srgb, var(--kettle-violet) 12%, transparent);
-  color: var(--kettle-violet);
-}
-
 .chip.orange {
   border-color: var(--kettle-orange);
   background: color-mix(in srgb, var(--kettle-orange) 14%, transparent);
   color: var(--kettle-orange);
 }
 
-.chip.scala {
-  border-color: var(--kettle-red);
-  background: color-mix(in srgb, var(--kettle-red) 12%, transparent);
-  color: var(--kettle-red);
-}
-
-.chip.off {
-  border-style: dashed;
-  color: var(--sl-color-gray-3);
-}
-
 .more {
-  margin: 0;
+  margin: 0.75rem 0 0;
 }
 
-/* Below this width each table row becomes a labelled block instead of scrolling sideways. */
+.legs-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+.legs-strip {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.leg {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  justify-items: start;
+  padding: 0.9rem 1rem;
+  border: 1px solid;
+  border-image: var(--scala-fill-down) 1;
+}
+
+.leg.tracked {
+  border-style: dashed;
+  border-image: none;
+  border-color: var(--kettle-red);
+  border-radius: 0.25rem;
+}
+
+.leg-version {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+
+.leg-role {
+  font-size: 0.9rem;
+  color: var(--sl-color-gray-1);
+}
+
+.legs-note {
+  margin: 0.9rem 0 0;
+  font-size: 0.9rem;
+  color: var(--sl-color-gray-2);
+}
+
+@media (min-width: 48rem) {
+  .legs-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Below this width each table row becomes a stacked card instead of scrolling sideways. */
 @media (max-width: 40rem) {
-  .matrix thead {
+  .vcard {
+    padding: 1rem 0.9rem 0.75rem;
+  }
+
+  .vmatrix thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -491,37 +592,39 @@ td .chip {
     clip-path: inset(50%);
   }
 
-  .matrix caption {
+  .vmatrix caption {
     display: block;
   }
 
-  .matrix,
-  .matrix tbody,
-  .matrix tr,
-  .matrix th,
-  .matrix td {
+  .vmatrix,
+  .vmatrix tbody,
+  .vmatrix tr,
+  .vmatrix th,
+  .vmatrix td {
     display: block;
   }
 
-  .matrix tr {
-    margin-bottom: 1rem;
+  .vmatrix tr {
+    padding: 0.5rem 0;
     border-bottom: 1px solid var(--kettle-rule);
   }
 
-  .matrix th,
-  .matrix td {
+  .vmatrix tbody tr:last-child {
     border-bottom: 0;
   }
 
-  .matrix td {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
+  .vmatrix th,
+  .vmatrix td {
+    border-bottom: 0;
+    padding: 0.3rem 0.5rem;
   }
 
-  .matrix td::before {
+  .vmatrix td::before {
     content: attr(data-label);
-    color: var(--sl-color-gray-3);
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-2);
   }
 }
 

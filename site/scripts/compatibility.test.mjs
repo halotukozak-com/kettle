@@ -8,39 +8,73 @@ const DOC = `# Compatibility
 
 | Kotlin line | Kind | Scala 3 versions | Consumer-side | Author-side |
 |---|---|---|---|---|
-| \`1.9.25\` | representative line (1.9.x) | \`3.9.0\` | tested: all seven categories | tested via kctfork |
-| \`2.5.0-Beta2\` | current line (Kettle's own build version) | \`3.9.0\` | not tested (no fixture) | tested |
+| \`1.9.25\` | representative line (1.9.x) | \`3.9.0\` | tested: all seven categories | tested via kctfork \`0.4.1\`: 579 run, 2 known failures |
+| \`2.4.21\` | representative line (2.4.x) | \`3.9.0\` | not tested (no real-kotlinc fixture for this line) | tested via kctfork \`0.14.0\`: 666 run, nothing excluded |
+| \`2.5.0-Beta2\` | current line (Kettle's own build version) | \`3.9.0\` | tested: all seven categories | tested via kctfork: full suite (666), nothing excluded |
 
 ## Scala 3 legs
 
-- **\`3.3.9\`, the TASTY floor leg** (the newest 3.3.x patch).
+CI runs three Scala 3 legs.
+
+- **\`3.3.9\`, the TASTY floor leg** (the newest 3.3.x patch). It is the only
+  CI check of the floor.
 - **\`3.9.0\`, the LTS leg.** The full suite.
-- **\`3-next\`.** Non-blocking.
+- **\`3-next\`.** The newest Scala 3 release on Maven Central, resolved when the run starts. It is
+  non-blocking.
+
+Manually triggered nightly builds (3.3, 3.9, main) make no claim either.
 `;
 
-test('Kotlin lines come from the table with their kind and consumer-side status', () => {
-  const { kotlin } = parseCompatibility(DOC);
+const GRADLE = `kettleScalaLtsVersion=3.9.0
+kettleScalaPushLegs=3.3.9,3.9.0,next
+kettleScalaNonBlockingLegs=next
+`;
+
+test('Kotlin lines carry label, patch, consumer status and plugin run count', () => {
+  const { kotlin } = parseCompatibility(DOC, GRADLE);
   assert.deepEqual(kotlin, [
-    { line: '1.9.25', kind: 'representative line', current: false, scala: ['3.9.0'], consumerTested: true, authorTested: true },
-    { line: '2.5.0-Beta2', kind: 'current line', current: true, scala: ['3.9.0'], consumerTested: false, authorTested: true },
+    { line: '1.9.25', label: '1.9', current: false, consumerTested: true, pluginTested: true, pluginRuns: 579 },
+    { line: '2.4.21', label: '2.4', current: false, consumerTested: false, pluginTested: true, pluginRuns: 666 },
+    { line: '2.5.0-Beta2', label: '2.5', current: true, consumerTested: true, pluginTested: true, pluginRuns: 666 },
   ]);
 });
 
-test('Scala versions are the table values plus the named legs, without duplicates', () => {
-  const { scala } = parseCompatibility(DOC);
-  assert.deepEqual(scala, [
-    { version: '3.9.0', role: 'LTS' },
-    { version: '3.3.9', role: 'TASTY floor' },
-  ]);
+test('the table measurement version is read from the table', () => {
+  assert.deepEqual(parseCompatibility(DOC, GRADLE).measuredOn, ['3.9.0']);
+});
+
+test('Scala legs come from the push legs, with roles from the document and blocking from gradle properties', () => {
+  const { legs } = parseCompatibility(DOC, GRADLE);
+  assert.deepEqual(
+    legs.map(({ leg, label, role, blocking }) => ({ leg, label, role, blocking })),
+    [
+      { leg: '3.3.9', label: '3.3.9', role: 'TASTY floor', blocking: true },
+      { leg: '3.9.0', label: '3.9.0', role: 'LTS', blocking: true },
+      { leg: 'next', label: '3-next', role: 'The newest Scala 3 release on Maven Central, resolved when the run starts', blocking: false },
+    ],
+  );
+});
+
+test('a leg that disappears from the properties disappears from the result', () => {
+  const { legs } = parseCompatibility(DOC, GRADLE.replace('3.3.9,', ''));
+  assert.deepEqual(legs.map(({ leg }) => leg), ['3.9.0', 'next']);
+});
+
+test('a push leg without a documented role is rejected', () => {
+  assert.throws(() => parseCompatibility(DOC, GRADLE.replace('next', 'next,4.0.0')), /4\.0\.0/);
+});
+
+test('the nightly sentence is read from the document', () => {
+  assert.match(parseCompatibility(DOC, GRADLE).nightly, /nightly builds \(3\.3, 3\.9, main\) make no claim/);
 });
 
 test('changing the table changes the result', () => {
-  const changed = DOC.replace('`1.9.25`', '`1.9.99`').replace('`3.9.0` | tested: all', '`3.10.0` | tested: all');
-  const result = parseCompatibility(changed);
-  assert.equal(result.kotlin[0].line, '1.9.99');
-  assert.ok(result.scala.some(({ version }) => version === '3.10.0'));
+  const changed = DOC.replace('`1.9.25`', '`1.9.99`').replace('579 run', '580 run');
+  const { kotlin } = parseCompatibility(changed, GRADLE);
+  assert.equal(kotlin[0].line, '1.9.99');
+  assert.equal(kotlin[0].pluginRuns, 580);
 });
 
 test('a document without the table is rejected', () => {
-  assert.throws(() => parseCompatibility('# nothing'), /Kotlin line/);
+  assert.throws(() => parseCompatibility('# nothing', GRADLE), /Kotlin line/);
 });
