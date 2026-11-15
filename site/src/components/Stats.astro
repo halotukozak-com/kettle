@@ -11,7 +11,7 @@ const stats = landingStats();
       <li>
         <p class="stat-value">{value}</p>
         <p class="stat-label">{label}</p>
-        <p class="stat-source"><code>{source}</code></p>
+        <p class="stat-source"><code>{source.split('/').flatMap((part, i, all) => (i < all.length - 1 ? [part, '/', <wbr />] : [part]))}</code></p>
       </li>
     ))
   }
