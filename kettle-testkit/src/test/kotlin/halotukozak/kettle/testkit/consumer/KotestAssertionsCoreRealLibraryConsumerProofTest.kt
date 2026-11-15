@@ -275,10 +275,26 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         val variants = ClassTagVariantScan.variants(d.jar)
         println("KOTEST-ASSERTIONS-CORE-CLASSTAG-VARIANTS: ${variants.size} $variants")
         withClue("skips: ${d.skipped}") {
-            ["shouldBeWithin", "shouldNotBeWithin", "shouldHaveAnnotation"].forAll { name ->
+            [
+                "shouldBeWithin",
+                "shouldNotBeWithin",
+                "shouldHaveAnnotation",
+                "customComparison",
+                "shouldThrow",
+                "shouldThrowUnit",
+                "shouldThrowWithMessage",
+                "shouldThrowUnitWithMessage",
+                "shouldThrowSoftly",
+                "shouldNotThrow",
+                "shouldNotThrowUnit",
+                "shouldThrowExactly",
+                "shouldThrowExactlyUnit",
+                "shouldNotThrowExactly",
+                "shouldNotThrowExactlyUnit",
+            ].forAll { name ->
                 variants.filter { it.endsWith(".$name") }.shouldHaveSize(1)
             }
-            variants shouldHaveSize 8
+            variants shouldHaveSize 20
         }
     }
 
@@ -330,6 +346,54 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         println("KOTEST-ASSERTIONS-CORE-E2E-ANNOTATION: $value")
         value.toString() shouldContain "Bare"
         value.toString() shouldContain "Deprecated"
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the derived shouldThrow returns a matching exception and fails on none or another type`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.kotest
+            import io.kotest.assertions.throwables.shouldThrow
+
+            object ThrowProbe {
+              private def messageOf(block: => Unit): String =
+                try { block; "no failure" } catch { case e: AssertionError => e.getMessage }
+
+              def run: String = {
+                val caught = shouldThrow[IllegalStateException](() => throw new IllegalStateException("boom"))
+                val none = messageOf { shouldThrow[IllegalStateException](() => "fine"); () }
+                val other = messageOf {
+                  shouldThrow[IllegalStateException](() => throw new IllegalArgumentException("nope")); ()
+                }
+                caught.getMessage + "|" + none + "|" + other
+              }
+            }
+        """.trimIndent()
+        val outDir = tmp.resolve("out-throw")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("ThrowProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[KotestAssertionsCoreRealLibraryConsumerProofTest] ThrowProbe compiler output:\n${result.output}")
+        result.shouldCompile()
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotest.ThrowProbe",
+            "run",
+        )
+        println("KOTEST-ASSERTIONS-CORE-E2E-THROW: $value")
+        val [caught, none, other] = value.toString().split("|")
+        caught shouldBe "boom"
+        none shouldContain "IllegalStateException"
+        other shouldContain "IllegalArgumentException"
     }
 
     // KNOWN-GAP: Reified shouldBeInstanceOf is absent; asserts compile failure; flips when reified inline functions are supported
