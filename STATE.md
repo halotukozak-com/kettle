@@ -65,3 +65,4 @@ Last session: 2026-11-10. Resume with `/gsd:progress`; next: 140-07/08 results, 
 ### Roadmap Evolution
 
 - Phase 164 added (2026-11-14): ZERO-SKIP-01, zero skipped tests and the full Scala/Kotlin matrix on every run.
+- Milestone v0.32 Full Arrow Support drafted (2026-11-15): Phases 205-215, requirements ARROW-01..ARROW-11; measurement first (205-206), clusters 207-214, closure 215; scope not yet approved.
