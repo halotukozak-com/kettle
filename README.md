@@ -10,7 +10,7 @@ Which path you use depends on who controls the Kotlin library's build:
 - **Author-side:** you build the Kotlin library and apply Kettle's Kotlin compiler plugin in its Gradle build. The
   jar you publish carries the TASTY, so consumers need nothing from Kettle.
 - **Consumer-side:** you depend on a published, plain Kotlin jar (for example `io.arrow-kt:arrow-core`) whose author
-  never used Kettle. Your build tool (Gradle or sbt today) swaps in a Kettle-derived jar automatically. The library
+  never used Kettle. Your build tool (Gradle, sbt or Mill today) swaps in a Kettle-derived jar automatically. The library
   author does nothing.
 
 Both paths share one translation pipeline: Kotlin extraction, the `kettle-model` IR, `kettle-mapper`, the Scala 3
@@ -44,9 +44,10 @@ explanation is in [`docs/guide/overview.md`](docs/guide/overview.md).
 | `kettle-metadata-frontend` | Consumer-side front end: reads `@Metadata` + raw bytecode (ASM) from an already-compiled jar, no kotlinc dependency.                                   | Depends on `kettle-model`, `kotlin-metadata-jvm`, ASM.                                    |
 | `kettle-consumer`          | Production derived-jar assembler + headless `ConsumerMain` CLI every delivery layer shells out to.                                                     | Depends on `kettle-metadata-frontend`, `kettle-mapper`, `kettle-tasty-emitter`.           |
 | `kettle-consumer-support`  | Tool-agnostic jar classifier + on-disk derived-jar cache, shared by every consumer-side delivery layer.                                                | Zero project-internal or build-tool dependencies (pure JDK).                              |
-| `kettle-gradle-plugin`     | Gradle wiring for both delivery paths (`com.halotukozak.kettle` author-side, `com.halotukozak.kettle.consumer` consumer-side).                                                 | References other modules by Maven coordinates only, never as project dependencies.        |
+| `kettle-gradle-plugin`     | Gradle wiring for both delivery paths (`com.halotukozak.kettle` author-side, `com.halotukozak.kettle.consumer` consumer-side).                         | References other modules by Maven coordinates only, never as project dependencies.        |
 | `kettle-testkit`           | Three-tier verification harness (structural, semantic, real-compiler round trip).                                                                      | Used by every module's tests; not shipped.                                                |
 | `kettle-sbt-plugin`        | sbt wiring for the consumer-side path — one `addSbtPlugin(...)` line.                                                                                  | Built with the real `sbt` launcher only; not in `settings.gradle.kts`.                    |
+| `kettle-mill-plugin`       | Mill wiring for the consumer-side path: mix `KettleModule` into a `ScalaModule`.                                                                       | Built with Mill only; not in `settings.gradle.kts`.                                       |
 
 Full detail, including current frozen-boundary status per module: [`docs/contributing/modules.md`](docs/contributing/modules.md).
 
