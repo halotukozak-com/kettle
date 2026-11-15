@@ -620,9 +620,9 @@ class ValueClassMappingTest {
         )
         val result = mapModuleWithClass(meters)
         result.diagnostics.filter {
-            "plus" in it || "compareTo" in it || "VALCLASS-07" in it
+            "plus" in it || "compareTo" in it || "no instance-dispatchable form" in it
         }.shouldBeEmpty()
-        result.diagnostics.shouldHaveNoDiagnosticContaining("Meters", "FUTURE-05")
+        result.diagnostics.shouldHaveNoDiagnosticContaining("Meters", "@JvmInline value class")
         val classDef = result.units
             .single()
             .unit.classDef.shouldNotBeNull()
@@ -931,8 +931,8 @@ class ValueClassMappingTest {
         )
         val result = mapModuleWithClass(meters)
 
-        result.diagnostics.single { "pingDefault" in it && "VALCLASS-07" in it } shouldContain "default-valued parameter"
-        result.diagnostics.single { "pingResult" in it && "VALCLASS-07" in it } shouldContain "kotlin.Result"
+        result.diagnostics.single { "pingDefault" in it && "no instance-dispatchable form" in it } shouldContain "default-valued parameter"
+        result.diagnostics.single { "pingResult" in it && "no instance-dispatchable form" in it } shouldContain "kotlin.Result"
         val classDef = result.units
             .single()
             .unit.classDef.shouldNotBeNull()

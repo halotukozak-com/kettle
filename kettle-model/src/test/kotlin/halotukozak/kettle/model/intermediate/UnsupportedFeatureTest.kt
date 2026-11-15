@@ -6,6 +6,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * Proves the reusable, NOT-Arrow-specific unsupported-feature registry: [KSourceLocation]'s rendering and
- * validation, every [UnsupportedConstruct] entry carrying a non-blank label and tracking id, and
+ * validation, every [UnsupportedConstruct] entry carrying a non-blank label, and
  * [UnsupportedFeature.render]'s backward-compatible prefix — the guarantee that existing diagnostic string
  * assertions keep passing unchanged.
  */
@@ -39,10 +40,9 @@ class UnsupportedFeatureTest {
     }
 
     @Test
-    fun `every UnsupportedConstruct entry has a non-blank label and trackedAs`() {
+    fun `every UnsupportedConstruct entry has a non-blank label`() {
         UnsupportedConstruct.entries.forAll { construct ->
             construct.label.shouldNotBeBlank()
-            construct.trackedAs.shouldNotBeBlank()
         }
     }
 
@@ -78,6 +78,20 @@ class UnsupportedFeatureTest {
             location = KSourceLocation(NES("Either.kt"), 488),
         )
         feature.render() shouldContain "[at Either.kt:488]"
+    }
+
+    @Test
+    fun `render ends with the bracketed category label and no internal tracker`() {
+        UnsupportedConstruct.entries.forAll { construct ->
+            val feature = UnsupportedFeature(
+                construct = construct,
+                declarationKind = NES("function"),
+                declarationName = NES("kettle.sample.foo"),
+                reason = NES("some reason"),
+            )
+            feature.render() shouldEndWith "[${construct.label}]"
+            feature.render() shouldNotContain "tracked as"
+        }
     }
 
     @Test

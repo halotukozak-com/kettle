@@ -563,7 +563,7 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   each of a generic type alias, an applied generic type (`kotlin.Array` with no type argument) and a `vararg` that
   is not last. Measured on Scala 3.9.0, not yet fixed.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/KotestAssertionsCoreRealLibraryConsumerProofTest.kt`)
-- **A suspend function with a default-valued parameter was refused (SUSPEND-02); this is lifted and the label is retired.**
+- **A suspend function with a default-valued parameter was refused; this is lifted.**
   Historical measurement, kept for the record: it was the single most common refusal of
   the real-library sweep. It removes 24 entries from `io.ktor:ktor-server-core-jvm:3.6.1`, most of the 44 from
   `io.arrow-kt:arrow-fx-coroutines-jvm:2.3.0` (every `parZip` overload, reached instead through the plain Java
