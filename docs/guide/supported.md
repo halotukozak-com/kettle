@@ -1,7 +1,7 @@
 # What Kettle supports
 
 Kotlin → Scala 3, two ways in: a compiler plugin for your own Kotlin sources, or point it at any
-already-published Kotlin jar. Either way, Scala sees real TASTy — not a Java-interop shim.
+already-published Kotlin jar. Either way, Scala sees real TASTY, not a Java-interop shim.
 
 **Legend:** ✅ supported · ⚠️ partial · 🔭 deferred, could change · ❌ permanent boundary
 
@@ -70,7 +70,7 @@ val area = shape match
 | Functional interfaces (SAM) | ✅ | Scala 3's own SAM conversion |
 | `typealias` | ✅ | real Scala 3 `type` alias |
 | Interface delegation (`by`) | ✅ | |
-| Multiple upper bounds — emission | ✅ | runtime round trip for all-interface case still open, see below |
+| Multiple upper bounds: emission | ✅ | runtime round trip for all-interface case still open, see below |
 | Generic-constructor type inference | ✅ | |
 | `inner class` (single level) | ✅ | |
 | F-bounds, class level (`Sorter<T : Comparable<T>>`) | ✅ | method-level case still open, see below |
@@ -81,7 +81,7 @@ val area = shape match
 |---|---|---|
 | `context(name: Type)` | ✅ | → Scala `using` clause |
 | Context parameter + extension receiver together | ✅ | |
-| `data class` `Mirror.Product` | ✅ | zero extra code — Scala 3's own typer does it |
+| `data class` `Mirror.Product` | ✅ | zero extra code: Scala 3's own typer does it |
 | Sealed-hierarchy `Mirror.Sum` | ✅ | flat and nested hierarchies |
 | `enum class` Mirror scaffolding | ⚠️ | `values`/`valueOf`/`fromOrdinal` ship; full `Mirror.Sum` not claimed |
 | Arrow's `Raise` DSL (`either`/`ensure`/`raise`/`recover`) | ✅ | built on the context-parameter/extension mechanisms above; real published Arrow |
@@ -94,9 +94,9 @@ val area = shape match
 | Metadata version-skew tolerance | ✅ | spans two kotlinc majors (1.9.25, 2.4.0) |
 | Automatic jar substitution at build time | ✅ | Gradle artifact transform / sbt classpath override |
 
-## Kotlin Multiplatform — JVM `actual` target only
+## Kotlin Multiplatform: JVM `actual` target only
 
-Kettle reads the compiled `-jvm` jar. `expect`, JS and Native output never reach it — there's nothing there
+Kettle reads the compiled `-jvm` jar. `expect`, JS and Native output never reach it, because they leave nothing
 to derive from.
 
 | Construct | | Notes |
@@ -116,7 +116,7 @@ to derive from.
 
 ## Real-world engine fixes
 
-Things that used to crash against real third-party jars — fixed, proven against the unmodified library.
+These constructs used to crash against third-party jars. Each fix is proven against the unmodified library.
 
 | Fix | | Notes |
 |---|---|---|
@@ -185,16 +185,16 @@ Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.m
 | Byte-for-bit `lazy val` reconstruction | a forwarding getter is functionally equivalent |
 | Unnamed context receivers | removed upstream, replaced by named context parameters (not applicable on the pinned line) |
 | Unsigned-arithmetic semantics (overflow/compare/div) | raw round-trip value only |
-| A consumer-side `dotc` plugin reading `@Metadata` | architecturally impossible — classpath is already fixed |
+| A consumer-side `dotc` plugin reading `@Metadata` | architecturally impossible: classpath is already fixed |
 | scala-cli-native in-process integration | no extension point; use `scala-cli export` instead |
-| Scala 2 → TASTy generation | not started — Kotlin paths ship first |
+| Scala 2 → TASTY generation | not started: Kotlin paths ship first |
 
 ## Not supported yet — could change
 
 | Construct | Why not (yet) |
 |---|---|
 | F-bounds: all-interface round trip, method level | real JVM erasure divergence between Kotlin and Scala |
-| Value class as a top-level/object property, nested-class member, or interface member | an interface's own abstract property getter is confirmed broken (real accessor is name-mangled, no forwarder reaches it); nested-class members, top-level/object properties, and interface default/abstract member functions are unmeasured — see `feature-parity.md`'s Deferred table |
+| Value class as a top-level/object property, nested-class member, or interface member | an interface's own abstract property getter is confirmed broken (real accessor is name-mangled, no forwarder reaches it); nested-class members, top-level/object properties, and interface default/abstract member functions are unmeasured, see `feature-parity.md`'s Deferred table |
 | Default args on abstract/interface members | only concrete-member defaults ship |
 | Default-argument omission limits | `copy()` supports only trailing + one non-final drop; non-suffix subsets of the trailing run (except a defaulted function-typed last parameter, kept after each positional prefix) and over-budget signatures fall back to trailing + single-drop; erasure-colliding subsets are skipped with a diagnostic |
 | `PermittedSubclasses` attribute | captured but not consumed |
@@ -216,7 +216,7 @@ Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.m
   (both overloads) and `bind` (context-parameter and class-member forms) all execute on a real JVM through
   the direct box bridge. `flatMap` is runtime-backed and co-located into one package object
   (`EitherKt$package$`) now that Arrow's `Either.kt` and `Result.kt` toplevel `flatMap` extensions in
-  Kotlin package `arrow.core` no longer collide — no fixture yet exercises a real Scala call through the
+  Kotlin package `arrow.core` no longer collide. No fixture yet exercises a real Scala call through the
   merged facade for `ResultKt.flatMap` specifically. `MemoizedDeepRecursiveFunction`, `Comparison.sort`
   (including its bounded-vararg overload), `Either`/`Option`/`Ior`, everyday usage, and the `Raise`-DSL's
   own `Nothing`-typed package-facade members (`getValue`, the context-parameter `raise`) all work. A
@@ -228,10 +228,10 @@ Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.m
   direction (a real Kotlin function returning a singleton case, matched from Scala) is proven to work.
 - **For-comprehension over a Kettle-emitted `Either`/`Option` via a bare unqualified extension-name import**
   (`import arrow.core.flatMap`) hits a cross-file same-name-extension ambiguity (real Arrow declares
-  `flatMap`/`map` as top-level extensions across multiple files) on the `3.3.8` LTS floor — not because the
-  underlying `.map`/`.flatMap` members are unrepresentable (calling them as genuine instance members, e.g.
-  `Either.mapLeft`, works fine), only the bare-extension-import form is affected.
-- **`http4k-format-jackson`'s non-inline JSON path.** Fixed — a Kotlin companion referenced by its own name
+  `flatMap`/`map` as top-level extensions across multiple files) on the `3.3.8` LTS floor. The
+  underlying `.map` and `.flatMap` members are representable (calling them as instance members, e.g.
+  `Either.mapLeft`, works), so only the bare-extension-import form is affected.
+- **`http4k-format-jackson`'s non-inline JSON path.** Fixed: a Kotlin companion referenced by its own name
   (`Body.Companion`, `WsMessage.Companion`) now resolves in both type and value position.
 - **A stale local derived-jar cache can hide an already-landed fix.** Clear `~/.kettle/consumer-cache` if a
   fix doesn't seem to show up.
@@ -241,7 +241,7 @@ Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.m
 | Example | Shows |
 |---|---|
 | [`feature-showcase`](../../examples/feature-showcase/) | The full construct map, one demo per row above |
-| [`consumer-showcase`](../../examples/consumer-showcase/) | Consumer-only path — Arrow, http4k, kotlinx-datetime, OkHttp, zero Kotlin toolchain |
+| [`consumer-showcase`](../../examples/consumer-showcase/) | Consumer-only path: Arrow, http4k, kotlinx-datetime, OkHttp, zero Kotlin toolchain |
 | [`coroutines-showcase`](../../examples/coroutines-showcase/) | `suspend fun`, `Flow`, real `kotlinx-coroutines-core` |
 
 ## Delivery
