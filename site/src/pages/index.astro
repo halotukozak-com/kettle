@@ -12,14 +12,42 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 // Both samples are read verbatim at build time from the tested feature-showcase fixture, so they cannot drift or be invented.
 // Kotlin: the library Kettle derives. Scala: the call site that compiles and runs against the derived jar.
+// Sources: Shapes.kt holds the Kotlin declarations; Main.scala is the Scala call site of the same fixture.
 const kotlinSource = 'examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt';
 const scalaSource = 'examples/feature-showcase/scala-consumer/Main.scala';
+const kotlinFile = 'Shapes.kt';
+const scalaFile = 'Main.scala';
 const kotlinSample = excerpt(kotlinSource, 'sealed class Shape', '}', { dropDocComments: true });
 const scalaSample = excerpt(
   scalaSource,
   '  val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))',
   '    println(s"  ${describeShape(shape)} -> $description")',
 );
+
+// Two short pairs from the same fixture: a data class used as a case class, and an enum used as a Scala 3 enum.
+const pointLine = 'data class Point(val x: Int, val y: Int)';
+const minis = [
+  {
+    name: 'data',
+    heading: 'Data classes become case classes',
+    kotlin: excerpt(kotlinSource, pointLine, pointLine),
+    scala: excerpt(
+      scalaSource,
+      '  val p1 = Point(3, 4)',
+      '  println(s"p1.copy(x = 10, y = p1.y) = ${p1.copy(x = 10, y = p1.y)}")',
+    ),
+  },
+  {
+    name: 'enum',
+    heading: 'Enums stay enums',
+    kotlin: excerpt(kotlinSource, 'enum class Direction { NORTH, SOUTH, EAST, WEST }', '}'),
+    scala: excerpt(
+      scalaSource,
+      '  val allDirections = Direction.values',
+      '  for d <- allDirections do println(s"  $d -> opposite = ${opposite(d)}")',
+    ),
+  },
+];
 
 // The version shown in the footer is the one the build declares for local builds.
 const version = /\?:\s*"([^"]+)"/.exec(readRepoFile('build.gradle.kts'))?.[1] ?? 'unreleased';
@@ -30,7 +58,7 @@ const head = [
   { tag: 'meta', attrs: { property: 'og:image', content: ogImage.src } },
   { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
   { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
-  { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Kettle: call Kotlin from Scala 3 as if it were Scala' } },
+  { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Kettle: Kotlin can be TASTy' } },
   { tag: 'meta', attrs: { name: 'description', content: description } },
   { tag: 'meta', attrs: { property: 'og:description', content: description } },
   { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
@@ -38,7 +66,7 @@ const head = [
 ];
 ---
 
-<StarlightPage frontmatter={{ title: 'Call Kotlin from Scala 3', template: 'splash', head }}>
+<StarlightPage frontmatter={{ title: 'Kotlin can be TASTy', template: 'splash', head }}>
   <div class="landing not-content">
     <Hero />
 
@@ -48,16 +76,47 @@ const head = [
         A sealed Kotlin hierarchy becomes a sealed Scala 3 hierarchy. The match below has no fallback case, and the Scala
         compiler still checks it for exhaustiveness.
       </p>
-      <Seam>
+      <Seam name="shapes">
         <Fragment slot="kotlin">
-          <Code code={kotlinSample} lang="kotlin" title="Shapes.kt" />
+          <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}`}>
+            <Code code={kotlinSample} lang="kotlin" title={kotlinFile} wrap />
+          </div>
         </Fragment>
         <Fragment slot="scala">
-          <Code code={scalaSample} lang="scala" title="Main.scala" />
+          <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}`}>
+            <Code code={scalaSample} lang="scala" title={scalaFile} wrap />
+          </div>
         </Fragment>
       </Seam>
+    </section>
+
+    <section class="example" aria-labelledby="more-title">
+      <h2 id="more-title">Plain Kotlin types, plain Scala usage</h2>
+      <p class="lead">
+        Data classes arrive as case classes with <code>copy</code> and pattern matching. Enums arrive as Scala 3 enums,
+        and <code>values</code> works.
+      </p>
+      {
+        minis.map(({ name, heading, kotlin, scala }) => (
+          <div class="mini">
+            <h3 class="mini-title">{heading}</h3>
+            <Seam name={name}>
+              <Fragment slot="kotlin">
+                <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${heading}`}>
+                  <Code code={kotlin} lang="kotlin" title={kotlinFile} wrap />
+                </div>
+              </Fragment>
+              <Fragment slot="scala">
+                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}, ${heading}`}>
+                  <Code code={scala} lang="scala" title={scalaFile} wrap />
+                </div>
+              </Fragment>
+            </Seam>
+          </div>
+        ))
+      }
       <p class="source">
-        Both samples come from the feature showcase in the repository, which CI builds and runs end to end.
+        All samples come from the feature showcase in the repository, which CI builds and runs end to end.
       </p>
     </section>
 

@@ -8,34 +8,60 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <div class="versions">
-  <div class="strip">
-    <h3>Kotlin lines tested</h3>
-    <ul>
+  <table class="matrix">
+    <caption>Tested Kotlin lines, the Scala 3 version each was measured on, and what is tested</caption>
+    <thead>
+      <tr>
+        <th scope="col">Kotlin line</th>
+        <th scope="col">Scala 3</th>
+        <th scope="col">Consumer-side</th>
+        <th scope="col">Author-side</th>
+      </tr>
+    </thead>
+    <tbody>
       {
-        kotlin.map(({ line, kind, consumerTested }) => (
-          <li>
-            <code>{line}</code>
-            <span class="note">
-              {kind}
-              {consumerTested ? ', consumer-side tested' : ''}
-            </span>
-          </li>
+        kotlin.map(({ line, kind, current, scala: versions, consumerTested, authorTested }) => (
+          <tr>
+            <th scope="row" class="kotlin-cell">
+              <code>{line}</code>
+              <span class={current ? 'chip orange' : 'chip kotlin'}>{current ? 'current' : kind.replace(' line', '')}</span>
+            </th>
+            <td data-label="Scala 3" class="scala-cell">
+              {versions.map((version) => <code>{version}</code>)}
+            </td>
+            <td data-label="Consumer-side">
+              <span class={consumerTested ? 'chip ok' : 'chip off'}>{consumerTested ? 'tested' : 'not tested'}</span>
+            </td>
+            <td data-label="Author-side">
+              <span class={authorTested ? 'chip ok' : 'chip off'}>{authorTested ? 'tested' : 'not tested'}</span>
+            </td>
+          </tr>
         ))
       }
-    </ul>
-  </div>
-  <div class="strip">
-    <h3>Scala 3 versions</h3>
-    <ul>
+    </tbody>
+  </table>
+
+  <table class="matrix legs">
+    <caption>Scala 3 versions CI runs</caption>
+    <thead>
+      <tr>
+        <th scope="col">Scala 3</th>
+        <th scope="col">Role</th>
+      </tr>
+    </thead>
+    <tbody>
       {
         scala.map(({ version, role }) => (
-          <li>
-            <code>{version}</code>
-            {role && <span class="note">{role}</span>}
-          </li>
+          <tr>
+            <th scope="row" class="scala-cell">
+              <code>{version}</code>
+            </th>
+            <td data-label="Role">{role ? <span class="chip scala">{role}</span> : <span class="chip off">listed in the table</span>}</td>
+          </tr>
         ))
       }
-    </ul>
-  </div>
+    </tbody>
+  </table>
+
   <p class="more"><a href={`${base}/compatibility/`}>Full compatibility table</a></p>
 </div>

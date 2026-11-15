@@ -45,6 +45,10 @@ test('each code sample starts with a line that exists verbatim in its named sour
   const samples = [
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt', 'sealed class Shape'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))'],
+    ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt', 'data class Point(val x: Int, val y: Int)'],
+    ['examples/feature-showcase/scala-consumer/Main.scala', '  val p1 = Point(3, 4)'],
+    ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt', 'enum class Direction { NORTH, SOUTH, EAST, WEST }'],
+    ['examples/feature-showcase/scala-consumer/Main.scala', '  val allDirections = Direction.values'],
   ];
   const text = decode(body());
   for (const [path, firstLine] of samples) {
@@ -64,6 +68,17 @@ test('the versions strip lists every Kotlin line and Scala version of the compat
     assert.ok(text.includes(kotlin), `missing Kotlin line ${kotlin}`);
     assert.ok(text.includes(scala), `missing Scala version ${scala}`);
   }
+});
+
+test('the versions matrix is a semantic table with a caption and scoped headers', { skip }, () => {
+  const page = body();
+  assert.ok((page.match(/<caption>/g) ?? []).length >= 2);
+  assert.match(page, /<th scope="col">Kotlin line<\/th>/);
+  assert.match(page, /<th scope="row"/);
+});
+
+test('the headline is the chosen slogan', { skip }, () => {
+  assert.equal(decode(/<h1\b[\s\S]*?<\/h1>/.exec(body())[0]).replace(/\s+/g, ' ').trim(), 'Kotlin can be TASTy');
 });
 
 test('the status block links to the unsupported constructs page', { skip }, () => {

@@ -21,8 +21,8 @@ const DOC = `# Compatibility
 test('Kotlin lines come from the table with their kind and consumer-side status', () => {
   const { kotlin } = parseCompatibility(DOC);
   assert.deepEqual(kotlin, [
-    { line: '1.9.25', kind: 'representative line', consumerTested: true },
-    { line: '2.5.0-Beta2', kind: 'current line', consumerTested: false },
+    { line: '1.9.25', kind: 'representative line', current: false, scala: ['3.9.0'], consumerTested: true, authorTested: true },
+    { line: '2.5.0-Beta2', kind: 'current line', current: true, scala: ['3.9.0'], consumerTested: false, authorTested: true },
   ]);
 });
 
