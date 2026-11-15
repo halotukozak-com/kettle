@@ -90,10 +90,10 @@ class CheckKnownGapsTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("budget", err)
 
-    def test_count_below_budget_reminds_without_failing(self):
-        code, out, _ = self.repo({"A.kt": f"{GOOD}\n"}, budget="3").run()
-        self.assertEqual(code, 0)
-        self.assertIn("lower", out)
+    def test_count_below_budget_fails_until_budget_is_lowered(self):
+        code, _, err = self.repo({"A.kt": f"{GOOD}\n"}, budget="3").run()
+        self.assertEqual(code, 1)
+        self.assertIn("lower", err)
 
     def test_marker_above_disabled_counts_once(self):
         files = {"A.kt": f"{GOOD}\n@Disabled\nclass A\n"}
@@ -108,6 +108,11 @@ class CheckKnownGapsTest(unittest.TestCase):
         code, _, err = self.repo({"A.kt": "class A\n"}).run({"gone/Spike.kt": "backlog 999.4"})
         self.assertEqual(code, 1)
         self.assertIn("gone/Spike.kt", err)
+
+    def test_allow_list_entry_without_disabled_fails(self):
+        code, _, err = self.repo({"s/Spike.kt": "class S\n"}).run({"s/Spike.kt": "backlog 999.4"})
+        self.assertEqual(code, 1)
+        self.assertIn("s/Spike.kt", err)
 
     def test_untracked_files_are_ignored(self):
         repo = self.repo({"A.kt": "class A\n"})
