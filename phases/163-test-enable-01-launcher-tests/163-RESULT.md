@@ -19,3 +19,11 @@ Warm-up: the first sbt and Mill start hit HTTP 429 on Maven Central from the sha
 Not part of this step: the Kotlin/Native probe (decision `p163-native-probe`: off).
 
 Docs: `docs/CI.md` section `### Build-tool launchers` (branch `ci/external-launcher-tests`).
+
+## Recorded green run
+
+Run 43729808420 of `external-tools.yml`, dispatched manually on the branch that fixes the two launcher suites, job `launcher suites`, conclusion success. The report artifact holds 39 test classes, 91 tests, 0 skipped, 0 failures, 0 errors, so every launcher suite ran with the launchers above (sbt, Mill, scala-cli) and nothing was skipped.
+
+An earlier run on `main` (43725857075) showed two failures, both test bugs and neither a runner or mirror problem: `SbtBspExportProbeTest` read a subdirectory of `.bloop/` as a file, and `SbtPluginArrowValidationTest` compared the sbt-resolved `kotlin-stdlib:2.4.0` jar with a probe jar of the repo's own Kotlin version. The sha256 pair that older gate files call a known pre-existing issue is the same stale-probe bug.
+
+The run was dispatched on the fix branch, not on `main`; a dispatch on `main` after the fix merges is the final confirmation.
