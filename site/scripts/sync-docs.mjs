@@ -2,15 +2,24 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+export const GROUPS = ['Start here', 'Using Kettle', 'Reference'];
+
 export const TABLE = [
-  { file: 'guide/overview.md', slug: 'overview', order: 1, group: 'Guide' },
-  { file: 'guide/supported.md', slug: 'supported', order: 2, group: 'Guide' },
-  { file: 'guide/usage.md', slug: 'usage', order: 3, group: 'Guide' },
-  { file: 'guide/configuration.md', slug: 'configuration', order: 4, group: 'Guide' },
-  { file: 'guide/troubleshooting.md', slug: 'troubleshooting', order: 5, group: 'Guide' },
-  { file: 'guide/unsupported-constructs.md', slug: 'unsupported-constructs', order: 6, group: 'Reference' },
-  { file: 'guide/feature-parity.md', slug: 'feature-parity', order: 7, group: 'Reference' },
-  { file: 'COMPATIBILITY.md', slug: 'compatibility', order: 8, group: 'Reference' },
+  { file: 'guide/supported.md', slug: 'supported', order: 1, group: 'Start here', label: 'At a glance' },
+  { file: 'guide/overview.md', slug: 'overview', order: 2, group: 'Start here', label: 'How it works' },
+  { file: 'guide/usage.md', slug: 'usage', order: 3, group: 'Using Kettle', label: 'Usage' },
+  { file: 'guide/configuration.md', slug: 'configuration', order: 4, group: 'Using Kettle', label: 'Configuration' },
+  { file: 'guide/troubleshooting.md', slug: 'troubleshooting', order: 5, group: 'Using Kettle', label: 'Troubleshooting' },
+  { file: 'guide/feature-parity.md', slug: 'feature-parity', order: 6, group: 'Reference', label: 'Feature parity' },
+  { file: 'guide/unsupported-constructs.md', slug: 'unsupported-constructs', order: 7, group: 'Reference', label: 'Unsupported constructs' },
+  {
+    file: 'COMPATIBILITY.md',
+    slug: 'compatibility',
+    order: 8,
+    group: 'Reference',
+    label: 'Compatibility',
+    description: 'Which Kotlin and Scala 3 versions Kettle is tested against, on the consumer side and the author side.',
+  },
 ];
 
 const MAX_DESCRIPTION = 160;
@@ -71,6 +80,8 @@ function rewriteLinks(line, resolveLink, leaving) {
     const resolved = resolveLink(href);
     if (resolved === null) {
       leaving.push(href);
+      result += line.slice(last, match.index) + line.slice(match.index + 1, match.index + match[0].indexOf(']('));
+      last = match.index + match[0].length;
       continue;
     }
     const hrefStart = match.index + match[0].indexOf('](') + 2;
@@ -80,7 +91,7 @@ function rewriteLinks(line, resolveLink, leaving) {
   return result + line.slice(last);
 }
 
-export function transform(markdown, { order, resolveLink }) {
+export function transform(markdown, { order, label, description: override, resolveLink }) {
   const lines = markdown.split('\n');
   const inFence = fenceStates(lines);
   const titleIndex = lines.findIndex((line, i) => !inFence[i] && H1.test(line));
@@ -93,7 +104,7 @@ export function transform(markdown, { order, resolveLink }) {
   const bodyFence = restFence.slice(leading === -1 ? rest.length : leading);
   const leaving = [];
   const body = bodyLines.map((line, i) => (bodyFence[i] ? line : rewriteLinks(line, resolveLink, leaving))).join('\n');
-  const frontmatter = { title, description: description(bodyLines, bodyFence), sidebar: { order } };
+  const frontmatter = { title, description: override ?? description(bodyLines, bodyFence), sidebar: label === undefined ? { order } : { order, label } };
   return { frontmatter, body, leaving };
 }
 
@@ -101,6 +112,7 @@ function render({ title, description, sidebar }, body) {
   const head = [`title: ${JSON.stringify(title)}`];
   if (description !== undefined) head.push(`description: ${JSON.stringify(description)}`);
   head.push('sidebar:', `  order: ${sidebar.order}`);
+  if (sidebar.label !== undefined) head.push(`  label: ${JSON.stringify(sidebar.label)}`);
   return `---\n${head.join('\n')}\n---\n\n${body}`;
 }
 
@@ -139,13 +151,13 @@ export function syncDocs({ srcDir, outDir, table = TABLE }) {
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   const leaving = [];
-  for (const { file, slug, order } of table) {
+  for (const { file, slug, order, label, description } of table) {
     const resolveLink = (href) => {
       const [path, anchor] = href.split('#');
       const target = slugByFile.get(posix.normalize(posix.join(posix.dirname(file), path)));
       return target === undefined ? null : `../${target}/${anchor === undefined ? '' : `#${anchor}`}`;
     };
-    const page = transform(readFileSync(join(srcDir, file), 'utf8'), { order, resolveLink });
+    const page = transform(readFileSync(join(srcDir, file), 'utf8'), { order, label, description, resolveLink });
     writeFileSync(join(outDir, `${slug}.md`), render(page.frontmatter, page.body));
     leaving.push(...page.leaving.map((href) => ({ file, href })));
   }
