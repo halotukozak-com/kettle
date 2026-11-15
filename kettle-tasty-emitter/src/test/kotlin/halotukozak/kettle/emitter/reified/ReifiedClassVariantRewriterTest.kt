@@ -1109,7 +1109,8 @@ class ReifiedClassVariantRewriterTest {
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
-        result.value.extraClasses.keys.toList() shouldBe listOf(anonymousClone)
+        result.value.extraClasses.keys
+            .toList() shouldBe listOf(anonymousClone)
     }
 
     @Test

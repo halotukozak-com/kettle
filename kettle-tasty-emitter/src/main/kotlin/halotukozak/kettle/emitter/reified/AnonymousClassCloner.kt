@@ -123,16 +123,21 @@ internal class AnonymousClassCloner(
     private fun refusalFor(name: NonEmptyString): String? {
         val facts = factsOf(name) ?: return "the class $name is not part of the input"
         return when {
-            facts.superName.startsWith(SUSPEND_BASE_PREFIX) ->
+            facts.superName.startsWith(SUSPEND_BASE_PREFIX) -> {
                 "$name is a suspend lambda, whose state machine a Class field does not fix"
+            }
 
-            facts.signature != null && hasGenericSuperclass(facts.signature) ->
+            facts.signature != null && hasGenericSuperclass(facts.signature) -> {
                 "$name has a generic superclass in a type variable, which is read back reflectively"
+            }
 
-            facts.initializerReifies ->
+            facts.initializerReifies -> {
                 "$name is a singleton lambda, whose one shared instance cannot carry a tag"
+            }
 
-            else -> null
+            else -> {
+                null
+            }
         }
     }
 
@@ -183,7 +188,8 @@ internal class AnonymousClassCloner(
         val instantiated = linkedSetOf<NonEmptyString>()
         var siblingPrefix = ""
 
-        fun siblings(descriptor: NonEmptyString) = CLASS_IN_DESCRIPTOR.findAll(descriptor)
+        fun siblings(descriptor: NonEmptyString) = CLASS_IN_DESCRIPTOR
+            .findAll(descriptor)
             .map { it.groupValues[1] }
             .filter { it.startsWith(siblingPrefix) }
             .map { NES(it) }
@@ -223,24 +229,24 @@ internal class AnonymousClassCloner(
                     val inInitializer = name == CLASS_INITIALIZER
                     instantiated += siblings(descriptor)
                     return object : MethodVisitor(APIVersion.ASM9) {
-                    override fun visitMethodInsn(
-                        opcode: Opcode,
-                        owner: NonEmptyString,
-                        name: NonEmptyString,
-                        descriptor: NonEmptyString,
-                        isInterface: Boolean,
-                    ) {
-                        if (owner != INTRINSICS) return
-                        if (name == MARKER) markers++
-                        if (name == NEED_CLASS_REIFICATION) {
-                            reificationCalls++
-                            if (inInitializer) initializerReifies = true
+                        override fun visitMethodInsn(
+                            opcode: Opcode,
+                            owner: NonEmptyString,
+                            name: NonEmptyString,
+                            descriptor: NonEmptyString,
+                            isInterface: Boolean,
+                        ) {
+                            if (owner != INTRINSICS) return
+                            if (name == MARKER) markers++
+                            if (name == NEED_CLASS_REIFICATION) {
+                                reificationCalls++
+                                if (inInitializer) initializerReifies = true
+                            }
                         }
-                    }
 
-                    override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
-                        if (opcode == Opcode.NEW) instantiated += typeName
-                    }
+                        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+                            if (opcode == Opcode.NEW) instantiated += typeName
+                        }
                     }
                 }
             },
@@ -272,8 +278,8 @@ internal class AnonymousClassCloner(
             else -> name
         }
 
-        fun descriptor(descriptor: NonEmptyString): NonEmptyString =
-            members.fold(descriptor.toString()) { acc, member ->
+        fun descriptor(descriptor: NonEmptyString): NonEmptyString = members
+            .fold(descriptor.toString()) { acc, member ->
                 acc.replace("L$member;", "L${cloneName(member)};")
             }.let(::NES)
 
@@ -311,7 +317,11 @@ internal class AnonymousClassCloner(
             )
         }
 
-        override fun visitOuterClass(owner: NonEmptyString, name: NonEmptyString?, descriptor: NonEmptyString?) {}
+        override fun visitOuterClass(
+            owner: NonEmptyString,
+            name: NonEmptyString?,
+            descriptor: NonEmptyString?
+        ) {}
 
         override fun visitInnerClass(
             name: NonEmptyString,
@@ -362,8 +372,22 @@ internal class AnonymousClassCloner(
 
         override fun visitEnd() {
             for (i in reified.indices) {
-                super.visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, rawField(i), CLASS_DESCRIPTOR, null, null)?.visitEnd()
-                super.visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, boxedField(i), CLASS_DESCRIPTOR, null, null)?.visitEnd()
+                super
+                    .visitField(
+                        AccessFlag.PRIVATE or AccessFlag.FINAL,
+                        rawField(i),
+                        CLASS_DESCRIPTOR,
+                        null,
+                        null,
+                    )?.visitEnd()
+                super
+                    .visitField(
+                        AccessFlag.PRIVATE or AccessFlag.FINAL,
+                        boxedField(i),
+                        CLASS_DESCRIPTOR,
+                        null,
+                        null,
+                    )?.visitEnd()
             }
             super.visitEnd()
         }
@@ -390,10 +414,8 @@ internal class AnonymousClassCloner(
      * clones, and makes a constructor take and store them. Every instruction goes through [beforeInstruction]
      * first, so the `iconst kind; ldc name` pair that opens a marker is held back until it is known to be one.
      */
-    private inner class CloneMethodVisitor(
-        private val out: MethodVisitor,
-        private val method: CloneMethod,
-    ) : MethodVisitor(APIVersion.ASM9, out) {
+    private inner class CloneMethodVisitor(private val out: MethodVisitor, private val method: CloneMethod,) :
+        MethodVisitor(APIVersion.ASM9, out) {
         private var heldKind: Pair<Int, () -> Unit>? = null
         private var heldName: Pair<String, () -> Unit>? = null
         private var pendingKind: Int? = null
@@ -431,8 +453,14 @@ internal class AnonymousClassCloner(
             out.visitFieldInsn(Opcode.GETFIELD, method.cloneSelf, field, CLASS_DESCRIPTOR)
         }
 
-        private fun loadRaw(parameter: Int) =
-            if (method.isConstructor) out.visitVarInsn(Opcode.ALOAD, rawSlot(parameter)) else loadField(rawField(parameter))
+        private fun loadRaw(parameter: Int) = if (method.isConstructor) {
+            out.visitVarInsn(
+                Opcode.ALOAD,
+                rawSlot(parameter),
+            )
+        } else {
+            loadField(rawField(parameter))
+        }
 
         private fun loadBoxed(parameter: Int) = if (method.isConstructor) {
             out.visitVarInsn(Opcode.ALOAD, boxedSlot(parameter))
@@ -501,7 +529,8 @@ internal class AnonymousClassCloner(
                 return
             }
             beforeInstruction()
-            val renamed = (value as? AsmType)?.takeIf { it.sort == AsmType.OBJECT }
+            val renamed = (value as? AsmType)
+                ?.takeIf { it.sort == AsmType.OBJECT }
                 ?.let { AsmType.getObjectType(renaming.internal(NES(it.internalName)).toString()) }
             out.visitLdcInsn(renamed ?: value)
         }
@@ -525,7 +554,9 @@ internal class AnonymousClassCloner(
                 else -> {
                     beforeInstruction()
                     if (!mayReach(typeName)) {
-                        reject("a type instruction on $typeName, which is neither a platform or stdlib class nor a public class")
+                        reject(
+                            "a type instruction on $typeName, which is neither a platform or stdlib class nor a public class",
+                        )
                     }
                     if (opcode == Opcode.NEW) openNews++
                     if (opcode == Opcode.NEW && typeName in renaming && method.isStatic) {
@@ -564,8 +595,14 @@ internal class AnonymousClassCloner(
             }
             beforeInstruction()
             when {
-                owner == INTRINSICS && name == NEED_CLASS_REIFICATION && descriptor.toString() == "()V" -> Unit
-                opcode == Opcode.INVOKESPECIAL && name == CONSTRUCTOR -> constructorCall(owner, descriptor, isInterface)
+                owner == INTRINSICS && name == NEED_CLASS_REIFICATION && descriptor.toString() == "()V" -> {
+                    Unit
+                }
+
+                opcode == Opcode.INVOKESPECIAL && name == CONSTRUCTOR -> {
+                    constructorCall(owner, descriptor, isInterface)
+                }
+
                 else -> {
                     checkMemberAccess(opcode, owner, name, descriptor)
                     out.visitMethodInsn(
@@ -579,7 +616,12 @@ internal class AnonymousClassCloner(
             }
         }
 
-        private fun checkMemberAccess(opcode: Opcode, owner: NonEmptyString, name: NonEmptyString, descriptor: NonEmptyString) {
+        private fun checkMemberAccess(
+            opcode: Opcode,
+            owner: NonEmptyString,
+            name: NonEmptyString,
+            descriptor: NonEmptyString
+        ) {
             val inherited = owner == method.superName || owner in method.interfaces
             val reachable = owner in renaming || access.isTrusted(owner) ||
                 (opcode == Opcode.INVOKESPECIAL && inherited && access.isPublicClass(owner)) ||
@@ -587,7 +629,11 @@ internal class AnonymousClassCloner(
             if (!reachable) reject("calls non-public target $owner.$name$descriptor")
         }
 
-        private fun constructorCall(owner: NonEmptyString, descriptor: NonEmptyString, isInterface: Boolean) {
+        private fun constructorCall(
+            owner: NonEmptyString,
+            descriptor: NonEmptyString,
+            isInterface: Boolean
+        ) {
             val renamedDescriptor = renaming.descriptor(descriptor)
             if (openNews > 0) {
                 openNews--
@@ -646,11 +692,18 @@ internal class AnonymousClassCloner(
             heldName = null
             val parameter = ReifiedMarkerOps.indexOfMarkerParameter(reified, name, kind)
             when {
-                method.isStatic -> reject("a reified marker in a static method")
-                kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND) ->
-                    reject("marker kind $kind for '$name' is not an is-check, as-cast or class literal")
+                method.isStatic -> {
+                    reject("a reified marker in a static method")
+                }
 
-                parameter < 0 -> reject("the marker names '$name', which has no ClassTag parameter ($reified)")
+                kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND) -> {
+                    reject("marker kind $kind for '$name' is not an is-check, as-cast or class literal")
+                }
+
+                parameter < 0 -> {
+                    reject("the marker names '$name', which has no ClassTag parameter ($reified)")
+                }
+
                 else -> {
                     pendingKind = kind
                     pendingParameter = parameter
@@ -668,9 +721,16 @@ internal class AnonymousClassCloner(
             out.visitLabel(label)
         }
 
-        override fun visitTryCatchBlock(start: Label, end: Label, handler: Label, type: Type) {
+        override fun visitTryCatchBlock(
+            start: Label,
+            end: Label,
+            handler: Label,
+            type: Type
+        ) {
             if (!mayReach(type.internalName)) {
-                reject("a try/catch handler type ${type.internalName}, which is neither a platform or stdlib class nor a public class")
+                reject(
+                    "a try/catch handler type ${type.internalName}, which is neither a platform or stdlib class nor a public class",
+                )
             }
             out.visitTryCatchBlock(start, end, handler, type)
         }
@@ -685,7 +745,12 @@ internal class AnonymousClassCloner(
             val concat = bootstrapMethodHandle?.owner == STRING_CONCAT_FACTORY.toString() &&
                 bootstrapMethodArguments.all { it is String || it is Int }
             if (concat) {
-                out.visitInvokeDynamicInsn(name, renaming.descriptor(descriptor), bootstrapMethodHandle, *bootstrapMethodArguments)
+                out.visitInvokeDynamicInsn(
+                    name,
+                    renaming.descriptor(descriptor),
+                    bootstrapMethodHandle,
+                    *bootstrapMethodArguments,
+                )
             } else {
                 reject("invokedynamic $name$descriptor")
             }
@@ -696,12 +761,21 @@ internal class AnonymousClassCloner(
             out.visitMultiANewArrayInsn(renaming.descriptor(descriptor), numDimensions)
         }
 
-        override fun visitTableSwitchInsn(min: Int, max: Int, dflt: Label, vararg labels: Label) {
+        override fun visitTableSwitchInsn(
+            min: Int,
+            max: Int,
+            dflt: Label,
+            vararg labels: Label
+        ) {
             beforeInstruction()
             out.visitTableSwitchInsn(min, max, dflt, *labels)
         }
 
-        override fun visitLookupSwitchInsn(dflt: Label, keys: IntArray?, labels: Array<Label>?) {
+        override fun visitLookupSwitchInsn(
+            dflt: Label,
+            keys: IntArray?,
+            labels: Array<Label>?
+        ) {
             beforeInstruction()
             out.visitLookupSwitchInsn(dflt, keys, labels)
         }

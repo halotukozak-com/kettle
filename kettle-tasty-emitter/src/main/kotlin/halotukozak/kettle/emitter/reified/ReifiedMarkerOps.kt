@@ -40,7 +40,11 @@ internal object ReifiedMarkerOps {
      * The reified parameter a marker names: an as-cast to `T?` names `T?` and `Class.cast` already lets null
      * through, so only the as-cast accepts the nullable spelling. `-1` when the name is not a reified parameter.
      */
-    fun indexOfMarkerParameter(reified: List<NonEmptyString>, name: String, kind: Int): Int {
+    fun indexOfMarkerParameter(
+        reified: List<NonEmptyString>,
+        name: String,
+        kind: Int
+    ): Int {
         val plain = if (kind == AS_KIND) name.removeSuffix("?") else name
         return reified.indexOf(NES(plain))
     }
