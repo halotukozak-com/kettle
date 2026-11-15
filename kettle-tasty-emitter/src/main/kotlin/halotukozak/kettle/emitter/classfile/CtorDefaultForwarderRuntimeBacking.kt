@@ -83,7 +83,26 @@ internal object CtorDefaultForwarderRuntimeBacking {
      */
     fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: NonEmptyString) {
         visitVarInsn(Opcode.ALOAD, 0)
+        invokeMarkerMaskConstructor(forwarder, rootInternalName)
+        visitInsn(Opcode.RETURN)
+    }
 
+    /**
+     * Emits a companion `apply` body for [forwarder]: allocates [rootInternalName], then initializes it through
+     * the same marker+mask `<init>` call [emitBody] makes, and returns the new instance. The supplied arguments
+     * start at slot 1 because slot 0 is the companion module, exactly as slot 0 is `this` in [emitBody].
+     */
+    fun MethodVisitor.emitApplyBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: NonEmptyString) {
+        visitTypeInsn(Opcode.NEW, rootInternalName)
+        visitInsn(Opcode.DUP)
+        invokeMarkerMaskConstructor(forwarder, rootInternalName)
+        visitInsn(Opcode.ARETURN)
+    }
+
+    private fun MethodVisitor.invokeMarkerMaskConstructor(
+        forwarder: RuntimeBackingSpec.CtorDefaultForwarder,
+        rootInternalName: NonEmptyString,
+    ) {
         val originalArgTypes = Type.getArgumentTypes(forwarder.defaultCtorDescriptor)
         // The real marker+mask <init>'s trailing two arguments are always (int mask, DefaultConstructorMarker).
         val originalParamCount = originalArgTypes.size - 2
@@ -115,7 +134,6 @@ internal object CtorDefaultForwarderRuntimeBacking {
             forwarder.defaultCtorDescriptor,
             false,
         )
-        visitInsn(Opcode.RETURN)
     }
 
     /**

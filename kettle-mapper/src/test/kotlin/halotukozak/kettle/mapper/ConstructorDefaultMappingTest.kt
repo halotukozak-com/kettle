@@ -11,6 +11,7 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3CtorDefaultApply
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.testing.shouldHaveRefusals
@@ -353,5 +354,82 @@ class ConstructorDefaultMappingTest {
         val overloads = result.ctorOverloads()
         overloads.filter { it.params.map { p -> p.name.toString() } == ["init"] }.shouldBeEmpty()
         overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["label"], []]
+    }
+
+    private fun MappedModule.companionApplies(): List<Scala3DefDef> = units
+        .single()
+        .unit.objectDef
+        .shouldNotBeNull()
+        .methods
+        .filter { it.name == NES("apply") }
+
+    private fun dataClass(vararg params: KValueParam, secondary: List<KSecondaryConstructor> = []) = KClassDecl(
+        packageName = PKG,
+        simpleName = NES("Point"),
+        shape = KPlainClass(isData = true),
+        primaryConstructorParams = params.toList(),
+        secondaryConstructors = secondary,
+    )
+
+    @Test
+    fun `a data class with a trailing default gets a reduced companion apply next to the full one`() {
+        // data class Point(val x: Int, val y: Int = 2)
+        val result = mapModule(
+            dataClass(KValueParam(NES("x"), KTypeRef.INT), KValueParam(NES("y"), KTypeRef.INT, hasDefault = true)),
+        )
+        result.diagnostics.shouldBeEmpty()
+
+        val applies = result.companionApplies()
+        applies.map { it.params.map { p -> p.name.toString() } } shouldBe [["x", "y"], ["x"]]
+        applies.map { it.synthesis is Scala3CtorDefaultApply } shouldBe [false, true]
+        val reduced = applies.last()
+        reduced.returnType shouldBe applies.first().returnType
+        (reduced.synthesis as Scala3CtorDefaultApply).forward.mask shouldBe 2
+    }
+
+    @Test
+    fun `a data class gets one reduced companion apply per reduced constructor overload`() {
+        // data class Three(val a: Int, val b: Boolean = true, val c: String = "")
+        val result = mapModule(
+            dataClass(
+                KValueParam(NES("a"), KTypeRef.INT),
+                KValueParam(NES("b"), KTypeRef.BOOLEAN, hasDefault = true),
+                KValueParam(NES("c"), KTypeRef.STRING, hasDefault = true),
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+
+        result.companionApplies().map { it.params.map { p -> p.name.toString() } } shouldBe
+            [["a", "b", "c"], ["a", "b"], ["a"]]
+        result.companionApplies().mapNotNull { (it.synthesis as? Scala3CtorDefaultApply)?.forward?.mask } shouldBe [4, 6]
+    }
+
+    @Test
+    fun `a data class without a defaulted parameter has only the full-arity companion apply`() {
+        val result = mapModule(dataClass(KValueParam(NES("x"), KTypeRef.INT), KValueParam(NES("y"), KTypeRef.INT)))
+
+        result.companionApplies().map { it.params.map { p -> p.name.toString() } } shouldBe [["x", "y"]]
+    }
+
+    @Test
+    fun `a reduced overload of a secondary constructor never becomes a companion apply`() {
+        val result = mapModule(
+            dataClass(
+                KValueParam(NES("tag"), KTypeRef.STRING),
+                KValueParam(NES("count"), KTypeRef.INT),
+                secondary = [
+                    KSecondaryConstructor(
+                        params = [
+                            KValueParam(NES("tag"), KTypeRef.STRING),
+                            KValueParam(NES("count"), KTypeRef.INT, hasDefault = true),
+                            KValueParam(NES("extra"), KTypeRef.BOOLEAN),
+                        ],
+                        location = KSourceLocation(NES("Point.kt"), 5),
+                    ),
+                ],
+            ),
+        )
+
+        result.companionApplies().map { it.params.map { p -> p.name.toString() } } shouldBe [["tag", "count"]]
     }
 }
