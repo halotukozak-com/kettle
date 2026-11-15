@@ -2,9 +2,12 @@
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { Code } from '@astrojs/starlight/components';
 import Hero from '../components/Hero.astro';
+import RunOutput from '../components/RunOutput.astro';
 import Seam from '../components/Seam.astro';
 import Versions from '../components/Versions.astro';
 import { excerpt, readRepoFile } from '../lib/samples.mjs';
+import { scalaRanges } from '../lib/showcase.mjs';
+import recorded from '../data/showcase-output.json';
 import ogImage from '../assets/og.png';
 import '../styles/landing.css';
 
@@ -34,11 +37,7 @@ const examples = [
       'sealed class Shape',
       'data class Triangle(val base: Double, val height: Double) : Shape()',
     ),
-    scala: excerpt(
-      scalaSource,
-      '  val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))',
-      '    println(s"  ${describeShape(shape)} -> $description")',
-    ),
+    scala: excerpt(scalaSource, ...scalaRanges.sealed),
   },
   {
     name: 'extensions',
@@ -50,33 +49,21 @@ const examples = [
       'fun Point.manhattanDistanceTo(other: Point): Int = Math.abs(x - other.x) + Math.abs(y - other.y)',
       { dropDocComments: true },
     ),
-    scala: excerpt(
-      scalaSource,
-      '  println(s"describePoint(p1) = ${describePoint(p1)}")',
-      '  println(s"p1.manhattanDistanceTo(defaultOrigin) = ${p1.manhattanDistanceTo(defaultOrigin)}")',
-    ),
+    scala: excerpt(scalaSource, ...scalaRanges.extensions),
   },
   {
     name: 'variance',
     label: 'Generics with variance',
     kotlinFile: 'Variance.kt',
     kotlin: excerpt(`${kotlinDir}/Variance.kt`, 'class Box<out T>(val value: T)', '}', { dropDocComments: true }),
-    scala: excerpt(
-      scalaSource,
-      '  val boxedCircleExplicit: Box[Circle] = new Box[Circle](Circle(1.0))',
-      '  circleSink.accept(Circle(9.0))',
-    ),
+    scala: excerpt(scalaSource, ...scalaRanges.variance),
   },
   {
     name: 'context',
     label: 'Context parameters',
     kotlinFile: 'ContextParams.kt',
     kotlin: excerpt(`${kotlinDir}/ContextParams.kt`, 'context(logger: Logger)', '}'),
-    scala: excerpt(
-      scalaSource,
-      '  val logger = new Logger()',
-      '  println(s"greetWithLog(\\"Grace\\") = $greeted, logger.seen = ${logger.seen.toString}")',
-    ),
+    scala: excerpt(scalaSource, ...scalaRanges.context),
   },
 ];
 
@@ -90,6 +77,11 @@ const libraries = [
     file: 'EitherSwapConsumer.scala',
     code: excerpt(`${fixtures}/arrow-either-swap/EitherSwapConsumer.scala`, '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()', '    }'),
     proof: 'the arrow-either-swap fixture of the kettle-testkit module',
+    result: {
+      line: readRepoFile(`${fixtures}/arrow-either-swap/expected.check`).trim(),
+      prompt: 'Value run() must return, from the fixture\'s expected.check:',
+      source: 'expected.check of the arrow-either-swap fixture, which CI compares with the real result',
+    },
   },
   {
     name: 'http4k',
@@ -100,11 +92,20 @@ const libraries = [
       '    routes(h1, h2).routes.size()',
     ),
     proof: 'the http4k-routes-vararg-handler-count fixture of the kettle-testkit module',
+    result: {
+      line: readRepoFile(`${fixtures}/http4k-routes-vararg-handler-count/expected.check`).trim(),
+      prompt: 'Size of the route list, from the fixture\'s expected.check:',
+      source: 'expected.check of the http4k-routes-vararg-handler-count fixture, which CI compares with the real result',
+    },
   },
   {
     name: 'kotlinx-coroutines',
     file: 'SuspendFlowBridgeTest.scala',
-    code: excerpt(coroutinesTest, '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)', '    Await.result(future, 5.seconds)'),
+    code: excerpt(
+      coroutinesTest,
+      '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)',
+      '    )',
+    ),
     proof: 'a test of the kettle-coroutines-runtime module',
   },
 ];
@@ -197,6 +198,12 @@ const head = [
                 <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}, ${label}`}>
                   <Code code={scala} lang="scala" title={scalaFile} wrap />
                 </div>
+                <RunOutput
+                  id={`${name}-run`}
+                  lines={recorded.examples[name].lines}
+                  prompt="$ scala-cli run Main.scala"
+                  caption={`Recorded output of the feature showcase, the example CI builds and runs. Captured at commit ${recorded.commit} on ${recorded.recordedOn}. The code above did not run in your browser.`}
+                />
               </Fragment>
             </Seam>
           </div>
@@ -213,24 +220,35 @@ const head = [
             <div class="panel" tabindex="0" role="region" aria-label="sbt plugin file sample, project/plugins.sbt">
               <Code code={sbtBuild} lang="scala" title="project/plugins.sbt" wrap />
             </div>
+            <p class="proof">
+              These are published Kotlin jars with no Kotlin source of their own, so the build files above are what derive
+              them. The Scala samples are exercised in CI: {libraries.map(({ name, proof }) => `${name}, ${proof}`).join('; ')}.
+              scala-cli has no Kettle integration; export the project with <code>scala-cli export --sbt</code> or <code>--mill</code>,{' '}
+              <a href={`${base}/usage/#scala-cli--no-automatic-integration-ever`}>see the usage guide</a>.
+            </p>
           </Fragment>
           <Fragment slot="scala">
             {
-              libraries.map(({ name, file, code }) => (
-                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${file}, ${name}`}>
-                  <Code code={code} lang="scala" title={`${name}: ${file}`} wrap />
-                </div>
+              libraries.map(({ name, file, code, result }) => (
+                <>
+                  <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${file}, ${name}`}>
+                    <Code code={code} lang="scala" title={`${name}: ${file}`} wrap />
+                  </div>
+                  {result && (
+                  <RunOutput
+                    id={`${name}-run`}
+                    lines={[result.line]}
+                    prompt={result.prompt}
+                    summary="Asserted value"
+                    caption={`Not a live run. This is the value asserted by ${result.source}.`}
+                  />
+                  )}
+                </>
               ))
             }
           </Fragment>
         </Seam>
         </div>
-        <p class="proof">
-          These are published Kotlin jars with no Kotlin source of their own, so the left side is the build file that
-          derives them. The Scala on the right is exercised in CI: {libraries.map(({ name, proof }) => `${name}, ${proof}`).join('; ')}.
-          scala-cli has no Kettle integration; export the project with <code>scala-cli export --sbt</code> or <code>--mill</code>,{' '}
-          <a href={`${base}/usage/#scala-cli--no-automatic-integration-ever`}>see the usage guide</a>.
-        </p>
       </div>
       <p class="source">
         The first four samples come from the feature showcase in the repository, which CI builds and runs end to end.

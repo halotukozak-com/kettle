@@ -1,0 +1,35 @@
+{
+  "sourceHash": "1fb50da0818209722c4249ec54be5dacb5fbc5d22eb8067c3075242c35cc4851",
+  "commit": "f222031c9",
+  "recordedOn": "2026-11-15",
+  "examples": {
+    "sealed": {
+      "printlns": 1,
+      "lines": [
+        "  circle -> circle, area = 12.566370614359172",
+        "  rectangle -> rectangle, area = 12.0",
+        "  triangle -> triangle, area = 15.0"
+      ]
+    },
+    "extensions": {
+      "printlns": 3,
+      "lines": [
+        "describePoint(p1) = Point(3, 4)",
+        "defaultOrigin = Point(x=0, y=0)",
+        "p1.manhattanDistanceTo(defaultOrigin) = 7"
+      ]
+    },
+    "variance": {
+      "printlns": 1,
+      "lines": [
+        "boxedShape.value = Circle(radius=1.0)"
+      ]
+    },
+    "context": {
+      "printlns": 1,
+      "lines": [
+        "greetWithLog(\"Grace\") = hello Grace, logger.seen = greeting Grace"
+      ]
+    }
+  }
+}

@@ -1,0 +1,69 @@
+---
+// A Run button under a Scala sample. It reveals output that was recorded from the feature showcase; nothing runs in the
+// browser. Without JavaScript the same output sits in a details element.
+const { id, lines, caption, prompt, summary = 'Recorded output' } = Astro.props;
+---
+
+<div class="run" data-run data-lines={JSON.stringify(lines)}>
+  <button type="button" class="run-button" aria-controls={`${id}-out`} aria-expanded="false" hidden>
+    <span class="run-icon" aria-hidden="true">▶</span> <span class="run-label">Run</span>
+  </button>
+  <details class="run-fallback">
+    <summary>{summary}</summary>
+    <figure class="run-out" id={`${id}-out`}>
+      <pre tabindex="0" data-prompt={prompt}><code>{lines.join('\n')}</code></pre>
+      <figcaption>{caption}</figcaption>
+    </figure>
+  </details>
+</div>
+
+<script>
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-run]')) {
+    const button = root.querySelector<HTMLButtonElement>('.run-button')!;
+    const label = root.querySelector<HTMLElement>('.run-label')!;
+    const icon = root.querySelector<HTMLElement>('.run-icon')!;
+    const details = root.querySelector<HTMLDetailsElement>('.run-fallback')!;
+    const figure = root.querySelector<HTMLElement>('.run-out')!;
+    const code = figure.querySelector<HTMLElement>('code')!;
+    const lines: string[] = JSON.parse(root.dataset.lines ?? '[]');
+    let timer: number | undefined;
+
+    // JavaScript is on: swap the details element for the button and keep the figure hidden until it is pressed.
+    root.append(figure);
+    details.remove();
+    figure.hidden = true;
+    button.hidden = false;
+
+    const set = (running: boolean) => {
+      button.setAttribute('aria-expanded', String(running));
+      label.textContent = running ? 'Reset' : 'Run';
+      icon.textContent = running ? '↺' : '▶';
+    };
+
+    button.addEventListener('click', () => {
+      window.clearTimeout(timer);
+      if (button.getAttribute('aria-expanded') === 'true') {
+        figure.hidden = true;
+        code.textContent = '';
+        set(false);
+        return;
+      }
+      figure.hidden = false;
+      set(true);
+      if (reduced) {
+        code.textContent = lines.join('\n');
+        return;
+      }
+      code.textContent = '';
+      let shown = 0;
+      const next = () => {
+        shown += 1;
+        code.textContent = lines.slice(0, shown).join('\n');
+        if (shown < lines.length) timer = window.setTimeout(next, 140);
+      };
+      next();
+    });
+  }
+</script>

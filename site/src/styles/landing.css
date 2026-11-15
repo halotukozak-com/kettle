@@ -438,9 +438,27 @@ body {
   border-image: var(--kotlin-fill-down) 1;
 }
 
-/* The library block stacks several panels per side; they keep their own height. */
+/* The library block stacks several panels per side; they keep their own height. The shorter build-file column stays in
+   view while the longer Scala column scrolls, and carries the explanatory note under its files. */
 .libs .side {
   gap: 0.9rem;
+}
+
+.libs .side.kotlin {
+  align-self: start;
+}
+
+@media (min-width: 48rem) {
+  .libs .side.kotlin {
+    position: sticky;
+    top: 5rem;
+  }
+}
+
+.libs .proof {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--sl-color-gray-2);
 }
 
 .libs .side h3 {
@@ -482,7 +500,7 @@ body {
 }
 
 .pill.ok {
-  border-color: var(--sl-color-green);
+  border-color: var(--sl-color-green-high);
   color: var(--sl-color-green-high);
 }
 
@@ -526,7 +544,7 @@ body {
 }
 
 .legs-title {
-  margin: 0 0 0.75rem;
+  margin: 0.5rem 0 1rem;
   font-size: 1.05rem;
 }
 
@@ -543,16 +561,16 @@ body {
   gap: 0.35rem;
   align-content: start;
   justify-items: start;
-  padding: 0.9rem 1rem;
-  border: 1px solid;
-  border-image: var(--scala-fill-down) 1;
+  align-self: start;
+  padding: 0.85rem 1rem 0.9rem;
+  border: 1px solid var(--kettle-rule);
+  border-top: 3px solid var(--kettle-red);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
 }
 
 .leg.tracked {
-  border-style: dashed;
-  border-image: none;
-  border-color: var(--kettle-red);
-  border-radius: 0.25rem;
+  border-top-style: dashed;
 }
 
 .leg-version {
@@ -765,4 +783,74 @@ body {
   margin: 0.75rem 0 0;
   font-size: 0.9rem;
   color: var(--sl-color-gray-2);
+}
+
+/* Recorded output under a Scala sample. The terminal look is fixed in both themes. */
+.run {
+  margin-top: 0.75rem;
+}
+
+.run [hidden] {
+  display: none !important;
+}
+
+.run-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--kettle-red);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--sl-color-white);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.run-button:hover {
+  background: color-mix(in srgb, var(--kettle-red) 16%, transparent);
+}
+
+.run-button:focus-visible,
+.run-out pre:focus-visible,
+.run-fallback summary:focus-visible {
+  outline: 3px solid var(--kettle-orange);
+  outline-offset: 2px;
+}
+
+.run-fallback summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.run-out {
+  margin: 0.6rem 0 0;
+}
+
+.run-out pre {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: #14111a;
+  color: #e9e6f0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.run-out pre::before {
+  content: attr(data-prompt);
+  white-space: normal;
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #a8a2b8;
+}
+
+.run-out figcaption {
+  margin-top: 0.4rem;
+  color: var(--sl-color-gray-2);
+  font-size: 0.8rem;
 }

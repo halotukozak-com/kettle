@@ -135,3 +135,35 @@ test('the content needs no JavaScript: headings and samples are in the HTML', { 
   assert.ok(text.includes('case Circle(radius)'));
   assert.ok(text.includes('Apache-2.0'));
 });
+
+test('every showcase sample has recorded output in the HTML, labelled as recorded', { skip }, () => {
+  const recorded = JSON.parse(readFileSync(join(SITE, 'src/data/showcase-output.json'), 'utf8'));
+  const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => decode(block).includes('Recorded output of'));
+  assert.equal(blocks.length, Object.keys(recorded.examples).length);
+  for (const block of blocks) {
+    const text = decode(block);
+    assert.ok(text.includes('Recorded output of the feature showcase'), 'the caption is missing');
+    assert.ok(text.includes(recorded.commit), 'the caption names no commit');
+    assert.ok(text.includes('did not run in your browser'), 'the caption does not say the code is not run live');
+    assert.match(block, /<details\b/, 'there is no no-JavaScript fallback');
+    assert.match(block, /<button\b[^>]*\bhidden\b/, 'the Run button should stay hidden until JavaScript enables it');
+  }
+});
+
+test('the library samples show an asserted value, never presented as live output', { skip }, () => {
+  const expected = [
+    ['kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/expected.check'],
+    ['kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/expected.check'],
+  ].map(([path]) => readFileSync(join(REPO, path), 'utf8').trim());
+  const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => decode(block).includes('Not a live run'));
+  assert.equal(blocks.length, 2);
+  for (const block of blocks) assert.match(block, /<details\b/);
+  const text = blocks.map((block) => decode(block.match(/<pre[\s\S]*?<\/pre>/)[0]).trim());
+  for (const value of expected) assert.ok(text.includes(value), `expected.check value ${value} is not shown`);
+});
+
+test('the first recorded line of each sample is in the page', { skip }, () => {
+  const recorded = JSON.parse(readFileSync(join(SITE, 'src/data/showcase-output.json'), 'utf8'));
+  const text = decode(body());
+  for (const { lines } of Object.values(recorded.examples)) assert.ok(text.includes(lines[0]));
+});

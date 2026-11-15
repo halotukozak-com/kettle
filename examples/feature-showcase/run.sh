@@ -8,6 +8,8 @@
 #      Main.scala itself, not flags here; Coursier finds kotlin-lib in ~/.ivy2/local automatically, no
 #      `--jar`/`--repository` flag needed.
 #
+# SHOWCASE_MAIN, when set, replaces the Scala file that is run (site/scripts/record-showcase-output.mjs uses it).
+#
 # Requires: a JDK (21 recommended), and scala-cli on PATH (https://scala-cli.virtuslab.org/install).
 # No local Scala/Kotlin toolchain installation is otherwise needed -- kotlin-lib carries its own Gradle
 # wrapper, and scala-cli resolves the Scala 3 compiler and kotlin-stdlib itself.
@@ -36,4 +38,4 @@ if ! command -v scala-cli >/dev/null 2>&1; then
   echo "scala-cli not found on PATH -- install it from https://scala-cli.virtuslab.org/install" >&2
   exit 1
 fi
-scala-cli run scala-consumer/Main.scala
+scala-cli run "${SHOWCASE_MAIN:-scala-consumer/Main.scala}"
