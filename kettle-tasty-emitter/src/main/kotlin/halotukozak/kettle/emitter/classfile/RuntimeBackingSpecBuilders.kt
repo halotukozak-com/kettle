@@ -753,6 +753,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             companionFieldName = companionFieldNameFor(host),
             // A value-class-erased `fun` forwards to kotlinc's name-mangled method.
             hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+            reifiedClassParams = def.reifiedClassParams,
         )
     }
     // One Forwarder per suspend member -- the SAME Forwarder-building shape as methodForwarders

@@ -23,6 +23,7 @@ import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.getterSou
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.isKotlinDefaultDispatchCtor
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgs
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingNothing
+import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.NES
@@ -635,6 +636,19 @@ internal object ModuleFacadeRuntimeBacking {
                     // receiver story here (its own slot 0 may be a real, read parameter, not an unused `this`)
                     // -- skipped outright; an instance one is attempted via instruction transplant.
                     val transplantOps: List<(MethodVisitor) -> Unit>? = when {
+                        forwarder.reifiedClassParams.isNotEmpty() -> when (
+                            val result = ReifiedClassVariantRewriter.rewrite(
+                                hostClassBytes(hostInternalName).nn(),
+                                effectiveHostName,
+                                hostDescriptor,
+                                forwarder.reifiedClassParams,
+                                hostClassBytes,
+                            )
+                        ) {
+                            is ReifiedClassVariantRewriter.Result.Ok -> result.ops
+                            is ReifiedClassVariantRewriter.Result.Skip -> skip(result.reason)
+                        }
+
                         actualAccess.isPublic -> null
                         actualAccess.isStatic -> skip(
                             "kettle: $moduleInternalName.$name forwards to non-public static $hostInternalName.$effectiveHostName$hostDescriptor; skipped (no safe way to call a private static target)",

@@ -1,0 +1,392 @@
+package halotukozak.kettle.emitter.reified
+
+import halotukozak.kettle.emitter.asm.APIVersion
+import halotukozak.kettle.emitter.asm.AccessFlag
+import halotukozak.kettle.emitter.asm.ClassReader
+import halotukozak.kettle.emitter.asm.ClassVisitor
+import halotukozak.kettle.emitter.asm.FrameType
+import halotukozak.kettle.emitter.asm.MethodVisitor
+import halotukozak.kettle.emitter.asm.Opcode
+import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking
+import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
+import org.objectweb.asm.Handle
+import org.objectweb.asm.Label
+import org.objectweb.asm.Type as AsmType
+
+/**
+ * Rewrites the compiled fallback body of a Kotlin `inline fun <reified T>` into the body of a method that
+ * takes one extra trailing `scala.reflect.ClassTag` parameter per reified type parameter, which is what a
+ * Scala `def f[T: ClassTag](...)` compiles to.
+ *
+ * kotlinc leaves `Intrinsics.reifiedOperationMarker(kind, "T")` in the fallback body, followed by a
+ * placeholder operation on `java.lang.Object`; at a real call site the inliner swaps the placeholder for the
+ * concrete type. A Scala caller cannot inline, so the placeholder is swapped here for the tag's class. The
+ * prologue turns each tag into two `Class` locals: the raw `runtimeClass`, which is the primitive class for
+ * `ClassTag.Int` (so `T::class.java` stays `int.class`, as in Kotlin), and a boxed one for `isInstance` and
+ * `cast`, which fail on a primitive class for every boxed value:
+ *
+ * ```
+ * kind 3 (is)         instanceof Object   ->  aload boxed; swap; invokevirtual Class.isInstance
+ * kind 1 (as)         checkcast Object    ->  aload boxed; swap; invokevirtual Class.cast
+ * kind 4 (class lit)  ldc Object.class    ->  aload raw
+ * ```
+ *
+ * Delegation to another reified function needs nothing extra: kotlinc has already inlined the callee into
+ * the host and relabelled its markers with the host's own parameter names.
+ *
+ * The result is an instruction list to be replayed into an INSTANCE method of a facade whose descriptor is
+ * the host's descriptor followed by one `ClassTag` per entry of `reifiedParameterNames`: the host is static,
+ * so every local slot shifts by one for the facade's `this`, and the host's own locals (everything above its
+ * parameters) shift again past the tag parameters and the boxed-class locals the prologue adds. The raw
+ * class overwrites its tag's slot. The trailing return is stripped, like
+ * [InlineBodyTransplantRuntimeBacking.capture], so the caller emits its own correctly-typed one.
+ *
+ * Anything outside the proven shapes (other marker kinds, `typeOf`, unknown parameter names, try/catch,
+ * switches, `invokedynamic`, calls into non-public members) is refused with a reason instead of rewritten.
+ */
+internal object ReifiedClassVariantRewriter {
+    sealed interface Result {
+        data class Ok(val ops: List<(MethodVisitor) -> Unit>) : Result
+
+        data class Skip(val reason: String) : Result
+    }
+
+    private const val IS_KIND = 3
+    private const val AS_KIND = 1
+    private const val CLASS_LITERAL_KIND = 4
+
+    private val INTRINSICS = NES("kotlin/jvm/internal/Intrinsics")
+    private val MARKER = NES("reifiedOperationMarker")
+    private val OBJECT = NES("java/lang/Object")
+    private val CLASS = NES("java/lang/Class")
+    private val CLASS_TAG = NES("scala/reflect/ClassTag")
+    private val METHOD_TYPE = NES("java/lang/invoke/MethodType")
+    private val INIT = NES("<init>")
+    private val TRUSTED_PREFIXES = listOf("java/", "javax/", "kotlin/")
+
+    fun rewrite(
+        hostBytes: ByteArray,
+        hostName: NonEmptyString,
+        hostDescriptor: NonEmptyString,
+        reifiedParameterNames: List<NonEmptyString>,
+        hostClassBytes: (NonEmptyString) -> ByteArray?,
+    ): Result {
+        var captured: Capture? = null
+        val hostParameterSlots = Type.getArgumentTypes(hostDescriptor).sumOf { it.size }
+        ClassReader(hostBytes).accept(
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitMethod(
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
+                    signature: String?,
+                    exceptions: List<NonEmptyString>,
+                ): MethodVisitor? {
+                    if (name != hostName || descriptor != hostDescriptor) return null
+                    val capture = Capture(
+                        reifiedParameterNames,
+                        hostParameterSlots,
+                        hostClassBytes,
+                        isStatic = access.isStatic,
+                    )
+                    captured = capture
+                    return capture
+                }
+            },
+        )
+        val capture = captured ?: return Result.Skip(
+            "kettle: the host declares no method $hostName$hostDescriptor to rewrite into a ClassTag-taking variant; skipped",
+        )
+        capture.rejected?.let {
+            return Result.Skip("kettle: cannot rewrite reified $hostName$hostDescriptor -- $it; skipped")
+        }
+        return Result.Ok(capture.prologue() + capture.finishedOps())
+    }
+
+    private class Capture(
+        private val reified: List<NonEmptyString>,
+        private val hostParameterSlots: Int,
+        private val hostClassBytes: (NonEmptyString) -> ByteArray?,
+        isStatic: Boolean,
+    ) : MethodVisitor(APIVersion.ASM9) {
+        private val ops = mutableListOf<(MethodVisitor) -> Unit>()
+
+        var rejected: String? = if (isStatic) null else "the host method is not static"
+            private set
+
+        private var lastConst: Pair<Int, Int>? = null
+        private var lastLdc: Triple<String, Int, Int>? = null
+        private var pendingKind: Int? = null
+        private var pendingParameter = 0
+        private var lastReturnIndex = -1
+        private val labelIndices = mutableSetOf<Int>()
+
+        /** Instructions to replay, without the trailing return (and any end-of-scope labels after it). */
+        fun finishedOps(): List<(MethodVisitor) -> Unit> {
+            val onlyLabelsAfterReturn = (lastReturnIndex + 1 until ops.size).all { it in labelIndices }
+            return if (lastReturnIndex >= 0 && onlyLabelsAfterReturn) ops.subList(0, lastReturnIndex) else ops
+        }
+
+        private fun reject(reason: String) {
+            if (rejected == null) rejected = reason
+        }
+
+        private fun slot(index: Int): Int = if (index < hostParameterSlots) index + 1 else index + 1 + 2 * reified.size
+
+        private fun rawClassSlot(parameterIndex: Int): Int = hostParameterSlots + 1 + parameterIndex
+
+        private fun boxedClassSlot(parameterIndex: Int): Int = hostParameterSlots + 1 + reified.size + parameterIndex
+
+        /** Per tag: `raw = tag.runtimeClass(); boxed = MethodType.methodType(raw).wrap().returnType()`. */
+        fun prologue(): List<(MethodVisitor) -> Unit> = reified.indices.map { i ->
+            val raw = rawClassSlot(i)
+            val boxed = boxedClassSlot(i)
+            val op: (MethodVisitor) -> Unit = { visitor ->
+                visitor.visitVarInsn(Opcode.ALOAD, raw)
+                visitor.visitMethodInsn(
+                    Opcode.INVOKEINTERFACE,
+                    CLASS_TAG,
+                    NES("runtimeClass"),
+                    NES("()Ljava/lang/Class;"),
+                    true,
+                )
+                visitor.visitInsn(Opcode.DUP)
+                visitor.visitVarInsn(Opcode.ASTORE, raw)
+                visitor.visitMethodInsn(
+                    Opcode.INVOKESTATIC,
+                    METHOD_TYPE,
+                    NES("methodType"),
+                    NES("(Ljava/lang/Class;)Ljava/lang/invoke/MethodType;"),
+                    false,
+                )
+                visitor.visitMethodInsn(
+                    Opcode.INVOKEVIRTUAL,
+                    METHOD_TYPE,
+                    NES("wrap"),
+                    NES("()Ljava/lang/invoke/MethodType;"),
+                    false,
+                )
+                visitor.visitMethodInsn(
+                    Opcode.INVOKEVIRTUAL,
+                    METHOD_TYPE,
+                    NES("returnType"),
+                    NES("()Ljava/lang/Class;"),
+                    false,
+                )
+                visitor.visitVarInsn(Opcode.ASTORE, boxed)
+            }
+            op
+        }
+
+        private fun add(op: (MethodVisitor) -> Unit) {
+            if (pendingKind != null) {
+                reject("a reified marker is not directly followed by its operation")
+                pendingKind = null
+            }
+            ops += op
+            lastConst = null
+            lastLdc = null
+        }
+
+        private fun isTrusted(owner: NonEmptyString): Boolean = TRUSTED_PREFIXES.any { owner.startsWith(it) }
+
+        private fun isPublicClassOfInput(owner: NonEmptyString): Boolean =
+            hostClassBytes(owner)?.let { ClassReader(it).access.isPublic } ?: false
+
+        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
+            val shifted = slot(varIndex)
+            add { it.visitVarInsn(opcode, shifted) }
+        }
+
+        override fun visitIincInsn(varIndex: Int, increment: Int) {
+            val shifted = slot(varIndex)
+            add { it.visitIincInsn(shifted, increment) }
+        }
+
+        override fun visitInsn(opcode: Opcode) {
+            val value = opcode.underlying - Opcode.ICONST_0.underlying
+            when {
+                opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> {
+                    add { it.visitInsn(opcode) }
+                    lastReturnIndex = ops.lastIndex
+                }
+
+                value in 0..5 -> {
+                    add { it.visitInsn(opcode) }
+                    lastConst = value to ops.lastIndex
+                }
+
+                else -> add { it.visitInsn(opcode) }
+            }
+        }
+
+        override fun visitIntInsn(opcode: Opcode, operand: Int) {
+            add { it.visitIntInsn(opcode, operand) }
+            if (opcode == Opcode.BIPUSH) lastConst = operand to ops.lastIndex
+        }
+
+        override fun visitLdcInsn(value: Any?) {
+            val pendingKind = pendingKind
+            if (pendingKind == CLASS_LITERAL_KIND && value == AsmType.getObjectType(OBJECT.toString())) {
+                this.pendingKind = null
+                val cls = rawClassSlot(pendingParameter)
+                ops += { it.visitVarInsn(Opcode.ALOAD, cls) }
+                return
+            }
+            val const = lastConst
+            add { it.visitLdcInsn(value) }
+            if (value is String && const != null && const.second == ops.lastIndex - 1) {
+                lastLdc = Triple(value, const.first, const.second)
+            }
+        }
+
+        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+            val pendingKind = pendingKind
+            val cls = boxedClassSlot(pendingParameter)
+            when {
+                pendingKind == IS_KIND && opcode == Opcode.INSTANCEOF && typeName == OBJECT -> {
+                    this.pendingKind = null
+                    ops += {
+                        it.visitVarInsn(Opcode.ALOAD, cls)
+                        it.visitInsn(Opcode.SWAP)
+                        it.visitMethodInsn(Opcode.INVOKEVIRTUAL, CLASS, NES("isInstance"), NES("(Ljava/lang/Object;)Z"), false)
+                    }
+                }
+
+                pendingKind == AS_KIND && opcode == Opcode.CHECKCAST && typeName == OBJECT -> {
+                    this.pendingKind = null
+                    ops += {
+                        it.visitVarInsn(Opcode.ALOAD, cls)
+                        it.visitInsn(Opcode.SWAP)
+                        it.visitMethodInsn(
+                            Opcode.INVOKEVIRTUAL,
+                            CLASS,
+                            NES("cast"),
+                            NES("(Ljava/lang/Object;)Ljava/lang/Object;"),
+                            false,
+                        )
+                    }
+                }
+
+                !isTrusted(typeName) && !isPublicClassOfInput(typeName) -> {
+                    reject("a type instruction on $typeName, which is neither a platform or stdlib class nor a public class of the input")
+                    add { it.visitTypeInsn(opcode, typeName) }
+                }
+
+                else -> add { it.visitTypeInsn(opcode, typeName) }
+            }
+        }
+
+        override fun visitFieldInsn(
+            opcode: Opcode,
+            owner: NonEmptyString,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+        ) {
+            val staticAccess = opcode == Opcode.GETSTATIC || opcode == Opcode.PUTSTATIC
+            when {
+                !staticAccess -> reject("accesses instance field $owner.$name")
+                !isTrusted(owner) &&
+                    !InlineBodyTransplantRuntimeBacking.isPublicMember(hostClassBytes, owner, name, descriptor, true) ->
+                    reject("reads or writes non-public field $owner.$name:$descriptor")
+            }
+            add { it.visitFieldInsn(opcode, owner, name, descriptor) }
+        }
+
+        override fun visitMethodInsn(
+            opcode: Opcode,
+            owner: NonEmptyString,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            isInterface: Boolean,
+        ) {
+            if (owner == INTRINSICS && name == MARKER) {
+                openMarker()
+                return
+            }
+            when {
+                opcode == Opcode.INVOKESPECIAL && !(name == INIT && (isTrusted(owner) || isPublicClassOfInput(owner))) ->
+                    reject("invokespecial $owner.$name$descriptor")
+
+                !isTrusted(owner) &&
+                    !InlineBodyTransplantRuntimeBacking.isPublicMember(hostClassBytes, owner, name, descriptor, false) ->
+                    reject("calls non-public target $owner.$name$descriptor")
+            }
+            add { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
+        }
+
+        /** Consumes the `iconst kind; ldc "T"` just captured and arms the operation that must follow. */
+        private fun openMarker() {
+            val ldc = lastLdc
+            if (ldc == null || pendingKind != null) {
+                reject("a reified marker call is not preceded by its constant operands")
+                return
+            }
+            val [name, kind, constIndex] = ldc
+            while (ops.size > constIndex) ops.removeLast()
+            lastConst = null
+            lastLdc = null
+            val parameterIndex = reified.indexOf(NES(name))
+            when {
+                kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND) ->
+                    reject("marker kind $kind for '$name' is not an is-check, as-cast or class literal")
+
+                parameterIndex < 0 -> reject("the marker names '$name', which has no ClassTag parameter ($reified)")
+
+                else -> {
+                    pendingKind = kind
+                    pendingParameter = parameterIndex
+                }
+            }
+        }
+
+        override fun visitJumpInsn(opcode: Opcode, label: Label) = add { it.visitJumpInsn(opcode, label) }
+
+        override fun visitLabel(label: Label) {
+            ops += { it.visitLabel(label) }
+            labelIndices += ops.lastIndex
+        }
+
+        override fun visitTryCatchBlock(start: Label, end: Label, handler: Label, type: Type) =
+            reject("has a try/catch block")
+
+        override fun visitInvokeDynamicInsn(
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            bootstrapMethodHandle: Handle?,
+            vararg bootstrapMethodArguments: Any?,
+        ) = reject("invokedynamic $name$descriptor")
+
+        override fun visitMultiANewArrayInsn(descriptor: NonEmptyString, numDimensions: Int) =
+            reject("multianewarray $descriptor")
+
+        override fun visitTableSwitchInsn(min: Int, max: Int, dflt: Label, vararg labels: Label) =
+            reject("tableswitch")
+
+        override fun visitLookupSwitchInsn(dflt: Label, keys: IntArray?, labels: Array<Label>?) =
+            reject("lookupswitch")
+
+        override fun visitLineNumber(line: Int, start: Label) {}
+
+        override fun visitFrame(type: FrameType, numLocal: Int, local: Array<Any?>?, numStack: Int, stack: Array<Any?>?) {}
+
+        override fun visitLocalVariable(
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            signature: String?,
+            start: Label,
+            end: Label,
+            index: Int,
+        ) {}
+
+        override fun visitMaxs(maxStack: Int, maxLocals: Int) {}
+
+        override fun visitCode() {}
+
+        override fun visitEnd() {
+            if (pendingKind != null) reject("a reified marker is not followed by its operation")
+        }
+    }
+}

@@ -31,9 +31,11 @@ class ReifiedTypeParameterAcceptanceTest {
         const val FIXTURE_SOURCE = """
             package kettle.sample
 
+            import kotlin.reflect.typeOf
+
             inline fun <reified T> isInstanceOfT(x: Any?): Boolean = x is T
 
-            inline fun <reified T> classNameOfT(): String = T::class.java.simpleName
+            inline fun <reified T> classNameOfT(): String = typeOf<T>().toString()
 
             fun greet(name: String): String = "hello " + name
             """
@@ -41,13 +43,14 @@ class ReifiedTypeParameterAcceptanceTest {
 
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "Reified.kt" to FIXTURE_SOURCE.trimIndent())
 
-    // KNOWN-GAP: All reified functions refused; flips when reified inline functions are supported
+    // KNOWN-GAP: a typeOf marker is refused; flips when reified functions needing a generic KType are supported
     @Test
-    fun `every reified function is refused with a located, categorised warning naming FUTURE-01`(
+    fun `a reified function whose body needs typeOf is refused with a located, categorised warning naming FUTURE-01`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        out.kettleWarnings.shouldHaveEntryContainingAll("isInstanceOfT", "FUTURE-01")
+        // An is-check is rewritten into a ClassTag-taking variant and so is no longer refused.
+        out.kettleWarnings shouldHaveNoEntryContaining "isInstanceOfT"
         out.kettleWarnings.shouldHaveEntryContainingAll("classNameOfT", "FUTURE-01")
         // The ORDINARY declaration alongside them must NOT be refused -- one unrepresentable declaration
         // doesn't sacrifice the rest of the module.

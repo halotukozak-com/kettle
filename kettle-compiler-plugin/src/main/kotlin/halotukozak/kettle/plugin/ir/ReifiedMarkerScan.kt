@@ -1,12 +1,16 @@
 package halotukozak.kettle.plugin.ir
 
+import org.jetbrains.kotlin.ir.IrStatement
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrClassReference
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -27,41 +31,85 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
  * `true`; everything else answers `false`.
  */
 internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
-    get() {
-        val reified = typeParameters.filter { it.isReified }.map { it.symbol }.toSet()
-        if (reified.isEmpty() || body == null) return null
-        val scan = ReifiedUseScan(reified)
-        transformChildrenVoid(scan)
-        return scan.found
-    }
+    get() = reifiedUseScan()?.found
+
+/**
+ * Whether every reified use in the body is one the bytecode rewrite handles: `is`, `!is` and `as` with the type
+ * parameter itself as the operand, or a class reference to it. Anything the scan cannot classify from IR (a call
+ * to another reified function, which may hide `typeOf`; a lambda or object expression, which kotlinc may
+ * regenerate; `as?`; the type parameter nested in a type argument) answers `false`. Delegation to a simple
+ * reified function is therefore only derived by the metadata front end, which reads the inlined bytecode.
+ */
+internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
+    get() = reifiedUseScan()?.let { it.found && !it.unclassifiable } == true
+
+private fun IrSimpleFunction.reifiedUseScan(): ReifiedUseScan? {
+    val reified = typeParameters.filter { it.isReified }.map { it.symbol }.toSet()
+    if (reified.isEmpty() || body == null) return null
+    val scan = ReifiedUseScan(reified)
+    transformChildrenVoid(scan)
+    return scan
+}
 
 private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : IrElementTransformerVoid() {
     var found = false
         private set
 
+    /** Set by a reified use or a construct whose marker shape cannot be told from IR; see [reifiedMarkersAreSimple]. */
+    var unclassifiable = false
+        private set
+
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
-        found = found || expression.typeOperand.mentionsReified
+        val operand = expression.typeOperand
+        if (operand.mentionsReified) {
+            found = true
+            unclassifiable =
+                unclassifiable || operand.classifierOrNull !in reified || expression.operator !in SIMPLE_OPERATORS
+        }
         return super.visitTypeOperator(expression)
     }
 
     override fun visitClassReference(expression: IrClassReference): IrExpression {
-        found = found || expression.classType.mentionsReified
+        val type = expression.classType
+        if (type.mentionsReified) {
+            found = true
+            unclassifiable = unclassifiable || type.classifierOrNull !in reified
+        }
         return super.visitClassReference(expression)
     }
 
     override fun visitCall(expression: IrCall): IrExpression {
-        found = found || expression.symbol.owner.hasReifiedTypeParameter
+        markReifiedCallee(expression.symbol.owner.hasReifiedTypeParameter)
         return super.visitCall(expression)
     }
 
     override fun visitConstructorCall(expression: IrConstructorCall): IrExpression {
-        found = found || expression.symbol.owner.hasReifiedTypeParameter
+        markReifiedCallee(expression.symbol.owner.hasReifiedTypeParameter)
         return super.visitConstructorCall(expression)
     }
 
     override fun visitFunctionReference(expression: IrFunctionReference): IrExpression {
-        found = found || expression.symbol.owner.hasReifiedTypeParameter
+        markReifiedCallee(expression.symbol.owner.hasReifiedTypeParameter)
         return super.visitFunctionReference(expression)
+    }
+
+    override fun visitFunctionExpression(expression: IrFunctionExpression): IrExpression {
+        unclassifiable = true
+        return super.visitFunctionExpression(expression)
+    }
+
+    override fun visitClass(declaration: IrClass): IrStatement {
+        unclassifiable = true
+        return super.visitClass(declaration)
+    }
+
+    private fun markReifiedCallee(reifiedCallee: Boolean) {
+        found = found || reifiedCallee
+        unclassifiable = unclassifiable || reifiedCallee
+    }
+
+    private companion object {
+        val SIMPLE_OPERATORS = setOf(IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF, IrTypeOperator.CAST)
     }
 
     private val IrFunction.hasReifiedTypeParameter: Boolean

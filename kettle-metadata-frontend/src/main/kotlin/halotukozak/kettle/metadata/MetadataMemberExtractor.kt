@@ -131,6 +131,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     isSuspend = fn.isSuspend,
                     jvmMethodName = fn.jvmName?.takeIf { it.toString() != fn.name },
                     hostHoldsReifiedMarker = fn.hostHoldsReifiedMarker(hostBytes),
+                    reifiedMarkersAreSimple = fn.reifiedMarkersAreSimple(hostBytes),
                 )
             }
         }
@@ -144,6 +145,15 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         val descriptor = erasedDescriptor.nn()
         AsmClassFacts.hostHoldsReifiedMarker(bytes, name.toString(), descriptor.toString()).nn()
     }
+
+    /** The metadata-front-end half of [KFunctionDecl.reifiedMarkersAreSimple]; `false` when the host bytes cannot be read. */
+    private fun KmFunction.reifiedMarkersAreSimple(hostBytes: () -> ByteArray?): Boolean = nullable {
+        assume(typeParameters.any { it.isReified })
+        val bytes = hostBytes().nn()
+        val name = jvmName.nn()
+        val descriptor = erasedDescriptor.nn()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, name.toString(), descriptor.toString())
+    } ?: false
 
     /**
      * Kotlin extension properties and contextual properties are skipped here, mirroring

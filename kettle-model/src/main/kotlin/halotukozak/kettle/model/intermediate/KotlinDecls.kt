@@ -331,6 +331,13 @@ data class KFunctionDecl(
      * `null` means the front end could not tell and is treated as marker-bearing.
      */
     val hostHoldsReifiedMarker: Boolean? = null,
+    /**
+     * True when every `reifiedOperationMarker` in the host body is an is-check, as-cast or class literal and
+     * nothing else (no `typeOf`, no regenerated crossinline class, no `$default` sibling), so a variant taking
+     * one `java.lang.Class` per reified type parameter can be produced by rewriting the host bytecode.
+     * Only meaningful together with [hostHoldsReifiedMarker]; false when unknown.
+     */
+    val reifiedMarkersAreSimple: Boolean = false,
 ) {
     init {
         require(extensionReceiver == null || valueParameters.none { it.name == extensionReceiver.name }) {

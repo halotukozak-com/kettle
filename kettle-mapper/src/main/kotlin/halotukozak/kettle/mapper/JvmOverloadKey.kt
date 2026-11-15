@@ -22,8 +22,10 @@ internal val Scala3DefDef.jvmOverloadKey: NonEmptyString
     get() = name + erasedParameters
 
 private val Scala3DefDef.erasedParameters: String
-    get() = (listOfNotNull(receiverParam) + contextParams + params + listOfNotNull(suspendClause?.param))
-        .joinToString("", "(", ")") { it.type.descriptor() }
+    get() = (
+        listOfNotNull(receiverParam) + contextParams + params + listOfNotNull(suspendClause?.param) +
+            reifiedTagParams
+    ).joinToString("", "(", ")") { it.type.descriptor() }
 
 /** [jvmOverloadKey] under the real compiled JVM name, which differs from [Scala3DefDef.name] when the declaration carries a JVM-name override. */
 internal val Scala3DefDef.realJvmOverloadKey: NonEmptyString

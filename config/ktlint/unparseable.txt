@@ -112,6 +112,7 @@ kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/model/QualifiedR
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/pickle/ClassPickler.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/pickle/NameTableWriter.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/pickle/Scala3TreePickler.kt
+kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/reified/ReifiedClassVariantRewriter.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/stdlib/StdlibSymbols.kt
 kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/AbstractFlagGroundTruthTest.kt
 kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/AppliedGenericShapeAcceptanceTest.kt

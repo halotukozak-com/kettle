@@ -4,7 +4,12 @@ import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.tree.AbstractInsnNode
 import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.InsnNode
+import org.objectweb.asm.tree.IntInsnNode
+import org.objectweb.asm.tree.InvokeDynamicInsnNode
+import org.objectweb.asm.tree.LdcInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.MethodNode
 import org.objectweb.asm.tree.TypeInsnNode
@@ -62,6 +67,48 @@ object AsmClassFacts {
         return (listOf(host) + variants).any { it.callsReifiedMarker(node.name) }
     }
 
+    /**
+     * Whether every `reifiedOperationMarker` in the host method [jvmName]`[descriptor]` is an is-check, as-cast
+     * or class-literal marker (kinds 3, 1, 4) and the host spawns no regenerated class, has no `$default`
+     * sibling and uses no `invokedynamic`; `false` when the method is not in the class.
+     */
+    fun reifiedMarkersAreSimple(
+        bytes: ByteArray,
+        jvmName: String,
+        descriptor: String,
+    ): Boolean {
+        val node = ClassNode().also {
+            ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
+        }
+        val host = node.methods.firstOrNull { it.name == jvmName && it.desc == descriptor } ?: return false
+        val hasDefaultVariant = node.methods.any { it.name == "$jvmName\$default" }
+        return !hasDefaultVariant && host.instructions.all { insn -> insn.isSimpleForClassVariant(node.name) }
+    }
+
+    private fun AbstractInsnNode.isSimpleForClassVariant(ownerInternalName: String): Boolean = when (this) {
+        is InvokeDynamicInsnNode -> false
+        is TypeInsnNode -> opcode != Opcodes.NEW || !desc.startsWith("$ownerInternalName\$")
+        is MethodInsnNode -> !(owner == INTRINSICS && name == REIFIED_MARKER) || markerKind() in SIMPLE_MARKER_KINDS
+        else -> true
+    }
+
+    /** The constant kind pushed by the `iconst`/`bipush` before the `ldc` name of this marker call, `null` if computed. */
+    private fun MethodInsnNode.markerKind(): Int? {
+        val name = previousRealInsn() as? LdcInsnNode ?: return null
+        if (name.cst !is String) return null
+        return when (val kind = name.previousRealInsn()) {
+            is InsnNode -> (kind.opcode - Opcodes.ICONST_0).takeIf { it in 0..5 }
+            is IntInsnNode -> kind.operand.takeIf { kind.opcode == Opcodes.BIPUSH }
+            else -> null
+        }
+    }
+
+    private fun AbstractInsnNode.previousRealInsn(): AbstractInsnNode? {
+        var previous = this.previous
+        while (previous != null && previous.opcode < 0) previous = previous.previous
+        return previous
+    }
+
     private fun MethodNode.callsReifiedMarker(ownerInternalName: String): Boolean = instructions.any { insn ->
         when (insn) {
             is MethodInsnNode -> insn.owner == INTRINSICS && insn.name == REIFIED_MARKER
@@ -72,4 +119,7 @@ object AsmClassFacts {
 
     private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
     private const val REIFIED_MARKER = "reifiedOperationMarker"
+
+    /** `reifiedOperationMarker` kinds: 1 as-cast, 3 is-check, 4 class literal. */
+    private val SIMPLE_MARKER_KINDS = setOf(1, 3, 4)
 }

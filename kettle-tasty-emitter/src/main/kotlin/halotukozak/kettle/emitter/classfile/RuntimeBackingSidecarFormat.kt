@@ -57,6 +57,10 @@ internal val FORWARDER_HOST_DESC = NES("hostdesc")
  *  every other optional suffix is. */
 internal val FORWARDER_DIRECT_BRIDGE = NES("directbridge")
 
+/** The optional `forwarder` sidecar token (immediately before the always-last [BOXED_RETURN]) introducing the comma-joined reified type
+ *  parameter names -- see [Forwarder.reifiedClassParams]. */
+internal val FORWARDER_REIFIED = NES("reified")
+
 /** The optional, always-last `forwarder`/`suspendforwarder`/`valueclasserasureforwarder` sidecar token introducing
  *  a [RuntimeBackingSpec.BoxedReturn] as `boxreturn <boxInternalName> <rootDescriptor> <0|1>`. */
 internal val BOXED_RETURN = NES("boxreturn")
@@ -190,16 +194,24 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
     } else {
         ""
     }
+    val reifiedSuffix = if (forwarder.reifiedClassParams.isNotEmpty()) {
+        " $FORWARDER_REIFIED ${forwarder.reifiedClassParams.joinToString(",")}"
+    } else {
+        ""
+    }
     return "$directive ${name.escapeSidecarName()} ${hostName.escapeSidecarName()} $descriptor $hostInternalName " +
         (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + hostDescSuffix +
-        mangledSuffix + directBridgeSuffix + boxedReturnSuffix(forwarder.boxedReturn)
+        mangledSuffix + directBridgeSuffix + reifiedSuffix + boxedReturnSuffix(forwarder.boxedReturn)
 }
 
 /** Parses one [Forwarder] line's body (everything after its directive token, e.g. `"forwarder "` /
  *  `"suspendforwarder "`) -- shared by [Forwarder]/`suspendForwarders`'s directives, whose bodies are
  *  byte-identical; [originalLine] is only for error messages. */
 internal fun parseForwarder(originalLine: String, body: String): Forwarder {
-    val [boxedReturn, rawParts] = splitBoxedReturn(body.split(" ").map { it.toNonEmpty() })
+    val [boxedReturn, allParts] = splitBoxedReturn(body.split(" ").map { it.toNonEmpty() })
+    val hasReified = allParts.size >= 2 && allParts[allParts.size - 2] == FORWARDER_REIFIED
+    val reifiedClassParams = if (hasReified) allParts.last().split(",").map { it.toNonEmpty() } else []
+    val rawParts = if (hasReified) allParts.dropLast(2) else allParts
     // Strip an optional trailing " directbridge <hostDescriptor> <0|1> <paramIndices>" 4-tuple
     // FIRST (the outermost/rightmost suffix render emits), then an optional trailing " mangled"
     // token, then an optional trailing " vararg <hostDescriptor> <element>" triple, so an existing
@@ -257,6 +269,7 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         varargElementInternalName = varargElement,
         directBridgeReturn = directBridgeReturn,
         directBridgeParamIndices = directBridgeParamIndices,
+        reifiedClassParams = reifiedClassParams,
         boxedReturn = boxedReturn,
     )
 }

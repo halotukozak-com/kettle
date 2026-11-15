@@ -1,0 +1,497 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
+package halotukozak.kettle.emitter.reified
+
+import halotukozak.kettle.emitter.asm.AccessFlag
+import halotukozak.kettle.emitter.asm.ClassFileVersion
+import halotukozak.kettle.emitter.asm.ClassWriter
+import halotukozak.kettle.emitter.asm.MethodVisitor
+import halotukozak.kettle.emitter.asm.Opcode
+import halotukozak.kettle.emitter.classfile.BackingResult
+import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
+import halotukozak.kettle.emitter.classfile.forwarderLine
+import halotukozak.kettle.emitter.classfile.parseForwarder
+import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Ok
+import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Skip
+import halotukozak.kettle.emitter.support.InMemoryClassLoader
+import halotukozak.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldBeBlank
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
+import org.junit.jupiter.api.Test
+import org.objectweb.asm.Label
+import org.objectweb.asm.util.CheckClassAdapter
+import java.io.PrintWriter
+import java.io.StringWriter
+import java.lang.reflect.InvocationTargetException
+import org.objectweb.asm.Type as AsmType
+
+/**
+ * Proves [ReifiedClassVariantRewriter] on host methods hand-built to the exact shape `javap` shows for
+ * kotlinc 2.4 output of `inline fun <reified T> ...` (marker call, then the placeholder operation on
+ * `java.lang.Object`). The rewritten instructions are replayed into a real instance method that is loaded
+ * and executed on a real JVM, which also runs the bytecode verifier.
+ */
+class ReifiedClassVariantRewriterTest {
+    private val rkt = NES("kettle/sample/RKt")
+    private val marker = NES("reifiedOperationMarker")
+    private val intrinsics = NES("kotlin/jvm/internal/Intrinsics")
+
+    private fun MethodVisitor.marker(kind: Int, name: String) {
+        visitInsn(
+            when (kind) {
+                0 -> Opcode.ICONST_0
+                1 -> Opcode.ICONST_1
+                2 -> Opcode.ICONST_2
+                3 -> Opcode.ICONST_3
+                4 -> Opcode.ICONST_4
+                5 -> Opcode.ICONST_5
+                else -> error("unsupported kind $kind")
+            },
+        )
+        visitLdcInsn(name)
+        visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, marker, NES("(ILjava/lang/String;)V"), false)
+    }
+
+    private fun hostWith(vararg methods: Triple<String, String, MethodVisitor.() -> Unit>): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+            visit(
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+                rkt,
+                superName = NES("java/lang/Object"),
+            )
+            for ((name, descriptor, body) in methods) {
+                with(
+                    visitMethod(
+                        AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
+                        NES(name),
+                        NES(descriptor),
+                    ).shouldNotBeNull(),
+                ) {
+                    visitCode()
+                    body()
+                    visitMaxs(0, 0)
+                    visitEnd()
+                }
+            }
+            visitEnd()
+            toByteArray()
+        }
+
+    /** `isA`: `iconst_0; istore_1; aload_0; marker(3, "T"); instanceof Object; ireturn`. */
+    private val isA: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("isA", "(Ljava/lang/Object;)Z") {
+            visitInsn(Opcode.ICONST_0)
+            visitVarInsn(Opcode.ISTORE, 1)
+            visitVarInsn(Opcode.ALOAD, 0)
+            marker(3, "T")
+            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitInsn(Opcode.IRETURN)
+        }
+
+    /** `classNameOfT`: `T::class.java.simpleName`. */
+    private val classNameOfT: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("classNameOfT", "()Ljava/lang/String;") {
+            visitInsn(Opcode.ICONST_0)
+            visitVarInsn(Opcode.ISTORE, 0)
+            marker(4, "T")
+            visitLdcInsn(AsmType.getObjectType("java/lang/Object"))
+            visitTypeInsn(Opcode.CHECKCAST, NES("java/lang/Class"))
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                NES("java/lang/Class"),
+                NES("getSimpleName"),
+                NES("()Ljava/lang/String;"),
+                false,
+            )
+            visitInsn(Opcode.ARETURN)
+        }
+
+    /** `castTo`: `x as T`. */
+    private val castTo: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("castTo", "(Ljava/lang/Object;)Ljava/lang/Object;") {
+            visitInsn(Opcode.ICONST_0)
+            visitVarInsn(Opcode.ISTORE, 1)
+            visitVarInsn(Opcode.ALOAD, 0)
+            marker(1, "T")
+            visitTypeInsn(Opcode.CHECKCAST, NES("java/lang/Object"))
+            visitInsn(Opcode.ARETURN)
+        }
+
+    /** `either<T, U>(a: Long, x: Any?)`: `x is T || x is U`, a wide parameter, a branch and a local. */
+    private val either: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("either", "(JLjava/lang/Object;)Z") {
+            val yes = Label()
+            visitInsn(Opcode.ICONST_0)
+            visitVarInsn(Opcode.ISTORE, 3)
+            visitVarInsn(Opcode.ALOAD, 2)
+            marker(3, "T")
+            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitJumpInsn(Opcode.IFNE, yes)
+            visitVarInsn(Opcode.ALOAD, 2)
+            marker(3, "U")
+            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitInsn(Opcode.IRETURN)
+            visitLabel(yes)
+            visitInsn(Opcode.ICONST_1)
+            visitInsn(Opcode.IRETURN)
+        }
+
+    private fun rewrite(
+        hostBytes: ByteArray,
+        name: String,
+        descriptor: String,
+        vararg reified: String,
+        hostClassBytes: (halotukozak.kettle.util.NonEmptyString) -> ByteArray? = { null },
+    ): ReifiedClassVariantRewriter.Result = ReifiedClassVariantRewriter.rewrite(
+        hostBytes,
+        NES(name),
+        NES(descriptor),
+        reified.map { NES(it) },
+        hostClassBytes = hostClassBytes,
+    )
+
+    private fun emptyClass(access: AccessFlag): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            ClassFileVersion.V1_8,
+            access or AccessFlag.SUPER,
+            NES("kettle/sample/Other"),
+            superName = NES("java/lang/Object"),
+        )
+        visitEnd()
+        toByteArray()
+    }
+
+    private fun classWithPublicConstructor(access: AccessFlag): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+            visit(
+                ClassFileVersion.V1_8,
+                access or AccessFlag.SUPER,
+                NES("kettle/sample/Other"),
+                superName = NES("java/lang/Object"),
+            )
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+                visitCode()
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+                visitInsn(Opcode.RETURN)
+                visitMaxs(1, 1)
+                visitEnd()
+            }
+            visitEnd()
+            toByteArray()
+        }
+
+    private val newOther: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("newOther", "()Ljava/lang/Object;") {
+            visitTypeInsn(Opcode.NEW, NES("kettle/sample/Other"))
+            visitInsn(Opcode.DUP)
+            visitMethodInsn(Opcode.INVOKESPECIAL, NES("kettle/sample/Other"), NES("<init>"), NES("()V"), false)
+            visitInsn(Opcode.ARETURN)
+        }
+
+    private val instanceOfOther: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("isOther", "(Ljava/lang/Object;)Z") {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitTypeInsn(Opcode.INSTANCEOF, NES("kettle/sample/Other"))
+            visitInsn(Opcode.IRETURN)
+        }
+
+    /** Loads a facade whose single instance method [name]`[descriptor]` carries [ops] plus [returnOpcode]. */
+    private fun loadFacade(
+        name: String,
+        descriptor: String,
+        ops: List<(MethodVisitor) -> Unit>,
+        returnOpcode: Opcode,
+    ): Any {
+        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        with(cw) {
+            visit(
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+                NES("kettle/sample/Facade"),
+                superName = NES("java/lang/Object"),
+            )
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+                visitCode()
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+                visitInsn(Opcode.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            with(visitMethod(AccessFlag.PUBLIC, NES(name), NES(descriptor)).shouldNotBeNull()) {
+                visitCode()
+                ops.forEach { it(this) }
+                visitInsn(returnOpcode)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+        }
+        val loader = InMemoryClassLoader("kettle/sample/Facade" to cw.toByteArray(), parent = javaClass.classLoader)
+        return Class.forName("kettle.sample.Facade", true, loader).getDeclaredConstructor().newInstance()
+    }
+
+    /** A real `scala.reflect.ClassTag` for [cls], built reflectively as the module has no Scala dependency. */
+    private fun tag(cls: Class<*>): Any {
+        val companion = Class.forName("scala.reflect.ClassTag\$").getField("MODULE\$").get(null)
+        return companion.javaClass.methods
+            .single { it.name == "apply" }
+            .invoke(companion, cls)
+    }
+
+    private fun Any.call(name: String, vararg args: Any?): Any? =
+        javaClass.methods.single { it.name == name }.invoke(this, *args)
+
+    @Test
+    fun `an is-check variant takes a Class and matches the Kotlin result on a real JVM`() {
+        val result = rewrite(hostWith(isA), "isA", "(Ljava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade("isA", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
+
+        facade.call("isA", "s", tag(String::class.java)) shouldBe true
+        facade.call("isA", 1, tag(String::class.java)) shouldBe false
+        facade.call("isA", null, tag(String::class.java)) shouldBe false
+    }
+
+    @Test
+    fun `an is-check on a primitive type parameter matches the boxed value`() {
+        val result = rewrite(hostWith(isA), "isA", "(Ljava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade("isA", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
+
+        facade.call("isA", 5, tag(Int::class.javaPrimitiveType!!)) shouldBe true
+        facade.call("isA", 5L, tag(Int::class.javaPrimitiveType!!)) shouldBe false
+        facade.call("isA", 5L, tag(Long::class.javaPrimitiveType!!)) shouldBe true
+        facade.call("isA", true, tag(Boolean::class.javaPrimitiveType!!)) shouldBe true
+        facade.call("isA", "s", tag(Boolean::class.javaPrimitiveType!!)) shouldBe false
+    }
+
+    @Test
+    fun `an as-cast on a primitive type parameter returns the boxed value`() {
+        val result = rewrite(hostWith(castTo), "castTo", "(Ljava/lang/Object;)Ljava/lang/Object;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "castTo",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+            result.ops,
+            Opcode.ARETURN,
+        )
+
+        facade.call("castTo", 3, tag(Int::class.javaPrimitiveType!!)) shouldBe 3
+        facade.call("castTo", 3L, tag(Long::class.javaPrimitiveType!!)) shouldBe 3L
+        shouldThrow<InvocationTargetException> { facade.call("castTo", 3L, tag(Int::class.javaPrimitiveType!!)) }
+            .targetException
+            .shouldBeInstanceOf<ClassCastException>()
+    }
+
+    @Test
+    fun `a class-literal variant returns the Class it was given`() {
+        val result = rewrite(hostWith(classNameOfT), "classNameOfT", "()Ljava/lang/String;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade =
+            loadFacade("classNameOfT", "(Lscala/reflect/ClassTag;)Ljava/lang/String;", result.ops, Opcode.ARETURN)
+
+        facade.call("classNameOfT", tag(String::class.java)) shouldBe "String"
+        facade.call("classNameOfT", tag(Int::class.javaPrimitiveType!!)) shouldBe "int"
+    }
+
+    @Test
+    fun `an as-cast variant casts through the Class and throws on a mismatch`() {
+        val result = rewrite(hostWith(castTo), "castTo", "(Ljava/lang/Object;)Ljava/lang/Object;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "castTo",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+            result.ops,
+            Opcode.ARETURN,
+        )
+
+        facade.call("castTo", "s", tag(String::class.java)) shouldBe "s"
+        shouldThrow<InvocationTargetException> { facade.call("castTo", 1, tag(String::class.java)) }
+            .targetException
+            .shouldBeInstanceOf<ClassCastException>()
+    }
+
+    @Test
+    fun `two reified parameters, a wide parameter, a branch and a local keep their slots apart`() {
+        val result = rewrite(hostWith(either), "either", "(JLjava/lang/Object;)Z", "T", "U")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "either",
+            "(JLjava/lang/Object;Lscala/reflect/ClassTag;Lscala/reflect/ClassTag;)Z",
+            result.ops,
+            Opcode.IRETURN,
+        )
+
+        facade.call("either", 7L, "s", tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldBe true
+        facade.call("either", 7L, 5, tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldBe true
+        facade.call("either", 7L, 2.0, tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldBe false
+    }
+
+    @Test
+    fun `a typeOf marker is refused with its kind named`() {
+        val typeOf: Triple<String, String, MethodVisitor.() -> Unit> =
+            Triple("typeOfT", "()Ljava/lang/Object;") {
+                visitInsn(Opcode.ICONST_5)
+                visitLdcInsn("T")
+                visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, marker, NES("(ILjava/lang/String;)V"), false)
+                visitInsn(Opcode.ACONST_NULL)
+                visitInsn(Opcode.ARETURN)
+            }
+        val result = rewrite(hostWith(typeOf), "typeOfT", "()Ljava/lang/Object;", "T")
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "marker kind 5"
+    }
+
+    @Test
+    fun `a type instruction on a public class of the same input is kept`() {
+        val result = rewrite(
+            hostWith(instanceOfOther),
+            "isOther",
+            "(Ljava/lang/Object;)Z",
+            "T",
+            hostClassBytes = { emptyClass(AccessFlag.PUBLIC) },
+        )
+        result.shouldBeInstanceOf<Ok>()
+    }
+
+    @Test
+    fun `a type instruction on a non-public class of the same input is refused`() {
+        val result = rewrite(
+            hostWith(instanceOfOther),
+            "isOther",
+            "(Ljava/lang/Object;)Z",
+            "T",
+            hostClassBytes = { emptyClass(AccessFlag(0)) },
+        )
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "kettle/sample/Other"
+    }
+
+    @Test
+    fun `a public constructor of a public class of the same input is kept`() {
+        val result = rewrite(
+            hostWith(newOther),
+            "newOther",
+            "()Ljava/lang/Object;",
+            "T",
+            hostClassBytes = { classWithPublicConstructor(AccessFlag.PUBLIC) },
+        )
+        result.shouldBeInstanceOf<Ok>()
+    }
+
+    @Test
+    fun `a constructor of a non-public class of the same input is refused`() {
+        val result = rewrite(
+            hostWith(newOther),
+            "newOther",
+            "()Ljava/lang/Object;",
+            "T",
+            hostClassBytes = { classWithPublicConstructor(AccessFlag(0)) },
+        )
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "kettle/sample/Other"
+    }
+
+    @Test
+    fun `a type instruction on a class absent from the input is refused`() {
+        val result = rewrite(hostWith(instanceOfOther), "isOther", "(Ljava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Skip>()
+    }
+
+    @Test
+    fun `a marker naming a type parameter that has no Class parameter is refused`() {
+        val result = rewrite(hostWith(isA), "isA", "(Ljava/lang/Object;)Z", "U")
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "T"
+    }
+
+    @Test
+    fun `a host that does not declare the method is refused`() {
+        val result = rewrite(hostWith(isA), "missing", "(Ljava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Skip>()
+    }
+
+    @Test
+    fun `a body with a try-catch block is refused`() {
+        val guarded: Triple<String, String, MethodVisitor.() -> Unit> =
+            Triple("guarded", "(Ljava/lang/Object;)Z") {
+                val start = Label()
+                val end = Label()
+                val handler = Label()
+                visitTryCatchBlock(
+                    start,
+                    end,
+                    handler,
+                    halotukozak.kettle.emitter.asm.Type
+                        .getObjectType(NES("java/lang/Exception")),
+                )
+                visitLabel(start)
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(
+                    Opcode.INVOKESTATIC,
+                    intrinsics,
+                    NES("checkNotNull"),
+                    NES("(Ljava/lang/Object;)V"),
+                    false,
+                )
+                visitLabel(end)
+                visitInsn(Opcode.ICONST_1)
+                visitInsn(Opcode.IRETURN)
+                visitLabel(handler)
+                visitInsn(Opcode.POP)
+                visitInsn(Opcode.ICONST_0)
+                visitInsn(Opcode.IRETURN)
+            }
+        val result = rewrite(hostWith(guarded), "guarded", "(Ljava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Skip>()
+    }
+
+    @Test
+    fun `the module facade backs a Class-taking forwarder with the rewritten host body and the sidecar keeps it`() {
+        val forwarder = RuntimeBackingSpec.Forwarder(
+            name = NES("isA"),
+            descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
+            hostInternalName = rkt,
+            hostIsStatic = true,
+            hostDescriptor = NES("(Ljava/lang/Object;)Z"),
+            reifiedClassParams = [NES("T")],
+        )
+        parseForwarder("forwarder", forwarderLine("forwarder", forwarder).removePrefix("forwarder ")) shouldBe forwarder
+
+        val spec = RuntimeBackingSpec.ModuleFacade(
+            rootInternalName = NES("kettle/sample/Tops\$package"),
+            moduleInternalName = NES("kettle/sample/Tops\$package\$"),
+            simpleName = NES("Tops"),
+            facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
+        )
+        val hostBytes = hostWith(isA)
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> ifOrNull(host == rkt) { hostBytes } }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
+        result.value.skippedMembers.shouldBeEmpty()
+
+        val verifyOutput = StringWriter()
+        CheckClassAdapter.verify(
+            org.objectweb.asm.ClassReader(result.value.moduleBytes),
+            false,
+            PrintWriter(verifyOutput),
+        )
+        verifyOutput.toString().shouldBeBlank()
+
+        val loader = InMemoryClassLoader(
+            "kettle/sample/Tops\$package\$" to result.value.moduleBytes,
+            parent = javaClass.classLoader,
+        )
+        val module = Class.forName("kettle.sample.Tops\$package\$", true, loader).getField("MODULE\$").get(null)
+        module.call("isA", "s", tag(String::class.java)) shouldBe true
+        module.call("isA", 1, tag(String::class.java)) shouldBe false
+    }
+}

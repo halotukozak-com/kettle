@@ -69,7 +69,7 @@ internal object InlineBodyTransplantRuntimeBacking {
     /** True when [owner]'s real compiled class declares a PUBLIC member (method or field) named [name]
      *  with [descriptor]. Reads fresh every call -- transplant targets are rare, a dedicated cache would be
      *  premature. */
-    private fun isPublicMember(
+    internal fun isPublicMember(
         hostClassBytes: (NonEmptyString) -> ByteArray?,
         owner: NonEmptyString,
         name: NonEmptyString,
