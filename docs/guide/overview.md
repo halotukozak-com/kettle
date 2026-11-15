@@ -88,7 +88,7 @@ Delivery has two halves, split across the bytecode boundary (`KettleGradlePlugin
 2. **After compilation**, a `kettleAttachTasty<Compilation>` `JavaExec` task runs `TastyAttributionPass` over the
    same output directory. It runs out of process, so `tasty-core` and `dotty.tools.tasty` never land on the
    consumer's buildscript classpath. The pass patches the class files kotlinc did write with the `TASTY` and
-   `Scala` class-file attributes that scalac's TASTY loader looks for. Without this step, scalac 3.3.8 ignores every
+   `Scala` class-file attributes that scalac's TASTY loader looks for. Without this step, scalac on the 3.3 floor ignores every
    `.tasty` file without an error; it never opens them.
 
 ### Path 2: consumer-side (`kettle-metadata-frontend` + `kettle-consumer`)

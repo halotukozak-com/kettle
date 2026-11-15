@@ -18,7 +18,7 @@ its own. Emitting the floor therefore maximises the range of downstream `scalac`
 output.
 
 Measured, not assumed: a 28.3-0 file produced by Kettle compiles clean under `-Werror` with both scalac 3.3.8 and scalac 3.9.0.
-On every CI run the 3.3.x floor leg runs `TastyHeaderVersionTest` and the consumer showcase against the real 3.3
+On every CI run the 3.3.x floor leg runs `TastyHeaderVersionTest` and the feature showcase against the real 3.3
 compiler, and the 3.9.0 leg does the same against 3.9, so neither result is inherited from the other.
 
 ## The trap this avoids

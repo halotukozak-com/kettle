@@ -21,9 +21,9 @@ which line it is testing against.
 
 CI runs three Scala 3 legs, generated from `kettleScalaPushLegs` in `gradle.properties`:
 
-- **`3.3.9`, the TASTy floor leg** (the newest 3.3.x patch; the leg is not pinned to 3.3.8 itself). It is the only
-  CI check that Kettle's TASTy 28.3-0 output is accepted by the Scala 3.3 compiler line, the oldest one Kettle
-  targets. It runs the plugin, testkit, runtime and Gradle-plugin suites and the consumer showcase, not the six
+- **`3.3.9`, the TASTY floor leg** (the newest 3.3.x patch; the leg is not pinned to 3.3.8 itself). It is the only
+  CI check that Kettle's TASTY 28.3-0 output is accepted by the Scala 3.3 compiler line, the oldest one Kettle
+  targets. It runs the plugin, testkit, runtime and Gradle-plugin suites and the feature showcase, not the six
   Kotlin-line jobs.
 - **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs; the Kotlin-line table above is
   measured on this leg.

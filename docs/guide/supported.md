@@ -228,7 +228,7 @@ Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.m
   direction (a real Kotlin function returning a singleton case, matched from Scala) is proven to work.
 - **For-comprehension over a Kettle-emitted `Either`/`Option` via a bare unqualified extension-name import**
   (`import arrow.core.flatMap`) hits a cross-file same-name-extension ambiguity (real Arrow declares
-  `flatMap`/`map` as top-level extensions across multiple files) on the `3.3.8` LTS floor. The
+  `flatMap`/`map` as top-level extensions across multiple files) on the 3.3 floor leg (currently `3.3.9`). The
   underlying `.map` and `.flatMap` members are representable (calling them as instance members, e.g.
   `Either.mapLeft`, works), so only the bare-extension-import form is affected.
 - **`http4k-format-jackson`'s non-inline JSON path.** Fixed: a Kotlin companion referenced by its own name
@@ -243,6 +243,8 @@ Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.m
 | [`feature-showcase`](../../examples/feature-showcase/) | The full construct map, one demo per row above |
 | [`consumer-showcase`](../../examples/consumer-showcase/) | Consumer-only path: Arrow, http4k, kotlinx-datetime, OkHttp, zero Kotlin toolchain |
 | [`coroutines-showcase`](../../examples/coroutines-showcase/) | `suspend fun`, `Flow`, real `kotlinx-coroutines-core` |
+
+CI builds and runs only `feature-showcase`. Run the other two by hand.
 
 ## Delivery
 
