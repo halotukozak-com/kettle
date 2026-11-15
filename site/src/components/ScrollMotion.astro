@@ -32,7 +32,6 @@
         const n = seen.get(el.parentElement) ?? 0;
         seen.set(el.parentElement, n + 1);
         el.classList.add('rv');
-        el.style.setProperty('--rv-i', String(n % 3));
         if (el.getBoundingClientRect().top < 0) show(el);
         else io.observe(el);
       });

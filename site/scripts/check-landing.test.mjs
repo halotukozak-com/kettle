@@ -264,24 +264,24 @@ test('scroll motion hides nothing by default: only the script-added class hides,
   assert.ok(!/\.run-out[^{}]*\.rv|\.rv[^{}]*\.run-out/.test(css));
 });
 
-test('border animations run only when motion is allowed', { skip }, () => {
+test('only the hero pipeline animates, and only when motion is allowed; frames and cards have no border motion', { skip }, () => {
   const css = readdirSync(join(DIST, '_astro')).filter((file) => file.endsWith('.css')).map((file) => readFileSync(join(DIST, '_astro', file), 'utf8')).join('');
-  const start = css.indexOf('@media (prefers-reduced-motion:no-preference){.pipeline .pl-glint');
-  assert.ok(start > 0, 'no motion-gated block holds the border animations');
+  const glint = css.indexOf('.pipeline .pl-glint{');
+  const start = css.lastIndexOf('@media', glint);
+  assert.ok(glint > 0 && css.startsWith('@media (prefers-reduced-motion:no-preference)', start), 'no motion-gated block holds the pipeline animation');
   const outside = css.slice(0, start) + css.slice(css.indexOf('@media print', start));
-  for (const name of ['glint', 'arrow-pulse', 'edge-turn', 'edge-draw', 'edge-settle']) {
+  for (const name of ['glint', 'arrow-pulse']) {
     assert.match(css.slice(start), new RegExp(`@keyframes ${name}\\b`), `${name} keyframes missing from the gated block`);
     assert.ok(!new RegExp(`animation(-name)?:[^;{}]*\\b${name}\\b`).test(outside), `${name} is applied outside the gated block`);
   }
-  assert.ok(!/seam-glint|hero-seam::before/.test(css), 'the hero bar is meant to stay static');
-  assert.ok(!/draw-across/.test(css), 'the horizontal rules do not draw in');
-  assert.ok(!/\.hero-seam[^{}]*\{[^{}]*(animation|transition|transform)/.test(css), 'the hero rule has no motion');
-  assert.match(css, /@property --edge-angle/);
-  assert.ok(!html().includes('seam-arrow') && !/seam-nudge/.test(css), 'the chip and its arrow nudge are gone');
+  for (const gone of ['edge-turn', 'edge-draw', 'edge-settle', '@property --edge-angle', '@property --arc-a', 'rv-i', 'draw-across', 'hero-seam', 'seam-nudge']) {
+    assert.ok(!css.includes(gone) && !html().includes(gone), `${gone} is gone`);
+  }
+  assert.ok(!html().includes('seam-arrow'));
   assert.match(css, /\.pl-glint\{display:none/);
   assert.equal(html().match(/class="pl-glint /g)?.length, 6);
   assert.match(css, /\.hero\.offscreen[^{]*\{animation-play-state:paused/);
-  assert.match(css, /@property --arc-a/);
+  assert.ok(!/<hr\b/.test(body()), 'no horizontal rules on the landing');
 });
 
 test('the landing page is dark only and has no theme select; a guide page keeps the select', { skip }, () => {
@@ -330,4 +330,19 @@ test('the landing header has no search; documentation keeps it, after the site t
 
 test('the hero no longer carries the Java interop sentence', { skip }, () => {
   assert.ok(!/Java interop/.test(html()));
+});
+
+test('the landing header is a slim bar with a nav of Docs and GitHub links, and no search or theme select', { skip }, () => {
+  const header = /<header class="header[^>]*>([\s\S]*?)<\/header>/.exec(html())[1];
+  assert.match(header, /<nav aria-label="Site"><a href="[^"]*\/usage\/">Docs<\/a><a href="https:\/\/github\.com\/[^"]+">GitHub<\/a><\/nav>/);
+  assert.ok(!/site-search|starlight-theme-select/.test(header));
+  const docsHeader = /<header class="header[^>]*>([\s\S]*?)<\/header>/.exec(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8'))[1];
+  assert.ok(/site-search/.test(docsHeader) && !/<nav aria-label="Site"/.test(docsHeader));
+});
+
+test('the logo slot renders only when src/assets/kettle-logo.svg exists, and never breaks the build', { skip }, () => {
+  const logo = readFileSync(join(SITE, 'src', 'components', 'Logo.astro'), 'utf8');
+  assert.match(logo, /import\.meta\.glob/);
+  const asset = join(SITE, 'src', 'assets', 'kettle-logo.svg');
+  assert.equal(html().includes('class="kettle-logo"'), existsSync(asset));
 });

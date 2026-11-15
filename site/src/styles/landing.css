@@ -60,14 +60,12 @@ body {
   color: var(--sl-color-white);
 }
 
-.landing h2::before {
-  content: '';
-  display: block;
-  width: 3.5rem;
-  height: 5px;
-  margin-bottom: 1rem;
-  border-radius: 3px;
-  background: var(--seam-across);
+/* Headings carry a short static underline: Kotlin violet running into Scala red. */
+.landing h2,
+.landing h3,
+.mini-title {
+  padding-bottom: 0.6rem;
+  background: var(--seam-across) left bottom / 3.5rem 3px no-repeat;
 }
 
 .landing h3 {
@@ -205,27 +203,6 @@ body {
     justify-self: center;
   }
 
-  .hero-seam {
-    grid-column: 1 / -1;
-  }
-}
-
-/* The seam, here as a horizontal rule: Kotlin colours on the left meet Scala red on the right. */
-.hero-seam {
-  position: relative;
-  height: 5px;
-  margin-top: 3.5rem;
-  border-radius: 3px;
-  background: var(--seam-across);
-}
-
-.hero-seam::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: inherit;
-  filter: blur(14px);
-  opacity: 0.75;
 }
 
 /* Side-by-side examples with the vertical seam */
@@ -356,9 +333,6 @@ body {
 
 .group-title {
   margin: 4rem 0 0;
-  padding-top: 0.9rem;
-  border-top: 3px solid;
-  border-image: var(--seam-across) 1;
   font-size: 1.4rem;
 }
 
@@ -411,9 +385,6 @@ body {
 }
 
 .ways li {
-  border-top: 3px solid;
-  border-image: var(--seam-across) 1;
-  padding-top: 1rem;
 }
 
 @media (min-width: 48rem) {
@@ -826,9 +797,7 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .reveal-on .rv {
-    transition:
-      opacity 520ms ease-out calc(var(--rv-i, 0) * 70ms),
-      transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--rv-i, 0) * 70ms);
+    transition: opacity 520ms ease-out;
   }
 
   .reveal-on .rv:not(.in) {
@@ -880,23 +849,7 @@ body {
   }
 }
 
-/* Border motion, two effects, all of it off with reduced motion:
-   1. a short bright arc travels along an edge: the hero pipeline on a slow loop (paused while off screen),
-      buttons and panels while hovered or focused;
-   2. when a card is revealed, its panel edge is drawn once and its glow settles to the resting level.
-   Only transforms, opacities, dash offsets and registered numbers or angles move, on a handful of elements at a time. */
-@property --edge-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
-@property --arc-a {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 0;
-}
-
+/* Hero pipeline motion, off with reduced motion. Frames, buttons and cards keep static gradient borders. */
 @media (prefers-reduced-motion: no-preference) {
   /* One 8 second loop: Kotlin lights up, the first arrow pulses, TASTy lights up, the second arrow pulses, Scala 3 lights up. */
   .pipeline .pl-glint {
@@ -982,153 +935,16 @@ body {
   .hero.offscreen .pl-arrow {
     animation-play-state: paused;
   }
+}
 
-  /* The arc: a feathered bright wedge on a conic gradient. It is painted over the resting gradient edge, so the edge
-     itself never goes away. --arc-a fades it in and out, --edge-angle turns it. */
-  .button,
-  .run-button,
-  .panel::before,
-  .panel::after {
-    --arc: conic-gradient(
-      from var(--edge-angle),
-      transparent 0deg,
-      rgb(255 255 255 / calc(var(--arc-a) * 0.25)) 18deg,
-      rgb(255 255 255 / var(--arc-a)) 46deg,
-      rgb(255 255 255 / calc(var(--arc-a) * 0.25)) 70deg,
-      transparent 90deg,
-      transparent 360deg
-    );
-  }
+.panel {
+  position: relative;
+  overflow: hidden;
+}
 
-  .button,
-  .run-button {
-    animation: edge-turn 8s cubic-bezier(0.45, 0.05, 0.4, 1) infinite paused;
-    transition:
-      --arc-a 400ms ease-out,
-      box-shadow 300ms ease-out,
-      transform 200ms ease-out,
-      filter 150ms;
-  }
-
-  .button:not(.primary) {
-    background:
-      linear-gradient(var(--sl-color-black), var(--sl-color-black)) padding-box,
-      var(--arc) border-box,
-      var(--kettle-gradient) border-box;
-  }
-
-  .button.primary {
-    background:
-      var(--kettle-gradient) padding-box,
-      var(--arc) border-box,
-      var(--kettle-gradient) border-box;
-  }
-
-  .run-button {
-    border-color: transparent;
-    background:
-      linear-gradient(var(--sl-color-black), var(--sl-color-black)) padding-box,
-      var(--arc) border-box,
-      var(--scala-fill) border-box;
-  }
-
-  .run-button:hover {
-    background:
-      linear-gradient(
-        color-mix(in srgb, var(--kettle-red) 16%, var(--sl-color-black)),
-        color-mix(in srgb, var(--kettle-red) 16%, var(--sl-color-black))
-      )
-        padding-box,
-      var(--arc) border-box,
-      var(--scala-fill) border-box;
-  }
-
-  .button:is(:hover, :focus-visible),
-  .run-button:is(:hover, :focus-visible) {
-    --arc-a: 0.95;
-    animation-play-state: running;
-  }
-
-  .run-button:is(:hover, :focus-visible) {
-    box-shadow: 0 0 22px -6px var(--kettle-glow-scala);
-  }
-
-  @keyframes edge-turn {
-    to {
-      --edge-angle: 360deg;
-    }
-  }
-
-  /* Panels: the hover arc circles the 2px gradient edge, the panel lifts 2px and its glow deepens. The code frame
-     sits above both pseudo-elements, so only the edge shows them. */
-  .panel {
-    position: relative;
-    overflow: hidden;
-    transition:
-      transform 250ms ease-out,
-      box-shadow 350ms ease-out;
-  }
-
-  .panel::before,
-  .panel::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--arc);
-    pointer-events: none;
-  }
-
-  .panel::before {
-    animation: edge-turn 8s cubic-bezier(0.45, 0.05, 0.4, 1) infinite paused;
-    transition: --arc-a 400ms ease-out;
-  }
-
-  .panel:is(:hover, :focus-within) {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 64px -10px var(--edge-glow);
-  }
-
-  .panel:is(:hover, :focus-within)::before {
-    --arc-a: 0.95;
-    animation-play-state: running;
-  }
-
-  .panel .expressive-code {
-    position: relative;
-    z-index: 1;
-  }
-
-  /* On reveal the edge is drawn once and the glow starts bright and settles. */
-  .reveal-on .card.in .panel {
-    animation: edge-settle 1800ms ease-out calc(var(--rv-i, 0) * 70ms + 250ms) backwards;
-  }
-
-  .reveal-on .card.in .panel::after {
-    animation: edge-draw 1600ms cubic-bezier(0.3, 0.1, 0.3, 1) calc(var(--rv-i, 0) * 70ms + 250ms) backwards;
-  }
-
-  @keyframes edge-draw {
-    0% {
-      --edge-angle: -90deg;
-      --arc-a: 0;
-    }
-    15% {
-      --arc-a: 0.95;
-    }
-    85% {
-      --arc-a: 0.95;
-    }
-    100% {
-      --edge-angle: 270deg;
-      --arc-a: 0;
-    }
-  }
-
-  @keyframes edge-settle {
-    from {
-      box-shadow: 0 0 72px -2px var(--edge-glow);
-    }
-  }
+.panel .expressive-code {
+  position: relative;
+  z-index: 1;
 }
 
 @media print {

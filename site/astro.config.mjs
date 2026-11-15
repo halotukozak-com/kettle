@@ -22,7 +22,7 @@ export default defineConfig({
     starlight({
       title: 'Kettle',
       customCss: ['./src/styles/theme.css'],
-      components: { PageTitle: './src/components/PageTitle.astro', Footer: './src/components/Footer.astro', ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro', Search: './src/components/Search.astro' },
+      components: { PageTitle: './src/components/PageTitle.astro', Footer: './src/components/Footer.astro', ThemeProvider: './src/components/ThemeProvider.astro', ThemeSelect: './src/components/ThemeSelect.astro', Search: './src/components/Search.astro', Header: './src/components/Header.astro', SiteTitle: './src/components/SiteTitle.astro' },
       sidebar,
       plugins,
     }),
