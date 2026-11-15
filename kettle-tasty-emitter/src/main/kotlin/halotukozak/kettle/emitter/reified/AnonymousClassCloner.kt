@@ -594,11 +594,8 @@ internal class AnonymousClassCloner(
                 return
             }
             beforeInstruction()
+            if (owner == INTRINSICS && name == NEED_CLASS_REIFICATION && descriptor.toString() == "()V") return
             when {
-                owner == INTRINSICS && name == NEED_CLASS_REIFICATION && descriptor.toString() == "()V" -> {
-                    Unit
-                }
-
                 opcode == Opcode.INVOKESPECIAL && name == CONSTRUCTOR -> {
                     constructorCall(owner, descriptor, isInterface)
                 }
