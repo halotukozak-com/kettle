@@ -9,7 +9,6 @@ import VersionMatrix from '../components/VersionMatrix.astro';
 import HowItWorks from '../components/HowItWorks.astro';
 import DerivedCards from '../components/DerivedCards.astro';
 import Limitations from '../components/Limitations.astro';
-import FontPreview from '../components/FontPreview.astro';
 import ScrollMotion from '../components/ScrollMotion.astro';
 import { excerpt, readRepoFile } from '../lib/samples.mjs';
 import { scalaRanges } from '../lib/showcase.mjs';
@@ -114,11 +113,7 @@ const libraries = [
 
 // Social card. Without a configured site URL the image address stays relative to the site base.
 const description = 'Kettle turns a Kotlin library into TASTy files and class patches that Scala 3 reads natively.';
-// Font preview: ?font=a|b|c sets data-font on <html> before paint; without it the page looks as it does today.
-const fontPreview =
-  "(()=>{try{const q=new URLSearchParams(location.search).get('font');let f=q;if(f===null){try{f=localStorage.getItem('kettle-font')}catch(e){}}if(f==='a'||f==='b'||f==='c')document.documentElement.dataset.font=f}catch(e){}})()";
 const head = [
-  { tag: 'script', content: fontPreview },
   { tag: 'meta', attrs: { property: 'og:image', content: ogImage.src } },
   { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
   { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
@@ -133,7 +128,6 @@ const head = [
 <StarlightPage frontmatter={{ title: 'Kotlin can be TASTy', template: 'splash', head }}>
   <div class="landing not-content">
     <ScrollMotion />
-    <FontPreview />
     <Hero />
 
     <section aria-labelledby="derive-title">

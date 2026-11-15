@@ -27,7 +27,7 @@
 
 .pl-name {
   fill: var(--sl-color-white);
-  font: 700 24px var(--sl-font);
+  font: 700 24px var(--kettle-display);
 }
 
 .pl-label {
@@ -60,12 +60,12 @@
 
 .flow-num {
   fill: var(--kettle-orange);
-  font: 800 30px var(--sl-font);
+  font: 800 30px var(--kettle-display);
 }
 
 .flow-name {
   fill: var(--sl-color-white);
-  font: 700 22px var(--sl-font);
+  font: 700 22px var(--kettle-display);
 }
 
 .how-steps {

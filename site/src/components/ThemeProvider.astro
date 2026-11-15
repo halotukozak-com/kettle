@@ -1,9 +1,14 @@
 ---
 import { Icon } from '@astrojs/starlight/components';
+import monoUrl from '../assets/fonts/jetbrains-mono-latin-wght-normal.woff2?url';
+import displayUrl from '../assets/fonts/bricolage-grotesque-latin-wght-normal.woff2?url';
 
 // The landing page is dark only. It ignores a stored light choice without overwriting it, so the docs pages keep it.
 const isLanding = Astro.locals.starlightRoute.entry.data.template === 'splash';
 ---
+
+<link rel="preload" href={monoUrl} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={displayUrl} as="font" type="font/woff2" crossorigin />
 
 {/* Dark is the default. A stored choice wins: 'light' or 'dark' from the toggle, and '' means the visitor picked auto. */}
 <script is:inline define:vars={{ isLanding }}>

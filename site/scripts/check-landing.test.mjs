@@ -296,8 +296,7 @@ test('the landing page is dark only and has no theme select; a guide page keeps 
   assert.match(guide, /const isLanding = false/);
 });
 
-test('the temporary font preview control is on the landing page only', { skip }, () => {
-  assert.match(html(), /<select[^>]*aria-label="Font"/);
-  assert.match(html(), /dataset\.font/);
-  assert.ok(!/aria-label="Font"/.test(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8')));
+test('there is no font switcher', { skip }, () => {
+  assert.ok(!/aria-label="Font"|dataset\.font|kettle-font/.test(html()));
+  assert.ok(!/data-font|font-preview/.test(readFileSync(join(SITE, 'src', 'styles', 'landing.css'), 'utf8')));
 });

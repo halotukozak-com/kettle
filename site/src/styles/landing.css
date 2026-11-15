@@ -25,7 +25,7 @@ body {
   width: 100%;
   margin-inline: auto;
   color: var(--sl-color-gray-2);
-  line-height: 1.6;
+  line-height: 1.68;
 }
 
 /* A faint grid that fades out below the hero. */
@@ -1215,87 +1215,4 @@ body {
     opacity: 1;
     transform: none;
   }
-}
-/* Font preview, chosen with ?font=a|b|c (see the inline script in index.astro). a: JetBrains Mono for small technical text,
-   b: a plus headings and the headline, c: the whole page. Code blocks use JetBrains Mono in every variant, ligatures off.
-   Without the parameter none of this applies. */
-:root[data-font] {
-  --mono: var(--sl-font-mono);
-}
-
-:root[data-font='a'] :is(.site-title, .button, .run-button, .made-footer, .made-footer a, .pill, .chip, .side-title, .mini-title, .klabel, .kpatch, .leg-version, .leg-role, .legs-title, .limit-status, .proof, .steps-caption, .vmatrix caption, .vmatrix th, .seam span),
-:root[data-font='b'] :is(.site-title, .button, .run-button, .made-footer, .made-footer a, .pill, .chip, .side-title, .mini-title, .klabel, .kpatch, .leg-version, .leg-role, .legs-title, .limit-status, .proof, .steps-caption, .vmatrix caption, .vmatrix th, .seam span) {
-  font-family: var(--mono);
-}
-
-:root[data-font='a'] :is(.button, .run-button, .pill, .chip) {
-  font-size: 0.85rem;
-  letter-spacing: -0.01em;
-}
-
-:root[data-font='b'] :is(.button, .run-button, .pill, .chip) {
-  font-size: 0.85rem;
-  letter-spacing: -0.01em;
-}
-
-:root[data-font='b'] :is(.landing h1, .landing h2, .landing h3, .group-title) {
-  font-family: var(--mono);
-  letter-spacing: -0.03em;
-}
-
-:root[data-font='b'] .landing h2 {
-  font-size: clamp(1.5rem, 4vw, 2rem);
-}
-
-:root[data-font='b'] .hero h1,
-:root[data-font='c'] .hero h1 {
-  font-size: clamp(2rem, 11vw, 4.75rem);
-  letter-spacing: -0.06em;
-}
-
-:root[data-font='c'] {
-  --sl-font: var(--sl-font-mono);
-}
-
-:root[data-font='c'] body {
-  font-size: 0.92rem;
-  line-height: 1.65;
-  letter-spacing: -0.012em;
-}
-
-:root[data-font='c'] .landing :is(h2, h3, .group-title) {
-  letter-spacing: -0.03em;
-}
-
-:root[data-font='c'] .landing h2 {
-  font-size: clamp(1.5rem, 4vw, 2rem);
-}
-
-:root[data-font='b'] .landing :is(h2, h3, p, li),
-:root[data-font='c'] .landing :is(h2, h3, p, li) {
-  overflow-wrap: anywhere;
-}
-
-/* TEMPORARY: the font preview control, bottom right. Remove with FontPreview.astro. */
-.font-preview {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 40;
-}
-
-.font-preview select {
-  padding: 0.35rem 0.6rem;
-  border: 1px solid var(--kettle-rule);
-  border-radius: 999px;
-  background: var(--sl-color-black);
-  color: var(--sl-color-gray-2);
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.font-preview select:focus-visible {
-  outline: 3px solid var(--kettle-orange);
-  outline-offset: 2px;
 }

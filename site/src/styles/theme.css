@@ -45,8 +45,12 @@
  * It uses colours only, no logos or wordmarks, and implies no affiliation.
  */
 :root {
-  --sl-font: 'Bricolage Grotesque Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Display text (headlines, headings, card titles) keeps Bricolage Grotesque; everything else is JetBrains Mono. */
+  --kettle-display: 'Bricolage Grotesque Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --sl-font: var(--sl-font-mono);
+  --sl-text-base: 0.94rem;
+  --sl-line-height: 1.68;
 
   /* Text-safe tones on the page background, and gradient stops that pass 3:1 as large text */
   --kettle-violet: #b79cff;
@@ -209,4 +213,21 @@ starlight-theme-select select {
 .made-links a:hover {
   color: var(--sl-color-white);
   text-decoration: underline;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.side-title,
+.mini-title,
+.group-title,
+.legs-title {
+  font-family: var(--kettle-display);
+}
+
+body {
+  letter-spacing: 0;
 }
