@@ -404,6 +404,11 @@ class Scala3DefaultForward(
      * parameter: a trailing run, or a single non-trailing index.
      */
     val mask: Int,
+    /**
+     * Original-position indices (the same space as [mask]) of dropped parameters that are a direct,
+     * non-nullable `kotlin.Result`: kotlinc compiles those positions of `<name>$default` as bare `Object`.
+     */
+    val droppedDirectResultIndices: Set<Int> = [],
 ) : Scala3DefDefSynthesis
 
 /**

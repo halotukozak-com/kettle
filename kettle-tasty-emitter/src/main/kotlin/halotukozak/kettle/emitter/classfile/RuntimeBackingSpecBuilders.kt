@@ -1055,6 +1055,7 @@ private fun buildDefaultForwarder(
     // returns Object, both in the new method itself and in the `$default` it forwards to.
     val continuationType = def.suspendClause?.param?.type
     val returnType = if (continuationType != null) Scala3TypeRef.OBJECT else def.returnType
+    val objectDescriptor = "Ljava/lang/Object;"
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(
             listOfNotNull(def.receiverParam?.type) + def.params.map { it.type } + listOfNotNull(continuationType),
@@ -1088,17 +1089,23 @@ private fun buildDefaultForwarder(
         var suppliedIdx = 0
         var droppedIdx = 0
         val fullParamDescriptors = (0 until totalCount).joinToString("") { i ->
-            val type = if (forward.mask and (1 shl i) != 0) {
-                forward.droppedParams[droppedIdx++].type
+            // kotlinc compiles a direct kotlin.Result position of `$default` as bare Object.
+            if (forward.mask and (1 shl i) != 0) {
+                val type = forward.droppedParams[droppedIdx++].type
+                if (i in forward.droppedDirectResultIndices) objectDescriptor else JvmDescriptors.descriptorOf(type, typeParamBounds)
             } else {
-                def.params[suppliedIdx++].type
+                val index = suppliedIdx++
+                if (index in def.directBridgeParamIndices) {
+                    objectDescriptor
+                } else {
+                    JvmDescriptors.descriptorOf(def.params[index].type, typeParamBounds)
+                }
             }
-            JvmDescriptors.descriptorOf(type, typeParamBounds)
         }
         val continuationDescriptor = continuationType?.let { JvmDescriptors.descriptorOf(it, typeParamBounds) } ?: ""
         val defaultMethodDescriptor = "($receiverDescriptor$fullParamDescriptors$continuationDescriptor" +
             "ILjava/lang/Object;)" +
-            JvmDescriptors.descriptorOf(returnType, typeParamBounds)
+            (if (continuationType == null && def.directBridgeReturn) objectDescriptor else JvmDescriptors.descriptorOf(returnType, typeParamBounds))
         DefaultForwarder(
             name = scalaJvmName(def.name),
             descriptor = descriptor,
