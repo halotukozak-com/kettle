@@ -46,6 +46,7 @@ class DeepRuntimeBackingSpecTest {
         return Scala3ObjectDef(pkg, rootName, nestedClasses = [nestedClass], nestedObjects = [chain])
     }
 
+    // KNOWN-GAP: each nested object's spec holds owner-chain-length internal names, about 2.8 GB at 20000 deep; flips when specs share the owner chain instead of copying it
     @Disabled(
         "every nested object's spec holds two internal names as long as its owner chain, about 2.8 GB of strings at 20000 deep against a 3 GB test heap",
     )
@@ -58,6 +59,7 @@ class DeepRuntimeBackingSpecTest {
         }
     }
 
+    // KNOWN-GAP: each nested object's spec holds owner-chain-length internal names, about 2.8 GB at 20000 deep; flips when specs share the owner chain instead of copying it
     @Disabled(
         "every nested object's spec holds two internal names as long as its owner chain, about 2.8 GB of strings at 20000 deep against a 3 GB test heap",
     )

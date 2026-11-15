@@ -83,6 +83,7 @@ class DeepTreePicklerTest {
         pickleOnSmallStack(unitOf(holder(values = [value])))
     }
 
+    // KNOWN-GAP: the owner-chain walk in Scala3TreePickler.ownerReference is quadratic at 20000 deep; flips when the walk is linear
     @Disabled(
         "the pickle itself is about 6 * depth^2 bytes (96 MB at 4000 deep, about 2.4 GB at 20000), past the 2 GiB ByteArray limit, because every nested object spells its full owner chain",
     )

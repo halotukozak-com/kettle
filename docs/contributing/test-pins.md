@@ -25,3 +25,10 @@ KNOWN-GAP: <reason>; flips when <condition>
 ```
 git grep -nE 'KNOWN-GAP:|^knownGapReason=' -- '*.kt' '*.scala' '*setup.properties'
 ```
+
+## Guard
+
+`.github/scripts/check_known_gaps.py` runs in the `lint` job. It fails on a `@Disabled`/`@Ignore` without a marker on the
+line above its annotations, on a marker without `; flips when `, and on a pin count above the ceiling in
+`.github/known-gaps-budget.txt`. The count may only go down: when a fix removes pins, lower the number in the same
+change. The `@Disabled` spike tests of the Gradle plugin are an explicit allow-list in the script.
