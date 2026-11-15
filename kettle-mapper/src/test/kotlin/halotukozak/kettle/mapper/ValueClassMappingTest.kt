@@ -33,6 +33,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -1201,7 +1202,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `an internal-constructor value class gets no companion apply and a located construction-refuse diagnostic`() {
+    fun `an internal-constructor value class gets a package-qualified companion apply and no refusal`() {
         val userId = KClassDecl(
             packageName = PKG,
             simpleName = NES("UserId"),
@@ -1210,15 +1211,50 @@ class ValueClassMappingTest {
             primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
         )
         val result = mapModuleWithClass(userId)
-        result.diagnostics.shouldHaveDiagnosticContaining("UserId", "not public")
-        val objectDef = result.units
+        result.diagnostics.none { it.toString().contains("not public") }.shouldBeTrue()
+        val apply = result.units
             .single()
             .unit.objectDef
-        objectDef?.methods.orEmpty() shouldHaveNoMethodNamed NES("apply")
-        val classDef = result.units
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("apply") }
+        apply.privateWithin shouldBe PKG
+    }
+
+    @Test
+    fun `a public-constructor value class gets an unqualified companion apply`() {
+        val userId = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("UserId"),
+            shape = KPlainClass(isValueClass = true),
+            primaryConstructorVisibility = KVisibility.PUBLIC,
+            primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
+        )
+        val apply = mapModuleWithClass(userId).units
             .single()
-            .unit.classDef.shouldNotBeNull()
-        classDef.isAbstract.shouldBeTrue()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("apply") }
+        apply.privateWithin.shouldBeNull()
+    }
+
+    @Test
+    fun `a private-constructor value class gets no companion apply and a located construction-refuse diagnostic`() {
+        val userId = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("UserId"),
+            shape = KPlainClass(isValueClass = true),
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
+        )
+        val result = mapModuleWithClass(userId)
+        result.diagnostics.shouldHaveDiagnosticContaining("UserId", "not public")
+        result.units
+            .single()
+            .unit.objectDef
+            ?.methods
+            .orEmpty() shouldHaveNoMethodNamed NES("apply")
     }
 
     @Test
