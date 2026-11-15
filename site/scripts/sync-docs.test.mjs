@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, test } from 'node:test';
-import { syncDocs, transform } from './sync-docs.mjs';
+import { fileURLToPath } from 'node:url';
+import { GROUPS, TABLE as REAL_TABLE, syncDocs, transform } from './sync-docs.mjs';
 
 const dirs = [];
 
@@ -79,12 +80,13 @@ test('relative links are rewritten through resolveLink, anchors included', () =>
   assert.deepEqual(leaving, []);
 });
 
-test('links that leave the site are kept and reported', () => {
-  const { body, leaving } = transform('# T\n\nSee [x](../contributing/modules.md) and [y](other.md).\n', {
+test('links that leave the site become plain text and are reported', () => {
+  const { body, leaving } = transform('# T\n\nSee [x](../contributing/modules.md) and [`y`](other.md).\n', {
     order: 1,
     resolveLink: () => null,
   });
-  assert.ok(body.includes('(../contributing/modules.md)'));
+  assert.ok(body.includes('See x and `y`.'));
+  assert.ok(!body.includes('modules.md'));
   assert.deepEqual(leaving, ['../contributing/modules.md', 'other.md']);
 });
 
@@ -115,9 +117,9 @@ function fixture(files) {
 }
 
 const TABLE = [
-  { file: 'guide/usage.md', slug: 'usage', order: 1, group: 'Guide' },
-  { file: 'guide/overview.md', slug: 'overview', order: 2, group: 'Guide' },
-  { file: 'COMPATIBILITY.md', slug: 'compatibility', order: 3, group: 'Reference' },
+  { file: 'guide/usage.md', slug: 'usage', order: 1, group: 'Guide', label: 'Usage' },
+  { file: 'guide/overview.md', slug: 'overview', order: 2, group: 'Guide', label: 'Overview' },
+  { file: 'COMPATIBILITY.md', slug: 'compatibility', order: 3, group: 'Reference', label: 'Compatibility', description: 'Tested versions.' },
 ];
 
 const SOURCES = {
@@ -131,11 +133,20 @@ test('syncDocs writes each page with front matter and rewritten links', () => {
   const { leaving } = syncDocs({ srcDir, outDir, table: TABLE });
   assert.deepEqual(readdirSync(outDir).sort(), ['compatibility.md', 'overview.md', 'usage.md']);
   const usage = readFileSync(join(outDir, 'usage.md'), 'utf8');
-  assert.match(usage, /^---\ntitle: "Usage"\ndescription: "How to use it\. See overview and compat\."\nsidebar:\n {2}order: 1\n---\n/);
+  assert.match(usage, /^---\ntitle: "Usage"\ndescription: "How to use it\. See overview and compat\."\nsidebar:\n {2}order: 1\n {2}label: "Usage"\n---\n/);
   assert.ok(usage.includes('[overview](../overview/#how)'));
   assert.ok(usage.includes('[compat](../compatibility/)'));
   assert.ok(readFileSync(join(outDir, 'compatibility.md'), 'utf8').includes('[guide](../usage/)'));
   assert.deepEqual(leaving, [{ file: 'guide/overview.md', href: '../contributing/modules.md' }]);
+  const overview = readFileSync(join(outDir, 'overview.md'), 'utf8');
+  assert.ok(overview.includes('and modules.'));
+  assert.ok(!overview.includes('contributing'));
+});
+
+test('a table description overrides the first paragraph', () => {
+  const { srcDir, outDir } = fixture(SOURCES);
+  syncDocs({ srcDir, outDir, table: TABLE });
+  assert.match(readFileSync(join(outDir, 'compatibility.md'), 'utf8'), /description: "Tested versions\."/);
 });
 
 test('syncDocs removes stale generated files from the output folder', () => {
@@ -169,4 +180,38 @@ test('duplicate slugs and unsafe slugs are rejected', () => {
   assert.throws(() => syncDocs({ srcDir, outDir, table: duplicate }), /slug/);
   const unsafe = TABLE.map((row, i) => (i === 0 ? { ...row, slug: '../escape' } : row));
   assert.throws(() => syncDocs({ srcDir, outDir, table: unsafe }), /slug/);
+});
+
+const GUIDE_DIR = fileURLToPath(new URL('../../docs/guide/', import.meta.url));
+
+test('the real table covers every guide page plus the compatibility page, and nothing else', () => {
+  const pages = readdirSync(GUIDE_DIR).filter((name) => name.endsWith('.md')).map((name) => `guide/${name}`);
+  const files = REAL_TABLE.map(({ file }) => file).sort();
+  assert.deepEqual(files, [...pages, 'COMPATIBILITY.md'].sort());
+});
+
+test('every row has a group from the sidebar, a label of at most three words, and unique order', () => {
+  const orders = new Set();
+  for (const { file, group, label, order } of REAL_TABLE) {
+    assert.ok(GROUPS.includes(group), `${file}: unknown group ${group}`);
+    assert.ok(label && label.trim().split(/\s+/).length <= 3, `${file}: label needs at most 3 words`);
+    assert.ok(!orders.has(order), `${file}: duplicate order ${order}`);
+    orders.add(order);
+  }
+});
+
+test('the groups are in the documented order and each is used', () => {
+  assert.deepEqual(GROUPS, ['Start here', 'Using Kettle', 'Reference']);
+  for (const group of GROUPS) assert.ok(REAL_TABLE.some((row) => row.group === group), `unused group ${group}`);
+});
+
+test('every real page gets a description of at most 160 characters', () => {
+  const outDir = join(tempDir(), 'out');
+  syncDocs({ srcDir: fileURLToPath(new URL('../../docs/', import.meta.url)), outDir });
+  for (const { slug } of REAL_TABLE) {
+    const text = readFileSync(join(outDir, `${slug}.md`), 'utf8');
+    const description = /^description: (.*)$/m.exec(text)?.[1];
+    assert.ok(description, `${slug}: no description`);
+    assert.ok(JSON.parse(description).length <= 160, `${slug}: description too long`);
+  }
 });
