@@ -11,6 +11,7 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.abort
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Label
 import org.objectweb.asm.Type as AsmType
@@ -22,8 +23,9 @@ import org.objectweb.asm.Type as AsmType
  *
  * kotlinc leaves `Intrinsics.reifiedOperationMarker(kind, "T")` in the fallback body, followed by a
  * placeholder operation on `java.lang.Object`; at a real call site the inliner swaps the placeholder for the
- * concrete type. A Scala caller cannot inline, so the placeholder is swapped here for the tag's class. The
- * prologue turns each tag into two `Class` locals: the raw `runtimeClass`, which is the primitive class for
+ * concrete type. For a bounded parameter (`<reified T : Comparable<T>>`) the placeholder is the bound
+ * class instead of `Object`. A Scala caller cannot inline, so the placeholder is swapped here for the tag's
+ * class. The prologue turns each tag into two `Class` locals: the raw `runtimeClass`, which is the primitive class for
  * `ClassTag.Int` (so `T::class.java` stays `int.class`, as in Kotlin), and a boxed one for `isInstance` and
  * `cast`, which fail on a primitive class for every boxed value:
  *
@@ -32,6 +34,9 @@ import org.objectweb.asm.Type as AsmType
  * kind 1 (as)         checkcast Object    ->  aload boxed; swap; invokevirtual Class.cast
  * kind 4 (class lit)  ldc Object.class    ->  aload raw
  * ```
+ *
+ * A bounded placeholder is swapped the same way. After the replaced `Class.cast` a `checkcast` to the bound
+ * is re-emitted, so later bytecode keeps its static type.
  *
  * Delegation to another reified function needs nothing extra: kotlinc has already inlined the callee into
  * the host and relabelled its markers with the host's own parameter names.
@@ -48,8 +53,13 @@ import org.objectweb.asm.Type as AsmType
  * `<host>__*` part class of the input, return): it is resolved one hop to the part method that holds the
  * markers, which is then rewritten.
  *
+ * Calls to classes outside the input are accepted when [externalClassBytes] shows a public class declaring
+ * the public member; it never makes a host or a multifile part resolvable. A string-concat `invokedynamic`
+ * is replayed as is.
+ *
  * Anything outside the proven shapes (other marker kinds, `typeOf`, unknown parameter names, try/catch,
- * switches, `invokedynamic`, calls into non-public members) is refused with a reason instead of rewritten.
+ * switches, any other `invokedynamic`, calls into non-public members) is refused with a reason instead of
+ * rewritten.
  */
 internal object ReifiedClassVariantRewriter {
     sealed interface Result {
@@ -70,6 +80,7 @@ internal object ReifiedClassVariantRewriter {
     private val METHOD_TYPE = NES("java/lang/invoke/MethodType")
     private val INIT = NES("<init>")
     private val TRUSTED_PREFIXES = listOf("java/", "javax/", "kotlin/")
+    private const val STRING_CONCAT_FACTORY = "java/lang/invoke/StringConcatFactory"
 
     fun rewrite(
         hostBytes: ByteArray,
@@ -77,7 +88,16 @@ internal object ReifiedClassVariantRewriter {
         hostDescriptor: NonEmptyString,
         reifiedParameterNames: List<NonEmptyString>,
         hostClassBytes: (NonEmptyString) -> ByteArray?,
-    ): Result = rewrite(hostBytes, hostName, hostDescriptor, reifiedParameterNames, hostClassBytes, followStub = true)
+        externalClassBytes: (NonEmptyString) -> ByteArray? = { null },
+    ): Result = rewrite(
+        hostBytes,
+        hostName,
+        hostDescriptor,
+        reifiedParameterNames,
+        hostClassBytes,
+        externalClassBytes,
+        followStub = true,
+    )
 
     private fun rewrite(
         hostBytes: ByteArray,
@@ -85,6 +105,7 @@ internal object ReifiedClassVariantRewriter {
         hostDescriptor: NonEmptyString,
         reifiedParameterNames: List<NonEmptyString>,
         hostClassBytes: (NonEmptyString) -> ByteArray?,
+        externalClassBytes: (NonEmptyString) -> ByteArray?,
         followStub: Boolean,
     ): Result {
         var captured: Capture? = null
@@ -103,6 +124,7 @@ internal object ReifiedClassVariantRewriter {
                         reifiedParameterNames,
                         hostParameterSlots,
                         hostClassBytes,
+                        externalClassBytes,
                         isStatic = access.isStatic,
                     )
                     captured = capture
@@ -116,7 +138,15 @@ internal object ReifiedClassVariantRewriter {
         if (capture.markerCount == 0) {
             val part = if (followStub) capture.partTarget(ClassReader(hostBytes).className, hostClassBytes) else null
             return part?.let { (bytes, target) ->
-                rewrite(bytes, target.name, target.descriptor, reifiedParameterNames, hostClassBytes, followStub = false)
+                rewrite(
+                    bytes,
+                    target.name,
+                    target.descriptor,
+                    reifiedParameterNames,
+                    hostClassBytes,
+                    externalClassBytes,
+                    followStub = false,
+                )
             } ?: Result.Skip(
                 "kettle: cannot rewrite reified $hostName$hostDescriptor -- ${capture.rejected ?: "the host holds no reified marker, so replaying it would call an unrewritten method"}; skipped",
             )
@@ -132,9 +162,11 @@ internal object ReifiedClassVariantRewriter {
     private class Capture(
         private val reified: List<NonEmptyString>,
         private val hostParameterSlots: Int,
-        private val hostClassBytes: (NonEmptyString) -> ByteArray?,
+        hostClassBytes: (NonEmptyString) -> ByteArray?,
+        externalClassBytes: (NonEmptyString) -> ByteArray?,
         isStatic: Boolean,
     ) : MethodVisitor(APIVersion.ASM9) {
+        private val accessBytes: (NonEmptyString) -> ByteArray? = { hostClassBytes(it) ?: externalClassBytes(it) }
         private val ops = mutableListOf<(MethodVisitor) -> Unit>()
 
         var rejected: String? = if (isStatic) null else "the host method is not static"
@@ -238,8 +270,53 @@ internal object ReifiedClassVariantRewriter {
 
         private fun isTrusted(owner: NonEmptyString): Boolean = TRUSTED_PREFIXES.any { owner.startsWith(it) }
 
-        private fun isPublicClassOfInput(owner: NonEmptyString): Boolean =
-            hostClassBytes(owner)?.let { ClassReader(it).access.isPublic } ?: false
+        private fun isPublicClass(owner: NonEmptyString): Boolean =
+            accessBytes(owner)?.let { ClassReader(it).access.isPublic } ?: false
+
+        /**
+         * The owner is a public class and the first class up its superclass chain that declares the member
+         * declares it public, which is how the JVM resolves the reference. A class whose bytes are unknown
+         * ends the walk as refused.
+         */
+        private fun isPublicMember(
+            owner: NonEmptyString,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            isField: Boolean,
+        ): Boolean {
+            if (!isPublicClass(owner)) return false
+            var declaring: NonEmptyString = owner
+            while (true) {
+                val bytes = accessBytes(declaring) ?: return false
+                declaredAccess(bytes, name, descriptor, isField)?.let { return it.isPublic }
+                if (declaring == OBJECT) return false
+                declaring = ClassReader(bytes).superName
+            }
+        }
+
+        private fun declaredAccess(
+            bytes: ByteArray,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            isField: Boolean,
+        ): AccessFlag? {
+            var found: AccessFlag? = null
+            ClassReader(bytes).visit(
+                onField = { access, n, d ->
+                    if (isField && n == name && d == descriptor) {
+                        found = access
+                        abort()
+                    }
+                },
+                onMethod = { access, n, d ->
+                    if (!isField && n == name && d == descriptor) {
+                        found = access
+                        abort()
+                    }
+                },
+            )
+            return found
+        }
 
         override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
             val shifted = slot(varIndex)
@@ -276,7 +353,7 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitLdcInsn(value: Any?) {
             val pendingKind = pendingKind
-            if (pendingKind == CLASS_LITERAL_KIND && value == AsmType.getObjectType(OBJECT.toString())) {
+            if (pendingKind == CLASS_LITERAL_KIND && value is AsmType && value.sort == AsmType.OBJECT) {
                 this.pendingKind = null
                 val cls = rawClassSlot(pendingParameter)
                 ops += { it.visitVarInsn(Opcode.ALOAD, cls) }
@@ -293,7 +370,7 @@ internal object ReifiedClassVariantRewriter {
             val pendingKind = pendingKind
             val cls = boxedClassSlot(pendingParameter)
             when {
-                pendingKind == IS_KIND && opcode == Opcode.INSTANCEOF && typeName == OBJECT -> {
+                pendingKind == IS_KIND && opcode == Opcode.INSTANCEOF -> {
                     this.pendingKind = null
                     ops += {
                         it.visitVarInsn(Opcode.ALOAD, cls)
@@ -302,8 +379,11 @@ internal object ReifiedClassVariantRewriter {
                     }
                 }
 
-                pendingKind == AS_KIND && opcode == Opcode.CHECKCAST && typeName == OBJECT -> {
+                pendingKind == AS_KIND && opcode == Opcode.CHECKCAST -> {
                     this.pendingKind = null
+                    if (typeName != OBJECT && !isTrusted(typeName) && !isPublicClass(typeName)) {
+                        reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
+                    }
                     ops += {
                         it.visitVarInsn(Opcode.ALOAD, cls)
                         it.visitInsn(Opcode.SWAP)
@@ -314,11 +394,12 @@ internal object ReifiedClassVariantRewriter {
                             NES("(Ljava/lang/Object;)Ljava/lang/Object;"),
                             false,
                         )
+                        if (typeName != OBJECT) it.visitTypeInsn(Opcode.CHECKCAST, typeName)
                     }
                 }
 
-                !isTrusted(typeName) && !isPublicClassOfInput(typeName) -> {
-                    reject("a type instruction on $typeName, which is neither a platform or stdlib class nor a public class of the input")
+                !isTrusted(typeName) && !isPublicClass(typeName) -> {
+                    reject("a type instruction on $typeName, which is neither a platform or stdlib class nor a public class")
                     add { it.visitTypeInsn(opcode, typeName) }
                 }
 
@@ -335,8 +416,7 @@ internal object ReifiedClassVariantRewriter {
             val staticAccess = opcode == Opcode.GETSTATIC || opcode == Opcode.PUTSTATIC
             when {
                 !staticAccess -> reject("accesses instance field $owner.$name")
-                !isTrusted(owner) &&
-                    !InlineBodyTransplantRuntimeBacking.isPublicMember(hostClassBytes, owner, name, descriptor, true) ->
+                !isTrusted(owner) && !isPublicMember(owner, name, descriptor, isField = true) ->
                     reject("reads or writes non-public field $owner.$name:$descriptor")
             }
             add { it.visitFieldInsn(opcode, owner, name, descriptor) }
@@ -354,11 +434,10 @@ internal object ReifiedClassVariantRewriter {
                 return
             }
             when {
-                opcode == Opcode.INVOKESPECIAL && !(name == INIT && (isTrusted(owner) || isPublicClassOfInput(owner))) ->
+                opcode == Opcode.INVOKESPECIAL && !(name == INIT && (isTrusted(owner) || isPublicClass(owner))) ->
                     reject("invokespecial $owner.$name$descriptor")
 
-                !isTrusted(owner) &&
-                    !InlineBodyTransplantRuntimeBacking.isPublicMember(hostClassBytes, owner, name, descriptor, false) ->
+                !isTrusted(owner) && !isPublicMember(owner, name, descriptor, isField = false) ->
                     reject("calls non-public target $owner.$name$descriptor")
             }
             if (opcode == Opcode.INVOKESTATIC) staticCalls += MethodRef(owner, name, descriptor)
@@ -406,7 +485,15 @@ internal object ReifiedClassVariantRewriter {
             descriptor: NonEmptyString,
             bootstrapMethodHandle: Handle?,
             vararg bootstrapMethodArguments: Any?,
-        ) = reject("invokedynamic $name$descriptor")
+        ) {
+            val concat = bootstrapMethodHandle?.owner == STRING_CONCAT_FACTORY &&
+                bootstrapMethodArguments.all { it is String || it is Int }
+            if (concat) {
+                add { it.visitInvokeDynamicInsn(name, descriptor, bootstrapMethodHandle, *bootstrapMethodArguments) }
+            } else {
+                reject("invokedynamic $name$descriptor")
+            }
+        }
 
         override fun visitMultiANewArrayInsn(descriptor: NonEmptyString, numDimensions: Int) =
             reject("multianewarray $descriptor")
