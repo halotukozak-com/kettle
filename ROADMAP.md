@@ -1319,13 +1319,13 @@ Plans:
 **Success criteria:**
 1. A tested script (`tools/unreferenced.py`, in the repo) classifies every tracked file by reference count and dynamic-access flag (directory globbed or listed by code); no flagged file is removed without a recorded hand check; `ask-user` rows wait for the user.
 2. Each removal group is one commit, with the touched modules compiling and per-testcase counts equal except the removed tests, whose list must equal the compare's missing-test output exactly.
-3. No Arrow source is vendored: the 28 files are generated from a clone pinned by one `kettleArrowPin` property, byte-identical to the former tree (spike-proven), the Arrow-facing tests pass unchanged with the configuration cache, and an offline run fails with a clear message instead of skipping.
+3. No Arrow source is vendored: the 28 files are generated from a clone pinned by one `kettleArrowPin` property (a pin separate from the Phase 205 census release), byte-identical to the original vendor commit and token-identical to the tree on main (spike 2026-11-15: main was reformatted after vendoring, 26 of 28 files differ in layout), the Arrow-facing tests keep their assertions with the configuration cache, the baseline numbers and KDoc line citations are re-measured and re-derived on raw upstream, and an offline run fails with a clear message instead of skipping.
 **Plans:** 3 plans
 
 Plans:
 - [ ] 189-01-PLAN.md — reference-finder script and census
 - [ ] 189-02-PLAN.md — group-by-group removal with parity
-- [ ] 189-03-PLAN.md — replace the 30 vendored Arrow 2.2.3 files with a pinned sparse clone fetched by a cacheable Gradle task (spike, wire, delete; baseline kept outside the tree)
+- [ ] 189-03-PLAN.md — replace the 30 vendored Arrow 2.2.3 files with a pinned sparse clone fetched by a cacheable Gradle task (spike done 2026-11-15 and amended: token-level equivalence, re-derived line citations, re-measured baseline, offline failure text; wire, delete; baseline kept outside the tree)
 
 ### Phase 190: CLEAN-RESIDUE-01 — Planning Residue and Comment Hygiene
 
