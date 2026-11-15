@@ -354,3 +354,31 @@
     grid-column: 1 / -1;
   }
 }
+
+.tag {
+  display: inline-block;
+  margin: 0.3rem 0.35rem 0 0;
+  padding: 0 0.55rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.tag.na {
+  border-color: var(--sl-color-green-high);
+  color: var(--sl-color-green-high);
+}
+
+.tag.warn {
+  border-color: var(--sl-color-orange-high);
+  color: var(--sl-color-orange-high);
+}
+
+.vlegend {
+  margin: 0.9rem 0 0;
+  font-size: 0.85rem;
+  color: var(--sl-color-gray-2);
+}

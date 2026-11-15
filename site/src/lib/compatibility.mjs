@@ -1,5 +1,8 @@
 const ROW = /^\| `\d/;
 const BULLET = /^- \*\*`([^`]+)`([^*]*)\*\*\s*(.*)$/;
+/** Sum of every "N <label>" figure in a cell; a missing figure counts as zero. */
+const total = (text, label) =>
+  [...text.matchAll(new RegExp(`(\\d+) ${label}`, 'g'))].reduce((sum, match) => sum + Number(match[1]), 0);
 const unquote = (cell) => cell.replaceAll('`', '');
 const cells = (line) => line.replace(/^\||\|\s*$/g, '').split('|').map((cell) => cell.trim());
 
@@ -43,7 +46,9 @@ export function parseCompatibility(markdown, gradleProperties) {
       consumerTested: consumer.startsWith('tested'),
       pluginTested: plugin.startsWith('tested'),
       pluginRuns: runs === null ? null : Number(runs[1]),
-      knownFailures: Number(/(\d+) known failure/.exec(plugin)?.[1] ?? 0),
+      knownFailures: total(plugin, '(?:known )?failures?'),
+      notApplicable: total(plugin, 'not applicable'),
+      notSupported: total(plugin, 'not supported'),
     };
   });
   const measuredOn = [...new Set(rows.flatMap(([, , versions]) => unquote(versions).split(/[,\s]+/).filter(Boolean)))];

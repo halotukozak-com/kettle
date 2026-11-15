@@ -8,8 +8,8 @@ const DOC = `# Compatibility
 
 | Kotlin line | Kind | Scala 3 versions | Consumer-side | Author-side |
 |---|---|---|---|---|
-| \`1.9.25\` | representative line (1.9.x) | \`3.9.0\` | tested: all seven categories | tested via kctfork \`0.4.1\`: 579 run, 2 known failures |
-| \`2.4.21\` | representative line (2.4.x) | \`3.9.0\` | not tested (no real-kotlinc fixture for this line) | tested via kctfork \`0.14.0\`: 666 run, nothing excluded |
+| \`1.9.25\` | representative line (1.9.x) | \`3.9.0\` | tested: all seven categories | tested via kctfork \`0.4.1\`: 579 run, 0 failures, 57 not applicable (construct absent), 17 not supported (K1), 3 not supported (flag), 2 files not applicable (API absent) |
+| \`2.4.21\` | representative line (2.4.x) | \`3.9.0\` | not tested (no real-kotlinc fixture for this line) | tested via kctfork \`0.14.0\`: 666 run, nothing not applicable, nothing not supported |
 | \`2.5.0-Beta2\` | current line (Kettle's own build version) | \`3.9.0\` | tested: all seven categories | tested via kctfork: full suite (666), nothing excluded |
 
 ## Scala 3 legs
@@ -33,9 +33,9 @@ kettleScalaNonBlockingLegs=next
 test('Kotlin lines carry label, patch, consumer status and plugin run count', () => {
   const { kotlin } = parseCompatibility(DOC, GRADLE);
   assert.deepEqual(kotlin, [
-    { line: '1.9.25', label: '1.9', current: false, consumerTested: true, pluginTested: true, pluginRuns: 579, knownFailures: 2 },
-    { line: '2.4.21', label: '2.4', current: false, consumerTested: false, pluginTested: true, pluginRuns: 666, knownFailures: 0 },
-    { line: '2.5.0-Beta2', label: '2.5', current: true, consumerTested: true, pluginTested: true, pluginRuns: 666, knownFailures: 0 },
+    { line: '1.9.25', label: '1.9', current: false, consumerTested: true, pluginTested: true, pluginRuns: 579, knownFailures: 0, notApplicable: 57, notSupported: 20 },
+    { line: '2.4.21', label: '2.4', current: false, consumerTested: false, pluginTested: true, pluginRuns: 666, knownFailures: 0, notApplicable: 0, notSupported: 0 },
+    { line: '2.5.0-Beta2', label: '2.5', current: true, consumerTested: true, pluginTested: true, pluginRuns: 666, knownFailures: 0, notApplicable: 0, notSupported: 0 },
   ]);
 });
 
