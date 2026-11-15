@@ -131,7 +131,7 @@ before any batch is migrated.
   `com.halotukozak.kettle`); the publishing CI itself is milestone v0.28 (user decision 2026-11-13). Flipping the repository to public is NOT part of this milestone: it is milestone v1.0.0 (user decision 2026-11-13). It happens only after 157 (history purge)
   and 155 (transfer) from v0.22, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
-  **Drafted phases (2026-11-14):** 165 README-01, 166 DOCS-SPLIT-01, 167 DOCS-FEATURES-01 (blocked on Phase 151), 168 REPO-FILES-01 (blocked on the licence decision), 169 PUBLIC-AUDIT-01, 170 COORDS-01; requirements DOCS-01..DOCS-07 are listed under "v0.24 Requirements" before the Backlog. The order and blockers are in Phase Details.
+  **Drafted phases (2026-11-14):** 165 README-01, 166 DOCS-SPLIT-01, 167 DOCS-FEATURES-01 (blocked on Phase 151), 168 REPO-FILES-01 (licence decided by the user 2026-11-15: Apache-2.0, so the licence blocker is cleared), 169 PUBLIC-AUDIT-01, 170 COORDS-01; requirements DOCS-01..DOCS-07 are listed under "v0.24 Requirements" before the Backlog. The order and blockers are in Phase Details.
   <!-- phases: 145, 148, 165, 166, 167, 168, 169, 170, 999.8, 999.9, 999.10 -->
 - 📋 **v0.25 Pins to Zero (PLANNED, scope approved to plan by the user 2026-11-14; drafted 2026-11-13)** — user request 2026-11-13: bring the
   number of pinned known gaps down to zero. Starts after v0.24 (the milestone order is the user's; it can be
@@ -774,7 +774,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 165: README-01** (v0.24) — reader-first README.
 - [x] **Phase 166: DOCS-SPLIT-01** (v0.24) — docs split into a user guide and contributor internals; all four plans done, the split is on main (docs/guide, docs/contributing; 9da19efe1).
 - [ ] **Phase 167: DOCS-FEATURES-01** (v0.24) — full Kotlin-feature list and the not-working register (blocked on Phase 151).
-- [ ] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, templates (blocked on the licence decision).
+- [ ] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE (Apache-2.0, decided 2026-11-15), CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, templates.
 - [ ] **Phase 169: PUBLIC-AUDIT-01** (v0.24) — public-readiness audit.
 - [ ] **Phase 170: COORDS-01** (v0.24) — publishing coordinates.
 
