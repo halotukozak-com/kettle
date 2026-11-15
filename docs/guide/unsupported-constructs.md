@@ -30,7 +30,7 @@ mostly supported feature). The tables say which.
 - **Status today**: *Refused* (the category fires for the whole construct) or *Partly refused* (most of the
   feature ships, the listed corner does not).
 - **Could we?** *Yes* means the pieces exist or the fix is contained; *Maybe* means it needs a measured
-  TASTY or bytecode shape that nobody has produced yet; *No* means a language or platform rule stands in the
+  TASTy or bytecode shape that nobody has produced yet; *No* means a language or platform rule stands in the
   way. One honest sentence only; the argument is in the notes below each table.
 - Statements marked **(inferred)** come from reading the code or from how the pieces fit, not from a
   measurement or a test that asserts them.
@@ -96,7 +96,7 @@ publishes a `KClass`-taking overload (Kotest does), that form stays usable. Pinn
 A monomorphic top-level alias ships as a Scala 3 `type`. Refused: (1) a generic alias, unless its target
 expands to a Java or metadata-less platform class declared in the same jar (the multiplatform
 `actual typealias` case, which ships); (2) an alias whose target is itself unrepresentable, in which case the
-target's own reason is reported. The diagnostic text says the type-lambda TASTY shape is "unmeasured" (two mapper tests pin the
+target's own reason is reported. The diagnostic text says the type-lambda TASTy shape is "unmeasured" (two mapper tests pin the
 "type lambda" wording), which is out of date: the emitter does write `LAMBDAtpt` generic aliases and a real
 Scala 3 compile accepts them (`GenericTypeAliasShapeAcceptanceTest`). What remains is only the mapper gate, so lifting it looks
 contained (inferred). Real hits: three aliases in Ktor, `RaiseHandler` in `arrow-fx-coroutines`. A refused
@@ -108,7 +108,7 @@ Diagnostic: `[type alias]`.
 
 | Construct (`ENUM_NAME`)                                                | Kotlin that is refused                                              | Status today                                                     | Why                                                                                                   | Could we? | Condition                                                                 |
 |------------------------------------------------------------------------|---------------------------------------------------------------------|------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
-| Class-level applied bound (`CLASS_LEVEL_APPLIED_FBOUND`)               | `class Ranked<T> where T : Comparable<T>, T : java.io.Serializable`; `class Paired<A, B : Comparable<A>>` | Partly refused: several bounds, or a bound naming another type parameter; `class Sorter<T : Comparable<T>>` ships | No TASTY form has been measured for those two shapes; the self-referencing writer does not cover them | Maybe     | Measure real scalac output for each shape and extend the writer           |
+| Class-level applied bound (`CLASS_LEVEL_APPLIED_FBOUND`)               | `class Ranked<T> where T : Comparable<T>, T : java.io.Serializable`; `class Paired<A, B : Comparable<A>>` | Partly refused: several bounds, or a bound naming another type parameter; `class Sorter<T : Comparable<T>>` ships | No TASTy form has been measured for those two shapes; the self-referencing writer does not cover them | Maybe     | Measure real scalac output for each shape and extend the writer           |
 | Method-level f-bounded parameter (`FBOUNDED_METHOD_TYPE_PARAMETER`)   | `fun <T> pick(a: T): T where T : Comparable<T>, T : java.io.Serializable` | Partly refused: only several bounds with one naming itself; a single self-referencing bound ships | kotlinc erases to the first bound, Scala's `erasedGlb` picks by lexicographic order, so the forwarder cannot match | Maybe     | A bridge that reconciles both erasure choices; changing dotc's erasure is not an option (inferred) |
 
 ### Class-level applied bound
@@ -118,7 +118,7 @@ or the bound names a different type parameter than its own (`remainingBounds.siz
 `referencesOtherTypeParam`). A single bound that references only its own parameter (`Sorter`,
 `Builder<T : Builder<T>>`) or no parameter ships and executes end to end. Why the rest stays refused: the self-referencing writer
 addresses the class's own type parameter by symbol and prefix; several bounds hit the same erasure ambiguity
-as the method-level case, and a sibling reference has no measured TASTY shape, by deliberate omission
+as the method-level case, and a sibling reference has no measured TASTy shape, by deliberate omission
 rather than a known impossibility. Real hits in `http4k-core`: `RoutingHandler.Self` and
 `TemplatedRoute.F`. A self-referencing bound on a *nested* class is also unmeasured (inferred to be
 untested rather than refused). Pinned by `ClassLevelFBoundNarrowingTest` (`kettle-mapper`) and

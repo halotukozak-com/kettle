@@ -14,16 +14,16 @@ See also: [`modules.md`](modules.md) (module-by-module reference), [`tasty-versi
 | Extraction | `kettle-compiler-plugin` (`IrModuleExtractor`) or `kettle-metadata-frontend` (`MetadataModuleExtractor`) | Kotlin IR, or `.class` + `@Metadata` | `KModule` (`kettle-model`) |
 | Mapping | `kettle-mapper` (`KotlinToScala3Mapper`) | `KModule` | Scala 3 tree model (`kettle-model`'s `Scala3Tree.kt`) + `UnsupportedFeature` list |
 | Emission | `kettle-tasty-emitter` (`Scala3TastyEmitter`) | Scala 3 tree model | `.tasty` bytes on disk |
-| Runtime backing | `kettle-tasty-emitter` (`RuntimeBackingPass` / `TastyAttributionPass`, `classfile/*RuntimeBacking.kt`) | the same `.class` files kotlinc/the derived-jar copy already has | patched `.class` bytes (TASTY attribute attached; synthetic forwarders for case-class accessors, operator aliases, module facades, etc.) |
+| Runtime backing | `kettle-tasty-emitter` (`RuntimeBackingPass` / `TastyAttributionPass`, `classfile/*RuntimeBacking.kt`) | the same `.class` files kotlinc/the derived-jar copy already has | patched `.class` bytes (TASTy attribute attached; synthetic forwarders for case-class accessors, operator aliases, module facades, etc.) |
 
 Two structural facts worth calling out because they explain a lot of the source layout:
 
-- **Method bodies are never translated.** Kettle emits a body-less `DEFDEF` for ordinary methods — TASTY
+- **Method bodies are never translated.** Kettle emits a body-less `DEFDEF` for ordinary methods — TASTy
   drives the caller's *typechecking*, but real execution dispatches to kotlinc's own already-correct
   compiled bytecode at runtime (`kettle-model/src/main/kotlin/halotukozak/kettle/model/scala3/Scala3Tree.kt`'s
-  `Scala3DefDef` KDoc). There is no expression/statement IR-to-TASTY translator, and none is planned; this
+  `Scala3DefDef` KDoc). There is no expression/statement IR-to-TASTy translator, and none is planned; this
   is a deliberate scope decision, not a placeholder.
-- **"Runtime backing" is a second, separate pass from TASTY emission.** TASTY only affects what `scalac`
+- **"Runtime backing" is a second, separate pass from TASTy emission.** TASTy only affects what `scalac`
   *sees at compile time*. A Scala 3 case-class `copy()`/`unapply`, a module's `MODULE$` field, an operator
   alias (`+` calling through to `plus`) — every one of these needs a real, callable JVM member that kotlinc
   itself never generates, because kotlinc had no reason to produce Scala's shapes. `RuntimeBackingPass`
@@ -123,7 +123,7 @@ dependency resolution and compilation for a delivery layer to hook — the exact
 Kettle ships no scala-cli plugin and will not. The supported answer is `scala-cli export --sbt` (or
 `export --mill`) followed by the corresponding plugin above. Both redirects are exercised end to end on
 every test run by real harnesses (`ScalaCliExportSbtTest`, `ScalaCliExportMillTest`), each driving a real
-export, a real sbt/Mill compile, and a real forked-JVM run against a TASTY-only Kotlin construct. The exact
+export, a real sbt/Mill compile, and a real forked-JVM run against a TASTy-only Kotlin construct. The exact
 per-export edits are in [`usage.md`](../guide/usage.md).
 
 ### Anti-patterns measured and avoided
@@ -163,6 +163,6 @@ Two build-tool-specific facts shape every delivery layer:
 
 Kettle's own toolchain and Scala 3 test-matrix versions are configurable Gradle properties, not hardcoded —
 see [`version-configuration.md`](version-configuration.md) for the full mechanism and override flags, and
-[`tasty-version-target.md`](tasty-version-target.md) for which TASTY version is emitted and why (28.3-0, the
-version stamped by Scala 3.3.8, chosen to maximize downstream `scalac` compatibility via TASTY's
+[`tasty-version-target.md`](tasty-version-target.md) for which TASTy version is emitted and why (28.3-0, the
+version stamped by Scala 3.3.8, chosen to maximize downstream `scalac` compatibility via TASTy's
 backward-compatible minor-version scheme).

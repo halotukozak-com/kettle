@@ -1,7 +1,7 @@
 # What Kettle supports
 
 Kotlin → Scala 3, two ways in: a compiler plugin for your own Kotlin sources, or point it at any
-already-published Kotlin jar. Either way, Scala sees real TASTY — not a Java-interop shim.
+already-published Kotlin jar. Either way, Scala sees real TASTy — not a Java-interop shim.
 
 **Legend:** ✅ supported · ⚠️ partial · 🔭 deferred, could change · ❌ permanent boundary
 
@@ -62,7 +62,7 @@ val area = shape match
 | Delegated properties | ✅ | |
 | Mutable `var` properties | ✅ | real write-side backing |
 | Companion factory (`operator fun invoke`) | ✅ | → Scala `apply` |
-| `internal` visibility | ✅ | filtered out of the emitted TASTY entirely |
+| `internal` visibility | ✅ | filtered out of the emitted TASTy entirely |
 | `@JvmInline value class` | ✅ | direct, generic, nullable and `Any` positions; any representable underlying type; Scala-side construction via the companion `apply`, nested chains included; class properties, primary-constructor parameters and class member parameters |
 | Unsigned primitives (`UInt`, ...) | ✅ | raw round-trip value |
 | Function literal with receiver | ✅ | functional use; DSL *feel* doesn't carry over |
@@ -184,7 +184,7 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 | Unsigned-arithmetic semantics (overflow/compare/div) | raw round-trip value only |
 | A consumer-side `dotc` plugin reading `@Metadata` | architecturally impossible — classpath is already fixed |
 | scala-cli-native in-process integration | no extension point; use `scala-cli export` instead |
-| Scala 2 → TASTY generation | not started — Kotlin paths ship first |
+| Scala 2 → TASTy generation | not started — Kotlin paths ship first |
 
 ## Not supported yet — could change
 

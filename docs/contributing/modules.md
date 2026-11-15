@@ -43,7 +43,7 @@ build-tool-plugin edge).
 any artifact matching a denylist (`kotlin-compiler`, `scala3-`, `scala-library`, `tasty-`, plus
 `kotlin-metadata`/`asm`/`kctfork`, a tripwire against `kettle-model` ever learning to read `@Metadata` or
 bytecode itself, which is `kettle-metadata-frontend`'s job alone). This is the seam between "reading Kotlin"
-and "writing TASTY" — both front ends, and the pickler, depend on it; it depends on nothing project-internal.
+and "writing TASTy" — both front ends, and the pickler, depend on it; it depends on nothing project-internal.
 
 ## `kettle-mapper`
 
@@ -59,14 +59,14 @@ benefits the author-side and consumer-side paths simultaneously.
 
 ## `kettle-tasty-emitter`
 
-**Responsibility:** the TASTY writer (`Scala3TastyEmitter`, and the low-level pickler in `pickle/*` —
+**Responsibility:** the TASTy writer (`Scala3TastyEmitter`, and the low-level pickler in `pickle/*` —
 `ClassPickler`, `NameTableWriter`, `Scala3TreePickler`, `TastyFileWriter`, `TastyVersionTarget`) built
-directly against `tasty-core`'s buffer/tag/hash primitives — there is no public general-purpose TASTY writer
+directly against `tasty-core`'s buffer/tag/hash primitives — there is no public general-purpose TASTy writer
 to build on, so this is a hand-built pickler, not a wrapper around one. Also owns **runtime backing**
 (`classfile/*RuntimeBacking.kt`, `RuntimeBackingPass`, `TastyAttributionPass`): patching the `.class` files
 kotlinc already produced with the class-file attributes and synthetic forwarders (case-class accessors,
 operator aliases, module/companion facades, default-argument forwarders) a Scala 3 caller needs at the JVM
-level, since TASTY alone only affects what `scalac` sees at compile time. `TastyAttributionMain` is the
+level, since TASTy alone only affects what `scalac` sees at compile time. `TastyAttributionMain` is the
 headless out-of-process entry point `kettle-gradle-plugin`'s author-side path shells out to.
 
 **Dependency rule:** `implementation(project(":kettle-model"))` plus `tasty-core`, `tasty-query` (stdlib
@@ -171,7 +171,7 @@ referencing the other).
 
 **Responsibility:** the shared three-tier verification harness used by every other module's own test suite
 — never shipped to a consumer. `TastyInspector` (wraps `tasty-query`'s `Context` for structural/semantic
-TASTY read-back facts — Tier 1/2), `ScalaOracle` (loads a real, isolated Scala 3 compiler in its own
+TASTy read-back facts — Tier 1/2), `ScalaOracle` (loads a real, isolated Scala 3 compiler in its own
 `URLClassLoader` to compile-and-execute a hand-written Scala 3 consumer against emitted output — Tier 3, real
 compiler round trip), plus fixture helpers (`ScalaFixtures`, `ConsumerFixtures`, `ConsumerJarOracle`,
 `ClassFileFacts`, `ScalaInterop`, `ScalaVersions`).
@@ -179,10 +179,10 @@ compiler round trip), plus fixture helpers (`ScalaFixtures`, `ConsumerFixtures`,
 **Verification tiers:**
 
 1. **Tier 1/2, structural and semantic read-back.** `TastyInspector` wraps `tasty-query`'s `Context` over arbitrary
-   classpath entries and exposes TASTY-only facts (case-class flag, sealed-hierarchy parent linkage, declared
-   members). `TastyQueryReadBackTest` proves emitted TASTY loads and reads back correctly as a real semantic model,
+   classpath entries and exposes TASTy-only facts (case-class flag, sealed-hierarchy parent linkage, declared
+   members). `TastyQueryReadBackTest` proves emitted TASTy loads and reads back correctly as a real semantic model,
    not just opaque bytes.
-2. **Tier 3, real-compiler round trip.** `ScalaOracle` compiles a hand-written Scala 3 consumer against emitted TASTY
+2. **Tier 3, real-compiler round trip.** `ScalaOracle` compiles a hand-written Scala 3 consumer against emitted TASTy
    output and executes it, asserting the actual runtime value. `RealCompilerRoundTripTest` exercises the happy path
    plus two negative cases (a type error and a lost sealed-exhaustivity warning under `-Werror`).
 

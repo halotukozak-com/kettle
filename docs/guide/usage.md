@@ -38,13 +38,13 @@ kotlin {
 
 That's it — no other configuration block. Every JVM Kotlin compilation in the project now also emits a
 `.tasty` file alongside each `.class` file, and a post-compile task patches the class files with the
-attributes scalac's TASTY loader needs. Building the jar (`./gradlew jar`) produces a jar a Scala 3 project
+attributes scalac's TASTy loader needs. Building the jar (`./gradlew jar`) produces a jar a Scala 3 project
 can depend on directly.
 
 **What a Scala 3 consumer sees**, once they add your jar as a plain dependency: real case classes with
 `copy`/`unapply`, exhaustive `match` over sealed hierarchies, extension-method dot-syntax, named/default
 arguments, `object`/companion linkage — see [`feature-parity.md`](feature-parity.md) for the full construct
-table. No configuration or plugin is required on the *consumer's* side for this path — the TASTY is baked
+table. No configuration or plugin is required on the *consumer's* side for this path — the TASTy is baked
 into the jar you publish.
 
 ## Gradle, consumer-side — you depend on someone else's plain Kotlin jar
@@ -85,7 +85,7 @@ No `flatDir`/`repositories` block beyond your normal ones is required for a real
 the fixture above adds one only because its own Arrow jar is a locally-built test fixture, not a published
 artifact. Nothing else changes: `implementation(...)` is an ordinary dependency declaration. The
 `com.halotukozak.kettle.consumer` plugin registers a Gradle artifact transform that intercepts both `compileClasspath` and
-`runtimeClasspath`, substituting a Kettle-derived (TASTY-carrying) jar in place of the original wherever the
+`runtimeClasspath`, substituting a Kettle-derived (TASTy-carrying) jar in place of the original wherever the
 original jar carries Kotlin `@Metadata` and is not itself a Kotlin runtime jar (`kotlin-stdlib` and friends
 pass through unchanged). The substitution is transparent — `./gradlew compileScala` and normal execution
 just work, with derived jars cached by Gradle's own transform cache keyed on `(jar content, Kettle version,
@@ -177,7 +177,7 @@ object myConsumer extends ScalaModule, KettleModule {
 ```
 
 That is the whole configuration — one header line, one mixin. `KettleModule` overrides both
-`compileClasspath` and `runClasspath`, substituting the Kettle-derived (TASTY-carrying) jar wherever the
+`compileClasspath` and `runClasspath`, substituting the Kettle-derived (TASTy-carrying) jar wherever the
 resolved entry carries Kotlin `@Metadata` and is not itself a Kotlin runtime jar. Derivation runs in a
 genuine out-of-process fork (proven to hold even across Mill's persistent daemon) and every derived entry
 is a `.dest`-rooted `PathRef`, so Mill's own task cache makes a second consecutive build a no-op.
@@ -203,7 +203,7 @@ documented above to the exported project.
 **This redirect is proven, not theoretical.**
 `kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/ScalaCliExportSbtTest.kt` and
 `ScalaCliExportMillTest.kt` are the real harnesses: on every test run each drives a real `scala-cli export`,
-then a real sbt / Mill compile and a real forked-JVM run of a TASTY-only Kotlin-consuming construct
+then a real sbt / Mill compile and a real forked-JVM run of a TASTy-only Kotlin-consuming construct
 (`KETTLE-SCALACLI-RUN=8` / `KETTLE-SCALACLI-MILL-RUN=8`). Note that `scala-cli export` is flagged
 **experimental by scala-cli itself** — that is scala-cli's own caveat, not Kettle's, and its exact output
 shape may shift between scala-cli releases.

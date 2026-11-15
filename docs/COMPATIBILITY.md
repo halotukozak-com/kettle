@@ -21,8 +21,8 @@ which line it is testing against.
 
 CI runs three Scala 3 legs, generated from `kettleScalaPushLegs` in `gradle.properties`:
 
-- **`3.3.9`, the TASTY floor leg** (the newest 3.3.x patch; the leg is not pinned to 3.3.8 itself). It is the only
-  CI check that Kettle's TASTY 28.3-0 output is accepted by the Scala 3.3 compiler line, the oldest one Kettle
+- **`3.3.9`, the TASTy floor leg** (the newest 3.3.x patch; the leg is not pinned to 3.3.8 itself). It is the only
+  CI check that Kettle's TASTy 28.3-0 output is accepted by the Scala 3.3 compiler line, the oldest one Kettle
   targets. It runs the plugin, testkit, runtime and Gradle-plugin suites and the consumer showcase, not the six
   Kotlin-line jobs.
 - **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs; the Kotlin-line table above is
@@ -100,7 +100,7 @@ Kettle is validated against real Arrow on both delivery paths:
 - **Consumer-side**: real `io.arrow-kt:arrow-core:2.2.3` from Maven Central, with no Kettle anywhere in Arrow's own
   build, consumed through the Gradle `com.halotukozak.kettle.consumer` plugin and through `kettle-sbt-plugin`. Both
   compile with `-Werror` and execute `Either`/`Option`/`Ior`/extension-function/variance usage on a real JVM on the
-  3.9.0 LTS leg, on the 3.3 floor leg (TASTY acceptance) and on `next`.
+  3.9.0 LTS leg, on the 3.3 floor leg (TASTy acceptance) and on `next`.
 
 What a Scala 3 consumer can do today, on either path: construct and pattern-match data classes and sealed hierarchies
 (including exhaustiveness checking) with genuine `unapply` destructuring; call extension functions with Scala 3

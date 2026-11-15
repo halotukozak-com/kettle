@@ -62,6 +62,6 @@ fixture's `library` key is already resolved by `kettle-testkit/build.gradle.kts`
 dependencies used across `halotukozak.kettle.testkit.consumer.*ConsumerProofTest` already are).
 
 **Scope note:** this covers the "derive a real library jar, compile a Scala consumer against it, run/assert"
-shape only. Tests that inspect compiler-internal structure directly (TASTY AST flags via
+shape only. Tests that inspect compiler-internal structure directly (TASTy AST flags via
 `AstDecoder`/`TastyDump`, reference tables via `ClassFileFacts`) are a different shape -- a flat textual
 `.check` file cannot express "this VALDEF carries the MUTABLE flag" -- and are not covered here.
