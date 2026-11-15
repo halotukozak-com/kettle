@@ -655,10 +655,9 @@ class Scala3TypeMappingTest {
     }
 
     @ParameterizedTest
-    @MethodSource("primitiveArrayTable")
+    @MethodSource("primitiveArrayDescriptorTable")
     fun `every Kotlin primitive-array type erases to its exact bracketed JVM descriptor`(
         kotlinSimpleName: String,
-        @Suppress("UNUSED_PARAMETER") elementSimpleName: String,
         descriptor: String,
     ) {
         val mapped = KTypeRef(NES("kotlin"), NES(kotlinSimpleName)).toScala3()
@@ -824,6 +823,9 @@ class Scala3TypeMappingTest {
         }
 
     companion {
+        fun primitiveArrayDescriptorTable(): List<Array<Any>> =
+            primitiveArrayTable().map { (kotlinSimpleName, _, descriptor) -> arrayOf(kotlinSimpleName, descriptor) }
+
         fun primitiveArrayTable(): List<Array<Any>> = [
             arrayOf("ByteArray", "Byte", "[B"),
             arrayOf("IntArray", "Int", "[I"),

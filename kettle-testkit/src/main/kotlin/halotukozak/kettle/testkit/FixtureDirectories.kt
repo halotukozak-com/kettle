@@ -7,19 +7,16 @@ import kotlin.io.path.name
 
 /** Lists every fixture subdirectory directly under [root] (one level, each containing its own
  *  `setup.properties`), sorted by name for stable test-report ordering. */
-@Suppress(
-    "ktlint:standard:function-signature",
-    "ktlint:standard:if-else-wrapping",
-    "ktlint:standard:multiline-if-else",
-)
-fun discoverFixtureDirs(root: Path): List<Path> =
-    if (!Files.isDirectory(root)) []
-    else Files.list(root).use { stream ->
+fun discoverFixtureDirs(root: Path): List<Path> = if (!Files.isDirectory(root)) {
+    []
+} else {
+    Files.list(root).use { stream ->
         stream
             .filter { Files.isDirectory(it) && Files.exists(it.resolve("setup.properties")) }
             .sorted(compareBy { it.name })
             .toList()
     }
+}
 
 /** A fixture folder's loaded `setup.properties`. [require] reads a mandatory, non-blank key. */
 class SetupProperties(private val setupFile: Path) {

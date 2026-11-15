@@ -1,5 +1,3 @@
-@file:Suppress("UnusedDataClassCopyResult")
-
 package halotukozak.kettle.model.scala3
 
 import halotukozak.kettle.util.NES
