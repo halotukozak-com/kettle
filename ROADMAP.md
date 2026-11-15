@@ -949,14 +949,14 @@ Plans:
 - [ ] 151-57-PLAN.md — empty-package type reference in both models, both front ends, erasure and the pickler type-reference writers (wave 15, after 47, 45, 30, 12, 8, 56)
 - [ ] 151-58-PLAN.md — resume plan 47: lift the UNNAMED_PACKAGE mapper refusal, delete the entry, update baseline and docs (wave 16, after 57 and 47)
 - [ ] 151-59-PLAN.md — finish plan 49: lift suspend returning a value class over a reference type via a result-boxing forwarder, then delete SUSPEND_VALUE_CLASS_COMPOUNDING (wave 23, after 49 and 55)
-- [ ] 151-60-PLAN.md — lift suspend + default-valued parameter on a value-class member (`$default` target with Continuation before the mask) (wave 24, after 49, 55, 59 and PR #42 merged)
-- [ ] 151-61-PLAN.md — lift suspend + kotlin.Result on a value-class member (hash scan for Result), delete valueClassMemberBridgeGap (wave 25, after 60)
+- [x] 151-60-PLAN.md — lift suspend + default-valued parameter on a value-class member (`$default` target with Continuation before the mask) (wave 24, after 49, 55, 59 and PR #42 merged)
+- [x] 151-61-PLAN.md — lift suspend + kotlin.Result on a value-class member (hash scan for Result), delete valueClassMemberBridgeGap (wave 25, after 60)
 - [ ] 151-62-PLAN.md — lift the generic value class in direct position via the erasure-bridge path (wave 26, after 48 and 61)
 - [ ] 151-63-PLAN.md — lift the `internal` value-class constructor as `private[pkg] apply` (user decision of 2026-11-15 recorded: `internal` maps to `private[pkg]`, package not module; the only model change: privateWithin in Scala3Tree and Scala3TreePickler) (wave 27, after 62)
 - [ ] 151-64-PLAN.md — close the value-class lane: delete VALUE_CLASS_MEMBER_BRIDGE, narrow VALUE_CLASS to the proven vararg guard and `private` constructor, baseline, docs (wave 28, after 61, 62, 63; plan 39 runs after it)
 - [x] 151-65-PLAN.md — reified correctness: stop emitting ClassTag variants that forward to an unrewritten multi-file part method (4 arrow variants throw today), marker-count invariant (wave 24)
 - [x] 151-66-PLAN.md — reified widening 1: bounded placeholders, public targets outside the input jar via the classpath, string-concat invokedynamic (wave 29, after 64, 65; ceiling 8 functions)
-- [ ] 151-67-PLAN.md — reified widening 2: exception-table replay for try/catch bodies (wave 30, after 66; ceiling 16 functions)
+- [x] 151-67-PLAN.md — reified widening 2: exception-table replay for try/catch bodies (wave 30, after 66; ceiling 16 functions)
 - [ ] 151-68-PLAN.md — reified widening 3: clone marker-bearing anonymous classes with the ClassTag as state (wave 31, after 67; ceiling 24 functions, spike first)
 - [ ] 151-69-PLAN.md — reified widening 4: default-valued parameters via the `$default` body, then re-check the reified wording in plans 37 and 39 (wave 32, after 64, 68; ceiling 7 functions)
 
@@ -988,7 +988,7 @@ Plans:
 **Plans:** 4 plans (4 waves: all four edit ci.yml and docs/CI.md, so they serialise; each is independently valuable and stays out of Phase 152's push-path scope)
 Plans:
 - [ ] 162-01-PLAN.md -- wave 1: failure-history baseline, lint gates the suites, matrix fail-fast on pull requests only (user picks A/B/C)
-- [ ] 162-02-PLAN.md -- wave 2: diagnose cache-key misses with Gradle debug output, make testKt<NN> relocatable and cacheable, gradle-plugin test stays uncached unless launcher identity is declared, optional persistent configuration cache, hit rate from CI
+- [x] 162-02-PLAN.md -- wave 2: diagnose cache-key misses with Gradle debug output, make testKt<NN> relocatable and cacheable, gradle-plugin test stays uncached unless launcher identity is declared, optional persistent configuration cache, hit rate from CI
 - [ ] 162-03-PLAN.md -- wave 3: TDD flaky_report.py, test-retry plugin scoped to the spike classes (maxRetries 2, maxFailures 3, per-job budget), warnings for every retried test
 - [ ] 162-04-PLAN.md -- wave 4: measured go/no-go, then shard `:kettle-gradle-plugin:test` by tool (sbt, mill, rest = complement) with a guard test and completeness check
 **Success Criteria**: each change has a measured wall-clock effect recorded in `162-RESULT.md` (from ad hoc `gh` data, or CI-PENDING with the commands); the cache hit rate is shown from a CI run; the retry policy is proven not to turn a deterministic failure green; the selector's run-everything rule is untouched.
@@ -1189,8 +1189,8 @@ Plans:
 3. The `Weird name` case (unsup151-52-real-class-unreachable and -jar) is refused early with a diagnostic (user decision 2026-11-14, not emitted under another name) and documented as an intended negative; the Sqldelight `QueryResult.Value` pin (class in companion) flips with the companion re-homing if it becomes constructible.
 **Plans:** 2 plans
 Plans:
-- [ ] 180-01-PLAN.md — re-home companion-nested class and enums onto the Scala companion
-- [ ] 180-02-PLAN.md — real class with a non-identifier name: decide, flip, implement
+- [x] 180-01-PLAN.md — re-home companion-nested class and enums onto the Scala companion
+- [x] 180-02-PLAN.md — real class with a non-identifier name: decide, flip, implement
 
 ### Phase 181: PINS-NEGATIVES-01 — Intended Negatives and the Zero Gate
 
@@ -1457,7 +1457,7 @@ Plans:
 **Plans:** 6 plans
 
 Plans:
-- [ ] 200-01-PLAN.md — rows 1-4 and 6: `!!`, catch-all `else`, `else null`, unsafe `as T`, `.forEach` (26 sites)
+- [x] 200-01-PLAN.md — rows 1-4 and 6: `!!`, catch-all `else`, `else null`, unsafe `as T`, `.forEach` (26 sites)
 - [ ] 200-02-PLAN.md — row 5: `requireNotNull`/`checkNotNull` to sealed-variant fields (32 sites)
 - [ ] 200-03-PLAN.md — rows 7 and 9: `mutable*Of` to builders (88), Pair/Triple to data classes (19)
 - [ ] 200-04-PLAN.md — rows 10 and 11: anonymous objects (11), `as?` discipline (31)
@@ -1544,7 +1544,7 @@ Plans:
 
 Plans:
 - [x] 205-01-PLAN.md — generated module list at the one pinned release (`kettleArrowRelease`), 31 coordinates, proposed split (wave 1)
-- [ ] 205-02-PLAN.md — consumer-lane wiring: existing probes follow the pin, one probe per module, configuration-cache-safe (wave 2)
+- [x] 205-02-PLAN.md — consumer-lane wiring: existing probes follow the pin, one probe per module, configuration-cache-safe (wave 2)
 - [ ] 205-03-PLAN.md — dashboard scratch test and `measure-arrow.sh` over all modules, per-module failure isolation, git-ref argument (outside the repo, wave 3)
 - [ ] 205-04-PLAN.md — `arrow-build.py` one lane per module, census run, per-module table, NEW causes to Phase 214 (outside the repo, wave 4)
 
