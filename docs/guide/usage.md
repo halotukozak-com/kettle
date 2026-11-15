@@ -28,7 +28,7 @@ Apply the `com.halotukozak.kettle` plugin alongside the ordinary Kotlin Gradle p
 ```kotlin
 // build.gradle.kts
 plugins {
-    kotlin("jvm") version "2.4.0"
+    kotlin("jvm") version "<kotlin-version>"
     id("com.halotukozak.kettle") version "<kettle-version>"
 }
 
@@ -37,7 +37,7 @@ kotlin {
 }
 ```
 
-No other configuration block is needed. Every JVM Kotlin compilation in the project now also emits a `.tasty`
+The fixture takes `<kotlin-version>` from `kettleKotlinVersion` in `gradle.properties`; the tested Kotlin lines are in [`COMPATIBILITY.md`](../COMPATIBILITY.md). No other configuration block is needed. Every JVM Kotlin compilation in the project now also emits a `.tasty`
 file next to each `.class` file, and a post-compile task patches the class files with the attributes that scalac's
 TASTY loader needs. `./gradlew jar` produces a jar that a Scala 3 project can depend on directly.
 
