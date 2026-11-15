@@ -2,7 +2,7 @@
 
 What Kettle refuses to translate, why, and what it would take to lift each refusal. One row per diagnostic
 category (`UnsupportedConstruct` in `kettle-model`). For the wider picture of what ships, see
-[`FEATURE_PARITY.md`](FEATURE_PARITY.md); for how the pipeline works, see [`ARCHITECTURE.md`](ARCHITECTURE.md).
+[`feature-parity.md`](feature-parity.md); for how the pipeline works, see [`overview.md`](overview.md).
 
 ## How a refusal looks
 
@@ -10,8 +10,8 @@ A refusal is a located skip, never a crash and never silent. The declaration is 
 Scala 3 surface, the rest of the module still derives, and the build reports one line per refusal:
 
 ```
-Kettle: function Suspend.greetDefault: is a suspend function AND has a default-valued parameter; ...
-  [at Suspend.kt:3] [suspend function with a default-valued parameter; tracked as SUSPEND-02]
+Kettle: function Box.of: <reason>
+  [at Box.kt:3] [<category label>; tracked as <label>]
 ```
 
 On the author-side compiler plugin this is a compiler `WARNING`; on the consumer-side path it lands in the
@@ -22,7 +22,7 @@ Two things to know when reading the bracketed tail:
 
 - The first bracket holds the category's label; each section below shows the exact bracket for its construct.
 - `tracked as` is a historical label. Several of them name an early requirement that has since shipped
-  (for example `SUSPEND-02`, `INNER-01`, `FIDELITY-01`), so it does **not** mean the gap is open under that
+  (for example `FUTURE-05`, `INNER-01`, `FIDELITY-01`), so it does **not** mean the gap is open under that
   name. Read the "Status today" column here instead.
 
 Some refusals are narrower than their category name suggests (the unsupported shape is one corner of a
@@ -40,12 +40,12 @@ mostly supported feature). The tables say which.
 
 ## Summary
 
-The enum has 12 categories.
+The enum has 10 categories.
 
 | Status today   | Count | Categories                                                                                                                                                                                  |
 |----------------|-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Refused        | 3     | `REIFIED_TYPE_PARAMETER`, `SUSPEND_VALUE_CLASS_COMPOUNDING`, `VALUE_CLASS_MEMBER_BRIDGE`                |
-| Partly refused | 8     | `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
+| Refused        | 1     | `REIFIED_TYPE_PARAMETER`                |
+| Partly refused | 9     | `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `VALUE_CLASS_MEMBER_BRIDGE`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
 
 Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
 source, or that now ships, has no entry here.
@@ -169,67 +169,48 @@ Diagnostic: `[sealed hierarchy with an unemittable child; tracked as SEALED-01]`
 ## 4. Value classes and suspend compounding
 
 Each feature below ships on its own; the refusals are for combinations or corners that nobody has measured
-end to end. See the value-class rows of [`FEATURE_PARITY.md`](FEATURE_PARITY.md) for the large supported
+end to end. See the value-class rows of [`feature-parity.md`](feature-parity.md) for the large supported
 surface and for shapes that are *unmeasured* but not refused.
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                                                                    | Status today                                                                   | Why                                                                                               | Could we? | Condition                                                                 |
 |------------------------------------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
-| `@JvmInline value class` (`VALUE_CLASS`)                         | `value class Box<T>(val v: T)`; `fun scaled(m: Meters, by: Double = 2.0): Meters`         | Partly refused: five specific shapes (see note); non-generic value classes ship broadly | The box/unbox ABI for those shapes is unmeasured or depends on the call site                      | Maybe     | A measured ABI and bridge per shape                                       |
-| Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | `value class Meters(val v: Double) { fun scaled(by: Double = 2.0): Meters }`              | Refused, per member; the class itself ships                                    | The instance bridge patched onto the class only covers plain member shapes                        | Maybe     | Extend the bridge per shape (receiver, context, suspend, default, vararg, `Result`) |
-| Suspend returning a reference-underlying value class (`SUSPEND_VALUE_CLASS_COMPOUNDING`) | `suspend fun load(id: Int): UserId` where `UserId` wraps a `String` | Refused | kotlinc returns the bare `String` when the call does not suspend and the `UserId` box after a suspension | Yes | A result-boxing forwarder for the immediate path (measured, not built) |
+| `@JvmInline value class` (`VALUE_CLASS`)                         | `fun use(b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: three specific shapes (see note); non-generic value classes ship broadly | A generic value class in a direct signature position is not yet mapped; a non-public constructor is a deliberate access decision | Maybe     | Map the direct generic position; the private constructor stays by design |
+| Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | `value class Meters(val v: Double) { suspend fun load(by: Int = 1): Meters }`            | Partly refused, per member: only `suspend` combined with a defaulted parameter or a direct `kotlin.Result` | The instance bridge is not combined with the Continuation-carrying `$default` or the `Result` box form | Maybe     | Bridge the two `suspend` compounds |
 
 ### `@JvmInline value class`
 
-The category covers five refusals; everything else about value classes (non-generic classes at direct,
-generic, nullable and nested positions, unsigned types, `kotlin.Result`) ships.
+The category covers three refusals; everything else about value classes (non-generic classes at direct,
+generic, nullable and nested positions, unsigned types, `kotlin.Result`, functions mixing a value class with a
+defaulted parameter or a bare type-parameter return, generic value classes constructed and used as type
+arguments) ships.
 
-1. A value class that declares its own type parameter (`Box<T>`), except `kotlin.Result`; any signature that
-   mentions one is refused too. Real hit: SQLDelight's `QueryResult.Value<T>`.
-2. A function that takes or returns a value class and also has a defaulted parameter, because the reduced-arity
-   overload would need kotlinc's name-mangled `$default` name.
-3. A function that takes a value class and returns a bare type parameter (`fun <T> f(m: Meters): T`): whether
-   kotlinc boxes the result depends on the call site's type argument, which the declaration cannot see.
-4. A `vararg` parameter whose element type erases to a value class.
-5. A value class whose primary constructor is not public: the class derives but gets no `apply`.
+1. A value class that declares its own type parameter (`Box<T>`) in a direct parameter, return, receiver or
+   property position, except `kotlin.Result`. Construction, member access and use as a type argument ship. Real
+   hit: SQLDelight's `QueryResult.Value<T>`.
+2. A `vararg` parameter whose element type erases to a value class. kotlinc itself rejects such source
+   (`Prohibited vararg parameter type`, pinned by `ValueClassVarargKotlincRejectionTest`), so the refusal is a
+   guard for input that did not come from kotlinc.
+3. A value class whose primary constructor is not public: the class derives but gets no `apply`. For a
+   `private` constructor this is by design, since the real `constructor-impl` is private and not callable
+   (`IllegalAccessException`); for an `internal` constructor the JVM method is public and a Scala-side
+   `private[pkg]` forwarder is measured to be feasible, so that sub-case is a gap, not a limit.
 
-Pinned by `ValueClassMappingTest` ("a value-class function with a default parameter is a documented refused
-gap", "a value-class param with a bare type-parameter return stays refused", "a value class declaring its own
-type parameter is refused at the class level", "an internal-constructor value class gets no companion apply
-..."). Diagnostic: `[@JvmInline value class; tracked as FUTURE-05]`. The label `FUTURE-05` is a historical
-name from when value classes were wholly unsupported.
+Pinned by `Scala3TypeMappingTest` ("a value class declaring its own type parameter stays refused") and
+`ValueClassMappingTest` ("an internal-constructor value class gets no companion apply and a located
+construction-refuse diagnostic"). Diagnostic:
+`[@JvmInline value class; tracked as FUTURE-05]`. The label `FUTURE-05` is a historical name from when value
+classes were wholly unsupported.
 
 ### Value class member
 
 A member of a value class compiles to a static method (or a name-mangled one), and Kettle patches an
-instance-dispatchable bridge onto the class for it. The bridge does not cover a member with an extension
-receiver, a context parameter, a `suspend` modifier, a defaulted parameter, a `vararg`, or a direct
-`kotlin.Result`; each such member is refused individually with a shape-specific reason. `kotlin.time.Duration`'s
-arithmetic and `compareTo` do bridge and execute (`ValueClassMemberBridgeAcceptanceTest`). Pinned by the
-"shape-1" and "shape-2 residual value-class member shapes stay refused" tests in `ValueClassMappingTest`.
+instance-dispatchable bridge onto the class for it. Members with an extension receiver, a context parameter, a
+`suspend` modifier, a defaulted parameter, a `vararg` or a direct `kotlin.Result` ship. Two compounds are still
+refused individually with a shape-specific reason: a `suspend` member with a defaulted parameter, and a `suspend`
+member taking or returning `kotlin.Result` directly. `kotlin.time.Duration`'s arithmetic and `compareTo` bridge
+and execute (`ValueClassMemberBridgeAcceptanceTest`). Pinned by "value-class member compounds of suspend with a
+default parameter or with kotlin Result stay refused per-member" in `ValueClassMappingTest`.
 Diagnostic: `[@JvmInline value class member with no instance-dispatchable form; tracked as VALCLASS-07]`.
-
-### Suspend returning a reference-underlying value class
-
-A suspend function whose signature involves a value class over a primitive derives and runs: parameters and
-receivers resolve kotlinc's mangled host name, and a returned value class is typed as the box the continuation
-delivers. A value class over a reference type (`@JvmInline value class UserId(val raw: String)`) returned from
-a suspend function is still refused: kotlinc returns the bare `String` when the call completes without
-suspending and the `UserId` box after a suspension, so a Scala awaiter would see two different classes. If
-the function also has a defaulted parameter, the value-class and default check wins and the diagnostic is
-reported under `VALUE_CLASS`. Diagnostic:
-`[suspend function with a @JvmInline value class parameter or return; tracked as SUSPEND-02]`. The label
-`SUSPEND-02` names the suspend-ABI work that did ship.
-
-### Suspend with default argument
-
-The single most common refusal in the real-library sweeps (24 entries in Ktor's server core, most of
-`arrow-fx-coroutines` including every `parZip`, entries in SQLDelight and Kotest). Suspend functions and
-default arguments each work alone. The refusal exists because the combination, a trailing `Continuation`
-parameter next to kotlinc's mask-based `$default` method, was never measured, so Kettle refuses rather than
-emit an unverified shape. Both halves of the machinery exist, so this looks like a contained job (inferred).
-Pinned by `SuspendMappingTest` ("a suspend function with a default-valued parameter is refused, and the module
-still maps every other declaration"). Diagnostic:
-`[suspend function with a default-valued parameter; tracked as SUSPEND-02]`.
 
 ## 5. Default arguments
 
@@ -294,7 +275,7 @@ Diagnostic: `[member name collision with a synthesized member; tracked as v1 rep
 ## Related, not refused
 
 Some limits never produce one of these diagnostics. They live in
-[`FEATURE_PARITY.md`](FEATURE_PARITY.md): the Deferred table (unmeasured value-class positions, remaining
+[`feature-parity.md`](feature-parity.md): the Deferred table (unmeasured value-class positions, remaining
 default-argument limits), the permanent-boundary table (contracts, `@DslMarker`, `expect` declarations), and
 the known-gaps list (for example a `Nothing`-typed class member and extension properties, which the metadata
 front end skips with its own diagnostic).

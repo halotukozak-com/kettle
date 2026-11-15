@@ -20,7 +20,7 @@ import java.nio.file.Path
  * bytecode (like an invoke opcode/argument shape), prove it by REAL REFLECTIVE EXECUTION, not just by
  * reading the descriptor back with ASM.
  *
- * This is the permanent ground-truth record for the default-VALUE half (`docs/FEATURE_PARITY.md`):
+ * This is the permanent ground-truth record for the default-VALUE half (`docs/guide/feature-parity.md`):
  * for a Kotlin function/method with a default-valued parameter, kotlinc ALWAYS additionally compiles a
  * synthetic STATIC `<name>$default(<receiver?>, <all original value-parameter types>, int mask, Object
  * marker)` method, `INVOKESTATIC`-callable even when the original is an instance method (the receiver is

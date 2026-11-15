@@ -43,15 +43,19 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
     - `scalaOptions` (optional, space-separated, defaults to `-Werror`) -- a present-but-blank value
       (`scalaOptions=`) parses to an empty list, distinct from an absent key (which defaults to `-Werror`).
       A negative-compile fixture whose expected diagnostic only appears without `-Werror` needs this.
-    - `skipKotlinLines` (optional, comma-separated of `19`..`24`) -- the fixture is not generated
+    - `skipKotlinLines` (optional, comma-separated of `19`..`24`) -- the fixture is skipped
       when the per-line `testKt<line>` task runs it (`-Dkettle.kotlinLine`). Use it where the Kotlin line itself
       cannot compile the fixture, mirroring a `kotlin-line-exclusions/kt<line>.txt` ledger entry of the original test.
-    - `minScalaVersion` (optional, `major.minor`) -- the fixture is not generated when the oracle Scala is older,
+    - `minScalaVersion` (optional, `major.minor`) -- the fixture is skipped when the oracle Scala is older,
       because scalac itself lacks the behaviour it exercises (e.g. `3.4` for SIP-54 multi-source extension
       overloads, never backported to 3.3.x).
-    - `maxScalaVersion` (optional, `major.minor`) -- the fixture is not generated when the oracle Scala is newer,
+    - `maxScalaVersion` (optional, `major.minor`) -- the fixture is skipped when the oracle Scala is newer,
       because scalac itself dropped the limitation it pins (e.g. `3.9` for Java statics inherited from a
       superclass, which Scala 3.10 resolves).
+    - `skipReason` (required whenever `skipKotlinLines`, `minScalaVersion` or `maxScalaVersion` is set, otherwise
+      unused) -- the real, evidence-backed reason the fixture does not apply on the gated leg. A gated fixture is
+      not dropped: it is still listed and JUnit reports it as SKIPPED with the message
+      `not applicable on <Kotlin line | Scala version>: <skipReason>`. Parsing fails if the reason is blank.
     - `arrowCore` (optional, `true`/`false`, defaults `false`) -- when `true`, the folder's `.kt`-source glob
       is skipped entirely and the classpath comes from `ArrowEmittedClasspath.output.classesDir` (the
       JVM-lifetime-cached real vendored-arrow derivation) instead of deriving fresh. Compiling real
@@ -106,7 +110,7 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
       hand-written `@Test` method used to carry. Shown in the test's own display name and printed in
       diagnostics.
     - `knownGapReason` (optional) -- `<reason>; flips when <condition>` on a fixture that pins non-target behaviour;
-      see `docs/TEST_PINS.md`.
+      see `docs/contributing/test-pins.md`.
 - One or more `*.kt` files (omit entirely when `arrowCore=true`) -- the literal Kotlin fixture source(s).
   Every `*.kt` file physically present in the folder IS the input; no property names it. Exactly one file
   compiles via `KettleEmittedClasspath.from`/`compilePlainFixtureJar` (single-file path); two or more files

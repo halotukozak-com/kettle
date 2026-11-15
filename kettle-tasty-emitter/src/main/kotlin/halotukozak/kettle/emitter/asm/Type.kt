@@ -1,5 +1,3 @@
-@file:Suppress("unused")
-
 package halotukozak.kettle.emitter.asm
 
 import halotukozak.kettle.util.NES
