@@ -33,11 +33,11 @@ data class KSourceLocation(val fileName: NonEmptyString, val line: Int) {
  */
 enum class UnsupportedConstruct(val label: String, val reason: String) {
     /**
-     * A reference to a nested class that cannot be emitted: either its target was refused, or a path segment
-     * is not a plain identifier. The second case is a measured limit: scalac flat-encodes `Outer$Weird name`
-     * to `Outer$Weird$u0020name`, so no Scala-side reference reaches the real Kotlin class
-     * (151-52-MEASUREMENTS.md). UNCONFIRMED until the `unsup151-52-*` fixtures are green on the pinned
-     * compilers in CI.
+     * A nested class that cannot be emitted, or a reference to one: its target was refused, a path segment of the
+     * reference is not a plain identifier, or the class's own name is not a plain identifier. The last two are a
+     * measured limit: scalac flat-encodes `Outer$Weird name` to `Outer$Weird$u0020name`, so no Scala-side
+     * reference reaches the real Kotlin class. Such a class is refused with a diagnostic and is not emitted under
+     * another name, which would break binary compatibility with the Kotlin class.
      */
     NESTED_TYPE_REFERENCE("nested-class type reference",
         "A reference to a nested class that was itself refused, or whose name is not a plain identifier, cannot be written on the Scala side.",
