@@ -899,9 +899,8 @@ class ValueClassMappingTest {
         }
     }
 
-    // KNOWN-GAP: a value-class member that is suspend and takes or returns kotlin.Result is refused per member; flips when the member bridge covers the Result compound
     @Test
-    fun `a suspend value-class member with a default parameter ships bridge-marked while the kotlin Result compound stays refused per-member`() {
+    fun `suspend value-class members with a default parameter or with kotlin Result ship bridge-marked`() {
         val meters = KClassDecl(
             packageName = PKG,
             simpleName = NES("Meters"),
@@ -931,13 +930,12 @@ class ValueClassMappingTest {
         )
         val result = mapModuleWithClass(meters)
 
-        result.diagnostics.shouldHaveNoDiagnosticContaining("pingDefault")
-        result.diagnostics.single { "pingResult" in it && "no instance-dispatchable form" in it } shouldContain "kotlin.Result"
+        result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef.shouldNotBeNull()
         classDef.methods.single { it.name == NES("pingDefault") && it.synthesis == null }.valueClassMemberBridge.shouldBeTrue()
-        classDef.methods shouldHaveNoMethodNamed NES("pingResult")
+        classDef.methods.single { it.name == NES("pingResult") && it.synthesis == null }.valueClassMemberBridge.shouldBeTrue()
         classDef.methods.single { it.name == NES("plus") }.valueClassMemberBridge.shouldBeTrue()
     }
 
