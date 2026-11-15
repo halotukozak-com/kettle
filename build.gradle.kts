@@ -112,6 +112,7 @@ subprojects {
 }
 
 registerKtlintTasks(project, libs.versions.ktlint.get())
+registerScalafmtTasks(project)
 
 // A machine-readable echo of the versions this build ACTUALLY resolved, so CI (and a developer
 // running one command locally) can assert that -PkotlinVersion / -PscalaTestVersion genuinely reached every

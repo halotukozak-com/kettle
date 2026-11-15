@@ -21,7 +21,7 @@ Two things stop work early. First, the `lint` and `build` gate above: a red `lin
 | job | what it runs | cache role |
 |-----|--------------|------------|
 | `matrix` | runs `unittest discover` over `.github/scripts`, generates the Scala version list and runs the changed-path selector | none |
-| `lint` | the guard steps: no Kotlin or Scala version literal outside `gradle.properties`, `COMPATIBILITY.md` lists every tested version, the requested Scala 3 version and the requested Kotlin version are actually resolved (Gradle dependency reports); plus `Kotlin style (ktlint)`: `./gradlew ktlintCheck`, Kotlin sources checked against `.editorconfig`, run in the first leg of the lint matrix only, not per leg. No tests. | read-only |
+| `lint` | the guard steps: no Kotlin or Scala version literal outside `gradle.properties`, `COMPATIBILITY.md` lists every tested version, the requested Scala 3 version and the requested Kotlin version are actually resolved (Gradle dependency reports); plus `Kotlin style (ktlint)`: `./gradlew ktlintCheck`, Kotlin sources checked against `.editorconfig`, run in the first leg of the lint matrix only, not per leg; and `Scala style (scalafmt)`: `./gradlew scalafmtCheck`, same single leg. No tests. | read-only |
 | `build` | `./gradlew assemble testClasses` plus `testKt19Classes` to `testKt24Classes` of `:kettle-compiler-plugin`, `--continue`. A fast compile signal; no tests run. | writer on `main` (hosted runners only) |
 | `plugin on Kotlin <x.y>` (job id `test-kt`; Gradle task and artifact keep `Kt<N>`) | one leg per frozen Kotlin line (1.9, 2.0 to 2.4; `<N>` = 19 to 24): `./gradlew :kettle-compiler-plugin:testKt<N> --continue`. Runs the compiler-plugin suite against that older Kotlin compiler; CI-only, not part of `check`. Uploads `reports-test-kt<N>-scala-<ver>`. | read-only |
 | `test-plugin` | `./gradlew :kettle-compiler-plugin:test --continue`: the compiler-plugin suite on the default Kotlin line, the longest single task, alone on its runner. Uploads `reports-test-plugin-scala-<ver>`. | writer on `main` (hosted runners only) |
@@ -131,7 +131,7 @@ Scope: tracked `.kt` files under module and `buildSrc` sources and `examples`. E
 - the vendored arrow trees and `*.gradle.kts`, disabled in `.editorconfig`.
 - the files in `config/ktlint/unparseable.txt`: ktlint cannot parse them because of Kotlin 2.5 experimental syntax (name-based destructuring, collection-literal destructuring, `companion { }` blocks). `ktlintCheck` prints the count on every run and fails when a listed file starts parsing or an unlisted file stops parsing; refresh the list with `./gradlew ktlintUnparseableList`.
 
-Scala sources are not formatted: `.scalafmt.conf` is run by nothing.
+Scala sources: `./gradlew scalafmtCheck` checks and `./gradlew scalafmtFormat` rewrites the hand-written `.scala` files against `.scalafmt.conf`, which also pins the scalafmt version (the CLI is resolved from Maven Central; task classes in `buildSrc/src/main/kotlin/KettleScalafmt.kt`). `src/test/resources` fixtures and expected outputs, `.planning` and build output are excluded. The `lint` job runs `scalafmtCheck` once, beside ktlint.
 
 Suppression policy: use `@Suppress("ktlint:standard:<rule>")` on the narrowest declaration. Never disable a rule in `.editorconfig` to reduce counts.
 
