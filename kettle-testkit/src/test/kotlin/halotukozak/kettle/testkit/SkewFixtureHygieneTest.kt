@@ -33,11 +33,35 @@ import java.nio.file.Path
  * regression guard.
  */
 class SkewFixtureHygieneTest {
+    private val kt25JarPath: Path = Path.of(
+        withClue(
+            "kettle.skewFixture.kt25.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+        ) {
+            System.getProperty("kettle.skewFixture.kt25.jar").shouldNotBeNull()
+        },
+    )
+
     private val kt24JarPath: Path = Path.of(
         withClue(
             "kettle.skewFixture.kt24.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
         ) {
             System.getProperty("kettle.skewFixture.kt24.jar").shouldNotBeNull()
+        },
+    )
+
+    private val kt23JarPath: Path = Path.of(
+        withClue(
+            "kettle.skewFixture.kt23.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+        ) {
+            System.getProperty("kettle.skewFixture.kt23.jar").shouldNotBeNull()
+        },
+    )
+
+    private val kt22JarPath: Path = Path.of(
+        withClue(
+            "kettle.skewFixture.kt22.jar is not set — run via Gradle: ./gradlew :kettle-testkit:test",
+        ) {
+            System.getProperty("kettle.skewFixture.kt22.jar").shouldNotBeNull()
         },
     )
 
@@ -66,7 +90,10 @@ class SkewFixtureHygieneTest {
     )
 
     private val allJars: List<Pair<String, Path>> = [
+        "kt25" to kt25JarPath,
         "kt24" to kt24JarPath,
+        "kt23" to kt23JarPath,
+        "kt22" to kt22JarPath,
         "kt21" to kt21JarPath,
         "kt20" to kt20JarPath,
         "kt19" to kt19JarPath,
@@ -163,35 +190,50 @@ class SkewFixtureHygieneTest {
      */
     @Test
     fun `every kotlinc line's build carries a pairwise-different @Metadata mv array`() {
+        val kt25Mv = metadataVersionOf(kt25JarPath)
         val kt24Mv = metadataVersionOf(kt24JarPath)
+        val kt23Mv = metadataVersionOf(kt23JarPath)
+        val kt22Mv = metadataVersionOf(kt22JarPath)
         val kt21Mv = metadataVersionOf(kt21JarPath)
         val kt20Mv = metadataVersionOf(kt20JarPath)
         val kt19Mv = metadataVersionOf(kt19JarPath)
 
         println("[SkewFixtureHygieneTest] MEASURED @Metadata mv on kettle/skew/Pair2:")
-        println("  pinned kotlinc              -> mv=$kt24Mv")
+        println("  pinned kotlinc              -> mv=$kt25Mv")
+        println("  real K2JVMCompiler 2.4.x    -> mv=$kt24Mv")
+        println("  real K2JVMCompiler 2.3.x    -> mv=$kt23Mv")
+        println("  real K2JVMCompiler 2.2.x    -> mv=$kt22Mv")
         println("  real K2JVMCompiler 2.1.x    -> mv=$kt21Mv")
         println("  real K2JVMCompiler 2.0.x    -> mv=$kt20Mv")
         println("  real K2JVMCompiler 1.9.x    -> mv=$kt19Mv")
 
+        kt25Mv.shouldNotBeNull()
         kt24Mv.shouldNotBeNull()
+        kt23Mv.shouldNotBeNull()
+        kt22Mv.shouldNotBeNull()
         kt21Mv.shouldNotBeNull()
         kt20Mv.shouldNotBeNull()
         kt19Mv.shouldNotBeNull()
-        withClue("expected the pinned kotlinc build's mv to start with major 2, got $kt24Mv") {
-            kt24Mv.first() shouldBe 2
+        withClue("expected the pinned kotlinc build's mv to start with major 2, got $kt25Mv") {
+            kt25Mv.first() shouldBe 2
         }
+        kt24Mv shouldBe listOf(2, 4, 0)
+        kt23Mv shouldBe listOf(2, 3, 0)
+        kt22Mv shouldBe listOf(2, 2, 0)
         kt21Mv shouldBe listOf(2, 1, 0)
         kt20Mv shouldBe listOf(2, 0, 0)
         kt19Mv shouldBe listOf(1, 9, 0)
         withClue(
-            "expected all four mv arrays to be pairwise different: kt24=$kt24Mv kt21=$kt21Mv kt20=$kt20Mv kt19=$kt19Mv",
+            "expected all seven mv arrays to be pairwise different: kt25=$kt25Mv kt24=$kt24Mv kt23=$kt23Mv kt22=$kt22Mv kt21=$kt21Mv kt20=$kt20Mv kt19=$kt19Mv",
         ) {
-            setOf(kt24Mv, kt21Mv, kt20Mv, kt19Mv) shouldHaveSize 4
+            setOf(kt25Mv, kt24Mv, kt23Mv, kt22Mv, kt21Mv, kt20Mv, kt19Mv) shouldHaveSize 7
         }
         // Every mv must sit at or below the pinned reader ceiling so readLenient reads them cleanly.
         withClue("every mv major must be <= 2 (the pinned reader ceiling)") {
+            kt25Mv.first() shouldBeLessThanOrEqual 2
             kt24Mv.first() shouldBeLessThanOrEqual 2
+            kt23Mv.first() shouldBeLessThanOrEqual 2
+            kt22Mv.first() shouldBeLessThanOrEqual 2
             kt21Mv.first() shouldBeLessThanOrEqual 2
             kt20Mv.first() shouldBeLessThanOrEqual 2
             kt19Mv.first() shouldBeLessThanOrEqual 2

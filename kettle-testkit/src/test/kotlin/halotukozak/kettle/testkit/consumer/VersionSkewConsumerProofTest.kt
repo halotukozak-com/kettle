@@ -28,7 +28,10 @@ import java.nio.file.Path
 /**
  * **Rung-3 evidence, both legs — the version-skew slice.** The SAME small `kettle.skew.*` library
  * published by genuinely different real kotlinc builds —
- *  * `kettle.skewFixture.kt24.jar` — the pinned kotlinc, via the ordinary Kotlin Gradle Plugin build
+ *  * `kettle.skewFixture.kt25.jar` — the pinned kotlinc, via the ordinary Kotlin Gradle Plugin build
+ *  * `kettle.skewFixture.kt24.jar` — a real `K2JVMCompiler` 2.4.x `JavaExec`
+ *  * `kettle.skewFixture.kt23.jar` — a real `K2JVMCompiler` 2.3.x `JavaExec`
+ *  * `kettle.skewFixture.kt22.jar` — a real `K2JVMCompiler` 2.2.x `JavaExec`
  *  * `kettle.skewFixture.kt21.jar` — a real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` 2.1.x `JavaExec`
  *  * `kettle.skewFixture.kt20.jar` — a real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` 2.0.x `JavaExec`
  *  * `kettle.skewFixture.kt19.jar` — a real `org.jetbrains.kotlin.cli.jvm.K2JVMCompiler` 1.9.x `JavaExec`
@@ -58,9 +61,27 @@ import java.nio.file.Path
  * (see the dedicated `@Test` below).
  */
 class VersionSkewConsumerProofTest {
+    private val kt25Jar: Path = Path.of(
+        withClue("kettle.skewFixture.kt25.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.skewFixture.kt25.jar").shouldNotBeNull()
+        },
+    )
+
     private val kt24Jar: Path = Path.of(
         withClue("kettle.skewFixture.kt24.jar is not set -- the test task must inject the fixture jar") {
             System.getProperty("kettle.skewFixture.kt24.jar").shouldNotBeNull()
+        },
+    )
+
+    private val kt23Jar: Path = Path.of(
+        withClue("kettle.skewFixture.kt23.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.skewFixture.kt23.jar").shouldNotBeNull()
+        },
+    )
+
+    private val kt22Jar: Path = Path.of(
+        withClue("kettle.skewFixture.kt22.jar is not set -- the test task must inject the fixture jar") {
+            System.getProperty("kettle.skewFixture.kt22.jar").shouldNotBeNull()
         },
     )
 
@@ -83,7 +104,10 @@ class VersionSkewConsumerProofTest {
     )
 
     private fun jarFor(label: String): Path = when (label) {
+        "kt25" -> kt25Jar
         "kt24" -> kt24Jar
+        "kt23" -> kt23Jar
+        "kt22" -> kt22Jar
         "kt21" -> kt21Jar
         "kt20" -> kt20Jar
         "kt19" -> kt19Jar
@@ -223,7 +247,7 @@ class VersionSkewConsumerProofTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = ["kt24", "kt21", "kt20", "kt19"])
+    @ValueSource(strings = ["kt25", "kt24", "kt23", "kt22", "kt21", "kt20", "kt19"])
     fun `the skew jar built by each kotlinc line is consumed correctly (or cleanly skipped-with-diagnostic)`(
         label: String,
         @TempDir tmp: Path,
@@ -238,7 +262,7 @@ class VersionSkewConsumerProofTest {
      * task is invoked once per leg) — satisfies "a `-Ycheck` pass on >= 1 leg" for each line.
      */
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = ["kt21", "kt20", "kt19"])
+    @ValueSource(strings = ["kt24", "kt23", "kt22", "kt21", "kt20", "kt19"])
     fun `-Ycheck-all passes on the real older-line kotlinc skew jars' generated TASTY`(
         label: String,
         @TempDir tmp: Path,
@@ -258,27 +282,36 @@ class VersionSkewConsumerProofTest {
      */
     @Test
     fun `the real older-line kotlinc routes were used -- the synthetic -Xmetadata-version fallback was not needed`() {
+        kt24Jar.shouldExist()
+        kt23Jar.shouldExist()
+        kt22Jar.shouldExist()
         kt21Jar.shouldExist()
         kt20Jar.shouldExist()
         kt19Jar.shouldExist()
         val kt19Mv = pair2MetadataVersion(kt19Jar)
         val kt20Mv = pair2MetadataVersion(kt20Jar)
-        val kt21Mv = pair2MetadataVersion(kt21Jar)
         val kt24Mv = pair2MetadataVersion(kt24Jar)
+        val kt23Mv = pair2MetadataVersion(kt23Jar)
+        val kt22Mv = pair2MetadataVersion(kt22Jar)
+        val kt21Mv = pair2MetadataVersion(kt21Jar)
+        val kt25Mv = pair2MetadataVersion(kt25Jar)
         kt19Mv shouldBe listOf(1, 9, 0)
         kt20Mv shouldBe listOf(2, 0, 0)
+        kt24Mv shouldBe listOf(2, 4, 0)
+        kt23Mv shouldBe listOf(2, 3, 0)
+        kt22Mv shouldBe listOf(2, 2, 0)
         kt21Mv shouldBe listOf(2, 1, 0)
-        withClue("the pinned kotlinc build must carry a major-2 mv, got $kt24Mv") { kt24Mv.first() shouldBe 2 }
+        withClue("the pinned kotlinc build must carry a major-2 mv, got $kt25Mv") { kt25Mv.first() shouldBe 2 }
         kt20Mv shouldNotBe kt19Mv
-        kt20Mv shouldNotBe kt24Mv
+        kt20Mv shouldNotBe kt25Mv
         kt21Mv shouldNotBe kt20Mv
-        kt21Mv shouldNotBe kt24Mv
+        kt21Mv shouldNotBe kt25Mv
         // The synthetic technique remains the permanent, documented fallback in kettle-metadata-frontend:
         //   MetadataVersionGroundTruthTest  (-Xmetadata-version / ASM mv-patch, run via
         //   `./gradlew :kettle-metadata-frontend:test --tests "*MetadataVersionGroundTruthTest*"`).
         println(
             "[VersionSkewConsumerProofTest] used the REAL older-line kotlinc routes (kt21 mv=$kt21Mv, " +
-                "kt20 mv=$kt20Mv, kt19 mv=$kt19Mv, kt24 mv=$kt24Mv); the synthetic -Xmetadata-version " +
+                "kt20 mv=$kt20Mv, kt19 mv=$kt19Mv, kt25 mv=$kt25Mv); the synthetic -Xmetadata-version " +
                 "fallback (MetadataVersionGroundTruthTest, permanent) was NOT needed and is NOT silently " +
                 "substituted.",
         )
