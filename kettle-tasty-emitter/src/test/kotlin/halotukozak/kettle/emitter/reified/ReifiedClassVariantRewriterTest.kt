@@ -729,39 +729,128 @@ class ReifiedClassVariantRewriterTest {
         result.reason shouldContain "invokedynamic"
     }
 
+    /** `try { x.toString(); return x is T } catch (NullPointerException) { return false }`. */
+    private fun guardedIs(handlerType: String): Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("guarded", "(Ljava/lang/Object;)Z") {
+            val start = Label()
+            val end = Label()
+            val handler = Label()
+            visitTryCatchBlock(start, end, handler, halotukozak.kettle.emitter.asm.Type.getObjectType(NES(handlerType)))
+            visitLabel(start)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKEVIRTUAL, NES("java/lang/Object"), NES("toString"), NES("()Ljava/lang/String;"), false)
+            visitInsn(Opcode.POP)
+            visitVarInsn(Opcode.ALOAD, 0)
+            marker(3, "T")
+            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitInsn(Opcode.IRETURN)
+            visitLabel(end)
+            visitLabel(handler)
+            visitInsn(Opcode.POP)
+            visitInsn(Opcode.ICONST_0)
+            visitInsn(Opcode.IRETURN)
+        }
+
+    /** `try { x.toString(); return "ok" } catch (t: Throwable) { if (t is T) return t else throw t }`. */
+    private val rethrowingUnlessT: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("catching", "(Ljava/lang/Object;)Ljava/lang/Object;") {
+            val start = Label()
+            val end = Label()
+            val handler = Label()
+            val rethrow = Label()
+            visitTryCatchBlock(start, end, handler, halotukozak.kettle.emitter.asm.Type.getObjectType(NES("java/lang/Throwable")))
+            visitLabel(start)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKEVIRTUAL, NES("java/lang/Object"), NES("toString"), NES("()Ljava/lang/String;"), false)
+            visitInsn(Opcode.POP)
+            visitLdcInsn("ok")
+            visitInsn(Opcode.ARETURN)
+            visitLabel(end)
+            visitLabel(handler)
+            visitVarInsn(Opcode.ASTORE, 1)
+            visitVarInsn(Opcode.ALOAD, 1)
+            marker(3, "T")
+            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitJumpInsn(Opcode.IFEQ, rethrow)
+            visitVarInsn(Opcode.ALOAD, 1)
+            visitInsn(Opcode.ARETURN)
+            visitLabel(rethrow)
+            visitVarInsn(Opcode.ALOAD, 1)
+            visitInsn(Opcode.ATHROW)
+        }
+
     @Test
-    fun `a body with a try-catch block is refused`() {
-        val guarded: Triple<String, String, MethodVisitor.() -> Unit> =
-            Triple("guarded", "(Ljava/lang/Object;)Z") {
-                val start = Label()
-                val end = Label()
-                val handler = Label()
-                visitTryCatchBlock(
-                    start,
-                    end,
-                    handler,
-                    halotukozak.kettle.emitter.asm.Type
-                        .getObjectType(NES("java/lang/Exception")),
-                )
-                visitLabel(start)
-                visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(
-                    Opcode.INVOKESTATIC,
-                    intrinsics,
-                    NES("checkNotNull"),
-                    NES("(Ljava/lang/Object;)V"),
-                    false,
-                )
-                visitLabel(end)
-                visitInsn(Opcode.ICONST_1)
-                visitInsn(Opcode.IRETURN)
-                visitLabel(handler)
-                visitInsn(Opcode.POP)
-                visitInsn(Opcode.ICONST_0)
-                visitInsn(Opcode.IRETURN)
-            }
-        val result = rewrite(hostWith(guarded), "guarded", "(Ljava/lang/Object;)Z", "T")
+    fun `a try-catch block with a platform handler type is replayed and its handler runs`() {
+        val descriptor = "(Ljava/lang/Object;)Z"
+        val result = rewrite(hostWith(guardedIs("java/lang/NullPointerException")), "guarded", descriptor, "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade("guarded", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
+
+        facade.call("guarded", "s", tag(String::class.java)) shouldBe true
+        facade.call("guarded", 1, tag(String::class.java)) shouldBe false
+        facade.call("guarded", null, tag(String::class.java)) shouldBe false
+    }
+
+    @Test
+    fun `a catch-all handler that tests the caught value against the tag rethrows a non-matching one`() {
+        val result = rewrite(hostWith(rethrowingUnlessT), "catching", "(Ljava/lang/Object;)Ljava/lang/Object;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "catching",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+            result.ops,
+            Opcode.ARETURN,
+        )
+
+        facade.call("catching", "s", tag(NullPointerException::class.java)) shouldBe "ok"
+        facade.call("catching", null, tag(NullPointerException::class.java))
+            .shouldBeInstanceOf<NullPointerException>()
+        shouldThrow<InvocationTargetException> {
+            facade.call("catching", null, tag(IllegalStateException::class.java))
+        }.targetException.shouldBeInstanceOf<NullPointerException>()
+    }
+
+    @Test
+    fun `a replayed try-catch body passes the bytecode checker inside the module facade`() {
+        val forwarder = RuntimeBackingSpec.Forwarder(
+            name = NES("guarded"),
+            descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
+            hostInternalName = rkt,
+            hostIsStatic = true,
+            hostDescriptor = NES("(Ljava/lang/Object;)Z"),
+            reifiedClassParams = [NES("T")],
+        )
+        val spec = RuntimeBackingSpec.ModuleFacade(
+            rootInternalName = NES("kettle/sample/Tops\$package"),
+            moduleInternalName = NES("kettle/sample/Tops\$package\$"),
+            simpleName = NES("Tops"),
+            facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
+        )
+        val hostBytes = hostWith(guardedIs("java/lang/NullPointerException"))
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> ifOrNull(host == rkt) { hostBytes } }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
+        result.value.skippedMembers.shouldBeEmpty()
+
+        val verifyOutput = StringWriter()
+        CheckClassAdapter.verify(
+            org.objectweb.asm.ClassReader(result.value.moduleBytes),
+            false,
+            PrintWriter(verifyOutput),
+        )
+        verifyOutput.toString().shouldBeBlank()
+    }
+
+    @Test
+    fun `a try-catch block whose handler type is a non-public class is refused`() {
+        val result = rewrite(
+            hostWith(guardedIs("kettle/sample/Other")),
+            "guarded",
+            "(Ljava/lang/Object;)Z",
+            "T",
+            hostClassBytes = { emptyClass(AccessFlag(0)) },
+        )
         result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "kettle/sample/Other"
     }
 
     @Test
