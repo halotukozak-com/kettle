@@ -22,6 +22,7 @@ export default defineConfig({
     starlight({
       title: 'Kettle',
       customCss: ['./src/styles/theme.css'],
+      components: { PageTitle: './src/components/PageTitle.astro' },
       sidebar,
       plugins,
     }),

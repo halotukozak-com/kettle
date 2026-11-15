@@ -1,0 +1,15 @@
+---
+// The two named slots are the Kotlin side and the Scala side; the seam between them is decorative.
+---
+
+<div class="pair">
+  <section class="side kotlin" aria-labelledby="side-kotlin">
+    <h3 id="side-kotlin">Kotlin</h3>
+    <slot name="kotlin" />
+  </section>
+  <div class="seam" aria-hidden="true"><span>TASTY</span></div>
+  <section class="side scala" aria-labelledby="side-scala">
+    <h3 id="side-scala">Scala 3</h3>
+    <slot name="scala" />
+  </section>
+</div>

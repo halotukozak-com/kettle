@@ -1,7 +1,135 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Code } from '@astrojs/starlight/components';
+import Hero from '../components/Hero.astro';
+import Seam from '../components/Seam.astro';
+import Versions from '../components/Versions.astro';
+import { excerpt, readRepoFile } from '../lib/samples.mjs';
+import ogImage from '../assets/og.png';
+import '../styles/landing.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// Both samples are read verbatim at build time from the tested feature-showcase fixture, so they cannot drift or be invented.
+// Kotlin: the library Kettle derives. Scala: the call site that compiles and runs against the derived jar.
+const kotlinSource = 'examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt';
+const scalaSource = 'examples/feature-showcase/scala-consumer/Main.scala';
+const kotlinSample = excerpt(kotlinSource, 'sealed class Shape', '}', { dropDocComments: true });
+const scalaSample = excerpt(
+  scalaSource,
+  '  val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))',
+  '    println(s"  ${describeShape(shape)} -> $description")',
+);
+
+// The version shown in the footer is the one the build declares for local builds.
+const version = /\?:\s*"([^"]+)"/.exec(readRepoFile('build.gradle.kts'))?.[1] ?? 'unreleased';
+
+// Social card. Without a configured site URL the image address stays relative to the site base.
+const description = 'Kettle turns a Kotlin library into TASTY, the format Scala 3 reads natively.';
+const head = [
+  { tag: 'meta', attrs: { property: 'og:image', content: ogImage.src } },
+  { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+  { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+  { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Kettle: call Kotlin from Scala 3 as if it were Scala' } },
+  { tag: 'meta', attrs: { name: 'description', content: description } },
+  { tag: 'meta', attrs: { property: 'og:description', content: description } },
+  { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+  { tag: 'meta', attrs: { name: 'twitter:image', content: ogImage.src } },
+];
 ---
 
-<StarlightPage frontmatter={{ title: 'Kettle', template: 'splash' }}>
-  <p>Kotlin libraries as Scala 3 TASTY.</p>
+<StarlightPage frontmatter={{ title: 'Call Kotlin from Scala 3', template: 'splash', head }}>
+  <div class="landing not-content">
+    <Hero />
+
+    <section class="example" aria-labelledby="example-title">
+      <h2 id="example-title">Write Kotlin, match on it in Scala</h2>
+      <p class="lead">
+        A sealed Kotlin hierarchy becomes a sealed Scala 3 hierarchy. The match below has no fallback case, and the Scala
+        compiler still checks it for exhaustiveness.
+      </p>
+      <Seam>
+        <Fragment slot="kotlin">
+          <Code code={kotlinSample} lang="kotlin" title="Shapes.kt" />
+        </Fragment>
+        <Fragment slot="scala">
+          <Code code={scalaSample} lang="scala" title="Main.scala" />
+        </Fragment>
+      </Seam>
+      <p class="source">
+        Both samples come from the feature showcase in the repository, which CI builds and runs end to end.
+      </p>
+    </section>
+
+    <section aria-labelledby="ways-title">
+      <h2 id="ways-title">Three ways in</h2>
+      <ul class="ways">
+        <li>
+          <h3>Gradle plugin</h3>
+          <p>
+            Add the plugin to your own Kotlin library and every build also writes the TASTY that Scala 3 needs. Or apply it
+            on the consuming side to a Kotlin jar you did not write.
+          </p>
+          <a href={`${base}/usage/`}>Gradle usage</a>
+        </li>
+        <li>
+          <h3>sbt or Mill consumer</h3>
+          <p>
+            Add one plugin line to a Scala 3 build and depend on a plain Kotlin jar. No step on the Kotlin side. sbt 1.x
+            and Mill 1.0 are covered.
+          </p>
+          <a href={`${base}/usage/#sbt-consumer-side`}>sbt usage</a>
+        </li>
+        <li>
+          <h3>scala-cli</h3>
+          <p>
+            There is no scala-cli plugin and there will not be one. Export the project to sbt or Mill, apply the Kettle
+            plugin there, and keep working in scala-cli.
+          </p>
+          <a href={`${base}/usage/#scala-cli--no-automatic-integration-ever`}>scala-cli redirect</a>
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="versions-title">
+      <h2 id="versions-title">Tested versions</h2>
+      <Versions />
+    </section>
+
+    <section class="status" aria-labelledby="status-title">
+      <h2 id="status-title">Where things stand</h2>
+      <div class="status-grid">
+        <div>
+          <h3>Try it from a checkout</h3>
+          <p>
+            Kettle is not published to Maven Central or a plugin portal yet. To see it work, run the feature showcase from a
+            checkout of the repository:
+          </p>
+          <pre tabindex="0"><code>cd examples/feature-showcase
+./run.sh</code></pre>
+          <p>
+            It publishes Kettle to a local repository, builds a sample Kotlin library and calls it from Scala 3. A warm
+            run took about 50 seconds.
+          </p>
+        </div>
+        <div>
+          <h3>Limits</h3>
+          <p>
+            Kettle refuses some Kotlin constructs instead of guessing, and each refusal is reported with its reason. The
+            list of what is refused, and what it would take to lift each refusal, is public.
+          </p>
+          <a href={`${base}/unsupported-constructs/`}>Unsupported constructs</a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <p>Licensed under Apache-2.0. Version {version}.</p>
+      <p>
+        <a href={`${base}/overview/`}>How it works</a>
+        <a href={`${base}/feature-parity/`}>Feature parity</a>
+        <a href={`${base}/troubleshooting/`}>Troubleshooting</a>
+      </p>
+    </footer>
+  </div>
 </StarlightPage>

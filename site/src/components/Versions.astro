@@ -1,0 +1,41 @@
+---
+import { parseCompatibility } from '../lib/compatibility.mjs';
+import { readRepoFile } from '../lib/samples.mjs';
+
+// Generated at build time from docs/COMPATIBILITY.md; nothing here is typed by hand.
+const { kotlin, scala } = parseCompatibility(readRepoFile('docs/COMPATIBILITY.md'));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<div class="versions">
+  <div class="strip">
+    <h3>Kotlin lines tested</h3>
+    <ul>
+      {
+        kotlin.map(({ line, kind, consumerTested }) => (
+          <li>
+            <code>{line}</code>
+            <span class="note">
+              {kind}
+              {consumerTested ? ', consumer-side tested' : ''}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+  <div class="strip">
+    <h3>Scala 3 versions</h3>
+    <ul>
+      {
+        scala.map(({ version, role }) => (
+          <li>
+            <code>{version}</code>
+            {role && <span class="note">{role}</span>}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+  <p class="more"><a href={`${base}/compatibility/`}>Full compatibility table</a></p>
+</div>

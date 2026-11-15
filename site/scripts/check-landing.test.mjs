@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const SITE = join(dirname(fileURLToPath(import.meta.url)), '..');
+const REPO = join(SITE, '..');
+const DIST = join(SITE, 'dist');
+const built = existsSync(join(DIST, 'index.html'));
+const skip = built ? false : 'dist/index.html is missing; run npm run build first';
+
+const FORBIDDEN = [/production[- ]ready/i, /\bnow published\b/i, /full kotlin support/i, /supports (all|every) kotlin/i];
+
+const decode = (text) =>
+  text
+    .replace(/<[^>]*>/g, '')
+    .replace(/&#x26;/g, '&')
+    .replace(/&#x3C;/g, '<')
+    .replace(/&#x3E;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;/g, "'");
+
+const html = () => readFileSync(join(DIST, 'index.html'), 'utf8');
+const body = () => html().replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<style\b[\s\S]*?<\/style>/gi, '');
+
+test('the landing page has exactly one h1', { skip }, () => {
+  assert.equal(body().match(/<h1\b/g)?.length, 1);
+});
+
+test('both buttons point at routes that exist', { skip }, () => {
+  const page = body();
+  for (const [label, route] of [['Get started', 'usage'], ['What is supported', 'supported']]) {
+    const link = new RegExp(`<a\\b[^>]*href="([^"]*)"[^>]*>\\s*${label}\\s*<`).exec(page);
+    assert.ok(link, `no button labelled "${label}"`);
+    assert.ok(link[1].endsWith(`/${route}/`), `${label} links to ${link[1]}`);
+    assert.ok(existsSync(join(DIST, route, 'index.html')), `${route} was not built`);
+  }
+});
+
+test('each code sample starts with a line that exists verbatim in its named source', { skip }, () => {
+  const samples = [
+    ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt', 'sealed class Shape'],
+    ['examples/feature-showcase/scala-consumer/Main.scala', '  val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))'],
+  ];
+  const text = decode(body());
+  for (const [path, firstLine] of samples) {
+    assert.ok(readFileSync(join(REPO, path), 'utf8').split('\n').includes(firstLine), `${path} lost its first line`);
+    assert.ok(text.includes(firstLine.trim()), `landing page does not show: ${firstLine}`);
+  }
+});
+
+test('the versions strip lists every Kotlin line and Scala version of the compatibility table', { skip }, () => {
+  const text = decode(body());
+  const rows = readFileSync(join(REPO, 'docs/COMPATIBILITY.md'), 'utf8')
+    .split('\n')
+    .filter((line) => /^\| `\d/.test(line))
+    .map((line) => line.split('|').map((cell) => cell.trim().replaceAll('`', '')));
+  assert.ok(rows.length >= 7);
+  for (const [, kotlin, , scala] of rows) {
+    assert.ok(text.includes(kotlin), `missing Kotlin line ${kotlin}`);
+    assert.ok(text.includes(scala), `missing Scala version ${scala}`);
+  }
+});
+
+test('the status block links to the unsupported constructs page', { skip }, () => {
+  assert.match(body(), /href="[^"]*\/unsupported-constructs\/"/);
+});
+
+test('no claim of publication, production readiness or full support', { skip }, () => {
+  const text = decode(body());
+  for (const pattern of FORBIDDEN) assert.doesNotMatch(text, pattern);
+});
+
+test('the content needs no JavaScript: headings and samples are in the HTML', { skip }, () => {
+  const text = decode(body());
+  assert.ok(text.includes('case Circle(radius)'));
+  assert.ok(text.includes('Apache-2.0'));
+});
