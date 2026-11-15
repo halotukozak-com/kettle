@@ -785,7 +785,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 174: SITE-CI-01** (v0.31) — docs-site workflow, preview artifact, guarded deploy job.
 - [ ] **Phase 175: SITE-QUALITY-01** (v0.31) — Lighthouse gate, exposure guard, short README hook-up.
 - [ ] **Phase 177: PINS-CENSUS-01** - Census refresh and known-gap guard
-- [ ] **Phase 178: PINS-IFACE-01** - Interface static forwarders and delegated generic setters
+- [x] **Phase 178: PINS-IFACE-01** - Interface static forwarders and delegated generic setters
 - [ ] **Phase 179: PINS-CTOR-01** - Reduced-arity companion apply
 - [ ] **Phase 180: PINS-COMPANION-01** - Companion-nested types and real-class names
 - [ ] **Phase 181: PINS-NEGATIVES-01** - Intended negatives and the zero gate
@@ -977,7 +977,10 @@ Plans:
 **Milestone**: v0.29. **Goal**: Short jobs never wait behind 13-minute suites. Runner labels (`ci-fast`), `max-parallel`, concurrency policy and a scheduler decision, from `research/ci-speedup/A-ci-timing-audit.md` (3 runners, 70 to 89% utilised, queue wait median 3.6 min, p90 16 min).
 **Requirements**: CI-QUEUE-01
 **Depends on**: PR #36 merged (done)
-**Plans:** 0 plans
+**Plans:** 2 plans
+Plans:
+- [x] 161-01-PLAN.md -- route short and long jobs by runner label, cap matrix parallelism, baseline, docs
+- [ ] 161-02-PLAN.md -- apply the runner labels (user action), switch the variables on, measure queue wait again
 **Success Criteria**: (1) runner registration labels documented and applied (user action on the runners recorded); (2) queue-wait median and p90 before and after in `161-RESULT.md`; (3) docs/CI.md describes the labels.
 
 ### Phase 162: CI-SPEED-01 — Ordering, Caches, Sharding, Flakes
@@ -987,7 +990,7 @@ Plans:
 **Depends on**: Phase 160
 **Plans:** 4 plans (4 waves: all four edit ci.yml and docs/CI.md, so they serialise; each is independently valuable and stays out of Phase 152's push-path scope)
 Plans:
-- [ ] 162-01-PLAN.md -- wave 1: failure-history baseline, lint gates the suites, matrix fail-fast on pull requests only (user picks A/B/C)
+- [x] 162-01-PLAN.md -- wave 1: failure-history baseline, lint gates the suites, matrix fail-fast on pull requests only (user picks A/B/C)
 - [x] 162-02-PLAN.md -- wave 2: diagnose cache-key misses with Gradle debug output, make testKt<NN> relocatable and cacheable, gradle-plugin test stays uncached unless launcher identity is declared, optional persistent configuration cache, hit rate from CI
 - [ ] 162-03-PLAN.md -- wave 3: TDD flaky_report.py, test-retry plugin scoped to the spike classes (maxRetries 2, maxFailures 3, per-job budget), warnings for every retried test
 - [ ] 162-04-PLAN.md -- wave 4: measured go/no-go, then shard `:kettle-gradle-plugin:test` by tool (sbt, mill, rest = complement) with a guard test and completeness check
@@ -1163,8 +1166,8 @@ Plans:
 2. Neighbouring `abstractdefault-*` and box-flag fixtures stay green; the budget file drops by the removed pins.
 **Plans:** 2 plans
 Plans:
-- [ ] 178-01-PLAN.md — interface static forwarder for plain and defaulted members
-- [ ] 178-02-PLAN.md — box flag on delegated generic var setters
+- [x] 178-01-PLAN.md — interface static forwarder for plain and defaulted members
+- [x] 178-02-PLAN.md — box flag on delegated generic var setters
 
 ### Phase 179: PINS-CTOR-01 — Reduced-Arity Companion Apply
 
@@ -1838,7 +1841,7 @@ Plans:
 
 - [ ] **PINS-01** (Phase 177): A census ties every pin and every `@Disabled` test to its flip condition, its gap group and an owning phase; every row is marked ran (assertion flipped, symptom recorded) or read, and none stays unclear.
 - [ ] **PINS-02** (Phase 177): CI fails when a `@Disabled`/`@Ignore` or a source marker appears without a well-formed `KNOWN-GAP: <reason>; flips when <condition>` and when the pin count exceeds a committed budget (ratchet); the 999.4 spike tests are an explicit allow-list.
-- [ ] **PINS-03** (Phase 178): A Scala implementor can call plain and defaulted members of a derived Kotlin interface, and delegated primitive-bound generic var setters link; the 3 pins flip to passing tests.
+- [x] **PINS-03** (Phase 178): A Scala implementor can call plain and defaulted members of a derived Kotlin interface, and delegated primitive-bound generic var setters link; the 3 pins flip to passing tests.
 - [ ] **PINS-04** (Phase 179): `Point(1)` on a class with a defaulted constructor parameter compiles and runs via a reduced-arity companion apply; the pin flips.
 - [ ] **PINS-05** (Phase 180): Types declared inside a Kotlin companion are reachable from Scala through the companion object, and a real class with a non-identifier name is refused early with a diagnostic (user decision 2026-11-14); the pins (with -jar twins) flip.
 - [ ] **PINS-06** (Phase 181): Every remaining pin is classified (stale, intended negative, upstream-blocked, real gap); stale ones are deleted, intended negatives become documented non-pins.
@@ -1931,7 +1934,7 @@ Plans:
 
 ---
 
-### Phase 999.9: Run scalafmt on the hand-written Scala sources and check it in CI (IN REVIEW 2026-11-14: PR #59 open; only 1 of 25 files needed formatting)
+### Phase 999.9: Run scalafmt on the hand-written Scala sources and check it in CI (MERGED 2026-11-15: PR #59; only 1 of 25 files needed formatting)
 
 **Goal:** Scala sources are not formatted today: `.scalafmt.conf` (scalafmt 3.11.5, dialect scala3, 120 columns, a `scala212` override for `kettle-sbt-plugin`) is run by nothing, and `docs/CI.md` says so (user observation 2026-11-13). Measured 2026-11-13: 888 tracked `.scala` files, of which 813 are `src/test/resources` fixtures and expected outputs whose text tests compare (must be excluded, as for ktlint), 50 sit in `.planning`, and only 25 are hand-written: `kettle-runtime` (12), `kettle-coroutines-runtime` (5), `kettle-sbt-plugin` (2), `kettle-mill-plugin` (2) and `examples` (4).
 **Method (to scope when promoted):** (1) a `scalafmtCheck` / `scalafmtFormat` pair in `buildSrc`, next to `KettleKtlint.kt`, that excludes `src/test/resources` and `.planning` and honours the `fileOverride` for the Scala 2.12 plugin (decide between a Gradle scalafmt plugin and the scalafmt CLI fetched like ktlint); (2) format the 25 files with a no-behaviour-change proof: compile the touched Scala modules with `-Werror` and run their tests before and after, as in 148-03..05; (3) a step in the `lint` job running `scalafmtCheck` once (not per Scala leg); (4) replace the "not formatted" sentence in `docs/CI.md` and update the build-hygiene skill. Ordering: after the ktlint rollout (Phase 148 and the ktlint 2.0.0 bump) lands, so two formatter sweeps are not mixed; independent of 999.6.
