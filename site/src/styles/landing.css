@@ -236,7 +236,7 @@ body {
 .pair {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(0, 1fr) 4.5rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 6.5rem minmax(0, 1fr);
   margin-top: 1.5rem;
 }
 
@@ -326,32 +326,41 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.05rem;
-  padding: 0.4rem 0.55rem 0.3rem;
+  gap: 0.7rem;
+  padding: 0.9rem 1rem 0.8rem;
   border: 1.5px solid transparent;
-  border-radius: 0.9rem;
+  border-radius: 1.1rem;
   background:
     linear-gradient(var(--kettle-surface), var(--kettle-surface)) padding-box,
     var(--seam-line) border-box;
   color: var(--sl-color-gray-1);
   font-family: var(--sl-font-mono);
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  line-height: 1.2;
 }
 
-.seam small {
-  font-size: 0.6rem;
+.seam i {
+  font-style: normal;
+}
+
+.seam i:last-of-type {
   font-weight: 600;
-  letter-spacing: 0.02em;
   color: var(--sl-color-gray-2);
+}
+
+.seam-sep {
+  width: 1.8rem;
+  height: 2px;
+  background: var(--seam-line);
+  opacity: 0.8;
 }
 
 .seam-arrow {
   display: block;
-  font-size: 1rem;
+  margin-top: 0.1rem;
+  font-size: 1.25rem;
   line-height: 1;
-  letter-spacing: 0;
 }
 
 .mini {
@@ -406,22 +415,24 @@ body {
   }
 
   .seam {
-    height: 3.25rem;
+    height: 4.25rem;
     margin-block: 0;
   }
 
   .seam span {
     flex-direction: row;
-    gap: 0.4rem;
-    padding: 0.25rem 0.7rem;
+    gap: 0.7rem;
+    padding: 0.5rem 1.1rem;
     border-radius: 999px;
   }
 
-  .seam small {
-    letter-spacing: 0.02em;
+  .seam-sep {
+    width: 2px;
+    height: 0.9rem;
   }
 
   .seam-arrow {
+    margin-top: 0;
     transform: rotate(90deg);
   }
 }
