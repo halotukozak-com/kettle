@@ -511,21 +511,20 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   (`kotlin/Cloneable`, `kotlin/Comparable`). Measured on Scala 3.9.0; the primitive-`vararg` part is lifted since, the other
   counts were not re-measured.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt`)
-- **SQLDelight's generic `@JvmInline value class QueryResult.Value<T>` is refused, so it cannot be constructed
-  from Scala** (`app.cash.sqldelight:runtime-jvm:2.4.1`). The mapper reports `class app.cash.sqldelight.db.Value:
-  declares its own type parameter(s); a generic @JvmInline value class's box/unbox ABI is not yet
-  representable` (a derivation skip at the call site); no `.tasty` unit is emitted for it, so
+- **SQLDelight's generic `@JvmInline value class QueryResult.Value<T>` derives as a type but cannot be constructed
+  from Scala** (`app.cash.sqldelight:runtime-jvm:2.4.1`). The mapper no longer refuses it, and the
+  `QueryResult.Unit` companion property, typed with `QueryResult.Value<Unit>` in a direct position, derives too.
+  `QueryResult.Value[?]` is nameable in a pattern or a type position, but no Scala-visible construction path
+  exists: a value class nested in an owner's companion gets no companion carrying `apply`, so
   `QueryResult.Value[Int](42)` fails with `value Value is not a member of object app.cash.sqldelight.db.QueryResult`.
-  Mechanism: value-class support covers non-generic value classes, including ones used at generic positions, but
-  not a value class that declares its own type parameter. The same refusal also removes `QueryResult.AsyncValue`
-  and the `QueryResult.Unit` companion property. `EnumColumnAdapter<T : Enum<T>>` (constructed from a Scala
-  `enum` and round-tripped through `encode`/`decode`) works end to end. Library-wide the headline refuses 11
-  `mapperUnsupported` entries in total: besides the generic value class (2 classes and the `QueryResult.Value`
-  property) and the 4 vararg-not-last entries covered below, 2 suspend functions with a default-valued parameter,
-  1 sealed hierarchy with an unemittable child (`QueryResult`) and 1 reified type
-  parameter; the metadata front-end also reports an unresolved `kotlin/Throwable` supertype classifier.
-  Measured on Scala 3.9.0, not yet fixed. The 4 vararg-not-last entries and the 2 suspend-with-default entries in that
-  count are lifted since (see the entries below); the count was not re-measured.
+  `QueryResult.AsyncValue` was refused for the same reason before generic value classes derived; it was not
+  re-measured. `EnumColumnAdapter<T : Enum<T>>` (constructed from a Scala `enum` and round-tripped through
+  `encode`/`decode`) works end to end. The library-wide refusal count of 11 `mapperUnsupported` entries was taken
+  before generic value classes derived and is now lower: the remaining entries were not re-measured:
+  2 suspend functions with a default-valued parameter, 1 reified type parameter and the 4 vararg-not-last entries
+  covered below. `QueryResult` itself derives as a sealed type with no refusal of its own. The metadata front-end
+  also reports an unresolved `kotlin/Throwable` supertype classifier. Measured on Scala 3.9.0; construction is not yet fixed. The 4 vararg-not-last entries and the 2
+  suspend-with-default entries are lifted since (see the entries below).
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt`)
 - **A Scala class cannot yet usefully implement SQLDelight's `SqlDriver` / `QueryResult` interfaces** (the
   consumer-implements-a-derived-interface direction, `app.cash.sqldelight:runtime-jvm:2.4.1`). A hand-written
@@ -538,7 +537,7 @@ and [`usage.md`](usage.md), not a Kotlin construct).
      at construction. The Kotlin interface's abstract `val value: T` is pickled as a concrete Scala trait
      `val`, so Scala treats `QueryResult` as an initialising trait; a Kotlin interface has no `$init$`, and
      Kotlin's `getValue()` would have no implementation. No Scala class can implement `QueryResult`, and with
-     `QueryResult.Value` also refused, a Scala `SqlCursor.next()` cannot return a result.
+     `QueryResult.Value` not constructible from Scala, a Scala `SqlCursor.next()` cannot return a result.
   2. *Compiles but failed at runtime, lifted* — the real Kotlin vararg `SqlDriver.notifyListeners(vararg queryKeys: String)`
      on an interface gave `java.lang.NoSuchMethodError: 'void app.cash.sqldelight.db.SqlDriver.notifyListeners(scala.collection.immutable.Seq)'`.
      The derived trait declared a plain Scala repeated parameter and the Scala override erased to the `Seq`

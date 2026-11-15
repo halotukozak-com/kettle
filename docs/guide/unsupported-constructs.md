@@ -213,7 +213,8 @@ the real call, resolving the real method by its mangled name and erased shape.
    `kotlin.Result`: a constructor parameter, a supertype, a `var` or abstract or overriding property, a
    nullable return, receiver or property, a `suspend` or abstract function, a function with a defaulted or
    `vararg` parameter, a member of a value class, and a function with a context parameter. Construction, member
-   access and use as a type argument ship. Real hit: SQLDelight's `QueryResult.Value<T>`.
+   access and use as a type argument ship. SQLDelight's `QueryResult.Value<T>` and `QueryResult.Unit` are no longer
+   refused; `Value` is still not constructible from Scala, because a value class nested in a companion gets no `apply`.
 2. A `vararg` parameter whose element type erases to a value class. kotlinc itself rejects such source
    (`Prohibited vararg parameter type`, pinned by `ValueClassVarargKotlincRejectionTest`), so this case is not
    applicable to real input and the refusal is only a guard for input that did not come from kotlinc.
