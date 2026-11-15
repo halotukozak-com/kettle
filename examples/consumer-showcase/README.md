@@ -105,7 +105,7 @@ Building this example against real http4k/kotlinx-datetime/OkHttp originally sur
 Kettle engine gaps** — none a code bug in this example, all confirmed by real subprocess builds and real
 classfile inspection, none hidden. **All five were fixed**: the fifth (a genuinely corrupted derived
 classfile) immediately surfaced a SEPARATE finding one step further down the same reachable closure — a
-TASTY-tag confusion family — which itself was fixed too. Fixing that in turn surfaced its own residual
+TASTy-tag confusion family — which itself was fixed too. Fixing that in turn surfaced its own residual
 findings, several of which were later closed — this rewrite swapped `EventApi`'s remaining route-arounds for
 the real APIs those fixes unblocked, and re-measured (rather than assumed) the two success criteria whose
 literal shape stayed genuinely blocked at the time. Most recently, the `Path` lens's own companion-factory
@@ -137,8 +137,8 @@ real measurement -- never over-claimed.
   bodies (confirmed via `javap`; none abstract in the real class), but used to derive as abstract, forcing
   any subclass to needlessly reimplement them. Exercised here at runtime by the same `HttpSection` call: the
   printed `okhttp3.RequestBody proof` line calls all three and prints their (correct, non-broken) values.
-- **A TASTY-tag confusion family (`scala.MatchError: 162`, TASTY tag `APPLIEDtpt`).** A real, pre-existing
-  dotc-unpickling defect: real dotc's own SEMANTIC type reader (`readType()`) has a case for TASTY tag
+- **A TASTy-tag confusion family (`scala.MatchError: 162`, TASTy tag `APPLIEDtpt`).** A real, pre-existing
+  dotc-unpickling defect: real dotc's own SEMANTIC type reader (`readType()`) has a case for TASTy tag
   `APPLIEDtype` (161) and none for `APPLIEDtpt` (162) — Kettle's pickler always wrote 162 for an applied type
   at several genuinely-semantic-reader positions. Fixed by threading a `semantic: Boolean` flag through
   `Scala3TreePickler`'s `typeRef`/`appliedType` family, flipped `true` at all four real call sites
@@ -170,7 +170,7 @@ real measurement -- never over-claimed.
   which transitively touched `WebSocketListener`) used to fail with a real `scalac` classfile-reader crash
   (`class file okhttp3/WebSocketListener.class is broken`, `ArrayIndexOutOfBoundsException`) — genuine
   bytecode corruption in the derived jar, not a Kettle-level refusal. Fixing it immediately surfaced the
-  TASTY-tag confusion family described above, one step further down the same reachable closure.
+  TASTy-tag confusion family described above, one step further down the same reachable closure.
 
 ### Fixed and now actually used
 
@@ -263,7 +263,7 @@ plainly below rather than force-passed. Every proof fragment named here is a lit
   same mechanism — but it has never been re-measured for real. `build.sbt` keeps its hidden `OkioReal` Ivy
   configuration regardless, unchanged.
 - **`java.net.http.HttpClient` stays the REST client's actual transport**, not `OkHttpClient`. Constructing a
-  real `OkHttpClient` (via its `Builder().build()`'s reachable closure) used to hit the TASTY-tag confusion
+  real `OkHttpClient` (via its `Builder().build()`'s reachable closure) used to hit the TASTy-tag confusion
   family reading `okhttp3.Handshake` -- now fixed -- but swapping the actual transport was an explicit,
   separate scope decision (transport-vs-body-construction split), not one of this example's own named gaps,
   and has not been revisited since.

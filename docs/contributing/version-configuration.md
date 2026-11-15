@@ -22,7 +22,7 @@ satisfies both constraints at once.
 | `kettleKotlinLine24Version` | `2.4.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt24`; no skew fixture exists for this line.          | n/a (edit `gradle.properties`) |
 | `kettleScalaLatestVersion`  | `3.9.0`        | The default Scala 3 version the `scalaOracle` configuration resolves in `kettle-testkit`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`                                              | `-PscalaTestVersion=<X>` |
 | `kettleScalaLtsVersion`     | `3.9.0`        | The CI LTS leg: the one leg on which lint, build and the six Kotlin-line jobs run. Must be one of `kettleScalaPushLegs`. | `-PscalaTestVersion=<X>` |
-| `kettleScalaPushLegs`       | `3.3.9,3.9.0,next` | The Scala versions every push builds. The first token must be a 3.3.x patch (the TASTY floor leg); `next` is replaced at run time by the newest Maven Central release above the LTS. | n/a (edit `gradle.properties`) |
+| `kettleScalaPushLegs`       | `3.3.9,3.9.0,next` | The Scala versions every push builds. The first token must be a 3.3.x patch (the TASTy floor leg); `next` is replaced at run time by the newest Maven Central release above the LTS. | n/a (edit `gradle.properties`) |
 | `kettleScalaNonBlockingLegs` | `next`        | Legs allowed to fail without failing the run; the floor and LTS legs may not be listed. An empty value makes `next` blocking. | n/a (edit `gradle.properties`) |
 | `kettleScalaNightlyRepo`    | unset          | Adds the Scala nightly repository to resolution. Only the manually triggered nightly workflow passes it; push CI never does. | `-PkettleScalaNightlyRepo=true` |
 
@@ -39,8 +39,8 @@ against. It is pinned independently in the version catalog, not in `gradle.prope
 can never silently change what Kettle itself compiles against. It used to equal `kettleScalaLatestVersion` at
 `3.8.4` — until `kettleScalaLatestVersion` moved to `3.9.0` while `tastyCore` deliberately stayed pinned at
 `3.8.4`, exactly the divergence this independent pin was designed to permit. `tastyCore` was not bumped even
-though `org.scala-lang:tasty-core_3:3.9.0` genuinely exists on Maven Central, because Kettle emits TASTY
-28.3-0 and consumes only tag/buffer/hash primitives whose values and meanings TASTY's own compatibility
+though `org.scala-lang:tasty-core_3:3.9.0` genuinely exists on Maven Central, because Kettle emits TASTy
+28.3-0 and consumes only tag/buffer/hash primitives whose values and meanings TASTy's own compatibility
 contract holds stable across minor versions — nothing Kettle writes needs a tag introduced after 28.3. The
 two values sharing a value was never a construction, only a historical accident that has now ended: this is a
 deliberate, re-derivable no-bump decision, not an oversight, and it holds any time `kettleScalaLatestVersion`
@@ -53,7 +53,7 @@ moves again.
 | Gradle                         | 9.9.1 (wrapper)                                                           | `gradle/wrapper/gradle-wrapper.properties` |
 | JDK (toolchain)                | 21                                                                        | `jvmToolchain(21)` in the module build scripts |
 | Kotlin                         | 2.5.0-Beta2 (build; tested Kotlin lines: see `docs/COMPATIBILITY.md`)     | `kettleKotlinVersion` in `gradle.properties` |
-| Scala 3, floor leg             | 3.3.9 (TASTY 28.3-0 acceptance)                                           | `kettleScalaPushLegs` |
+| Scala 3, floor leg             | 3.3.9 (TASTy 28.3-0 acceptance)                                           | `kettleScalaPushLegs` |
 | Scala 3, LTS leg               | 3.9.0                                                                     | `kettleScalaLtsVersion` |
 | Scala 3, next leg              | newest release above the LTS, non-blocking (resolved when CI runs)        | `kettleScalaPushLegs`, `kettleScalaNonBlockingLegs` |
 | tasty-query                    | 1.10.0                                                                    | `tastyQuery` in `gradle/libs.versions.toml` |
@@ -234,7 +234,7 @@ extend to `LTS`/`NEXT` at all. Scala 3.9.0 shipped on 2026-09-03 and is now the 
 succeeding 3.3 — Kettle's own "latest" matrix leg (`kettleScalaLatestVersion`) is therefore itself an LTS
 release. The LTS leg (`kettleScalaLtsVersion`) names the same release today; the two keys stay separate on
 purpose, so they can diverge with a one-line edit to either one. CI itself resolves a concrete version for the
-`next` leg when the run starts. (The TASTY stamp Kettle emits, 28.3-0, is a separate decision tracked in
+`next` leg when the run starts. (The TASTy stamp Kettle emits, 28.3-0, is a separate decision tracked in
 `tasty-version-target.md` — it does not move just because the LTS value does.)
 
 Conclusion: tracking a release track forward (e.g. always building against "whatever the current LTS is") is a
@@ -258,7 +258,7 @@ No other edit is needed. Run `./gradlew build --continue -PscalaTestVersion=<new
    SIP-54 multi-source-extension assertions; the skip is computed at runtime from the version `ScalaOracle`
    actually resolved, via `halotukozak.kettle.testkit.ScalaVersions.atLeast`, not from a hardcoded version. Today the three
    assertions are skipped on the 3.3 floor leg and run on the 3.9.0 leg.
-4. If the change alters which Scala version stamps the minimum TASTY version Kettle targets, follow
+4. If the change alters which Scala version stamps the minimum TASTy version Kettle targets, follow
    `tasty-version-target.md`'s own procedure too.
 
 There is no Scala-line exclusion ledger: tests that differ between Scala lines are leg-aware (`ScalaVersions` and

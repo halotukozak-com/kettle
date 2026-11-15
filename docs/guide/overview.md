@@ -1,6 +1,6 @@
 # How Kettle works
 
-How Kettle turns a Kotlin JVM library into TASTY a Scala 3 compiler reads natively — the problem, the modules
+How Kettle turns a Kotlin JVM library into TASTy a Scala 3 compiler reads natively — the problem, the modules
 and the generation paths.
 
 The internals of the shared pipeline, caching and classpath substitution are in
@@ -18,16 +18,16 @@ instead of `Class.method()`, no named/default arguments. Kettle closes that gap 
 `.tasty` file per class — the same typed-AST serialization format `scalac` itself produces — so a Kotlin
 declaration is typechecked as if it had been written in Scala 3.
 
-There is no public, general-purpose TASTY writer to build on; `kettle-tasty-emitter` is a hand-built pickler
+There is no public, general-purpose TASTy writer to build on; `kettle-tasty-emitter` is a hand-built pickler
 written directly against `dotty.tools.tasty`'s format constants (see
-[`tasty-version-target.md`](../contributing/tasty-version-target.md) for exactly which TASTY version and why).
+[`tasty-version-target.md`](../contributing/tasty-version-target.md) for exactly which TASTy version and why).
 
 ## Modules at a glance
 
 - **`kettle-util`** — shared `Nullable`/`Reason` early-return helpers used across the other modules.
 - **`kettle-model`** — the language-neutral `KModule` IR plus the Scala 3 tree model both front ends target.
 - **`kettle-mapper`** — pure Kotlin-to-Scala-3 semantic translation over that IR.
-- **`kettle-tasty-emitter`** — the hand-built TASTY pickler plus the runtime-backing class-file passes.
+- **`kettle-tasty-emitter`** — the hand-built TASTy pickler plus the runtime-backing class-file passes.
 - **`kettle-metadata-frontend`** — the consumer-side front end (`@Metadata` + ASM, no kotlinc anywhere).
 - **`kettle-compiler-plugin`** — the author-side front end (Kotlin IR, via `IrGenerationExtension`).
 - **`kettle-consumer`** — `DerivedJarAssembler` plus the headless `ConsumerMain` CLI every delivery layer
@@ -89,7 +89,7 @@ Delivery has two halves, split across the bytecode boundary (`kettle-gradle-plug
 2. **After compilation** — a `kettleAttachTasty<Compilation>` `JavaExec` task runs
    `TastyAttributionPass` (out-of-process, so `tasty-core`/`dotty.tools.tasty` never lands on the consumer's
    own buildscript classpath) over the same output directory, patching the class files kotlinc *did* write
-   with the `TASTY`/`Scala` class-file attributes scalac's TASTY loader looks for. Without this step scalac
+   with the `TASTY`/`Scala` class-file attributes scalac's TASTy loader looks for. Without this step scalac
    3.3.8 silently ignores every `.tasty` file — no error, it is just never opened.
 
 ### Path 2 — consumer-side (`kettle-metadata-frontend` + `kettle-consumer`)
@@ -125,10 +125,10 @@ same "refuse more, ship less" discipline the author-side path applies to genuine
 constructs (`UnsupportedFeature`, reported through the compiler's own `MessageCollector` as a `WARNING`,
 never escalated to an error — a diagnosable gap must never fail the user's own Kotlin build).
 
-### Path 3 — Scala 2 → TASTY (deferred, not started)
+### Path 3 — Scala 2 → TASTy (deferred, not started)
 
 A third generation path — reading an already-compiled **Scala 2** library from its `.class` files plus
-Scala 2's own pickled metadata, with no compiler plugin involved, and emitting TASTY through the same
+Scala 2's own pickled metadata, with no compiler plugin involved, and emitting TASTy through the same
 `kettle-mapper`/`kettle-tasty-emitter` core — is part of Kettle's intended scope but has not been started.
 The sequencing was deliberate: the Kotlin paths ship first because a Kotlin compiler plugin has full
 compiler access and was the faster route to proving the emission core. Nothing in the shared pipeline

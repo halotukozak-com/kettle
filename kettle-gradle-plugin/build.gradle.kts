@@ -27,13 +27,13 @@ gradlePlugin {
             id = "com.halotukozak.kettle"
             implementationClass = "halotukozak.kettle.gradle.KettleGradlePlugin"
             displayName = "Kettle"
-            description = "Emits Scala 3 TASTY alongside the normal Kotlin .class output"
+            description = "Emits Scala 3 TASTy alongside the normal Kotlin .class output"
         }
         create("kettleConsumer") {
             id = "com.halotukozak.kettle.consumer"
             implementationClass = "halotukozak.kettle.gradle.KettleConsumerGradlePlugin"
             displayName = "Kettle Consumer"
-            description = "Delivers Kettle-derived TASTY to a Scala 3 project via a Gradle artifact transform"
+            description = "Delivers Kettle-derived TASTy to a Scala 3 project via a Gradle artifact transform"
         }
     }
 }
