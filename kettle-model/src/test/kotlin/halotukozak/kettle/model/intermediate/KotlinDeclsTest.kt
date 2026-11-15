@@ -207,7 +207,7 @@ class KotlinDeclsTest {
     // --- regression: existing KClassDecl construction is unaffected ---
 
     @Test
-    fun `plain KClassDecl with no Phase 4 arguments has all-default Phase 4 fields`() {
+    fun `plain KClassDecl with no optional arguments has all-default optional fields`() {
         val decl = KClassDecl(packageName = NES("com.x"), simpleName = NES("Foo"), shape = KPlainClass())
         decl.isData.shouldBeFalse()
         decl.primaryConstructorParams.shouldBeEmpty()

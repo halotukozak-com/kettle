@@ -425,7 +425,7 @@ class Scala3TreeTest {
     }
 
     @Test
-    fun `an annotation with a companion-owned term argument still constructs exactly as it did in Phase 4`() {
+    fun `an annotation with a companion-owned term argument still constructs unchanged`() {
         val annotation = Scala3Annotation(argument = TermOwnerArg(colorRef, NES("RED")))
         annotation.argument shouldBe TermOwnerArg(colorRef, NES("RED"))
     }
@@ -446,7 +446,7 @@ class Scala3TreeTest {
     // --- regression: existing construction is unaffected ---
 
     @Test
-    fun `plain Scala3ClassDef has all-default Phase 4 fields`() {
+    fun `plain Scala3ClassDef has all-default optional fields`() {
         val cls = classDef("Plain")
         cls.isCase.shouldBeFalse()
         cls.isEnum.shouldBeFalse()

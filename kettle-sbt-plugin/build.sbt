@@ -1,9 +1,8 @@
-// kettle-sbt-plugin lives OUTSIDE settings.gradle.kts's include(...) list -- LOCKED in 27-CONTEXT.md.
-// An sbt plugin publishes under sbt's own Ivy cross-version convention (the _2.12_1.0 suffix measured
-// in Phase 26 / 26-SPIKE-VERDICT.md section 2) and has no Gradle-buildable equivalent. Built and
-// published with the real `sbt` launcher only, never via Gradle.
+// kettle-sbt-plugin lives OUTSIDE settings.gradle.kts's include(...) list -- deliberately.
+// An sbt plugin publishes under sbt's own Ivy cross-version convention (the _2.12_1.0 suffix) and has no
+// Gradle-buildable equivalent. Built and published with the real `sbt` launcher only, never via Gradle.
 //
-// VERSION DRIFT (27-RESEARCH Pitfall C): `kettleVersion` below MUST stay in sync BY HAND with root
+// VERSION DRIFT: `kettleVersion` below MUST stay in sync BY HAND with root
 // build.gradle.kts's `allprojects { version = "0.1.0-SNAPSHOT" }`. There is no automatic single source
 // of truth across the Gradle/sbt boundary. It is declared ONCE here and code-generated into
 // KettleBuildInfo.scala so KettlePlugin.scala never repeats it.
@@ -37,7 +36,7 @@ resolvers += "kettle-test-repo".at(kettleRepoDir.value.toURI.toString)
 publishTo := Some("kettle-test-repo".at(kettleRepoDir.value.toURI.toString))
 
 // kettle-consumer-support IS a genuine compile dependency: KotlinJarClassifier/DerivedJarCache are
-// called IN-PROCESS from the classpath-override task (27-RESEARCH "The plugin's own classpath"). Its
+// called IN-PROCESS from the classpath-override task. Its
 // only transitive is kotlin-stdlib, which is NOT on SBT-03's denylist.
 //
 // com.halotukozak:kettle-consumer is deliberately ABSENT here. It is carried purely as a ModuleID VALUE
@@ -46,7 +45,7 @@ publishTo := Some("kettle-test-repo".at(kettleRepoDir.value.toURI.toString))
 libraryDependencies += "com.halotukozak" % "kettle-consumer-support" % kettleVersion
 
 // Generated so the kettle-consumer coordinate's version and the default tool-repo URL exist in exactly
-// one place (27-RESEARCH Pitfall C).
+// one place .
 Compile / sourceGenerators += Def.task {
   val f = (Compile / sourceManaged).value / "halotukozak" / "kettle" / "sbt" / "KettleBuildInfo.scala"
   IO.write(

@@ -385,7 +385,7 @@ class ValueClassIrProbeTest {
          * A SEPARATE, surprising measured fact: `bump(o: Ordinal): Ordinal`'s real compiled descriptor
          * STILL erases to `(I)I` (mangled `bump-3ee8mFU`) — direct-position erase is NOT suppressed merely
          * because the value class implements an interface. Interface-implementing value classes stay
-         * refused in v0.2 regardless (a scope decision, not a functional necessity this measurement
+         * refused regardless (a scope decision, not a functional necessity this measurement
          * reveals).
          */
         val IFACE_VC_SUPERTYPES: List<String> = ["java.lang.Comparable"]

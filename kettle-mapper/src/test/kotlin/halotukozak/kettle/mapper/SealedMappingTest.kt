@@ -211,7 +211,7 @@ class SealedMappingTest {
     }
 
     @Test
-    fun `a non-sealed class maps exactly as before Phase 5`() {
+    fun `a non-sealed class maps as a plain class`() {
         val plain = KClassDecl(packageName = PKG, simpleName = NES("Plain"), shape = KPlainClass())
         val unit = mapOne(PKG, plain)
         unit.classDef

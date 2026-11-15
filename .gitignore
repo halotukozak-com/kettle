@@ -11,10 +11,10 @@ local.properties
 .metals/
 .openidea/
 
-# Mill build tool output (v0.4 Phase 26+ spikes / Phase 28)
+# Mill build tool output (Mill spikes)
 out/
 
-# sbt build output (v0.4 Phase 27 -- kettle-sbt-plugin lives outside the Gradle build)
+# sbt build output (kettle-sbt-plugin lives outside the Gradle build)
 kettle-sbt-plugin/target/
 kettle-sbt-plugin/project/target/
 kettle-sbt-plugin/project/project/
