@@ -1176,7 +1176,7 @@ Plans:
 2. `Point(1)`, `Point(1, 2)` and `new Point(1)` work; case/data-class apply fixtures stay green; budget lowered by 1.
 **Plans:** 1 plan
 Plans:
-- [ ] 179-01-PLAN.md — flip, decide the mechanism, synthesize reduced-arity apply
+- [x] 179-01-PLAN.md — flip, decide the mechanism, synthesize reduced-arity apply
 
 ### Phase 180: PINS-COMPANION-01 — Companion-Nested Types and Real-Class Names
 
