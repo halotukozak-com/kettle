@@ -173,6 +173,16 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(self.entries["arrow-optics-ksp-plugin"].status, "excluded:ksp-plugin")
         self.assertEqual(self.entries["arrow-optics-compiler-plugin"].status, "excluded:compiler-plugin")
 
+    def test_manual_exclusion_survives_regeneration(self):
+        entry = arrow_modules.classify("arrow-optics-compose", "jar", True)
+        self.assertEqual(entry.kind, "kmp")
+        self.assertEqual(entry.status, "excluded:compose-runtime-not-on-maven-central")
+
+    def test_every_manual_exclusion_has_a_reason(self):
+        for artifact, reason in arrow_modules.MANUAL_EXCLUSIONS.items():
+            self.assertTrue(reason, artifact)
+            self.assertNotIn(" ", reason, artifact)
+
     def test_artifacts_without_a_pom_at_the_release_are_skipped(self):
         self.assertNotIn("arrow-core-data", self.entries)
 
