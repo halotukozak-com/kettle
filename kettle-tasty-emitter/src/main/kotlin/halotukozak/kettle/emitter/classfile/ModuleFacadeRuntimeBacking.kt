@@ -61,7 +61,8 @@ import org.objectweb.asm.Label
  */
 internal object ModuleFacadeRuntimeBacking {
     /** [apply]'s payload. [moduleBytes] is the freshly built module class; [skippedMembers] names every
-     *  forwarder that was NOT emitted. */
+     *  forwarder that was NOT emitted; [extraClasses] are the classes the emitted forwarders instantiate, by
+     *  internal name, that the caller must write next to the module class. */
     class Applied(
         val moduleBytes: ByteArray,
         val skippedMembers: List<String>,
@@ -571,6 +572,7 @@ internal object ModuleFacadeRuntimeBacking {
             hostShapes.getOrPut(host) { hostClassBytes(host)?.let { readHostAccess(it) } }
 
         val skippedMembers = mutableListOf<String>()
+        val extraClasses = linkedMapOf<NonEmptyString, ByteArray>()
 
         context(_: BreakContext)
         fun skip(reason: String): Nothing {
@@ -653,7 +655,10 @@ internal object ModuleFacadeRuntimeBacking {
                                 externalClassBytes,
                             )
                         ) {
-                            is ReifiedClassVariantRewriter.Result.Ok -> result.ops
+                            is ReifiedClassVariantRewriter.Result.Ok -> {
+                                extraClasses += result.extraClasses
+                                result.ops
+                            }
                             is ReifiedClassVariantRewriter.Result.Skip -> skip(result.reason)
                         }
 
@@ -987,7 +992,9 @@ internal object ModuleFacadeRuntimeBacking {
             }
         }
 
-        return BackingResult.Backed(Applied(moduleBytes, skippedMembers + spec.facade.varargCollisionDiagnostics))
+        return BackingResult.Backed(
+            Applied(moduleBytes, skippedMembers + spec.facade.varargCollisionDiagnostics, extraClasses),
+        )
     }
 }
 

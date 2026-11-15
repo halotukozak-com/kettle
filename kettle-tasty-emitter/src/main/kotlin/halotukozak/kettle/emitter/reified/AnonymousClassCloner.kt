@@ -1,0 +1,728 @@
+package halotukozak.kettle.emitter.reified
+
+import halotukozak.kettle.emitter.asm.APIVersion
+import halotukozak.kettle.emitter.asm.AccessFlag
+import halotukozak.kettle.emitter.asm.AnnotationVisitor
+import halotukozak.kettle.emitter.asm.ClassFileVersion
+import halotukozak.kettle.emitter.asm.ClassReader
+import halotukozak.kettle.emitter.asm.ClassVisitor
+import halotukozak.kettle.emitter.asm.ClassWriter
+import halotukozak.kettle.emitter.asm.FieldVisitor
+import halotukozak.kettle.emitter.asm.MethodVisitor
+import halotukozak.kettle.emitter.asm.Opcode
+import halotukozak.kettle.emitter.asm.ParsingOptions
+import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.AS_KIND
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.CLASS_DESCRIPTOR
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.CLASS_LITERAL_KIND
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.INTRINSICS
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.IS_KIND
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.MARKER
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATION
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
+import org.objectweb.asm.Handle
+import org.objectweb.asm.Label
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.signature.SignatureReader
+import org.objectweb.asm.signature.SignatureVisitor
+import org.objectweb.asm.Type as AsmType
+
+/**
+ * Clones the classes a Kotlin `inline fun <reified T>` instantiates and that kotlinc left marker-bearing
+ * (an `object : Matcher<T>`, a crossinline lambda): the original carries `reifiedOperationMarker` calls that
+ * throw, because a real call site would regenerate the class with the concrete type.
+ *
+ * For `Owner$f$1` the clone is `Owner$f$1$ct`. Every constructor takes `2 * reified.size` extra `Class`
+ * parameters, first the raw classes of the type parameters and then their boxed counterparts (see
+ * [ReifiedClassVariantRewriter]), and stores them in private fields. The markers inside the clone read those
+ * fields exactly like the host variant reads its locals, and the `needClassReification` calls kotlinc emits
+ * before instantiating such a class are dropped. A class the clone instantiates that is marker-bearing in
+ * turn is cloned along with it.
+ *
+ * A class that fixing with a `Class` field cannot repair is refused: a suspend lambda (its state machine is
+ * the class), a class whose superclass is generic in a type variable (the generic argument is read back
+ * reflectively), and a singleton lambda (one shared instance cannot carry a tag).
+ */
+internal class AnonymousClassCloner(
+    private val reified: List<NonEmptyString>,
+    private val inputBytes: (NonEmptyString) -> ByteArray?,
+    private val access: ClassAccess,
+) {
+    private val built = linkedMapOf<NonEmptyString, ByteArray>()
+    private val factsByName = mutableMapOf<NonEmptyString, ClassFacts?>()
+
+    /** The first reason a class could not be cloned, or null. */
+    var rejected: String? = null
+        private set
+
+    /** The cloned classes by clone name, in the order they were built. */
+    val clones: Map<NonEmptyString, ByteArray> get() = built
+
+    /** The constructor parameters a clone adds: the raw classes, then the boxed ones. */
+    val extraParameters: NonEmptyString = NES(CLASS_DESCRIPTOR.toString().repeat(2 * reified.size))
+
+    fun cloneName(name: NonEmptyString): NonEmptyString = NES("$name$CLONE_SUFFIX")
+
+    fun isCloned(name: NonEmptyString): Boolean = cloneName(name) in built
+
+    /** [descriptor] of a cloned class's constructor: its parameters renamed to the clones, then the extra parameters. */
+    fun withExtraParameters(descriptor: NonEmptyString): NonEmptyString {
+        val renamed = built.keys.fold(descriptor.toString()) { acc, clone ->
+            val original = clone.toString().removeSuffix(CLONE_SUFFIX)
+            acc.replace("L$original;", "L$clone;")
+        }
+        return NES(renamed.substringBeforeLast(')') + extraParameters + ")" + renamed.substringAfterLast(')'))
+    }
+
+    /** Whether [name], a class of the input, holds or instantiates something only a real call site can resolve. */
+    fun needsClone(name: NonEmptyString): Boolean = needsClone(name, mutableSetOf())
+
+    private fun needsClone(name: NonEmptyString, visiting: MutableSet<NonEmptyString>): Boolean {
+        val facts = factsOf(name) ?: return false
+        if (facts.markers > 0 || facts.reificationCalls > 0) return true
+        if (!visiting.add(name)) return false
+        return facts.instantiated.any { needsClone(it, visiting) }
+    }
+
+    /** Builds the clone of [name] and of every class it instantiates that needs one; false when one cannot be built. */
+    fun clone(name: NonEmptyString): Boolean {
+        if (isCloned(name)) return true
+        val closure = linkedSetOf<NonEmptyString>().also { collectClosure(name, it) }
+        val renaming = Renaming(closure)
+        for (member in closure) {
+            val reason = refusalFor(member)
+            if (reason != null) {
+                reject(reason)
+                return false
+            }
+        }
+        for (member in closure) {
+            if (isCloned(member)) continue
+            val bytes = transform(member, renaming) ?: return false
+            built[cloneName(member)] = bytes
+        }
+        return true
+    }
+
+    private fun reject(reason: String) {
+        if (rejected == null) rejected = reason
+    }
+
+    private fun collectClosure(name: NonEmptyString, into: MutableSet<NonEmptyString>) {
+        if (!into.add(name)) return
+        for (nested in factsOf(name)?.instantiated.orEmpty()) {
+            if (needsClone(nested)) collectClosure(nested, into)
+        }
+    }
+
+    private fun refusalFor(name: NonEmptyString): String? {
+        val facts = factsOf(name) ?: return "the class $name is not part of the input"
+        return when {
+            facts.superName.startsWith(SUSPEND_BASE_PREFIX) ->
+                "$name is a suspend lambda, whose state machine a Class field does not fix"
+
+            facts.signature != null && hasGenericSuperclass(facts.signature) ->
+                "$name has a generic superclass in a type variable, which is read back reflectively"
+
+            facts.initializerReifies ->
+                "$name is a singleton lambda, whose one shared instance cannot carry a tag"
+
+            else -> null
+        }
+    }
+
+    private fun hasGenericSuperclass(signature: String): Boolean {
+        val visitor = SuperclassTypeVariables()
+        SignatureReader(signature).accept(visitor)
+        return visitor.found
+    }
+
+    private class SuperclassTypeVariables : SignatureVisitor(Opcodes.ASM9) {
+        var found = false
+        private var inSuperclass = false
+
+        override fun visitSuperclass(): SignatureVisitor {
+            inSuperclass = true
+            return this
+        }
+
+        override fun visitInterface(): SignatureVisitor {
+            inSuperclass = false
+            return this
+        }
+
+        override fun visitTypeVariable(name: String) {
+            if (inSuperclass) found = true
+        }
+    }
+
+    private class ClassFacts(
+        val superName: NonEmptyString,
+        val signature: String?,
+        val markers: Int,
+        val reificationCalls: Int,
+        val instantiated: Set<NonEmptyString>,
+        val initializerReifies: Boolean,
+    )
+
+    private fun factsOf(name: NonEmptyString): ClassFacts? = factsByName.getOrPut(name) {
+        inputBytes(name)?.let(::scan)
+    }
+
+    private fun scan(bytes: ByteArray): ClassFacts {
+        var foundSuperName = OBJECT
+        var foundSignature: String? = null
+        var markers = 0
+        var reificationCalls = 0
+        var initializerReifies = false
+        val instantiated = linkedSetOf<NonEmptyString>()
+        var siblingPrefix = ""
+
+        fun siblings(descriptor: NonEmptyString) = CLASS_IN_DESCRIPTOR.findAll(descriptor)
+            .map { it.groupValues[1] }
+            .filter { it.startsWith(siblingPrefix) }
+            .map { NES(it) }
+        ClassReader(bytes).accept(
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visit(
+                    version: ClassFileVersion,
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    signature: String?,
+                    superName: NonEmptyString?,
+                    interfaces: List<NonEmptyString>,
+                ) {
+                    foundSuperName = superName ?: OBJECT
+                    foundSignature = signature
+                    siblingPrefix = name.toString().substringBefore('$') + "$"
+                }
+
+                override fun visitField(
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
+                    signature: String?,
+                    value: Any?,
+                ): FieldVisitor? {
+                    instantiated += siblings(descriptor)
+                    return null
+                }
+
+                override fun visitMethod(
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    descriptor: NonEmptyString,
+                    signature: String?,
+                    exceptions: List<NonEmptyString>,
+                ): MethodVisitor {
+                    val inInitializer = name == CLASS_INITIALIZER
+                    instantiated += siblings(descriptor)
+                    return object : MethodVisitor(APIVersion.ASM9) {
+                    override fun visitMethodInsn(
+                        opcode: Opcode,
+                        owner: NonEmptyString,
+                        name: NonEmptyString,
+                        descriptor: NonEmptyString,
+                        isInterface: Boolean,
+                    ) {
+                        if (owner != INTRINSICS) return
+                        if (name == MARKER) markers++
+                        if (name == NEED_CLASS_REIFICATION) {
+                            reificationCalls++
+                            if (inInitializer) initializerReifies = true
+                        }
+                    }
+
+                    override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+                        if (opcode == Opcode.NEW) instantiated += typeName
+                    }
+                    }
+                }
+            },
+            ParsingOptions.SKIP_DEBUG or ParsingOptions.SKIP_FRAMES,
+        )
+        return ClassFacts(foundSuperName, foundSignature, markers, reificationCalls, instantiated, initializerReifies)
+    }
+
+    private fun transform(name: NonEmptyString, renaming: Renaming): ByteArray? {
+        val bytes = inputBytes(name) ?: return null
+        val writer = ClassWriter(
+            ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS,
+            commonSuperClass = { _, _ -> OBJECT },
+        )
+        ClassReader(bytes).accept(
+            CloneVisitor(writer, name, renaming),
+            ParsingOptions.SKIP_DEBUG or ParsingOptions.SKIP_FRAMES,
+        )
+        return if (rejected == null) writer.toByteArray() else null
+    }
+
+    /** Renames every class of the clone set, in internal names and descriptors alike. */
+    private inner class Renaming(private val members: Set<NonEmptyString>) {
+        operator fun contains(name: NonEmptyString): Boolean = name in members
+
+        fun internal(name: NonEmptyString): NonEmptyString = when {
+            name.startsWith("[") -> descriptor(name)
+            name in members -> cloneName(name)
+            else -> name
+        }
+
+        fun descriptor(descriptor: NonEmptyString): NonEmptyString =
+            members.fold(descriptor.toString()) { acc, member ->
+                acc.replace("L$member;", "L${cloneName(member)};")
+            }.let(::NES)
+
+        fun signature(signature: String): String = members.fold(signature) { acc, member ->
+            acc.replace("L$member;", "L${cloneName(member)};").replace("L$member<", "L${cloneName(member)}<")
+        }
+    }
+
+    private inner class CloneVisitor(
+        writer: ClassWriter,
+        private val self: NonEmptyString,
+        private val renaming: Renaming,
+    ) : ClassVisitor(APIVersion.ASM9, writer) {
+        private var superName: NonEmptyString = OBJECT
+        private var interfaces: List<NonEmptyString> = emptyList()
+        private val cloneSelf = cloneName(self)
+
+        override fun visit(
+            version: ClassFileVersion,
+            access: AccessFlag,
+            name: NonEmptyString,
+            signature: String?,
+            superName: NonEmptyString?,
+            interfaces: List<NonEmptyString>,
+        ) {
+            this.superName = superName ?: OBJECT
+            this.interfaces = interfaces
+            super.visit(
+                version,
+                (access or AccessFlag.PUBLIC) and (AccessFlag.PRIVATE or AccessFlag.PROTECTED).inv(),
+                cloneSelf,
+                signature?.let(renaming::signature),
+                superName,
+                interfaces,
+            )
+        }
+
+        override fun visitOuterClass(owner: NonEmptyString, name: NonEmptyString?, descriptor: NonEmptyString?) {}
+
+        override fun visitInnerClass(
+            name: NonEmptyString,
+            outerName: NonEmptyString?,
+            innerName: NonEmptyString?,
+            access: Int,
+        ) {}
+
+        override fun visitNestHost(nestHost: NonEmptyString) {}
+
+        override fun visitNestMember(nestMember: NonEmptyString) {}
+
+        override fun visitAnnotation(descriptor: NonEmptyString, visible: Boolean): AnnotationVisitor? =
+            if (descriptor == KOTLIN_METADATA) null else super.visitAnnotation(descriptor, visible)
+
+        override fun visitField(
+            access: AccessFlag,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            signature: String?,
+            value: Any?,
+        ) = super.visitField(access, name, renaming.descriptor(descriptor), signature, value)
+
+        override fun visitMethod(
+            access: AccessFlag,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            signature: String?,
+            exceptions: List<NonEmptyString>,
+        ): MethodVisitor? {
+            val isConstructor = name == CONSTRUCTOR
+            val target = renaming.descriptor(descriptor).let { if (isConstructor) withExtraParameters(it) else it }
+            val out = super.visitMethod(access, name, target, signature, exceptions) ?: return null
+            return CloneMethodVisitor(
+                out,
+                CloneMethod(
+                    self = self,
+                    cloneSelf = cloneSelf,
+                    superName = superName,
+                    interfaces = interfaces,
+                    isStatic = access.isStatic,
+                    isConstructor = isConstructor,
+                    parameterSlots = Type.getArgumentTypes(descriptor).sumOf { it.size } + 1,
+                    renaming = renaming,
+                ),
+            )
+        }
+
+        override fun visitEnd() {
+            for (i in reified.indices) {
+                super.visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, rawField(i), CLASS_DESCRIPTOR, null, null)?.visitEnd()
+                super.visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, boxedField(i), CLASS_DESCRIPTOR, null, null)?.visitEnd()
+            }
+            super.visitEnd()
+        }
+    }
+
+    private class CloneMethod(
+        val self: NonEmptyString,
+        val cloneSelf: NonEmptyString,
+        val superName: NonEmptyString,
+        val interfaces: List<NonEmptyString>,
+        val isStatic: Boolean,
+        val isConstructor: Boolean,
+        val parameterSlots: Int,
+        val renaming: Renaming,
+    )
+
+    private fun rawField(parameter: Int): NonEmptyString = NES("kettle\$raw\$$parameter")
+
+    private fun boxedField(parameter: Int): NonEmptyString = NES("kettle\$boxed\$$parameter")
+
+    /**
+     * Copies one method of a clone: renames the cloned classes, swaps the reified markers for reads of the
+     * tag fields, drops `needClassReification`, passes the tag classes on to the constructors of nested
+     * clones, and makes a constructor take and store them. Every instruction goes through [beforeInstruction]
+     * first, so the `iconst kind; ldc name` pair that opens a marker is held back until it is known to be one.
+     */
+    private inner class CloneMethodVisitor(
+        private val out: MethodVisitor,
+        private val method: CloneMethod,
+    ) : MethodVisitor(APIVersion.ASM9, out) {
+        private var heldKind: Pair<Int, () -> Unit>? = null
+        private var heldName: Pair<String, () -> Unit>? = null
+        private var pendingKind: Int? = null
+        private var pendingParameter = 0
+        private var openNews = 0
+        private val renaming = method.renaming
+        private val extraCount = 2 * reified.size
+
+        private fun reject(reason: String) = this@AnonymousClassCloner.reject("in ${method.self}: $reason")
+
+        private fun flushHeld() {
+            heldKind?.second?.invoke()
+            heldName?.second?.invoke()
+            heldKind = null
+            heldName = null
+        }
+
+        private fun beforeInstruction() {
+            flushHeld()
+            if (pendingKind != null) {
+                reject("a reified marker is not directly followed by its operation")
+                pendingKind = null
+            }
+        }
+
+        private fun slot(index: Int): Int =
+            if (method.isConstructor && index >= method.parameterSlots) index + extraCount else index
+
+        private fun rawSlot(parameter: Int) = method.parameterSlots + parameter
+
+        private fun boxedSlot(parameter: Int) = method.parameterSlots + reified.size + parameter
+
+        private fun loadField(field: NonEmptyString) {
+            out.visitVarInsn(Opcode.ALOAD, 0)
+            out.visitFieldInsn(Opcode.GETFIELD, method.cloneSelf, field, CLASS_DESCRIPTOR)
+        }
+
+        private fun loadRaw(parameter: Int) =
+            if (method.isConstructor) out.visitVarInsn(Opcode.ALOAD, rawSlot(parameter)) else loadField(rawField(parameter))
+
+        private fun loadBoxed(parameter: Int) = if (method.isConstructor) {
+            out.visitVarInsn(Opcode.ALOAD, boxedSlot(parameter))
+        } else {
+            loadField(boxedField(parameter))
+        }
+
+        private fun pushTagClasses() {
+            for (i in reified.indices) loadRaw(i)
+            for (i in reified.indices) loadBoxed(i)
+        }
+
+        private fun storeTagClasses() {
+            for (i in reified.indices) {
+                out.visitVarInsn(Opcode.ALOAD, 0)
+                out.visitVarInsn(Opcode.ALOAD, rawSlot(i))
+                out.visitFieldInsn(Opcode.PUTFIELD, method.cloneSelf, rawField(i), CLASS_DESCRIPTOR)
+                out.visitVarInsn(Opcode.ALOAD, 0)
+                out.visitVarInsn(Opcode.ALOAD, boxedSlot(i))
+                out.visitFieldInsn(Opcode.PUTFIELD, method.cloneSelf, boxedField(i), CLASS_DESCRIPTOR)
+            }
+        }
+
+        private fun mayReach(owner: NonEmptyString): Boolean =
+            owner in renaming || access.isTrusted(owner) || access.isPublicClass(owner)
+
+        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
+            beforeInstruction()
+            out.visitVarInsn(opcode, slot(varIndex))
+        }
+
+        override fun visitIincInsn(varIndex: Int, increment: Int) {
+            beforeInstruction()
+            out.visitIincInsn(slot(varIndex), increment)
+        }
+
+        override fun visitInsn(opcode: Opcode) {
+            val value = opcode.underlying - Opcode.ICONST_0.underlying
+            if (value in 0..5) {
+                beforeInstruction()
+                heldKind = value to { out.visitInsn(opcode) }
+            } else {
+                beforeInstruction()
+                out.visitInsn(opcode)
+            }
+        }
+
+        override fun visitIntInsn(opcode: Opcode, operand: Int) {
+            beforeInstruction()
+            if (opcode == Opcode.BIPUSH) {
+                heldKind = operand to { out.visitIntInsn(opcode, operand) }
+            } else {
+                out.visitIntInsn(opcode, operand)
+            }
+        }
+
+        override fun visitLdcInsn(value: Any?) {
+            val kind = pendingKind
+            if (kind == CLASS_LITERAL_KIND && value is AsmType && value.sort == AsmType.OBJECT) {
+                pendingKind = null
+                loadRaw(pendingParameter)
+                return
+            }
+            if (value is String && heldKind != null && heldName == null) {
+                heldName = value to { out.visitLdcInsn(value) }
+                return
+            }
+            beforeInstruction()
+            val renamed = (value as? AsmType)?.takeIf { it.sort == AsmType.OBJECT }
+                ?.let { AsmType.getObjectType(renaming.internal(NES(it.internalName)).toString()) }
+            out.visitLdcInsn(renamed ?: value)
+        }
+
+        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+            val kind = pendingKind
+            when {
+                kind == IS_KIND && opcode == Opcode.INSTANCEOF -> {
+                    pendingKind = null
+                    out.isCheck { loadBoxed(pendingParameter) }
+                }
+
+                kind == AS_KIND && opcode == Opcode.CHECKCAST -> {
+                    pendingKind = null
+                    if (typeName != OBJECT && !mayReach(typeName)) {
+                        reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
+                    }
+                    out.cast(typeName) { loadBoxed(pendingParameter) }
+                }
+
+                else -> {
+                    beforeInstruction()
+                    if (!mayReach(typeName)) {
+                        reject("a type instruction on $typeName, which is neither a platform or stdlib class nor a public class")
+                    }
+                    if (opcode == Opcode.NEW) openNews++
+                    if (opcode == Opcode.NEW && typeName in renaming && method.isStatic) {
+                        reject("an instantiation of the cloned class $typeName from a static method")
+                    }
+                    out.visitTypeInsn(opcode, renaming.internal(typeName))
+                }
+            }
+        }
+
+        override fun visitFieldInsn(
+            opcode: Opcode,
+            owner: NonEmptyString,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+        ) {
+            beforeInstruction()
+            if (owner !in renaming && !access.isTrusted(owner) &&
+                !access.isPublicMember(owner, name, descriptor, isField = true)
+            ) {
+                reject("reads or writes non-public field $owner.$name:$descriptor")
+            }
+            out.visitFieldInsn(opcode, renaming.internal(owner), name, renaming.descriptor(descriptor))
+        }
+
+        override fun visitMethodInsn(
+            opcode: Opcode,
+            owner: NonEmptyString,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            isInterface: Boolean,
+        ) {
+            if (owner == INTRINSICS && name == MARKER) {
+                openMarker()
+                return
+            }
+            beforeInstruction()
+            when {
+                owner == INTRINSICS && name == NEED_CLASS_REIFICATION && descriptor.toString() == "()V" -> Unit
+                opcode == Opcode.INVOKESPECIAL && name == CONSTRUCTOR -> constructorCall(owner, descriptor, isInterface)
+                else -> {
+                    checkMemberAccess(opcode, owner, name, descriptor)
+                    out.visitMethodInsn(
+                        opcode,
+                        renaming.internal(owner),
+                        name,
+                        renaming.descriptor(descriptor),
+                        isInterface,
+                    )
+                }
+            }
+        }
+
+        private fun checkMemberAccess(opcode: Opcode, owner: NonEmptyString, name: NonEmptyString, descriptor: NonEmptyString) {
+            val inherited = owner == method.superName || owner in method.interfaces
+            val reachable = owner in renaming || access.isTrusted(owner) ||
+                (opcode == Opcode.INVOKESPECIAL && inherited && access.isPublicClass(owner)) ||
+                access.isPublicMember(owner, name, descriptor, isField = false)
+            if (!reachable) reject("calls non-public target $owner.$name$descriptor")
+        }
+
+        private fun constructorCall(owner: NonEmptyString, descriptor: NonEmptyString, isInterface: Boolean) {
+            val renamedDescriptor = renaming.descriptor(descriptor)
+            if (openNews > 0) {
+                openNews--
+                if (owner in renaming) {
+                    pushTagClasses()
+                    out.visitMethodInsn(
+                        Opcode.INVOKESPECIAL,
+                        cloneName(owner),
+                        CONSTRUCTOR,
+                        withExtraParameters(renamedDescriptor),
+                        isInterface,
+                    )
+                } else {
+                    checkConstructorTarget(owner)
+                    out.visitMethodInsn(Opcode.INVOKESPECIAL, owner, CONSTRUCTOR, renamedDescriptor, isInterface)
+                }
+                return
+            }
+            if (!method.isConstructor) {
+                reject("invokespecial $owner.<init>$descriptor outside a constructor")
+                return
+            }
+            if (owner == method.self) {
+                for (i in reified.indices) out.visitVarInsn(Opcode.ALOAD, rawSlot(i))
+                for (i in reified.indices) out.visitVarInsn(Opcode.ALOAD, boxedSlot(i))
+                out.visitMethodInsn(
+                    Opcode.INVOKESPECIAL,
+                    method.cloneSelf,
+                    CONSTRUCTOR,
+                    withExtraParameters(renamedDescriptor),
+                    isInterface,
+                )
+            } else {
+                checkConstructorTarget(owner)
+                out.visitMethodInsn(Opcode.INVOKESPECIAL, owner, CONSTRUCTOR, renamedDescriptor, isInterface)
+                storeTagClasses()
+            }
+        }
+
+        private fun checkConstructorTarget(owner: NonEmptyString) {
+            if (!access.isTrusted(owner) && !access.isPublicClass(owner)) {
+                reject("invokespecial $owner.<init>")
+            }
+        }
+
+        /** Consumes the held `iconst kind; ldc "T"` and arms the operation that must follow. */
+        private fun openMarker() {
+            val kind = heldKind?.first
+            val name = heldName?.first
+            if (kind == null || name == null || pendingKind != null) {
+                beforeInstruction()
+                reject("a reified marker call is not preceded by its constant operands")
+                return
+            }
+            heldKind = null
+            heldName = null
+            val parameter = ReifiedMarkerOps.indexOfMarkerParameter(reified, name, kind)
+            when {
+                method.isStatic -> reject("a reified marker in a static method")
+                kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND) ->
+                    reject("marker kind $kind for '$name' is not an is-check, as-cast or class literal")
+
+                parameter < 0 -> reject("the marker names '$name', which has no ClassTag parameter ($reified)")
+                else -> {
+                    pendingKind = kind
+                    pendingParameter = parameter
+                }
+            }
+        }
+
+        override fun visitJumpInsn(opcode: Opcode, label: Label) {
+            beforeInstruction()
+            out.visitJumpInsn(opcode, label)
+        }
+
+        override fun visitLabel(label: Label) {
+            beforeInstruction()
+            out.visitLabel(label)
+        }
+
+        override fun visitTryCatchBlock(start: Label, end: Label, handler: Label, type: Type) {
+            if (!mayReach(type.internalName)) {
+                reject("a try/catch handler type ${type.internalName}, which is neither a platform or stdlib class nor a public class")
+            }
+            out.visitTryCatchBlock(start, end, handler, type)
+        }
+
+        override fun visitInvokeDynamicInsn(
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            bootstrapMethodHandle: Handle?,
+            vararg bootstrapMethodArguments: Any?,
+        ) {
+            beforeInstruction()
+            val concat = bootstrapMethodHandle?.owner == STRING_CONCAT_FACTORY.toString() &&
+                bootstrapMethodArguments.all { it is String || it is Int }
+            if (concat) {
+                out.visitInvokeDynamicInsn(name, renaming.descriptor(descriptor), bootstrapMethodHandle, *bootstrapMethodArguments)
+            } else {
+                reject("invokedynamic $name$descriptor")
+            }
+        }
+
+        override fun visitMultiANewArrayInsn(descriptor: NonEmptyString, numDimensions: Int) {
+            beforeInstruction()
+            out.visitMultiANewArrayInsn(renaming.descriptor(descriptor), numDimensions)
+        }
+
+        override fun visitTableSwitchInsn(min: Int, max: Int, dflt: Label, vararg labels: Label) {
+            beforeInstruction()
+            out.visitTableSwitchInsn(min, max, dflt, *labels)
+        }
+
+        override fun visitLookupSwitchInsn(dflt: Label, keys: IntArray?, labels: Array<Label>?) {
+            beforeInstruction()
+            out.visitLookupSwitchInsn(dflt, keys, labels)
+        }
+
+        override fun visitMaxs(maxStack: Int, maxLocals: Int) {
+            beforeInstruction()
+            out.visitMaxs(maxStack, maxLocals)
+        }
+
+        override fun visitEnd() {
+            beforeInstruction()
+            out.visitEnd()
+        }
+    }
+
+    private companion object {
+        const val CLONE_SUFFIX = "\$ct"
+        const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
+        val CONSTRUCTOR = NES("<init>")
+        val CLASS_INITIALIZER = NES("<clinit>")
+        val KOTLIN_METADATA = NES("Lkotlin/Metadata;")
+        val CLASS_IN_DESCRIPTOR = Regex("L([^;]+);")
+    }
+}

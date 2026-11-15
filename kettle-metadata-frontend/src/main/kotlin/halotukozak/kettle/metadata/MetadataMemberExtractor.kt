@@ -78,6 +78,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         ownerInternalName: NonEmptyString,
         owner: OwnerFacts = OwnerFacts.NONE,
         hostBytes: () -> ByteArray? = { null },
+        classBytes: (String) -> ByteArray? = { null },
     ): KFunctionDecl? = when (fn.kind) {
         MemberKind.FAKE_OVERRIDE -> {
             diagnostics.skip(fn.name, "MemberKind.${fn.kind} function, not a declared member")
@@ -131,7 +132,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     isSuspend = fn.isSuspend,
                     jvmMethodName = fn.jvmName?.takeIf { it.toString() != fn.name },
                     hostHoldsReifiedMarker = fn.hostHoldsReifiedMarker(hostBytes),
-                    reifiedMarkersAreSimple = fn.reifiedMarkersAreSimple(hostBytes),
+                    reifiedMarkersAreSimple = fn.reifiedMarkersAreSimple(hostBytes, classBytes),
                 )
             }
         }
@@ -147,12 +148,15 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
     }
 
     /** The metadata-front-end half of [KFunctionDecl.reifiedMarkersAreSimple]; `false` when the host bytes cannot be read. */
-    private fun KmFunction.reifiedMarkersAreSimple(hostBytes: () -> ByteArray?): Boolean = nullable {
+    private fun KmFunction.reifiedMarkersAreSimple(
+        hostBytes: () -> ByteArray?,
+        classBytes: (String) -> ByteArray?,
+    ): Boolean = nullable {
         assume(typeParameters.any { it.isReified })
         val bytes = hostBytes().nn()
         val name = jvmName.nn()
         val descriptor = erasedDescriptor.nn()
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, name.toString(), descriptor.toString())
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, name.toString(), descriptor.toString(), classBytes)
     } ?: false
 
     /**

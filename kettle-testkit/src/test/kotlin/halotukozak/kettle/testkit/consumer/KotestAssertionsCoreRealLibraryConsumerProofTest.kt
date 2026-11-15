@@ -294,7 +294,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             ].forAll { name ->
                 variants.filter { it.endsWith(".$name") }.shouldHaveSize(1)
             }
-            variants shouldHaveSize 20
+            variants shouldHaveSize 43
         }
     }
 

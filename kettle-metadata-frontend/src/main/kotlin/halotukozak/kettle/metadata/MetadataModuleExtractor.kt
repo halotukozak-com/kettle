@@ -138,9 +138,13 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         // is simply this very entry's own internal name.
                         group.facadeInternalName = internalName
                         group.functions += metadata.kmPackage.functions.mapNotNull {
-                            members.extractFunction(it, internalName, owner = OwnerFacts.NONE) {
-                                index.bytesOf(internalName)
-                            }
+                            members.extractFunction(
+                                it,
+                                internalName,
+                                owner = OwnerFacts.NONE,
+                                hostBytes = { index.bytesOf(internalName) },
+                                classBytes = { name -> index.bytesOf(NES(name)) },
+                            )
                         }
                         group.properties += metadata.kmPackage.properties.mapNotNull {
                             members.extractProperty(it, internalName, owner = OwnerFacts.NONE)
@@ -188,9 +192,13 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         val group = groupFor(packageNameOf(internalName), groupKey)
                         group.facadeInternalName = facadeInternalName
                         group.functions += metadata.kmPackage.functions.mapNotNull {
-                            members.extractFunction(it, requireNotNull(facadeInternalName), owner = OwnerFacts.NONE) {
-                                index.bytesOf(internalName)
-                            }
+                            members.extractFunction(
+                                it,
+                                requireNotNull(facadeInternalName),
+                                owner = OwnerFacts.NONE,
+                                hostBytes = { index.bytesOf(internalName) },
+                                classBytes = { name -> index.bytesOf(NES(name)) },
+                            )
                         }
                         group.properties += metadata.kmPackage.properties.mapNotNull {
                             members.extractProperty(it, requireNotNull(facadeInternalName), owner = OwnerFacts.NONE)
