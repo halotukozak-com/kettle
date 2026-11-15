@@ -9,6 +9,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -50,6 +51,20 @@ class PluginDeriveEmitChecksTest {
         @TempDir dir: Path
     ) {
         PluginDeriveFixtureSpec.parse(setup(dir)).emitChecks shouldBe EmitChecks.NONE
+    }
+
+    @Test
+    fun `a version gate without a skipReason fails fast and with one parses`(
+        @TempDir dir: Path
+    ) {
+        for (gate in ["skipKotlinLines=19", "minScalaVersion=3.4", "maxScalaVersion=3.9"]) {
+            shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, gate)) }
+                .message!! shouldContain "skipReason"
+            shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, gate, "skipReason=  ")) }
+                .message!! shouldContain "skipReason"
+        }
+        PluginDeriveFixtureSpec.parse(setup(dir, "skipKotlinLines=19", "skipReason=why")).skipReason shouldBe "why"
+        PluginDeriveFixtureSpec.parse(setup(dir)).skipReason.shouldBeNull()
     }
 
     @Test

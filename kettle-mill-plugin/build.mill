@@ -64,10 +64,10 @@ object `package` extends ScalaModule, PublishModule {
   def pomSettings = PomSettings(
     description = "Kettle Kotlin-jar substitution for Mill",
     organization = "com.halotukozak",
-    url = "https://github.com/kettle/kettle",
-    licenses = Seq(License.MIT),
-    versionControl = VersionControl.github("kettle", "kettle"),
-    developers = Seq(),
+    url = "https://github.com/halotukozak-com/kettle",
+    licenses = Seq(License.`Apache-2.0`),
+    versionControl = VersionControl.github("halotukozak-com", "kettle"),
+    developers = Seq(Developer("halotukozak", "Bartłomiej Kozak", "https://github.com/halotukozak")),
   )
 
   // Generated so the kettle-consumer coordinate's version and the default tool-repo URL exist in

@@ -8,7 +8,7 @@ The repository lives at `halotukozak-com/kettle`; the self-hosted runners `ubunt
 
 ## Scala matrix
 
-The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` from `gradle.properties` and emits the list of Scala 3 versions (a single version when they are equal, two otherwise). Every other job fans out over that list, so each job below exists once per Scala version. Nothing in the workflow hard-codes a Kotlin or Scala version.
+The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` from `gradle.properties` and emits the list of Scala 3 versions (a single version when they are equal, two otherwise). Every other job fans out over that list, so each job below exists once per Scala version. On a pull request every job runs the primary (LTS) leg only, so the floor and `next` legs are exercised by pushes to `main`, the nightly schedule and manual runs; those events run every leg. Nothing in the workflow hard-codes a Kotlin or Scala version.
 
 ## Jobs
 
@@ -21,7 +21,7 @@ Two things stop work early. First, the `lint` and `build` gate above: a red `lin
 | job | what it runs | cache role |
 |-----|--------------|------------|
 | `matrix` | runs `unittest discover` over `.github/scripts`, generates the Scala version list and runs the changed-path selector | none |
-| `lint` | the guard steps: no Kotlin or Scala version literal outside `gradle.properties`, `COMPATIBILITY.md` lists every tested version, the requested Scala 3 version and the requested Kotlin version are actually resolved (Gradle dependency reports); plus `Kotlin style (ktlint)`: `./gradlew ktlintCheck`, Kotlin sources checked against `.editorconfig`, run in the first leg of the lint matrix only, not per leg. No tests. | read-only |
+| `lint` | the guard steps: no Kotlin or Scala version literal outside `gradle.properties`, `COMPATIBILITY.md` lists every tested version, the requested Scala 3 version and the requested Kotlin version are actually resolved (Gradle dependency reports); plus `Kotlin style (ktlint)`: `./gradlew ktlintCheck`, Kotlin sources checked against `.editorconfig`, run in the first leg of the lint matrix only, not per leg; and `Scala style (scalafmt)`: `./gradlew scalafmtCheck`, same single leg. No tests. | read-only |
 | `build` | `./gradlew assemble testClasses` plus `testKt19Classes` to `testKt24Classes` of `:kettle-compiler-plugin`, `--continue`. A fast compile signal; no tests run. | writer on `main` (hosted runners only) |
 | `plugin on Kotlin <x.y>` (job id `test-kt`; Gradle task and artifact keep `Kt<N>`) | one leg per frozen Kotlin line (1.9, 2.0 to 2.4; `<N>` = 19 to 24): `./gradlew :kettle-compiler-plugin:testKt<N> --continue`. Runs the compiler-plugin suite against that older Kotlin compiler; CI-only, not part of `check`. Uploads `reports-test-kt<N>-scala-<ver>`. | read-only |
 | `test-plugin` | `./gradlew :kettle-compiler-plugin:test --continue`: the compiler-plugin suite on the default Kotlin line, the longest single task, alone on its runner. Uploads `reports-test-plugin-scala-<ver>`. | writer on `main` (hosted runners only) |
@@ -113,6 +113,10 @@ If branch protection is ever enabled, require one job that always runs (`lint`),
 
 `collect-reports` produces the artifact `test-reports-scala-<ver>` with the layout `<module>/build/reports/tests/<task>/...` (for example `kettle-compiler-plugin/build/reports/tests/test` and `kettle-compiler-plugin/build/reports/tests/testKt21`). It is the same name and layout the single-job workflow used to upload, and local analysis scripts that download it with `gh run download` (for example scripts that render the case list from the HTML reports) depend on it. The uploads come in four path-disjoint families, so the merge is lossless: `reports-test-plugin-scala-<ver>` (only `kettle-compiler-plugin/build/reports/tests/test`), `reports-test-gradle-plugin-scala-<ver>` (only `kettle-gradle-plugin/build/reports/tests/test`), `reports-test-rest-scala-<ver>` (every other module's `test` reports; the plugin's and the gradle plugin's `test` tasks are excluded there) and `reports-test-kt<N>-scala-<ver>` (the plugin's `testKt<N>` dirs). The job fails if `kettle-compiler-plugin/build/reports/tests/test` (from `test-plugin`) or `kettle-testkit/build/reports/tests/test` (from `test-rest`) is missing after the merge, so a lost module prefix is loud. Do not upload any other artifact under that name: `upload-artifact@v4` cannot hold two artifacts with one name, which is why the per-job uploads use the `reports-<job>-scala-<ver>` names.
 
+### Skipped-test counter
+
+The per-job uploads also carry the JUnit XML (`**/build/test-results/**/*.xml`). `collect-reports` runs `.github/scripts/skipped_tests.py` over the merged `collected` directory, writes a table to the job summary and uploads `skipped-tests-scala-<ver>` (one JSON file: `total`, `unexplained`, `by_design`, `tests` with class, name, reason, kind and legs, and `malformed`). Each distinct class and test name is counted once, with every leg it was skipped on. A skip is `by-design` when its message starts with `not applicable on` (version-gated fixtures carry their `skipReason` there) and `unexplained` otherwise; only `unexplained` has a zero target. The step never fails the run; `--fail-on-unexplained` exists for a later gate.
+
 ## Adding a task
 
 A Gradle task that runs tests belongs in exactly one job: either `test-rest` (through `build`/`check`), `test-plugin` (the compiler-plugin default-line `test` task) or its own leg like `test-kt`. If it produces test reports, upload them from that job as `reports-<something>-scala-<ver>` so `collect-reports` picks them up; a task that runs in two jobs is paid for twice.
@@ -127,7 +131,7 @@ Scope: tracked `.kt` files under module and `buildSrc` sources and `examples`. E
 - the vendored arrow trees and `*.gradle.kts`, disabled in `.editorconfig`.
 - the files in `config/ktlint/unparseable.txt`: ktlint cannot parse them because of Kotlin 2.5 experimental syntax (name-based destructuring, collection-literal destructuring, `companion { }` blocks). `ktlintCheck` prints the count on every run and fails when a listed file starts parsing or an unlisted file stops parsing; refresh the list with `./gradlew ktlintUnparseableList`.
 
-Scala sources are not formatted: `.scalafmt.conf` is run by nothing.
+Scala sources: `./gradlew scalafmtCheck` checks and `./gradlew scalafmtFormat` rewrites the hand-written `.scala` files against `.scalafmt.conf`, which also pins the scalafmt version (the CLI is resolved from Maven Central; task classes in `buildSrc/src/main/kotlin/KettleScalafmt.kt`). `src/test/resources` fixtures and expected outputs, `.planning` and build output are excluded. The `lint` job runs `scalafmtCheck` once, beside ktlint.
 
 Suppression policy: use `@Suppress("ktlint:standard:<rule>")` on the narrowest declaration. Never disable a rule in `.editorconfig` to reduce counts.
 

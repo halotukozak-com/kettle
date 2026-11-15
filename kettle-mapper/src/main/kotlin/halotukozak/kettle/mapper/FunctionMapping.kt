@@ -20,6 +20,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.Scala3Variance
+import halotukozak.kettle.model.scala3.SuspendBoxedReturn
 import halotukozak.kettle.model.scala3.SuspendClause
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.DeepRecursiveFunction3
@@ -124,8 +125,6 @@ private fun KFunctionDecl.mapErased(
         val signature = erasePrimarySignature(fullName, seqForwarded, jvmOwnerIsStatic)
 
         val bridges = computeDirectResultBridges()
-
-        refuseCompoundingShapes(fullName)
 
         val primary = buildPrimaryDefDef(
             fullName,
@@ -369,23 +368,14 @@ private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
     return DirectResultBridges(directBridgeReturn, directBridgeParamIndices, directBridgeReceiver)
 }
 
-/** Refuses combinations of individually supported features whose compiled shape is unmeasured or unbridgeable. */
-context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-private fun KFunctionDecl.refuseCompoundingShapes(fullName: NonEmptyString) {
-    // A suspend function returning a value class over a primitive always delivers the box. Over a reference
-    // type the immediate result is the bare underlying value and only a resumed result is boxed, so no single
-    // Scala result type is correct on both paths.
-    if (isSuspend && Scala3TypeMapping.tableStakesValueClassUnderlying(returnType) != null &&
-        !Scala3TypeMapping.valueClassHasPrimitiveRoot(returnType)
-    ) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.SUSPEND_VALUE_CLASS_COMPOUNDING,
-            "function",
-            fullName,
-            "is a suspend function AND returns a @JvmInline value class over a reference type; the " +
-                "result is the bare underlying value when it completes without suspending and the box " +
-                "after a suspension",
-        )
+/**
+ * The box marker of a suspend function returning a value class over a reference type, else null. Over a
+ * primitive root kotlinc always delivers the box, so nothing needs boxing there.
+ */
+private fun KFunctionDecl.suspendBoxedReturn(): SuspendBoxedReturn? {
+    val rootUnderlying = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
+    return ifOrNull(isSuspend && rootUnderlying != null && !Scala3TypeMapping.valueClassHasPrimitiveRoot(returnType)) {
+        SuspendBoxedReturn(rootUnderlying, returnType.isNullable)
     }
 }
 
@@ -431,7 +421,7 @@ private fun KFunctionDecl.buildPrimaryDefDef(
         valueClassMangledHost = signature.realHostNameMangled,
         isAbstract = isAbstract,
         jvmMethodName = jvmMethodName,
-        suspendClause = trailingUsingParam?.let(::SuspendClause),
+        suspendClause = trailingUsingParam?.let { SuspendClause(it, suspendBoxedReturn()) },
         directBridgeReturn = bridges.directBridgeReturn,
         directBridgeParamIndices = bridges.directBridgeParamIndices,
         directBridgeReceiver = bridges.directBridgeReceiver,
