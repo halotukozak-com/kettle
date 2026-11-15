@@ -60,7 +60,10 @@ fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstO
     it.desc == METADATA_DESC
 }
 
-/** The value stored under [key] in this annotation's flat `[key, value, ...]` list, or `null` if absent. */
+/** The value stored under [key] in this annotation's flat `[key, value, ...]` list, or `null` if absent.
+ *
+ * The ASM values list is untyped and callers pick T (including erased `List<..>`), so the cast cannot be checked.
+ */
 @Suppress("UNCHECKED_CAST")
 fun <T> AnnotationNode.value(key: String): T? = nullable {
     val vs = values.nn()

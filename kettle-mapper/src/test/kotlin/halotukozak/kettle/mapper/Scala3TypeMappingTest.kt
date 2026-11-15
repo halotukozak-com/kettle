@@ -658,6 +658,7 @@ class Scala3TypeMappingTest {
     @MethodSource("primitiveArrayTable")
     fun `every Kotlin primitive-array type erases to its exact bracketed JVM descriptor`(
         kotlinSimpleName: String,
+        // Unused, but sits between used columns of the shared primitiveArrayTable rows, so it cannot be dropped.
         @Suppress("UNUSED_PARAMETER") elementSimpleName: String,
         descriptor: String,
     ) {
