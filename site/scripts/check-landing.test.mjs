@@ -101,7 +101,6 @@ test('every Scala leg of the push matrix is shown, the non-blocking one as not a
       assert.ok(text.includes('not a support claim'));
     }
   }
-  assert.ok(text.includes('make no claim'));
 });
 
 test('a Kotlin line without consumer-side coverage says so and links to the Not covered section', { skip }, () => {
@@ -110,9 +109,8 @@ test('a Kotlin line without consumer-side coverage says so and links to the Not 
   assert.match(body(), /href="[^"]*\/compatibility\/#not-covered"/);
 });
 
-test('the library block names scala-cli honestly and shows build files, not scala-cli ones', { skip }, () => {
+test('the library block shows build files, not scala-cli ones', { skip }, () => {
   const text = decode(body());
-  assert.ok(text.includes('scala-cli has no Kettle integration'));
   assert.ok(text.includes('build.gradle.kts'));
   assert.ok(!/using dep .*kettle/i.test(text));
 });
@@ -121,7 +119,7 @@ test('the headline is the chosen slogan', { skip }, () => {
   assert.equal(decode(/<h1\b[\s\S]*?<\/h1>/.exec(body())[0]).replace(/\s+/g, ' ').trim(), 'Kotlin can be TASTy');
 });
 
-test('the status block links to the unsupported constructs page', { skip }, () => {
+test('the footer links to the unsupported constructs page', { skip }, () => {
   assert.match(body(), /href="[^"]*\/unsupported-constructs\/"/);
 });
 
@@ -138,28 +136,52 @@ test('the content needs no JavaScript: headings and samples are in the HTML', { 
 
 test('every showcase sample has recorded output in the HTML, labelled as recorded', { skip }, () => {
   const recorded = JSON.parse(readFileSync(join(SITE, 'src/data/showcase-output.json'), 'utf8'));
-  const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => decode(block).includes('Recorded output of'));
+  const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => block.includes('>Recorded output</div>'));
   assert.equal(blocks.length, Object.keys(recorded.examples).length);
   for (const block of blocks) {
-    const text = decode(block);
-    assert.ok(text.includes('Recorded output of the feature showcase'), 'the caption is missing');
-    assert.ok(text.includes(recorded.commit), 'the caption names no commit');
-    assert.ok(text.includes('did not run in your browser'), 'the caption does not say the code is not run live');
     assert.match(block, /<details\b/, 'there is no no-JavaScript fallback');
     assert.match(block, /<button\b[^>]*\bhidden\b/, 'the Run button should stay hidden until JavaScript enables it');
   }
 });
 
-test('the library samples show an asserted value, never presented as live output', { skip }, () => {
+test('the run blocks carry no commit sentence', { skip }, () => {
+  const text = decode(body());
+  assert.ok(!text.includes('Captured at commit'));
+  assert.ok(!text.includes('did not run in your browser'));
+});
+
+test('the library samples show an asserted value with a label', { skip }, () => {
   const expected = [
-    ['kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/expected.check'],
-    ['kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/expected.check'],
-  ].map(([path]) => readFileSync(join(REPO, path), 'utf8').trim());
-  const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => decode(block).includes('Not a live run'));
+    'kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/expected.check',
+    'kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/expected.check',
+  ].map((path) => readFileSync(join(REPO, path), 'utf8').trim());
+  const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => block.includes('>Asserted value</div>'));
   assert.equal(blocks.length, 2);
   for (const block of blocks) assert.match(block, /<details\b/);
   const text = blocks.map((block) => decode(block.match(/<pre[\s\S]*?<\/pre>/)[0]).trim());
-  for (const value of expected) assert.ok(text.includes(value), `expected.check value ${value} is not shown`);
+  for (const value of expected) assert.ok(text.some((shown) => shown.endsWith(value)), `expected.check value ${value} is not shown`);
+});
+
+test('the landing page has two ways in, the unsupported scala-cli one is gone, and no Where things stand section', { skip }, () => {
+  const text = decode(body());
+  assert.ok(text.includes('Two ways in'));
+  assert.ok(!text.includes('Three ways in'));
+  assert.equal(body().match(/<ul class="ways">[\s\S]*?<\/ul>/)[0].match(/<h3>/g).length, 2);
+  assert.ok(!text.includes('Where things stand'));
+  assert.ok(!text.includes('Manually triggered nightly builds'));
+  assert.ok(!text.includes('These are published Kotlin jars'));
+});
+
+test('the footer copied from the made site renders on the landing page and on a guide page', { skip }, () => {
+  for (const page of [html(), readFileSync(join(DIST, 'usage', 'index.html'), 'utf8')]) {
+    const footer = /<footer class="made-footer"[\s\S]*?<\/footer>/.exec(page)?.[0];
+    assert.ok(footer, 'the made footer is missing');
+    const text = decode(footer);
+    assert.ok(text.includes('Generated with'));
+    assert.ok(text.includes('made with ❤️ and coffee'));
+    assert.match(footer, /href="https:\/\/github\.com\/halotukozak\/made"/);
+    assert.match(footer, /aria-label="made on GitHub"/);
+  }
 });
 
 test('the first recorded line of each sample is in the page', { skip }, () => {

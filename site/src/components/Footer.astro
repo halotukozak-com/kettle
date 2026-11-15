@@ -1,0 +1,21 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+import githubIcon from '../assets/github.svg';
+import scaladocDark from '../assets/scaladoc-dark.svg';
+import scaladocLight from '../assets/scaladoc-light.svg';
+---
+
+<Default />
+<footer class="made-footer">
+  <div class="made-left">
+    <span>Generated with</span>
+    <img class="made-logo made-logo-light" src={scaladocLight.src} width="60" height="16" alt="Scaladoc" />
+    <img class="made-logo made-logo-dark" src={scaladocDark.src} width="60" height="16" alt="Scaladoc" />
+  </div>
+  <div class="made-right">
+    <a href="https://github.com/halotukozak/made" aria-label="made on GitHub">
+      <img src={githubIcon.src} width="16" height="16" alt="" />
+    </a>
+    <span>made with ❤️ and coffee</span>
+  </div>
+</footer>

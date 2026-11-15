@@ -3,7 +3,7 @@ import { parseCompatibility } from '../lib/compatibility.mjs';
 import { readRepoFile } from '../lib/samples.mjs';
 
 // Generated at build time from docs/COMPATIBILITY.md and gradle.properties; nothing here is typed by hand.
-const { kotlin, measuredOn, legs, nightly } = parseCompatibility(
+const { kotlin, measuredOn, legs } = parseCompatibility(
   readRepoFile('docs/COMPATIBILITY.md'),
   readRepoFile('gradle.properties'),
 );
@@ -77,6 +77,5 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         ))
       }
     </ul>
-    <p class="legs-note">{nightly.replace(' make no claim either', ' exist but make no claim')}</p>
   </div>
 </div>

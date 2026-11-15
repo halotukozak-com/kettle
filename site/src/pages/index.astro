@@ -202,7 +202,6 @@ const head = [
                   id={`${name}-run`}
                   lines={recorded.examples[name].lines}
                   prompt="$ scala-cli run Main.scala"
-                  caption={`Recorded output of the feature showcase, the example CI builds and runs. Captured at commit ${recorded.commit} on ${recorded.recordedOn}. The code above did not run in your browser.`}
                 />
               </Fragment>
             </Seam>
@@ -220,12 +219,6 @@ const head = [
             <div class="panel" tabindex="0" role="region" aria-label="sbt plugin file sample, project/plugins.sbt">
               <Code code={sbtBuild} lang="scala" title="project/plugins.sbt" wrap />
             </div>
-            <p class="proof">
-              These are published Kotlin jars with no Kotlin source of their own, so the build files above are what derive
-              them. The Scala samples are exercised in CI: {libraries.map(({ name, proof }) => `${name}, ${proof}`).join('; ')}.
-              scala-cli has no Kettle integration; export the project with <code>scala-cli export --sbt</code> or <code>--mill</code>,{' '}
-              <a href={`${base}/usage/#scala-cli--no-automatic-integration-ever`}>see the usage guide</a>.
-            </p>
           </Fragment>
           <Fragment slot="scala">
             {
@@ -239,8 +232,7 @@ const head = [
                     id={`${name}-run`}
                     lines={[result.line]}
                     prompt={result.prompt}
-                    summary="Asserted value"
-                    caption={`Not a live run. This is the value asserted by ${result.source}.`}
+                    label="Asserted value"
                   />
                   )}
                 </>
@@ -256,7 +248,7 @@ const head = [
     </section>
 
     <section aria-labelledby="ways-title">
-      <h2 id="ways-title">Three ways in</h2>
+      <h2 id="ways-title">Two ways in</h2>
       <ul class="ways">
         <li>
           <h3>Gradle plugin</h3>
@@ -274,14 +266,6 @@ const head = [
           </p>
           <a href={`${base}/usage/#sbt-consumer-side`}>sbt usage</a>
         </li>
-        <li>
-          <h3>scala-cli</h3>
-          <p>
-            There is no scala-cli plugin and there will not be one. Export the project to sbt or Mill, apply the Kettle
-            plugin there, and keep working in scala-cli.
-          </p>
-          <a href={`${base}/usage/#scala-cli--no-automatic-integration-ever`}>scala-cli redirect</a>
-        </li>
       </ul>
     </section>
 
@@ -290,40 +274,13 @@ const head = [
       <Versions />
     </section>
 
-    <section class="status" aria-labelledby="status-title">
-      <h2 id="status-title">Where things stand</h2>
-      <div class="status-grid">
-        <div>
-          <h3>Try it from a checkout</h3>
-          <p>
-            Kettle is not published to Maven Central or a plugin portal yet. To see it work, run the feature showcase from a
-            checkout of the repository:
-          </p>
-          <pre tabindex="0"><code>cd examples/feature-showcase
-./run.sh</code></pre>
-          <p>
-            It publishes Kettle to a local repository, builds a sample Kotlin library and calls it from Scala 3. A warm
-            run took about 50 seconds.
-          </p>
-        </div>
-        <div>
-          <h3>Limits</h3>
-          <p>
-            Kettle refuses some Kotlin constructs instead of guessing, and each refusal is reported with its reason.
-            Reified type parameters are one example. The list of what is refused, and what it would take to lift each
-            refusal, is public.
-          </p>
-          <a href={`${base}/unsupported-constructs/`}>Unsupported constructs</a>
-        </div>
-      </div>
-    </section>
-
     <footer class="landing-footer">
       <p>Licensed under Apache-2.0. Version {version}.</p>
       <p>
         <a href={`${base}/overview/`}>How it works</a>
         <a href={`${base}/feature-parity/`}>Feature parity</a>
         <a href={`${base}/troubleshooting/`}>Troubleshooting</a>
+        <a href={`${base}/unsupported-constructs/`}>Unsupported constructs</a>
       </p>
     </footer>
   </div>

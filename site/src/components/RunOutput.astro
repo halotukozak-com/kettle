@@ -1,7 +1,7 @@
 ---
 // A Run button under a Scala sample. It reveals output that was recorded from the feature showcase; nothing runs in the
 // browser. Without JavaScript the same output sits in a details element.
-const { id, lines, caption, prompt, summary = 'Recorded output' } = Astro.props;
+const { id, lines, prompt, label = 'Recorded output' } = Astro.props;
 ---
 
 <div class="run" data-run data-lines={JSON.stringify(lines)}>
@@ -9,10 +9,10 @@ const { id, lines, caption, prompt, summary = 'Recorded output' } = Astro.props;
     <span class="run-icon" aria-hidden="true">▶</span> <span class="run-label">Run</span>
   </button>
   <details class="run-fallback">
-    <summary>{summary}</summary>
+    <summary>Show output</summary>
     <figure class="run-out" id={`${id}-out`}>
+      <div class="run-bar">{label}</div>
       <pre tabindex="0" data-prompt={prompt}><code>{lines.join('\n')}</code></pre>
-      <figcaption>{caption}</figcaption>
     </figure>
   </details>
 </div>
