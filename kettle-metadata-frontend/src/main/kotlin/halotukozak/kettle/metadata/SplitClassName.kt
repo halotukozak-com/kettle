@@ -1,5 +1,3 @@
-@file:Suppress("ktlint:standard:filename")
-
 package halotukozak.kettle.metadata
 
 import halotukozak.kettle.util.NES

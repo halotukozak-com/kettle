@@ -1,3 +1,4 @@
+// The members mirror okhttp3.RequestBody one for one, including bodies that return a constant.
 @file:Suppress("SameReturnValue")
 
 package kettle.requestbody

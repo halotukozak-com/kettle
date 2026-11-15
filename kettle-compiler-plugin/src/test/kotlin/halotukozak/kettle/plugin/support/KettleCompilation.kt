@@ -95,6 +95,7 @@ object KettleCompilation {
         }
         return run(
             files.map {
+                // SourceFile.fromPath is deprecated; removing this suppress fails the build under allWarningsAsErrors.
                 @Suppress("DEPRECATION")
                 SourceFile.fromPath(it.toFile())
             },

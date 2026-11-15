@@ -20,9 +20,8 @@ import org.junit.jupiter.api.Test
  * and method-level), and self-referencing-bound branches. Each pin hashes both the AST bytes and the
  * name table, so a change to name-intern ORDER turns a pin red even when the AST bytes alone would not.
  */
-@Suppress("ktlint:standard:property-naming")
 class Scala3TypeRefPicklingPinTest {
-    private val PKG = NES("kettle.pin")
+    private val pkg = NES("kettle.pin")
 
     private fun pin(unit: Scala3SourceUnit): String {
         val names = NameTableWriter()
@@ -33,10 +32,10 @@ class Scala3TypeRefPicklingPinTest {
     @Test
     fun `top-level ref pins the package-rooted typeRef branch`() {
         val unit = Scala3SourceUnit(
-            PKG,
+            pkg,
             NES("TopLevel"),
             objectDef = Scala3ObjectDef(
-                PKG,
+                pkg,
                 NES("TopLevel"),
                 methods = [Scala3DefDef(NES("get"), Scala3TypeRef.STRING)],
             ),
@@ -52,10 +51,10 @@ class Scala3TypeRefPicklingPinTest {
         val mid = Scala3TypeRef(null, NES("Mid"), owner = root)
         val leaf = Scala3TypeRef(null, NES("Leaf"), owner = mid)
         val unit = Scala3SourceUnit(
-            PKG,
+            pkg,
             NES("Nested"),
             objectDef = Scala3ObjectDef(
-                PKG,
+                pkg,
                 NES("Nested"),
                 methods = [Scala3DefDef(NES("get"), leaf)],
             ),
@@ -74,10 +73,10 @@ class Scala3TypeRefPicklingPinTest {
             aliasModule = "Str\$package",
         )
         val unit = Scala3SourceUnit(
-            PKG,
+            pkg,
             NES("AliasModule"),
             objectDef = Scala3ObjectDef(
-                PKG,
+                pkg,
                 NES("AliasModule"),
                 methods = [Scala3DefDef(NES("get"), alias)],
             ),
@@ -91,10 +90,10 @@ class Scala3TypeRefPicklingPinTest {
     fun `cross-package alias ref pins the bare TERMREFpkg alias branch`() {
         val alias = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
         val unit = Scala3SourceUnit(
-            PKG,
+            pkg,
             NES("AliasCross"),
             objectDef = Scala3ObjectDef(
-                PKG,
+                pkg,
                 NES("AliasCross"),
                 methods = [Scala3DefDef(NES("get"), alias)],
             ),
@@ -107,13 +106,13 @@ class Scala3TypeRefPicklingPinTest {
     @Test
     fun `a top-level class's own type-param reference pins the package-rooted enclosingRef branch`() {
         val cls = Scala3ClassDef(
-            packageName = PKG,
+            packageName = pkg,
             simpleName = NES("TopLevelTypeParam"),
             classParent = Scala3TypeRef.OBJECT,
             typeParams = [Scala3TypeParam(NES("A"))],
             methods = [Scala3DefDef(NES("get"), Scala3TypeRef.typeParam(NES("A")))],
         )
-        val unit = Scala3SourceUnit(PKG, NES("TopLevelTypeParam"), classDef = cls)
+        val unit = Scala3SourceUnit(pkg, NES("TopLevelTypeParam"), classDef = cls)
         pin(unit) shouldBe
             "49edcbffae2a245c5dc4ce4954f4ae8a5695a7faeb37fa203c4f4b8e2aeca966/" +
             "582b424517c720b98c4d5a79274a54ca88ab120a3c4863271687554b07af6e3e"
@@ -121,9 +120,9 @@ class Scala3TypeRefPicklingPinTest {
 
     @Test
     fun `a nested class's own type-param reference pins the owner-qualified enclosingRef branch`() {
-        val outerRef = Scala3TypeRef(PKG, NES("NestedTypeParamOuter"))
+        val outerRef = Scala3TypeRef(pkg, NES("NestedTypeParamOuter"))
         val inner = Scala3ClassDef(
-            packageName = PKG,
+            packageName = pkg,
             simpleName = NES("Inner"),
             classParent = Scala3TypeRef.OBJECT,
             typeParams = [Scala3TypeParam(NES("A"))],
@@ -131,11 +130,11 @@ class Scala3TypeRefPicklingPinTest {
             owner = outerRef,
         )
         val outer = Scala3ObjectDef(
-            packageName = PKG,
+            packageName = pkg,
             simpleName = NES("NestedTypeParamOuter"),
             nestedClasses = [inner],
         )
-        val unit = Scala3SourceUnit(PKG, NES("NestedTypeParamOuter"), objectDef = outer)
+        val unit = Scala3SourceUnit(pkg, NES("NestedTypeParamOuter"), objectDef = outer)
         pin(unit) shouldBe
             "1a3a93e189d2163b110bc0faec0022f29aa039ea6e1faf3f5f7f0be9e516585f/" +
             "7547fdec3cb75fb0baff8b63cdb2304aa4b391a8f3ec793afb43c53b5ea06c64"
@@ -144,10 +143,10 @@ class Scala3TypeRefPicklingPinTest {
     @Test
     fun `applied refs pin the appliedType branch, both raw-head and array shapes`() {
         val unit = Scala3SourceUnit(
-            PKG,
+            pkg,
             NES("Applied"),
             objectDef = Scala3ObjectDef(
-                PKG,
+                pkg,
                 NES("Applied"),
                 methods = [
                     Scala3DefDef(
@@ -170,10 +169,10 @@ class Scala3TypeRefPicklingPinTest {
     @Test
     fun `a method's own type-param used applied and as return type pins selfAwareApplied-selfReference`() {
         val unit = Scala3SourceUnit(
-            PKG,
+            pkg,
             NES("MethodTypeParam"),
             objectDef = Scala3ObjectDef(
-                PKG,
+                pkg,
                 NES("MethodTypeParam"),
                 methods = [
                     Scala3DefDef(
@@ -202,21 +201,21 @@ class Scala3TypeRefPicklingPinTest {
     @Test
     fun `a top-level CRTP class-level bound pins boundReferencesSelf-classSymbolRef`() {
         val cls = Scala3ClassDef(
-            packageName = PKG,
+            packageName = pkg,
             simpleName = NES("Builder"),
             classParent = Scala3TypeRef.OBJECT,
             typeParams = [
                 Scala3TypeParam(
                     NES("T"),
                     upperBound = Scala3TypeRef(
-                        PKG,
+                        pkg,
                         NES("Builder"),
                         typeArguments = [Scala3TypeRef.typeParam(NES("T"))],
                     ),
                 ),
             ],
         )
-        val unit = Scala3SourceUnit(PKG, NES("Builder"), classDef = cls)
+        val unit = Scala3SourceUnit(pkg, NES("Builder"), classDef = cls)
         pin(unit) shouldBe
             "3193eea31a99ef37f99e1c15ff3e5da6390000144a04ac109c24edab704413f7/" +
             "cbcc73736816a20e27e4dce47839631d32f907ef9bde6ae3c945c7a8f9bfa7df"

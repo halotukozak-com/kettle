@@ -1,5 +1,3 @@
-@file:Suppress("ktlint:standard:filename")
-
 package com.example.features
 
 // `internal` visibility. `KotlinToScala3Mapper` filters every

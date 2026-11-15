@@ -46,7 +46,6 @@ private val STAR_SOURCE = """
     }
 """.trimIndent()
 
-@Suppress("ktlint:standard:property-naming")
 class IrModuleExtractorTest {
     private fun extract(
         fileName: String,
@@ -687,7 +686,7 @@ class IrModuleExtractorTest {
     // --- Context parameters ---
 
     //language=kotlin
-    private val CONTEXT_SOURCE = """
+    private val contextSource = """
         package kettle.sample
 
         interface Logger { fun log(message: String) }
@@ -716,7 +715,7 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a real Kotlin context parameter extracts into contextParameters with the real IR name, in scope`() {
-        val file = extract("Context1.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
+        val file = extract("Context1.kt", contextSource, contextParametersFlagArgs())
         val greet = file.topLevelFunctions.single { it.name == NES("greet") }
         greet.contextParameters.map { it.name } shouldBe listOf(NES("logger"))
         greet.contextParameters
@@ -728,14 +727,14 @@ class IrModuleExtractorTest {
 
     @Test
     fun `two context parameters extract in Kotlin source order`() {
-        val file = extract("Context2.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
+        val file = extract("Context2.kt", contextSource, contextParametersFlagArgs())
         val greetTwo = file.topLevelFunctions.single { it.name == NES("greetTwo") }
         greetTwo.contextParameters.map { it.name } shouldBe listOf(NES("logger"), NES("extra"))
     }
 
     @Test
     fun `a context parameter and an extension receiver both extract, without misclassification`() {
-        val file = extract("Context3.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
+        val file = extract("Context3.kt", contextSource, contextParametersFlagArgs())
         val described = file.topLevelFunctions.single { it.name == NES("described") }
         described.contextParameters.map { it.name } shouldBe listOf(NES("logger"))
         described.extensionReceiver.shouldNotBeNull()
@@ -745,7 +744,7 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a context parameter with no own value parameters still extracts with hasParameterClause true`() {
-        val file = extract("Context4.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
+        val file = extract("Context4.kt", contextSource, contextParametersFlagArgs())
         val noOwnParams = file.topLevelFunctions.single { it.name == NES("noOwnParams") }
         noOwnParams.contextParameters.map { it.name } shouldBe listOf(NES("logger"))
         noOwnParams.valueParameters.shouldBeEmpty()
@@ -754,7 +753,7 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a plain function with a same-typed leading parameter extracts zero context parameters -- negative control`() {
-        val file = extract("Context5.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
+        val file = extract("Context5.kt", contextSource, contextParametersFlagArgs())
         val plain = file.topLevelFunctions.single { it.name == NES("plain") }
         plain.contextParameters.shouldBeEmpty()
         plain.valueParameters.map { it.name } shouldBe listOf(NES("logger"), NES("name"))
@@ -762,7 +761,7 @@ class IrModuleExtractorTest {
 
     @Test
     fun `a property whose getter carries a context parameter is skipped, not emitted with the wrong arity`() {
-        val file = extract("Context6.kt", CONTEXT_SOURCE, contextParametersFlagArgs())
+        val file = extract("Context6.kt", contextSource, contextParametersFlagArgs())
         val holder = file.classes.single { it.simpleName == NES("Holder") }
         holder.properties.filter { it.name == NES("summary") }.shouldBeEmpty()
     }
