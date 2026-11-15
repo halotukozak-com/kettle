@@ -620,9 +620,9 @@ class ValueClassMappingTest {
         )
         val result = mapModuleWithClass(meters)
         result.diagnostics.filter {
-            "plus" in it || "compareTo" in it || "VALCLASS-07" in it
+            "plus" in it || "compareTo" in it || "no instance-dispatchable form" in it
         }.shouldBeEmpty()
-        result.diagnostics.shouldHaveNoDiagnosticContaining("Meters", "FUTURE-05")
+        result.diagnostics.shouldHaveNoDiagnosticContaining("Meters", "@JvmInline value class")
         val classDef = result.units
             .single()
             .unit.classDef.shouldNotBeNull()
@@ -899,9 +899,8 @@ class ValueClassMappingTest {
         }
     }
 
-    // KNOWN-GAP: Value-class member compounds (suspend+default, Result) refused per member; flips when the member bridge covers suspend+default and Result compounds
     @Test
-    fun `value-class member compounds of suspend with a default parameter or with kotlin Result stay refused per-member`() {
+    fun `suspend value-class members with a default parameter or with kotlin Result ship bridge-marked`() {
         val meters = KClassDecl(
             packageName = PKG,
             simpleName = NES("Meters"),
@@ -931,13 +930,12 @@ class ValueClassMappingTest {
         )
         val result = mapModuleWithClass(meters)
 
-        result.diagnostics.single { "pingDefault" in it && "VALCLASS-07" in it } shouldContain "default-valued parameter"
-        result.diagnostics.single { "pingResult" in it && "VALCLASS-07" in it } shouldContain "kotlin.Result"
+        result.diagnostics.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef.shouldNotBeNull()
-        classDef.methods shouldHaveNoMethodNamed NES("pingDefault")
-        classDef.methods shouldHaveNoMethodNamed NES("pingResult")
+        classDef.methods.single { it.name == NES("pingDefault") && it.synthesis == null }.valueClassMemberBridge.shouldBeTrue()
+        classDef.methods.single { it.name == NES("pingResult") && it.synthesis == null }.valueClassMemberBridge.shouldBeTrue()
         classDef.methods.single { it.name == NES("plus") }.valueClassMemberBridge.shouldBeTrue()
     }
 

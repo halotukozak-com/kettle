@@ -23,6 +23,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberB
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3CopyOverload
+import halotukozak.kettle.model.scala3.Scala3CtorDefaultApply
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
@@ -121,6 +122,11 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                 // synthesized case-class members -- patched directly onto the real root class.
                 copyOverloads = classDef.methods.mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
                     .map { CopyOverload(it.suppliedIndices) },
+                // One entry per reduced-arity companion `apply` overload, built like the matching reduced
+                // constructor overload's own forwarder.
+                ctorDefaultApplies = objectDef?.methods.orEmpty().mapNotNull { m ->
+                    (m.synthesis as? Scala3CtorDefaultApply)?.let { buildCtorDefaultForwarder(m.params, it.forward) }
+                },
             )
         }
 
@@ -1055,6 +1061,7 @@ private fun buildDefaultForwarder(
     // returns Object, both in the new method itself and in the `$default` it forwards to.
     val continuationType = def.suspendClause?.param?.type
     val returnType = if (continuationType != null) Scala3TypeRef.OBJECT else def.returnType
+    val objectDescriptor = "Ljava/lang/Object;"
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(
             listOfNotNull(def.receiverParam?.type) + def.params.map { it.type } + listOfNotNull(continuationType),
@@ -1088,17 +1095,23 @@ private fun buildDefaultForwarder(
         var suppliedIdx = 0
         var droppedIdx = 0
         val fullParamDescriptors = (0 until totalCount).joinToString("") { i ->
-            val type = if (forward.mask and (1 shl i) != 0) {
-                forward.droppedParams[droppedIdx++].type
+            // kotlinc compiles a direct kotlin.Result position of `$default` as bare Object.
+            if (forward.mask and (1 shl i) != 0) {
+                val type = forward.droppedParams[droppedIdx++].type
+                if (i in forward.droppedDirectResultIndices) objectDescriptor else JvmDescriptors.descriptorOf(type, typeParamBounds)
             } else {
-                def.params[suppliedIdx++].type
+                val index = suppliedIdx++
+                if (index in def.directBridgeParamIndices) {
+                    objectDescriptor
+                } else {
+                    JvmDescriptors.descriptorOf(def.params[index].type, typeParamBounds)
+                }
             }
-            JvmDescriptors.descriptorOf(type, typeParamBounds)
         }
         val continuationDescriptor = continuationType?.let { JvmDescriptors.descriptorOf(it, typeParamBounds) } ?: ""
         val defaultMethodDescriptor = "($receiverDescriptor$fullParamDescriptors$continuationDescriptor" +
             "ILjava/lang/Object;)" +
-            JvmDescriptors.descriptorOf(returnType, typeParamBounds)
+            (if (continuationType == null && def.directBridgeReturn) objectDescriptor else JvmDescriptors.descriptorOf(returnType, typeParamBounds))
         DefaultForwarder(
             name = scalaJvmName(def.name),
             descriptor = descriptor,
@@ -1344,11 +1357,16 @@ private fun classMemberSuspendForwarder(def: Scala3DefDef, host: NonEmptyString)
  */
 private fun buildCtorDefaultForwarder(def: Scala3DefDef): CtorDefaultForwarder? = nullable {
     val forward = (def.synthesis as? Scala3DefaultForward).nn()
+    buildCtorDefaultForwarder(def.params, forward)
+}
+
+/** [buildCtorDefaultForwarder] for a reduced-arity parameter list [params] and the [forward] that dropped the rest. */
+private fun buildCtorDefaultForwarder(params: List<Scala3Param>, forward: Scala3DefaultForward): CtorDefaultForwarder? =
     catchToNull {
-        val descriptor = JvmDescriptors.methodDescriptor(def.params.map { it.type }, Scala3TypeRef.UNIT)
-        val kept = def.params.iterator()
+        val descriptor = JvmDescriptors.methodDescriptor(params.map { it.type }, Scala3TypeRef.UNIT)
+        val kept = params.iterator()
         val dropped = forward.droppedParams.iterator()
-        val fullParamDescriptors = (0 until def.params.size + forward.droppedParams.size).joinToString("") { i ->
+        val fullParamDescriptors = (0 until params.size + forward.droppedParams.size).joinToString("") { i ->
             JvmDescriptors.descriptorOf((if (forward.mask and (1 shl i) != 0) dropped.next() else kept.next()).type)
         }
         val defaultCtorDescriptor = "($fullParamDescriptors" + "I$DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)V"
@@ -1361,7 +1379,6 @@ private fun buildCtorDefaultForwarder(def: Scala3DefDef): CtorDefaultForwarder? 
             },
         )
     }
-}
 
 /** Kotlin's own JavaBean-style setter-method convention for a property named [propertyName]. */
 private fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString =

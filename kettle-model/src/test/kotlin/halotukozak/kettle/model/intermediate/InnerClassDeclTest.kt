@@ -34,7 +34,7 @@ class InnerClassDeclTest {
     }
 
     @Test
-    fun `UnsupportedFeature render contains the INNER_CLASS category and its INNER-01 tracker`() {
+    fun `UnsupportedFeature render contains the INNER_CLASS category label`() {
         val feature = UnsupportedFeature(
             UnsupportedConstruct.INNER_CLASS,
             NES("inner class"),
@@ -43,7 +43,7 @@ class InnerClassDeclTest {
                 "an inner class of a generic outer captures the outer's type parameters, which Kettle does not represent",
             ),
         )
-        feature.render() shouldContain "[inner class; tracked as INNER-01]"
+        feature.render() shouldContain "[inner class]"
         UnsupportedConstruct.INNER_CLASS.label shouldBe "inner class"
     }
 }

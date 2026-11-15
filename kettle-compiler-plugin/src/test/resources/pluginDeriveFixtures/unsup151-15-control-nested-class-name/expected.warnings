@@ -1,2 +1,5 @@
 Outer.describe
 non-identifier path segment
+
+Outer.Weird name
+not a plain identifier

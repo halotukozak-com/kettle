@@ -224,7 +224,6 @@ class ConsumerJarProofTest {
      * completely.
      */
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a bare tasty with no TASTY attribute on its sibling class never rung-3-executes`(
         @TempDir tmp: Path,
     ) {
@@ -331,7 +330,8 @@ class ConsumerJarProofTest {
             )
             if (helpResult.output.isBlank()) {
                 println(
-                    "[CSPIKE-01] ${ScalaOracle.scalaVersion}: -help produced no captured compiler output through ScalaOracle; " +
+                    "[CSPIKE-01] ${ScalaOracle.scalaVersion}: -help produced no captured compiler output through " +
+                        "ScalaOracle; " +
                         "falling back to this test's own behavioural result (measured above: compile-time " +
                         "resolution exists implicitly, execution always fails) as the standalone-.tasty-mode " +
                         "evidence -- textual flag scan unavailable.",
@@ -345,13 +345,15 @@ class ConsumerJarProofTest {
                     .toList()
                 val classpathModeFlags = matches.filterNot { it == "-from-tasty" }
                 withClue(
-                    "found what looks like a NAMED classpath-level tasty-resolution flag on ${ScalaOracle.scalaVersion}: " +
+                    "found what looks like a NAMED classpath-level tasty-resolution flag on " +
+                        "${ScalaOracle.scalaVersion}: " +
                         "$classpathModeFlags -- -help output:\n${helpResult.output}",
                 ) {
                     classpathModeFlags.shouldBeEmpty()
                 }
                 println(
-                    "[CSPIKE-01] ${ScalaOracle.scalaVersion} -help output scanned for a standalone-.tasty classpath-resolution " +
+                    "[CSPIKE-01] ${ScalaOracle.scalaVersion} -help output scanned for a standalone-.tasty " +
+                        "classpath-resolution " +
                         "flag; all matches (informational, includes the known -from-tasty COMPILE mode): $matches",
                 )
             }

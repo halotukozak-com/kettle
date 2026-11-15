@@ -4,16 +4,20 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * Proves the reusable, NOT-Arrow-specific unsupported-feature registry: [KSourceLocation]'s rendering and
- * validation, every [UnsupportedConstruct] entry carrying a non-blank label and tracking id, and
+ * validation, every [UnsupportedConstruct] entry carrying a non-blank label, and
  * [UnsupportedFeature.render]'s backward-compatible prefix — the guarantee that existing diagnostic string
  * assertions keep passing unchanged.
  */
@@ -39,10 +43,42 @@ class UnsupportedFeatureTest {
     }
 
     @Test
-    fun `every UnsupportedConstruct entry has a non-blank label and trackedAs`() {
+    fun `every UnsupportedConstruct entry has a non-blank label`() {
         UnsupportedConstruct.entries.forAll { construct ->
             construct.label.shouldNotBeBlank()
-            construct.trackedAs.shouldNotBeBlank()
+        }
+    }
+
+    @Test
+    fun `every UnsupportedConstruct entry has a non-blank reason of at most 200 characters`() {
+        UnsupportedConstruct.entries.forAll { construct ->
+            construct.reason.shouldNotBeBlank()
+            construct.reason.length shouldBeLessThanOrEqual 200
+        }
+    }
+
+    @Test
+    fun `no two UnsupportedConstruct entries share a reason`() {
+        val reasons = UnsupportedConstruct.entries.map { it.reason }
+        reasons.distinct() shouldBe reasons
+    }
+
+    @Test
+    fun `no reason carries a planning identifier or a phase number`() {
+        val planningId = Regex("""\b[A-Z]{2,}(-[A-Z]+)*-\d+\b""")
+        val phaseNumber = Regex("""\b(Phase|plan)\s+\d+""", RegexOption.IGNORE_CASE)
+        UnsupportedConstruct.entries.forAll { construct ->
+            planningId.containsMatchIn(construct.reason) shouldBe false
+            phaseNumber.containsMatchIn(construct.reason) shouldBe false
+        }
+    }
+
+    @Test
+    fun `every label and reason appears on the unsupported constructs guide page`() {
+        val page = Files.readString(Path.of("..", "docs", "guide", "unsupported-constructs.md"))
+        UnsupportedConstruct.entries.forAll { construct ->
+            page shouldContain construct.label
+            page shouldContain construct.reason
         }
     }
 
@@ -78,6 +114,20 @@ class UnsupportedFeatureTest {
             location = KSourceLocation(NES("Either.kt"), 488),
         )
         feature.render() shouldContain "[at Either.kt:488]"
+    }
+
+    @Test
+    fun `render ends with the bracketed category label and no internal tracker`() {
+        UnsupportedConstruct.entries.forAll { construct ->
+            val feature = UnsupportedFeature(
+                construct = construct,
+                declarationKind = NES("function"),
+                declarationName = NES("kettle.sample.foo"),
+                reason = NES("some reason"),
+            )
+            feature.render() shouldEndWith "[${construct.label}]"
+            feature.render() shouldNotContain "tracked as"
+        }
     }
 
     @Test

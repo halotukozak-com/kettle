@@ -94,6 +94,12 @@ val consumerFixture = detachedJarProbe("consumerFixture")
 // different version pulled in by the Kotlin Gradle Plugin itself).
 val kotlinStdlibProbe = detachedJarProbe("kotlinStdlibProbe")
 
+// SbtPluginArrowValidationTest: the sbt consumer pins kotlin-stdlib to the Arrow showcase's own coordinate
+// (KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE), which is deliberately older than the Kotlin line this
+// build compiles with, so the byte-identity oracle must be that exact version rather than kotlinStdlibProbe.
+// The test asserts the resolved file name carries the version of ARROW_STDLIB_COORDINATE, so the two cannot drift.
+val arrowStdlibProbe = detachedJarProbe("arrowStdlibProbe")
+
 // ArrowTransformAcceptanceTest: a resolvable, non-transitive configuration pointing at
 // kettle-testkit's arrowGlueFixtureElements -- the plain-kotlinc glue library over real Arrow (package
 // com.example.arrowglue) copied into the nested GradleRunner build's flatDir repo so the
@@ -142,6 +148,8 @@ dependencies {
     )
 
     add("kotlinStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
+
+    add("arrowStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
 
     add("arrowGlueFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "arrowGlueFixtureElements")))
 
@@ -293,6 +301,7 @@ tasks.test {
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(consumerFixture).withPropertyName("consumerFixtureJar")
     inputs.files(kotlinStdlibProbe).withPropertyName("kotlinStdlibProbeJar")
+    inputs.files(arrowStdlibProbe).withPropertyName("arrowStdlibProbeJar")
     inputs.files(arrowGlueFixture).withPropertyName("arrowGlueFixtureJar")
     inputs.files(zincBumpFixtureV1).withPropertyName("zincBumpFixtureV1Jar")
     inputs.files(zincBumpFixtureV2).withPropertyName("zincBumpFixtureV2Jar")
@@ -304,6 +313,7 @@ tasks.test {
     val scalaOracleVersion = scalaTestVersion
     val consumerFixtureFiles = files(consumerFixture)
     val kotlinStdlibProbeFiles = files(kotlinStdlibProbe)
+    val arrowStdlibProbeFiles = files(arrowStdlibProbe)
     val arrowGlueFixtureFiles = files(arrowGlueFixture)
     val zincBumpFixtureV1Files = files(zincBumpFixtureV1)
     val zincBumpFixtureV2Files = files(zincBumpFixtureV2)
@@ -320,6 +330,9 @@ tasks.test {
     )
     jvmArgumentProviders.add(
         CommandLineArgumentProvider { listOf("-Dkettle.kotlinStdlibProbe.jar=${kotlinStdlibProbeFiles.asPath}") },
+    )
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider { listOf("-Dkettle.arrowStdlibProbe.jar=${arrowStdlibProbeFiles.asPath}") },
     )
     jvmArgumentProviders.add(
         CommandLineArgumentProvider { listOf("-Dkettle.arrowGlueFixture.jar=${arrowGlueFixtureFiles.asPath}") },

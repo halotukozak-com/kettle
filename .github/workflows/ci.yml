@@ -125,6 +125,10 @@ jobs:
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
         run: python3 -I .github/scripts/check_known_gaps.py
 
+      - name: Suppresses are justified and never grow
+        if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
+        run: python3 -I .github/scripts/check_suppress_justification.py
+
       # ktlint does not depend on the Scala version, so it runs in one leg however many the matrix has.
       - name: Kotlin style (ktlint)
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
@@ -406,8 +410,7 @@ jobs:
       # The Mill/sbt spike tests resolve with coursier, whose default repositories are ~/.ivy2/local + Maven Central
       # (HTTP 429 on the shared runner IP). This replaces that list; ivy2Local stays first, then the mirror.
       COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
-      # No -PkmpNativeProbe=true: the runner VM is linux-aarch64, which Kotlin/Native does not support as a host,
-      # so the `kotlin-native` tagged tests stay excluded here (backlog 999.4).
+      # The `external-launcher` classes and the Kotlin/Native probe run only in external-tools.yml.
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       max-parallel: 2
@@ -433,13 +436,10 @@ jobs:
           cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - name: Test Gradle plugin (sbt/Mill spikes)
+      - name: Test Gradle plugin
         run: >-
           ./gradlew :kettle-gradle-plugin:test --continue
           -PscalaTestVersion=${{ matrix.scala3-version }}
-          -PsbtLauncher=/usr/local/bin/sbt
-          -PmillLauncher=/usr/local/bin/mill
-          -PscalaCliLauncher=/usr/local/bin/scala-cli
 
       - name: Upload test reports
         if: always()

@@ -10,6 +10,7 @@ import halotukozak.kettle.plugin.KettlePluginRegistrar
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.file.Files
 import java.nio.file.Path
 
 /** Result of compiling Kotlin sources with the Kettle plugin attached. */
@@ -52,16 +53,17 @@ object KettleCompilation {
     /**
      * Compiles real `.kt` FILES from disk, rather than inline source strings.
      *
-     * kctfork 0.13.0 exposes the `fromPath` factory on [SourceFile]'s companion, taking `java.io.File` —
-     * javap-verified against the pinned jar. Note the parameter type is `java.io.File`, not
-     * `java.nio.file.Path`.
+     * Each file is handed to kctfork as [SourceFile.new] under its path relative to the files' deepest common
+     * directory, so kctfork writes a copy to `<workingDir>/sources/<relative path>`. That layout is
+     * predictable, which is what lets `-Xcommon-sources` name the copies. Same-named files in different
+     * directories stay distinct.
      *
-     * This is the only difference from [compile]: everything downstream (the registrar, the command-line
-     * processor, `inheritClassPath`, the captured `KModule` list) is identical, so a real external library's
-     * source tree runs through exactly the same pipeline as every hand-written fixture.
+     * Everything downstream of that (the registrar, the command-line processor, `inheritClassPath`, the
+     * captured `KModule` list) is identical to [compile], so a real external library's source tree runs
+     * through exactly the same pipeline as every hand-written fixture.
      */
     fun compileFiles(
-        files: List<Path>,
+        inputFiles: List<Path>,
         workingDir: File? = null,
         outputDir: File? = null,
         onIrModule: (IrModuleFragment) -> Unit = {},
@@ -72,9 +74,8 @@ object KettleCompilation {
         //  - `-Xmulti-platform` + `-Xcommon-sources=<paths>`: arrow-core's real Kotlin Multiplatform
         //    source tree has genuine `expect`/`actual` pairs (Atomic/AtomicInt/NonFatal/
         //    RaiseCancellationException — the same shape as the already-known ArrowCoreInternalException
-        //    overlap). `SourceFile.fromPath` compiles
-        //    files from their ORIGINAL on-disk path unmodified (kctfork does not copy them), so files
-        //    can be split into fragments by their own real paths. Every vendored file EXCEPT the small
+        //    overlap). Files are split into fragments by their copied paths under kctfork's sources
+        //    directory. Every vendored file EXCEPT the small
         //    number of JVM `actual`-only files is, by upstream provenance, a `commonMain` file — so the
         //    split is: any file containing a top-level `actual` declaration is the "platform" fragment
         //    (the default, left off `-Xcommon-sources`); every other file — including one like
@@ -84,26 +85,35 @@ object KettleCompilation {
         //    live in the same commonMain source set), and only the tiny `actual` bodies live outside it.
         // None of this changes `compile()`'s inline-string path at all — it is baked into
         // `compileFiles` only, since real external library source is what needs it.
+        val files = inputFiles.map { it.toAbsolutePath().normalize() }
+        val base = commonDirectory(files)
+        val kctforkWorkingDir = workingDir ?: Files.createTempDirectory("kettle-compile-files").toFile()
+        val sourcesDir = kctforkWorkingDir.resolve("sources")
         val platformSources = files.filter { ACTUAL_DECLARATION.containsMatchIn(it.toFile().readText()) }
         val commonSources = files - platformSources.toSet()
         val extraArgs = buildList {
             add("-Xreturn-value-checker=check")
             if (platformSources.isNotEmpty()) {
                 add("-Xmulti-platform")
-                add("-Xcommon-sources=" + commonSources.joinToString(",") { it.toFile().absolutePath })
+                add("-Xcommon-sources=" + commonSources.joinToString(",") { sourcesDir.resolve(base.relativize(it).toString()).absolutePath })
             }
         }
         return run(
-            files.map {
-                @Suppress("DEPRECATION")
-                SourceFile.fromPath(it.toFile())
-            },
-            workingDir = workingDir,
+            files.map { SourceFile.new(base.relativize(it).toString(), it.toFile().readText()) },
+            workingDir = kctforkWorkingDir,
             outputDir = outputDir,
             onIrModule = onIrModule,
             extraArgs = extraArgs,
         )
     }
+
+    /** The deepest directory that contains every one of [files]. */
+    private fun commonDirectory(files: List<Path>): Path =
+        files.map { it.parent }.reduce { a, b ->
+            var common = a
+            while (!b.startsWith(common)) common = common.parent
+            common
+        }
 
     /** Matches a top-level `actual class`/`fun`/`object`/`interface`/`val`/`var`/`typealias` declaration. */
     private val ACTUAL_DECLARATION = Regex(

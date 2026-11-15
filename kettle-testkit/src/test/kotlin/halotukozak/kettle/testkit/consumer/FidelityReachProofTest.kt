@@ -53,7 +53,6 @@ class FidelityReachProofTest {
      * compile [consumerSrc] `-Werror` and execute `run()`, asserting [expected]. If any match, assert the
      * skip is LOCATED and a Java-interop fallback ([fallbackClassInternalName]) is present.
      */
-    @Suppress("ktlint:standard:max-line-length")
     private fun proveShipsOrLocatedSkip(
         label: String,
         subjectMarkers: List<String>,
@@ -111,12 +110,10 @@ class FidelityReachProofTest {
             ) {
                 reachFixtureJar shouldContainClassEntry fallbackClassInternalName
             }
+            val renderedUnsupported = unsupported.map { it.render() }
             println(
-                "[FidelityReachProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: diag=$diag unsupported=${
-                    unsupported.map {
-                        it.render()
-                    }
-                } skips=$skips",
+                "[FidelityReachProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: " +
+                    "diag=$diag unsupported=$renderedUnsupported skips=$skips",
             )
         }
     }
@@ -494,14 +491,14 @@ class FidelityReachProofTest {
     }
 
     /*
-     * The companion-`apply` form `Prefs(fontSize = 20)` (no `new`, plus an arbitrary-subset omission) is a
-     * documented v0.2 scoped gap: the reduced-arity overloads land on `<init>` only, `apply` stays
-     * full-arity, and arbitrary-subset (non-trailing, multi-drop) omission needs real Scala default-getters
-     * (v2+). Expected outcome: REFUSED -- the consumer compile fails loudly, never a silent wrong answer;
-     * the plain jar still carries `Prefs` for Java-interop.
+     * The companion-`apply` form `Prefs(fontSize = 20)` omits a leading and a trailing default at once. The
+     * companion `apply` mirrors the reduced-arity constructor overloads, which cover trailing-suffix drops and
+     * non-trailing defaults only; arbitrary-subset omission within one all-defaulted run needs real Scala
+     * default-getters (v2+). Expected outcome: REFUSED -- the consumer compile fails loudly, never a silent
+     * wrong answer; the plain jar still carries `Prefs` for Java-interop.
      */
 
-    // KNOWN-GAP: Prefs(fontSize = 20) fails to compile (companion apply is full-arity only); flips when companion apply gets default-omission overloads
+    // KNOWN-GAP: Prefs(fontSize = 20) fails to compile (omitting a leading and a trailing default at once is not derived); flips when arbitrary-subset default omission is derived
     @Test
     fun `companion-apply plus arbitrary-subset default omission is REFUSED, not fixed -- Prefs apply fontSize`(
         @TempDir tmp: Path,
@@ -525,6 +522,37 @@ class FidelityReachProofTest {
         reachFixtureJar shouldContainClassEntry "kettle/reach/Prefs"
         println(
             "[FidelityReachProofTest] Prefs(fontSize = 20) REFUSED (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}",
+        )
+    }
+
+    @Test
+    fun `companion-apply with trailing defaults omitted compiles and runs -- Prefs apply positional`(
+        @TempDir tmp: Path,
+    ) {
+        // The companion `apply` mirrors the reduced-arity constructor overloads, so a trailing-suffix drop works
+        // without `new`.
+        val src = """
+            package kettle.consumer.reach
+            import kettle.reach.Prefs
+            object PrefsApplyTrailingConsumer {
+              def run(): String = {
+                val allDefault = Prefs()
+                val oneSet = Prefs("light")
+                val twoSet = Prefs("light", 20)
+                allDefault.theme + "/" + allDefault.fontSize + "/" + allDefault.compact + "|" +
+                  oneSet.theme + "/" + oneSet.fontSize + "/" + oneSet.compact + "|" +
+                  twoSet.theme + "/" + twoSet.fontSize + "/" + twoSet.compact
+              }
+            }
+        """.trimIndent()
+        proveShipsOrLocatedSkip(
+            "PrefsApplyTrailingConsumer",
+            ["Prefs"],
+            src,
+            "kettle.consumer.reach.PrefsApplyTrailingConsumer",
+            "dark/14/false|light/14/false|light/20/false",
+            "kettle/reach/Prefs",
+            tmp,
         )
     }
 

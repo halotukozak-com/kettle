@@ -16,12 +16,15 @@ def jobs(*names):
 
 
 # First match wins for a path; the selections of all changed paths are unioned.
+# A module's own src/test is read only by that module's test task, which test-rest runs; other modules consume
+# a module through its main and testFixtures source sets, which keep selecting everything.
 RULES = [
     ("gradle.properties", EVERYTHING),
     ("gradle/**", EVERYTHING),
     ("settings.gradle.kts", EVERYTHING),
     ("build.gradle.kts", EVERYTHING),
     ("buildSrc/**", EVERYTHING),
+    ("kettle-util/src/test/**", jobs("test-rest")),
     ("kettle-util/**", EVERYTHING),
     (".github/**", EVERYTHING),
     ("scripts/**", EVERYTHING),
@@ -33,11 +36,19 @@ RULES = [
     (".editorconfig", NOTHING),
     ("config/**", NOTHING),
     ("LICENSE*", NOTHING),
+    ("NOTICE", NOTHING),
+    (".gitignore", NOTHING),
+    (".scalafmt.conf", NOTHING),
     ("examples/**", jobs("showcase")),
     ("kettle-testkit/src/main/**", jobs(*REPORT_PRODUCERS)),
     ("kettle-testkit/src/testFixtures/**", jobs(*REPORT_PRODUCERS)),
     ("kettle-testkit/src/*Fixture*/**", jobs(*REPORT_PRODUCERS)),
     ("kettle-testkit/src/test/**", jobs("test-rest")),
+    ("kettle-model/src/test/**", jobs("test-rest")),
+    ("kettle-mapper/src/test/**", jobs("test-rest")),
+    ("kettle-metadata-frontend/src/test/**", jobs("test-rest")),
+    ("kettle-tasty-emitter/src/test/**", jobs("test-rest")),
+    ("kettle-consumer/src/test/**", jobs("test-rest")),
     ("kettle-model/**", EVERYTHING),
     ("kettle-mapper/**", EVERYTHING),
     ("kettle-metadata-frontend/**", EVERYTHING),

@@ -404,6 +404,11 @@ class Scala3DefaultForward(
      * parameter: a trailing run, or a single non-trailing index.
      */
     val mask: Int,
+    /**
+     * Original-position indices (the same space as [mask]) of dropped parameters that are a direct,
+     * non-nullable `kotlin.Result`: kotlinc compiles those positions of `<name>$default` as bare `Object`.
+     */
+    val droppedDirectResultIndices: Set<Int> = [],
 ) : Scala3DefDefSynthesis
 
 /**
@@ -445,6 +450,16 @@ val CONSTRUCTOR_NAME: NonEmptyString = NES("<init>")
 
 /** True when this is [CONSTRUCTOR_NAME] -- the real JVM `<init>` name, never a user-chosen identifier. */
 val NonEmptyString.isConstructor: Boolean get() = this == CONSTRUCTOR_NAME
+
+/**
+ * Marks a [Scala3DefDef] as a SYNTHESIZED reduced-arity companion `apply` of a data class with a defaulted
+ * primary-constructor parameter: `Point(1)` for `data class Point(val x: Int, val y: Int = 2)`. It mirrors the
+ * reduced-arity `<init>` overload described by [forward], and its runtime body constructs the root class through
+ * kotlinc's own marker+mask `<init>` the same way that constructor overload does. Adds NO new TASTY shape (an
+ * ordinary companion overload through the existing pickler machinery); the facade-forwarder walk skips it because
+ * no real compiled host declares such an `apply`.
+ */
+class Scala3CtorDefaultApply(val forward: Scala3DefaultForward) : Scala3DefDefSynthesis
 
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED PARTIAL-`copy` overload.

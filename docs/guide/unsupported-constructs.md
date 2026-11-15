@@ -11,19 +11,16 @@ Scala 3 surface, the rest of the module still derives, and the build reports one
 
 ```
 Kettle: function Box.of: <reason>
-  [at Box.kt:3] [<category label>; tracked as <label>]
+  [at Box.kt:3] [<category label>]
 ```
 
 On the author-side compiler plugin this is a compiler `WARNING`; on the consumer-side path it lands in the
 `mapperUnsupported` list of the derivation result. Both front ends feed the same mapper, so the categories
 below apply to both.
 
-Two things to know when reading the bracketed tail:
-
-- The first bracket holds the category's label; each section below shows the exact bracket for its construct.
-- `tracked as` is a historical label. Several of them name an early requirement that has since shipped
-  (for example `FUTURE-05`, `INNER-01`, `FIDELITY-01`), so it does **not** mean the gap is open under that
-  name. Read the "Status today" column here instead.
+The bracketed tail is the category's label; each section below shows the exact bracket for its construct.
+The label names the kind of construct, not an open or closed item, so read the "Status today" column here
+for where it stands.
 
 Some refusals are narrower than their category name suggests (the unsupported shape is one corner of a
 mostly supported feature). The tables say which.
@@ -50,6 +47,24 @@ The enum has 10 categories.
 Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
 source, or that now ships, has no entry here.
 
+## Why each construct is refused
+
+One sentence per category. An entry that says *pending* is not done yet and is a candidate to lift; the others
+are refused by design or because of a platform limit.
+
+| Category | Label | Reason |
+|----------|-------|--------|
+| `NESTED_TYPE_REFERENCE` | nested-class type reference | A reference to a nested class that was itself refused, or whose name is not a plain identifier, cannot be written on the Scala side. |
+| `INNER_CLASS` | inner class | An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so only hand-built input reaches this refusal. |
+| `REIFIED_TYPE_PARAMETER` | reified type parameter | Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time. |
+| `VALUE_CLASS` | @JvmInline value class | A generic value class in a direct signature position is pending; a value-class vararg is rejected by kotlinc; a non-public constructor is a deliberate access decision. |
+| `VALUE_CLASS_MEMBER_BRIDGE` | @JvmInline value class member with no instance-dispatchable form | The instance bridge does not yet combine with a suspend member that has a default parameter or takes or returns kotlin.Result directly; this is pending. |
+| `DEFAULT_ARGUMENT` | default argument | Two overloads with one JVM-erased signature cannot coexist, and secondary constructors with defaults are not modelled; a trailing or non-trailing default elsewhere ships. |
+| `SEALED_HIERARCHY_NOT_EMITTABLE` | sealed hierarchy with an unemittable child | A sealed Scala type whose child was never emitted would claim exhaustiveness and fail at run time, so the hierarchy ships as an open type instead. |
+| `MEMBER_NAME_COLLISION` | member name collision with a synthesized member | One Scala object or package cannot hold two members with the same name or erased signature, so the colliding member is skipped and its neighbors ship. |
+| `CLASS_LEVEL_APPLIED_FBOUND` | class-level applied type-parameter bound | With several interface bounds kotlinc and Scala erase a type parameter to different bounds, so the host class would lack the expected descriptors; a fix is pending. |
+| `FBOUNDED_METHOD_TYPE_PARAMETER` | f-bounded method type parameter | A class member with several bounds, one naming itself, erases differently in kotlinc and Scala and has no forwarder to reconcile them; a fix is pending. |
+
 ## 1. Signature and type-system limits
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                         | Status today                                       | Why                                                                                          | Could we? | Condition                                                                  |
@@ -64,7 +79,7 @@ count is not exactly one. Both front ends substitute a star projection only for 
 `Array<*>` loses its star and reaches the mapper argument-less (inferred as the path to this refusal; a real
 sweep of `kotest-assertions-core` reports one entry as "`kotlin.Array` with no type argument"). No mapper test
 asserts this specific refusal; `UnsupportedFeatureTest` in `kettle-model` only builds the diagnostic by hand.
-Diagnostic: `[applied generic type; tracked as v1 representability limit]`.
+Diagnostic: `[applied generic type]`.
 
 ### Reified type parameter
 
@@ -74,7 +89,7 @@ exposing it would hand callers a method that throws at run time (measured as an 
 It is the single most frequent refusal on reified-heavy libraries (Ktor, Kotest, MockK, Koin). Where a library also
 publishes a `KClass`-taking overload (Kotest does), that form stays usable. Pinned by
 `ReifiedTypeParameterAcceptanceTest` and `UnsupportedFeatureSkipAcceptanceTest` in
-`kettle-compiler-plugin`. Diagnostic: `[reified type parameter; tracked as FUTURE-01]`.
+`kettle-compiler-plugin`. Diagnostic: `[reified type parameter]`.
 
 ### Type alias
 
@@ -87,7 +102,7 @@ Scala 3 compile accepts them (`GenericTypeAliasShapeAcceptanceTest`). What remai
 contained (inferred). Real hits: three aliases in Ktor, `RaiseHandler` in `arrow-fx-coroutines`. A refused
 alias disappears from the Scala surface, but declarations that use it still map through its expansion.
 Pinned by `TypeAliasMappingTest` and `PlatformTypeAliasMappingTest` in `kettle-mapper`.
-Diagnostic: `[type alias; tracked as v1 representability limit]`.
+Diagnostic: `[type alias]`.
 
 ## 2. Type-parameter bounds
 
@@ -108,7 +123,7 @@ rather than a known impossibility. Real hits in `http4k-core`: `RoutingHandler.S
 `TemplatedRoute.F`. A self-referencing bound on a *nested* class is also unmeasured (inferred to be
 untested rather than refused). Pinned by `ClassLevelFBoundNarrowingTest` (`kettle-mapper`) and
 `FBoundAcceptanceTest` (`kettle-compiler-plugin`). Diagnostic:
-`[class-level applied type-parameter bound; tracked as BOUNDS-02 residual (v2)]`.
+`[class-level applied type-parameter bound]`.
 
 ### Method-level f-bounded parameter
 
@@ -121,13 +136,13 @@ and a sibling bound (`<V, U : V>`) ship. Separate from this refusal: reaching ko
 `sorted`/`maxOf` through its `@JvmMultifileClass` facades is blocked by an upstream scalac limitation on
 inherited static members, tracked at scala/scala3#27176; Kettle does not work around it. Pinned by
 `FBoundedMethodTypeParamNarrowingTest`. Diagnostic:
-`[f-bounded method type parameter; tracked as BOUNDS-02 residual (v2)]`.
+`[f-bounded method type parameter]`.
 
 ## 3. Class-shape limits
 
 | Construct (`ENUM_NAME`)                         | Kotlin that is refused                                                              | Status today                                                                    | Why                                                                                      | Could we? | Condition                                                                     |
 |-------------------------------------------------|-------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|-----------|-------------------------------------------------------------------------------|
-| Nested-class type reference (`NESTED_TYPE_REFERENCE`) | `fun mode(): Outer.Mode` where `Mode` was refused; a nested class with a backticked name | Partly refused: a reference to a refused nested type, or a path segment that is not a plain identifier; `Outer.Inner` ships | A reference cannot be emitted when its target was never emitted, or when a path segment needs name encoding | No (non-identifier segment); the cascade shrinks with each refused nested type | Non-identifier segment: none found (measured); cascade: only for nested types that are still refused |
+| Nested-class type reference (`NESTED_TYPE_REFERENCE`) | `fun mode(): Outer.Mode` where `Mode` was refused; a nested class with a backticked name | Partly refused: a reference to a refused nested type, a path segment that is not a plain identifier, or a nested class whose own name is not a plain identifier (refused with a diagnostic naming the class, never emitted under another name); `Outer.Inner` ships | A reference cannot be emitted when its target was never emitted, or when a path segment needs name encoding | No (non-identifier segment); the cascade shrinks with each refused nested type | Non-identifier segment: none found (measured); cascade: only for nested types that are still refused |
 | Inner class (`INNER_CLASS`)                     | `inner data class Row(val v: Int)`; `object Registry { inner class Entry }` | Refused only for source kotlinc itself rejects (`inner` is not allowed in an `object`, a companion or on a `data class`); single-level (also of a generic outer) and multi-level chains ship | Not reachable from Kotlin source: kotlinc 2.0.21 reports `modifier 'inner' is not applicable inside 'standalone object'` / `'companion object'` and makes `inner` and `data` mutually incompatible. The refusal stays as a backstop for a hand-built declaration | No: nothing to lift | None needed; re-measure on newer kotlinc lines before retiring the entry |
 | Sealed hierarchy with an unemittable child (`SEALED_HIERARCHY_NOT_EMITTABLE`) | `sealed interface Sink`, with an `internal class RealSink : Sink` | Partly refused: the hierarchy still ships, as an ordinary open type with no exhaustiveness | A `sealed` Scala type whose `@Child` points at a type Kettle did not emit would compile `match` as exhaustive and fail at run time | Maybe     | Shrinks as the causes close; a non-public child stays a deliberate refusal    |
 
@@ -138,7 +153,7 @@ name). (2) A cascade: once a nested `object` or `enum` is refused, any signature
 too, because the reference would point at nothing. Ordinary dotted references (`Either.Left`) resolve through
 an owner-qualified name and ship. Pinned by `NestedTypeReferenceRefusalAcceptanceTest`,
 `TypeAliasMappingTest`, and `UnsupportedFeatureRegistryTest`. Diagnostic:
-`[nested-class type reference; tracked as v1 representability limit]`.
+`[nested-class type reference]`.
 
 ### Inner class
 
@@ -150,7 +165,7 @@ has never written. Refused as a backstop: (1) an inner `data class`; (2) an inne
 standalone object or companion object, and `inner` and `data` are incompatible modifiers), so they are
 unreachable source. They are refused only for a hand-built declaration. Measured on kotlinc 2.0.21 only; other
 compiler lines were not tried. Multi-level chains (`A.B.C`) are hosted level by level in nested companions. Pinned by
-`InnerClassMappingTest`. Diagnostic: `[inner class; tracked as INNER-01]`.
+`InnerClassMappingTest`. Diagnostic: `[inner class]`.
 
 ### Sealed hierarchy with an unemittable child
 
@@ -164,7 +179,7 @@ pick a side. A sealed type with a missing child is strictly worse than an open t
 refusal and not a best effort. The refusal does not cascade to a sealed parent of the hierarchy. Pinned by
 `SealedRefusalTest` and `PermittedSubclassesDisagreementTest` in `kettle-consumer`, and
 `PermittedSubclassesPrecedenceTest` in `kettle-mapper`.
-Diagnostic: `[sealed hierarchy with an unemittable child; tracked as SEALED-01]`.
+Diagnostic: `[sealed hierarchy with an unemittable child]`.
 
 ## 4. Value classes and suspend compounding
 
@@ -175,7 +190,7 @@ surface and for shapes that are *unmeasured* but not refused.
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                                                                    | Status today                                                                   | Why                                                                                               | Could we? | Condition                                                                 |
 |------------------------------------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
 | `@JvmInline value class` (`VALUE_CLASS`)                         | `fun use(b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: three specific shapes (see note); non-generic value classes ship broadly | A generic value class in a direct signature position is not yet mapped; a non-public constructor is a deliberate access decision | Maybe     | Map the direct generic position; the private constructor stays by design |
-| Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | `value class Meters(val v: Double) { suspend fun load(by: Int = 1): Meters }`            | Partly refused, per member: only `suspend` combined with a defaulted parameter or a direct `kotlin.Result` | The instance bridge is not combined with the Continuation-carrying `$default` or the `Result` box form | Maybe     | Bridge the two `suspend` compounds |
+| Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | none: every member shape ships, including `suspend` with a defaulted parameter or a direct `kotlin.Result` | No longer raised: no member is refused                                         | The instance bridge now covers the Continuation-carrying `$default` and the `Result` box form    | Yes       | The entry is kept only until the registry is trimmed                      |
 
 ### `@JvmInline value class`
 
@@ -198,19 +213,17 @@ arguments) ships.
 Pinned by `Scala3TypeMappingTest` ("a value class declaring its own type parameter stays refused") and
 `ValueClassMappingTest` ("an internal-constructor value class gets no companion apply and a located
 construction-refuse diagnostic"). Diagnostic:
-`[@JvmInline value class; tracked as FUTURE-05]`. The label `FUTURE-05` is a historical name from when value
-classes were wholly unsupported.
+`[@JvmInline value class]`.
 
 ### Value class member
 
 A member of a value class compiles to a static method (or a name-mangled one), and Kettle patches an
 instance-dispatchable bridge onto the class for it. Members with an extension receiver, a context parameter, a
-`suspend` modifier, a defaulted parameter, a `vararg` or a direct `kotlin.Result` ship. Two compounds are still
-refused individually with a shape-specific reason: a `suspend` member with a defaulted parameter, and a `suspend`
-member taking or returning `kotlin.Result` directly. `kotlin.time.Duration`'s arithmetic and `compareTo` bridge
-and execute (`ValueClassMemberBridgeAcceptanceTest`). Pinned by "value-class member compounds of suspend with a
-default parameter or with kotlin Result stay refused per-member" in `ValueClassMappingTest`.
-Diagnostic: `[@JvmInline value class member with no instance-dispatchable form; tracked as VALCLASS-07]`.
+`suspend` modifier, a defaulted parameter, a `vararg` or a direct `kotlin.Result` ship, including the
+compounds of `suspend` with a defaulted parameter and of `suspend` with a direct `kotlin.Result`.
+`kotlin.time.Duration`'s arithmetic and `compareTo` bridge and
+execute (`ValueClassMemberBridgeAcceptanceTest`). The category is no longer raised anywhere; the entry stays
+in the registry until it is trimmed.
 
 ## 5. Default arguments
 
@@ -234,7 +247,7 @@ no reduced-arity overload; a signature with more candidate overloads than the ma
 the trailing-plus-single-drop set. The mapper gives interface and abstract members, and top-level extension functions,
 their overloads (`DefaultArgumentMappingTest`). Real hits: koin-core, MockK `internalVerify`, Ktor, Kotest.
 Pinned by `DefaultArgumentMappingTest` and `ConstructorDefaultMappingTest` in `kettle-mapper`.
-Diagnostic: `[default argument; tracked as FIDELITY-01]`.
+Diagnostic: `[default argument]`.
 
 ## 6. Names and packages
 
@@ -270,7 +283,7 @@ the rest of the declaration ships.
 - An extension function whose receiver name equals one of its own parameter names, or context parameter
   names that collide with the receiver or each other.
 
-Diagnostic: `[member name collision with a synthesized member; tracked as v1 representability limit]`.
+Diagnostic: `[member name collision with a synthesized member]`.
 
 ## Related, not refused
 
