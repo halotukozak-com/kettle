@@ -113,7 +113,11 @@ object RuntimeBackingPass {
 
         // Last: the statics forward every member the other specs added to the same interface.
         for (spec in interfaceStaticForwarders) {
-            applyInterfaceStaticForwarders(spec, rootDir.resolve(spec.rootInternalName.toString() + ".class"), backedFiles)
+            applyInterfaceStaticForwarders(
+                spec,
+                rootDir.resolve(spec.rootInternalName.toString() + ".class"),
+                backedFiles,
+            )
         }
 
         return Report(backedFiles, skippedReasons, verifiedMembers)

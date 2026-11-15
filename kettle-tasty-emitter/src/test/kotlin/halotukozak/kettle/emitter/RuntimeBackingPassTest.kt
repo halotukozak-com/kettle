@@ -1110,7 +1110,8 @@ class RuntimeBackingPassTest {
         val report = RuntimeBackingPass.run(tmp)
 
         report.skipped.shouldBeEmpty()
-        ClassFileFacts.read(tmp.resolve("kettle/sample/IntCell.class"))
+        ClassFileFacts
+            .read(tmp.resolve("kettle/sample/IntCell.class"))
             .shouldHaveMethod($$"value_$eq", "(Ljava/lang/Integer;)V")
         urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
             val cell = Class.forName("kettle.sample.IntCell", true, loader)
@@ -1154,8 +1155,10 @@ class RuntimeBackingPassTest {
         facts.shouldNotHaveMethod($$"name$", "(Lkettle/sample/Greeter;)Ljava/lang/String;")
         urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
             val greeter = Class.forName("kettle.sample.Greeter", true, loader)
-            val proxy = java.lang.reflect.Proxy.newProxyInstance(loader, arrayOf(greeter)) { _, _, _ -> null }
-            greeter.getMethod($$"hello$", greeter, Int::class.javaPrimitiveType, Long::class.javaPrimitiveType)
+            val proxy = java.lang.reflect.Proxy
+                .newProxyInstance(loader, arrayOf(greeter)) { _, _, _ -> null }
+            greeter
+                .getMethod($$"hello$", greeter, Int::class.javaPrimitiveType, Long::class.javaPrimitiveType)
                 .invoke(null, proxy, 1, 2L) shouldBe "hi"
         }
     }
@@ -1205,12 +1208,16 @@ class RuntimeBackingPassTest {
             tmp.resolve("kettle/sample/Greeter.a.kettle-backing"),
             RuntimeBackingSpec.render(interfaceStaticForwardersSpec()),
         )
-        Files.writeString(tmp.resolve("kettle/sample/Greeter.b.kettle-backing"), RuntimeBackingSpec.render(defaultForwardSpec))
+        Files.writeString(
+            tmp.resolve("kettle/sample/Greeter.b.kettle-backing"),
+            RuntimeBackingSpec.render(defaultForwardSpec),
+        )
 
         val report = RuntimeBackingPass.run(tmp)
 
         report.skipped.shouldBeEmpty()
-        ClassFileFacts.read(tmp.resolve("kettle/sample/Greeter.class"))
+        ClassFileFacts
+            .read(tmp.resolve("kettle/sample/Greeter.class"))
             .shouldHaveMethod($$"hello$", "(Lkettle/sample/Greeter;)Ljava/lang/String;")
     }
 
