@@ -1,4 +1,4 @@
-# TASTY AST dump fixtures
+# TASTy AST dump fixtures
 
 Each subfolder here is one test, discovered and run by `TastyDumpFixtureFactoryTest` via
 `TastyDumpFixtureRunner`. Replaces a hand-written structural assertion

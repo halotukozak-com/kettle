@@ -48,6 +48,18 @@ internal object PlainAccessorRuntimeBacking {
 
     private val OBJECT_INTERNAL_NAME = NES("java/lang/Object")
 
+    /** A box class descriptor -> its primitive descriptor and the `<primitive>Value` unboxing method. */
+    private val UNBOXED = listOf(
+        Triple("Ljava/lang/Boolean;", "Z", "booleanValue"),
+        Triple("Ljava/lang/Byte;", "B", "byteValue"),
+        Triple("Ljava/lang/Character;", "C", "charValue"),
+        Triple("Ljava/lang/Short;", "S", "shortValue"),
+        Triple("Ljava/lang/Integer;", "I", "intValue"),
+        Triple("Ljava/lang/Long;", "J", "longValue"),
+        Triple("Ljava/lang/Float;", "F", "floatValue"),
+        Triple("Ljava/lang/Double;", "D", "doubleValue"),
+    ).associate { [box, primitive, method] -> NES(box) to (NES(primitive) to NES(method)) }
+
     /** kotlinc erases a `Nothing`-typed property to `java.lang.Void` on the host, where scalac keeps `scala.runtime.Nothing$`. */
     private fun NonEmptyString.withHostNothing(): NonEmptyString =
         if (this == NES("Lscala/runtime/Nothing$;")) NES("Ljava/lang/Void;") else this
@@ -106,6 +118,8 @@ internal object PlainAccessorRuntimeBacking {
             override val name: NonEmptyString,
             override val descriptor: NonEmptyString,
             val setterMethodName: NonEmptyString,
+            /** The real setter's parameter descriptor: a primitive when [descriptor] is its box class. */
+            val hostParamDescriptor: NonEmptyString = descriptor,
         ) : ResolvedSetter
     }
 
@@ -213,7 +227,7 @@ internal object PlainAccessorRuntimeBacking {
                             .singleOrNull()
                             ?.let { real ->
                                 ResolvedSetter.Setter(accessor.name, accessor.descriptor, real)
-                            }
+                            } ?: unboxedSetter(accessor, setterName, table)
                     }
                 }
 
@@ -221,6 +235,21 @@ internal object PlainAccessorRuntimeBacking {
                     ResolvedSetter.Field(accessor.name, real)
                 }
             }
+        }
+    }
+
+    /** A box-typed property whose real setter takes the primitive (a delegated `Cell<Int>` compiles
+     *  `getValue(): Integer` next to `setValue(int)`); the accessor unboxes before calling it. */
+    private fun unboxedSetter(
+        accessor: RuntimeBackingSpec.Accessor,
+        setterName: NonEmptyString,
+        table: ClassMemberTable,
+    ): ResolvedSetter? {
+        val [primitive, _] = UNBOXED[accessor.descriptor] ?: return null
+        return if (table.methods[NES("$setterName($primitive)V")] == false) {
+            ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName, primitive)
+        } else {
+            null
         }
     }
 
@@ -268,11 +297,21 @@ internal object PlainAccessorRuntimeBacking {
                 }
 
                 is ResolvedSetter.Setter -> {
+                    if (setter.hostParamDescriptor != setter.descriptor) {
+                        val [_, unboxMethod] = UNBOXED.getValue(setter.descriptor)
+                        visitMethodInsn(
+                            Opcode.INVOKEVIRTUAL,
+                            Type.getType(setter.descriptor).internalName,
+                            unboxMethod,
+                            NES("()${setter.hostParamDescriptor}"),
+                            false,
+                        )
+                    }
                     visitMethodInsn(
                         Opcode.INVOKEVIRTUAL,
                         root,
                         setter.setterMethodName,
-                        NES("(${setter.descriptor})V"),
+                        NES("(${setter.hostParamDescriptor})V"),
                         false,
                     )
                 }

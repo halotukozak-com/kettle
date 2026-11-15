@@ -1,6 +1,6 @@
-# TASTY version target
+# TASTy version target
 
-Kettle emits **TASTY 28.3-0**.
+Kettle emits **TASTy 28.3-0**.
 
 ## What that means
 
@@ -11,8 +11,8 @@ constants live in
 
 ## Why 28.3-0
 
-28.3-0 is the TASTY version stamped by **Scala 3.3.8**, the first release of the Scala 3.3 LTS line. Kettle's CI
-checks it on the newest 3.3.x patch (the floor leg), alongside the 3.9.0 LTS leg, which stamps 28.9-0. TASTY's
+28.3-0 is the TASTy version stamped by **Scala 3.3.8**, the first release of the Scala 3.3 LTS line. Kettle's CI
+checks it on the newest 3.3.x patch (the floor leg), alongside the 3.9.0 LTS leg, which stamps 28.9-0. TASTy's
 minor-version scheme is backward compatible: a compiler reads any file whose minor version is less than or equal to
 its own. Emitting the floor therefore maximises the range of downstream `scalac` versions that can consume Kettle
 output.
@@ -31,7 +31,7 @@ than Scala 3.8, with a
 
 `TastyVersionTarget` therefore hardcodes the triple, and
 `TastyHeaderVersionTest.the emitted version does not follow tasty-core's own version` asserts the two still differ.
-Reusing `tasty-core`'s *tag* constants (`TEMPLATE`, `TYPEDEF`, ...) is safe: TASTY's compatibility contract requires tag
+Reusing `tasty-core`'s *tag* constants (`TEMPLATE`, `TYPEDEF`, ...) is safe: TASTy's compatibility contract requires tag
 values and meanings to stay stable across minor versions.
 
 ## Changing the target
@@ -47,4 +47,4 @@ Raising the floor is a deliberate, breaking decision. To do it:
    `scala/scala3` carries per-tag introduction comments.
 5. Update this document.
 
-Only raise the floor when a required TASTY feature genuinely does not exist at 28.3.
+Only raise the floor when a required TASTy feature genuinely does not exist at 28.3.

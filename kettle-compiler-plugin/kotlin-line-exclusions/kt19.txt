@@ -2,6 +2,10 @@
 # CATEGORY: API-ABSENT (excluded from the source set, Kotlin file never compiled on this line),
 # CONSTRUCT-ABSENT, K1-BEHAVIOURAL, FIXTURE-CLASSPATH, CEILING, OTHER (excluded via test filter).
 # Every entry must carry a reason -- no silent exclusions.
+# VOCABULARY (docs/COMPATIBILITY.md): the two kinds of exclusion are never mixed.
+#   not applicable = the construct or API does not exist on this Kotlin line (CONSTRUCT-ABSENT, API-ABSENT); not a coverage gap.
+#   not supported / not run = a real limitation or environment gap that could be closed (K1-BEHAVIOURAL, CEILING, OTHER).
+#   FIXTURE-CLASSPATH is a test-harness matter and is neither of the two; no entry uses it today.
 ContextParameterIrProbeTest | API-ABSENT | probes the unified IrFunction.parameters/IrParameterKind shape and context-parameter syntax, neither of which exists on this Kotlin line
 ExtensionReceiverIrProbeTest | API-ABSENT | probes ExtensionReceiver ordering inside the unified IrFunction.parameters list, which does not exist on this Kotlin line; extension-receiver extraction itself is covered on this line by ExtensionAcceptanceTest, ExtensionAmbiguityAcceptanceTest, ExtensionRuntimeRoundTripTest
 # CONSTRUCT-ABSENT -- a real language/stdlib construct is genuinely absent from this Kotlin line; not a classpath or Kettle-logic bug
@@ -37,5 +41,4 @@ SuspendClassMemberRuntimeRoundTripTest#ground truth -- kotlinc's real member des
 ActualDeclarationKindAcceptanceTest | K1-BEHAVIOURAL | Kotlin 1.9.25's K1 front-end merges an -Xmulti-platform common/platform actual pair differently, leaving the platform-only facade class uncompiled; a real K1-vs-K2 divergence, absent on 2.0.21 (K2 by default)
 ExpectActualDefaultAcceptanceTest | K1-BEHAVIOURAL | same K1-vs-K2 multiplatform common/platform merge divergence as ActualDeclarationKindAcceptanceTest, over expect-only default-parameter forwarding
 ActualTypeAliasAcceptanceTest | K1-BEHAVIOURAL | same K1-vs-K2 multiplatform common/platform merge divergence as ActualDeclarationKindAcceptanceTest, over actual typealias
-ResultValueClassRuntimeRoundTripTest#Result receivers execute from a real Scala call | CONSTRUCT-ABSENT | the shared receiver fixture's context(tag: Tag) extension function is rejected at parse level on this Kotlin line (context parameters were introduced in 2.2)
-ResultValueClassRuntimeRoundTripTest#Result receivers derive with zero skips and zero warnings | CONSTRUCT-ABSENT | the shared receiver fixture's context(tag: Tag) extension function is rejected at parse level on this Kotlin line (context parameters were introduced in 2.2)
+ResultValueClassRuntimeRoundTripTest#Result context-parameter receivers derive with zero skips and zero warnings | CONSTRUCT-ABSENT | the context-receiver fixture's context(tag: Tag) extension function is rejected at parse level on this Kotlin line (context parameters were introduced in 2.2)

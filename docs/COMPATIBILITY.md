@@ -9,20 +9,43 @@ which line it is testing against.
 
 | Kotlin line | Kind | Scala 3 versions | Consumer-side (derive from a published jar) | Author-side compiler plugin |
 |---|---|---|---|---|
-| `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven construct categories | tested in this repository via kctfork `0.4.1`: 579 run, 2 known failures (see Not covered), 74 excluded (57 CONSTRUCT-ABSENT, 17 K1-BEHAVIOURAL), 2 files not compiled; not yet published, see below |
-| `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 593 run, 2 known failures (see Not covered), 60 excluded (57 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL), 2 files not compiled; not yet published |
-| `2.1.21` | representative line (2.1.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.7.1`: 598 run, 68 excluded (65 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL), 0 files not compiled; not yet published |
-| `2.2.21` | representative line (2.2.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.9.0`, with `-Xcontext-parameters` passed: 629 run, 37 excluded (1 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL, 33 OTHER — vendored Arrow's `holdsIn` contract, gated on this line), 0 files not compiled; not yet published |
-| `2.3.21` | representative line (2.3.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch), with `-Xcontext-parameters` passed: 665 run, 1 excluded (1 CONSTRUCT-ABSENT), 0 files not compiled; not yet published |
-| `2.4.21` | representative line (2.4.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0` (forced to the exact `2.4.21` patch): 666 run, nothing excluded, 0 files not compiled; not yet published |
-| `2.5.0-Beta2` | current line (Kettle's own build version) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0`: full suite (666), nothing excluded; published (see the in-process compiler note below) |
+| `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven construct categories | tested in this repository via kctfork `0.4.1`: 579 run, 0 failures, 57 not applicable (construct absent on this line), 17 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published, see below |
+| `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 593 run, 0 failures, 57 not applicable (construct absent on this line), 3 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published |
+| `2.1.21` | representative line (2.1.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.7.1`: 598 run, 65 not applicable (construct absent on this line), 3 not supported (K1 behavioural), 0 files not compiled; not yet published |
+| `2.2.21` | representative line (2.2.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.9.0`, with `-Xcontext-parameters` passed: 629 run, 1 not applicable (construct absent on this line), 3 not supported (K1 behavioural), 33 not supported (vendored Arrow's `holdsIn` contract needs a compiler flag the harness does not thread), 0 files not compiled; not yet published |
+| `2.3.21` | representative line (2.3.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch), with `-Xcontext-parameters` passed: 665 run, 1 not applicable (construct absent on this line), 0 files not compiled; not yet published |
+| `2.4.21` | representative line (2.4.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0` (forced to the exact `2.4.21` patch): 666 run, nothing not applicable, nothing not supported, 0 files not compiled; not yet published |
+| `2.5.0-Beta2` | current line (Kettle's own build version) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0`: full suite (666), nothing not applicable, nothing not supported; published (see the in-process compiler note below) |
+
+## "Not supported" versus "not applicable"
+
+Two different things can keep a cell of the matrix from running, and this page never mixes them:
+
+- **Not supported** means the construct or version exists, but Kettle (or its test harness) cannot handle it
+  today. It is a limitation, a candidate to close, and it counts against coverage. Examples: a K1 front-end
+  behaviour Kettle does not reproduce, a compiler flag the harness does not thread.
+- **Not applicable** means the case does not exist on that Kotlin line or Scala version at all: context
+  parameters before Kotlin 2.2, `ExperimentalExtendedContracts` before Kotlin 2.2, a Scala 3 feature introduced
+  after 3.3 on the 3.3 floor leg. It is not a hole in support, not a gap and not an exclusion that lowers coverage.
+
+In the tested-combinations table, the plugin cell reads `N run, N not applicable (...), N not supported (...)`.
+The `kotlin-line-exclusions` category tokens map as follows:
+
+| Ledger category | Reads as | Why |
+|---|---|---|
+| `CONSTRUCT-ABSENT` | not applicable | the construct does not exist on this line (or only behind an experimental flag the line does not enable) |
+| `API-ABSENT` | not applicable | the compiler API the test probes does not exist on this line, so its file is not compiled |
+| `K1-BEHAVIOURAL` | not supported | a real front-end or compiler-release behaviour difference that Kettle does not reconcile |
+| `OTHER` | not supported | an environment gap, for example a compiler flag the harness does not thread |
+| `CEILING` | not supported | a measured upper limit of the line or tooling; no entry uses it today |
+| `FIXTURE-CLASSPATH` | neither | a test-harness classpath matter; no entry uses it today |
 
 ## Scala 3 legs
 
 CI runs three Scala 3 legs, generated from `kettleScalaPushLegs` in `gradle.properties`:
 
-- **`3.3.9`, the TASTY floor leg** (the newest 3.3.x patch; the leg is not pinned to 3.3.8 itself). It is the only
-  CI check that Kettle's TASTY 28.3-0 output is accepted by the Scala 3.3 compiler line, the oldest one Kettle
+- **`3.3.9`, the TASTy floor leg** (the newest 3.3.x patch; the leg is not pinned to 3.3.8 itself). It is the only
+  CI check that Kettle's TASTy 28.3-0 output is accepted by the Scala 3.3 compiler line, the oldest one Kettle
   targets. It runs the plugin, testkit, runtime and Gradle-plugin suites and the consumer showcase, not the six
   Kotlin-line jobs.
 - **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs; the Kotlin-line table above is
@@ -31,6 +54,18 @@ CI runs three Scala 3 legs, generated from `kettleScalaPushLegs` in `gradle.prop
   non-blocking: a failure there does not fail the run and is not a support statement.
 
 Manually triggered nightly builds (3.3, 3.9, main) make no claim either.
+
+Some fixtures are version-gated on the Scala side (`minScalaVersion`/`maxScalaVersion` in the fixture's
+`setup.properties`). These are **not applicable**, not unsupported, on the legs where scalac itself lacks, or has
+already dropped, the behaviour they exercise; JUnit reports each as skipped with a reason:
+
+| Fixture group | Behaviour | Not applicable on |
+|---|---|---|
+| Multi-source extension overloads (3 fixtures, `minScalaVersion=3.4`) | SIP-54 overloads exist from Scala 3.4 and were never backported to 3.3.x | the `3.3.9` floor leg |
+| Multi-file facade statics reachable (1 fixture, `minScalaVersion=3.10`) | Java statics inherited from a superclass resolve from Scala 3.10 | `3.3.9` and `3.9.0` |
+| Multi-file facade statics blocked (1 fixture, `maxScalaVersion=3.9`) | pins the limitation that exists only up to 3.9 | `3-next` once it resolves to 3.10 or newer |
+
+Nothing else in the Scala legs is gated by version, so the other cases run on all three legs.
 
 Every cell above is a real test run on every CI build, not a claim read off release notes.
 
@@ -76,15 +111,15 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
 - The published `com.halotukozak:kettle-compiler-plugin` artifact is built for the current Kotlin line only — the
   older-line (1.9–2.4) plugin builds are compiled and tested in this repository but not published, so an
   author-side build on any older line does not get a matching published plugin yet.
-- The excluded compiler-plugin tests on older lines are listed with reasons in
-  `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` through `kt24.txt`.
-- Consumer-side derivation is not tested on the `2.2.x`, `2.3.x` or `2.4.x` lines (no real-kotlinc skew
-  fixture exists for them).
-- `testKt19` and `testKt20` each report 2 failures by design:
-  `ResultValueClassRuntimeRoundTripTest`'s "Result receivers derive with zero skips and zero warnings" and
-  "Result receivers execute from a real Scala call" cases fail because the 1.9.x/2.0.x front end rejects the
-  fixture's `context(...)` declaration at parse level. Those two CI tasks report failures until that fixture
-  is reworked for those two lines.
+- The compiler-plugin tests that do not run on older lines are listed with a category and reason in
+  `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` through `kt24.txt`. Only the "not supported" entries
+  (K1 behavioural, harness gaps) are limitations; the "not applicable" entries are constructs that do not exist on
+  that line and are not a coverage gap.
+- On `1.9.25` and `2.0.21` the one `context(...)` parameter Result-receiver case is not applicable, because context
+  parameters do not exist on those front ends (they arrive in 2.2): the `ResultValueClassRuntimeRoundTripTest`
+  context-parameter derive test is a `CONSTRUCT-ABSENT` ledger entry and its plugin-derive fixture
+  `resultvc-result-context-receiver-executes-from-a-real-scala-call` is reported SKIPPED. The remaining Result
+  receiver shapes (generic, plain, function-typed, member) run and pass on both lines.
 - Scala 3 versions other than the one in the table above are not tested.
 
 ## Real-world validation
@@ -99,7 +134,7 @@ Kettle is validated against real Arrow on both delivery paths:
 - **Consumer-side**: real `io.arrow-kt:arrow-core:2.2.3` from Maven Central, with no Kettle anywhere in Arrow's own
   build, consumed through the Gradle `com.halotukozak.kettle.consumer` plugin and through `kettle-sbt-plugin`. Both
   compile with `-Werror` and execute `Either`/`Option`/`Ior`/extension-function/variance usage on a real JVM on the
-  3.9.0 LTS leg, on the 3.3 floor leg (TASTY acceptance) and, non-blockingly, on `next`.
+  3.9.0 LTS leg, on the 3.3 floor leg (TASTy acceptance) and, non-blockingly, on `next`.
 
 What a Scala 3 consumer can do today, on either path: construct and pattern-match data classes and sealed hierarchies
 (including exhaustiveness checking) with genuine `unapply` destructuring; call extension functions with Scala 3
