@@ -161,6 +161,32 @@ class DefaultForwarderRuntimeBackingTest {
     }
 
     @Test
+    fun `a supplied direct Result parameter is unboxed and a direct Result return is boxed around the host call`() {
+        // fun f(r: Result<Int>, b: Int = 1): Result<Int> dropping b: kotlinc compiles both Result positions of
+        // `f$default` as bare Object, so the new method unboxes its parameter and boxes the raw return.
+        val forwarder = RuntimeBackingSpec.DefaultForwarder(
+            name = NES("f"),
+            descriptor = NES("(Lkotlin/Result;)Lkotlin/Result;"),
+            hostInternalName = NES("kettle/sample/F"),
+            defaultMethodDescriptor = NES("(Ljava/lang/Object;IILjava/lang/Object;)Ljava/lang/Object;"),
+            receiverSource = DefaultReceiverSource.NONE,
+            mask = 2,
+            droppedParamDescriptors = listOf(NES("I")),
+        )
+        emit(forwarder) shouldBe
+            listOf(
+                "ALOAD 1",
+                "INVOKESTATIC kotlin/Result.unbox-impl()Ljava/lang/Object;",
+                "ICONST_0",
+                "LDC 2",
+                "ACONST_NULL",
+                $$"INVOKESTATIC kettle/sample/F.f$default(Ljava/lang/Object;IILjava/lang/Object;)Ljava/lang/Object;",
+                "INVOKESTATIC kotlin/Result.box-impl(Ljava/lang/Object;)Lkotlin/Result;",
+                "ARETURN",
+            )
+    }
+
+    @Test
     fun `a non-trailing drop of a wide (long) parameter advances local slots correctly`() {
         // fun f(a: Long, b: Long = 1L, c: Long) dropping b: the second supplied parameter must be at slot 3,
         // not slot 2, because a long occupies two slots. This catches a naive `slot = i + 1` implementation.

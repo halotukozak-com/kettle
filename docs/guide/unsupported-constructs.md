@@ -190,7 +190,7 @@ surface and for shapes that are *unmeasured* but not refused.
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                                                                    | Status today                                                                   | Why                                                                                               | Could we? | Condition                                                                 |
 |------------------------------------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
 | `@JvmInline value class` (`VALUE_CLASS`)                         | `fun use(b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: three specific shapes (see note); non-generic value classes ship broadly | A generic value class in a direct signature position is not yet mapped; a non-public constructor is a deliberate access decision | Maybe     | Map the direct generic position; the private constructor stays by design |
-| Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | `value class Meters(val v: Double) { suspend fun load(by: Int = 1): Meters }`            | Partly refused, per member: only `suspend` combined with a defaulted parameter or a direct `kotlin.Result` | The instance bridge is not combined with the Continuation-carrying `$default` or the `Result` box form | Maybe     | Bridge the two `suspend` compounds |
+| Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | none: every member shape ships, including `suspend` with a defaulted parameter or a direct `kotlin.Result` | No longer raised: no member is refused                                         | The instance bridge now covers the Continuation-carrying `$default` and the `Result` box form    | Yes       | The entry is kept only until the registry is trimmed                      |
 
 ### `@JvmInline value class`
 
@@ -219,12 +219,11 @@ construction-refuse diagnostic"). Diagnostic:
 
 A member of a value class compiles to a static method (or a name-mangled one), and Kettle patches an
 instance-dispatchable bridge onto the class for it. Members with an extension receiver, a context parameter, a
-`suspend` modifier, a defaulted parameter, a `vararg` or a direct `kotlin.Result` ship. Two compounds are still
-refused individually with a shape-specific reason: a `suspend` member with a defaulted parameter, and a `suspend`
-member taking or returning `kotlin.Result` directly. `kotlin.time.Duration`'s arithmetic and `compareTo` bridge
-and execute (`ValueClassMemberBridgeAcceptanceTest`). Pinned by "value-class member compounds of suspend with a
-default parameter or with kotlin Result stay refused per-member" in `ValueClassMappingTest`.
-Diagnostic: `[@JvmInline value class member with no instance-dispatchable form]`.
+`suspend` modifier, a defaulted parameter, a `vararg` or a direct `kotlin.Result` ship, including the
+compounds of `suspend` with a defaulted parameter and of `suspend` with a direct `kotlin.Result`.
+`kotlin.time.Duration`'s arithmetic and `compareTo` bridge and
+execute (`ValueClassMemberBridgeAcceptanceTest`). The category is no longer raised anywhere; the entry stays
+in the registry until it is trimmed.
 
 ## 5. Default arguments
 
