@@ -1222,6 +1222,57 @@ class RuntimeBackingPassTest {
     }
 
     @Test
+    fun `a legacy default-impls interface gets a dollar-suffixed static that calls the DefaultImpls body`(
+        @TempDir tmp: Path,
+    ) {
+        writeClass(
+            tmp,
+            "kettle/sample/Greeter",
+            buildClass(
+                "kettle/sample/Greeter",
+                "java/lang/Object",
+                access = AccessFlag.PUBLIC or AccessFlag.INTERFACE or AccessFlag.ABSTRACT,
+                methods = [
+                    MethodSpec(AccessFlag.PUBLIC or AccessFlag.ABSTRACT, "hello", "()Ljava/lang/String;"),
+                    MethodSpec(AccessFlag.PUBLIC or AccessFlag.ABSTRACT, "name", "()Ljava/lang/String;"),
+                ],
+            ),
+        )
+        writeClass(
+            tmp,
+            $$"kettle/sample/Greeter$DefaultImpls",
+            buildClass(
+                $$"kettle/sample/Greeter$DefaultImpls",
+                "java/lang/Object",
+                methods = [
+                    MethodSpec(
+                        AccessFlag.PUBLIC or AccessFlag.STATIC,
+                        "hello",
+                        "(Lkettle/sample/Greeter;)Ljava/lang/String;",
+                    ) {
+                        visitLdcInsn("hi")
+                        visitInsn(Opcode.ARETURN)
+                    },
+                ],
+            ),
+        )
+        writeSidecar(tmp, interfaceStaticForwardersSpec())
+
+        val report = RuntimeBackingPass.run(tmp)
+
+        report.skipped.shouldBeEmpty()
+        val facts = ClassFileFacts.read(tmp.resolve("kettle/sample/Greeter.class"))
+        facts.shouldHaveMethod($$"hello$", "(Lkettle/sample/Greeter;)Ljava/lang/String;")
+        facts.shouldNotHaveMethod($$"name$", "(Lkettle/sample/Greeter;)Ljava/lang/String;")
+        urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
+            val greeter = Class.forName("kettle.sample.Greeter", true, loader)
+            val proxy = java.lang.reflect.Proxy
+                .newProxyInstance(loader, arrayOf(greeter)) { _, _, _ -> null }
+            greeter.getMethod($$"hello$", greeter).invoke(null, proxy) shouldBe "hi"
+        }
+    }
+
+    @Test
     fun `an interface static forwarders sidecar round-trips`() {
         val spec = interfaceStaticForwardersSpec()
         RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec

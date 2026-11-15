@@ -15,45 +15,85 @@ import halotukozak.kettle.util.NonEmptyString
  * call. Each concrete instance method of the (already augmented) interface gets that static, whose body is a
  * non-virtual `INVOKESPECIAL` of the member itself -- the shape scalac emits for a Scala trait.
  *
- * Only members that exist as real default methods are forwarded: an abstract method has nothing to call, and
- * kotlinc's legacy `-Xjvm-default=disable` shape keeps the body in `$DefaultImpls`, not on the interface.
+ * A member is forwarded when it is a real default method, or when it is abstract on the interface but has a
+ * same-named static taking the interface as receiver on `<Interface>$DefaultImpls`: kotlinc's legacy
+ * `-Xjvm-default=disable` shape, whose static then forwards to that body. A plain abstract member has nothing to
+ * call and gets no static.
  */
 internal object InterfaceStaticForwarderRuntimeBacking {
     /** The augmented class bytes, or null when there is nothing to forward (not an interface, or no concrete member). */
-    fun apply(spec: RuntimeBackingSpec.InterfaceStaticForwarders, rootClassBytes: ByteArray): ByteArray? {
+    fun apply(
+        spec: RuntimeBackingSpec.InterfaceStaticForwarders,
+        rootClassBytes: ByteArray,
+        defaultImplsClassBytes: ByteArray? = null,
+    ): ByteArray? {
         val reader = ClassReader(rootClassBytes)
         if (!reader.access.isInterface) return null
-        val members = forwardableMembers(reader).ifEmpty { return null }
+        val defaultImplsOwner = NES(spec.rootInternalName.toString() + "\$DefaultImpls")
+        val defaultImplsStatics = defaultImplsClassBytes?.let(::staticMethods).orEmpty()
+        val members = forwardableMembers(reader, defaultImplsStatics).ifEmpty { return null }
         return ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
-            for ([name, descriptor] in members) {
+            for ([name, descriptor, viaDefaultImpls] in members) {
                 val staticDescriptor = NES("(L${spec.rootInternalName};" + descriptor.toString().removePrefix("("))
                 method(NES("$name$"), staticDescriptor, AccessFlag.PUBLIC or AccessFlag.STATIC) {
-                    emitBody(spec.rootInternalName, name, descriptor)
+                    if (viaDefaultImpls) {
+                        emitBody(Opcode.INVOKESTATIC, defaultImplsOwner, name, staticDescriptor, false)
+                    } else {
+                        emitBody(Opcode.INVOKESPECIAL, spec.rootInternalName, name, descriptor, true)
+                    }
                 }
             }
         }
     }
 
-    private fun forwardableMembers(reader: ClassReader): List<Pair<NonEmptyString, NonEmptyString>> {
-        val members = mutableListOf<Pair<NonEmptyString, NonEmptyString>>()
+    private data class Member(val name: NonEmptyString, val descriptor: NonEmptyString, val viaDefaultImpls: Boolean)
+
+    private fun staticMethods(classBytes: ByteArray): Set<Pair<NonEmptyString, NonEmptyString>> {
+        val statics = mutableSetOf<Pair<NonEmptyString, NonEmptyString>>()
+        ClassReader(classBytes).visit(
+            onField = { _, _, _ -> },
+            onMethod = { access, name, descriptor -> if (access.isStatic) statics += name to descriptor },
+        )
+        return statics
+    }
+
+    private fun forwardableMembers(
+        reader: ClassReader,
+        defaultImplsStatics: Set<Pair<NonEmptyString, NonEmptyString>>,
+    ): List<Member> {
+        val members = mutableListOf<Member>()
         reader.visit(
             onField = { _, _, _ -> },
             onMethod = { access, name, descriptor ->
-                val concrete = !access.isStatic && !access.isAbstract && !access.isPrivate && !access.isBridgeOrSynthetic
-                if (concrete && !name.startsWith("<")) members += name to descriptor
+                val instanceMember = !access.isStatic && !access.isPrivate && !access.isBridgeOrSynthetic &&
+                    !name.startsWith("<")
+                if (instanceMember) {
+                    val staticDescriptor = NES("(L${reader.className};" + descriptor.toString().removePrefix("("))
+                    when {
+                        !access.isAbstract -> members += Member(name, descriptor, viaDefaultImpls = false)
+                        name to staticDescriptor in defaultImplsStatics ->
+                            members += Member(name, descriptor, viaDefaultImpls = true)
+                    }
+                }
             },
         )
         return members
     }
 
-    private fun MethodVisitor.emitBody(owner: NonEmptyString, name: NonEmptyString, descriptor: NonEmptyString) {
+    private fun MethodVisitor.emitBody(
+        opcode: Opcode,
+        owner: NonEmptyString,
+        name: NonEmptyString,
+        descriptor: NonEmptyString,
+        isInterface: Boolean,
+    ) {
         visitVarInsn(Opcode.ALOAD, 0)
         var slot = 1
-        for (argType in Type.getArgumentTypes(descriptor)) {
+        for (argType in Type.getArgumentTypes(descriptor).drop(if (opcode == Opcode.INVOKESTATIC) 1 else 0)) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
         }
-        visitMethodInsn(Opcode.INVOKESPECIAL, owner, name, descriptor, true)
+        visitMethodInsn(opcode, owner, name, descriptor, isInterface)
         visitInsn(Type.getReturnType(descriptor).getOpcode(Opcode.IRETURN))
     }
 }

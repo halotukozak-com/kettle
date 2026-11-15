@@ -128,7 +128,13 @@ object RuntimeBackingPass {
         rootClassFile: Path,
         backedFiles: MutableList<Path>,
     ) {
-        val augmented = InterfaceStaticForwarderRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile)) ?: return
+        val defaultImplsFile = rootClassFile.resolveSibling(
+            rootClassFile.fileName.toString().removeSuffix(".class") + "\$DefaultImpls.class",
+        )
+        val defaultImplsBytes = defaultImplsFile.takeIf(Files::exists)?.let(Files::readAllBytes)
+        val augmented =
+            InterfaceStaticForwarderRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile), defaultImplsBytes)
+                ?: return
         Files.write(rootClassFile, augmented)
         backedFiles.add(rootClassFile)
     }
