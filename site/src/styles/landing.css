@@ -859,3 +859,77 @@ body {
   margin-bottom: 0.35rem;
   color: #a8a2b8;
 }
+
+/* Cards that follow the core patterns continue the same list. */
+.mini + .cards {
+  margin-top: 3rem;
+}
+
+/* Scroll motion. Content is visible by default; only .reveal-on (added by script, never with reduced motion) hides it,
+   and it only moves by transform, so layout never shifts and nothing widens the page. */
+.scroll-progress {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-on .rv {
+    transition:
+      opacity 520ms ease-out calc(var(--rv-i, 0) * 70ms),
+      transform 520ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--rv-i, 0) * 70ms);
+  }
+
+  .reveal-on .rv:not(.in) {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      height: 2px;
+      z-index: 30;
+      pointer-events: none;
+      background: var(--seam-across);
+      transform-origin: left;
+      animation: scroll-progress linear both;
+    }
+
+    .hero .pipeline {
+      animation: pipeline-drift linear both;
+    }
+
+    /* Own rule: the timeline must come after the animation shorthand, and a minifier must not fold it back in. */
+    .scroll-progress,
+    .hero .pipeline {
+      animation-timeline: scroll(root);
+    }
+
+    .hero .pipeline {
+      animation-range: 0 70vh;
+    }
+  }
+
+  @keyframes scroll-progress {
+    from {
+      transform: scale(0, 1);
+    }
+    to {
+      transform: scale(1, 1);
+    }
+  }
+
+  @keyframes pipeline-drift {
+    to {
+      transform: translateY(2.5rem);
+    }
+  }
+}
+
+@media print {
+  .reveal-on .rv:not(.in) {
+    opacity: 1;
+    transform: none;
+  }
+}

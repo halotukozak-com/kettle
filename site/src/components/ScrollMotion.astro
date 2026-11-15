@@ -1,0 +1,37 @@
+---
+// Scroll-driven motion. Without JavaScript, or with reduced motion, nothing is hidden and nothing moves: the "reveal-on"
+// class is the only thing that hides content, and the script adds it only when it can also show the content again.
+---
+
+<div class="scroll-progress" aria-hidden="true"></div>
+<script is:inline>
+  (() => {
+    const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (quiet || !('IntersectionObserver' in window)) return;
+    document.documentElement.classList.add('reveal-on');
+    const targets =
+      '.landing section > h2, .landing section > .lead, .group-title, .group-lead, .mini, .cards > .card, .ways > li, .limits > li, .vdetail, .e2e .steps-caption';
+    document.addEventListener('DOMContentLoaded', () => {
+      const show = (el) => el.classList.add('in');
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            show(entry.target);
+            io.unobserve(entry.target);
+          }
+        },
+        { rootMargin: '0px', threshold: 0 },
+      );
+      const seen = new Map();
+      document.querySelectorAll(targets).forEach((el) => {
+        const n = seen.get(el.parentElement) ?? 0;
+        seen.set(el.parentElement, n + 1);
+        el.classList.add('rv');
+        el.style.setProperty('--rv-i', String(n % 3));
+        if (el.getBoundingClientRect().top < 0) show(el);
+        else io.observe(el);
+      });
+    });
+  })();
+</script>

@@ -9,6 +9,7 @@ import VersionMatrix from '../components/VersionMatrix.astro';
 import HowItWorks from '../components/HowItWorks.astro';
 import DerivedCards from '../components/DerivedCards.astro';
 import Limitations from '../components/Limitations.astro';
+import ScrollMotion from '../components/ScrollMotion.astro';
 import { excerpt, readRepoFile } from '../lib/samples.mjs';
 import { scalaRanges } from '../lib/showcase.mjs';
 import recorded from '../data/showcase-output.json';
@@ -126,6 +127,7 @@ const head = [
 
 <StarlightPage frontmatter={{ title: 'Kotlin can be TASTy', template: 'splash', head }}>
   <div class="landing not-content">
+    <ScrollMotion />
     <Hero />
 
     <section aria-labelledby="derive-title">
@@ -162,10 +164,6 @@ const head = [
         ))
       }
 
-      <h3 class="group-title">More language features</h3>
-      <p class="group-lead lead">
-        One card per feature. The coroutines card shows a runtime test instead and has no output.
-      </p>
       <DerivedCards />
       <p class="more"><a href={`${base}/supported/`}>The full list of what is supported</a></p>
 

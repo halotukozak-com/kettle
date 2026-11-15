@@ -127,7 +127,42 @@ h4 {
   letter-spacing: -0.02em;
 }
 
-/* Site footer: one small centred line below the page content. */
+/* Header: quiet, so it blends with the page in both themes. A shorter bar, a translucent page-coloured background, a faint
+   hairline, and calmer text and controls. */
+:root {
+  --sl-nav-height: 3rem;
+  --sl-nav-pad-y: 0.4rem;
+  --sl-color-bg-nav: color-mix(in srgb, var(--sl-color-black) 90%, transparent);
+  --sl-color-hairline-shade: color-mix(in srgb, var(--sl-color-gray-5) 45%, transparent);
+}
+
+.page > header,
+header.header {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.site-title {
+  font-size: var(--sl-text-base);
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
+}
+
+site-search button[data-open-modal] {
+  min-height: 2rem;
+  font-size: var(--sl-text-sm);
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--sl-color-gray-6) 80%, var(--sl-color-black));
+  color: var(--sl-color-gray-3);
+  box-shadow: none;
+}
+
+starlight-theme-select select {
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+
+/* Site footer: a small centred block below the page content. */
 .made-footer {
   margin-top: 2rem;
   padding: 1rem 1.5rem;
@@ -139,4 +174,26 @@ h4 {
 
 .made-footer p {
   margin: 0;
+}
+
+.made-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.made-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--sl-color-gray-1);
+  text-decoration: none;
+}
+
+.made-links a:hover {
+  color: var(--sl-color-white);
+  text-decoration: underline;
 }

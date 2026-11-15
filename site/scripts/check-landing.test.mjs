@@ -179,6 +179,10 @@ test('the footer shows the made-with line on the landing page and on a guide pag
     assert.ok(footer, 'the footer is missing');
     const text = decode(footer);
     assert.ok(text.includes('made with ❤️ and coffee'));
+    assert.ok(text.includes('made by halotukozak'));
+    assert.ok(text.includes('GitHub'));
+    assert.match(footer, /href="https:\/\/github\.com\/halotukozak-com\/kettle"/);
+    assert.match(footer, /<svg class="made-logo"/);
     assert.ok(!text.includes('Generated with'));
     assert.ok(!/scaladoc/i.test(footer));
   }
@@ -226,4 +230,33 @@ test('the feature cards are one column and the Run output is laid out before it 
   const css = readdirSync(join(DIST, '_astro')).filter((file) => file.endsWith('.css')).map((file) => readFileSync(join(DIST, '_astro', file), 'utf8')).join('');
   assert.match(css, /\.run\[data-ready\]:not\(\.on\) \.run-out/);
   assert.match(css, /visibility:\s*hidden/);
+});
+
+test('there is no "More language features" heading and the feature cards follow the core patterns directly', { skip }, () => {
+  const page = body();
+  const text = decode(page);
+  assert.ok(!text.includes('More language features'));
+  assert.ok(!text.includes('One card per feature'));
+  assert.ok((page.match(/<li class="card[^"]*"/g) ?? []).length > 0, 'the cards are gone');
+  assert.ok(page.indexOf('<ul class="cards"') > page.lastIndexOf('class="mini"', page.indexOf('<ul class="cards"')));
+  assert.ok(text.includes('Published libraries'));
+});
+
+test('the hero states the general promise and not the old data class line', { skip }, () => {
+  const text = decode(body());
+  assert.ok(text.includes('Call Kotlin from Scala 3 without wrappers or rewrites.'));
+  assert.ok(!text.includes('a Kotlin data class is a case class'));
+});
+
+test('scroll motion hides nothing by default: only the script-added class hides, never under reduced motion', { skip }, () => {
+  const css = readdirSync(join(DIST, '_astro')).filter((file) => file.endsWith('.css')).map((file) => readFileSync(join(DIST, '_astro', file), 'utf8')).join('');
+  const page = html();
+  assert.match(page, /reveal-on/);
+  assert.match(page, /prefers-reduced-motion: reduce/);
+  assert.match(page, /IntersectionObserver/);
+  const hiding = [...css.matchAll(/([^{}]*)\{[^{}]*opacity:\s*0[^{}]*\}/g)].map((m) => m[1]).filter((sel) => /\.rv/.test(sel));
+  assert.ok(hiding.length > 0);
+  for (const sel of hiding) assert.match(sel, /\.reveal-on/, `${sel} hides without the script class`);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*no-preference\)\{[^]*\.reveal-on \.rv:not\(\.in\)/);
+  assert.ok(!/\.run-out[^{}]*\.rv|\.rv[^{}]*\.run-out/.test(css));
 });
