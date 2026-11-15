@@ -18,28 +18,8 @@ ANNOTATION = re.compile(r"^\s*@")
 MARKER_COMMENT = re.compile(r"^\s*//\s*KNOWN-GAP:")
 FLIPS_WHEN = "; flips when "
 
-# Disabled spike tests that belong to a tracked backlog item, with the reason they are exempt.
-SPIKE_DIR = "kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/"
-SPIKE_REASON = "backlog 999.4 (spike tests, v0.29)"
-SPIKE_TESTS = [
-    "KettleDoctorCrossToolTest",
-    "MillClasspathOverrideProbeTest",
-    "SbtBspExportProbeTest",
-    "SbtHostileNeighborProbeTest",
-    "SbtMajorVersionSplitProbeTest",
-    "SbtPluginArrowValidationTest",
-    "SbtPluginCacheNoOpTest",
-    "SbtPluginHostileNeighborTest",
-    "SbtPluginPurityTest",
-    "SbtPluginSubstitutionTest",
-    "SbtToolClasspathIsolationProbeTest",
-    "SbtZincRecompileSetProbeTest",
-    "ScalaCliExportMillTest",
-    "ScalaCliExportSbtTest",
-    "ShadowMavenRepoProbeTest",
-    "SpikeHarnessSmokeTest",
-]
-SPIKE_ALLOW_LIST = {f"{SPIKE_DIR}{name}.kt": SPIKE_REASON for name in SPIKE_TESTS}
+# Files whose @Disabled/@Ignore tests are exempt from the marker rule, mapped to the reason. Empty today.
+ALLOW_LIST = {}
 
 
 def tracked_files(root):
@@ -66,8 +46,8 @@ def has_marker_above(lines, index):
 
 
 def scan(root, allow_list):
-    """Returns (pins, violations); every pin is (path, line, reason)."""
-    pins, violations = [], []
+    """Returns (pins, violations, disabled_paths); every pin is (path, line, reason)."""
+    pins, violations, disabled_paths = [], [], set()
     for path in tracked_files(root):
         is_source = path.endswith(SOURCE_SUFFIXES)
         is_fixture = os.path.basename(path) == "setup.properties"
@@ -85,11 +65,13 @@ def scan(root, allow_list):
                 pins.append((path, number, reason))
                 if FLIPS_WHEN not in reason:
                     violations.append(f"{path}:{number}: pin must read '<reason>{FLIPS_WHEN}<condition>'")
+            if is_source and DISABLED.match(line):
+                disabled_paths.add(path)
             if is_source and DISABLED.match(line) and path not in allow_list and not has_marker_above(lines, index):
                 violations.append(
                     f"{path}:{number}: @Disabled/@Ignore needs a '// KNOWN-GAP: <reason>{FLIPS_WHEN}<condition>' comment above it"
                 )
-    return pins, violations
+    return pins, violations, disabled_paths
 
 
 def read_budget(root):
@@ -102,19 +84,21 @@ def read_budget(root):
 
 def main(root=".", allow_list=None):
     if allow_list is None:
-        allow_list = SPIKE_ALLOW_LIST
-    pins, violations = scan(root, allow_list)
+        allow_list = ALLOW_LIST
+    pins, violations, disabled_paths = scan(root, allow_list)
     tracked = set(tracked_files(root))
     for path, reason in allow_list.items():
         if path not in tracked:
             violations.append(f"allow-list entry {path} ({reason}) no longer exists; remove it")
+        elif path not in disabled_paths:
+            violations.append(f"allow-list entry {path} ({reason}) has no @Disabled/@Ignore left; remove it")
     budget = read_budget(root)
     if budget is None:
         violations.append(f"{BUDGET_FILE} is missing or does not hold a single integer")
     elif len(pins) > budget:
         violations.append(f"{len(pins)} known gaps exceed the budget of {budget} in {BUDGET_FILE}; the count may only go down")
     elif len(pins) < budget:
-        print(f"{len(pins)} known gaps, budget is {budget}: lower {BUDGET_FILE} to {len(pins)}")
+        violations.append(f"{len(pins)} known gaps, budget is {budget}: lower {BUDGET_FILE} to {len(pins)}")
     for violation in violations:
         print(violation, file=sys.stderr)
     return 1 if violations else 0
