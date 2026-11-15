@@ -101,8 +101,10 @@ kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/CaseCl
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/ClassMemberTable.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/DefaultForwarderRuntimeBacking.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/DirectBoxBridgeRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/InterfaceStaticForwarderRuntimeBacking.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/JvmDescriptors.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/ModuleFacadeRuntimeBacking.kt
+kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/PlainAccessorRuntimeBacking.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/RuntimeBackingSidecarFormat.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/RuntimeBackingSpec.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/RuntimeBackingSpecBuilders.kt
