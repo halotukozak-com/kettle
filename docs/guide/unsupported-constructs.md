@@ -21,9 +21,8 @@ below apply to both.
 Two things to know when reading the bracketed tail:
 
 - The first bracket holds the category's label; each section below shows the exact bracket for its construct.
-- `tracked as` is a historical label. Several of them name an early requirement that has since shipped
-  (for example `FUTURE-05`, `INNER-01`, `FIDELITY-01`), so it does **not** mean the gap is open under that
-  name. Read the "Status today" column here instead.
+- `tracked as` is a historical label. Several of them name an early requirement that has since shipped,
+  so it does **not** mean the gap is open under that name. Read the "Status today" column here instead.
 
 Some refusals are narrower than their category name suggests (the unsupported shape is one corner of a
 mostly supported feature). The tables say which.
