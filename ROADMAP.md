@@ -982,8 +982,8 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 163-01-PLAN.md -- wave 1: user installs and records sbt, Mill and scala-cli on the long runners, docs/CI.md launchers section
-- [ ] 163-02-PLAN.md -- wave 2: guard test first, `external-launcher` tag gate in build.gradle.kts, swap @Disabled for the tag in the 16 classes
+- [x] 163-01-PLAN.md -- wave 1: user installs and records sbt, Mill and scala-cli on the long runners, docs/CI.md launchers section
+- [x] 163-02-PLAN.md -- wave 2: guard test first, `external-launcher` tag gate in build.gradle.kts, swap @Disabled for the tag in the 16 classes
 - [ ] 163-03-PLAN.md -- wave 3: nightly/dispatch external-tools workflow, trim test-gradle-plugin, docs, recorded green run and Kotlin/Native probe decision
 
 ### Phase 152: CI-COST-01 — Cut CI Wall-Clock Time: Push-Path Scope, Path-Filter Guard, Measurement (goal revised 2026-11-13, plans reconciled with main 2026-11-14)
@@ -1132,13 +1132,13 @@ Plans:
 **Plans:** 2 plans
 Plans:
 - [ ] 177-01-PLAN.md — refresh the census and run every unclear row
-- [ ] 177-02-PLAN.md — guard script test-first, markers on the Deep tests, budget file, CI wiring
+- [x] 177-02-PLAN.md — guard script test-first, markers on the Deep tests, budget file, CI wiring
 
 ### Phase 178: PINS-IFACE-01 — Interface Static Forwarders and Delegated Generic Setters
 
 **Goal:** Lift the run-time `NoSuchMethodError` pins: `abstractdefault-a/-b` (missing `$`-static forwarder, `DefaultForwarderRuntimeBacking.kt`) and `ifacedelegmeta-a` (box flag missing on delegated generic var setters, `FunctionMapping.kt`).
 **Requirements**: PINS-03
-**Depends on:** Phase 177 (PR #64, branch feat/known-gap-guard: budget file and guard); take `RuntimeBackingSpecBuilders.kt` after the open Phase 151 plans if they still edit it.
+**Depends on:** Phase 177 (PR #64, merged: budget file and guard); take `RuntimeBackingSpecBuilders.kt` after the open Phase 151 plans if they still edit it.
 **Success criteria:**
 1. Each fixture is flipped first and fails with the recorded `NoSuchMethodError`, then passes after the fix, in plugin and derived-jar mode.
 2. Neighbouring `abstractdefault-*` and box-flag fixtures stay green; the budget file drops by the removed pins.
@@ -1151,7 +1151,7 @@ Plans:
 
 **Goal:** `Point(1)` works for a class with a defaulted constructor parameter (pin `ctordefault-new-companion-apply-gap`).
 **Requirements**: PINS-04
-**Depends on:** Phase 177 (PR #64: budget file and guard) and Phase 151's default-omission plans (same machinery); start after they land.
+**Depends on:** Phase 177 (PR #64, merged: budget file and guard) and Phase 151's default-omission plans (same machinery); start after they land.
 **Success criteria:**
 1. The flipped fixture fails with scalac "missing argument" first; the summary records why the ctor-default forwarder alone does not enable it and the chosen mechanism.
 2. `Point(1)`, `Point(1, 2)` and `new Point(1)` work; case/data-class apply fixtures stay green; budget lowered by 1.
@@ -1163,7 +1163,7 @@ Plans:
 
 **Goal:** Types declared inside a Kotlin companion are members of the Scala companion object (`unsup151-54-*`), and a real class with a non-identifier name no longer compiles-then-fails-at-run-time (`unsup151-52-real-class-unreachable`).
 **Requirements**: PINS-05
-**Depends on:** Phase 177 (PR #64: budget file and guard) and Phase 151 naming plans (it created these fixtures and may still change `NestedClassRouting.kt`); the first task re-runs the rows and drops any 151 already flipped.
+**Depends on:** Phase 177 (PR #64, merged: budget file and guard) and Phase 151 naming plans (it created these fixtures and may still change `NestedClassRouting.kt`); the first task re-runs the rows and drops any 151 already flipped.
 **Success criteria:**
 1. Each fixture and its `-jar` twin is flipped first and fails with the recorded symptom, then passes.
 2. Emitted JVM names of already-supported nested shapes do not change (name-table and sealed-hierarchy tests green in CI).
@@ -1193,7 +1193,7 @@ Plans:
 **Design (plan 01) can run now; implementation (plan 02) is BLOCKED on Phase 151** (touches `RuntimeBackingSpec` and `Scala3TreePickler`). Backlog 999.4 is not here (v0.29 Phase 163).
 **Goal:** Re-enable `DeepRuntimeBackingSpecTest` and `DeepTreePicklerTest`. Output is Theta(depth^2) by format, so the plan chooses between removing the cubic re-copy in the pickler and re-scoping the depth with a growth-rate assertion.
 **Requirements**: PINS-08
-**Depends on:** 177 (PR #64: markers, budget, guard), 151 (for plan 02).
+**Depends on:** 177 (PR #64, merged: markers, budget, guard), 151 (for plan 02).
 **Success criteria:**
 1. `DESIGN.md` has a depth sweep and attributes the cubic term to named functions (`concatPicked`, `lengthFramedPicked`, not `ownerReference` as the guard-PR marker says); the decision is locked by the user 2026-11-14: both the pickler fix and a reduced depth with a growth-rate assertion.
 2. A 200-deep pickle byte-equality test passes before and after; both Deep tests run enabled at the reduced depth within the CI time-box with a d versus 2d growth-rate assertion; the `test-rest` duration before and after is recorded in the summary.
@@ -1270,7 +1270,7 @@ Plans:
 - [ ] 188-03-PLAN.md — mapper, IR extractor and metadata-frontend files (FunctionMapping, ModuleMapping, ClassDefMapping, CompanionSynthesis, IrModuleExtractor, MetadataClassExtractor, MetadataModuleExtractor)
 - [ ] 188-04-PLAN.md — RuntimeBackingPass.kt decomposition (blocked on classfile/asm)
 - [ ] 188-05-PLAN.md — model files Scala3Tree.kt and KotlinDecls.kt: split by sealed family or accept; adds `KTypeRef.NOTHING` (the :210 Nothing literal)
-- [ ] 188-06-PLAN.md — runtime-backing files waiting for PRs #40/#42 (RuntimeBackingSpecBuilders, ModuleFacadeRuntimeBacking, RuntimeBackingSpecCodec, RuntimeBackingSpec)
+- [ ] 188-06-PLAN.md — runtime-backing files that waited for PRs #40/#42, now merged (RuntimeBackingSpecBuilders, ModuleFacadeRuntimeBacking, RuntimeBackingSpecCodec, RuntimeBackingSpec)
 
 ### Phase 192: REFAC3-SUPPRESS-01 — Remove or Justify Every Suppress
 

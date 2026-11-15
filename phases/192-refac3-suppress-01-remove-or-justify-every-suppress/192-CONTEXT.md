@@ -8,7 +8,7 @@ Milestone v0.26 addition (user request 2026-11-14): look at every suppress in th
 ## What PR #55 (`chore/suppress-warnings`) already did and verified (use its keep-list, do not redo it)
 Removes 4 of 5 UNUSED_PARAMETER and 3 `@file:Suppress("unused")` (Type.kt, AsmCode.kt, the Overrides.kt fixture). It leaves deliberately, each verified by a failing build when removed: `DEPRECATION` in KettleCompilation (`SourceFile.fromPath`) and ContextReceiverTypesMeasurementTest (reads a deprecated field on purpose); NOTHING_TO_INLINE/OVERRIDE_BY_INLINE in NonEmptyString.kt; `unused` on the dead private `constructorLevelTypeParam` in Scala3TreePickler (documented as kept) and DeepRecursive.kt (UnusedReceiverParameter); UNCHECKED_CAST in `AnnotationNode.value` (needs a signature change); the UNUSED_PARAMETER in the `primitiveArrayTable` test (unused argument in the middle). Those items need only a justification comment, not another removal attempt. Phase 192 starts after #55 merges: the first step of every plan re-reads the dashboard, so counts already reflect #55.
 
-## Guard pattern to reuse (PR #64, `feat/known-gap-guard`; study it on the branch if not yet merged)
+## Guard pattern to reuse (PR #64, merged; on main)
 `.github/scripts/check_known_gaps.py` (stdlib only, `git ls-files`, marker regex, an explicit allow-list dict with reasons, stale allow-list entries fail, count ceiling read from `.github/known-gaps-budget.txt`), its unit tests `.github/scripts/test_check_known_gaps.py`, and the lint-job step added next to the ktlint step in `.github/workflows/ci.yml` (`python3 -I .github/scripts/<name>.py`, primary-version leg only). 192-01 copies that shape for suppresses.
 
 ## Decisions for this phase

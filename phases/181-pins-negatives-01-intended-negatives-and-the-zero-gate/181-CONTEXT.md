@@ -1,7 +1,7 @@
 # Phase 181: PINS-NEGATIVES-01 - Intended Negatives and the Zero Gate - Context
 
 **Gathered:** 2026-11-14 (planning only)
-**Status:** Drafted, not executed. BLOCKED on Phase 151 (UNSUP-ZERO-01) finishing, on Phase 177 (PR #64, guard and budget file) and on Phases 178-180 and 182.
+**Status:** Drafted, not executed. BLOCKED on Phase 151 (UNSUP-ZERO-01) finishing (Phase 177, PR #64, is merged) and on Phases 178-180 and 182.
 
 ## Phase Boundary
 
