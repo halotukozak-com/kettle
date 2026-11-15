@@ -32,8 +32,8 @@ const gradleSample = 'kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gr
 const sbtPlugins = 'examples/consumer-showcase/project/plugins.sbt';
 
 // Four pairs for the features that tend to impress a Scala developer most: sealed hierarchies matched exhaustively, context
-// parameters, value classes and functional interfaces, all from the showcase. Published libraries follow in their own block below.
-const [valueClasses, functional] = promotedPairs();
+// parameters, value classes and coroutines. The first three come from the showcase, coroutines from a plugin-derive fixture. Published libraries follow in their own block below.
+const [valueClasses, coroutines] = promotedPairs();
 const examples = [
   {
     name: 'sealed',
@@ -54,7 +54,7 @@ const examples = [
     scala: excerpt(scalaSource, ...scalaRanges.context),
   },
   { ...valueClasses, label: valueClasses.title },
-  { ...functional, label: functional.title },
+  { ...coroutines, label: coroutines.title },
 ];
 
 // The end-to-end example: the author-side plugin block of the usage guide, the data class of the showcase and the Scala
@@ -122,7 +122,7 @@ const head = [
       </p>
 
       {
-        examples.map(({ name, label, kotlin, scala, kotlinFile, text, run }, index) => (
+        examples.map(({ name, label, kotlin, scala, kotlinFile, scalaFile: scalaName = scalaFile, text, run, result }, index) => (
           <div class="mini" id={index === 0 ? 'see-it-run' : undefined}>
             <h4 class="mini-title">{label}</h4>
             {text && <p class="mini-text">{text}</p>}
@@ -133,14 +133,18 @@ const head = [
                 </div>
               </Fragment>
               <Fragment slot="scala">
-                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}, ${label}`}>
-                  <Code code={scala} lang="scala" title={scalaFile} meta="nocopy" />
+                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaName}, ${label}`}>
+                  <Code code={scala} lang="scala" title={scalaName} meta="nocopy" />
                 </div>
-                <RunOutput
-                  id={`${name}-run`}
-                  lines={recorded.examples[run ?? name].lines}
-                  prompt="$ scala-cli run Main.scala"
-                />
+                {result ? (
+                  <RunOutput id={`${name}-run`} lines={[result.line]} prompt={result.prompt} label="Asserted value" />
+                ) : (
+                  <RunOutput
+                    id={`${name}-run`}
+                    lines={recorded.examples[run ?? name].lines}
+                    prompt="$ scala-cli run Main.scala"
+                  />
+                )}
               </Fragment>
             </Seam>
           </div>

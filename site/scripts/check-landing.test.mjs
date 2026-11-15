@@ -55,7 +55,8 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['examples/feature-showcase/scala-consumer/Main.scala', '  val boxedCircleExplicit: Box[Circle] = new Box[Circle](Circle(1.0))'],
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/ContextParams.kt', 'context(logger: Logger)'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  val logger = new Logger()'],
-    ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)'],
+    ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendext-sc2-did-suspend-and-resumed-a-primitive/SuspendExtension.kt', 'suspend fun Int.doubledLater(gate: Gate): Int = suspendCoroutine { cont ->'],
+    ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendext-sc2-did-suspend-and-resumed-a-primitive/DoubledLater.scala', '    val gate = new Gate()'],
     ['kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/EitherSwapConsumer.scala', '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()'],
     ['kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/Sc1RoutesVarargProbe.scala', '    val h1 = "/r1".bind(Method.GET).to((req: Request) => Response(Status.OK, "HTTP/1.1"))'],
     ['kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleConsumerSampleProject.kt', '                id("com.halotukozak.kettle.consumer") version "$kettleVersion"'],
@@ -158,9 +159,10 @@ test('the library samples show an asserted value with a label', { skip }, () => 
   const expected = [
     'kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/expected.check',
     'kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/expected.check',
+    'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendext-sc2-did-suspend-and-resumed-a-primitive/expected.check',
   ].map((path) => readFileSync(join(REPO, path), 'utf8').trim());
   const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => block.includes('aria-label="Asserted value"'));
-  assert.equal(blocks.length, 2);
+  assert.equal(blocks.length, 3);
   for (const block of blocks) assert.match(block, /<details\b/);
   const text = blocks.map((block) => decode(block.match(/<pre[\s\S]*?<\/pre>/)[0]).trim());
   for (const value of expected) assert.ok(text.some((shown) => shown.endsWith(value)), `expected.check value ${value} is not shown`);
@@ -314,9 +316,9 @@ test('features are ordered by impact: four pairs, then the More features cards',
   const page = body();
   const titles = (chunk) => [...chunk.matchAll(/<h[34] class="mini-title">([^<]*)</g)].map((m) => decode(m[1]));
   const split = page.indexOf('class="vdetail more-features"');
-  assert.deepEqual(titles(page.slice(0, split)), ['Sealed hierarchies, matched exhaustively', 'Context parameters', 'Value classes', 'Functional interfaces and lambdas']);
+  assert.deepEqual(titles(page.slice(0, split)), ['Sealed hierarchies, matched exhaustively', 'Context parameters', 'Value classes', 'Coroutines']);
   const cards = [...page.slice(split).split('</section>')[0].matchAll(/<li class="card[^"]*"><h3>([^<]*)</g)].map((m) => decode(m[1]));
-  assert.deepEqual(cards, ['Coroutines', 'Default and named parameters', 'Nullable types', 'Top-level and extension functions', 'Delegated properties', 'Operator overloading', 'Companion factories', 'Enum classes', 'Generics with variance']);
+  assert.deepEqual(cards, ['Functional interfaces and lambdas', 'Default and named parameters', 'Nullable types', 'Top-level and extension functions', 'Delegated properties', 'Operator overloading', 'Companion factories', 'Enum classes', 'Generics with variance']);
   assert.ok(page.indexOf('id="see-it-run"') < page.indexOf('Context parameters'), 'See it run lands on the first pair');
 });
 

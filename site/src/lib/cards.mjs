@@ -1,26 +1,26 @@
-import { excerpt } from './samples.mjs';
+import { excerpt, readRepoFile } from './samples.mjs';
 import { scalaRanges, scalaSourcePath, showcaseDir } from './showcase.mjs';
 
 const kotlinDir = `${showcaseDir}/kotlin-lib/src/main/kotlin/com/example/features`;
-const coroutinesTest = 'kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala';
+const suspendFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendext-sc2-did-suspend-and-resumed-a-primitive';
 
 const scala = (range) => excerpt(scalaSourcePath, ...scalaRanges[range], { dropNoise: true });
 
 /**
  * The feature cards. Each Kotlin sample and each Scala sample is cut verbatim, by whole lines, from the tested feature
- * showcase (or, for coroutines, from a test of the runtime bridge). `run` names the recorded output of the Scala sample.
+ * showcase. `run` names the recorded output of the Scala sample.
  */
 /** The cards of the "More features" disclosure, in order of how much they tend to impress a Scala developer. */
 export function featureCards() {
   return [
     {
-      name: 'coroutines',
-      title: 'Coroutines',
-      text: 'A suspend function derives as a method with a trailing using Continuation clause. The kettle-coroutines-runtime module lets plain Scala call kotlinx.coroutines types such as Flow.',
-      scalaFile: 'SuspendFlowBridgeTest.scala',
-      scala: excerpt(coroutinesTest, '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)', '    )'),
-      proof: 'From a test of the kettle-coroutines-runtime module.',
-      wide: true,
+      name: 'functional',
+      title: 'Functional interfaces and lambdas',
+      text: 'A fun interface takes a plain Scala lambda, and so does a function-typed parameter.',
+      kotlinFile: 'Functional.kt',
+      kotlin: excerpt(`${kotlinDir}/Functional.kt`, 'fun interface IntTransformer {', 'fun applyTwice(x: Int, f: (Int) -> Int): Int = f(f(x))', { dropDocComments: true }),
+      scala: scala('functional'),
+      run: 'functional',
     },
     {
       name: 'defaults',
@@ -102,7 +102,7 @@ export function featureCards() {
   ];
 }
 
-/** The two features promoted to full pairs next to the sealed and context examples. */
+/** The two features promoted to full pairs next to the sealed and context examples; coroutines comes from a plugin-derive fixture. */
 export function promotedPairs() {
   return [
     {
@@ -115,13 +115,18 @@ export function promotedPairs() {
       run: 'valueClasses',
     },
     {
-      name: 'functional',
-      title: 'Functional interfaces and lambdas',
-      text: 'A fun interface takes a plain Scala lambda, and so does a function-typed parameter.',
-      kotlinFile: 'Functional.kt',
-      kotlin: excerpt(`${kotlinDir}/Functional.kt`, 'fun interface IntTransformer {', 'fun applyTwice(x: Int, f: (Int) -> Int): Int = f(f(x))', { dropDocComments: true }),
-      scala: scala('functional'),
-      run: 'functional',
+      name: 'coroutines',
+      title: 'Coroutines',
+      text: 'A suspend function derives as a method with a trailing using Continuation clause. The kettle-coroutines-runtime module lets plain Scala call kotlinx.coroutines types such as Flow.',
+      kotlinFile: 'SuspendExtension.kt',
+      kotlin: excerpt(`${suspendFixture}/SuspendExtension.kt`, 'suspend fun Int.doubledLater(gate: Gate): Int = suspendCoroutine { cont ->', '}'),
+      scalaFile: 'DoubledLater.scala',
+      scala: excerpt(`${suspendFixture}/DoubledLater.scala`, '    val gate = new Gate()', '    s"$completedOnReturn:${Await.result(f, 10.seconds)}"'),
+      result: {
+        line: readRepoFile(`${suspendFixture}/expected.check`).trim(),
+        prompt: 'Value run() must return, from the fixture\'s expected.check:',
+        source: 'expected.check of the suspendext-sc2-did-suspend-and-resumed-a-primitive fixture, which CI compares with the real result',
+      },
     },
   ];
 }
