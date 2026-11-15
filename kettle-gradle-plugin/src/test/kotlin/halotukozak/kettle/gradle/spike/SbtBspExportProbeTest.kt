@@ -99,6 +99,7 @@ class SbtBspExportProbeTest {
             Files.list(projectDir.resolve(".bloop")).use { stream ->
                 stream
                     .asSequence()
+                    .filter { Files.isRegularFile(it) && it.toString().endsWith(".json") }
                     .filter { !it.toString().endsWith("-test.json") }
                     .firstOrNull { projectDir.toString() in Files.readString(it) }
             }.shouldNotBeNull()
