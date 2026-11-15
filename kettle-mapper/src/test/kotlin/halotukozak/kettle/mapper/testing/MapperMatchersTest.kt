@@ -8,7 +8,7 @@ import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
 class MapperMatchersTest {
-    private val diagnostics = ["Box: FUTURE-05 refused", "asT: not public"]
+    private val diagnostics = ["Box: refused", "asT: not public"]
 
     private fun method(name: String) = Scala3DefDef(name = NES(name), returnType = Scala3TypeRef.UNIT)
 
@@ -16,7 +16,7 @@ class MapperMatchersTest {
 
     @Test
     fun `shouldHaveDiagnosticContaining passes when one diagnostic holds every fragment`() {
-        diagnostics.shouldHaveDiagnosticContaining("Box", "FUTURE-05")
+        diagnostics.shouldHaveDiagnosticContaining("Box", "refused")
     }
 
     @Test
@@ -27,7 +27,7 @@ class MapperMatchersTest {
 
         error.message.orEmpty() shouldContain
             "expected a diagnostic containing all of [Box, not public] but diagnostics were: " +
-            "[Box: FUTURE-05 refused, asT: not public]"
+            "[Box: refused, asT: not public]"
     }
 
     @Test

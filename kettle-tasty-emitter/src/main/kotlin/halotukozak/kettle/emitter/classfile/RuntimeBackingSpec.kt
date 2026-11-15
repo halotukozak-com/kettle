@@ -79,6 +79,9 @@ sealed interface RuntimeBackingSpec {
         val accessors: List<Accessor> = [],
         val facade: FacadeForwarders? = null,
         val copyOverloads: List<CopyOverload> = [],
+        /** The reduced-arity companion `apply` overloads, each constructing [rootInternalName] through the same
+         *  marker+mask `<init>` its matching reduced constructor overload uses. */
+        val ctorDefaultApplies: List<CtorDefaultForwarder> = [],
     ) : RuntimeBackingSpec
 
     /**

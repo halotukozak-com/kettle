@@ -45,13 +45,13 @@ class ReifiedTypeParameterAcceptanceTest {
 
     // KNOWN-GAP: a typeOf marker is refused; flips when reified functions needing a generic KType are supported
     @Test
-    fun `a reified function whose body needs typeOf is refused with a located, categorised warning naming FUTURE-01`(
+    fun `a reified function whose body needs typeOf is refused with a located, categorised warning naming its category`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
         // An is-check is rewritten into a ClassTag-taking variant and so is no longer refused.
         out.kettleWarnings shouldHaveNoEntryContaining "isInstanceOfT"
-        out.kettleWarnings.shouldHaveEntryContainingAll("classNameOfT", "FUTURE-01")
+        out.kettleWarnings.shouldHaveEntryContainingAll("classNameOfT", "reified type parameter")
         // The ORDINARY declaration alongside them must NOT be refused -- one unrepresentable declaration
         // doesn't sacrifice the rest of the module.
         out.kettleWarnings shouldHaveNoEntryContaining "greet"

@@ -69,6 +69,16 @@ The `kettle-gradle-plugin` test classes tagged `external-launcher` shell out to 
 
 The runners are ARM64 Linux with OpenJDK 21. Every runner that can receive a long job (`ci-long`) must carry the three launchers at these paths; `ubuntu-1`, `ubuntu-2` and `ubuntu-3` share one machine, so one set of files serves all three. Nothing in CI installs them: whoever maintains the runner machine installs them by hand and updates this table when a version changes. The first sbt or Mill start downloads its toolchain from Maven Central and can hit HTTP 429 from the shared address, so warm each launcher once after installing it, through the Maven mirror if one is set. The Kotlin/Native probe is separate and needs no launcher.
 
+### External tools workflow
+
+`.github/workflows/external-tools.yml` runs the `external-launcher` classes (about half an hour, serial) on `vars.CI_LONG_RUNNER`, nightly at 02:41 UTC and on demand: `gh workflow run external-tools.yml`. It first checks the three launchers at the paths above and names every missing one before Gradle starts, then runs `./gradlew :kettle-gradle-plugin:test --continue -PexternalLaunchers=true` with the launcher overrides. The pull-request `test-gradle-plugin` job and a plain test run exclude the tag. A nightly failure shows in the Actions tab under the workflow `External tools`; the report artifact is `reports-external-tools`. Locally, run the same Gradle command; add `-PsbtLauncher`, `-PmillLauncher` and `-PscalaCliLauncher` when the launchers are not under `/opt/homebrew/bin`.
+
+The workflow is triggered only by `schedule` and `workflow_dispatch`, never by a pull request.
+
+#### Kotlin/Native probe
+
+The probe runs only with `-PkmpNativeProbe=true`. It needs a host Kotlin/Native supports (x86_64 Linux, macOS or Windows). The workflow adds the flag when the dispatch input `native-probe` is true or the repository variable `KMP_NATIVE_PROBE` is `true`. It stays off on the current ARM64 Linux runners.
+
 ## Selective test execution
 
 On a pull request the `matrix` job runs `.github/scripts/select_tests.py` on the files the pull request changes (`git diff --name-only <base>...<head>`) and exposes one flag per job (`run-build`, `run-test-kt`, `run-test-plugin`, `run-test-rest`, `run-test-gradle-plugin`, `run-showcase`, `run-collect-reports`) plus a `reason`. A job whose flag is false is skipped, which shows as skipped and never as failed. `lint` always runs. `build` runs when any test job or `showcase` is selected, and `collect-reports` only when all four report producers are selected, so a skipped producer never leaves it with missing artifacts. A selected job therefore never depends on a skipped `build`.
