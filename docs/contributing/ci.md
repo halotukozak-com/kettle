@@ -95,11 +95,12 @@ Rule families, first match wins per path and the selections of all changed paths
 
 | paths | jobs selected |
 |-------|---------------|
-| `docs/**`, root `*.md`, `renovate.json`, `.editorconfig`, `config/**`, `LICENSE*` | none |
+| `docs/**`, root `*.md`, `renovate.json`, `.editorconfig`, `.gitignore`, `.scalafmt.conf`, `config/**`, `LICENSE*`, `NOTICE` | none |
 | `examples/**` | `showcase` |
 | `kettle-testkit/src/main`, `src/testFixtures`, `src/*Fixture*` | `test-plugin`, `test-kt`, `test-rest`, `test-gradle-plugin` |
 | `kettle-testkit/src/test` | `test-rest` |
-| `kettle-model`, `kettle-mapper`, `kettle-metadata-frontend`, `kettle-tasty-emitter`, `kettle-consumer` | every test job and `showcase` |
+| `src/test` of `kettle-util`, `kettle-model`, `kettle-mapper`, `kettle-metadata-frontend`, `kettle-tasty-emitter`, `kettle-consumer` | `test-rest` |
+| rest of `kettle-model`, `kettle-mapper`, `kettle-metadata-frontend`, `kettle-tasty-emitter`, `kettle-consumer` | every test job and `showcase` |
 | `kettle-consumer-support` | `test-rest`, `test-gradle-plugin`, `showcase` |
 | `kettle-compiler-plugin/src/test` | `test-plugin`, `test-kt` |
 | rest of `kettle-compiler-plugin` | `test-plugin`, `test-kt`, `test-gradle-plugin`, `showcase` |
