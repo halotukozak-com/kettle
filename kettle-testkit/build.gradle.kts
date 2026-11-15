@@ -40,6 +40,14 @@ val kettleArrowRelease: String =
     findTypedProperty<String>("kettleArrowRelease")
         ?: error("kettleArrowRelease (gradle.properties) is not set")
 
+// The releases of the pre-existing real-library proofs (arrowCoreProbe, the glue fixture, arrowFxCoroutinesProbe).
+val kettleArrowCoreProofRelease: String =
+    findTypedProperty<String>("kettleArrowCoreProofRelease")
+        ?: error("kettleArrowCoreProofRelease (gradle.properties) is not set")
+val kettleArrowFxProofRelease: String =
+    findTypedProperty<String>("kettleArrowFxProofRelease")
+        ?: error("kettleArrowFxProofRelease (gradle.properties) is not set")
+
 // One resolvable probe per candidate line of arrow-census-modules.txt (the published jar, its transitive
 // jars and kotlin-stdlib). The file is a configuration-cache input through providers.fileContents.
 val arrowCensusModules: List<Pair<String, String>> =
@@ -357,7 +365,7 @@ val nestedClassifierFixtureElements = configurations.create("nestedClassifierFix
 artifacts.add(nestedClassifierFixtureElements.name, nestedClassifierFixtureJar)
 
 // A resolvable, non-consumable configuration exposing
-// the REAL published io.arrow-kt:arrow-core jar at kettleArrowRelease (Gradle variant-selects arrow-core-jvm) plus its
+// the REAL published io.arrow-kt:arrow-core jar at kettleArrowCoreProofRelease (Gradle variant-selects arrow-core-jvm) plus its
 // three sibling jars (arrow-atomic-jvm, arrow-annotations-jvm, arrow-exception-utils-jvm) and
 // kotlin-stdlib (matching kettleKotlinVersion) as a resolved file list to :kettle-testkit:test -- this
 // never builds Arrow, it is a pure Maven-Central resolve.
@@ -1092,7 +1100,7 @@ dependencies {
     "kotlinPinnedStdlib"("org.jetbrains.kotlin:kotlin-stdlib:$kettlePinnedKotlinVersion")
 
     // The REAL published Arrow jar, resolved (never built) for the headless Arrow gate.
-    "arrowCoreProbe"("io.arrow-kt:arrow-core:$kettleArrowRelease")
+    "arrowCoreProbe"("io.arrow-kt:arrow-core:$kettleArrowCoreProofRelease")
     // The REAL published OkHttp jar, resolved (never built) for the corrupted-classfile gate.
     "okhttpProbe"("com.squareup.okhttp3:okhttp-jvm:5.5.0")
     "okhttpProbe"(kotlin("stdlib"))
@@ -1144,7 +1152,7 @@ dependencies {
     "okioProbe"(kotlin("stdlib"))
     "sqldelightRuntimeProbe"("app.cash.sqldelight:runtime-jvm:2.4.1")
     "sqldelightRuntimeProbe"(kotlin("stdlib"))
-    "arrowFxCoroutinesProbe"("io.arrow-kt:arrow-fx-coroutines-jvm:$kettleArrowRelease")
+    "arrowFxCoroutinesProbe"("io.arrow-kt:arrow-fx-coroutines-jvm:$kettleArrowFxProofRelease")
     "arrowFxCoroutinesProbe"(kotlin("stdlib"))
     "kotlinxIoCoreProbe"("org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.2")
     "kotlinxIoCoreProbe"(kotlin("stdlib"))
@@ -1157,7 +1165,7 @@ dependencies {
         add(arrowCensusProbes.getValue(artifact).name, kotlin("stdlib"))
     }
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO com.halotukozak here.
-    "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:$kettleArrowRelease")
+    "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:$kettleArrowCoreProofRelease")
     "arrowGlueFixtureImplementation"(kotlin("stdlib"))
     "koinModuleFixtureImplementation"("io.insert-koin:koin-core-jvm:4.2.2")
     "koinModuleFixtureImplementation"(kotlin("stdlib"))
