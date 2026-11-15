@@ -657,3 +657,9 @@ td .chip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.proof {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--sl-color-gray-2);
+}

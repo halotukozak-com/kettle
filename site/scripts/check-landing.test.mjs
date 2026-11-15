@@ -45,14 +45,18 @@ test('each code sample starts with a line that exists verbatim in its named sour
   const samples = [
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt', 'sealed class Shape'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))'],
-    ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Defaults.kt', 'fun greet(name: String, greeting: String = "hello"): String = "$greeting, $name"'],
-    ['examples/feature-showcase/scala-consumer/Main.scala', '  println(s"greet(\\"Bob\\", \\"hi\\") = ${greet("Bob", "hi")}")'],
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Basics.kt', 'fun describePoint(p: Point): String = "Point(${p.x}, ${p.y})"'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  println(s"describePoint(p1) = ${describePoint(p1)}")'],
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Variance.kt', 'class Box<out T>(val value: T)'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  val boxedCircleExplicit: Box[Circle] = new Box[Circle](Circle(1.0))'],
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/ContextParams.kt', 'context(logger: Logger)'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  val logger = new Logger()'],
+    ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)'],
+    ['examples/coroutines-showcase/build.sbt', '  ("org.jetbrains.kotlinx" % "kotlinx-coroutines-core-jvm" % "1.8.0")'],
+    ['kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/EitherSwapConsumer.scala', '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()'],
+    ['examples/consumer-showcase/build.sbt', '  "io.arrow-kt" % "arrow-core-jvm" % "2.2.3",'],
+    ['kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/Sc1RoutesVarargProbe.scala', '    val h1 = "/r1".bind(Method.GET).to((req: Request) => Response(Status.OK, "HTTP/1.1"))'],
+    ['examples/consumer-showcase/build.sbt', '  "org.http4k" % "http4k-core" % "6.58.0.0",'],
   ];
   const text = decode(body());
   for (const [path, firstLine] of samples) {

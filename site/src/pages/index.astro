@@ -12,15 +12,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 // Every sample is read verbatim, by whole lines, at build time from the tested feature-showcase fixture, so none can drift
 // or be invented. The Kotlin side is the library Kettle derives; the Scala side is Main.scala, the call site that compiles
-// and runs against the derived jar. Kotlin sources: kotlin-lib/src/main/kotlin/com/example/features/{Shapes,Basics,Defaults,Variance,ContextParams}.kt.
+// and runs against the derived jar. Kotlin sources: kotlin-lib/src/main/kotlin/com/example/features/{Shapes,Basics,Variance,ContextParams}.kt.
 const showcase = 'examples/feature-showcase';
 const kotlinDir = `${showcase}/kotlin-lib/src/main/kotlin/com/example/features`;
 const scalaSource = `${showcase}/scala-consumer/Main.scala`;
 const scalaFile = 'Main.scala';
-const greetLine = 'fun greet(name: String, greeting: String = "hello"): String = "$greeting, $name"';
+const fixtures = 'kettle-testkit/src/test/resources/consumerFixtures';
+const consumerBuild = 'examples/consumer-showcase/build.sbt';
+const coroutinesTest = 'kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala';
 
-// Five pairs across the capability areas, none of them about data classes or enums alone: a sealed hierarchy with an
-// exhaustive match, top-level and extension functions, default arguments, variance, and context parameters.
+// Seven pairs across the capability areas: a sealed hierarchy with an exhaustive match, extension functions, variance and
+// context parameters from the showcase, then coroutines, Arrow and http4k, where the left panel is the dependency line of
+// a published jar (it has no Kotlin source to show) and the right panel is Scala from a fixture CI runs.
 const examples = [
   {
     name: 'sealed',
@@ -54,17 +57,6 @@ const examples = [
     ),
   },
   {
-    name: 'defaults',
-    label: 'Default arguments',
-    kotlinFile: 'Defaults.kt',
-    kotlin: excerpt(`${kotlinDir}/Defaults.kt`, greetLine, greetLine),
-    scala: excerpt(
-      scalaSource,
-      '  println(s"greet(\\"Bob\\", \\"hi\\") = ${greet("Bob", "hi")}")',
-      '  println(s"greet(\\"Bob\\") [defaulted greeting] = ${greet("Bob")}")',
-    ),
-  },
-  {
     name: 'variance',
     label: 'Generics with variance',
     kotlinFile: 'Variance.kt',
@@ -85,6 +77,57 @@ const examples = [
       '  val logger = new Logger()',
       '  println(s"greetWithLog(\\"Grace\\") = $greeted, logger.seen = ${logger.seen.toString}")',
     ),
+  },
+  {
+    name: 'coroutines',
+    label: 'Coroutines and Flow',
+    kotlinFile: 'build.sbt',
+    kotlinLang: 'scala',
+    scalaFile: 'SuspendFlowBridgeTest.scala',
+    kotlin: excerpt(
+      'examples/coroutines-showcase/build.sbt',
+      '  ("org.jetbrains.kotlinx" % "kotlinx-coroutines-core-jvm" % "1.8.0")',
+      '  ("org.jetbrains.kotlinx" % "kotlinx-coroutines-core-jvm" % "1.8.0")',
+    ),
+    scala: excerpt(
+      coroutinesTest,
+      '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)',
+      '    Await.result(future, 5.seconds)',
+    ),
+    proof:
+      'Published kotlinx-coroutines, no Kotlin source of its own. The Scala is a test in the kettle-coroutines-runtime module, which CI runs.',
+  },
+  {
+    name: 'arrow',
+    label: 'Arrow: Either',
+    kotlinFile: 'build.sbt',
+    kotlinLang: 'scala',
+    scalaFile: 'EitherSwapConsumer.scala',
+    kotlin: excerpt(
+      consumerBuild,
+      '  "io.arrow-kt" % "arrow-core-jvm" % "2.2.3",',
+      '  "io.arrow-kt" % "arrow-core-jvm" % "2.2.3",',
+    ),
+    scala: excerpt(`${fixtures}/arrow-either-swap/EitherSwapConsumer.scala`, '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()', '    }'),
+    proof: 'Published Arrow, no Kotlin source of its own. The Scala is the arrow-either-swap fixture of the kettle-testkit module, which CI runs.',
+  },
+  {
+    name: 'http4k',
+    label: 'http4k: routing',
+    kotlinFile: 'build.sbt',
+    kotlinLang: 'scala',
+    scalaFile: 'Sc1RoutesVarargProbe.scala',
+    kotlin: excerpt(
+      consumerBuild,
+      '  "org.http4k" % "http4k-core" % "6.58.0.0",',
+      '  "org.http4k" % "http4k-core" % "6.58.0.0",',
+    ),
+    scala: excerpt(
+      `${fixtures}/http4k-routes-vararg-handler-count/Sc1RoutesVarargProbe.scala`,
+      '    val h1 = "/r1".bind(Method.GET).to((req: Request) => Response(Status.OK, "HTTP/1.1"))',
+      '    routes(h1, h2).routes.size()',
+    ),
+    proof: 'Published http4k, no Kotlin source of its own. The Scala is the http4k-routes-vararg-handler-count fixture of the kettle-testkit module, which CI runs.',
   },
 ];
 
@@ -159,30 +202,31 @@ const head = [
     <section class="example" aria-labelledby="example-title">
       <h2 id="example-title">Write Kotlin, use it from Scala</h2>
       <p class="lead">
-        Kettle derives Scala 3 declarations from your Kotlin ones, so ordinary Scala code works on them. Five short
-        examples, one per kind of construct.
+        Kettle derives Scala 3 declarations from your Kotlin ones, so ordinary Scala code works on them. Seven short
+        examples: your own Kotlin, then published libraries.
       </p>
       {
-        examples.map(({ name, label, kotlin, scala, kotlinFile }) => (
+        examples.map(({ name, label, kotlin, scala, kotlinFile, kotlinLang = 'kotlin', scalaFile: scalaTitle = scalaFile, proof }) => (
           <div class="mini">
             <h3 class="mini-title">{label}</h3>
             <Seam name={name}>
               <Fragment slot="kotlin">
                 <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${label}`}>
-                  <Code code={kotlin} lang="kotlin" title={kotlinFile} wrap />
+                  <Code code={kotlin} lang={kotlinLang} title={kotlinFile} wrap />
                 </div>
               </Fragment>
               <Fragment slot="scala">
-                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}, ${label}`}>
-                  <Code code={scala} lang="scala" title={scalaFile} wrap />
+                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaTitle}, ${label}`}>
+                  <Code code={scala} lang="scala" title={scalaTitle} wrap />
                 </div>
               </Fragment>
             </Seam>
+            {proof && <p class="proof">{proof}</p>}
           </div>
         ))
       }
       <p class="source">
-        All samples come from the feature showcase in the repository, which CI builds and runs end to end.
+        The first four samples come from the feature showcase in the repository, which CI builds and runs end to end.
       </p>
     </section>
 
