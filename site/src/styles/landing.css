@@ -313,9 +313,11 @@ body {
   white-space: inherit;
 }
 
-/* The seam: a slim gradient connector with a TASTY pill on it, from the Kotlin side to the Scala side. */
+/* The seam is the border between two worlds: a perforated divider, violet on its Kotlin side and red on its Scala side,
+   with an arrow-shaped TASTY gate that carries Kotlin across. */
 .seam {
-  --seam-line: linear-gradient(180deg, #7f52ff, #c711e1 30%, #f88909 55%, #dc322f 80%, #8f1d1b);
+  --seam-x: linear-gradient(90deg, #8b5cff 0 50%, #e23b34 50% 100%);
+  --seam-gate: linear-gradient(90deg, #6a3fe0, #b0189c 55%, #c4282a);
   position: relative;
   display: grid;
   place-items: center;
@@ -328,31 +330,34 @@ body {
   content: '';
   position: absolute;
   inset: 0 auto 0 50%;
-  width: 3px;
-  margin-left: -1.5px;
-  background: var(--seam-line);
+  width: 8px;
+  margin-left: -4px;
+  background: var(--seam-x);
   border-radius: 2px;
 }
 
+.seam::before {
+  mask: repeating-linear-gradient(180deg, #000 0 10px, transparent 10px 16px);
+}
+
 .seam::after {
-  filter: blur(9px);
-  opacity: 0.65;
+  filter: blur(10px);
+  opacity: 0.45;
 }
 
 .seam span {
   position: relative;
   z-index: 1;
-  padding: 0.3rem 0.75rem;
-  border: 1.5px solid transparent;
-  border-radius: 999px;
-  background:
-    linear-gradient(var(--kettle-surface), var(--kettle-surface)) padding-box,
-    var(--seam-line) border-box;
-  color: var(--sl-color-gray-1);
+  width: 4.4rem;
+  padding: 0.42rem 0.9rem 0.42rem 0.55rem;
+  background: var(--seam-gate);
+  clip-path: polygon(0 0, calc(100% - 0.8rem) 0, 100% 50%, calc(100% - 0.8rem) 100%, 0 100%);
+  color: #fff;
   font-family: var(--sl-font-mono);
   font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-align: left;
 }
 
 .seam-dot {
@@ -411,8 +416,29 @@ body {
   }
 
   .seam {
-    height: 4.5rem;
+    --seam-x: linear-gradient(180deg, #8b5cff 0 50%, #e23b34 50% 100%);
+    --seam-gate: linear-gradient(180deg, #6a3fe0, #b0189c 55%, #c4282a);
+    height: 4.75rem;
     margin-block: 0;
+  }
+
+  .seam::before,
+  .seam::after {
+    inset: 50% 0 auto 0;
+    width: auto;
+    height: 8px;
+    margin: -4px 0 0;
+  }
+
+  .seam::before {
+    mask: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 16px);
+  }
+
+  .seam span {
+    width: 4.2rem;
+    padding: 0.4rem 0.4rem 1rem;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.7rem), 50% 100%, 0 calc(100% - 0.7rem));
+    text-align: center;
   }
 }
 
@@ -730,21 +756,36 @@ body {
     animation: draw-down 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
 
-  /* One light travels down the connector, Kotlin to Scala, only while the seam is on screen (script adds .live). */
+  /* One light crosses the border, Kotlin to Scala, only while the seam is on screen (script adds .live). */
   .seam.live .seam-dot {
     display: block;
     position: absolute;
-    left: 50%;
-    top: 0;
+    left: 0;
+    top: 50%;
     z-index: 0;
-    width: 7px;
-    height: 7px;
-    margin-left: -3.5px;
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
     border-radius: 50%;
     background: #fff;
     box-shadow: 0 0 10px 2px rgb(255 255 255 / 0.55);
     opacity: 0;
-    animation: seam-flow 6s cubic-bezier(0.45, 0.05, 0.4, 1) infinite;
+    animation: seam-cross 6s cubic-bezier(0.45, 0.05, 0.4, 1) infinite;
+  }
+
+  @keyframes seam-cross {
+    0% {
+      left: 0;
+      opacity: 0;
+    }
+    10%,
+    80% {
+      opacity: 1;
+    }
+    100% {
+      left: calc(100% - 8px);
+      opacity: 0;
+    }
   }
 
   @keyframes seam-flow {
@@ -752,12 +793,12 @@ body {
       top: 0;
       opacity: 0;
     }
-    8%,
+    10%,
     80% {
       opacity: 1;
     }
     100% {
-      top: calc(100% - 7px);
+      top: calc(100% - 8px);
       opacity: 0;
     }
   }
@@ -772,6 +813,21 @@ body {
     from {
       transform: scale(1, 0);
     }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 40rem) {
+  .seam::before,
+  .seam::after {
+    transform-origin: left;
+    animation-name: draw-across;
+  }
+
+  .seam.live .seam-dot {
+    left: 50%;
+    top: 0;
+    margin: 0 0 0 -4px;
+    animation-name: seam-flow;
   }
 }
 
