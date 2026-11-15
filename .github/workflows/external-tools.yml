@@ -1,0 +1,102 @@
+name: External tools
+
+# The kettle-gradle-plugin tests tagged `external-launcher` shell out to a real sbt, Mill and scala-cli and take about half
+# an hour. They live in their own workflow so the pull-request job stays short and leaves these classes out.
+# Start it by hand with: gh workflow run external-tools.yml
+on:
+  schedule:
+    # The minute is off the hour on purpose, to stay clear of the other scheduled runs.
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+    inputs:
+      native-probe:
+        description: Also run the Kotlin/Native probe (needs a host Kotlin/Native supports)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=4"
+
+jobs:
+  launcher-suites:
+    name: launcher suites
+    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    timeout-minutes: 90
+    env:
+      # ivy2Local first, then the mirror: the default Maven Central list answers HTTP 429 on the shared runner IP.
+      COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/maven-mirror
+        with:
+          url: ${{ vars.MAVEN_MIRROR_URL }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
+          cache-read-only: true
+
+      - name: Check launchers
+        run: |
+          missing=()
+          for tool in sbt mill scala-cli; do
+            path="/usr/local/bin/$tool"
+            if [ -x "$path" ]; then
+              echo "$path present"
+            else
+              missing+=("$path")
+            fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::missing or not executable launchers: ${missing[*]}"
+            exit 1
+          fi
+          /usr/local/bin/scala-cli --version
+          /usr/local/bin/sbt --version
+          MILL_VERSION=0.12.5 /usr/local/bin/mill --version
+
+      - name: Choose the Kotlin/Native probe flag
+        env:
+          NATIVE_PROBE: ${{ inputs.native-probe == true || vars.KMP_NATIVE_PROBE == 'true' }}
+        run: |
+          if [ "$NATIVE_PROBE" = true ]; then
+            echo "NATIVE_PROBE_ARG=-PkmpNativeProbe=true" >> "$GITHUB_ENV"
+          else
+            echo "NATIVE_PROBE_ARG=" >> "$GITHUB_ENV"
+          fi
+
+      - name: Test launcher suites
+        run: |
+          args=(
+            -PexternalLaunchers=true
+            -PsbtLauncher=/usr/local/bin/sbt
+            -PmillLauncher=/usr/local/bin/mill
+            -PscalaCliLauncher=/usr/local/bin/scala-cli
+          )
+          [ -z "$NATIVE_PROBE_ARG" ] || args+=("$NATIVE_PROBE_ARG")
+          ./gradlew :kettle-gradle-plugin:test --continue "${args[@]}"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-external-tools
+          path: |
+            **/build/reports/tests/**
+            **/build/test-results/**/*.xml
+          if-no-files-found: ignore
