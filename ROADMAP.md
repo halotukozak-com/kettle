@@ -802,7 +802,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 196: PUBLISH-02** (v0.28) — signing, upload mechanism decision, inert remote targets (user checkpoints).
 - [ ] **Phase 197: PUBLISH-03** (v0.28) — workflow safety checker, PR dry run, tag-gated release workflow (user checkpoint).
 - [ ] **Phase 198: PUBLISH-04** (v0.28) — staged rehearsal and release runbook (user checkpoints).
-- [ ] **Phase 199: IDIOM-01** (v0.30) — census script, baseline and ranked list.
+- [x] **Phase 199: IDIOM-01** (v0.30) — census script, baseline and ranked list; both plans done, ranked list approved by the user 2026-11-14.
 - [ ] **Phase 200: IDIOM-02** (v0.30) — idiom slices per module group.
 - [ ] **Phase 201: IDIOM-03** (v0.30) — inline audit with measurements.
 - [ ] **Phase 202: IDIOM-04** (v0.30) — value-class audit, ranked candidates, pilot.
