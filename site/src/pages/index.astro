@@ -132,7 +132,7 @@ const head = [
     <section aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
       <p class="lead">
-        Kettle reads Kotlin declarations, translates them and writes a TASTY file for each class, in the format
+        Kettle reads Kotlin declarations, translates them and writes a TASTY file for each class, in the format{' '}
         <code>scalac</code> itself produces. A Kotlin declaration then typechecks as if someone had written it in Scala 3.
       </p>
       <HowItWorks />
@@ -160,15 +160,15 @@ const head = [
       <Seam name="e2e" kotlinHeading="Kotlin library">
         <Fragment slot="kotlin">
           <div class="panel" tabindex="0" role="region" aria-label="Gradle build file sample, build.gradle.kts">
-            <Code code={authorBuild} lang="kotlin" title="build.gradle.kts" wrap />
+            <Code code={authorBuild} lang="kotlin" title="build.gradle.kts" />
           </div>
           <div class="panel" tabindex="0" role="region" aria-label="Kotlin sample, Shapes.kt">
-            <Code code={e2eKotlin} lang="kotlin" title="Shapes.kt" wrap />
+            <Code code={e2eKotlin} lang="kotlin" title="Shapes.kt" />
           </div>
         </Fragment>
         <Fragment slot="scala">
           <div class="panel" tabindex="0" role="region" aria-label="Scala sample, Main.scala, data class">
-            <Code code={e2eScala} lang="scala" title="Main.scala" wrap />
+            <Code code={e2eScala} lang="scala" title="Main.scala" />
           </div>
           <RunOutput id="e2e-run" lines={recorded.examples.dataClass.lines} prompt="$ scala-cli run Main.scala" />
         </Fragment>
@@ -187,12 +187,12 @@ const head = [
             <Seam name={name}>
               <Fragment slot="kotlin">
                 <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${label}`}>
-                  <Code code={kotlin} lang="kotlin" title={kotlinFile} wrap />
+                  <Code code={kotlin} lang="kotlin" title={kotlinFile} />
                 </div>
               </Fragment>
               <Fragment slot="scala">
                 <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}, ${label}`}>
-                  <Code code={scala} lang="scala" title={scalaFile} wrap />
+                  <Code code={scala} lang="scala" title={scalaFile} />
                 </div>
                 <RunOutput
                   id={`${name}-run`}
@@ -210,10 +210,10 @@ const head = [
         <Seam name="libs" kotlinHeading="Build file">
           <Fragment slot="kotlin">
             <div class="panel" tabindex="0" role="region" aria-label="Gradle build file sample, build.gradle.kts">
-              <Code code={gradleBuild} lang="kotlin" title="build.gradle.kts" wrap />
+              <Code code={gradleBuild} lang="kotlin" title="build.gradle.kts" />
             </div>
             <div class="panel" tabindex="0" role="region" aria-label="sbt plugin file sample, project/plugins.sbt">
-              <Code code={sbtBuild} lang="scala" title="project/plugins.sbt" wrap />
+              <Code code={sbtBuild} lang="scala" title="project/plugins.sbt" />
             </div>
           </Fragment>
           <Fragment slot="scala">
@@ -221,7 +221,7 @@ const head = [
               libraries.map(({ name, file, code, result }) => (
                 <>
                   <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${file}, ${name}`}>
-                    <Code code={code} lang="scala" title={`${name}: ${file}`} wrap />
+                    <Code code={code} lang="scala" title={`${name}: ${file}`} />
                   </div>
                   {result && (
                   <RunOutput
