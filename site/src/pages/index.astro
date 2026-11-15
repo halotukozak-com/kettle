@@ -146,12 +146,12 @@ const head = [
             <Seam name={name} level={5}>
               <Fragment slot="kotlin">
                 <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${label}`}>
-                  <Code code={kotlin} lang="kotlin" title={kotlinFile} />
+                  <Code code={kotlin} lang="kotlin" title={kotlinFile} meta="nocopy" />
                 </div>
               </Fragment>
               <Fragment slot="scala">
                 <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}, ${label}`}>
-                  <Code code={scala} lang="scala" title={scalaFile} />
+                  <Code code={scala} lang="scala" title={scalaFile} meta="nocopy" />
                 </div>
                 <RunOutput
                   id={`${name}-run`}
@@ -185,7 +185,7 @@ const head = [
               libraries.map(({ name, file, code, result }) => (
                 <>
                   <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${file}, ${name}`}>
-                    <Code code={code} lang="scala" title={`${name}: ${file}`} />
+                    <Code code={code} lang="scala" title={`${name}: ${file}`} meta="nocopy" />
                   </div>
                   {result && (
                   <RunOutput
@@ -228,12 +228,12 @@ const head = [
             <Code code={authorBuild} lang="kotlin" title="build.gradle.kts" />
           </div>
           <div class="panel" tabindex="0" role="region" aria-label="Kotlin sample, Shapes.kt">
-            <Code code={e2eKotlin} lang="kotlin" title="Shapes.kt" />
+            <Code code={e2eKotlin} lang="kotlin" title="Shapes.kt" meta="nocopy" />
           </div>
         </Fragment>
         <Fragment slot="scala">
           <div class="panel" tabindex="0" role="region" aria-label="Scala sample, Main.scala, data class">
-            <Code code={e2eScala} lang="scala" title="Main.scala" />
+            <Code code={e2eScala} lang="scala" title="Main.scala" meta="nocopy" />
           </div>
           <RunOutput id="e2e-run" lines={recorded.examples.dataClass.lines} prompt="$ scala-cli run Main.scala" />
         </Fragment>

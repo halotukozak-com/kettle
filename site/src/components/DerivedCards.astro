@@ -17,14 +17,14 @@ const cards = featureCards();
           kotlin && (
             <div class="kotlin">
               <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${title}`}>
-                <Code code={kotlin} lang="kotlin" title={kotlinFile} />
+                <Code code={kotlin} lang="kotlin" title={kotlinFile} meta="nocopy" />
               </div>
             </div>
           )
         }
         <div class="scala">
           <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaFile}, ${title}`}>
-            <Code code={scala} lang="scala" title={scalaFile} />
+            <Code code={scala} lang="scala" title={scalaFile} meta="nocopy" />
           </div>
           {run && <RunOutput id={`${name}-run`} lines={recorded.examples[run].lines} prompt="$ scala-cli run Main.scala" />}
         </div>

@@ -300,3 +300,8 @@ test('there is no font switcher', { skip }, () => {
   assert.ok(!/aria-label="Font"|dataset\.font|kettle-font/.test(html()));
   assert.ok(!/data-font|font-preview/.test(readFileSync(join(SITE, 'src', 'styles', 'landing.css'), 'utf8')));
 });
+
+test('landing code windows have no copy button; documentation code blocks keep theirs', { skip }, () => {
+  assert.equal((html().match(/class="copy"/g) ?? []).length, 3, 'only the build-file snippets keep a copy button');
+  assert.match(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8'), /class="copy"/);
+});
