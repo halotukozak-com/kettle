@@ -9,6 +9,7 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldAllResolveToPackageFacade
 import halotukozak.kettle.util.classBytesFromJar
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
@@ -16,6 +17,7 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -79,13 +81,6 @@ private val RAISE_GET_VALUE_NOTHING_SKIP_MARKER: String =
  */
 private val RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER: String =
     "RaiseContextualKt.raise(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;"
-
-/**
- * Arrow's `catch` (Either), `catch` (two Raise overloads) and `recover` are reified functions whose body
- * holds a try/catch, which the ClassTag rewriter refuses; each is reported as one runtime-backing skip.
- */
-private fun isReifiedTryCatchRefusal(skip: String): Boolean =
-    "cannot rewrite reified" in skip && "has a try/catch block" in skip
 
 private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = [
     $$"Either$package$.right",
@@ -203,7 +198,7 @@ class ArrowConsumerProofTest {
         // dedicated "has no runtime-backing skips" test below), so every caller of derived() gets that
         // same guarantee for free, not only the required-surface subset the diagnostics check above keeps.
         withClue({ "runtime-backing skips deriving the real arrow-core-jvm jar: ${arrowDerived.skipped}" }) {
-            arrowDerived.skipped.filterNot(::isReifiedTryCatchRefusal).shouldBeEmpty()
+            arrowDerived.skipped.shouldBeEmpty()
         }
         val glueDerived = DerivedJarAssembler.assemble(
             plainJar = arrowGlueFixtureJar,
@@ -359,11 +354,11 @@ class ArrowConsumerProofTest {
      * an always-failing ordinary attempt) and 6 genuinely open entries whose `kotlin.Result` extension
      * receiver the bridge builder dropped (`flatMap`, both non-suspend `toResult` overloads, and the
      * context `bind`). Re-measured fresh (cache cleared) after the fix, all 8 are gone and none were
-     * replaced by a new entry: the only runtime-backing skips left are the four reified `catch`/`recover`
-     * refusals (their bodies hold a try/catch). Any other skip is a regression, not expected noise.
+     * replaced by a new entry. The four reified `catch`/`recover` functions, whose bodies hold a try/catch,
+     * are backed through the replayed exception table, so the derivation has no runtime-backing skips at all.
      */
     @Test
-    fun `the real arrow-core-jvm derivation skips only the four reified try-catch functions`(
+    fun `the real arrow-core-jvm derivation has no runtime-backing skips`(
         @TempDir tmp: Path,
     ) {
         val d = DerivedJarAssembler.assemble(
@@ -372,8 +367,56 @@ class ArrowConsumerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        d.skipped.filterNot(::isReifiedTryCatchRefusal).shouldBeEmpty()
-        d.skipped.count(::isReifiedTryCatchRefusal) shouldBe 4
+        d.skipped.shouldBeEmpty()
+    }
+
+    /**
+     * The derived reified `catch` takes a `ClassTag` for the handled throwable: it returns the handler's
+     * result for a matching exception and lets any other exception escape, on a real JVM.
+     */
+    @Test
+    fun `the derived reified catch handles a matching throwable and rethrows another`(
+        @TempDir tmp: Path,
+    ) {
+        val d = DerivedJarAssembler.assemble(
+            plainJar = arrowCoreJvmJar,
+            classpath = arrowSiblingJars,
+            workRoot = tmp,
+            outJar = tmp.resolve("derived.jar"),
+        )
+        val loader = URLClassLoader(
+            ([d.jar] + arrowSiblingJars + ScalaOracle.classpathEntries + kettleRuntimeJar)
+                .map { it.toUri().toURL() }
+                .toTypedArray(),
+            ClassLoader.getPlatformClassLoader(),
+        )
+        val owner = loader.loadClass($$"arrow.core.raise.RaiseKt$package$")
+        val receiver = owner.getField($$"MODULE$").get(null)
+        val function0 = loader.loadClass("kotlin.jvm.functions.Function0")
+        val function1 = loader.loadClass("kotlin.jvm.functions.Function1")
+        val classTag = loader.loadClass("scala.reflect.ClassTag")
+        val catchMethod = owner.declaredMethods.single {
+            it.name == "catch" && it.parameterTypes.contentEquals([function0, function1, classTag])
+        }
+
+        fun tagOf(cls: Class<*>): Any = loader.loadClass($$"scala.reflect.ClassTag$").let {
+            it.getMethod("apply", Class::class.java).invoke(it.getField($$"MODULE$").get(null), cls)
+        }
+
+        fun action(thrown: Throwable?): Any = Proxy.newProxyInstance(loader, arrayOf(function0)) { _, _, _ ->
+            thrown?.let { throw it } ?: "fine"
+        }
+
+        val handler = Proxy.newProxyInstance(loader, arrayOf(function1)) { _, _, args ->
+            "handled: ${(args[0] as Throwable).message}"
+        }
+
+        val tag = tagOf(IllegalStateException::class.java)
+        catchMethod.invoke(receiver, action(null), handler, tag) shouldBe "fine"
+        catchMethod.invoke(receiver, action(IllegalStateException("boom")), handler, tag) shouldBe "handled: boom"
+        shouldThrow<InvocationTargetException> {
+            catchMethod.invoke(receiver, action(IllegalArgumentException("nope")), handler, tag)
+        }.targetException.shouldBeInstanceOf<IllegalArgumentException>()
     }
 
     /**
