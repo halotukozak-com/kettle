@@ -13,6 +13,7 @@ import halotukozak.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBod
 import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitSuspendCheckedBoxReturn
+import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitTransplantedBody
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitUnboxImpl
 import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Ok
@@ -826,10 +827,11 @@ internal object ModuleFacadeRuntimeBacking {
                             // sequence kotlinc's own compiled invokeSuspend already uses at this exact position
                             // (measured directly); every OTHER suspend forwarder keeps the plain, unmodified
                             // emitReturn shape.
-                            if (forwarder.directBridgeReturn) {
-                                emitSuspendCheckedBoxReturn()
-                            } else {
-                                emitReturn(forwarderType.returnType)
+                            val boxedReturn = forwarder.boxedReturn
+                            when {
+                                forwarder.directBridgeReturn -> emitSuspendCheckedBoxReturn()
+                                boxedReturn != null -> emitBoxedValueClassReturn(boxedReturn)
+                                else -> emitReturn(forwarderType.returnType)
                             }
                         }
                     }

@@ -6,9 +6,16 @@ plugins {
     id("org.jetbrains.kotlin.jvm") apply false
 }
 
+fun requireReleaseVersion(version: String) {
+    require(!version.endsWith("-SNAPSHOT")) { "releaseVersion must not be a snapshot: $version" }
+    require(Regex("""\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?""").matches(version)) {
+        "releaseVersion must be MAJOR.MINOR.PATCH[-prerelease]: $version"
+    }
+}
+
 allprojects {
     group = "com.halotukozak"
-    version = "0.1.0-SNAPSHOT"
+    version = findTypedProperty<String>("releaseVersion")?.also(::requireReleaseVersion) ?: "0.1.0-SNAPSHOT"
 }
 
 // Tests leak temp directories; give each Test task its own, self-cleaning java.io.tmpdir (see helper).
@@ -19,7 +26,7 @@ subprojects {
 // kettle-gradle-plugin's functional test runs a REAL Gradle build in a temp directory.
 // That build resolves the Kettle compiler plugin exactly the way any consumer would — by Maven coordinate,
 // off a repository — because the Kotlin Gradle Plugin puts SubpluginArtifact coordinates on a
-// kotlinCompilerPluginClasspath configuration and resolves them (ARCHITECTURE.md Anti-Pattern 3 forbids the
+// kotlinCompilerPluginClasspath configuration and resolves them (docs/contributing/architecture.md Anti-Pattern 3 forbids the
 // project dependency that would otherwise short-circuit this). Nothing is published remotely yet, so these
 // four modules publish into a build-local file repository the fixture project points at.
 //
@@ -112,6 +119,7 @@ subprojects {
 }
 
 registerKtlintTasks(project, libs.versions.ktlint.get())
+registerScalafmtTasks(project)
 
 // A machine-readable echo of the versions this build ACTUALLY resolved, so CI (and a developer
 // running one command locally) can assert that -PkotlinVersion / -PscalaTestVersion genuinely reached every

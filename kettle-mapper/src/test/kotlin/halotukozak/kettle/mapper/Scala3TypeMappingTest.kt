@@ -640,7 +640,6 @@ class Scala3TypeMappingTest {
     fun `every Kotlin primitive-array type maps to scala Array of its element primitive`(
         kotlinSimpleName: String,
         elementSimpleName: String,
-        @Suppress("UNUSED_PARAMETER") descriptor: String,
     ) {
         val result = KTypeRef(NES("kotlin"), NES(kotlinSimpleName)).toScala3()
         result shouldBe
@@ -670,8 +669,6 @@ class Scala3TypeMappingTest {
     @MethodSource("primitiveArrayTable")
     fun `no primitive-array type gains a new unrepresentableReason refusal`(
         kotlinSimpleName: String,
-        @Suppress("UNUSED_PARAMETER") elementSimpleName: String,
-        @Suppress("UNUSED_PARAMETER") descriptor: String,
     ) {
         Scala3TypeMapping.unrepresentableReason(KTypeRef(NES("kotlin"), NES(kotlinSimpleName))).shouldBeNull()
     }

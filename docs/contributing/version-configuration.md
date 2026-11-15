@@ -46,6 +46,49 @@ two values sharing a value was never a construction, only a historical accident 
 deliberate, re-derivable no-bump decision, not an oversight, and it holds any time `kettleScalaLatestVersion`
 moves again.
 
+## Toolchain and pinned versions
+
+| Component                      | Version                                                                   | Where it is pinned |
+|--------------------------------|---------------------------------------------------------------------------|--------------------|
+| Gradle                         | 9.9.1 (wrapper)                                                           | `gradle/wrapper/gradle-wrapper.properties` |
+| JDK (toolchain)                | 21                                                                        | `jvmToolchain(21)` in the module build scripts |
+| Kotlin                         | 2.5.0-Beta2 (build; tested Kotlin lines: see `docs/COMPATIBILITY.md`)     | `kettleKotlinVersion` in `gradle.properties` |
+| Scala 3, floor leg             | 3.3.9 (TASTY 28.3-0 acceptance)                                           | `kettleScalaPushLegs` |
+| Scala 3, LTS leg               | 3.9.0                                                                     | `kettleScalaLtsVersion` |
+| Scala 3, next leg              | newest release above the LTS, non-blocking (resolved when CI runs)        | `kettleScalaPushLegs`, `kettleScalaNonBlockingLegs` |
+| tasty-query                    | 1.10.0                                                                    | `tastyQuery` in `gradle/libs.versions.toml` |
+| tasty-core                     | 3.8.4                                                                     | `tastyCore` in `gradle/libs.versions.toml` |
+| JUnit Jupiter                  | 5.14.4                                                                    | `junit` in `gradle/libs.versions.toml` |
+| kctfork                        | 0.14.0 (0.4.1 / 0.6.0 / 0.7.1 / 0.9.0 / 0.12.1 / 0.14.0 for the 1.9 / 2.0 / 2.1 / 2.2 / 2.3 / 2.4 test lines) | `kctfork` and the per-line `kctfork-core-ktNN` entries in `gradle/libs.versions.toml` |
+| sbt (`kettle-sbt-plugin` target) | 1.10.7 (sbt 1.x line; sbt 2.x is out of scope, see `docs/guide/feature-parity.md`) | `kettle-sbt-plugin/project/build.properties` |
+
+`tasty-core` is Kettle's own production compile dependency and stays at `3.8.4` although the Scala 3 LTS leg is
+`3.9.0`. The two are independent pins, not a typo (see "Deliberately NOT a knob" above).
+
+Kotlin and Scala 3 versions live in `gradle.properties` as Gradle properties; everything else lives in
+`gradle/libs.versions.toml`. Version ranges are not permitted in either file: a range would let JUnit resolve to a
+6.x release, and neither kctfork nor the Kotlin test framework are verified against JUnit 6 yet.
+
+## Running the build
+
+```bash
+./gradlew build                                   # default leg (kettleScalaLatestVersion)
+./gradlew build -PscalaTestVersion=3.9.0          # LTS leg, same as CI
+./gradlew build -PkotlinVersion=2.4.20            # override the Kotlin version for one invocation
+./gradlew -q printResolvedVersions                # which Kotlin/Scala versions did this build resolve?
+./gradlew :kettle-testkit:test                    # harness only
+./gradlew :kettle-model:checkModelPurity          # fails the build if kettle-model gains a compiler/Scala dependency
+```
+
+The Gradle daemon needs a supported JDK to run on. If your `JAVA_HOME` points at an unsupported JDK, set it
+explicitly before invoking the wrapper, for example `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` on macOS.
+Compilation and tests themselves always run on the JDK 21 toolchain regardless of which JDK launches Gradle.
+
+`kettle-sbt-plugin` is intentionally not part of this Gradle build (it is not in the `include(...)` list of
+`settings.gradle.kts`): it is built and published only through the real `sbt` launcher, because sbt plugins publish
+under sbt's own Ivy cross-version convention, which has no Gradle-buildable equivalent. See
+[`modules.md`](modules.md).
+
 ## Checking what a build resolved
 
 `./gradlew -q printResolvedVersions` prints five `key=value` lines showing exactly what a given invocation
@@ -136,7 +179,7 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
    `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` through `kt24.txt`. `API-ABSENT` entries drop the
    whole source file from that line's compiled test source set (the construct the file probes does not exist
    on that line's compiler); every other category is a runtime test filter instead. For the exact run/excluded
-   counts and their breakdown per line, see [`COMPATIBILITY.md`](COMPATIBILITY.md) — one place to keep those
+   counts and their breakdown per line, see [`COMPATIBILITY.md`](../COMPATIBILITY.md) — one place to keep those
    numbers current.
 
    `testKt19` through `testKt24` are not part of `check`, so a local `./gradlew build` stays fast. CI runs
@@ -170,11 +213,11 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
      `Stagger Scala legs` step delays leg N by `N x 45s` (leg 0 never waits), a workflow `concurrency` group
      keeps one run in flight per branch/PR (superseded PR runs are cancelled), and each leg resolves all of
      its tasks in a single Gradle invocation.
-- The stagger step now spaces three legs. `-PkettleScalaNightlyRepo=true` is only for the manual nightly workflow. See "Manual Scala nightly run" in [`CI.md`](CI.md); nothing in the support tables may rest on a nightly result.
+- The stagger step now spaces three legs. `-PkettleScalaNightlyRepo=true` is only for the manual nightly workflow. See "Manual Scala nightly run" in [`ci.md`](ci.md); nothing in the support tables may rest on a nightly result.
 - GitHub Actions concurrency: the per-leg jobs of three legs run beside the single-leg jobs; check that the total
   stays under the lowest plan's limit of 20 concurrent jobs.
 
-See [`COMPATIBILITY.md`](COMPATIBILITY.md) for the user-facing table of which Kotlin/Scala combinations this
+See [`COMPATIBILITY.md`](../COMPATIBILITY.md) for the user-facing table of which Kotlin/Scala combinations this
 layout actually tests.
 
 ## Why 3.LTS / 3.NEXT are not usable
@@ -192,7 +235,7 @@ succeeding 3.3 — Kettle's own "latest" matrix leg (`kettleScalaLatestVersion`)
 release. The LTS leg (`kettleScalaLtsVersion`) names the same release today; the two keys stay separate on
 purpose, so they can diverge with a one-line edit to either one. CI itself resolves a concrete version for the
 `next` leg when the run starts. (The TASTY stamp Kettle emits, 28.3-0, is a separate decision tracked in
-`docs/tasty-version-target.md` — it does not move just because the LTS value does.)
+`tasty-version-target.md` — it does not move just because the LTS value does.)
 
 Conclusion: tracking a release track forward (e.g. always building against "whatever the current LTS is") is a
 deliberate, one-line `gradle.properties` version bump in this project, not an automatic version-string
@@ -216,7 +259,7 @@ No other edit is needed. Run `./gradlew build --continue -PscalaTestVersion=<new
    actually resolved, via `halotukozak.kettle.testkit.ScalaVersions.atLeast`, not from a hardcoded version. Today the three
    assertions are skipped on the 3.3 floor leg and run on the 3.9.0 leg.
 4. If the change alters which Scala version stamps the minimum TASTY version Kettle targets, follow
-   `docs/tasty-version-target.md`'s own procedure too.
+   `tasty-version-target.md`'s own procedure too.
 
 There is no Scala-line exclusion ledger: tests that differ between Scala lines are leg-aware (`ScalaVersions` and
 per-line golden files), unlike the Kotlin lines' `kotlin-line-exclusions/` ledgers.
@@ -257,5 +300,5 @@ version bump therefore usually needs a matching kctfork bump in `gradle/libs.ver
 (step 2 above). Today this ceiling is already exceeded on the current line on purpose: the pinned
 `kettleKotlinVersion` is `2.5.0-Beta2`, but the pinned `kctfork` `0.14.0` bundles, unforced,
 `kotlin-compiler-embeddable:2.4.20` — one minor behind — because no kctfork release targets `2.5.x` yet. See
-[`COMPATIBILITY.md`](COMPATIBILITY.md#known-gap-the-current-lines-in-process-compiler) for the measured
+[`COMPATIBILITY.md`](../COMPATIBILITY.md#known-gap-the-current-lines-in-process-compiler) for the measured
 classpath and the disclosure of this gap.

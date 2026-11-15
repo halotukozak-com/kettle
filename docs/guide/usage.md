@@ -2,8 +2,8 @@
 
 A practical adoption guide — one subsection per build tool that currently has a working delivery path. Every
 snippet below is copied from a real, tested fixture (never invented), with its source file named so you can
-verify it yourself. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for why each mechanism looks the way it does, and
-[`FEATURE_PARITY.md`](FEATURE_PARITY.md) for what is validated versus deferred versus not started.
+verify it yourself. See [`overview.md`](overview.md) for why each mechanism looks the way it does, and
+[`feature-parity.md`](feature-parity.md) for what is validated versus deferred versus not started.
 
 **What works today:** Gradle, author-side (a Kotlin library you build with Kettle in its own project).
 Gradle, consumer-side (a Scala 3 project depends on someone else's already-published, plain Kotlin jar).
@@ -11,7 +11,7 @@ sbt, consumer-side and Mill, consumer-side (the same, via sbt or Mill instead of
 documented and proven manual redirect through sbt or Mill (see the last section).
 
 **What does not exist yet:** automatic, in-process scala-cli integration — this will never exist, and the
-architectural reason is given below. See `FEATURE_PARITY.md` for the exact requirement IDs and gate
+architectural reason is given below. See `feature-parity.md` for the exact requirement IDs and gate
 evidence behind every claim below.
 
 ---
@@ -43,7 +43,7 @@ can depend on directly.
 
 **What a Scala 3 consumer sees**, once they add your jar as a plain dependency: real case classes with
 `copy`/`unapply`, exhaustive `match` over sealed hierarchies, extension-method dot-syntax, named/default
-arguments, `object`/companion linkage — see [`FEATURE_PARITY.md`](FEATURE_PARITY.md) for the full construct
+arguments, `object`/companion linkage — see [`feature-parity.md`](feature-parity.md) for the full construct
 table. No configuration or plugin is required on the *consumer's* side for this path — the TASTY is baked
 into the jar you publish.
 
@@ -128,7 +128,7 @@ above) substitutes the derived jar on both `Compile` and `Runtime` classpaths au
 in a genuine forked subprocess and is cached on disk via `kettle-consumer-support`'s `DerivedJarCache` (a
 second consecutive build is a no-op — proven by identical file mtimes across runs, not inferred from wall-
 clock speed alone). If you need `run`'s execution to happen in a forked JVM (recommended, and required for
-the classpath substitution to reach it — see `ARCHITECTURE.md`), set:
+the classpath substitution to reach it — see `../contributing/architecture.md`), set:
 
 ```scala
 Compile / run / fork := true
@@ -150,7 +150,7 @@ currently in progress.
 **Distribution note:** `kettle-sbt-plugin` is not yet published to Maven Central or any public sbt plugin
 registry — today it exists only in the project's own local test repository. This is a packaging/distribution
 gap, not a functional one; the plugin itself is proven working end-to-end against real published Arrow (see
-`FEATURE_PARITY.md`).
+`feature-parity.md`).
 
 ## Mill, consumer-side
 
@@ -187,7 +187,7 @@ is a `.dest`-rooted `PathRef`, so Mill's own task cache makes a second consecuti
 
 **Distribution note:** like `kettle-sbt-plugin`, `kettle-mill-plugin` is not yet published to Maven Central
 or any public registry — today it exists only in the project's own local test repository. A
-packaging/distribution gap, not a functional one (see `FEATURE_PARITY.md`).
+packaging/distribution gap, not a functional one (see `feature-parity.md`).
 
 ## scala-cli — no automatic integration, ever
 
@@ -196,7 +196,7 @@ gap that more engineering time closes. There is no `--plugin`
 or hook mechanism in scala-cli that runs after dependency resolution and before compilation, the exact point
 every other delivery layer hooks. Kettle will not ship a scala-cli plugin.
 
-The honest answer is a manual redirect: run `scala-cli export --sbt` (or `scala-cli export --mill`) to
+The honest answer is a manual redirect: run `scala-cli export --power --sbt` (or `scala-cli export --power --mill`) to
 materialize your scala-cli project as a real sbt or Mill project, then apply the corresponding Kettle plugin
 documented above to the exported project.
 
@@ -211,7 +211,7 @@ shape may shift between scala-cli releases.
 ### sbt redirect
 
 ```bash
-scala-cli export --sbt -o exported-sbt .
+scala-cli export --power --sbt -o exported-sbt .
 cd exported-sbt
 ```
 
@@ -232,7 +232,7 @@ directive survive the export untouched — nothing needs re-declaring.
 ### Mill redirect
 
 ```bash
-scala-cli export --mill -o exported-mill .
+scala-cli export --power --mill -o exported-mill .
 cd exported-mill
 ```
 
@@ -352,7 +352,7 @@ val recovered: Int = arrow.core.raise.recover[String, Int](raise => { raise.ensu
 
 ## Worked example
 
-[`examples/consumer-showcase`](../examples/consumer-showcase/README.md) is a real, runnable end-to-end
+[`examples/consumer-showcase`](../../examples/consumer-showcase/README.md) is a real, runnable end-to-end
 reference for the sbt consumer-side path: one `addSbtPlugin` line, no producer-side step at all, and four
 real, already-published, unmodified libraries pulled straight from Maven Central —
 `org.http4k:http4k-core`, `org.jetbrains.kotlinx:kotlinx-datetime-jvm`, `com.squareup.okhttp3:okhttp-jvm`,

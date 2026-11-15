@@ -118,7 +118,7 @@ dependencies {
     implementation(project(":kettle-consumer-support"))
     // Deliberately NO in-build project dependency on the kettle-compiler-plugin module — the compiler
     // plugin runs inside kotlinc's classloader and must be referenced by Maven coordinates only
-    // (ARCHITECTURE.md Anti-Pattern 3).
+    // (docs/contributing/architecture.md Anti-Pattern 3).
 
     testImplementation(gradleTestKit())
     testImplementation("org.jetbrains.kotlin:kotlin-gradle-plugin-api:$kotlinVersion") // the SPI types the unit test stubs and asserts on
