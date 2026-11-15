@@ -22,7 +22,11 @@ class ArrowCensusWiringTest {
         System.getProperty("kettle.arrowCensus.release").shouldNotBeNull().also { it.shouldNotBeBlank() }
 
     private val modules: List<String> =
-        System.getProperty("kettle.arrowCensus.modules").shouldNotBeNull().split(',').filter { it.isNotBlank() }
+        System
+            .getProperty("kettle.arrowCensus.modules")
+            .shouldNotBeNull()
+            .split(',')
+            .filter { it.isNotBlank() }
 
     @Test
     fun `the census lists modules`() {
