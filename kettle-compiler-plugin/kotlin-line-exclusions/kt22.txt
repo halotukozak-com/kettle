@@ -2,6 +2,10 @@
 # CATEGORY: API-ABSENT (excluded from the source set, Kotlin file never compiled on this line),
 # CONSTRUCT-ABSENT, K1-BEHAVIOURAL, FIXTURE-CLASSPATH, CEILING, OTHER (excluded via test filter).
 # Every entry must carry a reason -- no silent exclusions.
+# VOCABULARY (docs/COMPATIBILITY.md): the two kinds of exclusion are never mixed.
+#   not applicable = the construct or API does not exist on this Kotlin line (CONSTRUCT-ABSENT, API-ABSENT); not a coverage gap.
+#   not supported / not run = a real limitation or environment gap that could be closed (K1-BEHAVIOURAL, CEILING, OTHER).
+#   FIXTURE-CLASSPATH is a test-harness matter and is neither of the two; no entry uses it today.
 #
 # Context parameters are Preview on Kotlin 2.2.x (compile only with -Xcontext-parameters) and Stable from
 # 2.4.0. Decision: this line threads the flag instead of excluding the context-parameter tests --

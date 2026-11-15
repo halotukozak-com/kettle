@@ -176,7 +176,7 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
    exactly like `test` does — the Kotlin-line and Scala-leg dimensions compose independently.
 
    Tests that do not run on an older line are named, with a reason, in
-   `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` through `kt24.txt`. `API-ABSENT` entries drop the
+   `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` through `kt24.txt`. Each entry's category reads as "not applicable" (`API-ABSENT`, `CONSTRUCT-ABSENT`: the construct does not exist on that line) or "not supported" (`K1-BEHAVIOURAL`, `CEILING`, `OTHER`: a real limitation or environment gap); `FIXTURE-CLASSPATH` is a harness matter. `API-ABSENT` entries drop the
    whole source file from that line's compiled test source set (the construct the file probes does not exist
    on that line's compiler); every other category is a runtime test filter instead. For the exact run/excluded
    counts and their breakdown per line, see [`COMPATIBILITY.md`](../COMPATIBILITY.md) — one place to keep those
