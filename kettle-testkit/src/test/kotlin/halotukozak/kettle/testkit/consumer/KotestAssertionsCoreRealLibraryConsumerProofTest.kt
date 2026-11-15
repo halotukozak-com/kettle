@@ -133,7 +133,6 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    @Suppress("ktlint:standard:max-line-length")
     fun `shouldBe, shouldContain, shouldBeEmpty and shouldBeBlank return the real matched value against a real String fixture`(
         @TempDir tmp: Path,
     ) {

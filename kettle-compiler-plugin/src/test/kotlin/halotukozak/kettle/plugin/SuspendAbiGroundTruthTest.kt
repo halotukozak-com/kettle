@@ -176,7 +176,6 @@ class SuspendAbiGroundTruthTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `SC2 -- the public facade IntrinsicsKt does not declare the accessor, it inherits it from a package-private class`() {
         val facade = classFacts("kotlin.coroutines.intrinsics.IntrinsicsKt")
         facade.access shouldHaveAllAccessBits Opcodes.ACC_PUBLIC

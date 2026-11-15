@@ -54,7 +54,6 @@ class OperatorAliasMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `an operator unaryMinus function's alias is declared with NO parameter clause -- Scala's prefix-unary convention`() {
         // Ground-truth measured (real scalac 3.x, OperatorOverloadAcceptanceTest): a paramful nullary
         // `unary_-` rejects bare prefix syntax (`-v`), forcing an explicit `v.unary_-()` call instead --
@@ -144,7 +143,6 @@ class OperatorAliasMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `get and invoke on the SAME owner with the same param type collide -- the later alias is dropped as MEMBER_NAME_COLLISION, the earlier kept, module still maps every other declaration`() {
         val get = KFunctionDecl(
             NES("get"),

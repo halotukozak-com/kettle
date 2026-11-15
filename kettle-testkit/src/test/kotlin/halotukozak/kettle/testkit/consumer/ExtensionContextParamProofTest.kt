@@ -42,7 +42,6 @@ class ExtensionContextParamProofTest {
     private val kotlinStdlibJar: Path = ConsumerJarOracle.kotlinStdlibJar
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `the derived jar assembles from the real front-end with zero front-end diagnostics and zero runtime-backing skips`(
         @TempDir tmp: Path,
     ) {

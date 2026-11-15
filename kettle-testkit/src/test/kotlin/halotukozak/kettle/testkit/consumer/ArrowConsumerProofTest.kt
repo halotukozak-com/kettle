@@ -223,7 +223,6 @@ class ArrowConsumerProofTest {
      * these tests exercise.
      */
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `the real arrow-core-jvm jar derives with zero front-end diagnostics or runtime-backing skips touching its required surface`(
         @TempDir tmp: Path,
     ) {

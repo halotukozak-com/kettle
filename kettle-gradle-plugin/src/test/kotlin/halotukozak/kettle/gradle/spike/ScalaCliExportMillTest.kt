@@ -34,7 +34,6 @@ import java.util.concurrent.TimeUnit
 class ScalaCliExportMillTest {
     @Test
     @Timeout(value = 40, unit = TimeUnit.MINUTES)
-    @Suppress("ktlint:standard:max-line-length")
     fun `scala-cli export --mill, retrofitted with kettle-mill-plugin, compiles a TASTY-only construct and runs on a real JVM`(
         @TempDir temp: Path,
     ) {

@@ -115,7 +115,6 @@ class JvmStaticObjectMemberMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a plain object's static-only function with a default-valued parameter maps to static-dispatch methods, not a value-class-member refusal`() {
         val get = KFunctionDecl(
             name = NES("get"),

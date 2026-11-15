@@ -30,7 +30,6 @@ class DataEnumSealedExtractionTest {
     // --- Task 1: the synthesized data-class / enum member filter ---
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `Money extracts with functions EMPTY -- all six Kotlin-synthesized members filtered -- and both constructor params intact`() {
         val money = classNamed(extract(), "Money")
 
@@ -40,7 +39,6 @@ class DataEnumSealedExtractionTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `Ratio's user-overridden toString SURVIVES -- FILTER DECISION is kind-based (21-01-SUMMARY), DECLARATION is never filtered`() {
         val ratio = classNamed(extract(), "Ratio")
 
@@ -69,7 +67,6 @@ class DataEnumSealedExtractionTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a non-data, non-enum owner keeps a member literally named copy or values -- the filter is owner-conditioned, never a blanket name ban`() {
         // No real fixture class happens to declare a member literally named "copy"/"values" outside a data
         // class/enum -- this isolates owner-conditioning directly: MemberKind.SYNTHESIZED (the filter's OWN
@@ -102,7 +99,6 @@ class DataEnumSealedExtractionTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `every filtered synthesized member is dropped SILENTLY -- MetadataModuleExtractor's diagnostics stay EMPTY for the clean fixture`() {
         val result = extract()
 

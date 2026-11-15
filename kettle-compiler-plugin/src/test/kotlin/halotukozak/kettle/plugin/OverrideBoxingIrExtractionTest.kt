@@ -45,7 +45,6 @@ class OverrideBoxingIrExtractionTest {
     """.trimIndent()
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a primitive-bound generic-interface override return is flagged, a reference-bound one and a non-override are not`() {
         val result = KettleCompilation.compile("GRepo.kt" to fixture)
         result.shouldCompile()

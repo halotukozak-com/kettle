@@ -319,7 +319,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `DirectBoxBridgeRuntimeBacking reverse route loads each argument from its real cumulative JVM slot, not its 0-based position`() {
         // A long first parameter (2 JVM slots: 1 and 2) makes the real cumulative slot for the SECOND
         // parameter (3) diverge from its 0-based index (1) -- the exact divergence a slot/index lambda-
@@ -359,7 +358,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `DirectBoxBridgeRuntimeBacking is skipped, never crashes, when the real host method genuinely does not exist`() {
         val bridge = RuntimeBackingSpec.DirectBoxBridge(
             name = NES("f"),
@@ -590,7 +588,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a flagged def whose own descriptor is fundamentally unrepresentable gets neither a bridge nor a forwarder, and never corrupts a sibling`() {
         // scala.Array demands exactly one type argument (JvmDescriptors.descriptorOf's own invariant) -- a
         // hand-built, deliberately malformed return type is the cleanest way to make buildDirectBoxBridge's
@@ -632,7 +629,6 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `pass integration -- RuntimeBackingPass dispatches a DIRECT_BOX_BRIDGE sidecar to DirectBoxBridgeRuntimeBacking`(
         @TempDir tempDir: Path,
     ) {

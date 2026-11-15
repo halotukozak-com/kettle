@@ -52,7 +52,6 @@ class CoreSurfaceProofTest {
      * [halotukozak.kettle.emitter.classfile.TastyAttributionPass.Report] explicitly.
      */
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `assembleReporting -- the measured Report for the whole core fixture, the merged multifile facade backed without conflict`(
         @TempDir tmp: Path,
     ) {

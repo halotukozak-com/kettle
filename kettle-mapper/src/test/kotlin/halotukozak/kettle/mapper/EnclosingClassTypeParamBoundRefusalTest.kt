@@ -57,7 +57,6 @@ class EnclosingClassTypeParamBoundRefusalTest {
     // ---------------------------------------------------------------------------------------------------
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a class method type parameter bounded by the enclosing class's own type parameter is SUPPORTED`() {
         // class C<IN, OUT> { fun <R : OUT> f(x: R): R }
         val fn = KFunctionDecl(
@@ -88,7 +87,6 @@ class EnclosingClassTypeParamBoundRefusalTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `an interface method type parameter bounded by the enclosing interface's own type parameter is SUPPORTED -- the real LensInjector shape`() {
         // interface L<IN, OUT> { fun <R : OUT> invoke(v: R, t: IN): IN }
         val invokeFn = KFunctionDecl(
@@ -184,7 +182,6 @@ class EnclosingClassTypeParamBoundRefusalTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a method type parameter bounded by a SIBLING method type parameter (Arrow's Atomic update shape) is NOT refused`() {
         // class C<T> { fun <V, U : V, R> update(...): R } -- Arrow's real Atomic.update<V, U : V, R> shape.
         // U's bound is V, ANOTHER METHOD type parameter of the SAME method -- not the enclosing class's T.
@@ -314,7 +311,6 @@ class EnclosingClassTypeParamBoundRefusalTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a method type parameter that shadows an enclosing class type parameter but ALSO references a DIFFERENT enclosing type parameter is SUPPORTED`() {
         // class C<IN, OUT> { fun <OUT : IN> f(x: OUT): OUT } -- the method's own "OUT" shadows the
         // enclosing class's "OUT", but its bound references the enclosing class's OTHER type parameter,

@@ -63,7 +63,6 @@ class SuspendMappingTest {
     private fun mapModule(module: KModule) = module.mapped()
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend function with zero params and a primitive return maps isSuspend and a Continuation completion param`() {
         val fn = KFunctionDecl(NES("answer"), KTypeRef.INT, isSuspend = true)
         val file = KFileDecl(PKG, NES("Suspend.kt"), topLevelFunctions = [fn])
@@ -143,7 +142,6 @@ class SuspendMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend function with a leading context parameter maps both contextParams and trailingUsingParam together`() {
         val fn = KFunctionDecl(
             NES("described"),
@@ -185,7 +183,6 @@ class SuspendMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend function with a trailing default-valued parameter gets a reduced-arity overload that keeps the Continuation`() {
         val greet = KFunctionDecl(
             NES("greet"),
@@ -280,7 +277,6 @@ class SuspendMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend function taking a value class and a default-valued parameter maps with a mangled default forwarder`() {
         val scale = KFunctionDecl(
             NES("scale"),
@@ -356,7 +352,6 @@ class SuspendMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a non-suspend function with a default-valued parameter is unaffected -- default-forward synthesis still fires`() {
         val fn = KFunctionDecl(
             NES("greet"),
@@ -505,7 +500,6 @@ class SuspendMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend and non-suspend pair whose own params erase identically get distinct overloadKeys and both are kept`() {
         val plain = KFunctionDecl(
             NES("tally"),

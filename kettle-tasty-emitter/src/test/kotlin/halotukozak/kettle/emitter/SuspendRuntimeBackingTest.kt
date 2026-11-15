@@ -101,7 +101,6 @@ class SuspendRuntimeBackingTest {
         }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `measurement -- the ordinary Forwarder mechanism, unmodified, already emits a correct suspend forwarder body`() {
         val def = Scala3DefDef(
             name = NES("answer"),
@@ -184,7 +183,6 @@ class SuspendRuntimeBackingTest {
     )
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend forwarder is emitted via the SUSPEND_FORWARD classification, identical body shape to an ordinary forwarder`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
             rootInternalName = NES($$"kettle/sample/Susp$package"),
@@ -217,7 +215,6 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend forwarder whose real descriptor does not match the host is SKIPPED with a suspend-specific reason, never crashes, never emitted`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
             rootInternalName = NES($$"kettle/sample/Susp$package"),
@@ -470,7 +467,6 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `allFor marks a suspend forwarder's own directBridgeReturn for a direct, non-nullable Result return -- no descriptor divergence at the return position`() {
         val f = Scala3DefDef(
             name = NES("resultOkSync"),
@@ -502,7 +498,6 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `allFor marks a suspend forwarder's own directBridgeParamIndices and diverges its hostDescriptor at exactly that position`() {
         val g = Scala3DefDef(
             name = NES("resultParam"),
@@ -539,7 +534,6 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `ModuleFacadeRuntimeBacking emits the exact COROUTINE_SUSPENDED-check-then-box-impl sequence for a suspend forwarder's own directBridgeReturn`() {
         val f = Scala3DefDef(
             name = NES("resultOkSync"),
@@ -599,7 +593,6 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `ModuleFacadeRuntimeBacking emits the exact unbox-impl sequence for a suspend forwarder's own directBridgeParamIndices`() {
         val g = Scala3DefDef(
             name = NES("resultParam"),
@@ -653,7 +646,6 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a suspend forwarder with neither directBridge marker keeps the plain, unmodified emitReturn shape -- no regression`() {
         val forwarder = suspendAnswerForwarder()
         val hostBytes = stubSuspKtBytes()
@@ -685,7 +677,6 @@ class SuspendRuntimeBackingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a real reflective round trip -- the synchronous fast path genuinely boxes a raw success value into a real kotlin Result, and genuinely passes a real suspension sentinel through unchanged`() {
         val f = Scala3DefDef(
             name = NES("resultOkSync"),

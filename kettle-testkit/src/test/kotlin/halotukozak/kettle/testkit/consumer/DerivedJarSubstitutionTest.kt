@@ -134,7 +134,6 @@ class DerivedJarSubstitutionTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `Control D -- derived-first coexistence -- derived jar wins and executes even with the original transitively present`(
         @TempDir tmp: Path,
     ) {

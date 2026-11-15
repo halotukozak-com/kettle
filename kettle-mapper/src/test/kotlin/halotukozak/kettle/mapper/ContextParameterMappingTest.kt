@@ -82,7 +82,6 @@ class ContextParameterMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `a context parameter whose type is unrepresentable is refused, and the module still maps every other declaration`() {
         // Same "nested reference with a non-identifier path segment" idiom ExtensionMappingTest's own
         // unrepresentable-receiver test uses -- still genuinely unrepresentable in v1.
@@ -160,7 +159,6 @@ class ContextParameterMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `two members whose names encode to the same JVM name are refused as MEMBER_NAME_COLLISION and the other member stays`() {
         val spaced = KFunctionDecl(NES("a b"), KTypeRef.INT)
         val escaped = KFunctionDecl(NES("a\$u0020b"), KTypeRef.INT)
@@ -286,7 +284,6 @@ class ContextParameterMappingTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `the same operator without a context parameter does get default overloads, the operator alias and the JvmName alias`() {
         val fn = KFunctionDecl(
             NES("plus"),

@@ -77,7 +77,6 @@ class NestedClassifierDifferentialTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `per-construct attribution -- Node's own nested Impl, Wrapper's nested-supertype, and both Tree leaves match independently`() {
         // Node's own nested Impl (an interface's nested class, itself carrying Node as a supertype).
         assertClassesEqual(oracle, metadata.module, "Node")
@@ -95,7 +94,6 @@ class NestedClassifierDifferentialTest {
     }
 
     @Test
-    @Suppress("ktlint:standard:max-line-length")
     fun `falsifiability control -- perturbing one field of the metadata module surfaces exactly one named divergence`() {
         val perturbed = renameFunction(
             metadata.module,

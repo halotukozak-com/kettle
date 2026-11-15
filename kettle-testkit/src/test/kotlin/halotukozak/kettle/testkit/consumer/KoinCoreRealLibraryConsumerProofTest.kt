@@ -87,7 +87,6 @@ class KoinCoreRealLibraryConsumerProofTest {
     // KNOWN-GAP: koin-core's seven reified inline functions are refused; flips when reified inline functions are supported
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    @Suppress("ktlint:standard:max-line-length")
     fun `the real jar derives, its non-reified startup surface is unskipped, and all seven reified registrations and retrievals are refused by exact name`(
         @TempDir tmp: Path,
     ) {
