@@ -1,0 +1,18 @@
+---
+import { landingStats } from '../lib/stats.mjs';
+
+// Every value comes from a file of the repository, read when the site is built. A source that cannot be read fails the build.
+const stats = landingStats();
+---
+
+<ul class="stats">
+  {
+    stats.map(({ value, label, source }) => (
+      <li>
+        <p class="stat-value">{value}</p>
+        <p class="stat-label">{label}</p>
+        <p class="stat-source"><code>{source}</code></p>
+      </li>
+    ))
+  }
+</ul>

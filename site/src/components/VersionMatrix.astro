@@ -1,0 +1,60 @@
+---
+import { parseCompatibility } from '../lib/compatibility.mjs';
+import { readRepoFile } from '../lib/samples.mjs';
+
+// Kotlin line by Scala 3 version. The Kotlin lines are measured on the Scala version named in docs/COMPATIBILITY.md; the
+// other Scala legs run a narrower set of suites on the current Kotlin line only, so every other cell says it is not measured.
+const { kotlin, measuredOn, legs } = parseCompatibility(
+  readRepoFile('docs/COMPATIBILITY.md'),
+  readRepoFile('gradle.properties'),
+);
+const [floor] = legs;
+
+function cell(line, leg) {
+  if (measuredOn.includes(leg.label)) {
+    const parts = [line.pluginTested ? 'compiler plugin' : null, line.consumerTested ? 'jar derivation' : null].filter(Boolean);
+    return { state: parts.length > 0 ? 'ok' : 'off', text: parts.length > 0 ? parts.join(' and ') : 'not tested' };
+  }
+  if (line.current && leg.leg === floor.leg) return { state: 'ok', text: 'TASTY acceptance, plugin and runtime suites, showcase' };
+  if (line.current && !leg.blocking) return { state: 'track', text: 'tracked, not a support claim' };
+  return { state: 'none', text: 'not measured' };
+}
+---
+
+<div class="vgrid">
+  <table class="vmatrix vmatrix-grid">
+    <caption>Which part of Kettle is tested on each Kotlin line and Scala 3 version</caption>
+    <thead>
+      <tr>
+        <th scope="col">Kotlin line</th>
+        {
+          legs.map((leg) => (
+            <th scope="col">
+              <code>{leg.label}</code>
+              <small>{leg.blocking ? leg.role : 'newest above the LTS'}</small>
+            </th>
+          ))
+        }
+      </tr>
+    </thead>
+    <tbody>
+      {
+        kotlin.map((line) => (
+          <tr>
+            <th scope="row"><code>{line.line}</code>{line.current && <span class="chip orange">current</span>}</th>
+            {
+              legs.map((leg) => {
+                const { state, text } = cell(line, leg);
+                return (
+                  <td data-label={leg.label}>
+                    <span class={`pill ${state}`}><span class="dot" aria-hidden="true" />{text}</span>
+                  </td>
+                );
+              })
+            }
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

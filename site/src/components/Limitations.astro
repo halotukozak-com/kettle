@@ -1,0 +1,25 @@
+---
+import { parseLimitations } from '../lib/limitations.mjs';
+import { readRepoFile } from '../lib/samples.mjs';
+
+// Generated from the tables of docs/guide/unsupported-constructs.md, so the list cannot drift from the guide.
+const limits = parseLimitations(readRepoFile('docs/guide/unsupported-constructs.md'));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<ul class="limits">
+  {
+    limits.map(({ name, example, status, partial, why }) => (
+      <li>
+        <div class="limit-head">
+          <h3>{name}</h3>
+          <span class={partial ? 'pill off' : 'pill stop'}>{partial ? 'Partly refused' : 'Refused'}</span>
+        </div>
+        {partial && <p class="limit-status">{status.replace(/^Partly refused:\s*/, '').replaceAll('`', '')}</p>}
+        <p class="limit-why">{why}.</p>
+        <p class="limit-example"><code>{example.replaceAll('`', '')}</code></p>
+      </li>
+    ))
+  }
+</ul>
+<p class="more"><a href={`${base}/unsupported-constructs/`}>Every refusal, with what it would take to lift it</a></p>
