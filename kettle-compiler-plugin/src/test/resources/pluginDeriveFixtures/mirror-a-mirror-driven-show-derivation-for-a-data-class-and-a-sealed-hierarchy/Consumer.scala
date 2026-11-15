@@ -1,12 +1,15 @@
 package kettle.consumer.mirror
-import kettle.sample.{Shape, Circle, Square}
+import kettle.sample.{Point, Shape, Circle, Square}
 import scala.deriving.Mirror
 import scala.compiletime.{constValue, constValueTuple, erasedValue, summonInline}
 
 trait Show[T]:
   def show(t: T): String
 
+extension [T](t: T) def show(using s: Show[T]): String = s.show(t)
+
 object Show:
+  given Show[Int] = (t: Int) => t.toString
   given Show[Double] = (t: Double) => t.toString
 
   inline def summonAll[T <: Tuple]: List[Show[?]] =
@@ -29,10 +32,12 @@ object Show:
       case s: Mirror.SumOf[T] =>
         (t: T) => shows(s.ordinal(t)).asInstanceOf[Show[Any]].show(t)
 
-object ShapeShowConsumer:
-  given Show[Circle] = Show.derived
-  given Show[Square] = Show.derived
-  given Show[Shape] = Show.derived
-
+object ShowDemo:
   def run: String =
-    summon[Show[Shape]].show(Circle(1.5)) + "|" + summon[Show[Shape]].show(Square(2.0))
+    given Show[Point] = Show.derived
+    given Show[Circle] = Show.derived
+    given Show[Square] = Show.derived
+    given Show[Shape] = Show.derived
+
+    val shapes: List[Shape] = List(Circle(1.5), Square(2.0))
+    (Point(3, 4).show +: shapes.map(_.show)).mkString("\n")
