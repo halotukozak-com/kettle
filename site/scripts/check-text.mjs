@@ -17,8 +17,7 @@ const REQUIREMENT_PREFIXES = [
 
 const RULES = [
   { rule: 'phase-reference', pattern: /\bPhase \d+\b/g },
-  // Labels quoted from the tool's own diagnostics ("tracked as INNER-01") are real output, so they stay.
-  { rule: 'requirement-id', pattern: new RegExp(`(?<!tracked as )\\b(?:${REQUIREMENT_PREFIXES.join('|')})-\\d+\\b`, 'g') },
+  { rule: 'requirement-id', pattern: new RegExp(`\\b(?:${REQUIREMENT_PREFIXES.join('|')})-\\d+\\b`, 'g') },
   { rule: 'absolute-path', pattern: /\/Users\//g },
   { rule: 'self-hosted', pattern: /self-hosted/gi },
   { rule: 'maven-central-claim', pattern: /now available on Maven Central/gi },

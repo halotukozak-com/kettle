@@ -30,8 +30,8 @@ test('a requirement identifier from the allow-list is a violation', () => {
   assert.deepEqual(rules('<p>Covered by DOCS-01 and SITE-12.</p>'), ['requirement-id', 'requirement-id']);
 });
 
-test('a label quoted from the tool diagnostics ("tracked as X") is allowed, the same label elsewhere is not', () => {
-  assert.deepEqual(rules('<code>[inner class; tracked as INNER-01]</code>'), []);
+test('an identifier is a violation everywhere, including after "tracked as"', () => {
+  assert.deepEqual(rules('<code>[inner class; tracked as INNER-01]</code>'), ['requirement-id']);
   assert.deepEqual(rules('<p>The gap INNER-01 is open.</p>'), ['requirement-id']);
 });
 
