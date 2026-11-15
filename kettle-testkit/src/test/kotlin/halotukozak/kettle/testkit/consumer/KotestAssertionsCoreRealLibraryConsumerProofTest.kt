@@ -300,6 +300,63 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the derived subtype matchers built from anonymous classes pass and fail on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        val variants = ClassTagVariantScan.variants(d.jar)
+        println("KOTEST-ASSERTIONS-CORE-ANONYMOUS-CLASS-VARIANTS: ${variants.size} $variants")
+        withClue("skips: ${d.skipped}") {
+            ["shouldBeSubtypeOf", "shouldNotBeSubtypeOf", "beSubtypeOf"].forAll { name ->
+                variants.filter { it.endsWith(".$name") }.shouldHaveSize(1)
+            }
+        }
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.kotest
+            import io.kotest.matchers.reflection.*
+
+            object SubtypeProbe {
+              private def messageOf(block: => Unit): String =
+                try { block; "no failure" } catch { case e: AssertionError => e.getMessage }
+
+              def run: String = {
+                val string = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[String])
+                shouldBeSubtypeOf[CharSequence](string)()
+                shouldNotBeSubtypeOf[Number](string)()
+                val passing = beSubtypeOf[CharSequence]().test(string).passed()
+                val failing = beSubtypeOf[Number]().test(string).passed()
+                val failure = messageOf { shouldBeSubtypeOf[Number](string)() }
+                passing.toString + "|" + failing + "|" + failure
+              }
+            }
+        """.trimIndent()
+        val outDir = tmp.resolve("out-subtype")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("SubtypeProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[KotestAssertionsCoreRealLibraryConsumerProofTest] SubtypeProbe compiler output:\n${result.output}")
+        result.shouldCompile()
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotest.SubtypeProbe",
+            "run",
+        )
+        println("KOTEST-ASSERTIONS-CORE-E2E-SUBTYPE: $value")
+        val [passing, failing, failure] = value.toString().split("|")
+        passing shouldBe "true"
+        failing shouldBe "false"
+        failure shouldContain "Number"
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `the derived shouldHaveAnnotation passes on an annotated class and fails on a bare one`(
         @TempDir tmp: Path,
     ) {

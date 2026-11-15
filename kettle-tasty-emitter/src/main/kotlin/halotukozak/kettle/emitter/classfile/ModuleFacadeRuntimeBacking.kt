@@ -62,7 +62,11 @@ import org.objectweb.asm.Label
 internal object ModuleFacadeRuntimeBacking {
     /** [apply]'s payload. [moduleBytes] is the freshly built module class; [skippedMembers] names every
      *  forwarder that was NOT emitted. */
-    class Applied(val moduleBytes: ByteArray, val skippedMembers: List<String>)
+    class Applied(
+        val moduleBytes: ByteArray,
+        val skippedMembers: List<String>,
+        val extraClasses: Map<NonEmptyString, ByteArray> = emptyMap(),
+    )
 
     /** Loads `descriptors` onto the stack starting at [firstSlot], advancing by each type's real slot width. */
     private fun MethodVisitor.loadArgs(args: List<Type>, firstSlot: Int) =
