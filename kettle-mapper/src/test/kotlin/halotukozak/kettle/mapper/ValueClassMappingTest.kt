@@ -1065,22 +1065,84 @@ class ValueClassMappingTest {
         apply.returnType.typeArguments shouldBe listOf(Scala3TypeRef.typeParam(NES("T")))
     }
 
-    // KNOWN-GAP: Generic value class in direct position refused (VALUE_CLASS); flips when Kettle represents generic value classes
+    private val boxOfStringRef = KTypeRef(
+        PKG,
+        NES("Box"),
+        isValueClass = true,
+        typeArguments = [KTypeRef.STRING],
+        valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
+    )
+
+    private fun topLevelMethod(result: MappedModule, name: String) =
+        result.units.single().unit.objectDef.shouldNotBeNull().methods.single { it.name == NES(name) }
+
     @Test
-    fun `a generic value class in a direct parameter position stays refused`() {
-        val boxOfString = KTypeRef(
-            PKG,
-            NES("Box"),
-            isValueClass = true,
-            typeArguments = [KTypeRef.STRING],
-            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
-        )
+    fun `a generic value class in a direct parameter position keeps its Scala view and ships bridge-marked`() {
         val result = mapTopLevel(
-            KFunctionDecl(NES("take"), KTypeRef.INT, valueParameters = [KValueParam(NES("b"), boxOfString)]),
+            KFunctionDecl(NES("take"), KTypeRef.INT, valueParameters = [KValueParam(NES("b"), boxOfStringRef)]),
         )
-        result.diagnostics.shouldHaveDiagnosticContaining("take", "direct parameter, return, receiver and property")
-        result.units.single().unit.objectDef.shouldNotBeNull()
-            .methods.none { it.name == NES("take") }.shouldBeTrue()
+        result.diagnostics.shouldBeEmpty()
+        val take = topLevelMethod(result, "take")
+        take.params.single().type shouldBe boxOfStringRef.toScala3()
+        take.directBridgeParamIndices shouldBe setOf(0)
+        take.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `a generic value class in a direct return position keeps its Scala view and ships bridge-marked`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("make"),
+                boxOfStringRef,
+                valueParameters = [KValueParam(NES("s"), KTypeRef.STRING)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val make = topLevelMethod(result, "make")
+        make.returnType shouldBe boxOfStringRef.toScala3()
+        make.directBridgeReturn.shouldBeTrue()
+    }
+
+    @Test
+    fun `a generic value class receiver ships bridge-marked`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("shout"),
+                KTypeRef.STRING,
+                extensionReceiver = KValueParam(NES("receiver"), boxOfStringRef),
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val shout = topLevelMethod(result, "shout")
+        shout.receiverParam.shouldNotBeNull().type shouldBe boxOfStringRef.toScala3()
+        shout.directBridgeReceiver.shouldBeTrue()
+    }
+
+    @Test
+    fun `a nullable generic value class parameter keeps the boxed class and only flags the mangled host`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("nullableP"),
+                KTypeRef.STRING,
+                valueParameters = [KValueParam(NES("b"), boxOfStringRef.copy(isNullable = true))],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val fn = topLevelMethod(result, "nullableP")
+        fn.directBridgeParamIndices.shouldBeEmpty()
+        fn.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `a generic value class constructor parameter stays refused`() {
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            primaryConstructorParams = [KValueParam(NES("b"), boxOfStringRef)],
+        )
+        mapModuleWithClass(holder).diagnostics
+            .shouldHaveDiagnosticContaining("Holder", "direct parameter, return, receiver and property")
     }
 
     @Test
