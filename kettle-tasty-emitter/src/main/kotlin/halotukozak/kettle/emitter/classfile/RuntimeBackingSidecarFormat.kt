@@ -31,6 +31,7 @@ internal const val KIND_VALUE_CLASS = "value_class"
 internal const val KIND_DIRECT_BOX_BRIDGE = "direct_box_bridge"
 internal const val KIND_VALUE_CLASS_MEMBER_BRIDGE = "value_class_member_bridge"
 internal const val KIND_VALUE_CLASS_ERASURE_BRIDGE = "value_class_erasure_bridge"
+internal const val KIND_INTERFACE_STATIC_FORWARDERS = "interface_static_forwarders"
 
 internal val HOST_STATIC = NES("static")
 internal val HOST_INSTANCE = NES("instance")

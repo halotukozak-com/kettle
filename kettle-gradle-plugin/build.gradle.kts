@@ -27,13 +27,13 @@ gradlePlugin {
             id = "com.halotukozak.kettle"
             implementationClass = "halotukozak.kettle.gradle.KettleGradlePlugin"
             displayName = "Kettle"
-            description = "Emits Scala 3 TASTY alongside the normal Kotlin .class output"
+            description = "Emits Scala 3 TASTy alongside the normal Kotlin .class output"
         }
         create("kettleConsumer") {
             id = "com.halotukozak.kettle.consumer"
             implementationClass = "halotukozak.kettle.gradle.KettleConsumerGradlePlugin"
             displayName = "Kettle Consumer"
-            description = "Delivers Kettle-derived TASTY to a Scala 3 project via a Gradle artifact transform"
+            description = "Delivers Kettle-derived TASTy to a Scala 3 project via a Gradle artifact transform"
         }
     }
 }
@@ -99,6 +99,8 @@ val kotlinStdlibProbe = detachedJarProbe("kotlinStdlibProbe")
 // build compiles with, so the byte-identity oracle must be that exact version rather than kotlinStdlibProbe.
 // The test asserts the resolved file name carries the version of ARROW_STDLIB_COORDINATE, so the two cannot drift.
 val arrowStdlibProbe = detachedJarProbe("arrowStdlibProbe")
+val arrowFixtureStdlibVersion: String = findTypedProperty<String>("kettleArrowFixtureStdlibVersion")
+    ?: error("kettleArrowFixtureStdlibVersion (gradle.properties) is not set")
 
 // ArrowTransformAcceptanceTest: a resolvable, non-transitive configuration pointing at
 // kettle-testkit's arrowGlueFixtureElements -- the plain-kotlinc glue library over real Arrow (package
@@ -149,7 +151,7 @@ dependencies {
 
     add("kotlinStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
 
-    add("arrowStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
+    add("arrowStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:$arrowFixtureStdlibVersion")
 
     add("arrowGlueFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "arrowGlueFixtureElements")))
 

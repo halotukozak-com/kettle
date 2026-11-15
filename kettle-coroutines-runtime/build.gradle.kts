@@ -62,7 +62,7 @@ val kettleConsumerTool = kettleConsumerTool()
 
 val deriveCoroutinesJar = tasks.register("deriveCoroutinesJar", DeriveKettleJar::class) {
     group = "kettle"
-    description = "Derives TASTY for the whole real kotlinx-coroutines-core-jvm jar"
+    description = "Derives TASTy for the whole real kotlinx-coroutines-core-jvm jar"
 
     sourceJar.from(
         configurations.named("runtimeClasspath").map { cp ->

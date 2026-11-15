@@ -6,7 +6,7 @@ people who work on Kettle itself. [`COMPATIBILITY.md`](COMPATIBILITY.md) belongs
 ## User guide
 
 - [`guide/supported.md`](guide/supported.md) — what Kettle supports, at a glance.
-- [`guide/overview.md`](guide/overview.md) — how Kettle turns a Kotlin JVM library into TASTY a Scala 3 compiler
+- [`guide/overview.md`](guide/overview.md) — how Kettle turns a Kotlin JVM library into TASTy a Scala 3 compiler
   reads natively: the problem, the modules and the generation paths.
 - [`guide/usage.md`](guide/usage.md) — a practical adoption guide, one subsection per build tool that has a working
   delivery path.
@@ -29,7 +29,7 @@ people who work on Kettle itself. [`COMPATIBILITY.md`](COMPATIBILITY.md) belongs
 - [`contributing/ci.md`](contributing/ci.md) — what `.github/workflows/ci.yml` runs and when.
 - [`contributing/test-pins.md`](contributing/test-pins.md) — tests that lock behaviour which is not the target, and
   the marker that lists them.
-- [`contributing/tasty-version-target.md`](contributing/tasty-version-target.md) — the TASTY version Kettle emits.
+- [`contributing/tasty-version-target.md`](contributing/tasty-version-target.md) — the TASTy version Kettle emits.
 - [`contributing/version-configuration.md`](contributing/version-configuration.md) — the Kotlin and Scala 3 versions
   the repository builds and tests against, and the properties that set them.
 - [`COMPATIBILITY.md`](COMPATIBILITY.md) — which Kotlin and Scala 3 versions are tested.

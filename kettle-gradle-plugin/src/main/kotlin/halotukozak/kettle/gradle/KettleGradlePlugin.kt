@@ -101,7 +101,7 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
 
         val attribution = project.tasks.register(taskName, JavaExec::class.java) { task ->
             task.group = "kettle"
-            task.description = "Attaches TASTY attributes to the class files beside Kettle-emitted .tasty output"
+            task.description = "Attaches TASTy attributes to the class files beside Kettle-emitted .tasty output"
             task.dependsOn(kotlinCompilation.compileTaskProvider)
             task.classpath = toolClasspath
             task.mainClass.set(TASTY_ATTRIBUTION_MAIN_CLASS)

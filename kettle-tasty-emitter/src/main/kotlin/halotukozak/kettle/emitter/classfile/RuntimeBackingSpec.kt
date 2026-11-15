@@ -117,6 +117,15 @@ sealed interface RuntimeBackingSpec {
         val accessors: List<Accessor> = [],
     ) : RuntimeBackingSpec
 
+    /** A derived interface's concrete members, each given the `<name>$` static a Scala implementor's mixin
+     *  forwarder calls. Always applied after every other spec that adds members to the same interface, so it
+     *  sees the final member set. */
+    data class InterfaceStaticForwarders(
+        override val rootInternalName: NonEmptyString,
+        override val moduleInternalName: NonEmptyString?,
+        override val simpleName: NonEmptyString,
+    ) : RuntimeBackingSpec
+
     /** A Kotlin class member method's own trailing-default-suffix overload (root-direct: an ordinary
      *  class member's default-suffix overload, patched directly onto [rootInternalName]). */
     data class DefaultForward(
