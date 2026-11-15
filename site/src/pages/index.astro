@@ -8,7 +8,7 @@ import Versions from '../components/Versions.astro';
 import VersionMatrix from '../components/VersionMatrix.astro';
 import HowItWorks from '../components/HowItWorks.astro';
 import DerivedCards from '../components/DerivedCards.astro';
-import { featureCards } from '../lib/cards.mjs';
+import { featureCards, promotedPairs } from '../lib/cards.mjs';
 import Limitations from '../components/Limitations.astro';
 import ScrollMotion from '../components/ScrollMotion.astro';
 import { excerpt, readRepoFile } from '../lib/samples.mjs';
@@ -31,8 +31,9 @@ const fixtures = 'kettle-testkit/src/test/resources/consumerFixtures';
 const gradleSample = 'kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleConsumerSampleProject.kt';
 const sbtPlugins = 'examples/consumer-showcase/project/plugins.sbt';
 
-// Four pairs across the capability areas: a sealed hierarchy with an exhaustive match, extension functions, variance and
-// context parameters, all from the showcase. Published libraries follow in their own block below.
+// Four pairs for the features that tend to impress a Scala developer most: sealed hierarchies matched exhaustively, context
+// parameters, value classes and functional interfaces, all from the showcase. Published libraries follow in their own block below.
+const [valueClasses, functional] = promotedPairs();
 const examples = [
   {
     name: 'sealed',
@@ -46,31 +47,14 @@ const examples = [
     scala: excerpt(scalaSource, ...scalaRanges.sealed),
   },
   {
-    name: 'extensions',
-    label: 'Top-level and extension functions',
-    kotlinFile: 'Basics.kt',
-    kotlin: excerpt(
-      `${kotlinDir}/Basics.kt`,
-      'fun describePoint(p: Point): String = "Point(${p.x}, ${p.y})"',
-      'fun Point.manhattanDistanceTo(other: Point): Int = Math.abs(x - other.x) + Math.abs(y - other.y)',
-      { dropDocComments: true },
-    ),
-    scala: excerpt(scalaSource, ...scalaRanges.extensions),
-  },
-  {
-    name: 'variance',
-    label: 'Generics with variance',
-    kotlinFile: 'Variance.kt',
-    kotlin: excerpt(`${kotlinDir}/Variance.kt`, 'class Box<out T>(val value: T)', '}', { dropDocComments: true }),
-    scala: excerpt(scalaSource, ...scalaRanges.variance),
-  },
-  {
     name: 'context',
     label: 'Context parameters',
     kotlinFile: 'ContextParams.kt',
     kotlin: excerpt(`${kotlinDir}/ContextParams.kt`, 'context(logger: Logger)', '}'),
     scala: excerpt(scalaSource, ...scalaRanges.context),
   },
+  { ...valueClasses, label: valueClasses.title },
+  { ...functional, label: functional.title },
 ];
 
 // The end-to-end example: the author-side plugin block of the usage guide, the data class of the showcase and the Scala
@@ -137,13 +121,12 @@ const head = [
         Real Kotlin on the left, plain Scala 3 calling it on the right. Press Run and see what Kettle can do.
       </p>
 
-      <h3 class="group-title">Core patterns</h3>
-      <p class="group-lead lead">Sealed hierarchies, extension functions, variance and context parameters.</p>
       {
-        examples.map(({ name, label, kotlin, scala, kotlinFile }, index) => (
+        examples.map(({ name, label, kotlin, scala, kotlinFile, text, run }, index) => (
           <div class="mini" id={index === 0 ? 'see-it-run' : undefined}>
             <h4 class="mini-title">{label}</h4>
-            <Seam name={name} level={5} flow>
+            {text && <p class="mini-text">{text}</p>}
+            <Seam name={name} level={5}>
               <Fragment slot="kotlin">
                 <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${label}`}>
                   <Code code={kotlin} lang="kotlin" title={kotlinFile} meta="nocopy" />
@@ -155,7 +138,7 @@ const head = [
                 </div>
                 <RunOutput
                   id={`${name}-run`}
-                  lines={recorded.examples[name].lines}
+                  lines={recorded.examples[run ?? name].lines}
                   prompt="$ scala-cli run Main.scala"
                 />
               </Fragment>
@@ -167,7 +150,7 @@ const head = [
 
     <section aria-label="More features">
       <details class="vdetail more-features" id="more-features">
-        <summary>More features ({featureCards().length})</summary>
+        <summary>More features</summary>
         <DerivedCards />
         <p class="more"><a href={`${base}/supported/`}>The full list of what is supported</a></p>
       </details>

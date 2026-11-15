@@ -53,7 +53,6 @@
   --sl-line-height: 1.68;
 
   /* Text-safe tones on the page background, and gradient stops that pass 3:1 as large text */
-  --kettle-flow-yellow: #ffd84d;
   --kettle-violet: #b79cff;
   --kettle-orange: #ffa53d;
   --kettle-red: #ff7a75;
@@ -224,7 +223,6 @@ h5,
 h6,
 .side-title,
 .mini-title,
-.group-title,
 .legs-title {
   font-family: var(--kettle-display);
 }

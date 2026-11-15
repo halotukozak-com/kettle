@@ -20,33 +20,6 @@ const note = 'Shows the output recorded when CI ran this example; nothing runs i
 <script>
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // A few dots cross the gutter in one straight line, from behind the Kotlin window to behind the Scala window: left to
-  // right beside it, top to bottom when the windows are stacked. Returns how long the crossing takes, so the output can
-  // appear as it ends.
-  const flow = (pair: Element, dots: HTMLElement[]) => {
-    const panels = ['.kotlin', '.scala'].map((side) => pair.querySelector(`${side} .panel`)!.getBoundingClientRect());
-    const [from, to] = panels;
-    const seam = pair.querySelector('.seam')!.getBoundingClientRect();
-    const stacked = window.matchMedia('(max-width: 40rem)').matches;
-    const inset = 14;
-    const centre = { x: seam.left + seam.width / 2, y: from.top + from.height / 2 };
-    const start = stacked ? { x: centre.x, y: from.bottom - inset } : { x: from.right - inset, y: centre.y };
-    const end = stacked ? { x: centre.x, y: to.top + inset } : { x: to.left + inset, y: centre.y };
-    const at = (point: { x: number; y: number }) => `translate(${point.x - seam.left}px, ${point.y - seam.top}px)`;
-    const duration = 700;
-    const stagger = 70;
-    dots.forEach((dot, n) => {
-      dot.getAnimations().forEach((running) => running.cancel());
-      dot.animate([{ transform: at(start), opacity: 1 }, { transform: at(end), opacity: 1 }], {
-        duration,
-        delay: n * stagger,
-        easing: 'ease-in-out',
-        fill: 'backwards',
-      });
-    });
-    return duration + stagger * (dots.length - 1) - 120;
-  };
-
   for (const root of document.querySelectorAll<HTMLElement>('[data-run]')) {
     const button = root.querySelector<HTMLButtonElement>('.run-button')!;
     const label = root.querySelector<HTMLElement>('.run-label')!;
@@ -76,7 +49,6 @@ const note = 'Shows the output recorded when CI ran this example; nothing runs i
 
     button.addEventListener('click', () => {
       window.clearTimeout(timer);
-      root.closest('.pair')?.querySelectorAll<HTMLElement>('.flow-dot').forEach((dot) => dot.getAnimations().forEach((a) => a.cancel()));
       if (button.getAttribute('aria-expanded') === 'true') {
         set(false);
         return;
@@ -86,9 +58,6 @@ const note = 'Shows the output recorded when CI ran this example; nothing runs i
         mark(rows.length);
         return;
       }
-      const pair = root.closest('.pair');
-      const dots = [...(pair?.querySelectorAll<HTMLElement>('.flow-dot') ?? [])];
-      const crossing = pair && dots.length > 0 ? flow(pair, dots) : 0;
       let shown = 0;
       const next = () => {
         shown += 1;
@@ -96,7 +65,7 @@ const note = 'Shows the output recorded when CI ran this example; nothing runs i
         if (shown < rows.length) timer = window.setTimeout(next, 140);
       };
       mark(0);
-      timer = window.setTimeout(next, crossing);
+      next();
     });
   }
 </script>

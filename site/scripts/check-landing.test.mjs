@@ -245,6 +245,8 @@ test('there is no "More language features" heading and the feature cards follow 
   assert.ok(!text.includes('One card per feature'));
   assert.ok((page.match(/<li class="card[^"]*"/g) ?? []).length > 0, 'the cards are gone');
   assert.ok(page.indexOf('<ul class="cards"') > page.lastIndexOf('class="mini"', page.indexOf('<ul class="cards"')));
+  assert.ok(!text.includes('Core patterns') && !page.includes('group-title'));
+  assert.ok(page.includes('id="see-it-run"'));
   assert.ok(text.includes('Published libraries'));
   assert.ok(!text.includes('What does not work yet') && !text.includes('How it works'));
 });
@@ -308,19 +310,23 @@ test('landing code windows have no copy button; documentation code blocks keep t
   assert.match(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8'), /class="copy"/);
 });
 
-test('each Run pair has flow dots in an otherwise empty gutter, motion-gated', { skip }, () => {
+test('features are ordered by impact: four pairs, then the More features cards', { skip }, () => {
+  const page = body();
+  const titles = (chunk) => [...chunk.matchAll(/<h[34] class="mini-title">([^<]*)</g)].map((m) => decode(m[1]));
+  const split = page.indexOf('class="vdetail more-features"');
+  assert.deepEqual(titles(page.slice(0, split)), ['Sealed hierarchies, matched exhaustively', 'Context parameters', 'Value classes', 'Functional interfaces and lambdas']);
+  const cards = [...page.slice(split).split('</section>')[0].matchAll(/<li class="card[^"]*"><h3>([^<]*)</g)].map((m) => decode(m[1]));
+  assert.deepEqual(cards, ['Coroutines', 'Default and named parameters', 'Nullable types', 'Top-level and extension functions', 'Delegated properties', 'Operator overloading', 'Companion factories', 'Enum classes', 'Generics with variance']);
+  assert.ok(page.indexOf('id="see-it-run"') < page.indexOf('Context parameters'), 'See it run lands on the first pair');
+});
+
+test('the gutter between the windows is empty and no dots layer or keyframes remain', { skip }, () => {
   const gutters = [...html().matchAll(/<div class="seam"[^>]*>(.*?)<\/div>/g)].map((m) => m[1]);
-  const dots = gutters.map((g) => (g.match(/class="flow-dot"/g) ?? []).length);
-  assert.ok(dots.every((n) => n === 0 || n === 5) && dots.some((n) => n === 5), 'pairs with a Run button carry five dots, the others none');
-  for (const gutter of gutters) assert.ok(!/TASTy|\.class/.test(gutter.replace(/<[^>]*>/g, '')), 'no text in the gutter');
-  const css = readFileSync(join(SITE, 'src', 'styles', 'landing.css'), 'utf8');
-  assert.match(css, /\.pair \.seam\s*\{\s*z-index:\s*0/);
-  assert.match(css, /\.pair \.side\s*\{[^}]*z-index:\s*1/, 'the windows sit above the dots layer');
+  assert.ok(gutters.length > 0 && gutters.every((g) => g === ''), 'every gutter is empty');
+  const css = readFileSync(join(SITE, 'src', 'styles', 'landing.css'), 'utf8') + readFileSync(join(SITE, 'src', 'styles', 'theme.css'), 'utf8');
+  assert.ok(!/flow-dot|kettle-flow-yellow/.test(css + html()));
   const source = readFileSync(join(SITE, 'src', 'components', 'RunOutput.astro'), 'utf8');
-  assert.ok(!/lane|n % 3/.test(source), 'all dots travel on one line');
-  assert.match(source, /centre\.y/);
-  assert.ok(source.indexOf('if (reduced)') < source.indexOf('flow(pair, dots)'), 'reduced motion returns before the dots run');
-  assert.match(readFileSync(join(SITE, 'src', 'styles', 'landing.css'), 'utf8'), /prefers-reduced-motion:\s*reduce\)\s*\{\s*\.flow-dot\s*\{\s*display:\s*none/);
+  assert.ok(!/flow-dot|\.animate\(|getAnimations|crossing/.test(source), 'no dot animation code');
 });
 
 test('the landing has no empty title panel before the hero', { skip }, () => {
@@ -376,7 +382,8 @@ test('the later feature groups sit in a closed More features disclosure and the 
   const open = page.indexOf('<details class="vdetail more-features"');
   assert.ok(open > 0 && !/<details class="vdetail more-features"[^>]*\bopen\b/.test(page), 'the disclosure is closed by default');
   const inside = page.slice(open, page.indexOf('</section>', open));
-  assert.match(inside, /<summary>More features \(9\)<\/summary>/);
+  assert.match(inside, /<summary>More features<\/summary>/);
+  assert.ok(!/<summary>[^<]*\d/.test(inside), 'the label has no counter');
   assert.equal((inside.match(/<li class="card/g) ?? []).length, 9);
   assert.ok(inside.includes('data-run'), 'the Run buttons live inside the disclosure');
   assert.ok(open < page.indexOf('Published libraries') && page.indexOf('Published libraries') < page.indexOf('Two ways in'), 'More features, then the libraries, then Two ways in');
