@@ -772,7 +772,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 ### Phases drafted for v0.24 (2026-11-14)
 
 - [ ] **Phase 165: README-01** (v0.24) — reader-first README.
-- [ ] **Phase 166: DOCS-SPLIT-01** (v0.24) — docs split into a user guide and contributor internals.
+- [x] **Phase 166: DOCS-SPLIT-01** (v0.24) — docs split into a user guide and contributor internals; all four plans done, the split is on main (docs/guide, docs/contributing; 9da19efe1).
 - [ ] **Phase 167: DOCS-FEATURES-01** (v0.24) — full Kotlin-feature list and the not-working register (blocked on Phase 151).
 - [ ] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, templates (blocked on the licence decision).
 - [ ] **Phase 169: PUBLIC-AUDIT-01** (v0.24) — public-readiness audit.
