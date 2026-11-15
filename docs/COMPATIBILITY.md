@@ -9,8 +9,8 @@ which line it is testing against.
 
 | Kotlin line | Kind | Scala 3 versions | Consumer-side (derive from a published jar) | Author-side compiler plugin |
 |---|---|---|---|---|
-| `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven construct categories | tested in this repository via kctfork `0.4.1`: 579 run, 2 known failures (see Not covered), 74 excluded (57 CONSTRUCT-ABSENT, 17 K1-BEHAVIOURAL), 2 files not compiled; not yet published, see below |
-| `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 593 run, 2 known failures (see Not covered), 60 excluded (57 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL), 2 files not compiled; not yet published |
+| `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven construct categories | tested in this repository via kctfork `0.4.1`: 579 run, 0 failures, 74 excluded (57 CONSTRUCT-ABSENT, 17 K1-BEHAVIOURAL), 2 files not compiled; not yet published, see below |
+| `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 593 run, 0 failures, 60 excluded (57 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL), 2 files not compiled; not yet published |
 | `2.1.21` | representative line (2.1.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.7.1`: 598 run, 68 excluded (65 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL), 0 files not compiled; not yet published |
 | `2.2.21` | representative line (2.2.x) | `3.9.0` | not tested (no real-kotlinc fixture for this line) | tested via kctfork `0.9.0`, with `-Xcontext-parameters` passed: 629 run, 37 excluded (1 CONSTRUCT-ABSENT, 3 K1-BEHAVIOURAL, 33 OTHER — vendored Arrow's `holdsIn` contract, gated on this line), 0 files not compiled; not yet published |
 | `2.3.21` | representative line (2.3.x) | `3.9.0` | not tested (no real-kotlinc fixture for this line) | tested via kctfork `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch), with `-Xcontext-parameters` passed: 665 run, 1 excluded (1 CONSTRUCT-ABSENT), 0 files not compiled; not yet published |
@@ -80,11 +80,11 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
   `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` through `kt24.txt`.
 - Consumer-side derivation is not tested on the `2.2.x`, `2.3.x` or `2.4.x` lines (no real-kotlinc skew
   fixture exists for them).
-- `testKt19` and `testKt20` each report 2 failures by design:
-  `ResultValueClassRuntimeRoundTripTest`'s "Result receivers derive with zero skips and zero warnings" and
-  "Result receivers execute from a real Scala call" cases fail because the 1.9.x/2.0.x front end rejects the
-  fixture's `context(...)` declaration at parse level. Those two CI tasks report failures until that fixture
-  is reworked for those two lines.
+- On `1.9.25` and `2.0.21` the one `context(...)` parameter Result-receiver case is not run, because context
+  parameters do not exist on those front ends (they arrive in 2.2): the `ResultValueClassRuntimeRoundTripTest`
+  context-parameter derive test is a `CONSTRUCT-ABSENT` ledger entry and its plugin-derive fixture
+  `resultvc-result-context-receiver-executes-from-a-real-scala-call` is reported SKIPPED. The remaining Result
+  receiver shapes (generic, plain, function-typed, member) run and pass on both lines.
 - Scala 3 versions other than the one in the table above are not tested.
 
 ## Real-world validation

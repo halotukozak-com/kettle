@@ -38,13 +38,21 @@ class ResultValueClassRuntimeRoundTripTest {
         const val RECEIVER_FIXTURE_SOURCE = """
             package kettle.sample.receiver
 
-            class Tag(val label: String)
             class Peeker { fun Result<Int>.peek(): String = "peek:" + getOrNull() }
 
             fun ok(x: Int): Result<Int> = Result.success(x)
             fun <A, B> Result<A>.flatMapR(transform: (A) -> Result<B>): Result<B> = fold({ transform(it) }, { Result.failure(it) })
             fun Result<Int>.describe(): String = "seen:" + getOrNull()
             fun ((Int) -> Int).asResult(seed: Int): Result<Int> = Result.success(this(seed))
+        """
+
+        //language=kotlin
+        const val CONTEXT_RECEIVER_FIXTURE_SOURCE = """
+            package kettle.sample.ctxreceiver
+
+            class Tag(val label: String)
+
+            fun ok(x: Int): Result<Int> = Result.success(x)
             context(tag: Tag) fun Result<Int>.tagged(): String = tag.label + ":" + getOrNull()
         """
 
@@ -82,8 +90,15 @@ class ResultValueClassRuntimeRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, RECEIVER_FIXTURE_SOURCE)
-        println("skipped: ${out.attribution.runtimeBacking.skipped}")
-        println("kettleWarnings: ${out.kettleWarnings}")
+        out.kettleWarnings.shouldBeEmpty()
+        assertNoSkips(out.attribution.runtimeBacking.skipped)
+    }
+
+    @Test
+    fun `Result context-parameter receivers derive with zero skips and zero warnings`(
+        @TempDir tmp: Path,
+    ) {
+        val out = fixture(tmp, CONTEXT_RECEIVER_FIXTURE_SOURCE)
         // Empty kettleWarnings also proves no refusal fires for a context-parameter function sharing a
         // receiver -- the refusal gates run ahead of emission, so a warning would have appeared here.
         out.kettleWarnings.shouldBeEmpty()
