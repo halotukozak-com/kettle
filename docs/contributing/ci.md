@@ -8,7 +8,7 @@ The repository lives at `halotukozak-com/kettle`; the self-hosted runners `ubunt
 
 ## Scala matrix
 
-The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` from `gradle.properties` and emits the list of Scala 3 versions (a single version when they are equal, two otherwise). Every other job fans out over that list, so each job below exists once per Scala version. On a pull request every job runs the primary (LTS) leg only, so the floor and `next` legs are exercised by pushes to `main`, the nightly schedule and manual runs; those events run every leg. Nothing in the workflow hard-codes a Kotlin or Scala version.
+The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` from `gradle.properties` and emits the list of Scala 3 versions (a single version when they are equal, two otherwise). Every other job fans out over that list, so each job below exists once per Scala version. On a pull request every job runs the primary (LTS) leg only, so the floor and `next` legs are exercised by pushes to `main`, the nightly schedule and manual runs; those events run every leg. Every suite job (`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin`, `showcase`) and `collect-reports` uses the same leg expression, so on those events the floor, LTS and `next` legs run identical work, including the six `plugin on Kotlin <x.y>` jobs; `test_ci_workflow_parity.py` fails when a suite job drifts. `lint` and `build` run once, on the primary leg, on every event. Legs listed in `kettleScalaNonBlockingLegs` (today `next`) run every job with `continue-on-error`. Nothing in the workflow hard-codes a Kotlin or Scala version.
 
 ## Jobs
 
@@ -47,7 +47,7 @@ gh variable set CI_LONG_RUNNER --body ci-long
 
 To roll back, `gh variable delete CI_FAST_RUNNER` and `gh variable delete CI_LONG_RUNNER`.
 
-`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` set `max-parallel: 2` on their matrices. This bounds the legs of one job only; it does not cap how many runners different jobs or different runs occupy together. Its use is that the 18 short `test-kt` legs hand runners to the suites queued behind them.
+`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` set `max-parallel: 2` on their matrices. This bounds the legs of one job only; it does not cap how many runners different jobs or different runs occupy together. Its use is that the short `test-kt` legs hand runners to the suites queued behind them.
 
 Concurrency allows one run per ref: a newer push cancels the run in progress on every ref except `main`, where a run in progress finishes and only the newest waiting run is kept.
 

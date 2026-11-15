@@ -255,6 +255,7 @@ jobs:
     if: ${{ needs.matrix.outputs.run-test-kt == 'true' }}
     runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
     timeout-minutes: 30
+    continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     strategy:
       # Pull requests stop the sibling legs of a matrix at the first failure to free the runners; main, the nightly and manual
       # runs keep every leg so every failure is seen.
@@ -263,7 +264,8 @@ jobs:
       # lets the short test-kt legs release runners to the suites that queue behind them.
       max-parallel: 2
       matrix:
-        scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
+        # Pull requests run the primary Scala leg only; every other event runs every leg, as in every other test job.
+        scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
         kt: [ 19, 20, 21, 22, 23, 24 ]
         # Display label for each frozen Kotlin line; `kt` stays the Gradle task and artifact suffix (testKt21).
         include:
