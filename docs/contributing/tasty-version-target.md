@@ -24,7 +24,7 @@ compiler, and the 3.9.0 leg does the same against 3.9, so neither result is inhe
 ## The trap this avoids
 
 `kettle-tasty-emitter` depends on `org.scala-lang:tasty-core_3:3.8.4` for buffer, tag and hash primitives. That
-artifact's own `TastyFormat.MajorVersion()` / `MinorVersion()` constants report **28.8-0** — its own build version, not
+artifact's own `TastyFormat.MajorVersion()` / `MinorVersion()` constants report **28.8-0**: its own build version, not
 Kettle's target. Writing those constants into the header would silently raise the floor and break every consumer older
 than Scala 3.8, with a
 "TASTy signature has changed since compilation" style error far from the cause.
@@ -43,7 +43,7 @@ Raising the floor is a deliberate, breaking decision. To do it:
    `kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/TastyHeaderVersionTest.kt`.
 3. Update `kettleScalaLtsVersion` in `gradle.properties` (the CI matrix's lower leg is generated from it) to the Scala version that stamps the
    new triple.
-4. Confirm every tag the pickler writes existed at the new minor version — `TastyFormat.scala` in
+4. Confirm every tag the pickler writes existed at the new minor version, `TastyFormat.scala` in
    `scala/scala3` carries per-tag introduction comments.
 5. Update this document.
 
