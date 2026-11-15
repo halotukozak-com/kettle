@@ -1,6 +1,3 @@
-// The file name is shared with the other compat source set on purpose; only one of the two is compiled per build.
-@file:Suppress("ktlint:standard:filename")
-
 package halotukozak.kettle.plugin
 
 import halotukozak.kettle.model.KettlePluginCoordinates

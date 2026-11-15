@@ -159,7 +159,7 @@ Suppression policy: use `@Suppress("ktlint:standard:<rule>")` on the narrowest d
 
 ### Baseline
 
-There is no baseline: `config/ktlint/baseline.xml` is absent and every file ktlint can parse is clean. The two `RegistrarCompat.kt` files (one per compat source set, the name is shared on purpose) carry `@file:Suppress("ktlint:standard:filename")`. `./gradlew ktlintBaseline` regenerates a baseline if one is ever needed again.
+There is no baseline: `config/ktlint/baseline.xml` is absent and every file ktlint can parse is clean. `./gradlew ktlintBaseline` regenerates a baseline if one is ever needed again.
 
 ### IDE
 
