@@ -308,8 +308,13 @@ test('each Run pair has flow dots in an otherwise empty gutter, motion-gated', {
   const dots = gutters.map((g) => (g.match(/class="flow-dot"/g) ?? []).length);
   assert.ok(dots.every((n) => n === 0 || n === 5) && dots.some((n) => n === 5), 'pairs with a Run button carry five dots, the others none');
   for (const gutter of gutters) assert.ok(!/TASTy|\.class/.test(gutter.replace(/<[^>]*>/g, '')), 'no text in the gutter');
+  const css = readFileSync(join(SITE, 'src', 'styles', 'landing.css'), 'utf8');
+  assert.match(css, /\.pair \.seam\s*\{\s*z-index:\s*0/);
+  assert.match(css, /\.pair \.side\s*\{[^}]*z-index:\s*1/, 'the windows sit above the dots layer');
   const source = readFileSync(join(SITE, 'src', 'components', 'RunOutput.astro'), 'utf8');
-  assert.ok(source.indexOf('if (reduced)') < source.indexOf('flow(dots)'), 'reduced motion returns before the dots run');
+  assert.ok(!/lane|n % 3/.test(source), 'all dots travel on one line');
+  assert.match(source, /centre\.y/);
+  assert.ok(source.indexOf('if (reduced)') < source.indexOf('flow(pair, dots)'), 'reduced motion returns before the dots run');
   assert.match(readFileSync(join(SITE, 'src', 'styles', 'landing.css'), 'utf8'), /prefers-reduced-motion:\s*reduce\)\s*\{\s*\.flow-dot\s*\{\s*display:\s*none/);
 });
 

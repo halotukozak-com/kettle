@@ -322,9 +322,8 @@ body {
 /* The gutter stays empty. Pressing Run sends a few dots across it (see flow in RunOutput.astro). */
 .flow-dot {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 2;
+  top: 0;
+  left: 0;
   width: 0.5rem;
   height: 0.5rem;
   margin: -0.25rem 0 0 -0.25rem;
@@ -333,6 +332,16 @@ body {
   box-shadow: 0 0 10px 2px color-mix(in srgb, var(--kettle-flow-yellow) 55%, transparent);
   opacity: 0;
   pointer-events: none;
+}
+
+/* The dots layer lies under both windows: the sides form their own stacking context above it. */
+.pair .seam {
+  z-index: 0;
+}
+
+.pair .side {
+  position: relative;
+  z-index: 1;
 }
 
 .mini {

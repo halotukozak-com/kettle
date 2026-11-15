@@ -19,26 +19,29 @@ const { id, lines, prompt, label = 'Recorded output' } = Astro.props;
 <script>
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // A few dots cross the gutter from the Kotlin window to the Scala window: left to right beside it, top to bottom when
-  // the windows are stacked. Returns how long the crossing takes, so the output can appear as it ends.
-  const flow = (dots: HTMLElement[]) => {
+  // A few dots cross the gutter in one straight line, from behind the Kotlin window to behind the Scala window: left to
+  // right beside it, top to bottom when the windows are stacked. Returns how long the crossing takes, so the output can
+  // appear as it ends.
+  const flow = (pair: Element, dots: HTMLElement[]) => {
+    const panels = ['.kotlin', '.scala'].map((side) => pair.querySelector(`${side} .panel`)!.getBoundingClientRect());
+    const [from, to] = panels;
+    const seam = pair.querySelector('.seam')!.getBoundingClientRect();
     const stacked = window.matchMedia('(max-width: 40rem)').matches;
-    const span = stacked ? 40 : 56;
+    const inset = 14;
+    const centre = { x: seam.left + seam.width / 2, y: from.top + from.height / 2 };
+    const start = stacked ? { x: centre.x, y: from.bottom - inset } : { x: from.right - inset, y: centre.y };
+    const end = stacked ? { x: centre.x, y: to.top + inset } : { x: to.left + inset, y: centre.y };
+    const at = (point: { x: number; y: number }) => `translate(${point.x - seam.left}px, ${point.y - seam.top}px)`;
     const duration = 700;
     const stagger = 70;
     dots.forEach((dot, n) => {
       dot.getAnimations().forEach((running) => running.cancel());
-      const lane = (n % 3) - 1;
-      const at = (along: number) => `translate(${stacked ? lane * 10 : along}px, ${stacked ? along : lane * 9}px)`;
-      dot.animate(
-        [
-          { transform: `${at(-span)} scale(0.6)`, opacity: 0 },
-          { transform: `${at(-span * 0.6)} scale(1)`, opacity: 1, offset: 0.2 },
-          { transform: `${at(span * 0.6)} scale(1)`, opacity: 1, offset: 0.8 },
-          { transform: `${at(span)} scale(0.6)`, opacity: 0 },
-        ],
-        { duration, delay: n * stagger, easing: 'ease-in-out', fill: 'backwards' },
-      );
+      dot.animate([{ transform: at(start), opacity: 1 }, { transform: at(end), opacity: 1 }], {
+        duration,
+        delay: n * stagger,
+        easing: 'ease-in-out',
+        fill: 'backwards',
+      });
     });
     return duration + stagger * (dots.length - 1) - 120;
   };
@@ -82,8 +85,9 @@ const { id, lines, prompt, label = 'Recorded output' } = Astro.props;
         mark(rows.length);
         return;
       }
-      const dots = [...(root.closest('.pair')?.querySelectorAll<HTMLElement>('.flow-dot') ?? [])];
-      const crossing = dots.length > 0 ? flow(dots) : 0;
+      const pair = root.closest('.pair');
+      const dots = [...(pair?.querySelectorAll<HTMLElement>('.flow-dot') ?? [])];
+      const crossing = pair && dots.length > 0 ? flow(pair, dots) : 0;
       let shown = 0;
       const next = () => {
         shown += 1;
