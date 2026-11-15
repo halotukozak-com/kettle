@@ -138,7 +138,13 @@ private fun nestedClass(
     if (clinitReifies) {
         with(writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
             visitCode()
-            visitMethodInsn(Opcodes.INVOKESTATIC, "kotlin/jvm/internal/Intrinsics", "needClassReification", "()V", false)
+            visitMethodInsn(
+                Opcodes.INVOKESTATIC,
+                "kotlin/jvm/internal/Intrinsics",
+                "needClassReification",
+                "()V",
+                false,
+            )
             visitInsn(Opcodes.RETURN)
             visitMaxs(0, 0)
             visitEnd()

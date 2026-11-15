@@ -88,7 +88,8 @@ object AsmClassFacts {
         val node = readNode(bytes)
         val host = node.methods.firstOrNull { it.name == jvmName && it.desc == descriptor } ?: return false
         val hasDefaultVariant = node.methods.any { it.name == "$jvmName\$default" }
-        return !hasDefaultVariant && host.instructions.all { insn -> insn.isSimpleForClassVariant(node.name, classBytes) }
+        return !hasDefaultVariant &&
+            host.instructions.all { insn -> insn.isSimpleForClassVariant(node.name, classBytes) }
     }
 
     private fun readNode(bytes: ByteArray): ClassNode = ClassNode().also {
@@ -100,10 +101,12 @@ object AsmClassFacts {
         classBytes: (String) -> ByteArray?,
     ): Boolean = when (this) {
         is InvokeDynamicInsnNode -> isStringConcat()
+
         is TypeInsnNode -> opcode != Opcodes.NEW || !desc.startsWith("$ownerInternalName\$") ||
             isCloneableClass(desc, ownerInternalName, classBytes, mutableSetOf())
 
         is MethodInsnNode -> !(owner == INTRINSICS && name == REIFIED_MARKER) || markerKind() in SIMPLE_MARKER_KINDS
+
         else -> true
     }
 
@@ -122,10 +125,14 @@ object AsmClassFacts {
             node.methods.all { method ->
                 method.instructions.all { insn ->
                     when {
-                        insn is TypeInsnNode && insn.opcode == Opcodes.NEW && insn.desc.startsWith("$ownerInternalName\$") ->
+                        insn is TypeInsnNode && insn.opcode == Opcodes.NEW &&
+                            insn.desc.startsWith("$ownerInternalName\$") -> {
                             isCloneableClass(insn.desc, ownerInternalName, classBytes, visiting)
+                        }
 
-                        else -> insn.isSimpleForClassVariant(ownerInternalName, classBytes)
+                        else -> {
+                            insn.isSimpleForClassVariant(ownerInternalName, classBytes)
+                        }
                     }
                 }
             }
