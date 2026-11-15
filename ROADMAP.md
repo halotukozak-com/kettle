@@ -291,9 +291,10 @@ before any batch is migrated.
   **Drafted phases (2026-11-14):** 171 SITE-SCAFFOLD-01, 172 SITE-CONTENT-01, 173 SITE-LANDING-01, 174 SITE-CI-01, 175 SITE-QUALITY-01; requirements SITE-01..SITE-06 are listed under "v0.31 Requirements".
   <!-- phases: 171, 172, 173, 174, 175 -->
 
-- 📋 **v0.32 Full Arrow Support (PLANNED, scope not yet approved; drafted 2026-11-15)** — user request 2026-11-15: Kettle supports Arrow 100%, meaning every Kotlin construct in the `io.arrow-kt` libraries derives to Scala 3 that compiles and runs. Measurement first: the 2026-11-15 census (`~/gsd-dashboard/arrow-failures.json`, `origin/main` f62c58ee1) covers only `arrow-core` (consumer lane 43 emitted / 110 refused; plugin-on-sources 39 / 104) and `arrow-fx-coroutines` (23 / 13), with 30 proof tests green. Known causes by count: value class in direct position 104 (plans 151-62, 151-64 exist), default-argument JVM collision 13 (151-34), reified 3 consumer + 9 source (151-65..69; 4 ClassTag variants throw at runtime, fix is PR #79), Kotlin annotation classes skipped 5 + 4 (no plan), non-public value-class constructor 2 (151-63, needs a user decision), sealed child inside another class 1 (151-22/45 nearest), extension property `errorOrNull` 1 (no plan). NOT measured: the other `io.arrow-kt` modules (optics, resilience, fx-stm, suspendapp and others), scalac over the whole derived surface, Gradle/sbt/Mill on Arrow; unknown causes will appear there, so Phase 214 and the later plan lists are placeholders until Phases 205-206 report. Starts after the Phase 151 plans it references have run (v0.23); the order against other milestones is the user's. Phases 205-215 drafted 2026-11-15, no plans written; requirements ARROW-01..ARROW-11 are under "v0.32 Requirements".
+- 📋 **v0.32 Full Arrow Support (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-15)** — user request 2026-11-15: Kettle supports Arrow 100%, meaning every Kotlin construct in the `io.arrow-kt` libraries derives to Scala 3 that compiles and runs. Measurement first: the 2026-11-15 census (`~/gsd-dashboard/arrow-failures.json`, `origin/main` f62c58ee1) covers only `arrow-core` (consumer lane 43 emitted / 110 refused; plugin-on-sources 39 / 104) and `arrow-fx-coroutines` (23 / 13), with 30 proof tests green. Known causes by count: value class in direct position 104 (plans 151-62, 151-64 exist), default-argument JVM collision 13 (151-34), reified 3 consumer + 9 source (151-65..69; 4 ClassTag variants throw at runtime, fix is PR #79), Kotlin annotation classes skipped 5 + 4 (no plan), non-public value-class constructor 2 (151-63, needs a user decision), sealed child inside another class 1 (151-22/45 nearest), extension property `errorOrNull` 1 (no plan). NOT measured: the other `io.arrow-kt` modules (optics, resilience, fx-stm, suspendapp and others), scalac over the whole derived surface, Gradle/sbt/Mill on Arrow; unknown causes will appear there, so Phase 214 and the later plan lists are placeholders until Phases 205-206 report. Starts after the Phase 151 plans it references have run (v0.23); the order against other milestones is the user's. Phases 205-215 drafted 2026-11-15, plans written only for Phase 205 (205-01..04); requirements ARROW-01..ARROW-11 are under "v0.32 Requirements".
   **What "100% support" means (measurable):** (1) for every in-scope `io.arrow-kt` module at the pinned release, in the consumer lane and the plugin-source lane, refused = 0 and failed = 0, except declarations on one committed intended-negatives list that the user approved entry by entry; (2) `scalac -Werror` compiles the whole derived surface of each module, not only the members the tests exercise; (3) a real-JVM smoke call per module passes; (4) Gradle, sbt and Mill each derive Arrow; (5) the known-gap guard budget is unchanged; (6) a CI ratchet reads one JSON source and fails if any count rises.
-  **Pending user decisions:** (a) `private[pkg]` semantics for the `internal` value-class constructor (plan 151-63; blocks Phase 211); (b) the in-scope module list and which artifacts are excluded (BOM, KSP and compiler plugins, Gradle plugin) after Phase 205; (c) the representation of Kotlin annotation classes in Scala 3 (Phase 210 plan 01); (d) the intended-negatives list, entry by entry; (e) which Arrow release is pinned for the whole measurement (today `arrow-core` 2.2.3 and `arrow-fx-coroutines` 2.3.0 are pinned separately). The user approves the final scope before `/gsd:new-milestone` runs. Do not edit plans 151-65..69, 189-03, 200-06 from this milestone.
+  **Decided 2026-11-15:** (a) an `internal` Kotlin value-class constructor is mapped to `private[pkg]`, where `pkg` is the package of the declaring module (plan 151-63, Phase 211); (e) ONE Arrow release for every `io.arrow-kt` module, aligned (Phase 205 pin; Maven Central metadata of 2026-11-15 gives `2.3.0`, published 2026-10-26).
+  **Pending user decisions:** (b) the in-scope module list and which artifacts are excluded (BOM, KSP and compiler plugins, Gradle plugin) after Phase 205; (c) the representation of Kotlin annotation classes in Scala 3 (Phase 210 plan 01); (d) the intended-negatives list, entry by entry; The user approved the milestone scope on 2026-11-15; the pending decisions below stay open until each phase needs them. Do not edit plans 151-65..69, 189-03, 200-06 from this milestone (the 2026-11-15 amendments to 189-03 and 151-63 were requested by the user outside it).
   **Drafted phases (2026-11-15):** 205 ARROW-MEASURE-01, 206 ARROW-MEASURE-02, 207 ARROW-VALUE-01, 208 ARROW-DEFAULT-01, 209 ARROW-REIFIED-01, 210 ARROW-ANNOT-01, 211 ARROW-CTOR-01, 212 ARROW-SEALED-01, 213 ARROW-EXTPROP-01, 214 ARROW-NEW-01 (placeholder), 215 ARROW-CLOSE-01. Order: measure, then clusters by count and dependency (207 before 211), then closure. Fix phases 207-213 can run in parallel with each other once 206 exists.
   <!-- phases: 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215 -->
 
@@ -812,7 +813,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 208: ARROW-DEFAULT-01** (v0.32) — default-argument JVM-signature collision (existing plan 151-34).
 - [ ] **Phase 209: ARROW-REIFIED-01** (v0.32) — reified type parameters (existing plans 151-65..69, PR #79).
 - [ ] **Phase 210: ARROW-ANNOT-01** (v0.32) — Kotlin annotation classes (no plan yet, design first).
-- [ ] **Phase 211: ARROW-CTOR-01** (v0.32) — non-public value-class constructor (151-63, BLOCKED on a user decision).
+- [ ] **Phase 211: ARROW-CTOR-01** (v0.32) — non-public value-class constructor (151-63, decided 2026-11-15: `private[pkg]`; depends on 207).
 - [ ] **Phase 212: ARROW-SEALED-01** (v0.32) — sealed child declared inside another class.
 - [ ] **Phase 213: ARROW-EXTPROP-01** (v0.32) — extension property `errorOrNull` (no plan yet).
 - [ ] **Phase 214: ARROW-NEW-01** (v0.32) — PLACEHOLDER: causes the extended census finds (plans after Phases 205-206).
@@ -950,7 +951,7 @@ Plans:
 - [ ] 151-60-PLAN.md — lift suspend + default-valued parameter on a value-class member (`$default` target with Continuation before the mask) (wave 24, after 49, 55, 59 and PR #42 merged)
 - [ ] 151-61-PLAN.md — lift suspend + kotlin.Result on a value-class member (hash scan for Result), delete valueClassMemberBridgeGap (wave 25, after 60)
 - [ ] 151-62-PLAN.md — lift the generic value class in direct position via the erasure-bridge path (wave 26, after 48 and 61)
-- [ ] 151-63-PLAN.md — lift the `internal` value-class constructor as `private[pkg] apply` (decision checkpoint on package-not-module semantics; the only model change: privateWithin in Scala3Tree and Scala3TreePickler) (wave 27, after 62)
+- [ ] 151-63-PLAN.md — lift the `internal` value-class constructor as `private[pkg] apply` (user decision of 2026-11-15 recorded: `internal` maps to `private[pkg]`, package not module; the only model change: privateWithin in Scala3Tree and Scala3TreePickler) (wave 27, after 62)
 - [ ] 151-64-PLAN.md — close the value-class lane: delete VALUE_CLASS_MEMBER_BRIDGE, narrow VALUE_CLASS to the proven vararg guard and `private` constructor, baseline, docs (wave 28, after 61, 62, 63; plan 39 runs after it)
 - [ ] 151-65-PLAN.md — reified correctness: stop emitting ClassTag variants that forward to an unrewritten multi-file part method (4 arrow variants throw today), marker-count invariant (wave 24)
 - [ ] 151-66-PLAN.md — reified widening 1: bounded placeholders, public targets outside the input jar via the classpath, string-concat invokedynamic (wave 29, after 64, 65; ceiling 8 functions)
@@ -1533,14 +1534,18 @@ Plans:
 **Goal:** Every `io.arrow-kt` module published at the pinned Arrow release is listed from Maven metadata and measured by the consumer lane, so the starting point is a complete count instead of two modules.
 **Requirements**: ARROW-01
 **Depends on:** None to start; Phase 151 plans already executed are the baseline (measure on `origin/main` at the time, record the SHA).
+**Release pin (user decision 2026-11-15):** one release for all `io.arrow-kt` modules, aligned; Maven Central metadata of 2026-11-15 gives `2.3.0` (published 2026-10-26, more than two weeks old); property `kettleArrowRelease`; separate from the source-test pin `kettleArrowPin` of plan 189-03.
 **Success criteria:**
 1. The module list is generated from the Maven metadata (`maven-metadata.xml` and the POM of the pinned release) and committed with the release version it came from; each module is marked in scope (JVM library surface), excluded with a reason (BOM, KSP or compiler plugin, Gradle plugin, documentation, no JVM variant) or pending a user decision.
 2. Every in-scope module is wired into the consumer lane (published jar plus its sibling jars) by `measure-arrow.sh` (dashboard repository) or its committed replacement; the existing `arrow-core` and `arrow-fx-coroutines` lanes still report 43/110 and 23/13 (or the later `origin/main` numbers, recorded) so the extension is proven not to disturb them.
 3. A per-module table of emitted, refused, front-end diagnostics, classes skipped and failed, each refusal grouped by cause with examples; every cause that is not one of the seven known ones (value class direct position, non-public value-class constructor, reified, sealed child in a class, default-argument collision, annotation class, extension property) is listed as NEW and gets a row in Phase 214.
-**Plans:** not yet sized (see list)
+**Plans:** 4 plans
 
 Plans:
-- [ ] 205-01-PLAN.md — module list from Maven metadata and in-scope decision (plans after Phase 205 discussion)
+- [ ] 205-01-PLAN.md — generated module list at the one pinned release (`kettleArrowRelease`), 31 coordinates, proposed split (wave 1)
+- [ ] 205-02-PLAN.md — consumer-lane wiring: existing probes follow the pin, one probe per module, configuration-cache-safe (wave 2)
+- [ ] 205-03-PLAN.md — dashboard scratch test and `measure-arrow.sh` over all modules, per-module failure isolation, git-ref argument (outside the repo, wave 3)
+- [ ] 205-04-PLAN.md — `arrow-build.py` one lane per module, census run, per-module table, NEW causes to Phase 214 (outside the repo, wave 4)
 
 
 ### Phase 206: ARROW-MEASURE-02 — Whole-Surface scalac, Build-Tool Paths and the Ratchet Source
@@ -1629,15 +1634,15 @@ Plans:
 **Milestone**: v0.32
 **Goal:** A `@JvmInline value class` with an `internal` constructor (NonEmptyList, NonEmptySet) keeps a factory in Scala.
 **Requirements**: ARROW-07
-**Depends on:** Phase 207 (changes the model, so after the value-class lane). The work is existing plan 151-63 (`private[pkg] def apply` on the companion). PENDING USER DECISION: `private[pkg]` is package-scoped, Kotlin `internal` is module-scoped, so the lifted factory is visible to the whole package in every module; the plan's recommendation is to accept and document it. The phase must not start until the user decides.
+**Depends on:** Phase 207 (changes the model, so after the value-class lane). The work is existing plan 151-63 (`private[pkg] def apply` on the companion). DECIDED by the user 2026-11-15: an `internal` constructor maps to `private[pkg]`, where `pkg` is the package of the declaring module; `private[pkg]` is package-scoped and Kotlin `internal` is module-scoped, so the lifted factory is visible to the whole package in every module, and that approximation is documented.
 **Success criteria:**
-1. The user decision is recorded in the phase context before any code.
-2. The `value-class-ctor` cause is 0 (2 refusals today in both the consumer and the source lane) or the user chose to keep it refused and the two entries are on the intended-negatives list.
+1. The decision (`internal` maps to `private[pkg]`, 2026-11-15) is recorded in the phase context and the approximation is documented in `docs/UNSUPPORTED_CONSTRUCTS.md`.
+2. The `value-class-ctor` cause is 0 (2 refusals today in both the consumer and the source lane).
 3. Construction through the derived factory compiles and runs for NonEmptyList and NonEmptySet.
 **Plans:** not yet sized (see list)
 
 Plans:
-- [ ] 151-63-PLAN.md — existing, blocked on the user decision (referenced)
+- [ ] 151-63-PLAN.md — existing, user decision recorded 2026-11-15 (`private[pkg]`), runs after Phase 207 (referenced)
 
 
 ### Phase 212: ARROW-SEALED-01 — Sealed Child Declared Inside Another Class
@@ -1822,7 +1827,7 @@ Plans:
 - [ ] **ARROW-04** (Phase 208): Default-argument overloads that collide on the JVM derive and run (plan 151-34).
 - [ ] **ARROW-05** (Phase 209): Reified inline functions work or are approved intended negatives, and no ClassTag variant throws at runtime (plans 151-65..69, PR #79).
 - [ ] **ARROW-06** (Phase 210): Kotlin annotation classes are derived and applicable from Scala.
-- [ ] **ARROW-07** (Phase 211): An `internal` value-class constructor keeps a factory (plan 151-63), after the user decision on `private[pkg]` semantics.
+- [ ] **ARROW-07** (Phase 211): An `internal` value-class constructor keeps a factory (plan 151-63), with `internal` mapped to `private[pkg]` (user decision 2026-11-15).
 - [ ] **ARROW-08** (Phase 212): A sealed type with a child declared inside another class is emitted sealed with exhaustiveness.
 - [ ] **ARROW-09** (Phase 213): Extension properties derive and are callable.
 - [ ] **ARROW-10** (Phase 214): Every cause found by the extended census is fixed or on the user-approved intended-negatives list.
