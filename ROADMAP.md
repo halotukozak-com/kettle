@@ -954,7 +954,7 @@ Plans:
 - [ ] 151-62-PLAN.md — lift the generic value class in direct position via the erasure-bridge path (wave 26, after 48 and 61)
 - [ ] 151-63-PLAN.md — lift the `internal` value-class constructor as `private[pkg] apply` (user decision of 2026-11-15 recorded: `internal` maps to `private[pkg]`, package not module; the only model change: privateWithin in Scala3Tree and Scala3TreePickler) (wave 27, after 62)
 - [ ] 151-64-PLAN.md — close the value-class lane: delete VALUE_CLASS_MEMBER_BRIDGE, narrow VALUE_CLASS to the proven vararg guard and `private` constructor, baseline, docs (wave 28, after 61, 62, 63; plan 39 runs after it)
-- [ ] 151-65-PLAN.md — reified correctness: stop emitting ClassTag variants that forward to an unrewritten multi-file part method (4 arrow variants throw today), marker-count invariant (wave 24)
+- [x] 151-65-PLAN.md — reified correctness: stop emitting ClassTag variants that forward to an unrewritten multi-file part method (4 arrow variants throw today), marker-count invariant (wave 24)
 - [ ] 151-66-PLAN.md — reified widening 1: bounded placeholders, public targets outside the input jar via the classpath, string-concat invokedynamic (wave 29, after 64, 65; ceiling 8 functions)
 - [ ] 151-67-PLAN.md — reified widening 2: exception-table replay for try/catch bodies (wave 30, after 66; ceiling 16 functions)
 - [ ] 151-68-PLAN.md — reified widening 3: clone marker-bearing anonymous classes with the ClassTag as state (wave 31, after 67; ceiling 24 functions, spike first)
