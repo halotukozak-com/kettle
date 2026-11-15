@@ -12,6 +12,10 @@
     const targets =
       '.landing section > h2, .landing section > .lead, .group-title, .group-lead, .mini, .cards > .card, .ways > li, .limits > li, .vdetail, .e2e .steps-caption';
     document.addEventListener('DOMContentLoaded', () => {
+      const hero = document.querySelector('.hero');
+      if (hero) {
+        new IntersectionObserver(([entry]) => hero.classList.toggle('offscreen', !entry.isIntersecting)).observe(hero);
+      }
       const show = (el) => el.classList.add('in');
       const io = new IntersectionObserver(
         (entries) => {

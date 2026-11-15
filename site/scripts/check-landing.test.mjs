@@ -137,7 +137,7 @@ test('the content needs no JavaScript: headings and samples are in the HTML', { 
 
 test('every showcase sample has recorded output in the HTML, labelled as recorded', { skip }, () => {
   const recorded = JSON.parse(readFileSync(join(SITE, 'src/data/showcase-output.json'), 'utf8'));
-  const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => block.includes('>Recorded output</div>'));
+  const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => block.includes('aria-label="Recorded output"'));
   assert.equal(blocks.length, Object.keys(recorded.examples).length);
   for (const block of blocks) {
     assert.match(block, /<details\b/, 'there is no no-JavaScript fallback');
@@ -259,4 +259,20 @@ test('scroll motion hides nothing by default: only the script-added class hides,
   for (const sel of hiding) assert.match(sel, /\.reveal-on/, `${sel} hides without the script class`);
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*no-preference\)\{[^]*\.reveal-on \.rv:not\(\.in\)/);
   assert.ok(!/\.run-out[^{}]*\.rv|\.rv[^{}]*\.run-out/.test(css));
+});
+
+test('border animations run only when motion is allowed', { skip }, () => {
+  const css = readdirSync(join(DIST, '_astro')).filter((file) => file.endsWith('.css')).map((file) => readFileSync(join(DIST, '_astro', file), 'utf8')).join('');
+  const start = css.indexOf('@media (prefers-reduced-motion:no-preference){.pipeline .pl-glint');
+  assert.ok(start > 0, 'no motion-gated block holds the border animations');
+  const outside = css.slice(0, start) + css.slice(css.indexOf('@media print', start));
+  for (const name of ['glint', 'seam-glint', 'arrow-pulse', 'edge-turn', 'edge-draw', 'edge-settle']) {
+    assert.match(css.slice(start), new RegExp(`@keyframes ${name}\\b`), `${name} keyframes missing from the gated block`);
+    assert.ok(!new RegExp(`animation(-name)?:[^;{}]*\\b${name}\\b`).test(outside), `${name} is applied outside the gated block`);
+  }
+  assert.match(css, /@property --edge-angle/);
+  assert.match(css, /\.pl-glint\{display:none/);
+  assert.equal(html().match(/class="pl-glint /g)?.length, 6);
+  assert.match(css, /\.hero\.offscreen[^{]*\{animation-play-state:paused/);
+  assert.match(css, /@property --arc-a/);
 });

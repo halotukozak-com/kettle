@@ -1,25 +1,21 @@
 ---
-// The four stages of the pipeline, as the overview guide describes them. The module names are the ones in docs/contributing/modules.md.
+// The four stages of the pipeline, as the overview guide describes them.
 const steps = [
   {
     name: 'Read',
     text: 'Declarations come from your sources through a compiler plugin, or from a published jar through its Kotlin metadata. The jar path needs no kotlinc.',
-    modules: 'kettle-compiler-plugin, kettle-metadata-frontend',
   },
   {
     name: 'Model',
     text: 'Both readers fill the same language-neutral model, so a fix made once helps both paths.',
-    modules: 'kettle-model',
   },
   {
     name: 'Translate',
     text: 'A mapper turns that model into Scala 3 trees: case classes, enums, sealed traits, using clauses.',
-    modules: 'kettle-mapper',
   },
   {
     name: 'Emit',
     text: 'A hand-built pickler writes one .tasty file per class. Method bodies still run the bytecode kotlinc produced.',
-    modules: 'kettle-tasty-emitter',
   },
 ];
 ---
@@ -75,11 +71,10 @@ const steps = [
   </div>
   <ol class="how-steps">
     {
-      steps.map(({ name, text, modules }) => (
+      steps.map(({ name, text }) => (
         <li>
           <h3>{name}</h3>
           <p>{text}</p>
-          <p class="mods"><code>{modules}</code></p>
         </li>
       ))
     }
