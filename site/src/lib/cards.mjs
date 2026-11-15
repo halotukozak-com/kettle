@@ -2,6 +2,7 @@ import { excerpt, readRepoFile } from './samples.mjs';
 import { scalaRanges, scalaSourcePath, showcaseDir } from './showcase.mjs';
 
 const kotlinDir = `${showcaseDir}/kotlin-lib/src/main/kotlin/com/example/features`;
+const mirrorFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-typeclass-derivation-for-a';
 const suspendFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendext-sc2-did-suspend-and-resumed-a-primitive';
 
 const scala = (range) => excerpt(scalaSourcePath, ...scalaRanges[range], { dropNoise: true });
@@ -102,7 +103,7 @@ export function featureCards() {
   ];
 }
 
-/** The two features promoted to full pairs next to the sealed and context examples; coroutines comes from a plugin-derive fixture. */
+/** The features promoted to full pairs next to the sealed and context examples; coroutines and mirrors come from plugin-derive fixtures. */
 export function promotedPairs() {
   return [
     {
@@ -126,6 +127,20 @@ export function promotedPairs() {
         line: readRepoFile(`${suspendFixture}/expected.check`).trim(),
         prompt: 'Value run() must return, from the fixture\'s expected.check:',
         source: 'expected.check of the suspendext-sc2-did-suspend-and-resumed-a-primitive fixture, which CI compares with the real result',
+      },
+    },
+    {
+      name: 'mirrors',
+      title: 'Mirrors and derives',
+      text: 'A Kotlin data class gets a Mirror.Product with no Kettle-side code, and a sealed hierarchy gets a Mirror.Sum.',
+      kotlinFile: 'Fixture.kt',
+      kotlin: excerpt(`${mirrorFixture}/Fixture.kt`, 'data class Point(val x: Int, val y: Int)', 'data class Point(val x: Int, val y: Int)'),
+      scalaFile: 'Consumer.scala',
+      scala: excerpt(`${mirrorFixture}/Consumer.scala`, 'case class NativePoint(x: Int, y: Int) derives Show', '    summon[Show[Point]].show(Point(3, 4)) + "|" + summon[Show[NativePoint]].show(NativePoint(1, 2))'),
+      result: {
+        line: readRepoFile(`${mirrorFixture}/expected.check`).trim(),
+        prompt: 'Value run must return, from the fixture\'s expected.check:',
+        source: 'expected.check of the mirror-a-mirror-driven-show-typeclass-derivation-for-a fixture, which CI compares with the real result',
       },
     },
   ];
