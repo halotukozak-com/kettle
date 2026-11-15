@@ -1549,7 +1549,7 @@ Plans:
 - [x] 205-01-PLAN.md — generated module list at the one pinned release (`kettleArrowRelease`), 31 coordinates, proposed split (wave 1)
 - [x] 205-02-PLAN.md — consumer-lane wiring: existing probes follow the pin, one probe per module, configuration-cache-safe (wave 2)
 - [x] 205-03-PLAN.md — dashboard scratch test and `measure-arrow.sh` over all modules, per-module failure isolation, git-ref argument (outside the repo, wave 3)
-- [ ] 205-04-PLAN.md — `arrow-build.py` one lane per module, census run, per-module table, NEW causes to Phase 214 (outside the repo, wave 4)
+- [x] 205-04-PLAN.md — `arrow-build.py` one lane per module, census run, per-module table, NEW causes to Phase 214 (outside the repo, wave 4)
 
 
 ### Phase 206: ARROW-MEASURE-02 — Whole-Surface scalac, Build-Tool Paths and the Ratchet Source
@@ -1693,6 +1693,21 @@ Plans:
 Plans:
 - [ ] plans after Phase 205 and 206 measurement (no numbers are invented here)
 
+NEW causes from the Phase 205 census (`205-CENSUS.md`, Arrow 2.3.0, `origin/main` 152a97f95, counts from `arrow-failures.json`); Phase 206 adds its own rows:
+
+| NEW cause | Module | Count | Example |
+|---|---|---|---|
+| front end: unresolved classifier on the classpath | arrow-core-retrofit | 59 | `retrofit2/Retrofit` (ArrowEitherCallAdapter.kt) |
+| front end: unresolved supertype classifier on the classpath | arrow-core-retrofit | 7 | `retrofit2/CallAdapter` (ArrowEitherCallAdapter.kt) |
+| front end: unresolved supertype classifier on the classpath | arrow-functions | 3 | `kotlin/Function0` (composition-jvm.kt) |
+| front end: unresolved supertype classifier on the classpath | arrow-fx-stm | 2 | `kotlin/Throwable` (Impl.kt) |
+| front end: unresolved supertype classifier on the classpath | arrow-resilience | 1 | `kotlin/Throwable` (CircuitBreaker.kt) |
+| runtime-backing skip: host declares a different signature | arrow-functions | 48 | `Currying$package$.curried` expects `Currying.curriedEffect(Function23)` (also `partially1..22Effect`, `uncurried`) |
+| runtime-backing skip: host declares a different signature | arrow-core-high-arity | 1 | `Iterable$package$.zip` expects `MapHighArityKt.zip(Map x6)` |
+| runtime-backing skip: host declares no such member | arrow-fx-stm | 1 | `STM.get(I)` |
+| runtime-backing skip: host declares no such member | arrow-optics | 1 | `Index.get(Object)` |
+| runtime-backing skip: host declares no such member | arrow-resilience | 1 | `SagaScope.invoke()` |
+
 
 ### Phase 215: ARROW-CLOSE-01 — Closure, Ratchet Guard and Docs
 
@@ -1825,7 +1840,7 @@ Plans:
 
 ## v0.32 Requirements
 
-- [ ] **ARROW-01** (Phase 205): Every in-scope `io.arrow-kt` module at the pinned release is listed from Maven metadata and measured in the consumer lane, with a per-module, per-cause table; NEW causes are listed.
+- [x] **ARROW-01** (Phase 205): Every in-scope `io.arrow-kt` module at the pinned release is listed from Maven metadata and measured in the consumer lane, with a per-module, per-cause table; NEW causes are listed.
 - [ ] **ARROW-02** (Phase 206): scalac compiles the whole derived surface of every in-scope module, a real-JVM smoke call per module passes, Gradle, sbt and Mill derive Arrow, and one JSON schema is the ratchet source.
 - [ ] **ARROW-03** (Phase 207): A generic `@JvmInline value class` works in direct parameter, return, receiver and property positions (plans 151-62, 151-64).
 - [ ] **ARROW-04** (Phase 208): Default-argument overloads that collide on the JVM derive and run (plan 151-34).
