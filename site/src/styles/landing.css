@@ -1024,3 +1024,8 @@ body {
   margin: 0.25rem 0 0;
   color: var(--sl-color-gray-2);
 }
+
+/* The always-visible pipeline detail under the end-to-end example */
+.how-detail {
+  margin-top: 3rem;
+}

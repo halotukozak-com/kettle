@@ -421,3 +421,9 @@ test('Scala samples read like a worksheet: no object, def run or @main wrapper',
     assert.ok(!/^\s/.test(scala), `${name} is not dedented to its first statement`);
   }
 });
+
+test('the pipeline detail is always visible, not a disclosure', { skip }, () => {
+  const page = body();
+  assert.ok(!page.includes('<summary>The pipeline in detail'));
+  assert.match(page, /<h3>The pipeline in detail<\/h3>/);
+});
