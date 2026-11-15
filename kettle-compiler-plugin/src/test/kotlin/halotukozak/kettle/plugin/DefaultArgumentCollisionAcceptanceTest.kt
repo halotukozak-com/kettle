@@ -49,7 +49,7 @@ class DefaultArgumentCollisionAcceptanceTest {
         warning shouldContain "clash"
         warning shouldContain "Clash.kt"
         warning shouldContain Regex("Clash\\.kt:\\d+")
-        warning shouldContain "[default argument; tracked as FIDELITY-01]"
+        warning shouldContain "[default argument]"
         // A refused overload must never be emitted-then-skipped at runtime-backing time; it must never be
         // emitted at all.
         out.attribution.runtimeBacking.skipped.shouldBeEmpty()

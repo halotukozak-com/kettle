@@ -215,7 +215,7 @@ import com.example.features.*
   // constructor parameter (`new Outer.Inner(outer, n)`), not Scala's own native path-dependent `outer.Inner`.
   val outer = new Outer("L")
   val inner = new Outer.Inner(outer, 5)
-  assert(inner.describe() == "L:5", s"INNER-01: got ${inner.describe()}")
+  assert(inner.describe() == "L:5", s"inner class: got ${inner.describe()}")
   println(s"new Outer.Inner(outer, 5).describe() = ${inner.describe()}")
 
   // A `@JvmInline value class` over a primitive AND over String -- erase-everywhere,

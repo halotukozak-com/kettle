@@ -228,7 +228,7 @@ class ConstructorDefaultMappingTest {
         val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
         rendered shouldContain "kettle.sample.Clash"
-        rendered shouldContain "[default argument; tracked as FIDELITY-01]"
+        rendered shouldContain "[default argument]"
 
         val overloads = result.ctorOverloads()
         overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["a", "b", "c"], ["a", "c"]]
@@ -309,7 +309,7 @@ class ConstructorDefaultMappingTest {
         val rendered = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }.render()
         rendered shouldContain "kettle.sample.Folded"
         rendered shouldContain "JVM signature"
-        rendered shouldContain "[default argument; tracked as FIDELITY-01]"
+        rendered shouldContain "[default argument]"
         result.ctorOverloads().map { it.params.map { p -> p.name.toString() } } shouldBe [["a", "b"]]
     }
 

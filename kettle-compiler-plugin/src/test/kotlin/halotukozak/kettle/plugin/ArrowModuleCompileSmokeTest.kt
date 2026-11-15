@@ -55,9 +55,9 @@ class ArrowModuleCompileSmokeTest {
         val knownLabels = UnsupportedConstruct.entries.map { it.label }
         out.kettleWarnings.forAll { warning ->
             warning shouldContain "[at "
-            warning shouldContain Regex("; tracked as [^\\]]+]$")
+            warning shouldContain Regex("\\[[^\\]]+]$")
             withClue("a free-text warning that escaped the registry must fail here") {
-                knownLabels.shouldExist { "[$it; tracked as" in warning }
+                knownLabels.shouldExist { "[$it]" in warning }
             }
         }
     }

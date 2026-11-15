@@ -391,7 +391,7 @@ class DefaultArgumentMappingTest {
         val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
         val rendered = refusal.render()
         rendered shouldContain "kettle.sample.Clash.clash"
-        rendered shouldContain "[default argument; tracked as FIDELITY-01]"
+        rendered shouldContain "[default argument]"
         rendered shouldContain "Clash.kt:3"
 
         val overloads = result.methods().filter { it.name == NES("clash") }

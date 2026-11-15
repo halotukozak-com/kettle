@@ -243,7 +243,7 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
         // html's block-only overload sits beside, not instead of, the two still-refused colliding reduced forms.
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
         val htmlDefaultCollisions = mapperUnsupportedText.filter {
-            htmlDeclarationNameOf(it) == "html" && "tracked as FIDELITY-01" in it
+            htmlDeclarationNameOf(it) == "html" && "[default argument]" in it
         }
         htmlDefaultCollisions shouldHaveSize 2
     }
