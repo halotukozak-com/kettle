@@ -191,7 +191,6 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 | Construct | Why not (yet) |
 |---|---|
 | F-bounds: all-interface round trip, method level | real JVM erasure divergence between Kotlin and Scala |
-| Value class returned through a bare type parameter (`fun <T> f(m: Meters): T`) | refused; boxing depends on the call site — unmeasured |
 | Value class as a top-level/object property, nested-class member, or interface member | an interface's own abstract property getter is confirmed broken (real accessor is name-mangled, no forwarder reaches it); nested-class members, top-level/object properties, and interface default/abstract member functions are unmeasured — see `feature-parity.md`'s Deferred table |
 | Default args on abstract/interface members | only concrete-member defaults ship |
 | Default-argument omission limits | `copy()` supports only trailing + one non-final drop; non-suffix subsets of the trailing run (except a defaulted function-typed last parameter, kept after each positional prefix) and over-budget signatures fall back to trailing + single-drop; erasure-colliding subsets are skipped with a diagnostic |

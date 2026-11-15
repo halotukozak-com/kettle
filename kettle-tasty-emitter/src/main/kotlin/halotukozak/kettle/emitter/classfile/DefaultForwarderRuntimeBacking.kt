@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume
@@ -180,7 +181,12 @@ internal object DefaultForwarderRuntimeBacking {
             forwarder.defaultMethodDescriptor,
             hostIsInterface,
         )
-        visitInsn(Type.getReturnType(forwarder.defaultMethodDescriptor).getOpcode(Opcode.IRETURN))
+        val boxedReturn = forwarder.boxedReturn
+        if (boxedReturn != null) {
+            emitBoxedValueClassReturn(boxedReturn)
+        } else {
+            visitInsn(Type.getReturnType(forwarder.defaultMethodDescriptor).getOpcode(Opcode.IRETURN))
+        }
     }
 
     /**
