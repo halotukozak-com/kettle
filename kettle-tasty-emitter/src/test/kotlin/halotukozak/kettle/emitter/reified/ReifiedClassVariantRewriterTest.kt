@@ -19,10 +19,12 @@ import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.Label
@@ -227,6 +229,7 @@ class ReifiedClassVariantRewriterTest {
         descriptor: String,
         ops: List<(MethodVisitor) -> Unit>,
         returnOpcode: Opcode,
+        extraClasses: Map<NonEmptyString, ByteArray> = emptyMap(),
     ): Any {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         with(cw) {
@@ -253,7 +256,11 @@ class ReifiedClassVariantRewriterTest {
             }
             visitEnd()
         }
-        val loader = InMemoryClassLoader("kettle/sample/Facade" to cw.toByteArray(), parent = javaClass.classLoader)
+        val loader = InMemoryClassLoader(
+            "kettle/sample/Facade" to cw.toByteArray(),
+            *extraClasses.map { (name, bytes) -> name.toString() to bytes }.toTypedArray(),
+            parent = javaClass.classLoader,
+        )
         return Class.forName("kettle.sample.Facade", true, loader).getDeclaredConstructor().newInstance()
     }
 
@@ -891,5 +898,192 @@ class ReifiedClassVariantRewriterTest {
         val module = Class.forName("kettle.sample.Tops\$package\$", true, loader).getField("MODULE\$").get(null)
         module.call("isA", "s", tag(String::class.java)) shouldBe true
         module.call("isA", 1, tag(String::class.java)) shouldBe false
+    }
+
+    private val anonymous = NES("kettle/sample/RKt\$matcher\$1")
+    private val anonymousClone = NES("kettle/sample/RKt\$matcher\$1\$ct")
+
+    private fun anonymousClass(
+        superName: String = "java/lang/Object",
+        signature: String? = null,
+        body: MethodVisitor.() -> Unit,
+    ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+            anonymous,
+            signature,
+            NES(superName),
+            listOf(NES("java/util/function/Predicate")),
+        )
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+            visitCode()
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKESPECIAL, NES(superName), NES("<init>"), NES("()V"), false)
+            visitInsn(Opcode.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        with(visitMethod(AccessFlag.PUBLIC, NES("test"), NES("(Ljava/lang/Object;)Z")).shouldNotBeNull()) {
+            visitCode()
+            body()
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        visitEnd()
+        toByteArray()
+    }
+
+    /** `x is T` inside the anonymous class, as kotlinc leaves it in the original of a regenerated object. */
+    private val markerBearingMatcher: ByteArray = anonymousClass {
+        visitVarInsn(Opcode.ALOAD, 1)
+        marker(3, "T")
+        visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+        visitInsn(Opcode.IRETURN)
+    }
+
+    /** `object : Predicate<Any?> { override fun test(x) = x != null }`: no marker, no reification call. */
+    private val markerFreeMatcher: ByteArray = anonymousClass {
+        visitVarInsn(Opcode.ALOAD, 1)
+        visitInsn(Opcode.ACONST_NULL)
+        val isNull = Label()
+        val end = Label()
+        visitJumpInsn(Opcode.IF_ACMPEQ, isNull)
+        visitInsn(Opcode.ICONST_1)
+        visitJumpInsn(Opcode.GOTO, end)
+        visitLabel(isNull)
+        visitInsn(Opcode.ICONST_0)
+        visitLabel(end)
+        visitInsn(Opcode.IRETURN)
+    }
+
+    private fun matcherHost(markerFree: Boolean = false): Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("matcher", "()Ljava/lang/Object;") {
+            visitInsn(Opcode.ICONST_0)
+            visitVarInsn(Opcode.ISTORE, 0)
+            if (markerFree) {
+                markedIsCheck()
+            } else {
+                visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("needClassReification"), NES("()V"), false)
+            }
+            visitTypeInsn(Opcode.NEW, anonymous)
+            visitInsn(Opcode.DUP)
+            visitMethodInsn(Opcode.INVOKESPECIAL, anonymous, NES("<init>"), NES("()V"), false)
+            visitInsn(Opcode.ARETURN)
+        }
+
+    private fun rewriteMatcher(
+        anonymousBytes: ByteArray,
+        markerFree: Boolean = false,
+    ): ReifiedClassVariantRewriter.Result = rewrite(
+        hostWith(matcherHost(markerFree)),
+        "matcher",
+        "()Ljava/lang/Object;",
+        "T",
+        hostClassBytes = { name -> anonymousBytes.takeIf { name == anonymous } },
+    )
+
+    private fun Any.test(value: Any?): Boolean = javaClass.methods
+        .single { it.name == "test" && it.parameterTypes.single() == Any::class.java }
+        .apply { isAccessible = true }
+        .invoke(this, value) as Boolean
+
+    @Test
+    fun `a host spawning a marker-bearing anonymous class yields a variant and a clone that carries the tag`() {
+        val result = rewriteMatcher(markerBearingMatcher)
+        result.shouldBeInstanceOf<Ok>()
+        result.extraClasses.keys.toList() shouldBe listOf(anonymousClone)
+
+        val facade = loadFacade(
+            "matcher",
+            "(Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+            result.ops,
+            Opcode.ARETURN,
+            result.extraClasses,
+        )
+
+        val strings = facade.call("matcher", tag(String::class.java))!!
+        strings.test("s") shouldBe true
+        strings.test(1) shouldBe false
+        val ints = facade.call("matcher", tag(Int::class.javaPrimitiveType!!))!!
+        ints.test(5) shouldBe true
+        ints.test("s") shouldBe false
+    }
+
+    @Test
+    fun `the cloned anonymous class passes the bytecode checker and no longer calls the reification intrinsics`() {
+        val result = rewriteMatcher(markerBearingMatcher)
+        result.shouldBeInstanceOf<Ok>()
+
+        val cloneBytes = result.extraClasses.getValue(anonymousClone)
+        val verifyOutput = StringWriter()
+        CheckClassAdapter.verify(org.objectweb.asm.ClassReader(cloneBytes), false, PrintWriter(verifyOutput))
+        verifyOutput.toString().shouldBeBlank()
+        String(cloneBytes, Charsets.ISO_8859_1) shouldNotContain "reifiedOperationMarker"
+        String(cloneBytes, Charsets.ISO_8859_1) shouldNotContain "needClassReification"
+    }
+
+    @Test
+    fun `a marker-free public anonymous class is replayed as it is and nothing is cloned`() {
+        val result = rewriteMatcher(markerFreeMatcher, markerFree = true)
+        result.shouldBeInstanceOf<Ok>()
+        result.extraClasses.shouldBeEmpty()
+    }
+
+    @Test
+    fun `an anonymous class extending a suspend lambda base is refused`() {
+        val result = rewriteMatcher(
+            anonymousClass(superName = "kotlin/coroutines/jvm/internal/SuspendLambda") {
+                visitVarInsn(Opcode.ALOAD, 1)
+                marker(3, "T")
+                visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+                visitInsn(Opcode.IRETURN)
+            },
+        )
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "suspend"
+    }
+
+    @Test
+    fun `an anonymous class whose superclass is generic in the reified parameter is refused`() {
+        val result = rewriteMatcher(
+            anonymousClass(signature = "Lkettle/sample/Base<TT;>;Ljava/util/function/Predicate<Ljava/lang/Object;>;") {
+                visitVarInsn(Opcode.ALOAD, 1)
+                marker(3, "T")
+                visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+                visitInsn(Opcode.IRETURN)
+            },
+        )
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "generic superclass"
+    }
+
+    @Test
+    fun `a clone's bytes are produced for the module facade and reported with the backed members`() {
+        val forwarder = RuntimeBackingSpec.Forwarder(
+            name = NES("matcher"),
+            descriptor = NES("(Lscala/reflect/ClassTag;)Ljava/lang/Object;"),
+            hostInternalName = rkt,
+            hostIsStatic = true,
+            hostDescriptor = NES("()Ljava/lang/Object;"),
+            reifiedClassParams = [NES("T")],
+        )
+        val spec = RuntimeBackingSpec.ModuleFacade(
+            rootInternalName = NES("kettle/sample/Tops\$package"),
+            moduleInternalName = NES("kettle/sample/Tops\$package\$"),
+            simpleName = NES("Tops"),
+            facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
+        )
+        val hostBytes = hostWith(matcherHost())
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            when (host) {
+                rkt -> hostBytes
+                anonymous -> markerBearingMatcher
+                else -> null
+            }
+        }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
+        result.value.skippedMembers.shouldBeEmpty()
+        result.value.extraClasses.keys.toList() shouldBe listOf(anonymousClone)
     }
 }

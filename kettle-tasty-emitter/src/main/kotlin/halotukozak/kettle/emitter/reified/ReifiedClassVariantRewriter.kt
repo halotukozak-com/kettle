@@ -66,7 +66,10 @@ import org.objectweb.asm.Type as AsmType
  */
 internal object ReifiedClassVariantRewriter {
     sealed interface Result {
-        data class Ok(val ops: List<(MethodVisitor) -> Unit>) : Result
+        data class Ok(
+            val ops: List<(MethodVisitor) -> Unit>,
+            val extraClasses: Map<NonEmptyString, ByteArray> = emptyMap(),
+        ) : Result
 
         data class Skip(val reason: String) : Result
     }
