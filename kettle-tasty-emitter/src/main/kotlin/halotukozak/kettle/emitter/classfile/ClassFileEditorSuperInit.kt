@@ -6,24 +6,11 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.ClassFileEditor.SuperCtorArg
 import halotukozak.kettle.util.NES
 
-internal fun MethodVisitor.loadSuperInitArg(arg: SuperCtorArg) {
-    when (arg) {
-        is SuperCtorArg.ConstNull -> {
-            visitInsn(Opcode.ACONST_NULL)
-        }
-
-        is SuperCtorArg.HostGetter -> {
-            loadHostGetter(arg)
-        }
-
-        is SuperCtorArg.HostStaticAccessor -> {
-            loadHostStaticAccessor(arg)
-        }
-
-        is SuperCtorArg.HostPrivateField -> {
-            loadHostPrivateField(arg)
-        }
-    }
+internal fun MethodVisitor.loadSuperInitArg(arg: SuperCtorArg) = when (arg) {
+    is SuperCtorArg.ConstNull -> visitInsn(Opcode.ACONST_NULL)
+    is SuperCtorArg.HostGetter -> loadHostGetter(arg)
+    is SuperCtorArg.HostStaticAccessor -> loadHostStaticAccessor(arg)
+    is SuperCtorArg.HostPrivateField -> loadHostPrivateField(arg)
 }
 
 private fun MethodVisitor.loadHostGetter(arg: SuperCtorArg.HostGetter) {

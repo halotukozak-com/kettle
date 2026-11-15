@@ -73,7 +73,7 @@ private fun ClassFileEditor.Emitter.emitVerifiedForwarder(
     callDescriptor: NonEmptyString,
     skippedForwarders: MutableList<String>,
 ) {
-    val [name, _, hostInternalName, hostIsStatic, hostName, _, _, _, _, _] = forwarder
+    val [name, _, hostInternalName, hostIsStatic, hostName] = forwarder
     val key = hostName + callDescriptor
     val actualIsStatic = shape.methods[key]
     when {
