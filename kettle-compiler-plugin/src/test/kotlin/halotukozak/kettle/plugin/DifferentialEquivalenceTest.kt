@@ -67,7 +67,7 @@ class DifferentialEquivalenceTest {
      * the two front ends can still be compared field-for-field on everything else. The divergence this
      * compensates for is REAL, DELIBERATE and PINNED by
      * `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`
-     * below -- routed to v0.6, not fixed here (kettle-compiler-plugin/src/main stays frozen;
+     * below -- not fixed here (kettle-compiler-plugin/src/main stays frozen;
      * kettle-metadata-frontend/src/main is the only side that unfreezes to merge facades).
      */
     @Test
@@ -119,8 +119,7 @@ class DifferentialEquivalenceTest {
      * MEASURED, PRE-EXISTING-IR-behaviour divergence created by the metadata-front-end fix:
      * `kettle-compiler-plugin/src/main` stays frozen, so the IR path keeps its per-source-file
      * grouping. The practical consequence is that the LIBRARY-SIDE plugin path still emits two `$package`
-     * objects for a multifile facade while the CONSUMER-SIDE metadata path now emits one. Routed to v0.6 by
-     * name. If this test ever fails because the oracle side merged too, the IR path was fixed and this test
+     * objects for a multifile facade while the CONSUMER-SIDE metadata path now emits one. If this test ever fails because the oracle side merged too, the IR path was fixed and this test
      * -- not the divergence -- should be removed.
      */
     // KNOWN-GAP: IR path still emits two $package objects for a multifile facade while metadata path emits one; flips when the IR path groups multifile parts like the metadata path
@@ -173,7 +172,7 @@ class DifferentialEquivalenceTest {
  * (`facade.substringAfterLast('/') + ".kt"`), concatenating members in stable order. Applied to the IR
  * ORACLE side only, so the two front ends can still be compared field-for-field on everything else. The
  * divergence this compensates for is REAL, DELIBERATE and PINNED by
- * `the IR oracle still groups multifile parts per source file` below -- routed to v0.6, not fixed here
+ * `the IR oracle still groups multifile parts per source file` below -- not fixed here
  * (kettle-compiler-plugin/src/main stays frozen; kettle-metadata-frontend/src/main is the only side that
  * unfreezes to merge facades).
  */

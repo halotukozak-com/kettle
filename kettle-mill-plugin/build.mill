@@ -1,4 +1,4 @@
-// kettle-mill-plugin lives OUTSIDE settings.gradle.kts's include(...) list -- LOCKED in 28-CONTEXT.md.
+// kettle-mill-plugin lives OUTSIDE settings.gradle.kts's include(...) list -- deliberately.
 // This repo's Gradle build has no Scala-compilation support at all; Mill plugins are ordinary JVM
 // libraries built by dogfooding Mill itself (Mill's own extending/writing-plugins.html). Built and
 // published with a real self-bootstrapped Mill 1.0.6 launcher only, never via Gradle.

@@ -528,7 +528,7 @@ jobs:
         # Pull requests run the primary Scala leg only; every other event runs every leg.
         scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
     steps:
-      # Re-publishes the per-job reports under the canonical artifact name the Phase 139/140 gate scripts download
+      # Re-publishes the per-job reports under the canonical artifact name the gate scripts download
       # (test-reports-scala-<ver>, layout <module>/build/reports/tests/<task>/...).
       - uses: actions/checkout@v7
         with:

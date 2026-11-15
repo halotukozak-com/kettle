@@ -114,7 +114,7 @@ object KettlePlugin extends AutoPlugin {
         .map(file)
         .orElse(sys.props.get("kettle.cache.dir").map(file))
         .getOrElse(new File(new File(System.getProperty("user.home")), ".kettle/consumer-cache")),
-    // 27-RESEARCH Pitfall A: `resolvers ++=` APPENDS to the default chain; a `:=` on the full-resolver
+    // `resolvers ++=` APPENDS to the default chain; a `:=` on the full-resolver
     // key would REPLACE it and break Maven Central resolution for the consumer's own dependencies.
     resolvers ++=
       (if (kettleToolRepo.value.isEmpty) Seq.empty

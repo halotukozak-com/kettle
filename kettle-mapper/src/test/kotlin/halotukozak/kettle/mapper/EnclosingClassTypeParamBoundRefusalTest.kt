@@ -58,7 +58,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
 
     @Test
     @Suppress("ktlint:standard:max-line-length")
-    fun `a class method type parameter bounded by the enclosing class's own type parameter is SUPPORTED (LENS-01, Phase 37)`() {
+    fun `a class method type parameter bounded by the enclosing class's own type parameter is SUPPORTED`() {
         // class C<IN, OUT> { fun <R : OUT> f(x: R): R }
         val fn = KFunctionDecl(
             name = NES("f"),

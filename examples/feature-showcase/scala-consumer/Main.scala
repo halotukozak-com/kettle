@@ -151,7 +151,7 @@ import com.example.features.*
   println(s"greetWithLog(\"Grace\") = $greeted, logger.seen = ${logger.seen.toString}")
 
   println()
-  println("=== v0.2 Extended Kotlin Fidelity ===")
+  println("=== Extended Kotlin Fidelity ===")
 
   // copy() partial application. Person's two fields have distinct JVM types (String,
   // Int), so BOTH a leading-field drop and a trailing-field drop survive the mapper's erased-signature

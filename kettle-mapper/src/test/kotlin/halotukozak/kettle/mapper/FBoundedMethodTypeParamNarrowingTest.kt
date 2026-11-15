@@ -37,7 +37,7 @@ class FBoundedMethodTypeParamNarrowingTest {
     }
 
     @Test
-    fun `a SINGLE-bound self-referencing method type parameter is SUPPORTED (FBOUND-01, Phase 37)`() {
+    fun `a SINGLE-bound self-referencing method type parameter is SUPPORTED`() {
         // class Holder { fun <T : Comparable<T>> maxOf(a: T, b: T): T = a }
         val comparableOfT = KTypeRef(NES("kotlin"), NES("Comparable"), typeArguments = [tp("T")])
         val fn = KFunctionDecl(
