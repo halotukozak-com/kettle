@@ -289,31 +289,30 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
             if (fileName != null && aliases.isNotEmpty()) {
                 val facadeBaseName = KFileDecl(packageNameOf(internalName), groupKey).facadeBaseName
                 val packageSlash = internalName?.toString()?.substringBeforeLast('/', "").orEmpty()
-                aliases
-                    .asSequence()
-                    .filter { it.visibility == kotlin.metadata.Visibility.PUBLIC }
-                    .filter { it.typeParameters.isEmpty() || with(throwaway) { it.expandedType.expandsToPlatformClass() } }
-                    .forEach { alias ->
+                for (alias in aliases) {
+                    val emittable = alias.visibility == kotlin.metadata.Visibility.PUBLIC &&
+                        (alias.typeParameters.isEmpty() || with(throwaway) { alias.expandedType.expandsToPlatformClass() })
+                    if (emittable) {
                         val key = if (packageSlash.isEmpty()) alias.name else "$packageSlash/${alias.name}"
                         this[key] = facadeBaseName
                     }
+                }
             }
         }
 
-        index
+        val classes = index
             .internalNames(target)
             .asSequence()
             .mapNotNull { internalName -> index.bytesOf(internalName)?.let { internalName to it } }
-            .forEach { [internalName, bytes] ->
-                val classFile = MetadataReader.read(bytes)
+        for ([internalName, bytes] in classes) {
+            val classFile = MetadataReader.read(bytes)
+            val fileName = classFile.node.sourceFile?.toNonEmptyOrNull()
+            if (fileName != null) {
                 when (val metadata = classFile.metadata) {
-                    is KotlinClassMetadata.FileFacade -> {
-                        val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: return@forEach
+                    is KotlinClassMetadata.FileFacade ->
                         registerAliasesOf(internalName, fileName, fileName, metadata.kmPackage.typeAliases)
-                    }
 
                     is KotlinClassMetadata.MultiFileClassPart -> {
-                        val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: return@forEach
                         val groupKey = multiFileClassPartGroupKey(
                             metadata.facadeClassName.toNonEmptyOrNull(),
                             fileName,
@@ -324,6 +323,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     else -> {}
                 }
             }
+        }
     }
 
     /** One reconstructed `KFileDecl`-in-progress, keyed by (packageName, fileName) -- accumulated across
