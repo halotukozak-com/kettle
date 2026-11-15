@@ -21,7 +21,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Kettle',
-      customCss: [],
+      customCss: ['./src/styles/theme.css'],
       sidebar,
       plugins,
     }),
