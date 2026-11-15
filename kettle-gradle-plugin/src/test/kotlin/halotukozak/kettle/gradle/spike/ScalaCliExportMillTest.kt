@@ -13,7 +13,6 @@ import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotStartWith
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -30,7 +29,6 @@ import java.util.concurrent.TimeUnit
  * exact fixture cannot compile without the Kettle plugin -- this test's own subject is the export shape
  * and the retrofit, not re-establishing that the construct is TASTY-only.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
 class ScalaCliExportMillTest {
     @Test
     @Timeout(value = 40, unit = TimeUnit.MINUTES)

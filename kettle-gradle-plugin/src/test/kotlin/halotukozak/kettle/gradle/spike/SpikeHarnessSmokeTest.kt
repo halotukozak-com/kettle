@@ -8,7 +8,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -25,7 +24,6 @@ import java.nio.file.Path
  * timeout is not shortened. If a download fails, that output IS the finding: it is recorded and reported,
  * never silently weakened into a passing assertion.
  */
-@Disabled("needs sbt/Mill/scala-cli launchers that the CI runner lacks; tracked as backlog 999.4")
 class SpikeHarnessSmokeTest {
     @Test
     fun `a real sbt build resolves a fixture jar from a local file repo`(
