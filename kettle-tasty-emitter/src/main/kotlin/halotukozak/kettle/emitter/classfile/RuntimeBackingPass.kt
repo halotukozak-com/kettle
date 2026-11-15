@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.classfile
 
+import halotukozak.kettle.util.NonEmptyString
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -24,7 +25,7 @@ object RuntimeBackingPass {
     )
 
     /** Walks [rootDir], applies every `.kettle-backing` sidecar found, and deletes each sidecar afterwards. */
-    fun run(rootDir: Path): Report {
+    fun run(rootDir: Path, externalClassBytes: (NonEmptyString) -> ByteArray? = { null }): Report {
         if (!Files.isDirectory(rootDir)) return Report()
 
         val backedFiles = mutableListOf<Path>()
@@ -98,7 +99,7 @@ object RuntimeBackingPass {
                         }
 
                         is RuntimeBackingSpec.ModuleFacade -> {
-                            applyModuleFacade(spec, rootDir, backedFiles, skippedReasons)
+                            applyModuleFacade(spec, rootDir, externalClassBytes, backedFiles, skippedReasons)
                         }
 
                         is RuntimeBackingSpec.InterfaceStaticForwarders -> {
@@ -473,11 +474,12 @@ object RuntimeBackingPass {
     private fun applyModuleFacade(
         spec: RuntimeBackingSpec.ModuleFacade,
         rootDir: Path,
+        externalClassBytes: (NonEmptyString) -> ByteArray?,
         backedFiles: MutableList<Path>,
         skippedReasons: MutableList<String>,
     ) {
         when (
-            val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            val result = ModuleFacadeRuntimeBacking.apply(spec, externalClassBytes) { host ->
                 rootDir
                     .resolve("$host.class")
                     .takeIf(Files::exists)

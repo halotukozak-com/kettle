@@ -215,6 +215,12 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
             (if (droppedParamDescriptors.isEmpty()) "-" else droppedParamDescriptors.joinToString(","))
 
     }
+    // One line per reduced-arity companion apply of a data class, same field layout as `ctordefaultforward`.
+    val ctorDefaultApplies = if (spec is CaseClass) spec.ctorDefaultApplies else []
+    for ((descriptor, defaultCtorDescriptor, mask, droppedParamDescriptors) in ctorDefaultApplies) {
+        this += "ctordefaultapply $descriptor $defaultCtorDescriptor $mask " +
+            (if (droppedParamDescriptors.isEmpty()) "-" else droppedParamDescriptors.joinToString(","))
+    }
     // One line per value-class member bridge. Descriptors never contain a space.
     val valueClassMemberBridges = if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else []
     for ((name, descriptor, hostInternalName, hostName, underlyingFieldName, returnBridged, paramBridgedIndices) in valueClassMemberBridges) {
@@ -260,6 +266,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
     val operatorAliases = mutableListOf<OperatorAlias>()
     val copyOverloads = mutableListOf<CopyOverload>()
     val ctorDefaultForwarders = mutableListOf<CtorDefaultForwarder>()
+    val ctorDefaultApplies = mutableListOf<CtorDefaultForwarder>()
     val fieldForwarders = mutableListOf<FieldForwarder>()
     val directBoxBridges = mutableListOf<DirectBoxBridge>()
     val valueClassMemberBridges = mutableListOf<ValueClassMemberBridge>()
@@ -510,6 +517,18 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 )
             }
 
+            line.startsWith("ctordefaultapply ") -> {
+                val parts = line.removePrefix("ctordefaultapply ").split(" ")
+                require(parts.size == 4) { "malformed ctordefaultapply line '$line'" }
+                val droppedParamDescriptors = if (parts[3] == "-") [] else parts[3].split(",").map { NES(it) }
+                ctorDefaultApplies += CtorDefaultForwarder(
+                    descriptor = NES(parts[0]),
+                    defaultCtorDescriptor = NES(parts[1]),
+                    mask = parts[2].toInt(),
+                    droppedParamDescriptors = droppedParamDescriptors,
+                )
+            }
+
             else -> {
                 throw IllegalArgumentException("unknown kettle-backing directive in line '$line'")
             }
@@ -544,6 +563,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 directBoxBridges = directBoxBridges,
             ).takeUnless { it.isEmpty() },
             copyOverloads = copyOverloads,
+            ctorDefaultApplies = ctorDefaultApplies,
         )
 
         KIND_ENUM -> EnumClass(

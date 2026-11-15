@@ -7,6 +7,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.CaseClassRuntimeBacking.constructFromSuppliedAndFields
 import halotukozak.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
+import halotukozak.kettle.emitter.classfile.CtorDefaultForwarderRuntimeBacking.emitApplyBody
 import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingTrailingSeq
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
@@ -148,6 +149,7 @@ internal object CaseClassRuntimeBacking {
         ctorDescriptor: NonEmptyString,
         hostClassBytes: (NonEmptyString) -> ByteArray? = { null },
         skippedForwarders: MutableList<String> = [],
+        defaultApplies: List<RuntimeBackingSpec.CtorDefaultForwarder> = [],
     ): ByteArray {
         val root = spec.rootInternalName
         val module = requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
@@ -164,6 +166,7 @@ internal object CaseClassRuntimeBacking {
             [MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             applyUnapplyToStringMethods(spec, root, rootDesc, ctorDescriptor)
+            reducedApplyMethods(defaultApplies, root, rootDesc)
             fromProductMethod(spec, root, rootDesc, ctorDescriptor)
             fromProductBridgeMethod(module, rootDesc)
             facadeForwarders(spec, module, ::shapeOf, skippedForwarders)
@@ -194,6 +197,20 @@ internal object CaseClassRuntimeBacking {
         method(ScalaRuntimeMemberNames.TO_STRING, NES("()Ljava/lang/String;")) {
             visitLdcInsn(spec.simpleName)
             visitInsn(Opcode.ARETURN)
+        }
+    }
+
+    /** One reduced-arity `apply` per entry of [defaultApplies], each constructing [root] through kotlinc's marker+mask `<init>`. */
+    private fun ClassFileEditor.Emitter.reducedApplyMethods(
+        defaultApplies: List<RuntimeBackingSpec.CtorDefaultForwarder>,
+        root: NonEmptyString,
+        rootDesc: String,
+    ) {
+        for (forwarder in defaultApplies) {
+            val paramDescriptors = Type.getArgumentTypes(forwarder.descriptor).map { it.descriptor }
+            method(ScalaRuntimeMemberNames.APPLY, paramDescriptors.asMethodDescriptor(rootDesc)) {
+                emitApplyBody(forwarder, root)
+            }
         }
     }
 
@@ -349,7 +366,12 @@ internal object CaseClassRuntimeBacking {
         }
 
         val skippedForwarders = mutableListOf<String>()
-        val moduleBytes = moduleClass(spec, ctorDescriptor, hostClassBytes, skippedForwarders)
+        // Each reduced apply targets a marker+mask `<init>` on the root class itself, so it is verified against
+        // the real class file like every other forwarder; a failing one is skipped with a reason.
+        val verifiedApplies = spec.ctorDefaultApplies.filter { forwarder ->
+            CtorDefaultForwarderRuntimeBacking.verify(forwarder, rootClassBytes)?.also { skippedForwarders += it } == null
+        }
+        val moduleBytes = moduleClass(spec, ctorDescriptor, hostClassBytes, skippedForwarders, verifiedApplies)
         return BackingResult.Backed(Applied(augmentedRoot, moduleBytes, skippedForwarders))
     }
 

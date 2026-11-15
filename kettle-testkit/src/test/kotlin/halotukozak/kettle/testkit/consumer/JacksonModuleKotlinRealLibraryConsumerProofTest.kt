@@ -1,13 +1,18 @@
 package halotukozak.kettle.testkit.consumer
 
 import halotukozak.kettle.consumer.DerivedJarAssembler
+import halotukozak.kettle.testkit.ConsumerJarOracle
+import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -24,8 +29,9 @@ import java.util.concurrent.TimeUnit
  * data class construction -- is reached through the plain Java `ObjectMapper.readValue(String, Class<T>)`
  * overload inherited unmodified from `jackson-databind`, never through any `readValue<T>` reified
  * extension: every one of this jar's own `readValue`/`readValues`/`treeToValue`/`convertValue`/
- * `addMixIn`/`configOverride` extensions and `jacksonTypeRef<T>()` is `inline fun <reified ...>`, Kettle's
- * permanent `REIFIED_TYPE_PARAMETER` boundary, and is never called from this Scala consumer.
+ * `addMixIn`/`configOverride` extensions and `jacksonTypeRef<T>()` is `inline fun <reified ...>`. The
+ * `readValue`-family extensions stay behind Kettle's `REIFIED_TYPE_PARAMETER` boundary and are never called
+ * from this Scala consumer; `addMixIn` is called through its ClassTag variant.
  */
 class JacksonModuleKotlinRealLibraryConsumerProofTest {
     private val files: List<Path> = withClue(
@@ -138,5 +144,64 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
             jacksonObjectMapperEntries.size shouldBeLessThanOrEqual 1
             jacksonObjectMapperEntries.forAll { it.reason.toString() shouldContain "omitting its defaulted parameter" }
         }
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `addMixIn and configOverride get a ClassTag variant even though they call into jackson-databind`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        val variants = ClassTagVariantScan.variants(d.jar)
+        println("JACKSON-MODULE-KOTLIN-CLASSTAG-VARIANTS: ${variants.size} $variants")
+        withClue("skips: ${d.skipped}") {
+            variants.count { it.endsWith(".addMixIn") } shouldBe 3
+            variants.count { it.endsWith(".configOverride") } shouldBe 2
+            variants shouldHaveSize 5
+        }
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the derived ObjectMapper addMixIn applies the mixin on a real JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.jackson
+            import com.fasterxml.jackson.databind.ObjectMapper
+            import com.fasterxml.jackson.module.kotlin.*
+
+            class MixTarget
+            abstract class MixSource
+
+            object MixInProbe {
+              def run: String = {
+                val mapper = new ObjectMapper()
+                val returned = addMixIn[MixTarget, MixSource](mapper)()
+                returned.findMixInClassFor(classOf[MixTarget]).getName
+              }
+            }
+        """.trimIndent()
+        val outDir = tmp.resolve("out-mixin")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("MixInProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[JacksonModuleKotlinRealLibraryConsumerProofTest] MixInProbe compiler output:\n${result.output}")
+        result.shouldCompile()
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.jackson.MixInProbe",
+            "run",
+        )
+        println("JACKSON-MODULE-KOTLIN-E2E-MIXIN: $value")
+        value shouldBe "kettle.consumer.jackson.MixSource"
     }
 }

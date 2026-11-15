@@ -155,12 +155,14 @@ class ReifiedClassVariantRewriterTest {
         descriptor: String,
         vararg reified: String,
         hostClassBytes: (halotukozak.kettle.util.NonEmptyString) -> ByteArray? = { null },
+        externalClassBytes: (halotukozak.kettle.util.NonEmptyString) -> ByteArray? = { null },
     ): ReifiedClassVariantRewriter.Result = ReifiedClassVariantRewriter.rewrite(
         hostBytes,
         NES(name),
         NES(descriptor),
         reified.map { NES(it) },
         hostClassBytes = hostClassBytes,
+        externalClassBytes = externalClassBytes,
     )
 
     private fun emptyClass(access: AccessFlag): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
@@ -482,6 +484,249 @@ class ReifiedClassVariantRewriterTest {
     fun `a host that does not declare the method is refused`() {
         val result = rewrite(hostWith(isA), "missing", "(Ljava/lang/Object;)Z", "T")
         result.shouldBeInstanceOf<Skip>()
+    }
+
+    private val comparable = AsmType.getObjectType("java/lang/Comparable")
+
+    /** `inline fun <reified T : Comparable<T>> boundName()`: the class literal placeholder is the bound. */
+    private val boundedClassLiteral: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("boundName", "()Ljava/lang/String;") {
+            visitInsn(Opcode.ICONST_0)
+            visitVarInsn(Opcode.ISTORE, 0)
+            marker(4, "T")
+            visitLdcInsn(comparable)
+            visitTypeInsn(Opcode.CHECKCAST, NES("java/lang/Class"))
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                NES("java/lang/Class"),
+                NES("getSimpleName"),
+                NES("()Ljava/lang/String;"),
+                false,
+            )
+            visitInsn(Opcode.ARETURN)
+        }
+
+    /** `inline fun <reified T : Throwable> isThrowable(x: Any?)`: the `is` placeholder is the bound. */
+    private val boundedIs: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("isThrowable", "(Ljava/lang/Object;)Z") {
+            visitInsn(Opcode.ICONST_0)
+            visitVarInsn(Opcode.ISTORE, 1)
+            visitVarInsn(Opcode.ALOAD, 0)
+            marker(3, "T")
+            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Throwable"))
+            visitInsn(Opcode.IRETURN)
+        }
+
+    /** `inline fun <reified T : Throwable> messageOf(x: Any?)`: `(x as T).message` needs the static type. */
+    private val boundedAs: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("messageOf", "(Ljava/lang/Object;)Ljava/lang/String;") {
+            visitInsn(Opcode.ICONST_0)
+            visitVarInsn(Opcode.ISTORE, 1)
+            visitVarInsn(Opcode.ALOAD, 0)
+            marker(1, "T")
+            visitTypeInsn(Opcode.CHECKCAST, NES("java/lang/Throwable"))
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                NES("java/lang/Throwable"),
+                NES("getMessage"),
+                NES("()Ljava/lang/String;"),
+                false,
+            )
+            visitInsn(Opcode.ARETURN)
+        }
+
+    @Test
+    fun `a bounded class literal placeholder is replaced by the raw class`() {
+        val result = rewrite(hostWith(boundedClassLiteral), "boundName", "()Ljava/lang/String;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade =
+            loadFacade("boundName", "(Lscala/reflect/ClassTag;)Ljava/lang/String;", result.ops, Opcode.ARETURN)
+
+        facade.call("boundName", tag(String::class.java)) shouldBe "String"
+    }
+
+    @Test
+    fun `a bounded is-check placeholder becomes isInstance on the boxed class`() {
+        val result = rewrite(hostWith(boundedIs), "isThrowable", "(Ljava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade =
+            loadFacade("isThrowable", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
+
+        facade.call("isThrowable", IllegalStateException("x"), tag(IllegalStateException::class.java)) shouldBe true
+        facade.call("isThrowable", "s", tag(IllegalStateException::class.java)) shouldBe false
+    }
+
+    @Test
+    fun `a bounded as-cast keeps the bound as the static type for later bytecode`() {
+        val result = rewrite(hostWith(boundedAs), "messageOf", "(Ljava/lang/Object;)Ljava/lang/String;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "messageOf",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Ljava/lang/String;",
+            result.ops,
+            Opcode.ARETURN,
+        )
+
+        facade.call("messageOf", IllegalStateException("boom"), tag(IllegalStateException::class.java)) shouldBe "boom"
+        shouldThrow<InvocationTargetException> {
+            facade.call("messageOf", "s", tag(IllegalStateException::class.java))
+        }.targetException.shouldBeInstanceOf<ClassCastException>()
+    }
+
+    private val external = NES("kettle/ext/Target")
+
+    private fun externalClass(classAccess: AccessFlag, methodAccess: AccessFlag): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
+            visit(ClassFileVersion.V1_8, classAccess or AccessFlag.SUPER, external, superName = NES("java/lang/Object"))
+            with(visitMethod(methodAccess or AccessFlag.STATIC, NES("m"), NES("()V")).shouldNotBeNull()) {
+                visitCode()
+                visitInsn(Opcode.RETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+            toByteArray()
+        }
+
+    private val callsExternalHost: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("callsExternal", "()V") {
+            markedIsCheck()
+            visitMethodInsn(Opcode.INVOKESTATIC, external, NES("m"), NES("()V"), false)
+            visitInsn(Opcode.RETURN)
+        }
+
+    private fun callsExternal(
+        input: (NonEmptyString) -> ByteArray? = { null },
+        outside: (NonEmptyString) -> ByteArray? = { null },
+    ) = rewrite(
+        hostWith(callsExternalHost),
+        "callsExternal",
+        "()V",
+        "T",
+        hostClassBytes = input,
+        externalClassBytes = outside,
+    )
+
+    private fun only(bytes: ByteArray): (NonEmptyString) -> ByteArray? = { name -> bytes.takeIf { name == external } }
+
+    @Test
+    fun `a public member of a public class outside the input is accepted through the external source`() {
+        callsExternal(outside = only(externalClass(AccessFlag.PUBLIC, AccessFlag.PUBLIC))).shouldBeInstanceOf<Ok>()
+    }
+
+    @Test
+    fun `a protected member of a classpath class is refused`() {
+        val result = callsExternal(outside = only(externalClass(AccessFlag.PUBLIC, AccessFlag.PROTECTED)))
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "kettle/ext/Target"
+    }
+
+    @Test
+    fun `a package-private member of a classpath class is refused`() {
+        callsExternal(outside = only(externalClass(AccessFlag.PUBLIC, AccessFlag(0)))).shouldBeInstanceOf<Skip>()
+    }
+
+    @Test
+    fun `a public member of a non-public classpath class is refused`() {
+        callsExternal(outside = only(externalClass(AccessFlag(0), AccessFlag.PUBLIC))).shouldBeInstanceOf<Skip>()
+    }
+
+    @Test
+    fun `a call outside the input is refused without an external source`() {
+        callsExternal().shouldBeInstanceOf<Skip>()
+    }
+
+    @Test
+    fun `a private member of a class of the input is refused even when the external source has a public one`() {
+        callsExternal(
+            input = only(externalClass(AccessFlag.PUBLIC, AccessFlag.PRIVATE)),
+            outside = only(externalClass(AccessFlag.PUBLIC, AccessFlag.PUBLIC)),
+        ).shouldBeInstanceOf<Skip>()
+    }
+
+    @Test
+    fun `a multi-file part found only through the external source is not followed`() {
+        val result = rewrite(
+            hostWith(isAStub),
+            "isA",
+            "(Ljava/lang/Object;)Z",
+            "T",
+            externalClassBytes = ::stubInput,
+        )
+        result.shouldBeInstanceOf<Skip>()
+    }
+
+    private val concatBootstrap = org.objectweb.asm.Handle(
+        org.objectweb.asm.Opcodes.H_INVOKESTATIC,
+        "java/lang/invoke/StringConcatFactory",
+        "makeConcatWithConstants",
+        "(Ljava/lang/invoke/MethodHandles\$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;" +
+            "Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;",
+        false,
+    )
+
+    private val lambdaBootstrap = org.objectweb.asm.Handle(
+        org.objectweb.asm.Opcodes.H_INVOKESTATIC,
+        "java/lang/invoke/LambdaMetafactory",
+        "metafactory",
+        "(Ljava/lang/invoke/MethodHandles\$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;" +
+            "Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)" +
+            "Ljava/lang/invoke/CallSite;",
+        false,
+    )
+
+    private val concatenating: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("describe", "(Ljava/lang/Object;)Ljava/lang/String;") {
+            markedIsCheck()
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitInvokeDynamicInsn(
+                NES("makeConcatWithConstants"),
+                NES("(Ljava/lang/Object;)Ljava/lang/String;"),
+                concatBootstrap,
+                "got \u0001!",
+            )
+            visitInsn(Opcode.ARETURN)
+        }
+
+    private val withLambda: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("supplier", "()Ljava/lang/Object;") {
+            markedIsCheck()
+            visitInvokeDynamicInsn(
+                NES("get"),
+                NES("()Ljava/util/function/Supplier;"),
+                lambdaBootstrap,
+                AsmType.getMethodType("()Ljava/lang/Object;"),
+                org.objectweb.asm.Handle(
+                    org.objectweb.asm.Opcodes.H_INVOKESTATIC,
+                    "kettle/sample/RKt",
+                    "lambda\$0",
+                    "()Ljava/lang/Object;",
+                    false,
+                ),
+                AsmType.getMethodType("()Ljava/lang/Object;"),
+            )
+            visitInsn(Opcode.ARETURN)
+        }
+
+    @Test
+    fun `a string-concat invokedynamic is replayed`() {
+        val result = rewrite(hostWith(concatenating), "describe", "(Ljava/lang/Object;)Ljava/lang/String;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "describe",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Ljava/lang/String;",
+            result.ops,
+            Opcode.ARETURN,
+        )
+
+        facade.call("describe", 42, tag(String::class.java)) shouldBe "got 42!"
+    }
+
+    @Test
+    fun `a lambda invokedynamic is still refused`() {
+        val result = rewrite(hostWith(withLambda), "supplier", "()Ljava/lang/Object;", "T")
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "invokedynamic"
     }
 
     @Test

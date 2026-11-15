@@ -544,6 +544,8 @@ internal object ModuleFacadeRuntimeBacking {
      * Builds [spec]'s module class with a real `MODULE$` plus one forwarding method per member in
      * `spec.facade.forwarders`, verified against the real host class bytes [hostClassBytes] supplies.
      *
+     * @param externalClassBytes reads a class outside the compiler output (the derivation classpath); the
+     *   reified rewriter consults it only to decide whether a call target is public, never to find a host.
      * @param hostClassBytes reads the real, kotlinc-emitted `.class` for a host internal name, or null when
      *   that class does not exist in the compiler output. A member whose host is missing, or whose exact
      *   name+descriptor is not declared on that host with the expected staticness, is SKIPPED with a
@@ -551,6 +553,7 @@ internal object ModuleFacadeRuntimeBacking {
      */
     fun apply(
         spec: RuntimeBackingSpec.ModuleFacade,
+        externalClassBytes: (NonEmptyString) -> ByteArray? = { null },
         hostClassBytes: (NonEmptyString) -> ByteArray?,
     ): BackingResult<Applied> {
         val moduleInternalName = spec.moduleInternalName ?: return BackingResult.Skipped(
@@ -643,6 +646,7 @@ internal object ModuleFacadeRuntimeBacking {
                                 hostDescriptor,
                                 forwarder.reifiedClassParams,
                                 hostClassBytes,
+                                externalClassBytes,
                             )
                         ) {
                             is ReifiedClassVariantRewriter.Result.Ok -> result.ops

@@ -1,11 +1,13 @@
 package halotukozak.kettle.emitter.classfile
 
 import dotty.tools.tasty.TastyReader
+import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.toNonEmpty
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
 import kotlin.io.path.nameWithoutExtension
+import kotlin.streams.asSequence
 
 /**
  * Makes every `.tasty` under a compiler output directory visible to `scalac`.
@@ -64,57 +66,61 @@ object TastyAttributionPass {
         return ByteArray(16) { reader.readByte().toByte() }
     }
 
-    /** Walks [rootDir] and ensures every `.tasty` has an attributed sibling `.class`. */
+    /**
+     * Walks [rootDir] and ensures every `.tasty` has an attributed sibling `.class`. [externalClassBytes]
+     * reads classes outside [rootDir] (the derivation classpath) for the reified rewriter's access checks.
+     */
     @IgnorableReturnValue
-    fun run(rootDir: Path): Report {
+    fun run(rootDir: Path, externalClassBytes: (NonEmptyString) -> ByteArray? = { null }): Report {
         if (!Files.isDirectory(rootDir)) return Report()
-        val backing = RuntimeBackingPass.run(rootDir)
+        val backing = RuntimeBackingPass.run(rootDir, externalClassBytes)
         val patched = mutableListOf<Path>()
         val created = mutableListOf<Path>()
         val untouched = mutableListOf<Path>()
         val skipped = mutableListOf<String>()
         Files.walk(rootDir).use { stream ->
-            stream
+            val tastyFiles = stream
                 .filter { Files.isRegularFile(it) && it.extension == "tasty" }
                 .sorted()
-                .forEach { tasty ->
-                    // One try per unit, never around the whole walk: a real, arbitrary published jar (e.g. a
-                    // Kotlin-Multiplatform common-package facade whose file name itself carries a literal
-                    // '.') will legitimately carry a unit this pass cannot attribute, and that must become a
-                    // located skip, not an aborted whole-jar attribution. Mirrors
-                    // DerivedJarAssembler.assembleFromModule's own per-unit emission guard, including the
-                    // RuntimeException rationale documented there.
-                    try {
-                        val uuid = uuidOf(Files.readAllBytes(tasty))
-                        val classFile = tasty.resolveSibling(tasty.nameWithoutExtension + ".class")
-                        when {
-                            !Files.exists(classFile) -> {
-                                val internalName = rootDir
-                                    .relativize(classFile)
-                                    .toString()
-                                    .removeSuffix(".class")
-                                    .replace(java.io.File.separatorChar, '/')
-                                    .toNonEmpty()
-                                val bytes = KettleClassFileWriter.emptyClass(internalName)
-                                Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
-                                created.add(classFile)
-                            }
-
-                            hasTastyAttribute(Files.readAllBytes(classFile)) -> {
-                                untouched.add(classFile)
-                            }
-
-                            else -> {
-                                val bytes = Files.readAllBytes(classFile)
-                                Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
-                                patched.add(classFile)
-                            }
+                .asSequence()
+            for (tasty in tastyFiles) {
+                // One try per unit, never around the whole walk: a real, arbitrary published jar (e.g. a
+                // Kotlin-Multiplatform common-package facade whose file name itself carries a literal
+                // '.') will legitimately carry a unit this pass cannot attribute, and that must become a
+                // located skip, not an aborted whole-jar attribution. Mirrors
+                // DerivedJarAssembler.assembleFromModule's own per-unit emission guard, including the
+                // RuntimeException rationale documented there.
+                try {
+                    val uuid = uuidOf(Files.readAllBytes(tasty))
+                    val classFile = tasty.resolveSibling(tasty.nameWithoutExtension + ".class")
+                    when {
+                        !Files.exists(classFile) -> {
+                            val internalName = rootDir
+                                .relativize(classFile)
+                                .toString()
+                                .removeSuffix(".class")
+                                .replace(java.io.File.separatorChar, '/')
+                                .toNonEmpty()
+                            val bytes = KettleClassFileWriter.emptyClass(internalName)
+                            Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
+                            created.add(classFile)
                         }
-                    } catch (e: RuntimeException) {
-                        skipped += "kettle: ${rootDir.relativize(tasty)} attribution failed " +
-                            "(${e::class.simpleName}: ${e.message}); unit skipped from the derived jar"
+
+                        hasTastyAttribute(Files.readAllBytes(classFile)) -> {
+                            untouched.add(classFile)
+                        }
+
+                        else -> {
+                            val bytes = Files.readAllBytes(classFile)
+                            Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
+                            patched.add(classFile)
+                        }
                     }
+                } catch (e: RuntimeException) {
+                    skipped += "kettle: ${rootDir.relativize(tasty)} attribution failed " +
+                        "(${e::class.simpleName}: ${e.message}); unit skipped from the derived jar"
                 }
+            }
         }
         return Report(patched, created, untouched, backing, skipped)
     }

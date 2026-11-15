@@ -1,12 +1,15 @@
 package halotukozak.kettle.mapper
 
 import halotukozak.kettle.model.scala3.Scala3CopyOverload
+import halotukozak.kettle.model.scala3.Scala3CtorDefaultApply
 import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
+import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.util.NES
 
 /**
@@ -137,6 +140,44 @@ internal object CaseClassSynthesis {
             params = [Scala3Param(NES($$"x$1"), selfType)],
         ),
     ]
+
+    /**
+     * The reduced-arity companion `apply` overloads of a data class with defaulted primary-constructor
+     * parameters: one per reduced `<init>` overload in [ctorOverloads] that omits parameters of the PRIMARY
+     * constructor ([ctorParams]). A reduced overload of a secondary constructor never gets one, because a case
+     * class companion's `apply` only ever mirrors the primary constructor.
+     */
+    fun reducedApplies(
+        selfType: Scala3TypeRef,
+        ctorParams: List<Scala3Param>,
+        typeParams: List<Scala3TypeParam>,
+        ctorOverloads: List<Scala3DefDef>,
+    ): List<Scala3DefDef> = ctorOverloads.mapNotNull { ctor ->
+        val forward = (ctor.synthesis as? Scala3DefaultForward)?.takeIf { ctor.name.isConstructor }
+        forward?.takeIf { ctor.reducesPrimary(ctorParams, it) }?.let {
+            Scala3DefDef(
+                ScalaRuntimeMemberNames.APPLY,
+                selfType,
+                typeParams = typeParams,
+                params = ctor.params,
+                synthesis = Scala3CtorDefaultApply(it),
+            )
+        }
+    }
+
+    // True when re-inserting the dropped parameters at the mask positions rebuilds exactly [ctorParams].
+    private fun Scala3DefDef.reducesPrimary(ctorParams: List<Scala3Param>, forward: Scala3DefaultForward): Boolean {
+        val droppedCount = forward.droppedParams.size
+        if (params.size + droppedCount != ctorParams.size || Integer.bitCount(forward.mask) != droppedCount) {
+            return false
+        }
+        val kept = params.iterator()
+        val dropped = forward.droppedParams.iterator()
+        val rebuilt = ctorParams.indices.map { index ->
+            if (forward.mask and (1 shl index) != 0) dropped.next() else kept.next()
+        }
+        return rebuilt == ctorParams
+    }
 
     /**
      * The `scala.deriving.Mirror.Product` surface: the companion's extra parent, its `MirroredMonoType`
