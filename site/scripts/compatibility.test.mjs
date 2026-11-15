@@ -16,7 +16,7 @@ const DOC = `# Compatibility
 
 CI runs three Scala 3 legs.
 
-- **\`3.3.9\`, the TASTY floor leg** (the newest 3.3.x patch). It is the only
+- **\`3.3.9\`, the TASTy floor leg** (the newest 3.3.x patch). It is the only
   CI check of the floor.
 - **\`3.9.0\`, the LTS leg.** The full suite.
 - **\`3-next\`.** The newest Scala 3 release on Maven Central, resolved when the run starts. It is
@@ -48,7 +48,7 @@ test('Scala legs come from the push legs, with roles from the document and block
   assert.deepEqual(
     legs.map(({ leg, label, role, blocking }) => ({ leg, label, role, blocking })),
     [
-      { leg: '3.3.9', label: '3.3.9', role: 'TASTY floor', blocking: true },
+      { leg: '3.3.9', label: '3.3.9', role: 'TASTy floor', blocking: true },
       { leg: '3.9.0', label: '3.9.0', role: 'LTS', blocking: true },
       { leg: 'next', label: '3-next', role: 'The newest Scala 3 release on Maven Central, resolved when the run starts', blocking: false },
     ],

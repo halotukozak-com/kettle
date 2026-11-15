@@ -15,7 +15,7 @@ const page = (body) => `<html><head><title>T</title></head><body><main>${body}</
 const rules = (body) => checkText(page(body)).map(({ rule }) => rule);
 
 test('a clean page passes', () => {
-  assert.deepEqual(rules('<p>Kettle derives <code>TASTY</code> from a Kotlin jar.</p>'), []);
+  assert.deepEqual(rules('<p>Kettle derives <code>TASTy</code> from a Kotlin jar.</p>'), []);
 });
 
 test('UTF-8, SHA-256 and similar hyphenated names are not identifiers', () => {
