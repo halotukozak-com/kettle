@@ -30,6 +30,10 @@ export const scalaRanges = {
     '  val logger = new Logger()',
     '  println(s"greetWithLog(\\"Grace\\") = $greeted, logger.seen = ${logger.seen.toString}")',
   ],
+  dataClass: [
+    '  val p1 = Point(3, 4)',
+    '  println(s"p1.copy(x = 10, y = p1.y) = ${p1.copy(x = 10, y = p1.y)}")',
+  ],
   enums: [
     '  val allDirections = Direction.values',
     '  for d <- allDirections do println(s"  $d -> opposite = ${opposite(d)}")',

@@ -1,6 +1,6 @@
 {
   "sourceHash": "1fb50da0818209722c4249ec54be5dacb5fbc5d22eb8067c3075242c35cc4851",
-  "commit": "df4d53504",
+  "commit": "eeb7137c9",
   "recordedOn": "2026-11-15",
   "examples": {
     "sealed": {
@@ -29,6 +29,13 @@
       "printlns": 1,
       "lines": [
         "greetWithLog(\"Grace\") = hello Grace, logger.seen = greeting Grace"
+      ]
+    },
+    "dataClass": {
+      "printlns": 1,
+      "lines": [
+        "p1 = Point(3, 4), as case class toString: Point(x=3, y=4)",
+        "p1.copy(x = 10, y = p1.y) = Point(x=10, y=4)"
       ]
     },
     "enums": {
