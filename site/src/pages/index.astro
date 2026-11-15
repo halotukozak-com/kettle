@@ -5,11 +5,17 @@ import Hero from '../components/Hero.astro';
 import RunOutput from '../components/RunOutput.astro';
 import Seam from '../components/Seam.astro';
 import Versions from '../components/Versions.astro';
+import VersionMatrix from '../components/VersionMatrix.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import DerivedCards from '../components/DerivedCards.astro';
+import Stats from '../components/Stats.astro';
+import Limitations from '../components/Limitations.astro';
 import { excerpt, readRepoFile } from '../lib/samples.mjs';
 import { scalaRanges } from '../lib/showcase.mjs';
 import recorded from '../data/showcase-output.json';
 import ogImage from '../assets/og.png';
 import '../styles/landing.css';
+import '../styles/sections.css';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -23,7 +29,6 @@ const scalaFile = 'Main.scala';
 const fixtures = 'kettle-testkit/src/test/resources/consumerFixtures';
 const gradleSample = 'kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleConsumerSampleProject.kt';
 const sbtPlugins = 'examples/consumer-showcase/project/plugins.sbt';
-const coroutinesTest = 'kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala';
 
 // Four pairs across the capability areas: a sealed hierarchy with an exhaustive match, extension functions, variance and
 // context parameters, all from the showcase. Published libraries follow in their own block below.
@@ -67,6 +72,12 @@ const examples = [
   },
 ];
 
+// The end-to-end example: the author-side plugin block of the usage guide, the data class of the showcase and the Scala
+// range that uses it, with the output recorded from the showcase run.
+const authorBuild = excerpt('docs/guide/usage.md', 'plugins {', '}');
+const e2eKotlin = excerpt(`${kotlinDir}/Shapes.kt`, 'data class Point(val x: Int, val y: Int)', 'data class Point(val x: Int, val y: Int)');
+const e2eScala = excerpt(scalaSource, ...scalaRanges.dataClass);
+
 // Build files for the library block: the Gradle consumer plugin as the sample project of the Gradle plugin tests writes it,
 // and the sbt plugin line of the consumer showcase. There is no scala-cli file on purpose: it has no Kettle integration.
 const gradleBuild = excerpt(gradleSample, '            plugins {', '            }');
@@ -98,44 +109,6 @@ const libraries = [
       source: 'expected.check of the http4k-routes-vararg-handler-count fixture, which CI compares with the real result',
     },
   },
-  {
-    name: 'kotlinx-coroutines',
-    file: 'SuspendFlowBridgeTest.scala',
-    code: excerpt(
-      coroutinesTest,
-      '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)',
-      '    )',
-    ),
-    proof: 'a test of the kettle-coroutines-runtime module',
-  },
-];
-
-// Capability areas. Every line is a row of the supported-constructs guide; the long-form claims live on that page.
-const areas = [
-  {
-    title: 'Types',
-    text: 'Classes, interfaces and inheritance, data classes as case classes, enums as Scala 3 enums, sealed hierarchies with compiler-checked matches, and value classes.',
-  },
-  {
-    title: 'Functions',
-    text: 'Top-level and extension functions, default and named parameters, operator overloading, function references and functional interfaces.',
-  },
-  {
-    title: 'Objects and structure',
-    text: 'Objects and companion objects, inner classes, interface delegation, delegated properties, mutable properties and type aliases.',
-  },
-  {
-    title: 'Generics and context',
-    text: 'Variance, upper bounds, nullable types, and context parameters that become Scala using clauses.',
-  },
-  {
-    title: 'Coroutines',
-    text: 'Kotlin suspend functions and kotlinx.coroutines types such as Job, Flow and Deferred are callable from Scala through a small runtime bridge.',
-  },
-  {
-    title: 'Real libraries',
-    text: 'Plain published jars derive as they are, with no Kotlin toolchain on your side. Arrow, http4k, kotlinx-datetime, OkHttp and the JVM side of Kotlin Multiplatform libraries have been exercised end to end.',
-  },
 ];
 
 // The version shown in the footer is the one the build declares for local builds.
@@ -159,30 +132,56 @@ const head = [
   <div class="landing not-content">
     <Hero />
 
-    <section aria-labelledby="covers-title">
-      <h2 id="covers-title">What carries over</h2>
+    <section aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
       <p class="lead">
-        Kettle covers the everyday Kotlin language, not only data classes and enums. Each area below is a row of the
-        supported-constructs guide.
+        Kettle reads Kotlin declarations, translates them and writes a TASTY file for each class, in the format
+        <code>scalac</code> itself produces. A Kotlin declaration then typechecks as if someone had written it in Scala 3.
       </p>
-      <ul class="areas">
-        {
-          areas.map(({ title, text }) => (
-            <li>
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </li>
-          ))
-        }
-      </ul>
+      <HowItWorks />
+      <p class="more"><a href={`${base}/overview/`}>The pipeline in detail</a></p>
+    </section>
+
+    <section aria-labelledby="derive-title">
+      <h2 id="derive-title">What can be derived</h2>
+      <p class="lead">
+        Each card shows real Kotlin, the Scala that calls it and, where there is a Run button, what that Scala printed
+        when the feature showcase ran. The full list is in the supported-constructs guide.
+      </p>
+      <DerivedCards />
       <p class="more"><a href={`${base}/supported/`}>The full list of what is supported</a></p>
     </section>
 
+    <section class="e2e" aria-labelledby="e2e-title">
+      <h2 id="e2e-title">From build file to output</h2>
+      <p class="lead">One Kotlin library, one Scala caller, nothing Kettle-specific in the Scala.</p>
+      <ol class="steps-caption">
+        <li>Apply the plugin to the Kotlin library.</li>
+        <li>Write ordinary Kotlin.</li>
+        <li>Call it from Scala 3 and run it.</li>
+      </ol>
+      <Seam name="e2e" kotlinHeading="Kotlin library">
+        <Fragment slot="kotlin">
+          <div class="panel" tabindex="0" role="region" aria-label="Gradle build file sample, build.gradle.kts">
+            <Code code={authorBuild} lang="kotlin" title="build.gradle.kts" wrap />
+          </div>
+          <div class="panel" tabindex="0" role="region" aria-label="Kotlin sample, Shapes.kt">
+            <Code code={e2eKotlin} lang="kotlin" title="Shapes.kt" wrap />
+          </div>
+        </Fragment>
+        <Fragment slot="scala">
+          <div class="panel" tabindex="0" role="region" aria-label="Scala sample, Main.scala, data class">
+            <Code code={e2eScala} lang="scala" title="Main.scala" wrap />
+          </div>
+          <RunOutput id="e2e-run" lines={recorded.examples.dataClass.lines} prompt="$ scala-cli run Main.scala" />
+        </Fragment>
+      </Seam>
+    </section>
+
     <section class="example" aria-labelledby="example-title">
-      <h2 id="example-title">Write Kotlin, use it from Scala</h2>
+      <h2 id="example-title">Deeper examples</h2>
       <p class="lead">
-        Kettle derives Scala 3 declarations from your Kotlin ones, so ordinary Scala code works on them. Four short
-        examples from your own Kotlin, then a published library used from a Gradle or sbt build.
+        Four more examples from your own Kotlin, then published libraries used from a Gradle or sbt build.
       </p>
       {
         examples.map(({ name, label, kotlin, scala, kotlinFile }) => (
@@ -269,9 +268,30 @@ const head = [
       </ul>
     </section>
 
+    <section aria-labelledby="numbers-title">
+      <h2 id="numbers-title">The numbers</h2>
+      <p class="lead">Each figure is read from the repository when the site is built. The file it comes from is under it.</p>
+      <Stats />
+    </section>
+
     <section aria-labelledby="versions-title">
-      <h2 id="versions-title">Tested versions</h2>
+      <h2 id="versions-title">Supported versions</h2>
+      <p class="lead">
+        The Scala 3 floor is 3.3.9. Every Kotlin line below is measured on the LTS version, and the floor leg checks that
+        Scala 3.3 accepts the TASTY Kettle writes.
+      </p>
+      <VersionMatrix />
+      <h3 class="subhead">Tested versions in detail</h3>
       <Versions />
+    </section>
+
+    <section aria-labelledby="limits-title">
+      <h2 id="limits-title">What does not work yet</h2>
+      <p class="lead">
+        Kettle skips what it cannot translate, says where, and derives the rest of the module. These are the refusals the
+        guide lists. Reified type parameters are the one that matters most for libraries such as Ktor, Kotest and Koin.
+      </p>
+      <Limitations />
     </section>
 
     <footer class="landing-footer">
