@@ -45,7 +45,7 @@ val kettleConsumerTool = kettleConsumerTool()
 
 val deriveStdlibJar = tasks.register("deriveStdlibJar", DeriveKettleJar::class) {
     group = "kettle"
-    description = "Derives TASTY for the whole real kotlin-stdlib jar"
+    description = "Derives TASTy for the whole real kotlin-stdlib jar"
 
     sourceJar.from(
         configurations.named("compileClasspath").map { cp ->

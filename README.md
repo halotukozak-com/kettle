@@ -1,14 +1,14 @@
 # Kettle
 
-Kettle generates TASTY — Scala 3's typed-AST serialization format — from Kotlin JVM libraries, so a Scala 3
-project can depend on Kotlin code and have `scalac` typecheck it directly from the generated TASTY, with no
+Kettle generates TASTy — Scala 3's typed-AST serialization format — from Kotlin JVM libraries, so a Scala 3
+project can depend on Kotlin code and have `scalac` typecheck it directly from the generated TASTy, with no
 Java-interop fallback: real case classes with `copy`/`unapply`, exhaustive `match` over sealed hierarchies,
 extension-method dot-syntax, named/default arguments, and more.
 
 There are two ways to get there, depending on who controls the Kotlin library's build:
 
 - **Author-side** — you build the Kotlin library yourself and apply Kettle's Kotlin compiler plugin in its
-  own Gradle build. TASTY is baked into the jar you publish; a consumer needs no Kettle involvement at all.
+  own Gradle build. TASTy is baked into the jar you publish; a consumer needs no Kettle involvement at all.
 - **Consumer-side** — you depend on an already-published, plain Kotlin jar (e.g. real published
   `io.arrow-kt:arrow-core`) whose author never used Kettle. Your own build tool (Gradle or sbt today)
   substitutes a Kettle-derived jar in place of the original automatically, with no cooperation from the
@@ -43,7 +43,7 @@ benefits both. Full explanation: [`docs/guide/overview.md`](docs/guide/overview.
 |----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
 | `kettle-model`             | Language-neutral intermediate representation plus the Scala 3 tree model.                                                                              | Zero compiler/Scala dependencies, enforced by `./gradlew :kettle-model:checkModelPurity`. |
 | `kettle-mapper`            | Pure Kotlin-to-Scala-3 semantic translation over `kettle-model`. Shared unchanged by both front ends.                                                  | Depends only on `kettle-model`.                                                           |
-| `kettle-tasty-emitter`     | Hand-built TASTY pickler on `tasty-core`, plus the runtime-backing pass that patches `.class` files with the synthetic members a Scala 3 caller needs. | Consumes the Scala 3 tree model, produces `.tasty` bytes + patched class files.           |
+| `kettle-tasty-emitter`     | Hand-built TASTy pickler on `tasty-core`, plus the runtime-backing pass that patches `.class` files with the synthetic members a Scala 3 caller needs. | Consumes the Scala 3 tree model, produces `.tasty` bytes + patched class files.           |
 | `kettle-compiler-plugin`   | Author-side front end: `CompilerPluginRegistrar` + `IrGenerationExtension` that drives the emitter from Kotlin IR at compile time.                     | `kotlin-compiler` is `compileOnly`.                                                       |
 | `kettle-metadata-frontend` | Consumer-side front end: reads `@Metadata` + raw bytecode (ASM) from an already-compiled jar, no kotlinc dependency.                                   | Depends on `kettle-model`, `kotlin-metadata-jvm`, ASM.                                    |
 | `kettle-consumer`          | Production derived-jar assembler + headless `ConsumerMain` CLI every delivery layer shells out to.                                                     | Depends on `kettle-metadata-frontend`, `kettle-mapper`, `kettle-tasty-emitter`.           |
@@ -61,7 +61,7 @@ Full detail, including current frozen-boundary status per module: [`docs/contrib
 | Gradle                         | 9.6.1 (wrapper)                                                           |
 | JDK (toolchain)                | 21                                                                        |
 | Kotlin                         | 2.5.0-Beta2 (build; tested Kotlin lines: see docs/COMPATIBILITY.md)       |
-| Scala 3 — floor leg            | 3.3.9 (TASTY 28.3-0 acceptance)                                           |
+| Scala 3 — floor leg            | 3.3.9 (TASTy 28.3-0 acceptance)                                           |
 | Scala 3 — LTS leg              | 3.9.0                                                                     |
 | Scala 3 — next leg             | newest release above the LTS, non-blocking (resolved when CI runs)        |
 | tasty-query                    | 1.10.0                                                                    |
@@ -101,13 +101,13 @@ See [docs/contributing/version-configuration.md](docs/contributing/version-confi
 
 ## Verification tiers
 
-Kettle verifies emitted TASTY in three tiers, all implemented in `kettle-testkit`:
+Kettle verifies emitted TASTy in three tiers, all implemented in `kettle-testkit`:
 
 1. **Tier 1/2 — structural + semantic read-back.** `TastyInspector` wraps
-   `tasty-query`'s `Context` over arbitrary classpath entries and exposes TASTY-only facts (case-class flag,
-   sealed-hierarchy parent linkage, declared members). `TastyQueryReadBackTest` proves emitted TASTY loads and reads
+   `tasty-query`'s `Context` over arbitrary classpath entries and exposes TASTy-only facts (case-class flag,
+   sealed-hierarchy parent linkage, declared members). `TastyQueryReadBackTest` proves emitted TASTy loads and reads
    back correctly as a real semantic model, not just opaque bytes.
-2. **Tier 3 — real-compiler round trip.** `ScalaOracle` compiles a hand-written Scala 3 consumer against emitted TASTY
+2. **Tier 3 — real-compiler round trip.** `ScalaOracle` compiles a hand-written Scala 3 consumer against emitted TASTy
    output and executes it, asserting the actual runtime value. `RealCompilerRoundTripTest`
    exercises the happy path plus two negative cases (a type error and a lost sealed-exhaustivity warning under
    `-Werror`).
@@ -147,9 +147,9 @@ request. The legs are generated at run time from `kettleScalaPushLegs` in
 `gradle.properties` rather than duplicated in YAML, and a guard step fails the build if any Kotlin or Scala 3 version
 literal reappears in a build file, the version catalog, or the workflow itself.
 
-## TASTY version target
+## TASTy version target
 
-Kettle emits TASTY **28.3-0** (the version stamped by Scala 3.3.8), which is readable by every Scala 3
+Kettle emits TASTy **28.3-0** (the version stamped by Scala 3.3.8), which is readable by every Scala 3
 compiler from 3.3.8 upward. See [docs/contributing/tasty-version-target.md](docs/contributing/tasty-version-target.md).
 
 ## Real-world validation
@@ -163,7 +163,7 @@ Kettle is validated against real, published Arrow on **both** delivery paths:
 - **Consumer-side**: real published `io.arrow-kt:arrow-core:2.2.3` from Maven Central — zero Kettle anywhere
   in Arrow's own build — consumed via the Gradle `com.halotukozak.kettle.consumer` plugin and via the `kettle-sbt-plugin`
   sbt plugin, both compiling `-Werror` and executing `Either`/`Option`/`Ior`/extension-function/variance
-  usage correctly on a real JVM on 3.9.0 (LTS), on the 3.3 floor leg (TASTY acceptance) and, non-blockingly, on `next`.
+  usage correctly on a real JVM on 3.9.0 (LTS), on the 3.3 floor leg (TASTy acceptance) and, non-blockingly, on `next`.
 
 **What a Scala 3 consumer can do today**, on either path: construct and pattern-match data classes and
 sealed hierarchies (including exhaustiveness checking) with genuine `unapply` destructuring; call extension
