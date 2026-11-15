@@ -1408,7 +1408,7 @@ Plans:
 
 **Goal:** A script-backed census, a measured baseline and one ranked list the user approves.
 **Requirements**: IDIOM-01
-**Depends on:** none. The census script is delivered by pull request #65 (`.github/scripts/kotlin_census.py`, open 2026-11-14); phases 200, 202 and 204 depend on it being merged.
+**Depends on:** none. The census script lives in `.planning/tools/kotlin_census.py` (the repository pull request was closed: it is a planning tool); the guard plan of Phase 204 copies it into `.github/scripts`.
 **Success criteria:**
 1. `kotlin_census.py` counts every lens over `src/main` with comments and strings stripped; tests first.
 2. BASELINE.md has the per-module table over the 123-file set and the CI test counts.
@@ -1423,12 +1423,12 @@ Plans:
 
 **Goal:** Approved idiom rows applied in the approved ranking order under proof P1-P4.
 **Requirements**: IDIOM-02
-**Depends on:** Phase 199 and the merge of pull request #65 (`.github/scripts/kotlin_census.py`). Each slice is proven on a draft pull request (`ci.yml` runs only on pushes to main and pull requests); the agent never merges it.
+**Depends on:** Phase 199. Each slice is proven on a draft pull request (`ci.yml` runs only on pushes to main and pull requests); the agent never merges it.
 **Success criteria:**
 1. Each approved row is applied or deferred with a reason; row 8 (`.let`) is limited to chains of three or more and nested ones.
 2. Per slice: javap API diff empty or limited to the differences the plan allows and lists (row 5 reshaped variants, row 9 and 10 new named classes), identical test counts and pass sets on CI, unchanged fixtures, ktlint and warnings green.
 3. Before and after census lines per touched module in the summaries.
-**Plans:** 5 plans
+**Plans:** 6 plans
 
 Plans:
 - [ ] 200-01-PLAN.md — rows 1-4 and 6: `!!`, catch-all `else`, `else null`, unsafe `as T`, `.forEach` (26 sites)
@@ -1436,6 +1436,7 @@ Plans:
 - [ ] 200-03-PLAN.md — rows 7 and 9: `mutable*Of` to builders (88), Pair/Triple to data classes (19)
 - [ ] 200-04-PLAN.md — rows 10 and 11: anonymous objects (11), `as?` discipline (31)
 - [ ] 200-05-PLAN.md — row 8 limited: `.let` chains of three or more and nested ones
+- [ ] 200-06-PLAN.md — maintainer review idioms: no trailing `_` in positional destructuring (14), no braces on one-expression `when` branches, secondary constructor instead of a forwarding factory
 
 ### Phase 201: IDIOM-03 — Inline Audit
 
@@ -1489,7 +1490,7 @@ Plans:
 
 **Goal:** Gains protected, API deliberate, outcome measured.
 **Requirements**: IDIOM-06
-**Depends on:** Phases 200-203 and the merge of pull request #65.
+**Depends on:** Phases 200-203.
 **Success criteria:**
 1. A guard (`.github/scripts/idiom_guard.py`, reusing the census lenses) in the lint job fails on new `!!`, catch-all `else -> error` and raw internal-name strings beyond the allowlist.
 2. `explicitApi()` is on for the ten published modules with `internal` by default; main and test sources of every module, the testkit, `examples/` and the sbt and Mill plugins compile; the public API diff (mangled value-class signatures accepted) was approved by the user before it was pushed.
