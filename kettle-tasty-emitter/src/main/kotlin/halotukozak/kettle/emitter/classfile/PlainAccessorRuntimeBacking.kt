@@ -128,9 +128,43 @@ internal object PlainAccessorRuntimeBacking {
     ): BackingResult<ByteArray> {
         val root = spec.rootInternalName
         val table = ClassMemberTable.read(rootClassBytes)
-        val fieldDescriptors = table.instanceFields
 
-        val realAccessors = spec.accessors.mapNotNull { accessor ->
+        val realAccessors = resolveAccessors(spec, table)
+        val realSetters = resolveSetters(spec, table)
+        if (realAccessors.isEmpty()) {
+            return BackingResult.Skipped(
+                "kettle: $root has none of its expected fields or getter methods " +
+                    "(${spec.accessors.map { it.name }}); runtime backing skipped",
+            )
+        }
+
+        val inheritedFinal = inheritedFinalMethods(rootClassBytes, hostClassBytes)
+        val accessorsToWrite = realAccessors.filterNot {
+            NES("${it.name}()${it.descriptor}") in
+                inheritedFinal
+        }
+        val settersToWrite = realSetters.filterNot {
+            NES($$"$${it.name}_$eq($${it.descriptor})V") in inheritedFinal
+        }
+        if (accessorsToWrite.isEmpty() && settersToWrite.isEmpty()) return BackingResult.Backed(rootClassBytes)
+
+        val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
+            for (accessor in accessorsToWrite) {
+                accessorMethod(root, accessor)
+            }
+            for (setter in settersToWrite) {
+                setterMethod(root, setter)
+            }
+        }
+        return BackingResult.Backed(augmentedRoot)
+    }
+
+    private fun resolveAccessors(
+        spec: RuntimeBackingSpec.PlainAccessors,
+        table: ClassMemberTable,
+    ): List<ResolvedAccessor> {
+        val fieldDescriptors = table.instanceFields
+        return spec.accessors.mapNotNull { accessor ->
             when (val real = fieldDescriptors[accessor.name]) {
                 null -> {
                     val getterName = kotlinGetterName(accessor.name)
@@ -154,10 +188,17 @@ internal object PlainAccessorRuntimeBacking {
                 }
             }
         }
+    }
+
+    private fun resolveSetters(
+        spec: RuntimeBackingSpec.PlainAccessors,
+        table: ClassMemberTable,
+    ): List<ResolvedSetter> {
+        val fieldDescriptors = table.instanceFields
         // The write-side mirror, only attempted for a MUTABLE
         // accessor -- a same-named field first (PUTFIELD, matching the getter's own GETFIELD fast path),
         // falling back to the real JavaBean-style setter method, then its own mangled fallback.
-        val realSetters = spec.accessors.filter { it.isMutable }.mapNotNull { accessor ->
+        return spec.accessors.filter { it.isMutable }.mapNotNull { accessor ->
             when (
                 val real = fieldDescriptors[accessor.name]
             ) {
@@ -181,80 +222,62 @@ internal object PlainAccessorRuntimeBacking {
                 }
             }
         }
-        if (realAccessors.isEmpty()) {
-            return BackingResult.Skipped(
-                "kettle: $root has none of its expected fields or getter methods " +
-                    "(${spec.accessors.map { it.name }}); runtime backing skipped",
-            )
-        }
+    }
 
-        val inheritedFinal = inheritedFinalMethods(rootClassBytes, hostClassBytes)
-        val accessorsToWrite = realAccessors.filterNot {
-            NES("${it.name}()${it.descriptor}") in
-                inheritedFinal
-        }
-        val settersToWrite = realSetters.filterNot {
-            NES($$"$${it.name}_$eq($${it.descriptor})V") in inheritedFinal
-        }
-        if (accessorsToWrite.isEmpty() && settersToWrite.isEmpty()) return BackingResult.Backed(rootClassBytes)
+    private fun ClassFileEditor.Emitter.accessorMethod(root: NonEmptyString, accessor: ResolvedAccessor) {
+        method(accessor.name, accessor.descriptor.asNoArgMethodDescriptor()) {
+            visitVarInsn(Opcode.ALOAD, 0)
+            when (accessor) {
+                is ResolvedAccessor.Field -> {
+                    visitFieldInsn(Opcode.GETFIELD, root, accessor.name, accessor.descriptor)
+                }
 
-        val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
-            for (accessor in accessorsToWrite) {
-                method(accessor.name, accessor.descriptor.asNoArgMethodDescriptor()) {
-                    visitVarInsn(Opcode.ALOAD, 0)
-                    when (accessor) {
-                        is ResolvedAccessor.Field -> {
-                            visitFieldInsn(Opcode.GETFIELD, root, accessor.name, accessor.descriptor)
-                        }
-
-                        is ResolvedAccessor.Getter -> {
-                            visitMethodInsn(
-                                Opcode.INVOKEVIRTUAL,
-                                root,
-                                accessor.getterMethodName,
-                                accessor.hostDescriptor.asNoArgMethodDescriptor(),
-                                false,
-                            )
-                            if (accessor.hostDescriptor != accessor.descriptor) {
-                                visitTypeInsn(Opcode.CHECKCAST, Type.getType(accessor.descriptor).internalName)
-                            }
-                        }
+                is ResolvedAccessor.Getter -> {
+                    visitMethodInsn(
+                        Opcode.INVOKEVIRTUAL,
+                        root,
+                        accessor.getterMethodName,
+                        accessor.hostDescriptor.asNoArgMethodDescriptor(),
+                        false,
+                    )
+                    if (accessor.hostDescriptor != accessor.descriptor) {
+                        visitTypeInsn(Opcode.CHECKCAST, Type.getType(accessor.descriptor).internalName)
                     }
-                    visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcode.IRETURN))
                 }
             }
-            for (setter in settersToWrite) {
-                // NameTransformer encoding: TASTY's own
-                // setter name stays the bare `x_=` (Scala3TreePickler.mutableSetterDefDef's own name,
-                // matching real dotc's own TASTY spelling, measured by MutablePropertyGroundTruthTest),
-                // but real scalac's OWN compiled JVM method name encodes the symbolic `=` character to
-                // `$eq` -- `x_$eq`, not the bare `x_=` -- or a real consumer's compiled call site finds
-                // no such method (measured: NoSuchMethodError: Counter.label_$eq(...) before this fix).
-                // The suffix is always exactly "_=" (never a general operator name), so a fixed
-                // substitution suffices -- no need for RuntimeBackingSpec's own general per-character
-                // scalaJvmName encoder.
-                method(NES($$"$${setter.name}_$eq"), NES("(${setter.descriptor})V")) {
-                    visitVarInsn(Opcode.ALOAD, 0)
-                    visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcode.ILOAD), 1)
-                    when (setter) {
-                        is ResolvedSetter.Field -> {
-                            visitFieldInsn(Opcode.PUTFIELD, root, setter.name, setter.descriptor)
-                        }
+            visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcode.IRETURN))
+        }
+    }
 
-                        is ResolvedSetter.Setter -> {
-                            visitMethodInsn(
-                                Opcode.INVOKEVIRTUAL,
-                                root,
-                                setter.setterMethodName,
-                                NES("(${setter.descriptor})V"),
-                                false,
-                            )
-                        }
-                    }
-                    visitInsn(Opcode.RETURN)
+    private fun ClassFileEditor.Emitter.setterMethod(root: NonEmptyString, setter: ResolvedSetter) {
+        // NameTransformer encoding: TASTY's own
+        // setter name stays the bare `x_=` (Scala3TreePickler.mutableSetterDefDef's own name,
+        // matching real dotc's own TASTY spelling, measured by MutablePropertyGroundTruthTest),
+        // but real scalac's OWN compiled JVM method name encodes the symbolic `=` character to
+        // `$eq` -- `x_$eq`, not the bare `x_=` -- or a real consumer's compiled call site finds
+        // no such method (measured: NoSuchMethodError: Counter.label_$eq(...) before this fix).
+        // The suffix is always exactly "_=" (never a general operator name), so a fixed
+        // substitution suffices -- no need for RuntimeBackingSpec's own general per-character
+        // scalaJvmName encoder.
+        method(NES($$"$${setter.name}_$eq"), NES("(${setter.descriptor})V")) {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcode.ILOAD), 1)
+            when (setter) {
+                is ResolvedSetter.Field -> {
+                    visitFieldInsn(Opcode.PUTFIELD, root, setter.name, setter.descriptor)
+                }
+
+                is ResolvedSetter.Setter -> {
+                    visitMethodInsn(
+                        Opcode.INVOKEVIRTUAL,
+                        root,
+                        setter.setterMethodName,
+                        NES("(${setter.descriptor})V"),
+                        false,
+                    )
                 }
             }
+            visitInsn(Opcode.RETURN)
         }
-        return BackingResult.Backed(augmentedRoot)
     }
 }
