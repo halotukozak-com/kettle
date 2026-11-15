@@ -10,7 +10,10 @@ import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
+import java.nio.file.Files
+import java.nio.file.Path
 import org.junit.jupiter.api.Test
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 
 /**
  * Proves the reusable, NOT-Arrow-specific unsupported-feature registry: [KSourceLocation]'s rendering and
@@ -43,6 +46,39 @@ class UnsupportedFeatureTest {
     fun `every UnsupportedConstruct entry has a non-blank label`() {
         UnsupportedConstruct.entries.forAll { construct ->
             construct.label.shouldNotBeBlank()
+        }
+    }
+
+    @Test
+    fun `every UnsupportedConstruct entry has a non-blank reason of at most 200 characters`() {
+        UnsupportedConstruct.entries.forAll { construct ->
+            construct.reason.shouldNotBeBlank()
+            construct.reason.length shouldBeLessThanOrEqual 200
+        }
+    }
+
+    @Test
+    fun `no two UnsupportedConstruct entries share a reason`() {
+        val reasons = UnsupportedConstruct.entries.map { it.reason }
+        reasons.distinct() shouldBe reasons
+    }
+
+    @Test
+    fun `no reason carries a planning identifier or a phase number`() {
+        val planningId = Regex("""\b[A-Z]{2,}(-[A-Z]+)*-\d+\b""")
+        val phaseNumber = Regex("""\b(Phase|plan)\s+\d+""", RegexOption.IGNORE_CASE)
+        UnsupportedConstruct.entries.forAll { construct ->
+            planningId.containsMatchIn(construct.reason) shouldBe false
+            phaseNumber.containsMatchIn(construct.reason) shouldBe false
+        }
+    }
+
+    @Test
+    fun `every label and reason appears on the unsupported constructs guide page`() {
+        val page = Files.readString(Path.of("..", "docs", "guide", "unsupported-constructs.md"))
+        UnsupportedConstruct.entries.forAll { construct ->
+            page shouldContain construct.label
+            page shouldContain construct.reason
         }
     }
 
