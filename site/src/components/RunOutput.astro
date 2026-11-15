@@ -2,10 +2,11 @@
 // A Run button under a Scala sample. It reveals output that was recorded from the feature showcase; nothing runs in the
 // browser. Without JavaScript the same output sits in a details element.
 const { id, lines, prompt, label = 'Recorded output' } = Astro.props;
+const note = 'Shows the output recorded when CI ran this example; nothing runs in your browser';
 ---
 
 <div class="run" data-run data-lines={JSON.stringify(lines)}>
-  <button type="button" class="run-button" aria-controls={`${id}-out`} aria-expanded="false" hidden>
+  <button type="button" class="run-button" aria-controls={`${id}-out`} aria-expanded="false" title={note} aria-description={note} hidden>
     <span class="run-icon" aria-hidden="true">▶</span> <span class="run-label">Run</span>
   </button>
   <details class="run-fallback">

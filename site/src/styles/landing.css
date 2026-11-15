@@ -60,10 +60,18 @@ body {
   color: var(--sl-color-white);
 }
 
-/* Headings carry a short static underline: Kotlin violet running into Scala red. */
-.landing h2,
-.landing h3,
-.mini-title {
+.landing h2::before {
+  content: '';
+  display: block;
+  width: 3.5rem;
+  height: 5px;
+  margin-bottom: 1rem;
+  border-radius: 3px;
+  background: var(--seam-across);
+}
+
+/* The headings of the example groups carry a short static underline: Kotlin violet running into Scala red. */
+.group-title {
   padding-bottom: 0.6rem;
   background: var(--seam-across) left bottom / 3.5rem 3px no-repeat;
 }
@@ -203,6 +211,28 @@ body {
     justify-self: center;
   }
 
+  .hero-seam {
+    grid-column: 1 / -1;
+  }
+
+}
+
+/* The seam, here as a horizontal rule: Kotlin colours on the left meet Scala red on the right. */
+.hero-seam {
+  position: relative;
+  height: 5px;
+  margin-top: 3.5rem;
+  border-radius: 3px;
+  background: var(--seam-across);
+}
+
+.hero-seam::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  filter: blur(14px);
+  opacity: 0.75;
 }
 
 /* Side-by-side examples with the vertical seam */
@@ -385,6 +415,9 @@ body {
 }
 
 .ways li {
+  border-top: 3px solid;
+  border-image: var(--seam-across) 1;
+  padding-top: 1rem;
 }
 
 @media (min-width: 48rem) {
@@ -802,7 +835,6 @@ body {
 
   .reveal-on .rv:not(.in) {
     opacity: 0;
-    transform: translateY(1.25rem);
   }
 
   @supports (animation-timeline: scroll()) {
@@ -818,18 +850,9 @@ body {
       animation: scroll-progress linear both;
     }
 
-    .hero .pipeline {
-      animation: pipeline-drift linear both;
-    }
-
     /* Own rule: the timeline must come after the animation shorthand, and a minifier must not fold it back in. */
-    .scroll-progress,
-    .hero .pipeline {
+    .scroll-progress {
       animation-timeline: scroll(root);
-    }
-
-    .hero .pipeline {
-      animation-range: 0 70vh;
     }
   }
 
@@ -842,11 +865,6 @@ body {
     }
   }
 
-  @keyframes pipeline-drift {
-    to {
-      transform: translateY(2.5rem);
-    }
-  }
 }
 
 /* Hero pipeline motion, off with reduced motion. Frames, buttons and cards keep static gradient borders. */

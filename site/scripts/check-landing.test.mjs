@@ -274,7 +274,7 @@ test('only the hero pipeline animates, and only when motion is allowed; frames a
     assert.match(css.slice(start), new RegExp(`@keyframes ${name}\\b`), `${name} keyframes missing from the gated block`);
     assert.ok(!new RegExp(`animation(-name)?:[^;{}]*\\b${name}\\b`).test(outside), `${name} is applied outside the gated block`);
   }
-  for (const gone of ['edge-turn', 'edge-draw', 'edge-settle', '@property --edge-angle', '@property --arc-a', 'rv-i', 'draw-across', 'hero-seam', 'seam-nudge']) {
+  for (const gone of ['edge-turn', 'edge-draw', 'edge-settle', '@property --edge-angle', '@property --arc-a', 'rv-i', 'draw-across', 'seam-nudge', 'pipeline-drift']) {
     assert.ok(!css.includes(gone) && !html().includes(gone), `${gone} is gone`);
   }
   assert.ok(!html().includes('seam-arrow'));
@@ -345,4 +345,23 @@ test('the logo slot renders only when src/assets/kettle-logo.svg exists, and nev
   assert.match(logo, /import\.meta\.glob/);
   const asset = join(SITE, 'src', 'assets', 'kettle-logo.svg');
   assert.equal(html().includes('class="kettle-logo"'), existsSync(asset));
+});
+
+test('scrolling stays calm: reveal only fades, nothing is scroll-linked except the progress line', { skip }, () => {
+  const css = readdirSync(join(DIST, '_astro')).filter((file) => file.endsWith('.css')).map((file) => readFileSync(join(DIST, '_astro', file), 'utf8')).join('');
+  const hidden = /\.reveal-on \.rv:not\(\.in\)\{([^}]*)\}/.exec(css)[1];
+  assert.ok(!/transform/.test(hidden), 'unrevealed content is only transparent, it does not sit offset');
+  assert.equal((css.match(/scroll\(root\)/g) ?? []).length, 1, 'only the progress line is scroll-linked');
+  assert.match(css, /header\.header\{[^}]*backdrop-filter:none/, 'the sticky landing header has no blur layer');
+});
+
+test('the section intro is short and the honesty note lives on the Run buttons', { skip }, () => {
+  assert.ok(!/Every sample is Kotlin|nothing runs in your browser\.</.test(body()));
+  assert.ok(body().includes('Real Kotlin on the left, plain Scala 3 calling it on the right. Press Run and see what Kettle can do.'));
+  const buttons = html().match(/<button[^>]*class="run-button"[^>]*>/g);
+  assert.ok(buttons.length > 0);
+  for (const button of buttons) {
+    assert.match(button, /title="Shows the output recorded when CI ran this example; nothing runs in your browser"/);
+    assert.match(button, /aria-description="Shows the output recorded when CI ran this example; nothing runs in your browser"/);
+  }
 });
