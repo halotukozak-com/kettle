@@ -109,7 +109,7 @@ before any batch is migrated.
   <!-- phases: 155-158 -->
 - 📋 **v0.23 Unsupported Constructs to Zero (PLANNED, scope not yet approved; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v0.21 and becomes the core of its own milestone, where all
-  unsupported features are worked on together. Starts after v0.22. Phase 151 keeps its number and its 63 plans (plans 60-64 added 2026-11-14 for the value-class lane residue):
+  unsupported features are worked on together. Starts after v0.22. Phase 151 keeps its number and its 69 plans (plans 60-64 added 2026-11-14 for the value-class lane residue, plans 65-69 added 2026-11-15 to widen reified-function support):
   46 have a SUMMARY (the lifted features are already on master), 12 remain (151-36, 151-38 optional, 151-50 and the
   closings 151-10, 13, 20, 23, 27, 31, 35, 37, 39). Because v0.22 renames the packages (156) and moves `.planning`
   (157) first, the remaining plans' file paths (`dev/kettle`) and their `.planning` references must be re-pointed
@@ -868,7 +868,7 @@ there is not reformatted twice.
 **Added 2026-11-12** (user decision).
 **Requirements**: UNSUP-ZERO-01
 **Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise
-**Plans**: 63 plans (28 waves, at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, plan 55 in wave 22 and plan 56 in wave 14, plans 57 and 58 (empty-package reference in the models, then the UNNAMED_PACKAGE lift, after plan 47 landed only its pickler half) in waves 15 and 16, closing plans 31, 37, 20, 23, 13, 27, 39 moved to waves 14, 21, 22, 23, 24, 18, 25; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
+**Plans**: 69 plans (32 waves; plans 65-69 sit in waves 24, 29, 30, 31, 32 and plan 39 must re-check its reified counts after plan 69; at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, plan 55 in wave 22 and plan 56 in wave 14, plans 57 and 58 (empty-package reference in the models, then the UNNAMED_PACKAGE lift, after plan 47 landed only its pickler half) in waves 15 and 16, closing plans 31, 37, 20, 23, 13, 27, 39 moved to waves 14, 21, 22, 23, 24, 18, 25; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
 
 Plans:
 - [ ] 151-01-PLAN.md — census and frozen per-library baselines (evidence only)
@@ -935,6 +935,11 @@ Plans:
 - [ ] 151-62-PLAN.md — lift the generic value class in direct position via the erasure-bridge path (wave 26, after 48 and 61)
 - [ ] 151-63-PLAN.md — lift the `internal` value-class constructor as `private[pkg] apply` (decision checkpoint on package-not-module semantics; the only model change: privateWithin in Scala3Tree and Scala3TreePickler) (wave 27, after 62)
 - [ ] 151-64-PLAN.md — close the value-class lane: delete VALUE_CLASS_MEMBER_BRIDGE, narrow VALUE_CLASS to the proven vararg guard and `private` constructor, baseline, docs (wave 28, after 61, 62, 63; plan 39 runs after it)
+- [ ] 151-65-PLAN.md — reified correctness: stop emitting ClassTag variants that forward to an unrewritten multi-file part method (4 arrow variants throw today), marker-count invariant (wave 24)
+- [ ] 151-66-PLAN.md — reified widening 1: bounded placeholders, public targets outside the input jar via the classpath, string-concat invokedynamic (wave 29, after 64, 65; ceiling 8 functions)
+- [ ] 151-67-PLAN.md — reified widening 2: exception-table replay for try/catch bodies (wave 30, after 66; ceiling 16 functions)
+- [ ] 151-68-PLAN.md — reified widening 3: clone marker-bearing anonymous classes with the ClassTag as state (wave 31, after 67; ceiling 24 functions, spike first)
+- [ ] 151-69-PLAN.md — reified widening 4: default-valued parameters via the `$default` body, then re-check the reified wording in plans 37 and 39 (wave 32, after 64, 68; ceiling 7 functions)
 
 ### Phase 160: CI-SELECT-01 — Selective Test Execution With a Safety Net
 
