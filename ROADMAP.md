@@ -1305,7 +1305,7 @@ Plans:
 **Plans:** 5 plans
 
 Plans:
-- [ ] 192-01-PLAN.md — justification guard script, allow-list and ratchet budget, lint-job wiring
+- [x] 192-01-PLAN.md — justification guard script, allow-list and ratchet budget, lint-job wiring
 - [ ] 192-02-PLAN.md — max-line-length cases (134), module by module (checkpoint:decision on the editorconfig policy)
 - [ ] 192-03-PLAN.md — UNCHECKED_CAST, UNUSED_PARAMETER, DEPRECATION and single-case test/fixture suppresses
 - [ ] 192-04-PLAN.md — main-code suppresses: filename renames, `unused`, UnusedReceiverParameter, UnstableApiUsage, NOTHING_TO_INLINE
