@@ -35,9 +35,9 @@ function cell(line, leg) {
         <th scope="col">Kotlin line</th>
         {
           legs.map((leg) => (
-            <th scope="col">
+            <th scope="col" title={leg.leg === floor.leg ? 'The oldest Scala 3 line Kettle targets. This leg checks that scalac 3.3 accepts the TASTy output.' : undefined}>
               <code>{leg.label}</code>
-              <small>{leg.blocking ? leg.role : 'newest above the LTS'}</small>
+              <small>{leg.leg === floor.leg ? 'oldest supported' : leg.blocking ? leg.role : 'newest above the LTS'}</small>
             </th>
           ))
         }

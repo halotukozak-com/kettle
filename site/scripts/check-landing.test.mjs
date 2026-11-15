@@ -32,9 +32,12 @@ test('the landing page has exactly one h1', { skip }, () => {
   assert.equal(body().match(/<h1\b/g)?.length, 1);
 });
 
-test('both buttons point at routes that exist', { skip }, () => {
+test('the hero buttons point at routes and anchors that exist', { skip }, () => {
   const page = body();
-  for (const [label, route] of [['Get started', 'usage'], ['What is supported', 'supported']]) {
+  assert.match(page, /<a class="button" href="#see-it-run">See it run<\/a>/);
+  assert.ok(page.includes('id="see-it-run"'));
+  assert.ok(!/>\s*What is supported\s*</.test(/<header class="hero">[\s\S]*?<\/header>/.exec(page)[0]));
+  for (const [label, route] of [['Get started', 'usage']]) {
     const link = new RegExp(`<a\\b[^>]*href="([^"]*)"[^>]*>\\s*${label}\\s*<`).exec(page);
     assert.ok(link, `no button labelled "${label}"`);
     assert.ok(link[1].endsWith(`/${route}/`), `${label} links to ${link[1]}`);
@@ -216,11 +219,11 @@ test('the landing sections come in order, with one merged derive section and one
   const headings = [...body().matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => decode(m[1]).trim());
   assert.deepEqual(headings, [
     'Write it in Kotlin, call it from Scala',
-    'How it works',
-    'From build file to output',
+    'Published libraries',
     'Two ways in',
+    'From build file to output',
     'Supported versions',
-    'What does not work yet',
+    'Known limits',
   ]);
   const text = decode(body());
   for (const gone of ['Deeper examples', 'What can be derived', 'The numbers', 'you did not write']) assert.ok(!text.includes(gone), gone);
@@ -243,11 +246,13 @@ test('there is no "More language features" heading and the feature cards follow 
   assert.ok((page.match(/<li class="card[^"]*"/g) ?? []).length > 0, 'the cards are gone');
   assert.ok(page.indexOf('<ul class="cards"') > page.lastIndexOf('class="mini"', page.indexOf('<ul class="cards"')));
   assert.ok(text.includes('Published libraries'));
+  assert.ok(!text.includes('What does not work yet') && !text.includes('How it works'));
 });
 
 test('the hero states the general promise and not the old data class line', { skip }, () => {
   const text = decode(body());
-  assert.ok(text.includes('Call Kotlin from Scala 3 without wrappers or rewrites.'));
+  assert.ok(text.includes('Call Kotlin from Scala 3 without wrappers or rewrites. Kettle writes the TASTy and .class patches for your Kotlin library, and scalac reads them as if the code were Scala.'));
+  assert.match(html(), /<abbr title="Typed Abstract Syntax Trees, the Scala 3 compiler's tree format">TASTy<\/abbr>/);
   assert.ok(!text.includes('a Kotlin data class is a case class'));
 });
 
@@ -364,4 +369,35 @@ test('the section intro is short and the honesty note lives on the Run buttons',
     assert.match(button, /title="Shows the output recorded when CI ran this example; nothing runs in your browser"/);
     assert.match(button, /aria-description="Shows the output recorded when CI ran this example; nothing runs in your browser"/);
   }
+});
+
+test('the later feature groups sit in a closed More features disclosure and the page ends with a call to action', { skip }, () => {
+  const page = html();
+  const open = page.indexOf('<details class="vdetail more-features"');
+  assert.ok(open > 0 && !/<details class="vdetail more-features"[^>]*\bopen\b/.test(page), 'the disclosure is closed by default');
+  const inside = page.slice(open, page.indexOf('</section>', open));
+  assert.match(inside, /<summary>More features \(9\)<\/summary>/);
+  assert.equal((inside.match(/<li class="card/g) ?? []).length, 9);
+  assert.ok(inside.includes('data-run'), 'the Run buttons live inside the disclosure');
+  assert.ok(open < page.indexOf('Published libraries') && page.indexOf('Published libraries') < page.indexOf('Two ways in'), 'More features, then the libraries, then Two ways in');
+  assert.ok(page.lastIndexOf('class="mini"', open) > 0 && page.lastIndexOf('class="mini"', open) > page.indexOf('id="see-it-run"'), 'the disclosure follows the four pairs');
+  const cta = /<section class="cta"[\s\S]*?<\/section>/.exec(page)[0];
+  assert.match(cta, /Get started/);
+  assert.match(cta, /Gradle usage/);
+  assert.match(cta, /sbt usage/);
+  assert.ok(page.indexOf('class="cta"') > page.indexOf('Known limits'));
+  const script = page.slice(page.indexOf('const openFor'), page.indexOf('const openFor') + 400);
+  assert.match(script, /closest\('details'\)/);
+  assert.match(script, /holder\.open = true/);
+});
+
+test('the feature titles carry no rule above them', { skip }, () => {
+  const css = readdirSync(join(DIST, '_astro')).filter((file) => file.endsWith('.css')).map((file) => readFileSync(join(DIST, '_astro', file), 'utf8')).join('');
+  assert.ok(!/\.card h3\{[^}]*border/.test(css));
+});
+
+test('the matrix calls the 3.3 leg oldest supported and explains it', { skip }, () => {
+  const text = /<table class="vmatrix[\s\S]*?<\/table>/.exec(html())[0];
+  assert.ok(text.includes('oldest supported') && !text.includes('TASTy floor'));
+  assert.match(text, /title="The oldest Scala 3 line Kettle targets\. This leg checks that scalac 3\.3 accepts the TASTy output\."/);
 });

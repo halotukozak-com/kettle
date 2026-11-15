@@ -135,8 +135,6 @@
 .card h3 {
   margin: 0;
   padding-top: 0.9rem;
-  border-top: 3px solid;
-  border-image: var(--seam-across) 1;
 }
 
 .card > p {

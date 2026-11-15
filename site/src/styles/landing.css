@@ -817,9 +817,40 @@ body {
   color: #a8a2b8;
 }
 
-/* Cards that follow the core patterns continue the same list. */
-.mini + .cards {
-  margin-top: 3rem;
+/* The cards sit inside the "More features" disclosure. */
+.more-features > summary + .cards {
+  margin-top: 1rem;
+}
+
+.landing abbr[title] {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+  cursor: help;
+}
+
+#see-it-run {
+  scroll-margin-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* The closing call to action repeats the primary button next to the two usage links. */
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: var(--gap);
+  padding-top: 2rem;
+  border-top: 1px solid var(--kettle-rule);
+}
+
+.cta a:not(.button) {
+  color: var(--sl-color-gray-1);
 }
 
 /* Scroll motion. Content is visible by default; only .reveal-on (added by script, never with reduced motion) hides it,

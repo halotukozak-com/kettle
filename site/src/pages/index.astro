@@ -8,6 +8,7 @@ import Versions from '../components/Versions.astro';
 import VersionMatrix from '../components/VersionMatrix.astro';
 import HowItWorks from '../components/HowItWorks.astro';
 import DerivedCards from '../components/DerivedCards.astro';
+import { featureCards } from '../lib/cards.mjs';
 import Limitations from '../components/Limitations.astro';
 import ScrollMotion from '../components/ScrollMotion.astro';
 import { excerpt, readRepoFile } from '../lib/samples.mjs';
@@ -139,8 +140,8 @@ const head = [
       <h3 class="group-title">Core patterns</h3>
       <p class="group-lead lead">Sealed hierarchies, extension functions, variance and context parameters.</p>
       {
-        examples.map(({ name, label, kotlin, scala, kotlinFile }) => (
-          <div class="mini">
+        examples.map(({ name, label, kotlin, scala, kotlinFile }, index) => (
+          <div class="mini" id={index === 0 ? 'see-it-run' : undefined}>
             <h4 class="mini-title">{label}</h4>
             <Seam name={name} level={5} flow>
               <Fragment slot="kotlin">
@@ -162,12 +163,19 @@ const head = [
           </div>
         ))
       }
+    </section>
 
-      <DerivedCards />
-      <p class="more"><a href={`${base}/supported/`}>The full list of what is supported</a></p>
+    <section aria-label="More features">
+      <details class="vdetail more-features" id="more-features">
+        <summary>More features ({featureCards().length})</summary>
+        <DerivedCards />
+        <p class="more"><a href={`${base}/supported/`}>The full list of what is supported</a></p>
+      </details>
+    </section>
 
-      <h3 class="group-title">Published libraries</h3>
-      <p class="group-lead lead">Arrow and http4k called from Scala, with the build files that wire Kettle in.</p>
+    <section aria-labelledby="libs-title">
+      <h2 id="libs-title">Published libraries</h2>
+      <p class="lead">Arrow and http4k called from Scala, with the build files that wire Kettle in.</p>
       <div class="mini">
         <div class="libs">
         <Seam name="libs" kotlinHeading="Build file" level={4}>
@@ -203,14 +211,25 @@ const head = [
       </div>
     </section>
 
-    <section aria-labelledby="how-title">
-      <h2 id="how-title">How it works</h2>
-      <p class="lead">
-        Kettle reads Kotlin declarations, translates them and writes a TASTy file for each class, in the format{' '}
-        <code>scalac</code> itself produces, and patches the class files Scala needs. A Kotlin declaration then typechecks as if someone had written it in Scala 3.
-      </p>
-      <HowItWorks />
-      <p class="more"><a href={`${base}/overview/`}>The pipeline in detail</a></p>
+    <section aria-labelledby="ways-title">
+      <h2 id="ways-title">Two ways in</h2>
+      <ul class="ways">
+        <li>
+          <h3>Gradle plugin</h3>
+          <p>
+            Add the plugin to your own Kotlin library and every build also writes the TASTy and the class patches.
+          </p>
+          <a href={`${base}/usage/`}>Gradle usage</a>
+        </li>
+        <li>
+          <h3>sbt or Mill consumer</h3>
+          <p>
+            Add one plugin line to a Scala 3 build and depend on a plain Kotlin jar. The Kotlin side needs no change. This
+            covers sbt 1.x (not sbt 2) and Mill 1.0. Neither the sbt plugin nor the Mill plugin is on a public registry yet.
+          </p>
+          <a href={`${base}/usage/#sbt-consumer-side`}>sbt usage</a>
+        </li>
+      </ul>
     </section>
 
     <section class="e2e" aria-labelledby="e2e-title">
@@ -237,27 +256,16 @@ const head = [
           <RunOutput id="e2e-run" lines={recorded.examples.dataClass.lines} prompt="$ scala-cli run Main.scala" />
         </Fragment>
       </Seam>
-    </section>
 
-    <section aria-labelledby="ways-title">
-      <h2 id="ways-title">Two ways in</h2>
-      <ul class="ways">
-        <li>
-          <h3>Gradle plugin</h3>
-          <p>
-            Add the plugin to your own Kotlin library and every build also writes the TASTy and the class patches.
-          </p>
-          <a href={`${base}/usage/`}>Gradle usage</a>
-        </li>
-        <li>
-          <h3>sbt or Mill consumer</h3>
-          <p>
-            Add one plugin line to a Scala 3 build and depend on a plain Kotlin jar. The Kotlin side needs no change. This
-            covers sbt 1.x (not sbt 2) and Mill 1.0. Neither the sbt plugin nor the Mill plugin is on a public registry yet.
-          </p>
-          <a href={`${base}/usage/#sbt-consumer-side`}>sbt usage</a>
-        </li>
-      </ul>
+      <details class="vdetail">
+        <summary>The pipeline in detail</summary>
+        <p class="lead">
+          Kettle reads Kotlin declarations, translates them and writes a TASTy file for each class, in the format{' '}
+          <code>scalac</code> itself produces, and patches the class files Scala needs. A Kotlin declaration then typechecks as if someone had written it in Scala 3.
+        </p>
+        <HowItWorks />
+        <p class="more"><a href={`${base}/overview/`}>Read the full overview</a></p>
+      </details>
     </section>
 
     <section aria-labelledby="versions-title">
@@ -277,7 +285,7 @@ const head = [
     </section>
 
     <section aria-labelledby="limits-title">
-      <h2 id="limits-title">What does not work yet</h2>
+      <h2 id="limits-title">Known limits</h2>
       <p class="lead">
         Kettle skips a declaration it cannot translate, reports where, and derives the rest of the module. Reified type
         parameters are the most frequent refusal in Ktor, Kotest, MockK and Koin.
@@ -285,5 +293,10 @@ const head = [
       <Limitations />
     </section>
 
+    <section class="cta" aria-label="Get started">
+      <a class="button primary" href={`${base}/usage/`}>Get started</a>
+      <a href={`${base}/usage/`}>Gradle usage</a>
+      <a href={`${base}/usage/#sbt-consumer-side`}>sbt usage</a>
+    </section>
   </div>
 </StarlightPage>

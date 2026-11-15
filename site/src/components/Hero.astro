@@ -5,12 +5,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <header class="hero">
   <h1 id="_top">Kotlin can be <span class="tasty">TASTy</span></h1>
   <p class="promise">
-    Call Kotlin from Scala 3 without wrappers or rewrites. Kettle writes TASTy, plus the .class patches Scala needs, for a Kotlin
-    library, and Scala 3 reads it as if the code were written in Scala.
+    Call Kotlin from Scala 3 without wrappers or rewrites. Kettle writes the <abbr title="Typed Abstract Syntax Trees, the Scala 3 compiler's tree format">TASTy</abbr> and .class patches for your Kotlin library, and scalac reads them as if the code were Scala.
   </p>
   <p class="actions">
     <a class="button primary" href={`${base}/usage/`}>Get started</a>
-    <a class="button" href={`${base}/supported/`}>What is supported</a>
+    <a class="button" href="#see-it-run">See it run</a>
   </p>
   <figure class="pipeline">
     <svg viewBox="0 0 320 392" role="img" aria-labelledby="pipeline-title pipeline-desc">
