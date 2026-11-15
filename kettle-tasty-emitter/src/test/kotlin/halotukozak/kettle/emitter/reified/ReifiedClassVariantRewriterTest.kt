@@ -742,10 +742,22 @@ class ReifiedClassVariantRewriterTest {
             val start = Label()
             val end = Label()
             val handler = Label()
-            visitTryCatchBlock(start, end, handler, halotukozak.kettle.emitter.asm.Type.getObjectType(NES(handlerType)))
+            visitTryCatchBlock(
+                start,
+                end,
+                handler,
+                halotukozak.kettle.emitter.asm.Type
+                    .getObjectType(NES(handlerType)),
+            )
             visitLabel(start)
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKEVIRTUAL, NES("java/lang/Object"), NES("toString"), NES("()Ljava/lang/String;"), false)
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                NES("java/lang/Object"),
+                NES("toString"),
+                NES("()Ljava/lang/String;"),
+                false,
+            )
             visitInsn(Opcode.POP)
             visitVarInsn(Opcode.ALOAD, 0)
             marker(3, "T")
@@ -765,10 +777,22 @@ class ReifiedClassVariantRewriterTest {
             val end = Label()
             val handler = Label()
             val rethrow = Label()
-            visitTryCatchBlock(start, end, handler, halotukozak.kettle.emitter.asm.Type.getObjectType(NES("java/lang/Throwable")))
+            visitTryCatchBlock(
+                start,
+                end,
+                handler,
+                halotukozak.kettle.emitter.asm.Type
+                    .getObjectType(NES("java/lang/Throwable")),
+            )
             visitLabel(start)
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKEVIRTUAL, NES("java/lang/Object"), NES("toString"), NES("()Ljava/lang/String;"), false)
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                NES("java/lang/Object"),
+                NES("toString"),
+                NES("()Ljava/lang/String;"),
+                false,
+            )
             visitInsn(Opcode.POP)
             visitLdcInsn("ok")
             visitInsn(Opcode.ARETURN)
@@ -810,7 +834,8 @@ class ReifiedClassVariantRewriterTest {
         )
 
         facade.call("catching", "s", tag(NullPointerException::class.java)) shouldBe "ok"
-        facade.call("catching", null, tag(NullPointerException::class.java))
+        facade
+            .call("catching", null, tag(NullPointerException::class.java))
             .shouldBeInstanceOf<NullPointerException>()
         shouldThrow<InvocationTargetException> {
             facade.call("catching", null, tag(IllegalStateException::class.java))

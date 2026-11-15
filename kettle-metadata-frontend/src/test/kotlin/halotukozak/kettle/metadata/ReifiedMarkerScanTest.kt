@@ -285,7 +285,9 @@ class ReifiedMarkerScanTest {
     @Test
     fun `a string-concat invokedynamic keeps a host simple`() {
         val bytes = hostClass {
-            staticMethod("describe") { markerThenIndy("java/lang/invoke/StringConcatFactory", "makeConcatWithConstants") }
+            staticMethod(
+                "describe",
+            ) { markerThenIndy("java/lang/invoke/StringConcatFactory", "makeConcatWithConstants") }
         }
 
         AsmClassFacts.reifiedMarkersAreSimple(bytes, "describe", ID_DESC).shouldBeTrue()
