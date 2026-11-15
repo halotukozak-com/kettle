@@ -18,9 +18,11 @@ On the author-side compiler plugin this is a compiler `WARNING`; on the consumer
 `mapperUnsupported` list of the derivation result. Both front ends feed the same mapper, so the categories
 below apply to both.
 
-The bracketed tail is the category's label; each section below shows the exact bracket for its construct.
-The label names the kind of construct, not an open or closed item, so read the "Status today" column here
-for where it stands.
+Two things to know when reading the bracketed tail:
+
+- The first bracket holds the category's label; each section below shows the exact bracket for its construct.
+- `tracked as` is a historical label. Several of them name an early requirement that has since shipped,
+  so it does **not** mean the gap is open under that name. Read the "Status today" column here instead.
 
 Some refusals are narrower than their category name suggests (the unsupported shape is one corner of a
 mostly supported feature). The tables say which.
