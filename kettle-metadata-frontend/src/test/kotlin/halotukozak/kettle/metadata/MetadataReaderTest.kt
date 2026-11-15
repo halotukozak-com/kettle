@@ -9,9 +9,19 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
+import org.objectweb.asm.tree.AnnotationNode
 import kotlin.metadata.jvm.KotlinClassMetadata
 
 class MetadataReaderTest {
+    @Test
+    fun `annotation value reads a stored value, and is null when absent or of another type`() {
+        val annotation = AnnotationNode("Lx/A;").apply { values = listOf("k", 2, "xs", "text") }
+        annotation.value<Int>("k") shouldBe 2
+        annotation.value<String>("xs") shouldBe "text"
+        annotation.value<String>("k").shouldBeNull()
+        annotation.value<Int>("missing").shouldBeNull()
+    }
+
     @Test
     fun `reads an ordinary class through the single call site`() {
         val file = MetadataReader.read(coreEntry("kettle/core/Point.class"))
