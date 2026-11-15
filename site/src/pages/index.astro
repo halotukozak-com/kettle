@@ -10,62 +10,109 @@ import '../styles/landing.css';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-// Both samples are read verbatim at build time from the tested feature-showcase fixture, so they cannot drift or be invented.
-// Kotlin: the library Kettle derives. Scala: the call site that compiles and runs against the derived jar.
-// Sources: Shapes.kt holds the Kotlin declarations; Main.scala is the Scala call site of the same fixture.
-const kotlinSource = 'examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt';
-const scalaSource = 'examples/feature-showcase/scala-consumer/Main.scala';
+// Every sample is read verbatim, by whole lines, at build time from the tested feature-showcase fixture, so none can drift
+// or be invented. The Kotlin side is the library Kettle derives; the Scala side is Main.scala, the call site that compiles
+// and runs against the derived jar. Kotlin sources: kotlin-lib/src/main/kotlin/com/example/features/{Shapes,Basics,Defaults,Variance,ContextParams}.kt.
+const showcase = 'examples/feature-showcase';
+const kotlinDir = `${showcase}/kotlin-lib/src/main/kotlin/com/example/features`;
+const scalaSource = `${showcase}/scala-consumer/Main.scala`;
 const scalaFile = 'Main.scala';
-const pointLine = 'data class Point(val x: Int, val y: Int)';
 const greetLine = 'fun greet(name: String, greeting: String = "hello"): String = "$greeting, $name"';
-const kotlinDefaults = 'examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Defaults.kt';
 
-// Four short pairs, each cut by whole lines from the fixture: sealed hierarchy with an exhaustive match, data class used
-// as a case class, enum used as a Scala 3 enum, and a Kotlin default argument called with and without it.
+// Five pairs across the capability areas, none of them about data classes or enums alone: a sealed hierarchy with an
+// exhaustive match, top-level and extension functions, default arguments, variance, and context parameters.
 const examples = [
   {
     name: 'sealed',
-    label: 'Sealed hierarchies',
-    kotlin: excerpt(kotlinSource, 'sealed class Shape', 'data class Triangle(val base: Double, val height: Double) : Shape()'),
+    label: 'Sealed hierarchies, matched exhaustively',
+    kotlinFile: 'Shapes.kt',
+    kotlin: excerpt(
+      `${kotlinDir}/Shapes.kt`,
+      'sealed class Shape',
+      'data class Triangle(val base: Double, val height: Double) : Shape()',
+    ),
     scala: excerpt(
       scalaSource,
       '  val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))',
       '    println(s"  ${describeShape(shape)} -> $description")',
     ),
-    kotlinFile: 'Shapes.kt',
   },
   {
-    name: 'data',
-    label: 'Data classes',
-    kotlin: excerpt(kotlinSource, pointLine, pointLine),
+    name: 'extensions',
+    label: 'Top-level and extension functions',
+    kotlinFile: 'Basics.kt',
+    kotlin: excerpt(
+      `${kotlinDir}/Basics.kt`,
+      'fun describePoint(p: Point): String = "Point(${p.x}, ${p.y})"',
+      'fun Point.manhattanDistanceTo(other: Point): Int = Math.abs(x - other.x) + Math.abs(y - other.y)',
+      { dropDocComments: true },
+    ),
     scala: excerpt(
       scalaSource,
-      '  val p1 = Point(3, 4)',
-      '  println(s"p1.copy(x = 10, y = p1.y) = ${p1.copy(x = 10, y = p1.y)}")',
+      '  println(s"describePoint(p1) = ${describePoint(p1)}")',
+      '  println(s"p1.manhattanDistanceTo(defaultOrigin) = ${p1.manhattanDistanceTo(defaultOrigin)}")',
     ),
-    kotlinFile: 'Shapes.kt',
-  },
-  {
-    name: 'enum',
-    label: 'Enums',
-    kotlin: excerpt(kotlinSource, 'enum class Direction { NORTH, SOUTH, EAST, WEST }', '}'),
-    scala: excerpt(
-      scalaSource,
-      '  val allDirections = Direction.values',
-      '  for d <- allDirections do println(s"  $d -> opposite = ${opposite(d)}")',
-    ),
-    kotlinFile: 'Shapes.kt',
   },
   {
     name: 'defaults',
     label: 'Default arguments',
-    kotlin: excerpt(kotlinDefaults, greetLine, greetLine),
+    kotlinFile: 'Defaults.kt',
+    kotlin: excerpt(`${kotlinDir}/Defaults.kt`, greetLine, greetLine),
     scala: excerpt(
       scalaSource,
       '  println(s"greet(\\"Bob\\", \\"hi\\") = ${greet("Bob", "hi")}")',
       '  println(s"greet(\\"Bob\\") [defaulted greeting] = ${greet("Bob")}")',
     ),
-    kotlinFile: 'Defaults.kt',
+  },
+  {
+    name: 'variance',
+    label: 'Generics with variance',
+    kotlinFile: 'Variance.kt',
+    kotlin: excerpt(`${kotlinDir}/Variance.kt`, 'class Box<out T>(val value: T)', '}', { dropDocComments: true }),
+    scala: excerpt(
+      scalaSource,
+      '  val boxedCircleExplicit: Box[Circle] = new Box[Circle](Circle(1.0))',
+      '  circleSink.accept(Circle(9.0))',
+    ),
+  },
+  {
+    name: 'context',
+    label: 'Context parameters',
+    kotlinFile: 'ContextParams.kt',
+    kotlin: excerpt(`${kotlinDir}/ContextParams.kt`, 'context(logger: Logger)', '}'),
+    scala: excerpt(
+      scalaSource,
+      '  val logger = new Logger()',
+      '  println(s"greetWithLog(\\"Grace\\") = $greeted, logger.seen = ${logger.seen.toString}")',
+    ),
+  },
+];
+
+// Capability areas. Every line is a row of the supported-constructs guide; the long-form claims live on that page.
+const areas = [
+  {
+    title: 'Types',
+    text: 'Classes, interfaces and inheritance, data classes as case classes, enums as Scala 3 enums, sealed hierarchies with compiler-checked matches, and value classes.',
+  },
+  {
+    title: 'Functions',
+    text: 'Top-level and extension functions, default and named parameters, operator overloading, function references and functional interfaces.',
+  },
+  {
+    title: 'Objects and structure',
+    text: 'Objects and companion objects, inner classes, interface delegation, delegated properties, mutable properties and type aliases.',
+  },
+  {
+    title: 'Generics and context',
+    text: 'Variance, upper bounds, nullable types, and context parameters that become Scala using clauses.',
+  },
+  {
+    title: 'Coroutines',
+    text: 'Kotlin suspend functions and kotlinx.coroutines types such as Job, Flow and Deferred are callable from Scala through a small runtime bridge.',
+  },
+  {
+    title: 'Real libraries',
+    text: 'Plain published jars derive as they are, with no Kotlin toolchain on your side. Arrow, http4k, kotlinx-datetime, OkHttp and the JVM side of Kotlin Multiplatform libraries have been exercised end to end.',
   },
 ];
 
@@ -90,11 +137,30 @@ const head = [
   <div class="landing not-content">
     <Hero />
 
+    <section aria-labelledby="covers-title">
+      <h2 id="covers-title">What carries over</h2>
+      <p class="lead">
+        Kettle covers the everyday Kotlin language, not only data classes and enums. Each area below is a row of the
+        supported-constructs guide.
+      </p>
+      <ul class="areas">
+        {
+          areas.map(({ title, text }) => (
+            <li>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="more"><a href={`${base}/supported/`}>The full list of what is supported</a></p>
+    </section>
+
     <section class="example" aria-labelledby="example-title">
       <h2 id="example-title">Write Kotlin, use it from Scala</h2>
       <p class="lead">
-        Kettle derives Scala 3 types from your Kotlin declarations, so ordinary Scala works on them: pattern matching with
-        exhaustiveness checking, <code>copy</code>, enums and default arguments.
+        Kettle derives Scala 3 declarations from your Kotlin ones, so ordinary Scala code works on them. Five short
+        examples, one per kind of construct.
       </p>
       {
         examples.map(({ name, label, kotlin, scala, kotlinFile }) => (
@@ -174,8 +240,9 @@ const head = [
         <div>
           <h3>Limits</h3>
           <p>
-            Kettle refuses some Kotlin constructs instead of guessing, and each refusal is reported with its reason. The
-            list of what is refused, and what it would take to lift each refusal, is public.
+            Kettle refuses some Kotlin constructs instead of guessing, and each refusal is reported with its reason.
+            Reified type parameters are one example. The list of what is refused, and what it would take to lift each
+            refusal, is public.
           </p>
           <a href={`${base}/unsupported-constructs/`}>Unsupported constructs</a>
         </div>

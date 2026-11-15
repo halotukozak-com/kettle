@@ -47,10 +47,12 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['examples/feature-showcase/scala-consumer/Main.scala', '  val shapes: List[Shape] = List(Circle(2.0), Rectangle(3.0, 4.0), Triangle(5.0, 6.0))'],
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Defaults.kt', 'fun greet(name: String, greeting: String = "hello"): String = "$greeting, $name"'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  println(s"greet(\\"Bob\\", \\"hi\\") = ${greet("Bob", "hi")}")'],
-    ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt', 'data class Point(val x: Int, val y: Int)'],
-    ['examples/feature-showcase/scala-consumer/Main.scala', '  val p1 = Point(3, 4)'],
-    ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Shapes.kt', 'enum class Direction { NORTH, SOUTH, EAST, WEST }'],
-    ['examples/feature-showcase/scala-consumer/Main.scala', '  val allDirections = Direction.values'],
+    ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Basics.kt', 'fun describePoint(p: Point): String = "Point(${p.x}, ${p.y})"'],
+    ['examples/feature-showcase/scala-consumer/Main.scala', '  println(s"describePoint(p1) = ${describePoint(p1)}")'],
+    ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Variance.kt', 'class Box<out T>(val value: T)'],
+    ['examples/feature-showcase/scala-consumer/Main.scala', '  val boxedCircleExplicit: Box[Circle] = new Box[Circle](Circle(1.0))'],
+    ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/ContextParams.kt', 'context(logger: Logger)'],
+    ['examples/feature-showcase/scala-consumer/Main.scala', '  val logger = new Logger()'],
   ];
   const text = decode(body());
   for (const [path, firstLine] of samples) {

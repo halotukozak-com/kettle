@@ -5,8 +5,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <header class="hero">
   <h1 id="_top">Kotlin can be <span class="tasty">TASTy</span></h1>
   <p class="promise">
-    Kettle turns a Kotlin library into TASTY, the format Scala 3 reads natively. Case classes, sealed hierarchies and
-    enums arrive as the real thing, not as a Java-interop shim.
+    Kettle turns a Kotlin library into TASTY, the format Scala 3 reads natively. Classes, functions, generics,
+    objects, sealed hierarchies and context parameters arrive as real Scala declarations, and published jars such as
+    Arrow and http4k work too.
   </p>
   <p class="actions">
     <a class="button primary" href={`${base}/usage/`}>Get started</a>
