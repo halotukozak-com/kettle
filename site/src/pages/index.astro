@@ -8,7 +8,6 @@ import Versions from '../components/Versions.astro';
 import VersionMatrix from '../components/VersionMatrix.astro';
 import HowItWorks from '../components/HowItWorks.astro';
 import DerivedCards from '../components/DerivedCards.astro';
-import Stats from '../components/Stats.astro';
 import Limitations from '../components/Limitations.astro';
 import { excerpt, readRepoFile } from '../lib/samples.mjs';
 import { scalaRanges } from '../lib/showcase.mjs';
@@ -129,62 +128,20 @@ const head = [
   <div class="landing not-content">
     <Hero />
 
-    <section aria-labelledby="how-title">
-      <h2 id="how-title">How it works</h2>
-      <p class="lead">
-        Kettle reads Kotlin declarations, translates them and writes a TASTY file for each class, in the format{' '}
-        <code>scalac</code> itself produces. A Kotlin declaration then typechecks as if someone had written it in Scala 3.
-      </p>
-      <HowItWorks />
-      <p class="more"><a href={`${base}/overview/`}>The pipeline in detail</a></p>
-    </section>
-
     <section aria-labelledby="derive-title">
-      <h2 id="derive-title">What can be derived</h2>
+      <h2 id="derive-title">Write it in Kotlin, call it from Scala</h2>
       <p class="lead">
-        Each card shows Kotlin, the Scala that calls it and, behind the Run button, the output recorded when the
-        feature showcase ran. The coroutines card shows a runtime test instead and has no output.
+        Every sample is Kotlin next to the Scala that calls it, taken from sources that CI builds and tests. Behind each Run
+        button is the output recorded when the feature showcase ran; nothing runs in your browser.
       </p>
-      <DerivedCards />
-      <p class="more"><a href={`${base}/supported/`}>The full list of what is supported</a></p>
-    </section>
 
-    <section class="e2e" aria-labelledby="e2e-title">
-      <h2 id="e2e-title">From build file to output</h2>
-      <p class="lead">One Kotlin library, one Scala caller, nothing Kettle-specific in the Scala.</p>
-      <ol class="steps-caption">
-        <li>Apply the plugin to the Kotlin library.</li>
-        <li>Write ordinary Kotlin.</li>
-        <li>Call it from Scala 3 and run it.</li>
-      </ol>
-      <Seam name="e2e" kotlinHeading="Kotlin library">
-        <Fragment slot="kotlin">
-          <div class="panel" tabindex="0" role="region" aria-label="Gradle build file sample, build.gradle.kts">
-            <Code code={authorBuild} lang="kotlin" title="build.gradle.kts" />
-          </div>
-          <div class="panel" tabindex="0" role="region" aria-label="Kotlin sample, Shapes.kt">
-            <Code code={e2eKotlin} lang="kotlin" title="Shapes.kt" />
-          </div>
-        </Fragment>
-        <Fragment slot="scala">
-          <div class="panel" tabindex="0" role="region" aria-label="Scala sample, Main.scala, data class">
-            <Code code={e2eScala} lang="scala" title="Main.scala" />
-          </div>
-          <RunOutput id="e2e-run" lines={recorded.examples.dataClass.lines} prompt="$ scala-cli run Main.scala" />
-        </Fragment>
-      </Seam>
-    </section>
-
-    <section class="example" aria-labelledby="example-title">
-      <h2 id="example-title">Deeper examples</h2>
-      <p class="lead">
-        Four more examples from the feature showcase, then Arrow and http4k called from Scala.
-      </p>
+      <h3 class="group-title">Core patterns</h3>
+      <p class="group-lead lead">Sealed hierarchies, extension functions, variance and context parameters.</p>
       {
         examples.map(({ name, label, kotlin, scala, kotlinFile }) => (
           <div class="mini">
-            <h3 class="mini-title">{label}</h3>
-            <Seam name={name}>
+            <h4 class="mini-title">{label}</h4>
+            <Seam name={name} level={5}>
               <Fragment slot="kotlin">
                 <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${label}`}>
                   <Code code={kotlin} lang="kotlin" title={kotlinFile} />
@@ -204,10 +161,19 @@ const head = [
           </div>
         ))
       }
+
+      <h3 class="group-title">More language features</h3>
+      <p class="group-lead lead">
+        One card per feature. The coroutines card shows a runtime test instead and has no output.
+      </p>
+      <DerivedCards />
+      <p class="more"><a href={`${base}/supported/`}>The full list of what is supported</a></p>
+
+      <h3 class="group-title">Published libraries</h3>
+      <p class="group-lead lead">Arrow and http4k called from Scala, with the build files that wire Kettle in.</p>
       <div class="mini">
-        <h3 class="mini-title">Use a Kotlin library from Scala</h3>
         <div class="libs">
-        <Seam name="libs" kotlinHeading="Build file">
+        <Seam name="libs" kotlinHeading="Build file" level={4}>
           <Fragment slot="kotlin">
             <div class="panel" tabindex="0" role="region" aria-label="Gradle build file sample, build.gradle.kts">
               <Code code={gradleBuild} lang="kotlin" title="build.gradle.kts" />
@@ -244,14 +210,49 @@ const head = [
       </p>
     </section>
 
+    <section aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">
+        Kettle reads Kotlin declarations, translates them and writes a TASTY file for each class, in the format{' '}
+        <code>scalac</code> itself produces. A Kotlin declaration then typechecks as if someone had written it in Scala 3.
+      </p>
+      <HowItWorks />
+      <p class="more"><a href={`${base}/overview/`}>The pipeline in detail</a></p>
+    </section>
+
+    <section class="e2e" aria-labelledby="e2e-title">
+      <h2 id="e2e-title">From build file to output</h2>
+      <p class="lead">One Kotlin library, one Scala caller, nothing Kettle-specific in the Scala.</p>
+      <ol class="steps-caption">
+        <li>Apply the plugin to the Kotlin library.</li>
+        <li>Write ordinary Kotlin.</li>
+        <li>Call it from Scala 3 and run it.</li>
+      </ol>
+      <Seam name="e2e" kotlinHeading="Kotlin library">
+        <Fragment slot="kotlin">
+          <div class="panel" tabindex="0" role="region" aria-label="Gradle build file sample, build.gradle.kts">
+            <Code code={authorBuild} lang="kotlin" title="build.gradle.kts" />
+          </div>
+          <div class="panel" tabindex="0" role="region" aria-label="Kotlin sample, Shapes.kt">
+            <Code code={e2eKotlin} lang="kotlin" title="Shapes.kt" />
+          </div>
+        </Fragment>
+        <Fragment slot="scala">
+          <div class="panel" tabindex="0" role="region" aria-label="Scala sample, Main.scala, data class">
+            <Code code={e2eScala} lang="scala" title="Main.scala" />
+          </div>
+          <RunOutput id="e2e-run" lines={recorded.examples.dataClass.lines} prompt="$ scala-cli run Main.scala" />
+        </Fragment>
+      </Seam>
+    </section>
+
     <section aria-labelledby="ways-title">
       <h2 id="ways-title">Two ways in</h2>
       <ul class="ways">
         <li>
           <h3>Gradle plugin</h3>
           <p>
-            Add the plugin to your own Kotlin library and every build also writes the TASTY. Or apply the consumer plugin
-            in a Scala 3 project to derive TASTY for a Kotlin jar you did not write.
+            Add the plugin to your own Kotlin library and every build also writes the TASTY.
           </p>
           <a href={`${base}/usage/`}>Gradle usage</a>
         </li>
@@ -266,12 +267,6 @@ const head = [
       </ul>
     </section>
 
-    <section aria-labelledby="numbers-title">
-      <h2 id="numbers-title">The numbers</h2>
-      <p class="lead">Each figure is read from the repository when the site is built. The file it comes from is under it.</p>
-      <Stats />
-    </section>
-
     <section aria-labelledby="versions-title">
       <h2 id="versions-title">Supported versions</h2>
       <p class="lead">
@@ -279,11 +274,13 @@ const head = [
         checks that Scala 3.3 accepts the TASTY Kettle writes. The older Kotlin lines are tested on Scala 3.9.0. Only
         the current line's compiler plugin is published.
         The current line's plugin tests compile in-process with Kotlin 2.4.20 through kctfork, one minor behind the pin;
-        Details explains why.
+        <a href={`${base}/compatibility/`}>the compatibility page</a> explains why.
       </p>
       <VersionMatrix />
-      <h3 class="subhead">Tested versions in detail</h3>
-      <Versions />
+      <details class="vdetail">
+        <summary>Tested versions in detail</summary>
+        <Versions />
+      </details>
     </section>
 
     <section aria-labelledby="limits-title">

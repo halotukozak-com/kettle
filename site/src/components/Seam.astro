@@ -1,16 +1,17 @@
 ---
 // The two named slots are the Kotlin side and the Scala side; the seam between them is decorative.
-const { name, kotlinHeading = 'Kotlin' } = Astro.props;
+const { name, kotlinHeading = 'Kotlin', level = 3 } = Astro.props;
+const Heading = `h${level}`;
 ---
 
 <div class="pair">
   <section class="side kotlin" aria-labelledby={`${name}-kotlin`}>
-    <h3 id={`${name}-kotlin`}>{kotlinHeading}</h3>
+    <Heading class="side-title" id={`${name}-kotlin`}>{kotlinHeading}</Heading>
     <slot name="kotlin" />
   </section>
   <div class="seam" aria-hidden="true"><span>TASTY</span></div>
   <section class="side scala" aria-labelledby={`${name}-scala`}>
-    <h3 id={`${name}-scala`}>Scala 3</h3>
+    <Heading class="side-title" id={`${name}-scala`}>Scala 3</Heading>
     <slot name="scala" />
   </section>
 </div>

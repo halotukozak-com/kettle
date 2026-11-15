@@ -12,7 +12,7 @@ const { id, lines, prompt, label = 'Recorded output' } = Astro.props;
     <summary>Show output</summary>
     <figure class="run-out" id={`${id}-out`}>
       <div class="run-bar">{label}</div>
-      <pre tabindex="0" data-prompt={prompt}><code>{lines.join('\n')}</code></pre>
+      <pre tabindex="0" data-prompt={prompt}><code>{lines.map((line, i) => <><span class="ln">{line}</span>{i < lines.length - 1 ? '\n' : ''}</>)}</code></pre>
     </figure>
   </details>
 </div>
@@ -26,43 +26,42 @@ const { id, lines, prompt, label = 'Recorded output' } = Astro.props;
     const icon = root.querySelector<HTMLElement>('.run-icon')!;
     const details = root.querySelector<HTMLDetailsElement>('.run-fallback')!;
     const figure = root.querySelector<HTMLElement>('.run-out')!;
-    const code = figure.querySelector<HTMLElement>('code')!;
-    const lines: string[] = JSON.parse(root.dataset.lines ?? '[]');
+    const rows = [...figure.querySelectorAll<HTMLElement>('.ln')];
     let timer: number | undefined;
 
-    // JavaScript is on: swap the details element for the button and keep the figure hidden until it is pressed.
+    // JavaScript is on: swap the details element for the button. The figure stays in the layout, only invisible, so its
+    // height is reserved and pressing Run moves nothing. Lines still to be shown carry the pending class.
     root.append(figure);
     details.remove();
-    figure.hidden = true;
+    root.dataset.ready = '';
     button.hidden = false;
 
     const set = (running: boolean) => {
+      root.classList.toggle('on', running);
       button.setAttribute('aria-expanded', String(running));
       label.textContent = running ? 'Reset' : 'Run';
       icon.textContent = running ? '↺' : '▶';
     };
+    const mark = (shown: number) => rows.forEach((row, i) => row.classList.toggle('pending', i >= shown));
 
     button.addEventListener('click', () => {
       window.clearTimeout(timer);
       if (button.getAttribute('aria-expanded') === 'true') {
-        figure.hidden = true;
-        code.textContent = '';
         set(false);
         return;
       }
-      figure.hidden = false;
       set(true);
       if (reduced) {
-        code.textContent = lines.join('\n');
+        mark(rows.length);
         return;
       }
-      code.textContent = '';
       let shown = 0;
       const next = () => {
         shown += 1;
-        code.textContent = lines.slice(0, shown).join('\n');
-        if (shown < lines.length) timer = window.setTimeout(next, 140);
+        mark(shown);
+        if (shown < rows.length) timer = window.setTimeout(next, 140);
       };
+      mark(0);
       next();
     });
   }

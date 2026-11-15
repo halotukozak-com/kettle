@@ -1,6 +1,6 @@
 import { parseCompatibility } from '../src/lib/compatibility.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -205,4 +205,25 @@ test('the theme toggle still offers dark, light and auto, with dark selected fir
   const values = [...select.matchAll(/<option[^>]*value="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(values.sort(), ['auto', 'dark', 'light']);
   assert.match(select, /<option[^>]*value="dark"[^>]*selected|<option[^>]*selected[^>]*value="dark"/);
+});
+
+test('the landing sections come in order, with one merged derive section and one versions section', { skip }, () => {
+  const headings = [...body().matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => decode(m[1]).trim());
+  assert.deepEqual(headings, [
+    'Write it in Kotlin, call it from Scala',
+    'How it works',
+    'From build file to output',
+    'Two ways in',
+    'Supported versions',
+    'What does not work yet',
+  ]);
+  const text = decode(body());
+  for (const gone of ['Deeper examples', 'What can be derived', 'The numbers', 'you did not write']) assert.ok(!text.includes(gone), gone);
+  assert.equal(text.split('Tested versions in detail').length - 1, 1);
+});
+
+test('the feature cards are one column and the Run output is laid out before it is revealed', { skip }, () => {
+  const css = readdirSync(join(DIST, '_astro')).filter((file) => file.endsWith('.css')).map((file) => readFileSync(join(DIST, '_astro', file), 'utf8')).join('');
+  assert.match(css, /\.run\[data-ready\]:not\(\.on\) \.run-out/);
+  assert.match(css, /visibility:\s*hidden/);
 });

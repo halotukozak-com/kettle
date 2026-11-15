@@ -200,7 +200,8 @@ body {
     grid-column: 2;
     grid-row: 1 / span 3;
     margin: 0;
-    max-width: none;
+    max-width: 20rem;
+    justify-self: center;
   }
 
   .hero-seam {
@@ -242,16 +243,19 @@ body {
   min-width: 0;
 }
 
-.side h3 {
-  margin-bottom: 0.75rem;
+.side-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+  line-height: 1.3;
+  color: var(--sl-color-white);
   font-weight: 700;
 }
 
-.side.kotlin h3 {
+.side.kotlin .side-title {
   color: var(--kettle-violet);
 }
 
-.side.scala h3 {
+.side.scala .side-title {
   color: var(--kettle-red);
 }
 
@@ -353,6 +357,24 @@ body {
   color: var(--sl-color-gray-1);
 }
 
+.group-title {
+  margin: 4rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 3px solid;
+  border-image: var(--seam-across) 1;
+  font-size: 1.4rem;
+}
+
+.group-lead {
+  margin-top: 0.5rem;
+}
+
+/* Everything under a group heading sits close to it. */
+.group-title + .group-lead + .mini,
+.group-title + .mini {
+  margin-top: 1.5rem;
+}
+
 /* Both panels of a pair share one height, so the seam never overhangs a shorter panel. */
 .side {
   display: flex;
@@ -426,6 +448,25 @@ body {
 }
 
 /* Tested versions */
+.vdetail {
+  margin-top: 1.5rem;
+}
+
+.vdetail > summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--sl-color-white);
+}
+
+.vdetail > summary:focus-visible {
+  outline: 3px solid var(--kettle-orange);
+  outline-offset: 3px;
+}
+
+.vdetail[open] > summary {
+  margin-bottom: 1rem;
+}
+
 .versions {
   display: grid;
   gap: 2.5rem;
@@ -503,7 +544,7 @@ body {
   color: var(--sl-color-gray-2);
 }
 
-.libs .side h3 {
+.libs .side .side-title {
   margin-bottom: 0;
 }
 
@@ -729,7 +770,8 @@ body {
   color: var(--sl-color-gray-2);
 }
 
-/* Recorded output under a Scala sample. The terminal look is fixed in both themes. */
+/* Recorded output under a Scala sample. The terminal look is fixed in both themes. With JavaScript the whole output is
+   laid out from the start and only hidden from view, so pressing Run changes nothing about the page layout. */
 .run {
   margin-top: 0.75rem;
 }
@@ -741,7 +783,9 @@ body {
 .run-button {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 0.45rem;
+  min-width: 6.5rem;
   min-height: 2.5rem;
   padding: 0.4rem 1rem;
   border: 1px solid var(--kettle-red);
@@ -771,6 +815,11 @@ body {
 
 .run-out {
   margin: 0.6rem 0 0;
+}
+
+.run[data-ready]:not(.on) .run-out,
+.run.on .run-out .pending {
+  visibility: hidden;
 }
 
 .run-out pre {
@@ -809,10 +858,4 @@ body {
   display: block;
   margin-bottom: 0.35rem;
   color: #a8a2b8;
-}
-
-.run-out figcaption {
-  margin-top: 0.4rem;
-  color: var(--sl-color-gray-2);
-  font-size: 0.8rem;
 }

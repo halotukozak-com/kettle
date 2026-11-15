@@ -9,8 +9,8 @@ const cards = featureCards();
 
 <ul class="cards">
   {
-    cards.map(({ name, title, text, kotlinFile, kotlin, scala, scalaFile = 'Main.scala', run, proof, wide }) => (
-      <li class={wide ? 'card wide' : 'card'}>
+    cards.map(({ name, title, text, kotlinFile, kotlin, scala, scalaFile = 'Main.scala', run, proof }) => (
+      <li class={kotlin ? 'card has-kotlin' : 'card'}>
         <h3>{title}</h3>
         <p>{text}</p>
         {
