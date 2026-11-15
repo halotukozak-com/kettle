@@ -61,14 +61,13 @@ fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstO
 }
 
 /**
- * The value stored under [key] in this annotation's flat `[key, value, ...]` list, or `null` if absent. The cast to
- * [T] is unchecked because T is erased: each caller names the type the annotation stores under that key.
+ * The value stored under [key] in this annotation's flat `[key, value, ...]` list, or `null` if absent or not a [T].
+ * Type arguments of a generic [T] are not checked, only its class.
  */
-@Suppress("UNCHECKED_CAST")
-fun <T> AnnotationNode.value(key: String): T? = nullable {
+inline fun <reified T> AnnotationNode.value(key: String): T? = nullable {
     val vs = values.nn()
     val index = (0..<vs.size / 2).firstOrNull { vs[it * 2] == key }.nn()
-    vs[index * 2 + 1] as T?
+    vs[index * 2 + 1] as? T
 }
 
 /** Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node. */
