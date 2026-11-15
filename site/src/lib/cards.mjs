@@ -2,7 +2,7 @@ import { excerpt, readRepoFile } from './samples.mjs';
 import { scalaRanges, scalaSourcePath, showcaseDir } from './showcase.mjs';
 
 const kotlinDir = `${showcaseDir}/kotlin-lib/src/main/kotlin/com/example/features`;
-const mirrorFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-typeclass-derivation-for-a';
+const mirrorFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy';
 const suspendFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendext-sc2-did-suspend-and-resumed-a-primitive';
 
 const scala = (range) => excerpt(scalaSourcePath, ...scalaRanges[range], { dropNoise: true });
@@ -124,7 +124,7 @@ export function promotedPairs() {
       scalaFile: 'DoubledLater.scala',
       scala: excerpt(`${suspendFixture}/DoubledLater.scala`, '    val gate = new Gate()', '    s"$completedOnReturn:${Await.result(f, 10.seconds)}"'),
       result: {
-        line: readRepoFile(`${suspendFixture}/expected.check`).trim(),
+        lines: [readRepoFile(`${suspendFixture}/expected.check`).trim()],
         prompt: 'Value run() must return, from the fixture\'s expected.check:',
         source: 'expected.check of the suspendext-sc2-did-suspend-and-resumed-a-primitive fixture, which CI compares with the real result',
       },
@@ -134,13 +134,13 @@ export function promotedPairs() {
       title: 'Mirrors and derives',
       text: 'A Kotlin data class gets a Mirror.Product with no Kettle-side code, and a sealed hierarchy gets a Mirror.Sum.',
       kotlinFile: 'Fixture.kt',
-      kotlin: excerpt(`${mirrorFixture}/Fixture.kt`, 'data class Point(val x: Int, val y: Int)', 'data class Point(val x: Int, val y: Int)'),
+      kotlin: excerpt(`${mirrorFixture}/Fixture.kt`, 'data class Point(val x: Int, val y: Int)', 'data class Square(val side: Double) : Shape'),
       scalaFile: 'Consumer.scala',
-      scala: excerpt(`${mirrorFixture}/Consumer.scala`, 'case class NativePoint(x: Int, y: Int) derives Show', '    summon[Show[Point]].show(Point(3, 4)) + "|" + summon[Show[NativePoint]].show(NativePoint(1, 2))'),
+      scala: excerpt(`${mirrorFixture}/Consumer.scala`, '    given Show[Point] = Show.derived', '    (Point(3, 4).show +: shapes.map(_.show)).mkString("\\n")'),
       result: {
-        line: readRepoFile(`${mirrorFixture}/expected.check`).trim(),
+        lines: readRepoFile(`${mirrorFixture}/expected.check`).trim().split('\n'),
         prompt: 'Value run must return, from the fixture\'s expected.check:',
-        source: 'expected.check of the mirror-a-mirror-driven-show-typeclass-derivation-for-a fixture, which CI compares with the real result',
+        source: 'expected.check of the mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy fixture, which CI compares with the real result',
       },
     },
   ];

@@ -138,7 +138,7 @@ const head = [
                   <Code code={scala} lang="scala" title={scalaName} meta="nocopy" />
                 </div>
                 {result ? (
-                  <RunOutput id={`${name}-run`} lines={[result.line]} prompt={result.prompt} label="Asserted value" />
+                  <RunOutput id={`${name}-run`} lines={result.lines} prompt={result.prompt} label="Asserted value" />
                 ) : (
                   <RunOutput
                     id={`${name}-run`}
