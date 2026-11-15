@@ -4,16 +4,16 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
+import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
-import org.junit.jupiter.api.Test
-import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 
 /**
  * Proves the reusable, NOT-Arrow-specific unsupported-feature registry: [KSourceLocation]'s rendering and
