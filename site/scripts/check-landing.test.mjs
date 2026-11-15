@@ -156,7 +156,7 @@ test('the library samples show an asserted value with a label', { skip }, () => 
     'kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/expected.check',
     'kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/expected.check',
   ].map((path) => readFileSync(join(REPO, path), 'utf8').trim());
-  const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => block.includes('>Asserted value</div>'));
+  const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => block.includes('aria-label="Asserted value"'));
   assert.equal(blocks.length, 2);
   for (const block of blocks) assert.match(block, /<details\b/);
   const text = blocks.map((block) => decode(block.match(/<pre[\s\S]*?<\/pre>/)[0]).trim());
@@ -182,7 +182,8 @@ test('the footer shows the made-with line on the landing page and on a guide pag
     assert.ok(text.includes('made by halotukozak'));
     assert.ok(text.includes('GitHub'));
     assert.match(footer, /href="https:\/\/github\.com\/halotukozak-com\/kettle"/);
-    assert.match(footer, /<svg class="made-logo"/);
+    assert.match(footer, /<img class="made-logo" src="[^"]*halotukozak-logo[^"]*\.png"[^>]*alt="halotukozak"/);
+    assert.ok(!/<svg class="made-logo"/.test(footer), 'the placeholder monogram is back');
     assert.ok(!text.includes('Generated with'));
     assert.ok(!/scaladoc/i.test(footer));
   }

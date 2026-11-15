@@ -1,5 +1,6 @@
 ---
 import Default from '@astrojs/starlight/components/Footer.astro';
+import logo from '../assets/halotukozak-logo.png';
 import { AUTHOR_NAME, AUTHOR_URL, GITHUB_URL } from '../lib/links.mjs';
 ---
 
@@ -16,10 +17,7 @@ import { AUTHOR_NAME, AUTHOR_URL, GITHUB_URL } from '../lib/links.mjs';
       <span>GitHub</span>
     </a>
     <a class="made-by" href={AUTHOR_URL} rel="noopener">
-      <svg class="made-logo" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-        <rect x="1" y="1" width="22" height="22" rx="6" fill="none" stroke="currentColor" stroke-width="1.6"></rect>
-        <path d="M8 6.5v11M8 12.2c0-2 1.4-3.2 3.2-3.2 1.9 0 3 1.1 3 3.1v5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
-      </svg>
+      <img class="made-logo" src={logo.src} width="24" height="24" alt="halotukozak" />
       <span>made by {AUTHOR_NAME}</span>
     </a>
   </div>

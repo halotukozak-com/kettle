@@ -947,16 +947,16 @@ body {
     stroke-opacity: 0.4;
   }
 
-  .pl-g1 {
+  .pipeline .pl-g1 {
     filter: drop-shadow(0 0 4px #c711e1);
   }
 
-  .pl-g2 {
+  .pipeline .pl-g2 {
     filter: drop-shadow(0 0 4px #e44857);
     animation-delay: 2.9s;
   }
 
-  .pl-g3 {
+  .pipeline .pl-g3 {
     filter: drop-shadow(0 0 4px #ff5a52);
     animation-delay: 5.8s;
   }

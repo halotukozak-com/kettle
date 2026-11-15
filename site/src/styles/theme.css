@@ -162,14 +162,19 @@ starlight-theme-select select {
   color: var(--sl-color-gray-3);
 }
 
-/* Site footer: a small centred block below the page content. */
+/* Site footer: one row, three groups spread across the width; on narrow screens the groups wrap and centre. */
 .made-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
   margin-top: 2rem;
   padding: 1rem 1.5rem;
   border-top: 1px solid var(--kettle-rule);
-  text-align: center;
   color: var(--sl-color-gray-2);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 
 .made-footer p {
@@ -177,12 +182,20 @@ starlight-theme-select select {
 }
 
 .made-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem 1.5rem;
-  margin-bottom: 0.6rem;
+  display: contents;
+}
+
+.made-logo {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+@media (max-width: 40rem) {
+  .made-footer {
+    justify-content: center;
+    text-align: center;
+  }
 }
 
 .made-links a {
