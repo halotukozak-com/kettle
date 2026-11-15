@@ -27,6 +27,12 @@ mostly supported feature). The tables say which.
 
 ## Reading the tables
 
+- **Not supported versus not applicable.** A row is *not supported* when the construct exists and Kettle cannot
+  handle it (a limitation, a gap we could close). It is *not applicable* when the construct cannot occur in
+  real input at all, for example because kotlinc itself rejects it or the construct does not exist on a Kotlin
+  line or Scala version. A not-applicable row is not a hole in support. The same vocabulary is used in
+  [`COMPATIBILITY.md`](../COMPATIBILITY.md).
+
 - **Status today**: *Refused* (the category fires for the whole construct) or *Partly refused* (most of the
   feature ships, the listed corner does not).
 - **Could we?** *Yes* means the pieces exist or the fix is contained; *Maybe* means it needs a measured
@@ -55,7 +61,7 @@ are refused by design or because of a platform limit.
 | Category | Label | Reason |
 |----------|-------|--------|
 | `NESTED_TYPE_REFERENCE` | nested-class type reference | A reference to a nested class that was itself refused, or whose name is not a plain identifier, cannot be written on the Scala side. |
-| `INNER_CLASS` | inner class | An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so only hand-built input reaches this refusal. |
+| `INNER_CLASS` | inner class | An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so this is not applicable to real input; only hand-built input reaches this refusal. |
 | `REIFIED_TYPE_PARAMETER` | reified type parameter | Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time. |
 | `VALUE_CLASS` | @JvmInline value class | A generic value class in a direct signature position is pending; a value-class vararg is rejected by kotlinc; a non-public constructor is a deliberate access decision. |
 | `VALUE_CLASS_MEMBER_BRIDGE` | @JvmInline value class member with no instance-dispatchable form | The instance bridge does not yet combine with a suspend member that has a default parameter or takes or returns kotlin.Result directly; this is pending. |
@@ -161,7 +167,7 @@ Supported: a single-level `inner class`, including one inside a generic outer (t
 are promoted onto the inner class). The outer instance becomes a leading constructor parameter; this is
 deliberately not Scala's path-dependent `outer.Inner` model, which would need a `SELECTtpt` node the pickler
 has never written. Refused as a backstop: (1) an inner `data class`; (2) an inner class declared inside a companion or an
-`object`. Neither occurs in real input: kotlinc 2.0.21 rejects both (`inner` is not applicable inside a
+`object`. Neither occurs in real input, so both are not applicable rather than unsupported: kotlinc 2.0.21 rejects both (`inner` is not applicable inside a
 standalone object or companion object, and `inner` and `data` are incompatible modifiers), so they are
 unreachable source. They are refused only for a hand-built declaration. Measured on kotlinc 2.0.21 only; other
 compiler lines were not tried. Multi-level chains (`A.B.C`) are hosted level by level in nested companions. Pinned by
@@ -203,8 +209,8 @@ arguments) ships.
    property position, except `kotlin.Result`. Construction, member access and use as a type argument ship. Real
    hit: SQLDelight's `QueryResult.Value<T>`.
 2. A `vararg` parameter whose element type erases to a value class. kotlinc itself rejects such source
-   (`Prohibited vararg parameter type`, pinned by `ValueClassVarargKotlincRejectionTest`), so the refusal is a
-   guard for input that did not come from kotlinc.
+   (`Prohibited vararg parameter type`, pinned by `ValueClassVarargKotlincRejectionTest`), so this case is not
+   applicable to real input and the refusal is only a guard for input that did not come from kotlinc.
 3. A value class whose primary constructor is not public: the class derives but gets no `apply`. For a
    `private` constructor this is by design, since the real `constructor-impl` is private and not callable
    (`IllegalAccessException`); for an `internal` constructor the JVM method is public and a Scala-side

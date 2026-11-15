@@ -172,6 +172,9 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 
 ## Not supported — permanent boundary
 
+"Not supported" here means the construct exists and Kettle does not handle it. Cases that do not exist on a given
+Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.md`](../COMPATIBILITY.md).
+
 | Construct | Why |
 |---|---|
 | Reified generics (`inline fun <reified T>`) | inlining-only, no bytecode shape to target |
@@ -180,7 +183,7 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 | `expect` declarations, JS/Native-aware facades | only the compiled JVM `actual` is ever read |
 | `@JvmStatic`/`@JvmName`-aware javac interop semantics | the real-bytecode *effect* (renamed JVM name, static dispatch) already derives via ordinary mechanisms; only the javac-facing *reason* for the annotation (JavaBean naming, Java overload rules) is out of scope |
 | Byte-for-bit `lazy val` reconstruction | a forwarding getter is functionally equivalent |
-| Unnamed context receivers | removed upstream, replaced by named context parameters |
+| Unnamed context receivers | removed upstream, replaced by named context parameters (not applicable on the pinned line) |
 | Unsigned-arithmetic semantics (overflow/compare/div) | raw round-trip value only |
 | A consumer-side `dotc` plugin reading `@Metadata` | architecturally impossible — classpath is already fixed |
 | scala-cli-native in-process integration | no extension point; use `scala-cli export` instead |
