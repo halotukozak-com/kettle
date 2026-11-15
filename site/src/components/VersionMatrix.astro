@@ -16,7 +16,7 @@ function cell(line, leg) {
     const parts = [line.pluginTested ? plugin : null, line.consumerTested ? 'jar derivation' : null].filter(Boolean);
     return { state: parts.length > 0 ? 'ok' : 'off', text: parts.length > 0 ? parts.join(' and ') : 'not tested' };
   }
-  if (line.current && leg.leg === floor.leg) return { state: 'ok', text: 'TASTY acceptance, plugin and runtime suites, showcase' };
+  if (line.current && leg.leg === floor.leg) return { state: 'ok', text: 'TASTy acceptance, plugin and runtime suites, showcase' };
   if (line.current && !leg.blocking) return { state: 'track', text: 'tracked, not a support claim' };
   return { state: 'none', text: 'not measured' };
 }

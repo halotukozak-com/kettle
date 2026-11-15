@@ -275,8 +275,9 @@ test('border animations run only when motion is allowed', { skip }, () => {
   }
   assert.ok(!/seam-glint|hero-seam::before/.test(css), 'the hero bar is meant to stay static');
   assert.match(css, /@property --edge-angle/);
-  assert.ok(html().includes('class="seam-dot"'));
-  const flow = css.indexOf('.seam.live');
+  assert.ok(html().includes('class="seam-arrow"'));
+  assert.ok(!html().includes('seam-dot'), 'the travelling light is gone');
+  const flow = css.indexOf('.seam.live .seam-arrow');
   assert.ok(flow > 0 && css.lastIndexOf('@media', flow) === css.lastIndexOf('@media (prefers-reduced-motion:no-preference)', flow), 'the seam light runs outside the motion query');
   assert.match(css, /\.pl-glint\{display:none/);
   assert.equal(html().match(/class="pl-glint /g)?.length, 6);
@@ -291,4 +292,10 @@ test('the landing page is dark only and has no theme select; a guide page keeps 
   const guide = readFileSync(join(DIST, 'usage', 'index.html'), 'utf8');
   assert.match(guide, /<starlight-theme-select/);
   assert.match(guide, /const isLanding = false/);
+});
+
+test('the temporary font preview control is on the landing page only', { skip }, () => {
+  assert.match(html(), /<select[^>]*aria-label="Font"/);
+  assert.match(html(), /dataset\.font/);
+  assert.ok(!/aria-label="Font"/.test(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8')));
 });

@@ -42,7 +42,7 @@ export function featureCards() {
     {
       name: 'defaults',
       title: 'Default and named parameters',
-      text: 'Omit a defaulted argument, or name the ones you pass. Scala reads the parameter names from the TASTY.',
+      text: 'Omit a defaulted argument, or name the ones you pass. Scala reads the parameter names from the TASTy.',
       kotlinFile: 'Defaults.kt',
       kotlin: excerpt(`${kotlinDir}/Defaults.kt`, 'fun greet(name: String, greeting: String = "hello"): String = "$greeting, $name"', '}'),
       scala: scala('defaults'),

@@ -1,0 +1,38 @@
+---
+// TEMPORARY preview control: lets the user compare the JetBrains Mono variants on the landing page. Remove this component,
+// its styles in landing.css and the fontPreview head script in index.astro once one variant is chosen as the default.
+const options = [
+  ['', 'Default'],
+  ['a', 'Mono: labels'],
+  ['b', 'Mono: headings'],
+  ['c', 'Mono: all'],
+];
+---
+
+<div class="font-preview">
+  <select aria-label="Font" id="font-preview">
+    {options.map(([value, label]) => <option value={value}>{label}</option>)}
+  </select>
+</div>
+
+<script is:inline>
+  (() => {
+    const select = document.getElementById('font-preview');
+    if (!select) return;
+    select.value = document.documentElement.dataset.font || '';
+    select.addEventListener('change', () => {
+      const value = select.value;
+      if (value) document.documentElement.dataset.font = value;
+      else delete document.documentElement.dataset.font;
+      try {
+        localStorage.setItem('kettle-font', value);
+      } catch (e) {}
+      try {
+        const url = new URL(location.href);
+        if (value) url.searchParams.set('font', value);
+        else url.searchParams.delete('font');
+        history.replaceState(null, '', url);
+      } catch (e) {}
+    });
+  })();
+</script>

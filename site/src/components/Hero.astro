@@ -5,8 +5,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <header class="hero">
   <h1 id="_top">Kotlin can be <span class="tasty">TASTy</span></h1>
   <p class="promise">
-    Call Kotlin from Scala 3 without wrappers or rewrites. Kettle writes TASTY for a Kotlin library, and Scala 3 reads
-    it as if the code were written in Scala. Through plain Java interop, Scala 3 sees only classes.
+    Call Kotlin from Scala 3 without wrappers or rewrites. Kettle writes TASTy, plus the .class patches Scala needs, for a Kotlin
+    library, and Scala 3 reads it as if the code were written in Scala. Through plain Java interop, Scala 3 sees only classes.
   </p>
   <p class="actions">
     <a class="button primary" href={`${base}/usage/`}>Get started</a>
@@ -14,8 +14,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </p>
   <figure class="pipeline">
     <svg viewBox="0 0 320 392" role="img" aria-labelledby="pipeline-title pipeline-desc">
-      <title id="pipeline-title">Kotlin to TASTY to Scala 3</title>
-      <desc id="pipeline-desc">Kettle turns Kotlin declarations into TASTY files, and the Scala 3 compiler reads those files.</desc>
+      <title id="pipeline-title">Kotlin to TASTy and class files to Scala 3</title>
+      <desc id="pipeline-desc">Kettle turns Kotlin declarations into TASTy files and patched class files, and the Scala 3 compiler reads them.</desc>
       <defs>
         <linearGradient id="pl-kotlin" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="#7f52ff" />
@@ -45,7 +45,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <rect class="pl-glint pl-tail pl-g3" x="30" y="316" width="260" height="72" rx="14" />
       <rect class="pl-glint pl-core pl-g3" x="30" y="316" width="260" height="72" rx="14" />
       <text class="pl-name" x="160" y="48" text-anchor="middle">Kotlin</text>
-      <text class="pl-name" x="160" y="204" text-anchor="middle">TASTY</text>
+      <text class="pl-name" x="160" y="204" text-anchor="middle">TASTy + .class</text>
       <text class="pl-name" x="160" y="360" text-anchor="middle">Scala 3</text>
       <path class="pl-arrow pl-a1" d="M110 88 V148" marker-end="url(#pl-arrow)" />
       <path class="pl-arrow pl-a2" d="M110 244 V304" marker-end="url(#pl-arrow)" />
