@@ -22,12 +22,12 @@
 
 .pl-name {
   fill: var(--sl-color-white);
-  font: 700 16px var(--sl-font);
+  font: 700 17px var(--sl-font);
 }
 
 .pl-label {
   fill: var(--sl-color-gray-2);
-  font: 600 11.5px var(--sl-font-mono);
+  font: 600 13px var(--sl-font-mono);
 }
 
 .pl-arrow,
@@ -113,32 +113,68 @@
   }
 }
 
-/* Feature cards */
+/* Feature cards. Each card is a subgrid over six shared rows (title, text, Kotlin, Scala, Run, proof note), so the
+   same part of every card in a row sits at the same height, whatever the card holds. A part a card lacks collapses. */
 .cards {
   display: grid;
-  gap: 2.5rem 2rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 2rem;
   margin: 2rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .card {
-  display: flex;
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
   min-width: 0;
-  flex-direction: column;
-  gap: 0.9rem;
+  padding-bottom: 2.5rem;
+}
+
+.card > * {
+  min-width: 0;
 }
 
 .card h3 {
-  margin: 0;
+  grid-row: 1;
+  margin: 0 0 0.9rem;
   padding-top: 0.9rem;
   border-top: 3px solid;
   border-image: var(--seam-across) 1;
 }
 
 .card > p {
-  margin: 0;
+  grid-row: 2;
+  margin: 0 0 0.9rem;
   color: var(--sl-color-gray-2);
+}
+
+.card .kotlin {
+  grid-row: 3;
+  display: flex;
+  margin-bottom: 0.9rem;
+}
+
+.card .kotlin .panel {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The Scala wrapper dissolves so its panel and Run area become rows of the card's own grid. */
+.card .scala {
+  display: contents;
+}
+
+.card .scala > .panel {
+  grid-row: 4;
+  min-width: 0;
+}
+
+.card .scala > .run {
+  grid-row: 5;
+  align-self: start;
+  min-width: 0;
 }
 
 .card .kotlin .panel,
@@ -155,11 +191,8 @@
 }
 
 .card .proof {
-  margin: 0;
-}
-
-.card .run {
-  margin-top: 0;
+  grid-row: 6;
+  margin: 0.75rem 0 0;
 }
 
 @media (min-width: 48rem) {
@@ -240,8 +273,10 @@
   color: var(--kettle-stop-2);
 }
 
+/* The gradient spans the digits themselves, so every tile shows the same violet to orange run. */
 @supports (background-clip: text) or (-webkit-background-clip: text) {
   .stat-value {
+    width: fit-content;
     background-image: var(--kettle-gradient);
     -webkit-background-clip: text;
     background-clip: text;
@@ -263,7 +298,7 @@
 }
 
 .landing .stat-source code {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (min-width: 48rem) {
@@ -376,6 +411,10 @@
 @media (min-width: 48rem) {
   .limits {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .limits li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
