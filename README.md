@@ -63,7 +63,7 @@ Full detail, including current frozen-boundary status per module: [`docs/contrib
 | Kotlin                         | 2.5.0-Beta2 (build; tested Kotlin lines: see docs/COMPATIBILITY.md)       |
 | Scala 3 — floor leg            | 3.3.9 (TASTY 28.3-0 acceptance)                                           |
 | Scala 3 — LTS leg              | 3.9.0                                                                     |
-| Scala 3 — next leg             | newest release above the LTS, non-blocking (resolved when CI runs)        |
+| Scala 3 — next leg             | newest release above the LTS, blocking (resolved when CI runs)        |
 | tasty-query                    | 1.10.0                                                                    |
 | tasty-core                     | 3.8.4                                                                     |
 | JUnit Jupiter                  | 5.14.4                                                                    |
@@ -89,7 +89,7 @@ release, and neither kctfork nor the Kotlin test framework are verified against 
 | `kettleScalaLatestVersion`     | The default Scala 3 version the `scalaOracle` acceptance harness compiles and executes against                                                                                                              | `-PscalaTestVersion=<X>`     |
 | `kettleScalaLtsVersion`        | The CI matrix's LTS leg                                                                                                                                                                                     | `-PscalaTestVersion=<X>`     |
 | `kettleScalaPushLegs`          | The Scala versions every push builds: the 3.3.x floor first, then the LTS, then `next` (newest release above the LTS, resolved at run time) | n/a (edit gradle.properties) |
-| `kettleScalaNonBlockingLegs`   | Legs allowed to fail without failing the CI run (`next` by default) | n/a (edit gradle.properties) |
+| `kettleScalaNonBlockingLegs`   | Legs allowed to fail without failing the CI run (none by default, so `next` blocks) | n/a (edit gradle.properties) |
 | `kettleScalaNightlyRepo`       | Resolves Scala from the nightly repository; used only by the manual nightly workflow | `-PkettleScalaNightlyRepo=true` |
 
 `tastyCore` in `gradle/libs.versions.toml` is deliberately NOT one of these: it is Kettle's own production compile
@@ -141,9 +141,9 @@ under sbt's own Ivy cross-version convention, which has no Gradle-buildable equi
 
 ## CI
 
-`.github/workflows/ci.yml` runs the build, the lint guards and the Kotlin-line suites on the LTS leg, and the plugin, testkit and showcase
-jobs on three Scala 3 legs (the 3.3 floor leg, the 3.9.0 LTS leg and a non-blocking `next` leg) for every push and pull
-request. The legs are generated at run time from `kettleScalaPushLegs` in
+`.github/workflows/ci.yml` runs the build and the lint guards on the LTS leg, and the Kotlin-line suites, plugin, testkit and showcase
+jobs on three Scala 3 legs (the 3.3 floor leg, the 3.9.0 LTS leg and a blocking `next` leg) for every push to `main`; pull
+requests run the LTS leg only. The legs are generated at run time from `kettleScalaPushLegs` in
 `gradle.properties` rather than duplicated in YAML, and a guard step fails the build if any Kotlin or Scala 3 version
 literal reappears in a build file, the version catalog, or the workflow itself.
 
@@ -163,7 +163,7 @@ Kettle is validated against real, published Arrow on **both** delivery paths:
 - **Consumer-side**: real published `io.arrow-kt:arrow-core:2.2.3` from Maven Central — zero Kettle anywhere
   in Arrow's own build — consumed via the Gradle `com.halotukozak.kettle.consumer` plugin and via the `kettle-sbt-plugin`
   sbt plugin, both compiling `-Werror` and executing `Either`/`Option`/`Ior`/extension-function/variance
-  usage correctly on a real JVM on 3.9.0 (LTS), on the 3.3 floor leg (TASTY acceptance) and, non-blockingly, on `next`.
+  usage correctly on a real JVM on 3.9.0 (LTS), on the 3.3 floor leg (TASTY acceptance) and on `next`.
 
 **What a Scala 3 consumer can do today**, on either path: construct and pattern-match data classes and
 sealed hierarchies (including exhaustiveness checking) with genuine `unapply` destructuring; call extension

@@ -29,6 +29,10 @@ class SuiteJobLegParity(unittest.TestCase):
             with self.subTest(job=name):
                 self.assertIn("nonblocking-versions", job_block(self.text, name))
 
+    def test_next_leg_blocks(self):
+        properties = (WORKFLOW.parents[2] / "gradle.properties").read_text(encoding="utf-8")
+        self.assertRegex(properties, r"(?m)^kettleScalaNonBlockingLegs=$")
+
 
 if __name__ == "__main__":
     unittest.main()
