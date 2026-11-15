@@ -2,7 +2,6 @@
 """Picks one Arrow release and lists every io.arrow-kt module published at it, straight from Maven Central."""
 
 import argparse
-import os
 import re
 import sys
 import urllib.error
@@ -12,7 +11,6 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 BASE_URL = "https://repo1.maven.org/maven2/io/arrow-kt"
-GROUP_PATH = os.path.join("io", "arrow-kt")
 RELEASE_ARTIFACT = "arrow-core"
 MINIMUM_AGE = timedelta(days=14)
 STABLE_VERSION = re.compile(r"^\d+(?:\.\d+)*$")
@@ -56,27 +54,6 @@ class HttpSource:
         except urllib.error.URLError as error:
             raise FetchError(url, error.reason) from error
         return Response(body, parsedate_to_datetime(header) if header else None)
-
-
-class FixtureSource:
-    def __init__(self, root):
-        self.root = os.path.join(root, GROUP_PATH)
-
-    def get(self, path):
-        file = os.path.join(self.root, path if path else "listing.html")
-        if not os.path.isfile(file):
-            return None
-        with open(file, encoding="utf-8") as stream:
-            body = stream.read()
-        return Response(body, self.read_last_modified(file + ".headers"))
-
-    @staticmethod
-    def read_last_modified(headers_file):
-        if not os.path.isfile(headers_file):
-            return None
-        with open(headers_file, encoding="utf-8") as stream:
-            header = stream.read().partition(":")[2].strip()
-        return parsedate_to_datetime(header) if header else None
 
 
 def pom_path(artifact, release):
@@ -154,14 +131,13 @@ def render(release, entries):
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["pick-release", "generate"])
-    parser.add_argument("--fixtures-dir", help="read recorded responses from this directory instead of the network")
     parser.add_argument("--release", help="generate for this release instead of picking one")
     return parser
 
 
-def main(argv=None):
+def main(argv=None, source=None):
     args = build_parser().parse_args(argv)
-    source = FixtureSource(args.fixtures_dir) if args.fixtures_dir else HttpSource()
+    source = source or HttpSource()
     try:
         release = args.release or pick_release(source, datetime.now(timezone.utc))
         if args.command == "pick-release":
