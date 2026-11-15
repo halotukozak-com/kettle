@@ -6,6 +6,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Handle
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 
@@ -80,6 +81,29 @@ private fun MethodVisitor.markerOfKindThenReturnArgument(vararg kinds: Int) {
     visitCode()
     visitVarInsn(Opcodes.ALOAD, 0)
     for (kind in kinds) callMarker(kind)
+    visitInsn(Opcodes.ARETURN)
+    visitMaxs(2, 1)
+    visitEnd()
+}
+
+private fun MethodVisitor.markerThenIndy(bootstrapOwner: String, bootstrapName: String) {
+    visitCode()
+    visitVarInsn(Opcodes.ALOAD, 0)
+    callMarker(3)
+    visitInsn(Opcodes.POP)
+    visitVarInsn(Opcodes.ALOAD, 0)
+    visitInvokeDynamicInsn(
+        "run",
+        ID_DESC,
+        Handle(
+            Opcodes.H_INVOKESTATIC,
+            bootstrapOwner,
+            bootstrapName,
+            "(Ljava/lang/invoke/MethodHandles\$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;",
+            false,
+        ),
+        "\u0001!",
+    )
     visitInsn(Opcodes.ARETURN)
     visitMaxs(2, 1)
     visitEnd()
@@ -188,5 +212,23 @@ class ReifiedMarkerScanTest {
         val bytes = hostClass { staticMethod("plainInline") { returnArgument() } }
 
         AsmClassFacts.reifiedMarkersAreSimple(bytes, "absent", ID_DESC).shouldBeFalse()
+    }
+
+    @Test
+    fun `a string-concat invokedynamic keeps a host simple`() {
+        val bytes = hostClass {
+            staticMethod("describe") { markerThenIndy("java/lang/invoke/StringConcatFactory", "makeConcatWithConstants") }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, "describe", ID_DESC).shouldBeTrue()
+    }
+
+    @Test
+    fun `any other invokedynamic makes a host not simple`() {
+        val bytes = hostClass {
+            staticMethod("supplier") { markerThenIndy("java/lang/invoke/LambdaMetafactory", "metafactory") }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, "supplier", ID_DESC).shouldBeFalse()
     }
 }
