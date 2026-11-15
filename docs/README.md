@@ -1,35 +1,35 @@
 # Documentation
 
-The pages are in two parts: a user guide for people who want to use Kettle in a build, and a contributor part for
-people who work on Kettle itself. [`COMPATIBILITY.md`](COMPATIBILITY.md) belongs to both parts.
+The pages come in two parts: a user guide for people who want to use Kettle in a build, and contributor docs for
+people who work on Kettle itself. [`COMPATIBILITY.md`](COMPATIBILITY.md) belongs to both.
 
 ## User guide
 
-- [`guide/supported.md`](guide/supported.md) — what Kettle supports, at a glance.
-- [`guide/overview.md`](guide/overview.md) — how Kettle turns a Kotlin JVM library into TASTy a Scala 3 compiler
-  reads natively: the problem, the modules and the generation paths.
-- [`guide/usage.md`](guide/usage.md) — a practical adoption guide, one subsection per build tool that has a working
+- [`guide/supported.md`](guide/supported.md): what Kettle supports, at a glance.
+- [`guide/overview.md`](guide/overview.md): how Kettle turns a Kotlin JVM library into TASTY that a Scala 3 compiler
+  reads natively. It covers the problem, the modules and the generation paths.
+- [`guide/usage.md`](guide/usage.md): an adoption guide with one subsection per build tool that has a working
   delivery path.
-- [`guide/configuration.md`](guide/configuration.md) — the settings an adopter can change: cache root and tool
-  repository.
-- [`guide/troubleshooting.md`](guide/troubleshooting.md) — what a refusal looks like, the `kettleDoctor` task and the
+- [`guide/configuration.md`](guide/configuration.md): the settings an adopter can change, which are the cache root and
+  the tool repository.
+- [`guide/troubleshooting.md`](guide/troubleshooting.md): what a refusal looks like, the `kettleDoctor` task and the
   known rough edges.
-- [`guide/feature-parity.md`](guide/feature-parity.md) — what Kettle supports today, what is deferred and what is a
+- [`guide/feature-parity.md`](guide/feature-parity.md): what Kettle supports today, what is deferred and what is a
   permanent boundary.
-- [`guide/unsupported-constructs.md`](guide/unsupported-constructs.md) — what Kettle refuses to translate, why, and
+- [`guide/unsupported-constructs.md`](guide/unsupported-constructs.md): what Kettle refuses to translate, why, and
   what it would take to lift each refusal.
-- [`COMPATIBILITY.md`](COMPATIBILITY.md) — which Kotlin and Scala 3 versions are tested.
+- [`COMPATIBILITY.md`](COMPATIBILITY.md): which Kotlin and Scala 3 versions are tested.
 
-## Contributor part
+## Contributor docs
 
-- [`contributing/architecture.md`](contributing/architecture.md) — the shared pipeline stage by stage, caching,
+- [`contributing/architecture.md`](contributing/architecture.md): the shared pipeline stage by stage, caching,
   classpath substitution per build tool, scope locks and the version matrix.
-- [`contributing/modules.md`](contributing/modules.md) — every module in the repository, its responsibility and its
+- [`contributing/modules.md`](contributing/modules.md): every module in the repository, its responsibility and its
   dependency rules.
-- [`contributing/ci.md`](contributing/ci.md) — what `.github/workflows/ci.yml` runs and when.
-- [`contributing/test-pins.md`](contributing/test-pins.md) — tests that lock behaviour which is not the target, and
+- [`contributing/ci.md`](contributing/ci.md): what `.github/workflows/ci.yml` runs and when.
+- [`contributing/test-pins.md`](contributing/test-pins.md): tests that lock behaviour which is not the target, and
   the marker that lists them.
-- [`contributing/tasty-version-target.md`](contributing/tasty-version-target.md) — the TASTy version Kettle emits.
-- [`contributing/version-configuration.md`](contributing/version-configuration.md) — the Kotlin and Scala 3 versions
+- [`contributing/tasty-version-target.md`](contributing/tasty-version-target.md): the TASTY version Kettle emits.
+- [`contributing/version-configuration.md`](contributing/version-configuration.md): the Kotlin and Scala 3 versions
   the repository builds and tests against, and the properties that set them.
-- [`COMPATIBILITY.md`](COMPATIBILITY.md) — which Kotlin and Scala 3 versions are tested.
+- [`COMPATIBILITY.md`](COMPATIBILITY.md): which Kotlin and Scala 3 versions are tested.
