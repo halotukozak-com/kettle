@@ -149,7 +149,7 @@ dependencies {
 
     add("kotlinStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
 
-    add("arrowStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
+    add("arrowStdlibProbe", "org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
 
     add("arrowGlueFixture", project(mapOf("path" to ":kettle-testkit", "configuration" to "arrowGlueFixtureElements")))
 
