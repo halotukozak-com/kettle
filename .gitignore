@@ -40,9 +40,4 @@ examples/coroutines-showcase/project/project/
 # checked in; matches at any directory depth.
 .claude/
 
-# v0.7 Phase 44 (SPEED-02): scripts/blanket-gate.sh creates two ephemeral git worktrees
-# (.gate-worktrees/lts, .gate-worktrees/latest) plus two persistent per-leg GRADLE_USER_HOME
-# directories (.gate-worktrees/gradle-home-lts, .gate-worktrees/gradle-home-latest) and a log
-# directory (.gate-worktrees/logs) under this single gitignored root. Nothing here is ever committed.
-.gate-worktrees/
 .planning
