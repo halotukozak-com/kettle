@@ -77,73 +77,100 @@ internal object EnumRuntimeBacking {
                 }
             }
 
-            method(NES("values"), arrayDescriptor.asNoArgMethodDescriptor()) {
-                pushInt(entryNames.size)
-                visitTypeInsn(Opcode.ANEWARRAY, root)
-                entryNames.forEachIndexed { index, name ->
-                    visitInsn(Opcode.DUP)
-                    pushInt(index)
-                    visitFieldInsn(Opcode.GETSTATIC, module, name, rootDescriptor)
-                    visitInsn(Opcode.AASTORE)
-                }
-                visitInsn(Opcode.ARETURN)
-            }
+            valuesMethod(entryNames, module, root, rootDescriptor, arrayDescriptor)
+            valueOfMethod(root, rootDescriptor)
+            fromOrdinalMethod(module, rootDescriptor, arrayDescriptor)
+            ordinalMethods(module, root, rootDescriptor)
+        }
+    }
 
-            // Delegates straight to kotlinc's OWN Enum.valueOf-backed static, which already throws the
-            // right IllegalArgumentException for an unknown name — no Kettle-added catch.
-            method(ScalaRuntimeMemberNames.VALUE_OF, NES("(Ljava/lang/String;)$rootDescriptor")) {
-                visitVarInsn(Opcode.ALOAD, 1)
-                visitMethodInsn(
-                    Opcode.INVOKESTATIC,
-                    root,
-                    ScalaRuntimeMemberNames.VALUE_OF,
-                    NES("(Ljava/lang/String;)$rootDescriptor"),
-                    false,
-                )
-                visitInsn(Opcode.ARETURN)
+    private fun ClassFileEditor.Emitter.valuesMethod(
+        entryNames: List<NonEmptyString>,
+        module: NonEmptyString,
+        root: NonEmptyString,
+        rootDescriptor: NonEmptyString,
+        arrayDescriptor: NonEmptyString,
+    ) {
+        method(NES("values"), arrayDescriptor.asNoArgMethodDescriptor()) {
+            pushInt(entryNames.size)
+            visitTypeInsn(Opcode.ANEWARRAY, root)
+            entryNames.forEachIndexed { index, name ->
+                visitInsn(Opcode.DUP)
+                pushInt(index)
+                visitFieldInsn(Opcode.GETSTATIC, module, name, rootDescriptor)
+                visitInsn(Opcode.AASTORE)
             }
+            visitInsn(Opcode.ARETURN)
+        }
+    }
 
-            // Array index-out-of-bounds from AALOAD is exactly IndexOutOfBoundsException (a superclass of
-            // ArrayIndexOutOfBoundsException) — no manual bounds check needed.
-            method(NES("fromOrdinal"), NES("(I)$rootDescriptor")) {
-                visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(
-                    Opcode.INVOKEVIRTUAL,
-                    module,
-                    NES("values"),
-                    arrayDescriptor.asNoArgMethodDescriptor(),
-                    false,
-                )
-                visitVarInsn(Opcode.ILOAD, 1)
-                visitInsn(Opcode.AALOAD)
-                visitInsn(Opcode.ARETURN)
-            }
+    private fun ClassFileEditor.Emitter.valueOfMethod(root: NonEmptyString, rootDescriptor: NonEmptyString) {
+        // Delegates straight to kotlinc's OWN Enum.valueOf-backed static, which already throws the
+        // right IllegalArgumentException for an unknown name — no Kettle-added catch.
+        method(ScalaRuntimeMemberNames.VALUE_OF, NES("(Ljava/lang/String;)$rootDescriptor")) {
+            visitVarInsn(Opcode.ALOAD, 1)
+            visitMethodInsn(
+                Opcode.INVOKESTATIC,
+                root,
+                ScalaRuntimeMemberNames.VALUE_OF,
+                NES("(Ljava/lang/String;)$rootDescriptor"),
+                false,
+            )
+            visitInsn(Opcode.ARETURN)
+        }
+    }
 
-            method(ScalaRuntimeMemberNames.ORDINAL, NES("($rootDescriptor)I")) {
-                visitVarInsn(Opcode.ALOAD, 1)
-                visitMethodInsn(Opcode.INVOKEVIRTUAL, root, ScalaRuntimeMemberNames.ORDINAL, NES("()I"), false)
-                visitInsn(Opcode.IRETURN)
-            }
+    private fun ClassFileEditor.Emitter.fromOrdinalMethod(
+        module: NonEmptyString,
+        rootDescriptor: NonEmptyString,
+        arrayDescriptor: NonEmptyString,
+    ) {
+        // Array index-out-of-bounds from AALOAD is exactly IndexOutOfBoundsException (a superclass of
+        // ArrayIndexOutOfBoundsException) — no manual bounds check needed.
+        method(NES("fromOrdinal"), NES("(I)$rootDescriptor")) {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                module,
+                NES("values"),
+                arrayDescriptor.asNoArgMethodDescriptor(),
+                false,
+            )
+            visitVarInsn(Opcode.ILOAD, 1)
+            visitInsn(Opcode.AALOAD)
+            visitInsn(Opcode.ARETURN)
+        }
+    }
 
-            // The bridge is not optional — same reasoning as CaseClassRuntimeBacking's fromProduct bridge:
-            // a Mirror.Sum-typed consumer resolves against the erased scala/deriving/Mirror$Sum method.
-            method(
+    private fun ClassFileEditor.Emitter.ordinalMethods(
+        module: NonEmptyString,
+        root: NonEmptyString,
+        rootDescriptor: NonEmptyString,
+    ) {
+        method(ScalaRuntimeMemberNames.ORDINAL, NES("($rootDescriptor)I")) {
+            visitVarInsn(Opcode.ALOAD, 1)
+            visitMethodInsn(Opcode.INVOKEVIRTUAL, root, ScalaRuntimeMemberNames.ORDINAL, NES("()I"), false)
+            visitInsn(Opcode.IRETURN)
+        }
+
+        // The bridge is not optional — same reasoning as CaseClassRuntimeBacking's fromProduct bridge:
+        // a Mirror.Sum-typed consumer resolves against the erased scala/deriving/Mirror$Sum method.
+        method(
+            ScalaRuntimeMemberNames.ORDINAL,
+            NES("(Ljava/lang/Object;)I"),
+            access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
+        ) {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitVarInsn(Opcode.ALOAD, 1)
+            visitTypeInsn(Opcode.CHECKCAST, root)
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                module,
                 ScalaRuntimeMemberNames.ORDINAL,
-                NES("(Ljava/lang/Object;)I"),
-                access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
-            ) {
-                visitVarInsn(Opcode.ALOAD, 0)
-                visitVarInsn(Opcode.ALOAD, 1)
-                visitTypeInsn(Opcode.CHECKCAST, root)
-                visitMethodInsn(
-                    Opcode.INVOKEVIRTUAL,
-                    module,
-                    ScalaRuntimeMemberNames.ORDINAL,
-                    NES("($rootDescriptor)I"),
-                    false,
-                )
-                visitInsn(Opcode.IRETURN)
-            }
+                NES("($rootDescriptor)I"),
+                false,
+            )
+            visitInsn(Opcode.IRETURN)
         }
     }
 
@@ -201,38 +228,42 @@ internal object EnumRuntimeBacking {
             rootClassBytes,
             addInterfaces = [PRODUCT_INTERNAL_NAME, SCALA_ENUM_INTERNAL_NAME],
         ) {
-            method(NES("canEqual"), NES("(Ljava/lang/Object;)Z")) {
-                visitVarInsn(Opcode.ALOAD, 1)
-                visitTypeInsn(Opcode.INSTANCEOF, root)
-                visitInsn(Opcode.IRETURN)
-            }
-
-            method(NES("productArity"), NES("()I")) {
-                pushInt(0)
-                visitInsn(Opcode.IRETURN)
-            }
-
-            // Every call throws — arity is always 0 for the parameterless enums this covers (see file
-            // KDoc).
-            method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, NES("(I)Ljava/lang/Object;")) {
-                throwIndexOutOfBounds(indexSlot = 1)
-            }
-
-            method(NES("productPrefix"), NES("()Ljava/lang/String;")) {
-                visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(
-                    Opcode.INVOKEVIRTUAL,
-                    JAVA_LANG_ENUM_INTERNAL_NAME,
-                    NES("name"),
-                    NES("()Ljava/lang/String;"),
-                    false,
-                )
-                visitInsn(Opcode.ARETURN)
-            }
+            rootProtocolMethods(root)
         }
 
         val rootBytes = withPropertyAccessors(spec, augmentedRoot)
         val moduleBytes = moduleClass(spec, rootDescriptor)
         return BackingResult.Backed(Applied(rootBytes, moduleBytes))
+    }
+
+    private fun ClassFileEditor.Emitter.rootProtocolMethods(root: NonEmptyString) {
+        method(NES("canEqual"), NES("(Ljava/lang/Object;)Z")) {
+            visitVarInsn(Opcode.ALOAD, 1)
+            visitTypeInsn(Opcode.INSTANCEOF, root)
+            visitInsn(Opcode.IRETURN)
+        }
+
+        method(NES("productArity"), NES("()I")) {
+            pushInt(0)
+            visitInsn(Opcode.IRETURN)
+        }
+
+        // Every call throws — arity is always 0 for the parameterless enums this covers (see file
+        // KDoc).
+        method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, NES("(I)Ljava/lang/Object;")) {
+            throwIndexOutOfBounds(indexSlot = 1)
+        }
+
+        method(NES("productPrefix"), NES("()Ljava/lang/String;")) {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                JAVA_LANG_ENUM_INTERNAL_NAME,
+                NES("name"),
+                NES("()Ljava/lang/String;"),
+                false,
+            )
+            visitInsn(Opcode.ARETURN)
+        }
     }
 }

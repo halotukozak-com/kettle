@@ -296,135 +296,88 @@ object ClassFileEditor {
         }
         val selfDescriptor = NES("L$internalName;")
         return with(NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(
-                CLASS_VERSION,
-                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                internalName,
-                null,
-                superInternalName,
-                interfaces,
-            )
+            declareModuleShell(internalName, interfaces, superInternalName, selfDescriptor)
 
-            visitField(
-                AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
-                JvmNames.MODULE_FIELD,
-                selfDescriptor,
-                null,
-                null,
-            )
+            emitPrivateConstructor(superInternalName, superInitDescriptor, superInitArgs)
 
-            visitMethod(AccessFlag.PRIVATE, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR)?.run {
-                visitCode()
-                visitVarInsn(Opcode.ALOAD, 0)
-                for (arg in superInitArgs) {
-                    when (arg) {
-                        is SuperCtorArg.ConstNull -> {
-                            visitInsn(Opcode.ACONST_NULL)
-                        }
-
-                        is SuperCtorArg.HostGetter -> {
-                            visitFieldInsn(
-                                Opcode.GETSTATIC,
-                                arg.hostInternalName,
-                                JvmNames.INSTANCE,
-                                NES("L${arg.hostInternalName};"),
-                            )
-                            visitMethodInsn(
-                                Opcode.INVOKEVIRTUAL,
-                                arg.hostInternalName,
-                                arg.getterName,
-                                arg.descriptor.asNoArgMethodDescriptor(),
-                                false,
-                            )
-                        }
-
-                        is SuperCtorArg.HostStaticAccessor -> {
-                            visitFieldInsn(
-                                Opcode.GETSTATIC,
-                                arg.hostInternalName,
-                                JvmNames.INSTANCE,
-                                NES("L${arg.hostInternalName};"),
-                            )
-                            visitMethodInsn(
-                                Opcode.INVOKESTATIC,
-                                arg.ownerInternalName,
-                                arg.accessorName,
-                                NES("(L${arg.paramInternalName};)${arg.descriptor}"),
-                                false,
-                            )
-                        }
-
-                        is SuperCtorArg.HostPrivateField -> {
-                            visitLdcInsn(Type.getObjectType(arg.ownerInternalName))
-                            visitLdcInsn(arg.fieldName)
-                            visitMethodInsn(
-                                Opcode.INVOKEVIRTUAL,
-                                NES("java/lang/Class"),
-                                NES("getDeclaredField"),
-                                NES("(Ljava/lang/String;)Ljava/lang/reflect/Field;"),
-                                false,
-                            )
-                            visitInsn(Opcode.DUP)
-                            visitInsn(Opcode.ICONST_1)
-                            visitMethodInsn(
-                                Opcode.INVOKEVIRTUAL,
-                                NES("java/lang/reflect/Field"),
-                                NES("setAccessible"),
-                                NES("(Z)V"),
-                                false,
-                            )
-                            visitFieldInsn(
-                                Opcode.GETSTATIC,
-                                arg.hostInternalName,
-                                JvmNames.INSTANCE,
-                                NES("L${arg.hostInternalName};"),
-                            )
-                            visitMethodInsn(
-                                Opcode.INVOKEVIRTUAL,
-                                NES("java/lang/reflect/Field"),
-                                NES("get"),
-                                NES("(Ljava/lang/Object;)Ljava/lang/Object;"),
-                                false,
-                            )
-                            visitTypeInsn(Opcode.CHECKCAST, Type.getType(arg.descriptor).internalName)
-                        }
-                    }
-                }
-                visitMethodInsn(Opcode.INVOKESPECIAL, superInternalName, CONSTRUCTOR_NAME, superInitDescriptor, false)
-                visitInsn(Opcode.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-
-            // build() runs BEFORE <clinit> is written (not after, as a first read of the old code might
-            // suggest) so any Emitter.appendToClinit registrations are known before <clinit>'s RETURN is
-            // emitted — see the object KDoc.
+            // build() runs before <clinit> is written so every Emitter.appendToClinit registration is known
+            // before <clinit>'s RETURN is emitted — see the object KDoc.
             val declared = ["<init>()V", "<clinit>()V", $$"MODULE$$$selfDescriptor"].map { NES(it) }
             val emitter = Emitter(this, declared)
             emitter.build()
 
-            visitMethod(AccessFlag.STATIC, JvmNames.CLINIT, JvmNames.NO_ARG_VOID_DESCRIPTOR)?.run {
-                visitCode()
-                visitTypeInsn(Opcode.NEW, internalName)
-                visitInsn(Opcode.DUP)
-                visitMethodInsn(
-                    Opcode.INVOKESPECIAL,
-                    internalName,
-                    CONSTRUCTOR_NAME,
-                    JvmNames.NO_ARG_VOID_DESCRIPTOR,
-                    false,
-                )
-                visitFieldInsn(Opcode.PUTSTATIC, internalName, JvmNames.MODULE_FIELD, selfDescriptor)
-                for (append in emitter.clinitAppends) {
-                    append()
-                }
-                visitInsn(Opcode.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+            emitClinit(internalName, selfDescriptor, emitter.clinitAppends)
 
             visitEnd()
             toByteArray()
+        }
+    }
+
+    private fun ClassWriter.declareModuleShell(
+        internalName: NonEmptyString,
+        interfaces: List<NonEmptyString>,
+        superInternalName: NonEmptyString,
+        selfDescriptor: NonEmptyString,
+    ) {
+        visit(
+            CLASS_VERSION,
+            AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+            internalName,
+            null,
+            superInternalName,
+            interfaces,
+        )
+
+        visitField(
+            AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
+            JvmNames.MODULE_FIELD,
+            selfDescriptor,
+            null,
+            null,
+        )
+    }
+
+    private fun ClassWriter.emitPrivateConstructor(
+        superInternalName: NonEmptyString,
+        superInitDescriptor: NonEmptyString,
+        superInitArgs: List<SuperCtorArg>,
+    ) {
+        visitMethod(AccessFlag.PRIVATE, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR)?.run {
+            visitCode()
+            visitVarInsn(Opcode.ALOAD, 0)
+            for (arg in superInitArgs) {
+                loadSuperInitArg(arg)
+            }
+            visitMethodInsn(Opcode.INVOKESPECIAL, superInternalName, CONSTRUCTOR_NAME, superInitDescriptor, false)
+            visitInsn(Opcode.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+    }
+
+    private fun ClassWriter.emitClinit(
+        internalName: NonEmptyString,
+        selfDescriptor: NonEmptyString,
+        clinitAppends: List<MethodVisitor.() -> Unit>,
+    ) {
+        visitMethod(AccessFlag.STATIC, JvmNames.CLINIT, JvmNames.NO_ARG_VOID_DESCRIPTOR)?.run {
+            visitCode()
+            visitTypeInsn(Opcode.NEW, internalName)
+            visitInsn(Opcode.DUP)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                internalName,
+                CONSTRUCTOR_NAME,
+                JvmNames.NO_ARG_VOID_DESCRIPTOR,
+                false,
+            )
+            visitFieldInsn(Opcode.PUTSTATIC, internalName, JvmNames.MODULE_FIELD, selfDescriptor)
+            for (append in clinitAppends) {
+                append()
+            }
+            visitInsn(Opcode.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
         }
     }
 

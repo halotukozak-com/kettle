@@ -51,28 +51,6 @@ internal object CaseClassRuntimeBacking {
 
     // ---- shared bytecode-shape helpers ----
 
-    /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
-    private fun MethodVisitor.loadArgs(descriptors: List<NonEmptyString>, firstSlot: Int) {
-        var slot = firstSlot
-        for (descriptor in descriptors) {
-            val type = Type.getType(descriptor)
-            visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
-            slot += type.size
-        }
-    }
-
-    /** [loadArgs] from slot 1, with a trailing `Seq` copied into the host array when [varargElementInternalName] is set. */
-    private fun MethodVisitor.loadForwarderArgs(
-        descriptors: List<NonEmptyString>,
-        varargElementInternalName: NonEmptyString?,
-    ) {
-        if (varargElementInternalName == null) {
-            loadArgs(descriptors, firstSlot = 1)
-        } else {
-            loadArgsBridgingTrailingSeq(descriptors.map { Type.getType(it) }, varargElementInternalName, firstSlot = 1)
-        }
-    }
-
     /** LDCs a small int constant onto the stack. */
     private fun MethodVisitor.pushInt(value: Int) {
         visitLdcInsn(value)
@@ -174,8 +152,6 @@ internal object CaseClassRuntimeBacking {
         val root = spec.rootInternalName
         val module = requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
         val rootDesc = "L$root;"
-        val paramDescriptors = spec.accessors.map { it.descriptor }
-        val applyDescriptor = paramDescriptors.asMethodDescriptor(rootDesc)
 
         val hostShapes = mutableMapOf<NonEmptyString, ClassMemberTable?>()
 
@@ -187,191 +163,85 @@ internal object CaseClassRuntimeBacking {
             module,
             [MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
-            method(ScalaRuntimeMemberNames.APPLY, applyDescriptor) {
-                constructAndReturn(root, ctorDescriptor, paramDescriptors)
-            }
+            applyUnapplyToStringMethods(spec, root, rootDesc, ctorDescriptor)
+            fromProductMethod(spec, root, rootDesc, ctorDescriptor)
+            fromProductBridgeMethod(module, rootDesc)
+            facadeForwarders(spec, module, ::shapeOf, skippedForwarders)
+            defaultForwarders(spec, hostClassBytes, skippedForwarders)
+            operatorAliasForwarders(spec, hostClassBytes, skippedForwarders)
+            fieldForwarders(spec, hostClassBytes, skippedForwarders)
+        }
+    }
 
-            method(NES("unapply"), NES("($rootDesc)$rootDesc")) {
+    private fun ClassFileEditor.Emitter.applyUnapplyToStringMethods(
+        spec: RuntimeBackingSpec.CaseClass,
+        root: NonEmptyString,
+        rootDesc: String,
+        ctorDescriptor: NonEmptyString,
+    ) {
+        val paramDescriptors = spec.accessors.map { it.descriptor }
+        val applyDescriptor = paramDescriptors.asMethodDescriptor(rootDesc)
+
+        method(ScalaRuntimeMemberNames.APPLY, applyDescriptor) {
+            constructAndReturn(root, ctorDescriptor, paramDescriptors)
+        }
+
+        method(NES("unapply"), NES("($rootDesc)$rootDesc")) {
+            visitVarInsn(Opcode.ALOAD, 1)
+            visitInsn(Opcode.ARETURN)
+        }
+
+        method(ScalaRuntimeMemberNames.TO_STRING, NES("()Ljava/lang/String;")) {
+            visitLdcInsn(spec.simpleName)
+            visitInsn(Opcode.ARETURN)
+        }
+    }
+
+    private fun ClassFileEditor.Emitter.fromProductMethod(
+        spec: RuntimeBackingSpec.CaseClass,
+        root: NonEmptyString,
+        rootDesc: String,
+        ctorDescriptor: NonEmptyString,
+    ) {
+        method(ScalaRuntimeMemberNames.FROM_PRODUCT, NES("(L$PRODUCT_INTERNAL_NAME;)$rootDesc")) {
+            visitTypeInsn(Opcode.NEW, root)
+            visitInsn(Opcode.DUP)
+            for ([index, accessor] in spec.accessors.withIndex()) {
                 visitVarInsn(Opcode.ALOAD, 1)
-                visitInsn(Opcode.ARETURN)
-            }
-
-            method(ScalaRuntimeMemberNames.TO_STRING, NES("()Ljava/lang/String;")) {
-                visitLdcInsn(spec.simpleName)
-                visitInsn(Opcode.ARETURN)
-            }
-
-            method(ScalaRuntimeMemberNames.FROM_PRODUCT, NES("(L$PRODUCT_INTERNAL_NAME;)$rootDesc")) {
-                visitTypeInsn(Opcode.NEW, root)
-                visitInsn(Opcode.DUP)
-                for ([index, accessor] in spec.accessors.withIndex()) {
-                    visitVarInsn(Opcode.ALOAD, 1)
-                    pushInt(index)
-                    visitMethodInsn(
-                        Opcode.INVOKEINTERFACE,
-                        PRODUCT_INTERNAL_NAME,
-                        ScalaRuntimeMemberNames.PRODUCT_ELEMENT,
-                        NES("(I)Ljava/lang/Object;"),
-                        true,
-                    )
-                    unbox(accessor.descriptor)
-                }
-                visitMethodInsn(Opcode.INVOKESPECIAL, root, CONSTRUCTOR_NAME, ctorDescriptor, false)
-                visitInsn(Opcode.ARETURN)
-            }
-
-            // The bridge is not optional: summon[Mirror.ProductOf[Point]].fromProduct(...) compiles to
-            // invokeinterface scala/deriving/Mirror$Product.fromProduct(Lscala/Product;)Ljava/lang/Object;,
-            // which resolves against the erased interface method, not the specialised one.
-            method(
-                ScalaRuntimeMemberNames.FROM_PRODUCT,
-                NES("(L$PRODUCT_INTERNAL_NAME;)Ljava/lang/Object;"),
-                access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
-            ) {
-                visitVarInsn(Opcode.ALOAD, 0)
-                visitVarInsn(Opcode.ALOAD, 1)
+                pushInt(index)
                 visitMethodInsn(
-                    Opcode.INVOKEVIRTUAL,
-                    module,
-                    ScalaRuntimeMemberNames.FROM_PRODUCT,
-                    NES("(L$PRODUCT_INTERNAL_NAME;)$rootDesc"),
-                    false,
+                    Opcode.INVOKEINTERFACE,
+                    PRODUCT_INTERNAL_NAME,
+                    ScalaRuntimeMemberNames.PRODUCT_ELEMENT,
+                    NES("(I)Ljava/lang/Object;"),
+                    true,
                 )
-                visitInsn(Opcode.ARETURN)
+                unbox(accessor.descriptor)
             }
+            visitMethodInsn(Opcode.INVOKESPECIAL, root, CONSTRUCTOR_NAME, ctorDescriptor, false)
+            visitInsn(Opcode.ARETURN)
+        }
+    }
 
-            for ([name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, hostDescriptor, varargElementInternalName] in spec.facade
-                ?.forwarders
-                .orEmpty()) {
-                // A repeated parameter is a Seq on the Scala side and the host's array on the Kotlin side, so
-                // the host lookup and the call use the host descriptor and the trailing Seq is copied into an array.
-                val callDescriptor = if (varargElementInternalName != null) hostDescriptor else descriptor
-                when (val shape = shapeOf(hostInternalName)) {
-                    null -> {
-                        skippedForwarders += "kettle: $module.$name forwards to $hostInternalName, " +
-                            "which has no compiled class file; skipped"
-                    }
-
-                    else -> {
-                        val key = hostName + callDescriptor
-                        val actualIsStatic = shape.methods[key]
-                        when {
-                            actualIsStatic == null -> {
-                                skippedForwarders += "kettle: $module.$name expected " +
-                                    "$hostInternalName.$hostName$callDescriptor, but that host " +
-                                    "declares under '$hostName': " +
-                                    shape.methods.keys.filter { it.startsWith(hostName) }
-                            }
-
-                            actualIsStatic != hostIsStatic -> {
-                                skippedForwarders += "kettle: $module.$name expected " +
-                                    "$hostInternalName.$hostName$callDescriptor to be " +
-                                    "${if (hostIsStatic) "static" else "an instance method"}, but it is " +
-                                    "${if (actualIsStatic) "static" else "an instance method"}; skipped"
-                            }
-
-                            else -> {
-                                val type = Type.getType(descriptor)
-                                val paramDescriptors = type.argumentTypes.map { it.descriptor }
-                                method(name, descriptor) {
-                                    if (hostIsStatic) {
-                                        loadForwarderArgs(
-                                            paramDescriptors,
-                                            varargElementInternalName,
-                                        )
-                                        visitMethodInsn(
-                                            Opcode.INVOKESTATIC,
-                                            hostInternalName,
-                                            hostName,
-                                            callDescriptor,
-                                            false,
-                                        )
-                                    } else {
-                                        // A COMPANION's singleton is a named static field on its OUTER class
-                                        // (`GETSTATIC outer.<CompanionName>`), never an INSTANCE field on the companion
-                                        // class itself -- the plain-object INSTANCE shape below is for every other instance
-                                        // forwarder (a plain top-level `object`), which really does carry that field.
-                                        if (companionOuterInternalName != null && companionFieldName != null) {
-                                            visitFieldInsn(
-                                                Opcode.GETSTATIC,
-                                                companionOuterInternalName,
-                                                companionFieldName,
-                                                NES("L$hostInternalName;"),
-                                            )
-                                        } else {
-                                            visitFieldInsn(
-                                                Opcode.GETSTATIC,
-                                                hostInternalName,
-                                                JvmNames.INSTANCE,
-                                                NES("L$hostInternalName;"),
-                                            )
-                                        }
-                                        loadForwarderArgs(
-                                            paramDescriptors,
-                                            varargElementInternalName,
-                                        )
-                                        visitMethodInsn(
-                                            Opcode.INVOKEVIRTUAL,
-                                            hostInternalName,
-                                            hostName,
-                                            callDescriptor,
-                                            false,
-                                        )
-                                    }
-                                    emitReturn(type.returnType)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // One new reduced-arity INSTANCE method per trailing-default-suffix overload among the
-            // companion's own methods -- identical shape to ModuleFacadeRuntimeBacking's own use of
-            // DefaultForwarderRuntimeBacking, just landing on THIS (case-class companion) module class.
-            for (declared in spec.facade?.defaultForwarders.orEmpty()) {
-                val hostBytes = hostClassBytes(declared.hostInternalName)
-                val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes)
-                val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes)
-                if (reason != null) {
-                    skippedForwarders += reason
-                } else {
-                    method(forwarder.name, forwarder.descriptor) {
-                        emitBody(forwarder)
-                    }
-                }
-            }
-
-            // One new INSTANCE method per operator-alias forwarder among the companion's own methods --
-            // identical shape to ModuleFacadeRuntimeBacking's own use of OperatorAliasRuntimeBacking, just
-            // landing on THIS (case-class companion) module class.
-            for (alias in spec.facade?.operatorAliases.orEmpty()) {
-                val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
-                if (reason != null) {
-                    skippedForwarders += reason
-                } else {
-                    method(alias.name, alias.descriptor) {
-                        OperatorAliasRuntimeBacking.emitBody(this, alias)
-                    }
-                }
-            }
-
-            // One new method per getter-less, field-backed companion val (the companion type-handle val
-            // among them) -- identical shape to ModuleFacadeRuntimeBacking's own use of
-            // CompanionFieldRuntimeBacking, just landing on THIS (case-class companion) module class.
-            for (forwarder in spec.facade?.fieldForwarders.orEmpty()) {
-                val reason = CompanionFieldRuntimeBacking.verify(
-                    forwarder,
-                    hostClassBytes(forwarder.fieldOwnerInternalName),
-                )
-                if (reason != null) {
-                    skippedForwarders += reason
-                } else {
-                    method(forwarder.name, forwarder.descriptor) {
-                        emitBody(forwarder)
-                    }
-                }
-            }
+    private fun ClassFileEditor.Emitter.fromProductBridgeMethod(module: NonEmptyString, rootDesc: String) {
+        // The bridge is not optional: summon[Mirror.ProductOf[Point]].fromProduct(...) compiles to
+        // invokeinterface scala/deriving/Mirror$Product.fromProduct(Lscala/Product;)Ljava/lang/Object;,
+        // which resolves against the erased interface method, not the specialised one.
+        method(
+            ScalaRuntimeMemberNames.FROM_PRODUCT,
+            NES("(L$PRODUCT_INTERNAL_NAME;)Ljava/lang/Object;"),
+            access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
+        ) {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitVarInsn(Opcode.ALOAD, 1)
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                module,
+                ScalaRuntimeMemberNames.FROM_PRODUCT,
+                NES("(L$PRODUCT_INTERNAL_NAME;)$rootDesc"),
+                false,
+            )
+            visitInsn(Opcode.ARETURN)
         }
     }
 
@@ -467,105 +337,130 @@ internal object CaseClassRuntimeBacking {
         val realAccessors = spec.accessors.mapIndexed { index, accessor ->
             RuntimeBackingSpec.Accessor(accessor.name, realDescriptors[index])
         }
-        val rootDesc = "L$root;"
 
         val augmentedRoot = ClassFileEditor.augment(
             rootClassBytes,
             addInterfaces = [PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
-            for ((name, descriptor) in realAccessors) {
-                method(name, descriptor.asNoArgMethodDescriptor()) {
-                    visitVarInsn(Opcode.ALOAD, 0)
-                    visitFieldInsn(Opcode.GETFIELD, root, name, descriptor)
-                    visitInsn(Type.getType(descriptor).getOpcode(Opcode.IRETURN))
-                }
-            }
-
-            for ([index, accessor] in realAccessors.withIndex()) {
-                method(NES("_${index + 1}"), accessor.descriptor.asNoArgMethodDescriptor()) {
-                    visitVarInsn(Opcode.ALOAD, 0)
-                    visitFieldInsn(
-                        Opcode.GETFIELD,
-                        root,
-                        accessor.name,
-                        accessor.descriptor,
-                    )
-                    visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcode.IRETURN))
-                }
-            }
-
-            method(
-                ScalaRuntimeMemberNames.COPY,
-                realAccessors.map { it.descriptor }.asMethodDescriptor(rootDesc),
-            ) {
-                constructAndReturn(root, ctorDescriptor, realAccessors.map { it.descriptor })
-            }
-
-            // One real reduced-arity `copy` overload per spec.copyOverloads entry. Its omitted
-            // arguments are read from the receiver's OWN current field (ALOAD 0; GETFIELD), which is
-            // Scala's semantics for an omitted `copy` argument -- there is no kotlinc `copy$default$N`
-            // to forward to. ClassFileEditor.Emitter.method silently skips an already-declared
-            // name+descriptor, so a candidate colliding with the full-arity `copy` is a no-op (the
-            // mapper's erasure filter should have prevented it upstream).
-            for ((suppliedIndices) in spec.copyOverloads) {
-                val supplied = suppliedIndices.joinToString("") { realAccessors[it].descriptor }
-                method(ScalaRuntimeMemberNames.COPY, NES("($supplied)$rootDesc")) {
-                    constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, suppliedIndices)
-                }
-            }
-
-            method(NES("canEqual"), NES("(Ljava/lang/Object;)Z")) {
-                visitVarInsn(Opcode.ALOAD, 1)
-                visitTypeInsn(Opcode.INSTANCEOF, root)
-                visitInsn(Opcode.IRETURN)
-            }
-
-            method(NES("productArity"), NES("()I")) {
-                pushInt(realAccessors.size)
-                visitInsn(Opcode.IRETURN)
-            }
-
-            method(NES("productPrefix"), NES("()Ljava/lang/String;")) {
-                visitLdcInsn(spec.simpleName)
-                visitInsn(Opcode.ARETURN)
-            }
-
-            method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, NES("(I)Ljava/lang/Object;")) {
-                emitProductElementSwitch(root, realAccessors)
-            }
-
-            method(NES("productElementName"), NES("(I)Ljava/lang/String;")) {
-                emitProductElementNameSwitch(realAccessors)
-            }
-
-            method(NES("productIterator"), NES("()Lscala/collection/Iterator;")) {
-                visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(
-                    Opcode.INVOKESTATIC,
-                    PRODUCT_INTERNAL_NAME,
-                    NES("productIterator$"),
-                    NES("(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;"),
-                    true,
-                )
-                visitInsn(Opcode.ARETURN)
-            }
-
-            method(NES("productElementNames"), NES("()Lscala/collection/Iterator;")) {
-                visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(
-                    Opcode.INVOKESTATIC,
-                    PRODUCT_INTERNAL_NAME,
-                    NES("productElementNames$"),
-                    NES("(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;"),
-                    true,
-                )
-                visitInsn(Opcode.ARETURN)
-            }
+            emitAccessorMethods(root, realAccessors)
+            emitCopyMethods(spec, root, ctorDescriptor, realAccessors)
+            emitProductShapeMethods(spec, root, realAccessors)
+            emitProductIteratorMethods()
         }
 
         val skippedForwarders = mutableListOf<String>()
         val moduleBytes = moduleClass(spec, ctorDescriptor, hostClassBytes, skippedForwarders)
         return BackingResult.Backed(Applied(augmentedRoot, moduleBytes, skippedForwarders))
+    }
+
+    private fun ClassFileEditor.Emitter.emitAccessorMethods(
+        root: NonEmptyString,
+        realAccessors: List<RuntimeBackingSpec.Accessor>,
+    ) {
+        for ((name, descriptor) in realAccessors) {
+            method(name, descriptor.asNoArgMethodDescriptor()) {
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitFieldInsn(Opcode.GETFIELD, root, name, descriptor)
+                visitInsn(Type.getType(descriptor).getOpcode(Opcode.IRETURN))
+            }
+        }
+
+        for ([index, accessor] in realAccessors.withIndex()) {
+            method(NES("_${index + 1}"), accessor.descriptor.asNoArgMethodDescriptor()) {
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitFieldInsn(
+                    Opcode.GETFIELD,
+                    root,
+                    accessor.name,
+                    accessor.descriptor,
+                )
+                visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcode.IRETURN))
+            }
+        }
+    }
+
+    private fun ClassFileEditor.Emitter.emitCopyMethods(
+        spec: RuntimeBackingSpec.CaseClass,
+        root: NonEmptyString,
+        ctorDescriptor: NonEmptyString,
+        realAccessors: List<RuntimeBackingSpec.Accessor>,
+    ) {
+        val rootDesc = "L$root;"
+        method(
+            ScalaRuntimeMemberNames.COPY,
+            realAccessors.map { it.descriptor }.asMethodDescriptor(rootDesc),
+        ) {
+            constructAndReturn(root, ctorDescriptor, realAccessors.map { it.descriptor })
+        }
+
+        // One real reduced-arity `copy` overload per spec.copyOverloads entry. Its omitted
+        // arguments are read from the receiver's OWN current field (ALOAD 0; GETFIELD), which is
+        // Scala's semantics for an omitted `copy` argument -- there is no kotlinc `copy$default$N`
+        // to forward to. ClassFileEditor.Emitter.method silently skips an already-declared
+        // name+descriptor, so a candidate colliding with the full-arity `copy` is a no-op (the
+        // mapper's erasure filter should have prevented it upstream).
+        for ((suppliedIndices) in spec.copyOverloads) {
+            val supplied = suppliedIndices.joinToString("") { realAccessors[it].descriptor }
+            method(ScalaRuntimeMemberNames.COPY, NES("($supplied)$rootDesc")) {
+                constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, suppliedIndices)
+            }
+        }
+    }
+
+    private fun ClassFileEditor.Emitter.emitProductShapeMethods(
+        spec: RuntimeBackingSpec.CaseClass,
+        root: NonEmptyString,
+        realAccessors: List<RuntimeBackingSpec.Accessor>,
+    ) {
+        method(NES("canEqual"), NES("(Ljava/lang/Object;)Z")) {
+            visitVarInsn(Opcode.ALOAD, 1)
+            visitTypeInsn(Opcode.INSTANCEOF, root)
+            visitInsn(Opcode.IRETURN)
+        }
+
+        method(NES("productArity"), NES("()I")) {
+            pushInt(realAccessors.size)
+            visitInsn(Opcode.IRETURN)
+        }
+
+        method(NES("productPrefix"), NES("()Ljava/lang/String;")) {
+            visitLdcInsn(spec.simpleName)
+            visitInsn(Opcode.ARETURN)
+        }
+
+        method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, NES("(I)Ljava/lang/Object;")) {
+            emitProductElementSwitch(root, realAccessors)
+        }
+
+        method(NES("productElementName"), NES("(I)Ljava/lang/String;")) {
+            emitProductElementNameSwitch(realAccessors)
+        }
+    }
+
+    private fun ClassFileEditor.Emitter.emitProductIteratorMethods() {
+        method(NES("productIterator"), NES("()Lscala/collection/Iterator;")) {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(
+                Opcode.INVOKESTATIC,
+                PRODUCT_INTERNAL_NAME,
+                NES("productIterator$"),
+                NES("(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;"),
+                true,
+            )
+            visitInsn(Opcode.ARETURN)
+        }
+
+        method(NES("productElementNames"), NES("()Lscala/collection/Iterator;")) {
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(
+                Opcode.INVOKESTATIC,
+                PRODUCT_INTERNAL_NAME,
+                NES("productElementNames$"),
+                NES("(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;"),
+                true,
+            )
+            visitInsn(Opcode.ARETURN)
+        }
     }
 }
 
