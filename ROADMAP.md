@@ -1291,16 +1291,18 @@ Plans:
 
 **Milestone**: v0.27
 **Goal:** Tracked files that nothing reads are found by consumer, not by name, and removed one group at a time.
-**Requirements**: CLEAN-01
+**Requirements**: CLEAN-01, CLEAN-04
 **Depends on:** none. `docs/` is EXCLUDED from the census until Phases 166 and 167 are merged (decision 2026-11-14).
 **Success criteria:**
 1. A tested script (`tools/unreferenced.py`, in the repo) classifies every tracked file by reference count and dynamic-access flag (directory globbed or listed by code); no flagged file is removed without a recorded hand check; `ask-user` rows wait for the user.
 2. Each removal group is one commit, with the touched modules compiling and per-testcase counts equal except the removed tests, whose list must equal the compare's missing-test output exactly.
-**Plans:** 2 plans
+3. No Arrow source is vendored: the 28 files are generated from a clone pinned by one `kettleArrowPin` property, byte-identical to the former tree (spike-proven), the Arrow-facing tests pass unchanged with the configuration cache, and an offline run fails with a clear message instead of skipping.
+**Plans:** 3 plans
 
 Plans:
 - [ ] 189-01-PLAN.md — reference-finder script and census
 - [ ] 189-02-PLAN.md — group-by-group removal with parity
+- [ ] 189-03-PLAN.md — replace the 30 vendored Arrow 2.2.3 files with a pinned sparse clone fetched by a cacheable Gradle task (spike, wire, delete; baseline kept outside the tree)
 
 ### Phase 190: CLEAN-RESIDUE-01 — Planning Residue and Comment Hygiene
 
@@ -1635,9 +1637,10 @@ Plans:
 - [ ] **REFAC3-SUPPRESS-01** (Phase 192): Every suppress in the repo (arrow vendored fixtures excluded) is removed or justified with a comment, and a CI guard with a one-way ceiling keeps it that way.
 - [ ] **CLEAN-01** (Phase 189): Tracked files without a consumer are removed group by group, found by reference and dynamic-access analysis.
 - [ ] **CLEAN-02** (Phase 190): No planning residue or narration comments remain outside the allowed places; test renames are proven by a rename table.
+- [ ] **CLEAN-04** (Phase 189): The vendored Arrow 2.2.3 source tree is replaced by a pinned, cacheable, configuration-cache-safe test-time clone; the coverage baseline is kept as a pin-checked file and no test changes what it asserts.
 - [ ] **CLEAN-03** (Phase 191): Stale worktrees, branches and ignore patterns are pruned as approved, and a CI grep gate, proven red then green, prevents regressions.
 
-Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3-SUPPRESS-01 192, CLEAN-01 189, CLEAN-02 190, CLEAN-03 191 (all Pending).
+Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3-SUPPRESS-01 192, CLEAN-01 189, CLEAN-02 190, CLEAN-03 191, CLEAN-04 189 (all Pending).
 
 
 - [ ] **PUBLISH-01** (Phase 195): A release version is derived from a `vX.Y.Z[-pre]` tag by a tested script and accepted by the build only as an explicit `-PreleaseVersion`; every publishable module produces main, sources and javadoc jars, POM and module metadata, enforced by the publication checker; the default snapshot build is unchanged.
