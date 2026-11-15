@@ -14,6 +14,8 @@ fun nest(b: Box<Box<String>>): String = "n:" + b.v.v
 
 fun bounded(b: CBox<String>): Int = b.v.length
 
+fun boundedBox(s: String): CBox<String> = CBox(s)
+
 class Holder {
     fun take(b: Box<String>): String = "t:" + b.v
 }

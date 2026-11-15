@@ -39,6 +39,18 @@ internal val KOTLIN_RESULT_DOTTED_NAME: NonEmptyString = NES("kotlin.Result")
 internal fun KTypeRef.isDirectResult(): Boolean = dottedName == KOTLIN_RESULT_DOTTED_NAME && !isNullable
 
 /**
+ * A non-null generic `@JvmInline value class` (`Box<String>`) other than `kotlin.Result`: kotlinc compiles
+ * every direct occurrence to the erased underlying type, so the position keeps its boxed Scala view and a
+ * runtime bridge unboxes or boxes it around the real call.
+ */
+internal fun KTypeRef.isBridgedGenericValueClass(): Boolean =
+    isValueClass && !isNullable && typeArguments.isNotEmpty() && dottedName != KOTLIN_RESULT_DOTTED_NAME
+
+/** True when a bridged generic value class position can be backed for this function shape. */
+private fun KFunctionDecl.genericValueClassBridgeable(): Boolean =
+    !isSuspend && !isAbstract && valueParameters.none { it.hasDefault || it.isVararg }
+
+/**
  * Maps one Kotlin function to one or more [Scala3DefDef]s -- the single shared mapping point for all three
  * routings (top-level facade, class member, object member) -- plus one synthesized overload per
  * dropped-defaulted-parameter combination (trailing-run drops, plus every non-trailing subset, capped at
@@ -124,7 +136,7 @@ private fun KFunctionDecl.mapErased(
 
         val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass, seqForwarded, reifiedClassParams)
 
-        val signature = erasePrimarySignature(fullName, seqForwarded, jvmOwnerIsStatic, reifiedClassParams)
+        val signature = erasePrimarySignature(fullName, seqForwarded, jvmOwnerIsStatic, ownerIsValueClass, reifiedClassParams)
 
         val bridges = computeDirectResultBridges()
 
@@ -220,6 +232,7 @@ private fun KFunctionDecl.erasePrimarySignature(
     fullName: NonEmptyString,
     seqForwarded: Boolean,
     jvmOwnerIsStatic: Boolean,
+    ownerIsValueClass: Boolean,
     reifiedClassParams: List<NonEmptyString>,
 ): ErasedPrimarySignature {
     // A table-stakes `@JvmInline value class` at a DIRECT non-nullable return
@@ -232,8 +245,14 @@ private fun KFunctionDecl.erasePrimarySignature(
     // its boxed class instead of the erased underlying type.
     val erasedReturn = returnUnderlying.takeUnless { isSuspend }
 
+    val bridgeable = !ownerIsValueClass && genericValueClassBridgeable()
     if (erasedReturn == null) {
-        mapper.refuseAndAbortIfUnrepresentable(returnType, "function", fullName)
+        mapper.refuseAndAbortIfUnrepresentable(
+            returnType,
+            "function",
+            fullName,
+            genericValueClassBridged = bridgeable && !returnType.isNullable,
+        )
     }
 
     // Kotlin context parameters become a leading Scala 3 `using` clause. Each is
@@ -260,7 +279,10 @@ private fun KFunctionDecl.erasePrimarySignature(
             // Same machinery as every other type reference: a generic (applied) receiver type
             // such as `Either<A, B>` is rejected here, not specially handled — this is a
             // pre-existing limit, not specific to extension functions.
-            val receiverInfo = Scala3TypeMapping.unrepresentableInfo(receiver.type)
+            val receiverInfo = Scala3TypeMapping.unrepresentableInfo(
+                receiver.type,
+                genericValueClassBridged = bridgeable && !receiver.type.isNullable,
+            )
             if (receiverInfo != null) {
                 mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
             }
@@ -269,20 +291,25 @@ private fun KFunctionDecl.erasePrimarySignature(
     }
 
     var valueClassInSignature = returnUnderlying != null || erasedReceiver != null
+    val bridgedGenericReceiver = bridgeable && extensionReceiver?.type?.isBridgedGenericValueClass() == true
     // MEASURED: the real compiled host name is mangled only by a PARAMETER-position erasure --
     // a return-only erasure (`fun mint(raw: Long): UserId`) compiles to a plain, unmangled name.
     // Tracked separately from `valueClassInSignature` (which stays return-inclusive, driving the
     // unrelated suspend/default-argument refusals below) to pick the correct host-name lookup.
     // A suspend member returning a value class is mangled even though its parameters are not: only a
     // top-level (static facade) suspend function keeps the plain name.
-    var realHostNameMangled = erasedReceiver != null || (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
+    var realHostNameMangled = erasedReceiver != null || bridgedGenericReceiver ||
+        (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
     val params = valueParameters.mapIndexed { index, vp ->
         // Same direct-position erase as the return type above.
         val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)
         if (erased == null) {
-            mapper.refuseAndAbortIfUnrepresentable(vp.type, "function", fullName)
+            mapper.refuseAndAbortIfUnrepresentable(vp.type, "function", fullName, genericValueClassBridged = bridgeable)
         } else {
             valueClassInSignature = true
+            realHostNameMangled = true
+        }
+        if (bridgeable && vp.type.isBridgedGenericValueClass()) {
             realHostNameMangled = true
         }
         // A NULLABLE value-class parameter is boxed, not erased -- but real kotlinc still
@@ -361,14 +388,14 @@ private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
     // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
     // always null for it), so no interaction with the value-class erase path exists here.
     // Scoped to concrete members only -- an abstract member has no forwarder to bridge.
-    val directBridgeReturn = !isAbstract && returnType.isDirectResult()
+    val directBridgeReturn = !isAbstract && (returnType.isDirectResult() || returnType.isBridgedGenericValueClass())
     val directBridgeParamIndices = if (isAbstract) {
         []
     } else {
         valueParameters
             .asSequence()
             .withIndex()
-            .filter { [_, vp] -> vp.type.isDirectResult() }
+            .filter { [_, vp] -> vp.type.isDirectResult() || vp.type.isBridgedGenericValueClass() }
             .map { it.index }
             .toSet()
     }
@@ -377,7 +404,8 @@ private fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
     // boxed by kotlinc itself. Scoped to concrete members only, same as the return/param siblings
     // above -- an abstract member has no forwarder to bridge.
     val receiverType = extensionReceiver?.type
-    val directBridgeReceiver = !isAbstract && receiverType?.isDirectResult() == true
+    val directBridgeReceiver = !isAbstract &&
+        (receiverType?.isDirectResult() == true || receiverType?.isBridgedGenericValueClass() == true)
     return DirectResultBridges(directBridgeReturn, directBridgeParamIndices, directBridgeReceiver)
 }
 
@@ -610,8 +638,10 @@ internal fun KPropertyDecl.toScala3(
     context(location) {
         // kotlinc erases a table-stakes value class at a class property's field and accessors.
         val erased = ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }
+        val bridgedGetter = erased == null && !isMutable && !isAbstract && !isOverride && !ownerIsValueClass &&
+            (jvmGetterName != null || jvmFieldName == null) && type.isBridgedGenericValueClass()
         if (erased == null) {
-            mapper.refuseAndAbortIfUnrepresentable(type, "property", ownerFullName dot name)
+            mapper.refuseAndAbortIfUnrepresentable(type, "property", ownerFullName dot name, bridgedGetter)
         }
         // Mirrors KFunctionDecl.map's own `valueClassMemberBridge` computation -- a property getter
         // has no params/receiver/suspend shape to gap-check (unlike a method), so this is simply
@@ -641,6 +671,7 @@ internal fun KPropertyDecl.toScala3(
             // a final accessor kotlinc already generated higher up (AbstractList.size).
             targetName = ifOrNull((isAbstract && !abstractAccessorBridged) || isOverride) { jvmGetterName },
             valueClassMemberBridge = ownerIsValueClass && !hasDispatchableTwin,
+            directBridgeGetter = bridgedGetter,
         )
     }
 }

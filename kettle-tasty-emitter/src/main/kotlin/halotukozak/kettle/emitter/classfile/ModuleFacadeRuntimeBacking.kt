@@ -908,12 +908,12 @@ internal object ModuleFacadeRuntimeBacking {
             // compiled to a `private` JVM method) -- `verify` below only confirms EXISTENCE and
             // staticness, never public-ness, so a bridge whose real target is private needs the exact
             // same transplant-or-skip treatment the ordinary forwarders loop above already applies.
-            val resolvedBridges = spec.facade.directBoxBridges.mapNotNull { bridge ->
+            val resolvedBridges = spec.facade.directBoxBridges.mapNotNull { declared ->
                 nullable {
-                    val hostBytesForBridge = hostClassBytes(bridge.hostInternalName)
-                    val reason = DirectBoxBridgeRuntimeBacking.verify(bridge, hostBytesForBridge)
-                    if (reason != null) {
-                        skip(reason)
+                    val hostBytesForBridge = hostClassBytes(declared.hostInternalName)
+                    val bridge = when (val resolved = DirectBoxBridgeRuntimeBacking.resolve(declared, hostBytesForBridge)) {
+                        is BackingResult.Backed -> resolved.value
+                        is BackingResult.Skipped -> skip(resolved.reason)
                     }
                     val bridgeTransplantOps = when {
                         DirectBoxBridgeRuntimeBacking.isPublicTarget(

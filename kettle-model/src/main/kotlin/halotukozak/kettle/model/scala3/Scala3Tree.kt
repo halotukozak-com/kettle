@@ -727,6 +727,12 @@ data class Scala3ValDef(
      * fact. The emitter patches a real instance method under this name that forwards to the real one.
      */
     val valueClassMemberBridge: Boolean = false,
+    /**
+     * True for a read-only property whose type is a generic `@JvmInline value class` (`Box<String>`): kotlinc
+     * compiles its getter to the erased underlying type under a mangled name, so the emitter patches a getter
+     * returning the box class that calls the real one and boxes its result.
+     */
+    val directBridgeGetter: Boolean = false,
 ) : Scala3JvmBackedMember
 
 /** One Scala 3 enum case, emitted as a `val` in the enum's companion. */

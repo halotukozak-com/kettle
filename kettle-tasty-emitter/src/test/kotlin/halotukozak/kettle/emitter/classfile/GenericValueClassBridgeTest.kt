@@ -7,11 +7,13 @@ import halotukozak.kettle.emitter.asm.ClassFileVersion
 import halotukozak.kettle.emitter.asm.ClassWriter
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.support.instructionsOf
+import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -35,7 +37,11 @@ class GenericValueClassBridgeTest {
     private val boxOfString = Scala3TypeRef(pkg, NES("Box"), typeArguments = [Scala3TypeRef.STRING])
     private val boxOfInt = Scala3TypeRef(pkg, NES("Box"), typeArguments = [Scala3TypeRef.INT])
 
-    private class StubMethod(val name: String, val descriptor: String, val isStatic: Boolean)
+    private class StubMethod(
+        val name: String,
+        val descriptor: String,
+        val isStatic: Boolean
+    )
 
     private fun stubHostBytes(internalName: String, vararg methods: StubMethod): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
@@ -80,7 +86,11 @@ class GenericValueClassBridgeTest {
         ),
     )
 
-    private fun applyFacade(unit: Scala3SourceUnit, hostBytes: ByteArray, roundTrip: Boolean = false): BackingResult<*> {
+    private fun applyFacade(
+        unit: Scala3SourceUnit,
+        hostBytes: ByteArray,
+        roundTrip: Boolean = false
+    ): BackingResult<*> {
         val allFor = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val spec = if (roundTrip) {
             RuntimeBackingSpec.parse(RuntimeBackingSpec.render(allFor)) as RuntimeBackingSpec.ModuleFacade
@@ -269,13 +279,15 @@ class GenericValueClassBridgeTest {
         val unit = Scala3SourceUnit(
             pkg,
             NES("Holder"),
-            classDef = halotukozak.kettle.model.scala3.Scala3ClassDef(
+            classDef = Scala3ClassDef(
                 packageName = pkg,
                 simpleName = NES("Holder"),
+                classParent = Scala3TypeRef.OBJECT,
                 methods = [member],
             ),
         )
-        val spec = RuntimeBackingSpec.allFor(unit)
+        val spec = RuntimeBackingSpec
+            .allFor(unit)
             .filterIsInstance<RuntimeBackingSpec.DirectBoxBridgeRoot>()
             .single()
         val host = stubHostBytes(
@@ -292,6 +304,46 @@ class GenericValueClassBridgeTest {
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL $boxInternalName.unbox-impl()Ljava/lang/Object;",
                 "INVOKEVIRTUAL kettle/sample/Holder.take-fmjqIBg(Ljava/lang/Object;)Ljava/lang/String;",
+                "INSN_${Opcode.ARETURN}",
+            )
+    }
+
+    @Test
+    fun `a generic value class property getter boxes the mangled real getter`() {
+        val prop = Scala3ValDef(
+            name = NES("prop"),
+            type = boxOfString,
+            jvmOwnerInternalName = NES("kettle/sample/Holder"),
+            jvmOwnerIsStatic = false,
+            directBridgeGetter = true,
+        )
+        val unit = Scala3SourceUnit(
+            pkg,
+            NES("Holder"),
+            classDef = Scala3ClassDef(
+                packageName = pkg,
+                simpleName = NES("Holder"),
+                classParent = Scala3TypeRef.OBJECT,
+                values = [prop],
+            ),
+        )
+        val spec = RuntimeBackingSpec
+            .allFor(unit)
+            .filterIsInstance<RuntimeBackingSpec.DirectBoxBridgeRoot>()
+            .single()
+        val host = stubHostBytes(
+            "kettle/sample/Holder",
+            StubMethod("getProp--5rKJa8", "()Ljava/lang/Object;", isStatic = false),
+        )
+        val result = DirectBoxBridgeRuntimeBacking.apply(spec, host)
+
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+        result.value.skipped.shouldBeEmpty()
+        instructionsOf(result.value.rootBytes, "prop", "()Lkettle/sample/Box;") shouldBe
+            listOf(
+                "VAR_${Opcode.ALOAD} 0",
+                "INVOKEVIRTUAL kettle/sample/Holder.getProp--5rKJa8()Ljava/lang/Object;",
+                "INVOKESTATIC $boxInternalName.box-impl(Ljava/lang/Object;)L$boxInternalName;",
                 "INSN_${Opcode.ARETURN}",
             )
     }

@@ -1,6 +1,6 @@
 package kettle.consumer.g62param
 
-import kettle.sample.{Box, CBox, Holder, bounded, describe, nest}
+import kettle.sample.{Box, Holder, bounded, boundedBox, describe, nest}
 
 object Consumer {
   def run: String =
@@ -8,7 +8,7 @@ object Consumer {
       describe(Box("a")),
       describe(Box(4), 3),
       nest(Box(Box("z"))),
-      bounded(CBox("four")),
+      bounded(boundedBox("four")),
       new Holder().take(Box("m"))
     ).mkString("|")
 }

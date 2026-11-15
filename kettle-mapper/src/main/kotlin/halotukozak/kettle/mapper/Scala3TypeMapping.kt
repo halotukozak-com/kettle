@@ -233,19 +233,20 @@ object Scala3TypeMapping {
      * An ORDINARY dotted nested-class reference (`Either.Left`) is representable too — see
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
-    fun unrepresentableInfo(ref: KTypeRef): UnrepresentableInfo? =
-        unrepresentableInfoOf(Position(ref, direct = true))
+    fun unrepresentableInfo(ref: KTypeRef, genericValueClassBridged: Boolean = false): UnrepresentableInfo? =
+        unrepresentableInfoOf(Position(ref, direct = true, genericValueClassBridged))
 
     // `Position.direct` is true for the reference a declaration site itself carries and false for any type
-    // argument nested inside it.
-    private data class Position(val ref: KTypeRef, val direct: Boolean)
+    // argument nested inside it. `genericValueClassBridged` is true only for a site whose generic value class is
+    // bridged at runtime (a function parameter, return or receiver, or a read-only property).
+    private data class Position(val ref: KTypeRef, val direct: Boolean, val genericValueClassBridged: Boolean)
 
-    private val unrepresentableInfoOf = DeepRecursiveFunction<Position, UnrepresentableInfo?> { (ref, direct) ->
+    private val unrepresentableInfoOf = DeepRecursiveFunction<Position, UnrepresentableInfo?> { (ref, direct, bridged) ->
         when {
             // A generic value class (other than kotlin.Result) in a direct declaration position erases to its
-            // own unboxed underlying under a mangled host name; only the boxed type-argument position is
-            // representable.
-            direct && ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME &&
+            // own unboxed underlying under a mangled host name; unless the site bridges it, only the boxed
+            // type-argument position is representable.
+            direct && !bridged && ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME &&
                 ref.typeArguments.isNotEmpty() ->
                 UnrepresentableInfo(
                     UnsupportedConstruct.VALUE_CLASS,
@@ -263,10 +264,10 @@ object Scala3TypeMapping {
             // A type argument is itself a type reference and is subject to every rule above. Checked after
             // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
             // alias to a generic value class) are checked last.
-            else -> ref.typeArguments.firstNotNullOfOrNull { callRecursive(Position(it, direct = false)) }
+            else -> ref.typeArguments.firstNotNullOfOrNull { callRecursive(Position(it, direct = false, genericValueClassBridged = false)) }
                 ?: ref.abbreviation
                     ?.typeArguments
-                    ?.firstNotNullOfOrNull { callRecursive(Position(it, direct = false)) }
+                    ?.firstNotNullOfOrNull { callRecursive(Position(it, direct = false, genericValueClassBridged = false)) }
         }
     }
 
@@ -344,8 +345,9 @@ object Scala3TypeMapping {
      * [BUILTINS] key. Anything dotted that misses the table still falls through to [ownerQualified] below.
      */
     fun KTypeRef.toScala3(): Scala3TypeRef {
-        // Checked once for the whole tree: the check itself recurses into every type argument.
-        val reason = unrepresentableReason(this)
+        // Checked once for the whole tree: the check itself recurses into every type argument. A generic value
+        // class at the root is accepted here because the sites that bridge it run their own refusal first.
+        val reason = unrepresentableInfo(this, genericValueClassBridged = true)?.reason
         require(reason == null) { reason.orEmpty() }
         return toScala3(this)
     }

@@ -195,19 +195,25 @@ surface and for shapes that are *unmeasured* but not refused.
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                                                                    | Status today                                                                   | Why                                                                                               | Could we? | Condition                                                                 |
 |------------------------------------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
-| `@JvmInline value class` (`VALUE_CLASS`)                         | `fun use(b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: three specific shapes (see note); non-generic value classes ship broadly | A generic value class in a direct signature position is not yet mapped; a non-public constructor is a deliberate access decision | Maybe     | Map the direct generic position; the private constructor stays by design |
+| `@JvmInline value class` (`VALUE_CLASS`)                         | `class Holder(val b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: specific shapes (see note); non-generic value classes and generic ones in direct function, receiver and property positions ship | A generic value class in a position with no bridge is not yet mapped; a non-public constructor is a deliberate access decision | Maybe     | Bridge the remaining positions; the private constructor stays by design |
 | Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | none: every member shape ships, including `suspend` with a defaulted parameter or a direct `kotlin.Result` | No longer raised: no member is refused                                         | The instance bridge now covers the Continuation-carrying `$default` and the `Result` box form    | Yes       | The entry is kept only until the registry is trimmed                      |
 
 ### `@JvmInline value class`
 
-The category covers three refusals; everything else about value classes (non-generic classes at direct,
+The category covers the refusals below; everything else about value classes (non-generic classes at direct,
 generic, nullable and nested positions, unsigned types, `kotlin.Result`, functions mixing a value class with a
 defaulted parameter or a bare type-parameter return, generic value classes constructed and used as type
-arguments) ships.
+arguments) ships. A generic value class (`Box<T>`, also `Box<Box<String>>` and a bounded `Box<T : CharSequence>`)
+in a direct parameter, return or receiver position of a non-suspend, non-abstract function without defaulted or
+`vararg` parameters, and as a read-only property type, keeps its `Box[...]` view in Scala; kotlinc compiles the
+position to the erased underlying type under a mangled name, and the runtime backing unboxes and boxes around
+the real call, resolving the real method by its mangled name and erased shape.
 
-1. A value class that declares its own type parameter (`Box<T>`) in a direct parameter, return, receiver or
-   property position, except `kotlin.Result`. Construction, member access and use as a type argument ship. Real
-   hit: SQLDelight's `QueryResult.Value<T>`.
+1. A value class that declares its own type parameter (`Box<T>`) in a position that has no bridge, except
+   `kotlin.Result`: a constructor parameter, a supertype, a `var` or abstract or overriding property, a
+   nullable return, receiver or property, a `suspend` or abstract function, a function with a defaulted or
+   `vararg` parameter, a member of a value class, and a function with a context parameter. Construction, member
+   access and use as a type argument ship. Real hit: SQLDelight's `QueryResult.Value<T>`.
 2. A `vararg` parameter whose element type erases to a value class. kotlinc itself rejects such source
    (`Prohibited vararg parameter type`, pinned by `ValueClassVarargKotlincRejectionTest`), so this case is not
    applicable to real input and the refusal is only a guard for input that did not come from kotlinc.
@@ -217,9 +223,10 @@ arguments) ships.
    `private[pkg]` forwarder is measured to be feasible, so that sub-case is a gap, not a limit.
 
 Pinned by `Scala3TypeMappingTest` ("a value class declaring its own type parameter stays refused") and
-`ValueClassMappingTest` ("an internal-constructor value class gets no companion apply and a located
-construction-refuse diagnostic"). Diagnostic:
-`[@JvmInline value class]`.
+`ValueClassMappingTest` ("a generic value class constructor parameter stays refused", the bridged parameter,
+return, receiver and nullable-parameter cases, and "an internal-constructor value class gets no companion apply
+and a located construction-refuse diagnostic"); the bridged positions run end to end in the
+`unsup151-62-*` plugin fixtures and their derived-jar twins. Diagnostic: `[@JvmInline value class]`.
 
 ### Value class member
 
