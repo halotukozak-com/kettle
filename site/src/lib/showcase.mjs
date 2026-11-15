@@ -30,6 +30,38 @@ export const scalaRanges = {
     '  val logger = new Logger()',
     '  println(s"greetWithLog(\\"Grace\\") = $greeted, logger.seen = ${logger.seen.toString}")',
   ],
+  enums: [
+    '  val allDirections = Direction.values',
+    '  for d <- allDirections do println(s"  $d -> opposite = ${opposite(d)}")',
+  ],
+  valueClasses: [
+    '  val stretched = raw(stretch(3.0))',
+    '  println(s"""raw(stretch(3.0)) = $stretched, nameOf(greetName("bob")) = $greeted2""")',
+  ],
+  companion: [
+    '  val c = Coord(7, 8)',
+    '  println(s"Coord(7, 8).show() = ${c.show()}")',
+  ],
+  defaults: [
+    '  println(s"greet(\\"Bob\\", \\"hi\\") = ${greet("Bob", "hi")}")',
+    '  println(s"r.area() = ${r.area()}, r.resize(newWidth = 10).area() = ${r.resize(newWidth = 10).area()}")',
+  ],
+  operators: [
+    '  val v1 = new Vec(1, 2)',
+    '  println(s"(-v1).show() = ${(-v1).show()}")',
+  ],
+  delegated: [
+    '  val lazyHolder = new LazyHolder()',
+    '  println(s"lazyHolder.value [by lazy] = ${lazyHolder.value}")',
+  ],
+  nullables: [
+    '  println(s"greetNullable(null) = ${greetNullable(null)}")',
+    '  println(s"findEven(4) = ${findEven(4)}, findEven(5) = ${findEven(5)}")',
+  ],
+  functional: [
+    '  println(s"applyTransformer(5, x => x * x) = ${applyTransformer(5, x => x * x)}")',
+    '  println(s"applyTwice(3, x => x + 1) = ${applyTwice(3, x => x + 1)}")',
+  ],
 };
 
 /** Every file whose content decides what the showcase prints: Main.scala and the Kotlin library it calls. */
