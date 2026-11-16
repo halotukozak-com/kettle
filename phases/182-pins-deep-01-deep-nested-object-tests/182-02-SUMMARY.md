@@ -18,17 +18,23 @@ fix landed in a different function than DESIGN.md named, and the depth is 4000, 
   - 20000 deep is out of reach by format (about 2.4 GB of pickle, past the 2 GiB ByteArray limit), so no copy removal can
     make it fit. The tests stay at 4000.
   - The three `KNOWN-GAP` markers are gone; the budget fell by 3 in that PR.
-- PR #132 (open, CI pending): the first main run after #123 showed that the local `tailrec fun findOutermost` inside the
+- PR #132 (merged 2026-11-16, 14:52 UTC): the first main run after #123 showed that the local `tailrec fun findOutermost` inside the
   `DeepRecursiveFunction` lambda in `JvmErasure.kt` compiles to a real self-recursive static call (checked with javap on
   `JvmErasure$internalNameOfFunction$1`), so depth 4000 overflowed the 256 KiB stack. The fix is a plain `while` loop.
-  Verified locally on the PR head: `DeepRuntimeBackingSpecTest` 4 tests and `DeepTreePicklerTest` 8 tests, 0 failures,
-  0 skipped. CI has not run on it (self-hosted runners offline; the `lint` job failed only because the runner died mid-job).
+  Verified locally on the PR head: `DeepRuntimeBackingSpecTest` 4 tests and `DeepTreePicklerTest` 8 tests, 0 failures, 0 skipped.
 
-## Open before 182-02 can be closed
+## Closed
 
-- #132 merged with a green `test-rest` and a green main run.
-- The `test-rest` duration before and after is not recorded (plan success criterion 2); read it from the first green run.
-- PINS-08 stays open until then.
+Main run 43890381718 (sha 93cf09490, after #132): `test-rest` is green on all three Scala legs.
+
+| leg | before (run 43873959953, pre-#132) | after (run 43890381718) |
+|---|---|---|
+| test-rest 3.3.9 | failure, about 3 min | success, 2 min 32 s |
+| test-rest 3.9.0 | failure, about 10 min | success, 2 min 23 s |
+| test-rest 3.10.1 | failure, about 2 min | success, 2 min 06 s |
+
+The "before" runs failed on the Deep stack overflow, so their durations are the time to failure, not a full run. PINS-08 and
+Phase 182 are closed; the other jobs of the run were still queued when this was written.
 
 ## Budget
 

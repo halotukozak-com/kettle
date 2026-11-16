@@ -794,7 +794,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 179: PINS-CTOR-01** - Reduced-arity companion apply
 - [x] **Phase 180: PINS-COMPANION-01** - Companion-nested types and real-class names
 - [ ] **Phase 181: PINS-NEGATIVES-01** - Intended negatives and the zero gate
-- [ ] **Phase 182: PINS-DEEP-01** - Deep nested-object tests (backlog 999.2)
+- [x] **Phase 182: PINS-DEEP-01** - Deep nested-object tests (backlog 999.2)
 - [ ] **Phase 185: REFAC3-CENSUS-01** (v0.26) — inspection and metrics census, conflict map against Phase 151.
 - [ ] **Phase 186: REFAC3-DEDUP-01** (v0.26) — remove duplicate helpers and literals.
 - [ ] **Phase 187: REFAC3-WHEELS-01** (v0.26) — replace reinvented wheels.
@@ -1234,9 +1234,9 @@ Plans:
 2. A 200-deep pickle byte-equality test passes before and after; both Deep tests run enabled at the reduced depth within the CI time-box with a d versus 2d growth-rate assertion; the `test-rest` duration before and after is recorded in the summary.
 **Plans:** 2 plans
 Plans:
-- [ ] 182-01-PLAN.md — depth sweep, attribution, options and recommendation
-- [ ] 182-02-PLAN.md — equality test first, pickler fix, reduced depth plus growth-rate assertion, re-enable
-  Status 2026-11-16: implemented as PR #123 (merged) and PR #132 (open, CI pending); see 182-02-SUMMARY.md. Not closed until #132 is merged with a green `test-rest`.
+- [x] 182-01-PLAN.md — depth sweep, attribution, options and recommendation
+- [x] 182-02-PLAN.md — equality test first, pickler fix, reduced depth plus growth-rate assertion, re-enable
+  Closed 2026-11-16: PR #123 and PR #132 merged; `test-rest` green on 3.3.9, 3.9.0 and 3.10.1 in main run 43890381718 (about 2 min 30 s each, was about 10 min and red on 3.9.0); see 182-02-SUMMARY.md.
 
 
 ### Phase 185: REFAC3-CENSUS-01 — Inspection and Metrics Census
@@ -2014,7 +2014,7 @@ Plans:
 - [x] **PINS-05** (Phase 180): Types declared inside a Kotlin companion are reachable from Scala through the companion object, and a real class with a non-identifier name is refused early with a diagnostic (user decision 2026-11-14); the pins (with -jar twins) flip.
 - [ ] **PINS-06** (Phase 181): Every remaining pin is classified (stale, intended negative, upstream-blocked, real gap); stale ones are deleted, intended negatives become documented non-pins.
 - [ ] **PINS-07** (Phase 181): The pin budget is 0 for own-work gaps (upstream-blocked ones counted apart under `KNOWN-GAP-UPSTREAM`, user decision 2026-11-14; larger real gaps are listed for the next milestone); the guard enforces it.
-- [ ] **PINS-08** (Phase 182): `DeepRuntimeBackingSpecTest` and `DeepTreePicklerTest` are enabled at a reduced depth with a growth-rate assertion after the pickler fix removes the cubic re-copy, with the pickle byte-equality regression test; backlog 999.2 closes.
+- [x] **PINS-08** (Phase 182): `DeepRuntimeBackingSpecTest` and `DeepTreePicklerTest` are enabled at a reduced depth with a growth-rate assertion after the pickler fix removes the cubic re-copy, with the pickle byte-equality regression test; backlog 999.2 closes.
 
 ## 4. Requirements (add under "v0.26 Requirements" / "v0.27 Requirements" headings, same style as DOCS-05)
 
