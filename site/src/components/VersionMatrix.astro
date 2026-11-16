@@ -9,6 +9,26 @@ const { kotlin, measuredOn, legs } = parseCompatibility(
 );
 const [floor] = legs;
 
+// `next` is resolved by CI when a run starts; the page shows the release it would resolve to now and falls back to the bare name offline.
+async function newestRelease() {
+  const lts = legs.find((leg) => leg.leg !== floor.leg && /^\d+\.\d+\.\d+$/.test(leg.label)).label;
+  const parts = (version) => version.split('.').map(Number);
+  const compare = (a, b) => parts(a).reduce((result, part, index) => result || part - parts(b)[index], 0);
+  try {
+    const response = await fetch('https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/maven-metadata.xml', { signal: AbortSignal.timeout(5000) });
+    const versions = [...(await response.text()).matchAll(/<version>(\d+\.\d+\.\d+)<\/version>/g)].map((match) => match[1]);
+    return versions.filter((version) => compare(version, lts) > 0).sort(compare).at(-1) ?? 'next';
+  } catch {
+    return 'next';
+  }
+}
+const newest = await newestRelease();
+
+function heading(leg) {
+  if (leg.leg === 'next') return { version: newest, note: 'next' };
+  return { version: leg.label, note: `${/^\d+\.\d+/.exec(leg.label)[0]} LTS` };
+}
+
 function cell(line, leg) {
   const parts = [line.pluginTested ? 'compiler plugin' : null, line.consumerTested ? 'jar derivation' : null].filter(Boolean);
   if (line.current && !leg.blocking) return { state: 'track', text: 'tracked, non-blocking, not a support claim' };
@@ -28,12 +48,15 @@ function cell(line, leg) {
       <tr>
         <th scope="col">Kotlin line</th>
         {
-          legs.map((leg) => (
-            <th scope="col" title={leg.leg === floor.leg ? 'The oldest Scala 3 line Kettle targets. This leg checks that scalac 3.3 accepts the TASTy output.' : undefined}>
-              <code>{leg.label}</code>
-              <small>{leg.leg === floor.leg ? 'oldest supported' : leg.blocking ? leg.role : 'newest above the LTS'}</small>
-            </th>
-          ))
+          legs.map((leg) => {
+            const { version, note } = heading(leg);
+            return (
+              <th scope="col" title={leg.leg === floor.leg ? 'The oldest Scala 3 line Kettle targets. This leg checks that scalac 3.3 accepts the TASTy output.' : undefined}>
+                <code>{version}</code>
+                <small>{note}</small>
+              </th>
+            );
+          })
         }
       </tr>
     </thead>

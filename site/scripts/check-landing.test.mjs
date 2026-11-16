@@ -99,8 +99,9 @@ test('every Scala leg of the push matrix is shown, the non-blocking one as not a
     readFileSync(join(REPO, 'gradle.properties'), 'utf8'),
   );
   assert.ok(legs.length >= 3);
-  for (const { label, blocking } of legs) {
-    assert.ok(text.includes(label), `missing Scala leg ${label}`);
+  for (const { label, leg, blocking } of legs) {
+    const shown = leg === 'next' ? 'next' : label;
+    assert.ok(text.includes(shown), `missing Scala leg ${label}`);
     if (!blocking) {
       assert.ok(text.includes('tracked, non-blocking'));
       assert.ok(text.includes('not a support claim'));
@@ -407,9 +408,9 @@ test('the feature titles carry no rule above them', { skip }, () => {
   assert.ok(!/\.card h3\{[^}]*border/.test(css));
 });
 
-test('the matrix calls the 3.3 leg oldest supported and explains it', { skip }, () => {
+test('the matrix names the 3.3 and 3.9 legs as LTS lines and explains the 3.3 one', { skip }, () => {
   const text = /<table class="vmatrix[\s\S]*?<\/table>/.exec(html())[0];
-  assert.ok(text.includes('oldest supported') && !text.includes('TASTy floor'));
+  assert.ok(text.includes('3.3 LTS') && text.includes('3.9 LTS') && !text.includes('TASTy floor'));
   assert.match(text, /title="The oldest Scala 3 line Kettle targets\. This leg checks that scalac 3\.3 accepts the TASTy output\."/);
 });
 
