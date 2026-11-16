@@ -8,7 +8,9 @@ on:
       - '**'
       - '!**.md'
       - 'docs/COMPATIBILITY.md'
+  # Draft pull requests run nothing: the root jobs skip them, and every other job depends on matrix. ready_for_review starts the run.
   pull_request:
+    types: [ opened, synchronize, reopened, ready_for_review ]
     paths:
       - '**'
       - '!**.md'
@@ -38,6 +40,7 @@ jobs:
   # Central release above the LTS, and a malformed leg list fails this job and with it the whole run.
   matrix:
     name: resolve Scala 3 matrix
+    if: ${{ github.event.pull_request.draft != true }}
     runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
     timeout-minutes: 10
     outputs:
@@ -96,6 +99,7 @@ jobs:
   lint:
     name: lint (Scala ${{ matrix.scala3-version }})
     needs: matrix
+    if: ${{ github.event.pull_request.draft != true }}
     runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
     timeout-minutes: 30
     strategy:
@@ -524,7 +528,7 @@ jobs:
   collect-reports:
     name: collect-reports (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, test-plugin, test-rest, test-gradle-plugin, test-kt ]
-    if: ${{ !cancelled() && needs.matrix.outputs.run-collect-reports == 'true' }}
+    if: ${{ !cancelled() && needs.matrix.result == 'success' && needs.matrix.outputs.run-collect-reports == 'true' }}
     runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
     timeout-minutes: 15
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
