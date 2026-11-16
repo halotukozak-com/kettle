@@ -3,7 +3,7 @@ import { scalaRanges, scalaSourcePath, showcaseDir } from './showcase.mjs';
 
 const kotlinDir = `${showcaseDir}/kotlin-lib/src/main/kotlin/com/example/features`;
 const mirrorFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy';
-const suspendFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendext-sc2-did-suspend-and-resumed-a-primitive';
+const suspendFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a';
 
 const scala = (range) => excerpt(scalaSourcePath, ...scalaRanges[range], { dropNoise: true });
 
@@ -110,10 +110,10 @@ export function promotedPairs() {
       name: 'coroutines',
       title: 'Coroutines',
       text: 'A suspend function derives as a method with a trailing using Continuation clause. The kettle-coroutines-runtime module lets plain Scala call kotlinx.coroutines types such as Flow.',
-      kotlinFile: 'SuspendExtension.kt',
-      kotlin: excerpt(`${suspendFixture}/SuspendExtension.kt`, 'suspend fun Int.doubledLater(gate: Gate): Int = suspendCoroutine { cont ->', '}'),
-      scalaFile: 'DoubledLater.scala',
-      scala: excerpt(`${suspendFixture}/DoubledLater.scala`, '    val gate = new Gate()', '    s"$completedOnReturn:${Await.result(f, 10.seconds)}"'),
+      kotlinFile: 'Suspend.kt',
+      kotlin: excerpt(`${suspendFixture}/Suspend.kt`, 'suspend fun triple(x: Int): Int = x * 3', 'suspend fun triple(x: Int): Int = x * 3'),
+      scalaFile: 'NonZeroArity.scala',
+      scala: excerpt(`${suspendFixture}/NonZeroArity.scala`, '  def run: Int = Await.result(Future.fromSuspend(triple(7)), Duration.Inf)', '  def run: Int = Await.result(Future.fromSuspend(triple(7)), Duration.Inf)').replace('def run: Int = ', ''),
       result: {
         lines: [readRepoFile(`${suspendFixture}/expected.check`).trim()],
       },
