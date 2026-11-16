@@ -4,6 +4,8 @@ import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.signature.SignatureReader
+import org.objectweb.asm.signature.SignatureVisitor
 import org.objectweb.asm.tree.AbstractInsnNode
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.InsnNode
@@ -69,27 +71,99 @@ object AsmClassFacts {
 
     /**
      * Whether every `reifiedOperationMarker` in the host method [jvmName]`[descriptor]` is an is-check, as-cast
-     * or class-literal marker (kinds 3, 1, 4) and the host spawns no regenerated class, has no `$default`
-     * sibling and uses no `invokedynamic` other than string concatenation; `false` when the method is not in the class.
+     * or class-literal marker (kinds 3, 1, 4), the host has no `$default` sibling and uses no `invokedynamic`
+     * other than string concatenation; `false` when the method is not in the class.
+     *
+     * A class of the host's own that the host instantiates (a regenerated object or crossinline lambda) must be
+     * readable through [classBytes] and clonable with a type argument held in a field: a suspend lambda, a class
+     * whose superclass is generic in a type variable and a singleton lambda are not, and the same checks apply to
+     * every class such a class instantiates in turn.
      */
     fun reifiedMarkersAreSimple(
         bytes: ByteArray,
         jvmName: String,
         descriptor: String,
+        classBytes: (String) -> ByteArray? = { null },
     ): Boolean {
-        val node = ClassNode().also {
-            ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
-        }
+        val node = readNode(bytes)
         val host = node.methods.firstOrNull { it.name == jvmName && it.desc == descriptor } ?: return false
         val hasDefaultVariant = node.methods.any { it.name == "$jvmName\$default" }
-        return !hasDefaultVariant && host.instructions.all { insn -> insn.isSimpleForClassVariant(node.name) }
+        return !hasDefaultVariant &&
+            host.instructions.all { insn -> insn.isSimpleForClassVariant(node.name, classBytes) }
     }
 
-    private fun AbstractInsnNode.isSimpleForClassVariant(ownerInternalName: String): Boolean = when (this) {
+    private fun readNode(bytes: ByteArray): ClassNode = ClassNode().also {
+        ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
+    }
+
+    private fun AbstractInsnNode.isSimpleForClassVariant(
+        ownerInternalName: String,
+        classBytes: (String) -> ByteArray?,
+    ): Boolean = when (this) {
         is InvokeDynamicInsnNode -> isStringConcat()
-        is TypeInsnNode -> opcode != Opcodes.NEW || !desc.startsWith("$ownerInternalName\$")
+
+        is TypeInsnNode -> opcode != Opcodes.NEW || !desc.startsWith("$ownerInternalName\$") ||
+            isCloneableClass(desc, ownerInternalName, classBytes, mutableSetOf())
+
         is MethodInsnNode -> !(owner == INTRINSICS && name == REIFIED_MARKER) || markerKind() in SIMPLE_MARKER_KINDS
+
         else -> true
+    }
+
+    private fun isCloneableClass(
+        name: String,
+        ownerInternalName: String,
+        classBytes: (String) -> ByteArray?,
+        visiting: MutableSet<String>,
+    ): Boolean {
+        if (!visiting.add(name)) return true
+        val node = classBytes(name)?.let(::readNode) ?: return false
+        val initializerNeedsReification = node.methods.any { it.name == "<clinit>" && it.callsNeedClassReification() }
+        return !node.superName.startsWith(SUSPEND_BASE_PREFIX) &&
+            !(node.signature?.let(::hasGenericSuperclass) ?: false) &&
+            !initializerNeedsReification &&
+            node.methods.all { method ->
+                method.instructions.all { insn ->
+                    when {
+                        insn is TypeInsnNode && insn.opcode == Opcodes.NEW &&
+                            insn.desc.startsWith("$ownerInternalName\$") -> {
+                            isCloneableClass(insn.desc, ownerInternalName, classBytes, visiting)
+                        }
+
+                        else -> {
+                            insn.isSimpleForClassVariant(ownerInternalName, classBytes)
+                        }
+                    }
+                }
+            }
+    }
+
+    private fun MethodNode.callsNeedClassReification(): Boolean = instructions.any {
+        it is MethodInsnNode && it.owner == INTRINSICS && it.name == NEED_CLASS_REIFICATION
+    }
+
+    /** Whether the class signature's superclass mentions a type variable (`TypeReference<T>`), which a clone cannot repair. */
+    private fun hasGenericSuperclass(signature: String): Boolean {
+        val visitor = object : SignatureVisitor(Opcodes.ASM9) {
+            var found = false
+            var inSuperclass = false
+
+            override fun visitSuperclass(): SignatureVisitor {
+                inSuperclass = true
+                return this
+            }
+
+            override fun visitInterface(): SignatureVisitor {
+                inSuperclass = false
+                return this
+            }
+
+            override fun visitTypeVariable(name: String) {
+                if (inSuperclass) found = true
+            }
+        }
+        SignatureReader(signature).accept(visitor)
+        return visitor.found
     }
 
     private fun InvokeDynamicInsnNode.isStringConcat(): Boolean =
@@ -123,6 +197,8 @@ object AsmClassFacts {
     private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
     private const val STRING_CONCAT_FACTORY = "java/lang/invoke/StringConcatFactory"
     private const val REIFIED_MARKER = "reifiedOperationMarker"
+    private const val NEED_CLASS_REIFICATION = "needClassReification"
+    private const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
 
     /** `reifiedOperationMarker` kinds: 1 as-cast, 3 is-check, 4 class literal. */
     private val SIMPLE_MARKER_KINDS = setOf(1, 3, 4)

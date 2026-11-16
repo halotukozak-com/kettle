@@ -9,9 +9,18 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.AS_KIND
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.CLASS_LITERAL_KIND
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.INTRINSICS
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.IS_KIND
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.MARKER
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATION
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
-import halotukozak.kettle.util.abort
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Label
 import org.objectweb.asm.Type as AsmType
@@ -60,30 +69,28 @@ import org.objectweb.asm.Type as AsmType
  * A try/catch block is replayed with its labels, so the exception table stays valid; a handler type must be a
  * platform, stdlib or public class. A reified marker inside a handler is an ordinary is-check on the caught value.
  *
+ * A class of the input that the host instantiates and that kotlinc left marker-bearing (an `object : Matcher<T>`,
+ * a crossinline lambda) is cloned by [AnonymousClassCloner] and instantiated through its clone with the tag
+ * classes as extra constructor arguments; the clones are returned in [Result.Ok.extraClasses].
+ * The `needClassReification` calls kotlinc emits before such an instantiation are dropped.
+ *
  * Anything outside the proven shapes (other marker kinds, `typeOf`, unknown parameter names,
  * switches, any other `invokedynamic`, calls into non-public members) is refused with a reason instead of
  * rewritten.
  */
 internal object ReifiedClassVariantRewriter {
     sealed interface Result {
-        data class Ok(val ops: List<(MethodVisitor) -> Unit>) : Result
+        data class Ok(
+            val ops: List<(MethodVisitor) -> Unit>,
+            val extraClasses: Map<NonEmptyString, ByteArray> = emptyMap(),
+        ) : Result
 
         data class Skip(val reason: String) : Result
     }
 
-    private const val IS_KIND = 3
-    private const val AS_KIND = 1
-    private const val CLASS_LITERAL_KIND = 4
-
-    private val INTRINSICS = NES("kotlin/jvm/internal/Intrinsics")
-    private val MARKER = NES("reifiedOperationMarker")
-    private val OBJECT = NES("java/lang/Object")
-    private val CLASS = NES("java/lang/Class")
     private val CLASS_TAG = NES("scala/reflect/ClassTag")
     private val METHOD_TYPE = NES("java/lang/invoke/MethodType")
     private val INIT = NES("<init>")
-    private val TRUSTED_PREFIXES = listOf("java/", "javax/", "kotlin/")
-    private const val STRING_CONCAT_FACTORY = "java/lang/invoke/StringConcatFactory"
 
     fun rewrite(
         hostBytes: ByteArray,
@@ -138,7 +145,7 @@ internal object ReifiedClassVariantRewriter {
         val capture = captured ?: return Result.Skip(
             "kettle: the host declares no method $hostName$hostDescriptor to rewrite into a ClassTag-taking variant; skipped",
         )
-        if (capture.markerCount == 0) {
+        if (capture.reifiedConstructCount == 0) {
             val part = if (followStub) capture.partTarget(ClassReader(hostBytes).className, hostClassBytes) else null
             return part?.let { (bytes, target) ->
                 rewrite(
@@ -157,7 +164,7 @@ internal object ReifiedClassVariantRewriter {
         capture.rejected?.let {
             return Result.Skip("kettle: cannot rewrite reified $hostName$hostDescriptor -- $it; skipped")
         }
-        return Result.Ok(capture.prologue() + capture.finishedOps())
+        return Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones)
     }
 
     private data class MethodRef(val owner: NonEmptyString, val name: NonEmptyString, val descriptor: NonEmptyString)
@@ -169,7 +176,8 @@ internal object ReifiedClassVariantRewriter {
         externalClassBytes: (NonEmptyString) -> ByteArray?,
         isStatic: Boolean,
     ) : MethodVisitor(APIVersion.ASM9) {
-        private val accessBytes: (NonEmptyString) -> ByteArray? = { hostClassBytes(it) ?: externalClassBytes(it) }
+        private val access = ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) }
+        private val cloner = AnonymousClassCloner(reified, hostClassBytes, access)
         private val ops = mutableListOf<(MethodVisitor) -> Unit>()
 
         var rejected: String? = if (isStatic) null else "the host method is not static"
@@ -184,8 +192,12 @@ internal object ReifiedClassVariantRewriter {
         private var loadCount = 0
         private val staticCalls = mutableListOf<MethodRef>()
 
-        var markerCount = 0
-            private set
+        private var markerCount = 0
+        private var clonedCount = 0
+
+        val reifiedConstructCount: Int get() = markerCount + clonedCount
+
+        val clones: Map<NonEmptyString, ByteArray> get() = cloner.clones
         private val labelIndices = mutableSetOf<Int>()
         private val tryCatchOps = mutableListOf<(MethodVisitor) -> Unit>()
 
@@ -280,56 +292,6 @@ internal object ReifiedClassVariantRewriter {
             lastLdc = null
         }
 
-        private fun isTrusted(owner: NonEmptyString): Boolean = TRUSTED_PREFIXES.any { owner.startsWith(it) }
-
-        private fun isPublicClass(owner: NonEmptyString): Boolean =
-            accessBytes(owner)?.let { ClassReader(it).access.isPublic } ?: false
-
-        /**
-         * The owner is a public class and the first class up its superclass chain that declares the member
-         * declares it public, which is how the JVM resolves the reference. A class whose bytes are unknown
-         * ends the walk as refused.
-         */
-        private fun isPublicMember(
-            owner: NonEmptyString,
-            name: NonEmptyString,
-            descriptor: NonEmptyString,
-            isField: Boolean,
-        ): Boolean {
-            if (!isPublicClass(owner)) return false
-            var declaring: NonEmptyString = owner
-            while (true) {
-                val bytes = accessBytes(declaring) ?: return false
-                declaredAccess(bytes, name, descriptor, isField)?.let { return it.isPublic }
-                if (declaring == OBJECT) return false
-                declaring = ClassReader(bytes).superName
-            }
-        }
-
-        private fun declaredAccess(
-            bytes: ByteArray,
-            name: NonEmptyString,
-            descriptor: NonEmptyString,
-            isField: Boolean,
-        ): AccessFlag? {
-            var found: AccessFlag? = null
-            ClassReader(bytes).visit(
-                onField = { access, n, d ->
-                    if (isField && n == name && d == descriptor) {
-                        found = access
-                        abort()
-                    }
-                },
-                onMethod = { access, n, d ->
-                    if (!isField && n == name && d == descriptor) {
-                        found = access
-                        abort()
-                    }
-                },
-            )
-            return found
-        }
-
         override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
             val shifted = slot(varIndex)
             if (opcode.underlying in Opcode.ILOAD.underlying..Opcode.ALOAD.underlying) loadCount++
@@ -384,33 +346,27 @@ internal object ReifiedClassVariantRewriter {
             when {
                 pendingKind == IS_KIND && opcode == Opcode.INSTANCEOF -> {
                     this.pendingKind = null
-                    ops += {
-                        it.visitVarInsn(Opcode.ALOAD, cls)
-                        it.visitInsn(Opcode.SWAP)
-                        it.visitMethodInsn(Opcode.INVOKEVIRTUAL, CLASS, NES("isInstance"), NES("(Ljava/lang/Object;)Z"), false)
-                    }
+                    ops += { it.isCheck { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
                 pendingKind == AS_KIND && opcode == Opcode.CHECKCAST -> {
                     this.pendingKind = null
-                    if (typeName != OBJECT && !isTrusted(typeName) && !isPublicClass(typeName)) {
+                    if (typeName != OBJECT && !access.isTrusted(typeName) && !access.isPublicClass(typeName)) {
                         reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
                     }
-                    ops += {
-                        it.visitVarInsn(Opcode.ALOAD, cls)
-                        it.visitInsn(Opcode.SWAP)
-                        it.visitMethodInsn(
-                            Opcode.INVOKEVIRTUAL,
-                            CLASS,
-                            NES("cast"),
-                            NES("(Ljava/lang/Object;)Ljava/lang/Object;"),
-                            false,
-                        )
-                        if (typeName != OBJECT) it.visitTypeInsn(Opcode.CHECKCAST, typeName)
+                    ops += { it.cast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
+                }
+
+                opcode == Opcode.NEW && cloner.needsClone(typeName) -> {
+                    if (cloner.clone(typeName)) {
+                        clonedCount++
+                        add { it.visitTypeInsn(opcode, cloner.cloneName(typeName)) }
+                    } else {
+                        reject(cloner.rejected ?: "the class $typeName cannot be cloned")
                     }
                 }
 
-                !isTrusted(typeName) && !isPublicClass(typeName) -> {
+                !access.isTrusted(typeName) && !access.isPublicClass(typeName) -> {
                     reject("a type instruction on $typeName, which is neither a platform or stdlib class nor a public class")
                     add { it.visitTypeInsn(opcode, typeName) }
                 }
@@ -428,7 +384,7 @@ internal object ReifiedClassVariantRewriter {
             val staticAccess = opcode == Opcode.GETSTATIC || opcode == Opcode.PUTSTATIC
             when {
                 !staticAccess -> reject("accesses instance field $owner.$name")
-                !isTrusted(owner) && !isPublicMember(owner, name, descriptor, isField = true) ->
+                !access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = true) ->
                     reject("reads or writes non-public field $owner.$name:$descriptor")
             }
             add { it.visitFieldInsn(opcode, owner, name, descriptor) }
@@ -445,15 +401,33 @@ internal object ReifiedClassVariantRewriter {
                 openMarker()
                 return
             }
+            if (owner == INTRINSICS && name == NEED_CLASS_REIFICATION && descriptor.toString() == "()V") {
+                return
+            }
+            if (opcode == Opcode.INVOKESPECIAL && name == INIT && cloner.isCloned(owner)) {
+                replayClonedConstructorCall(owner, descriptor)
+                return
+            }
             when {
-                opcode == Opcode.INVOKESPECIAL && !(name == INIT && (isTrusted(owner) || isPublicClass(owner))) ->
+                opcode == Opcode.INVOKESPECIAL && !(name == INIT && (access.isTrusted(owner) || access.isPublicClass(owner))) ->
                     reject("invokespecial $owner.$name$descriptor")
 
-                !isTrusted(owner) && !isPublicMember(owner, name, descriptor, isField = false) ->
+                !access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = false) ->
                     reject("calls non-public target $owner.$name$descriptor")
             }
             if (opcode == Opcode.INVOKESTATIC) staticCalls += MethodRef(owner, name, descriptor)
             add { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
+        }
+
+        /** The constructor of a cloned class takes the raw classes, then the boxed ones, after its own arguments. */
+        private fun replayClonedConstructorCall(owner: NonEmptyString, descriptor: NonEmptyString) {
+            val target = cloner.cloneName(owner)
+            val extended = cloner.withExtraParameters(descriptor)
+            add {
+                for (i in reified.indices) it.visitVarInsn(Opcode.ALOAD, rawClassSlot(i))
+                for (i in reified.indices) it.visitVarInsn(Opcode.ALOAD, boxedClassSlot(i))
+                it.visitMethodInsn(Opcode.INVOKESPECIAL, target, INIT, extended, false)
+            }
         }
 
         /** Consumes the `iconst kind; ldc "T"` just captured and arms the operation that must follow. */
@@ -468,7 +442,7 @@ internal object ReifiedClassVariantRewriter {
             while (ops.size > constIndex) ops.removeLast()
             lastConst = null
             lastLdc = null
-            val parameterIndex = reified.indexOf(NES(name))
+            val parameterIndex = ReifiedMarkerOps.indexOfMarkerParameter(reified, name, kind)
             when {
                 kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND) ->
                     reject("marker kind $kind for '$name' is not an is-check, as-cast or class literal")
@@ -491,7 +465,7 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitTryCatchBlock(start: Label, end: Label, handler: Label, type: Type) {
             val handlerType = type.internalName
-            if (!isTrusted(handlerType) && !isPublicClass(handlerType)) {
+            if (!access.isTrusted(handlerType) && !access.isPublicClass(handlerType)) {
                 reject("a try/catch handler type $handlerType, which is neither a platform or stdlib class nor a public class")
             }
             tryCatchOps += { it.visitTryCatchBlock(start, end, handler, type) }
@@ -503,7 +477,7 @@ internal object ReifiedClassVariantRewriter {
             bootstrapMethodHandle: Handle?,
             vararg bootstrapMethodArguments: Any?,
         ) {
-            val concat = bootstrapMethodHandle?.owner == STRING_CONCAT_FACTORY &&
+            val concat = bootstrapMethodHandle?.owner == STRING_CONCAT_FACTORY.toString() &&
                 bootstrapMethodArguments.all { it is String || it is Int }
             if (concat) {
                 add { it.visitInvokeDynamicInsn(name, descriptor, bootstrapMethodHandle, *bootstrapMethodArguments) }

@@ -495,6 +495,12 @@ object RuntimeBackingPass {
                 Files.write(moduleClassFile, result.value.moduleBytes)
                 backedFiles.add(moduleClassFile)
                 skippedReasons += result.value.skippedMembers
+                for ((name, bytes) in result.value.extraClasses) {
+                    val extraClassFile = rootDir.resolve("$name.class")
+                    Files.createDirectories(extraClassFile.parent)
+                    Files.write(extraClassFile, bytes)
+                    backedFiles.add(extraClassFile)
+                }
 
                 // The facade class this branch just wrote extends spec.parentInternalName
                 // and implements spec.interfaceInternalNames, mirroring the Kotlin
