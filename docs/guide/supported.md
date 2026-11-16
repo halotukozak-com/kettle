@@ -91,7 +91,7 @@ val area = shape match
 | Capability | | Notes |
 |---|---|---|
 | Derivation from a plain published jar | ✅ | zero kotlinc dependency |
-| Metadata version-skew tolerance | ✅ | spans two kotlinc majors (1.9.25, 2.4.0) |
+| Metadata version-skew tolerance | ✅ | jars built by kotlinc 1.9.x, 2.0.x, 2.1.x, 2.4.x and the current 2.5 line are consumed |
 | Automatic jar substitution at build time | ✅ | Gradle artifact transform / sbt classpath override |
 
 ## Kotlin Multiplatform — JVM `actual` target only
@@ -228,7 +228,7 @@ Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.m
   direction (a real Kotlin function returning a singleton case, matched from Scala) is proven to work.
 - **For-comprehension over a Kettle-emitted `Either`/`Option` via a bare unqualified extension-name import**
   (`import arrow.core.flatMap`) hits a cross-file same-name-extension ambiguity (real Arrow declares
-  `flatMap`/`map` as top-level extensions across multiple files) on the `3.3.8` LTS floor — not because the
+  `flatMap`/`map` as top-level extensions across multiple files) on the `3.3.9` floor leg — not because the
   underlying `.map`/`.flatMap` members are unrepresentable (calling them as genuine instance members, e.g.
   `Either.mapLeft`, works fine), only the bare-extension-import form is affected.
 - **`http4k-format-jackson`'s non-inline JSON path.** Fixed — a Kotlin companion referenced by its own name

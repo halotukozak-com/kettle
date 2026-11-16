@@ -68,7 +68,7 @@ already dropped, the behaviour they exercise; JUnit reports each as skipped with
 
 Nothing else in the Scala legs is gated by version, so the other cases run on all three legs.
 
-Every cell above is a real test run on every CI build, not a claim read off release notes.
+Every cell above is a real test run on every push to `main`, not a claim read off release notes.
 
 ## What "representative line" means
 
@@ -121,7 +121,7 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
   context-parameter derive test is a `CONSTRUCT-ABSENT` ledger entry and its plugin-derive fixture
   `resultvc-result-context-receiver-executes-from-a-real-scala-call` is reported SKIPPED. The remaining Result
   receiver shapes (generic, plain, function-typed, member) run and pass on both lines.
-- Scala 3 versions other than the one in the table above are not tested.
+- Scala 3 versions other than the three legs listed under "Scala 3 legs" (`3.3.9`, `3.9.0`, `3-next`) are not tested. The Kotlin-line table above is measured on the `3.9.0` leg only.
 
 ## Real-world validation
 
@@ -158,17 +158,18 @@ cd examples/feature-showcase && ./run.sh
 
 ## How CI runs the matrix
 
-CI runs one `build` job per distinct Scala 3 version among `kettleScalaLtsVersion`/`kettleScalaLatestVersion`.
-Each job runs:
+The Scala 3 legs are generated from `kettleScalaPushLegs` in `gradle.properties` (see "Scala 3 legs" above). The
+main jobs per leg are:
 
-```
-./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 :kettle-compiler-plugin:testKt21 :kettle-compiler-plugin:testKt22 :kettle-compiler-plugin:testKt23 :kettle-compiler-plugin:testKt24 --continue -PscalaTestVersion=<version>
-```
+- `build`: compiles everything, including the six older-line test source sets (`testKt19Classes` through
+  `testKt24Classes`).
+- `plugin on Kotlin X`: runs the plugin suite on one older Kotlin line (`testKt19` through `testKt24`).
+- `test-plugin` and `test-rest`: run the current-line plugin suite and the remaining module suites.
 
-`build` covers the consumer-side fixtures and the current-line plugin suite; the six extra tasks cover the
-plugin suite on every older line. So every Kotlin line meets every Scala 3 version without a separate Kotlin
-job axis. Locally, `./gradlew :kettle-compiler-plugin:testAllKotlinLines` runs the default suite and all six
-line suites in one invocation.
+On pushes, schedules and manual runs every job runs on every Scala 3 leg. On pull requests only the primary leg
+runs, so a pull request does not exercise the `3.3.9` floor or `3-next` legs; those run once the change is on
+`main`. Locally, `./gradlew :kettle-compiler-plugin:testAllKotlinLines` runs the default suite and all six line
+suites in one invocation.
 
 ## Where the versions come from
 
