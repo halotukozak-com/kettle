@@ -255,7 +255,7 @@ const head = [
       <p class="lead">
         The oldest Scala 3 line Kettle targets is 3.3, tested on 3.3.9, where the build also checks that Scala 3.3
         accepts the TASTy Kettle writes. Every push runs all Kotlin lines on 3.3.9, on 3.9.0 and on the newest Scala 3
-        release; pull requests run 3.9.0 only, and the run counts are recorded on 3.9.0. Only the current line's
+        release; pull requests run 3.9.0 only. Only the current line's
         compiler plugin is published.
         The current line's plugin tests compile in-process with Kotlin 2.4.20 through kctfork, one minor behind the pin;
         <a href={`${base}/compatibility/`}>the compatibility page</a> explains why.
