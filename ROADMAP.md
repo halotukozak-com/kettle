@@ -957,7 +957,7 @@ Plans:
 - [x] 151-65-PLAN.md — reified correctness: stop emitting ClassTag variants that forward to an unrewritten multi-file part method (4 arrow variants throw today), marker-count invariant (wave 24)
 - [x] 151-66-PLAN.md — reified widening 1: bounded placeholders, public targets outside the input jar via the classpath, string-concat invokedynamic (wave 29, after 64, 65; ceiling 8 functions)
 - [x] 151-67-PLAN.md — reified widening 2: exception-table replay for try/catch bodies (wave 30, after 66; ceiling 16 functions)
-- [ ] 151-68-PLAN.md — reified widening 3: clone marker-bearing anonymous classes with the ClassTag as state (wave 31, after 67; ceiling 24 functions, spike first)
+- [x] 151-68-PLAN.md — reified widening 3: clone marker-bearing anonymous classes with the ClassTag as state (wave 31, after 67; ceiling 24 functions, spike first)
 - [ ] 151-69-PLAN.md — reified widening 4: default-valued parameters via the `$default` body, then re-check the reified wording in plans 37 and 39 (wave 32, after 64, 68; ceiling 7 functions)
 
 ### Phase 160: CI-SELECT-01 — Selective Test Execution With a Safety Net
@@ -1061,7 +1061,7 @@ Plans:
 - [ ] 164-03-PLAN.md -- wave 2: Deep-stack tests confirmed enabled after Phase 182, no own fix (needs Phase 182)
 - [ ] 164-04-PLAN.md -- wave 2: ContextReuseCanary wall-clock test to a `benchmark` tag, nightly run (needs Phase 163 plan 03 for the workflow)
 - [ ] 164-05-PLAN.md -- wave 3: launcher skips re-measured after Phase 163, Kotlin/Native probe on a hosted runner, tag-has-a-job guard (needs Phase 163 merged)
-- [ ] 164-06-PLAN.md -- wave 3: PR-versus-main matrix decision with cost, checkpoint:decision for the user, then only the chosen option
+- [x] 164-06-PLAN.md -- wave 3: PR-versus-main matrix decision with cost, checkpoint:decision for the user, then only the chosen option
 - [ ] 164-07-PLAN.md -- wave 4: main-only gate on unexplained skips with per-leg expectation, final numbers (needs 163, 182 and 164-02..06)
 
 Decision on version-gated fixtures: out of the zero target with a recorded reason (recommendation in 164-CONTEXT.md, confirmed by the user in 164-06).
