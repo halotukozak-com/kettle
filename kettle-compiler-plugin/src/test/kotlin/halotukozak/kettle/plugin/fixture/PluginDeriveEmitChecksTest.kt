@@ -59,10 +59,12 @@ class PluginDeriveEmitChecksTest {
     ) {
         for (gate in ["skipKotlinLines=19", "minScalaVersion=3.4", "maxScalaVersion=3.9"]) {
             val kind = if (gate.startsWith("skipKotlinLines")) arrayOf("gateKind=not-applicable") else emptyArray()
-            shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, gate, *kind)) }
-                .message!! shouldContain "skipReason"
-            shouldThrow<IllegalStateException> { PluginDeriveFixtureSpec.parse(setup(dir, gate, *kind, "skipReason=  ")) }
-                .message!! shouldContain "skipReason"
+            shouldThrow<IllegalStateException> {
+                PluginDeriveFixtureSpec.parse(setup(dir, gate, *kind))
+            }.message!! shouldContain "skipReason"
+            shouldThrow<IllegalStateException> {
+                PluginDeriveFixtureSpec.parse(setup(dir, gate, *kind, "skipReason=  "))
+            }.message!! shouldContain "skipReason"
         }
         PluginDeriveFixtureSpec
             .parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=not-supported"))
@@ -81,7 +83,9 @@ class PluginDeriveEmitChecksTest {
             PluginDeriveFixtureSpec.parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=bogus"))
         }.message!! shouldContain "gateKind"
         shouldThrow<IllegalStateException> {
-            PluginDeriveFixtureSpec.parse(setup(dir, "minScalaVersion=3.4", "skipReason=why", "gateKind=not-applicable"))
+            PluginDeriveFixtureSpec.parse(
+                setup(dir, "minScalaVersion=3.4", "skipReason=why", "gateKind=not-applicable"),
+            )
         }.message!! shouldContain "gateKind"
         PluginDeriveFixtureSpec
             .parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=not-applicable"))
