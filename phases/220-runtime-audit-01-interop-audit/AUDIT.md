@@ -285,7 +285,7 @@ friction beyond the rows above (not exhaustively read).
 2. **Function/Pair/Tuple conversions** (L4, L5, N7, N8, L6, C8): absent since the reset; the old design compiles today (T1-T8).
 3. **Calling stdlib collection operations** (C13-C16, N11, N14, N15): blocked by the multifile facade limit
    (scala3#27176), not by Kettle. `kettle-runtime` cannot fix it; the derived stdlib on the compile classpath would
-   (D1-D8), at a known compatibility cost.
+   (D1-D8), at a known compatibility cost. **Superseded for Scala 3.10.1 by section 12: the facades are reachable there.**
 4. **Collection hand-offs** (C2, C4, B10): `asJava`/`asScala` everywhere; the old design dropped these on purpose.
    Evidence: clikt, http4k, kotlinx-serialization, kotest.
 5. **Suspend ergonomics** (S4-S10): explicit `summon[Continuation]` plus a cast for `FlowKt` terminal operators with
@@ -302,3 +302,36 @@ friction beyond the rows above (not exhaustively read).
 * Is shipping the derived stdlib on the consumer compile classpath an option worth a measurement round (D1-D8
   versus the `build.sbt` warning)?
 * Phase 21 of the old design dropped Java/Scala collection conversions in favour of `CollectionConverters`; does the user still want that stance (gap 4)?
+
+## 12. Re-run on Scala next (3.10.1), 2026-11-16
+
+Decision by the user: scala/scala3#27176 (inherited statics through `@JvmMultifileClass` facades) is fixed upstream, so
+probe it on `next`. PR #27178 ("Fixes for Java inherited statics") merged 2026-09-30 into milestone 3.10.1, and issue
+#27176 is closed. 3.10.1 is the newest release on Maven Central today. Method: the same RAW view as sections 5 and 6
+(module `kettle-coroutines-runtime`, test compile, `-PscalaTestVersion=3.10.1`), one snippet per compile on a detached
+worktree of `origin/main` (`93cf09490`). Control: the same `CollectionsKt.listOf(1, 2, 3)` on the default 3.9.0 fails
+with `value listOf is not a member of object kotlin.collections.CollectionsKt` (C13).
+
+| # | Scala snippet (RAW view, 3.10.1) | V | Result | Ver |
+| --- | --- | --- | --- | --- |
+| X1 | `CollectionsKt.listOf(1, 2, 3)` | W | was N (C13) | C |
+| X2 | `CollectionsKt.toList(java.util.List.of(1, 2))`, `.first(l)` | W | was N (C14) | C |
+| X3 | `CollectionsKt.map(l, (i: Int) => i + 1)`, `.filter`, `.fold(l, 0, (a: Int, i: Int) => a + i)`, `.flatMap` | W | the stdlib operations with lambdas compile | C |
+| X4 | `SetsKt.setOf(1, 2)`, `SequencesKt.sequenceOf(1, 2)` | W | was N (C15) | C |
+| X5 | `RangesKt.until(1, 5)`, `` LazyKt.`lazy`(() => 1) `` | W | was N (N14, N15) | C |
+| X6 | `MapsKt.mapOf(TuplesKt.to(1, "a"))` | N | `Ambiguous overload ... mapOf(x$0: Pair*)` and `mapOf(x$0: Pair)` both match: two real Kotlin overloads, a different problem from the facade one | C |
+| X7 | `ResultKt.runCatching(() => 1)` | N | `value runCatching is not a member of object kotlin.ResultKt`. Hypothesis, not verified: `runCatching` is `@InlineOnly`, so no public method exists in the class file | C |
+
+Consequences:
+
+* Gap 3 (stdlib collection operations unreachable) is closed on 3.10.1 for facade-based calls. It stays open on the LTS
+  3.9.0 (control above) until the fix reaches the LTS line; the user expects that soon. `kettle-runtime` still has
+  nothing to do for it, but consumers can now call the stdlib directly on `next` instead of going through
+  `asScala`/`asJava`. Gap 4 (hand-offs) shrinks accordingly; what remains is the `Int`/`Integer` and `java.util`
+  typing, not reachability.
+* `docs/guide/feature-parity.md` (row on method-level f-bounded type parameters) still says the fix is "not yet in any
+  released Scala 3 version"; that is stale since 3.10.1.
+* The six `KNOWN-GAP-UPSTREAM` pins in `181-01` CLASSIFICATION.md all cite #27176. They were not re-run here; on
+  3.10.1 they may flip, while on 3.9.0 they cannot, so they need per-leg handling in 181-02.
+* Not re-run on 3.10.1: the Unit, Pair/Function, suspend and boxing rows (sections 2, 3, 4, 6, 7); the fix concerns
+  statics, so no change is expected there, but that is an expectation.
