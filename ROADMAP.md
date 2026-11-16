@@ -1835,7 +1835,7 @@ Plans:
 **Plans:** not yet sized
 
 Plans:
-- [ ] 221-01-PLAN.md — proposals, ranking, user checkpoint
+- [x] 221-01-PLAN.md — proposals, ranking, user checkpoint (PROPOSALS.md 2026-11-16; build set decided on the dashboard; phase stays open until the Unit-rule investigation UNIT-RULE.md is done)
 
 ### Phase 222: RUNTIME-BUILD-01 — Approved Features
 
