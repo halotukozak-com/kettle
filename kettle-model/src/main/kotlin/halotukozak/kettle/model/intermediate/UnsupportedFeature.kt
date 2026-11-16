@@ -74,16 +74,6 @@ enum class UnsupportedConstruct(val label: String, val reason: String) {
     ),
 
     /**
-     * A `@JvmInline value class`'s own declared member whose shape the instance bridge patched onto the
-     * class does not cover: a `suspend` member with a default-valued parameter, or a `suspend` member taking
-     * or returning `kotlin.Result` directly. The class itself still derives and ships; only this one member
-     * is refused, per-member, not the class.
-     */
-    VALUE_CLASS_MEMBER_BRIDGE("@JvmInline value class member with no instance-dispatchable form",
-        "No member is refused any more: the instance bridge covers a suspend member with a default parameter and one that takes or returns kotlin.Result directly (see section 4).",
-    ),
-
-    /**
      * Raised at two sites. `resolveDefaultOverloadCollisions`: a synthesized non-trailing default-argument
      * overload whose JVM-erased signature collides with an existing overload of the same name is
      * skipped with a located diagnostic (the parameter must then be supplied explicitly; plan 34 probe:
