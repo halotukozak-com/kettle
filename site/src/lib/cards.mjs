@@ -107,15 +107,6 @@ export function featureCards() {
 export function promotedPairs() {
   return [
     {
-      name: 'value-classes',
-      title: 'Value classes',
-      text: 'A value class is erased to its underlying type, so Scala passes a plain Double or String.',
-      kotlinFile: 'ValueClasses.kt',
-      kotlin: excerpt(`${kotlinDir}/ValueClasses.kt`, '@JvmInline value class Meters(val v: Double)', 'fun nameOf(n: Name): String = n.s'),
-      scala: scala('valueClasses'),
-      run: 'valueClasses',
-    },
-    {
       name: 'coroutines',
       title: 'Coroutines',
       text: 'A suspend function derives as a method with a trailing using Continuation clause. The kettle-coroutines-runtime module lets plain Scala call kotlinx.coroutines types such as Flow.',

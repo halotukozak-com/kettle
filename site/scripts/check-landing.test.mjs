@@ -315,11 +315,11 @@ test('landing code windows have no copy button; documentation code blocks keep t
   assert.match(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8'), /class="copy"/);
 });
 
-test('features are ordered by impact: five pairs, then the More features cards', { skip }, () => {
+test('features are ordered by impact: four pairs, then the More features cards', { skip }, () => {
   const page = body();
   const titles = (chunk) => [...chunk.matchAll(/<h[34] class="mini-title">([^<]*)</g)].map((m) => decode(m[1]));
   const split = page.indexOf('class="vdetail more-features"');
-  assert.deepEqual(titles(page.slice(0, split)), ['Sealed hierarchies, matched exhaustively', 'Context parameters', 'Value classes', 'Coroutines', 'Mirrors and derives']);
+  assert.deepEqual(titles(page.slice(0, split)), ['Sealed hierarchies, matched exhaustively', 'Context parameters', 'Coroutines', 'Mirrors and derives']);
   const cards = [...page.slice(split).split('</section>')[0].matchAll(/<li class="card[^"]*"><h3>([^<]*)</g)].map((m) => decode(m[1]));
   assert.deepEqual(cards, ['Functional interfaces and lambdas', 'Default and named parameters', 'Nullable types', 'Top-level and extension functions', 'Delegated properties', 'Operator overloading', 'Companion factories', 'Enum classes', 'Generics with variance']);
   assert.ok(page.indexOf('id="see-it-run"') < page.indexOf('Context parameters'), 'See it run lands on the first pair');

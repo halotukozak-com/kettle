@@ -38,10 +38,6 @@ export const scalaRanges = {
     '  val allDirections = Direction.values',
     '  for d <- allDirections do println(s"  $d -> opposite = ${opposite(d)}")',
   ],
-  valueClasses: [
-    '  val stretched = raw(stretch(3.0))',
-    '  println(s"""raw(stretch(3.0)) = $stretched, nameOf(greetName("bob")) = $greeted2""")',
-  ],
   companion: [
     '  val c = Coord(7, 8)',
     '  println(s"Coord(7, 8).show() = ${c.show()}")',
