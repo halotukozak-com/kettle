@@ -25,8 +25,8 @@ async function newestRelease() {
 const newest = await newestRelease();
 
 function heading(leg) {
-  if (leg.leg === 'next') return { version: newest, note: 'next' };
-  return { version: leg.label, note: `${/^\d+\.\d+/.exec(leg.label)[0]} LTS` };
+  if (leg.leg === 'next') return { name: 'next', version: newest };
+  return { name: `${/^\d+\.\d+/.exec(leg.label)[0]} LTS`, version: leg.label };
 }
 
 function cell(line, leg) {
@@ -34,6 +34,7 @@ function cell(line, leg) {
   if (line.current && !leg.blocking) return { state: 'track', text: 'tracked, non-blocking, not a support claim' };
   const measured = measuredOn.includes(leg.label) && line.pluginTested;
   return {
+    full: line.pluginTested && line.consumerTested,
     state: parts.length > 0 ? 'ok' : 'off',
     text: parts.length > 0 ? parts.join(' and ') : 'not tested',
     problems: measured ? line.notSupported + line.knownFailures : 0,
@@ -49,11 +50,11 @@ function cell(line, leg) {
         <th scope="col">Kotlin line</th>
         {
           legs.map((leg) => {
-            const { version, note } = heading(leg);
+            const { name, version } = heading(leg);
             return (
               <th scope="col" title={leg.leg === floor.leg ? 'The oldest Scala 3 line Kettle targets. This leg checks that scalac 3.3 accepts the TASTy output.' : undefined}>
-                <code>{version}</code>
-                <small>{note}</small>
+                <code>{name}</code>
+                <small>{version}</small>
               </th>
             );
           })
@@ -72,10 +73,16 @@ function cell(line, leg) {
             </th>
             {
               legs.map((leg) => {
-                const { state, text, problems = 0 } = cell(line, leg);
+                const { full, state, text, problems = 0 } = cell(line, leg);
                 return (
                   <td data-label={leg.label}>
-                    <span class={`pill ${state}`}><span class="dot" aria-hidden="true" />{text}</span>
+                    {
+                      full ? (
+                        <span class="tick" role="img" aria-label="compiler plugin and jar derivation tested" title="Compiler plugin and jar derivation tested">✓</span>
+                      ) : (
+                        <span class={`pill ${state}`}><span class="dot" aria-hidden="true" />{text}</span>
+                      )
+                    }
                     {problems > 0 && <span class="tag warn">{problems} not supported</span>}
                   </td>
                 );
@@ -87,6 +94,7 @@ function cell(line, leg) {
     </tbody>
   </table>
   <p class="vlegend">
+    <span class="tick" aria-hidden="true">✓</span> The compiler plugin and jar derivation are both tested.
     <span class="tag warn">not supported</span> is a limitation of Kettle on that Kotlin line.
   </p>
 </div>
