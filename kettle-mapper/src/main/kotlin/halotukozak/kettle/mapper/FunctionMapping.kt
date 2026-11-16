@@ -44,7 +44,17 @@ internal fun KTypeRef.isDirectResult(): Boolean = dottedName == KOTLIN_RESULT_DO
  * runtime bridge unboxes or boxes it around the real call.
  */
 internal fun KTypeRef.isBridgedGenericValueClass(): Boolean =
-    isValueClass && !isNullable && typeArguments.isNotEmpty() && dottedName != KOTLIN_RESULT_DOTTED_NAME
+    isGenericValueClass() && !isNullable
+
+/**
+ * A nullable generic `@JvmInline value class` (`Box<String>?`): kotlinc keeps it boxed in every position, so
+ * nothing needs unboxing and the plain box class is already the real signature type.
+ */
+internal fun KTypeRef.isBoxedGenericValueClass(): Boolean =
+    isGenericValueClass() && isNullable
+
+private fun KTypeRef.isGenericValueClass(): Boolean =
+    isValueClass && typeArguments.isNotEmpty() && dottedName != KOTLIN_RESULT_DOTTED_NAME
 
 /**
  * The Scala view of the underlying type a bridged generic value class wraps (`List<E>` for `NonEmptyList<E>`),
@@ -259,7 +269,7 @@ private fun KFunctionDecl.erasePrimarySignature(
             returnType,
             "function",
             fullName,
-            genericValueClassBridged = bridgeable && !returnType.isNullable,
+            genericValueClassBridged = bridgeable,
         )
     }
 
@@ -289,7 +299,7 @@ private fun KFunctionDecl.erasePrimarySignature(
             // pre-existing limit, not specific to extension functions.
             val receiverInfo = Scala3TypeMapping.unrepresentableInfo(
                 receiver.type,
-                genericValueClassBridged = bridgeable && !receiver.type.isNullable,
+                genericValueClassBridged = bridgeable,
             )
             if (receiverInfo != null) {
                 mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
@@ -306,7 +316,8 @@ private fun KFunctionDecl.erasePrimarySignature(
     // unrelated suspend/default-argument refusals below) to pick the correct host-name lookup.
     // A suspend member returning a value class is mangled even though its parameters are not: only a
     // top-level (static facade) suspend function keeps the plain name.
-    var realHostNameMangled = erasedReceiver != null || bridgedGenericReceiver ||
+    val nullableValueClassReceiver = extensionReceiver?.type?.isBoxedGenericValueClass() == true
+    var realHostNameMangled = erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
         (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
     val params = valueParameters.mapIndexed { index, vp ->
         // Same direct-position erase as the return type above.
@@ -664,7 +675,8 @@ internal fun KPropertyDecl.toScala3(
         val bridgedGetter = erased == null && !isMutable && !isAbstract && !isOverride && !ownerIsValueClass &&
             (jvmGetterName != null || jvmFieldName == null) && type.isBridgedGenericValueClass()
         if (erased == null) {
-            mapper.refuseAndAbortIfUnrepresentable(type, "property", ownerFullName dot name, bridgedGetter)
+            val boxedGetter = !isMutable && !isAbstract && !isOverride && !ownerIsValueClass && type.isBoxedGenericValueClass()
+            mapper.refuseAndAbortIfUnrepresentable(type, "property", ownerFullName dot name, bridgedGetter || boxedGetter)
         }
         // Mirrors KFunctionDecl.map's own `valueClassMemberBridge` computation -- a property getter
         // has no params/receiver/suspend shape to gap-check (unlike a method), so this is simply
