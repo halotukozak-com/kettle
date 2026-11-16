@@ -165,3 +165,7 @@ There is no baseline: `config/ktlint/baseline.xml` is absent and every file ktli
 ### IDE
 
 `.idea` is not tracked, so nothing can be committed there. `.editorconfig` carries `ktlint_official` and the `ij_kotlin_*` keys IntelliJ honours. IntelliJ's own Kotlin formatter with the `Default` code style is a different formatter from ktlint, so turn Kotlin format-on-save and reformat-on-commit off, or format with the ktlint plugin's action or `./gradlew ktlintFormat`. This guidance was not verified in an IDE.
+
+## Draft pull requests
+
+Draft pull requests run no CI: the `matrix` and `lint` jobs skip them and every other job depends on `matrix`. Marking the pull request ready for review starts the run. Push, schedule and manual runs are unaffected.

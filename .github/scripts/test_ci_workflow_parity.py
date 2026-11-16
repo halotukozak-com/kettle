@@ -34,5 +34,26 @@ class SuiteJobLegParity(unittest.TestCase):
         self.assertRegex(properties, r"(?m)^kettleScalaNonBlockingLegs=$")
 
 
+class DraftPullRequestSkip(unittest.TestCase):
+    DRAFT_GUARD = "if: ${{ github.event.pull_request.draft != true }}"
+
+    def setUp(self):
+        self.text = WORKFLOW.read_text(encoding="utf-8")
+
+    def test_pull_request_trigger_includes_ready_for_review(self):
+        self.assertRegex(
+            self.text,
+            r"(?m)^  pull_request:\n    types: \[ opened, synchronize, reopened, ready_for_review \]\n    paths:",
+        )
+
+    def test_root_jobs_skip_draft_pull_requests(self):
+        for name in ["matrix", "lint"]:
+            with self.subTest(job=name):
+                self.assertIn(self.DRAFT_GUARD, job_block(self.text, name))
+
+    def test_collect_reports_requires_a_successful_matrix(self):
+        self.assertIn("needs.matrix.result == 'success'", job_block(self.text, "collect-reports"))
+
+
 if __name__ == "__main__":
     unittest.main()
