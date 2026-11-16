@@ -790,7 +790,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 177: PINS-CENSUS-01** - Census refresh and known-gap guard
 - [x] **Phase 178: PINS-IFACE-01** - Interface static forwarders and delegated generic setters
 - [x] **Phase 179: PINS-CTOR-01** - Reduced-arity companion apply
-- [ ] **Phase 180: PINS-COMPANION-01** - Companion-nested types and real-class names
+- [x] **Phase 180: PINS-COMPANION-01** - Companion-nested types and real-class names
 - [ ] **Phase 181: PINS-NEGATIVES-01** - Intended negatives and the zero gate
 - [ ] **Phase 182: PINS-DEEP-01** - Deep nested-object tests (backlog 999.2)
 - [ ] **Phase 185: REFAC3-CENSUS-01** (v0.26) — inspection and metrics census, conflict map against Phase 151.
@@ -1937,7 +1937,7 @@ Plans:
 - [x] **PINS-02** (Phase 177): CI fails when a `@Disabled`/`@Ignore` or a source marker appears without a well-formed `KNOWN-GAP: <reason>; flips when <condition>` and when the pin count exceeds a committed budget (ratchet); the 999.4 spike tests are an explicit allow-list.
 - [x] **PINS-03** (Phase 178): A Scala implementor can call plain and defaulted members of a derived Kotlin interface, and delegated primitive-bound generic var setters link; the 3 pins flip to passing tests.
 - [x] **PINS-04** (Phase 179): `Point(1)` on a class with a defaulted constructor parameter compiles and runs via a reduced-arity companion apply; the pin flips.
-- [ ] **PINS-05** (Phase 180): Types declared inside a Kotlin companion are reachable from Scala through the companion object, and a real class with a non-identifier name is refused early with a diagnostic (user decision 2026-11-14); the pins (with -jar twins) flip.
+- [x] **PINS-05** (Phase 180): Types declared inside a Kotlin companion are reachable from Scala through the companion object, and a real class with a non-identifier name is refused early with a diagnostic (user decision 2026-11-14); the pins (with -jar twins) flip.
 - [ ] **PINS-06** (Phase 181): Every remaining pin is classified (stale, intended negative, upstream-blocked, real gap); stale ones are deleted, intended negatives become documented non-pins.
 - [ ] **PINS-07** (Phase 181): The pin budget is 0 for own-work gaps (upstream-blocked ones counted apart under `KNOWN-GAP-UPSTREAM`, user decision 2026-11-14; larger real gaps are listed for the next milestone); the guard enforces it.
 - [ ] **PINS-08** (Phase 182): `DeepRuntimeBackingSpecTest` and `DeepTreePicklerTest` are enabled at a reduced depth with a growth-rate assertion after the pickler fix removes the cubic re-copy, with the pickle byte-equality regression test; backlog 999.2 closes.
