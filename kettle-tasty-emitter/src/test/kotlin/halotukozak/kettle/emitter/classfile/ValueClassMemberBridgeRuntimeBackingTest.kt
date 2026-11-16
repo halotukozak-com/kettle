@@ -179,14 +179,14 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     @Test
     fun `a public-constructor value class with a marked member gets both VALUE_CLASS and the member-bridge spec`() {
         val plusOnly: (KTypeRef) -> List<KFunctionDecl> = { self -> [standardMembers(self)[0]] }
-        val internalUnit = mapMeters(visibility = KVisibility.INTERNAL, functions = plusOnly)
+        val privateUnit = mapMeters(visibility = KVisibility.PRIVATE, functions = plusOnly)
         val publicUnit = mapMeters(visibility = KVisibility.PUBLIC, functions = plusOnly)
 
-        val internalValueClassSpec = RuntimeBackingSpec
-            .allFor(internalUnit)
+        val privateValueClassSpec = RuntimeBackingSpec
+            .allFor(privateUnit)
             .filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .singleOrNull()
-        internalValueClassSpec.shouldBeNull()
+        privateValueClassSpec.shouldBeNull()
 
         val publicSpecs = RuntimeBackingSpec.allFor(publicUnit)
         val publicValueClassSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClass>().single()

@@ -451,8 +451,8 @@ object RuntimeBackingPass {
     ) {
         // An ordinary class's own member calling into a value-class-erased parameter
         // patches its own real root class directly -- no facade indirection, structurally
-        // identical to VALUE_CLASS_MEMBER_BRIDGE above (that one's own sibling, for a
-        // value class's OWN member instead).
+        // identical to the value-class member bridge above (its sibling, for a value
+        // class's OWN member instead).
         when (
             val result = ValueClassErasureBridgeRuntimeBacking.apply(
                 spec,

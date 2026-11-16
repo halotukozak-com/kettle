@@ -3,7 +3,6 @@ package halotukozak.kettle.model.intermediate
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.inspectors.forAll
-import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -80,17 +79,6 @@ class UnsupportedFeatureTest {
             page shouldContain construct.label
             page shouldContain construct.reason
         }
-    }
-
-    @Test
-    fun `the retired OTHER, NON_IDENTIFIER_NAME and NESTED_CLASS categories are not registered`() {
-        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf
-            listOf("OTHER", "NON_IDENTIFIER_NAME", "NESTED_CLASS")
-    }
-
-    @Test
-    fun `the lifted UNNAMED_PACKAGE category is not registered`() {
-        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf listOf("UNNAMED_PACKAGE")
     }
 
     @Test

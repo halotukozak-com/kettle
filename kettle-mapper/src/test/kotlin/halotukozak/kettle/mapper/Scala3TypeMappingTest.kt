@@ -215,13 +215,7 @@ class Scala3TypeMappingTest {
 
     @Test
     fun `toScala3 throws for an unrepresentable reference`() {
-        val ref = KTypeRef(
-            NES("kettle.sample"),
-            NES("Box"),
-            isValueClass = true,
-            typeArguments = [KTypeRef.INT],
-            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
-        )
+        val ref = KTypeRef(NES("kettle.sample"), NES("Outer.Weird name"))
         shouldThrow<IllegalArgumentException> { ref.toScala3() }
         Scala3TypeMapping.unrepresentableReason(ref).shouldNotBeNull()
     }

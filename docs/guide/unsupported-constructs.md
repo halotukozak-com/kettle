@@ -43,12 +43,12 @@ mostly supported feature). The tables say which.
 
 ## Summary
 
-The enum has 10 categories.
+The enum has 9 categories.
 
 | Status today   | Count | Categories                                                                                                                                                                                  |
 |----------------|-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Refused        | 1     | `REIFIED_TYPE_PARAMETER`                |
-| Partly refused | 9     | `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `VALUE_CLASS_MEMBER_BRIDGE`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
+| Partly refused | 8     | `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
 
 Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
 source, or that now ships, has no entry here.
@@ -64,7 +64,6 @@ are refused by design or because of a platform limit.
 | `INNER_CLASS` | inner class | An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so this is not applicable to real input; only hand-built input reaches this refusal. |
 | `REIFIED_TYPE_PARAMETER` | reified type parameter | Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time. |
 | `VALUE_CLASS` | @JvmInline value class | A generic value class in a direct signature position is pending; a value-class vararg is rejected by kotlinc; a non-public constructor is a deliberate access decision. |
-| `VALUE_CLASS_MEMBER_BRIDGE` | @JvmInline value class member with no instance-dispatchable form | No member is refused any more: the instance bridge covers a suspend member with a default parameter and one that takes or returns kotlin.Result directly (see section 4). |
 | `DEFAULT_ARGUMENT` | default argument | Two overloads with one JVM-erased signature cannot coexist, and secondary constructors with defaults are not modelled; a trailing or non-trailing default elsewhere ships. |
 | `SEALED_HIERARCHY_NOT_EMITTABLE` | sealed hierarchy with an unemittable child | A sealed Scala type whose child was never emitted would claim exhaustiveness and fail at run time, so the hierarchy ships as an open type instead. |
 | `MEMBER_NAME_COLLISION` | member name collision with a synthesized member | One Scala object or package cannot hold two members with the same name or erased signature, so the colliding member is skipped and its neighbors ship. |
@@ -195,31 +194,42 @@ surface and for shapes that are *unmeasured* but not refused.
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                                                                    | Status today                                                                   | Why                                                                                               | Could we? | Condition                                                                 |
 |------------------------------------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
-| `@JvmInline value class` (`VALUE_CLASS`)                         | `fun use(b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: three specific shapes (see note); non-generic value classes ship broadly | A generic value class in a direct signature position is not yet mapped; a non-public constructor is a deliberate access decision | Maybe     | Map the direct generic position; the private constructor stays by design |
-| Value class member (`VALUE_CLASS_MEMBER_BRIDGE`)                 | none: every member shape ships, including `suspend` with a defaulted parameter or a direct `kotlin.Result` | No longer raised: no member is refused                                         | The instance bridge now covers the Continuation-carrying `$default` and the `Result` box form    | Yes       | The entry is kept only until the registry is trimmed                      |
+| `@JvmInline value class` (`VALUE_CLASS`)                         | `class Holder(val b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: specific shapes (see note); non-generic value classes, generic ones in direct function, receiver and property positions, and `internal` constructors ship | A generic value class in a position with no bridge is not yet mapped; a `private` constructor is a deliberate access decision | Maybe     | Bridge the remaining positions; the private constructor stays by design |
 
 ### `@JvmInline value class`
 
-The category covers three refusals; everything else about value classes (non-generic classes at direct,
+The category covers the refusals below; everything else about value classes (non-generic classes at direct,
 generic, nullable and nested positions, unsigned types, `kotlin.Result`, functions mixing a value class with a
 defaulted parameter or a bare type-parameter return, generic value classes constructed and used as type
-arguments) ships.
+arguments) ships. A generic value class (`Box<T>`, also `Box<Box<String>>` and a bounded `Box<T : CharSequence>`)
+in a direct parameter, return or receiver position of a non-suspend, non-abstract function without defaulted or
+`vararg` parameters, and as a read-only property type, keeps its `Box[...]` view in Scala; kotlinc compiles the
+position to the erased underlying type under a mangled name, and the runtime backing unboxes and boxes around
+the real call, resolving the real method by its mangled name and erased shape.
 
-1. A value class that declares its own type parameter (`Box<T>`) in a direct parameter, return, receiver or
-   property position, except `kotlin.Result`. Construction, member access and use as a type argument ship. Real
-   hit: SQLDelight's `QueryResult.Value<T>`.
+1. A value class that declares its own type parameter (`Box<T>`) in a position that has no bridge, except
+   `kotlin.Result`: a constructor parameter, a supertype, a `var` or abstract or overriding property, a
+   nullable return, receiver or property, a `suspend` or abstract function, a function with a defaulted or
+   `vararg` parameter, a member of a value class, and a function with a context parameter. Construction, member
+   access and use as a type argument ship. SQLDelight's `QueryResult.Value<T>` and `QueryResult.Unit` are no longer
+   refused; `Value` is still not constructible from Scala, because a value class nested in a companion gets no `apply`.
 2. A `vararg` parameter whose element type erases to a value class. kotlinc itself rejects such source
    (`Prohibited vararg parameter type`, pinned by `ValueClassVarargKotlincRejectionTest`), so this case is not
    applicable to real input and the refusal is only a guard for input that did not come from kotlinc.
-3. A value class whose primary constructor is not public: the class derives but gets no `apply`. For a
-   `private` constructor this is by design, since the real `constructor-impl` is private and not callable
-   (`IllegalAccessException`); for an `internal` constructor the JVM method is public and a Scala-side
-   `private[pkg]` forwarder is measured to be feasible, so that sub-case is a gap, not a limit.
+3. A value class whose primary constructor is `private`: the class derives but gets no `apply`.
+   This is by design, since the real `constructor-impl` is private and not callable (`IllegalAccessException`).
+   An `internal` constructor ships as a companion `private[<package>] def apply`: Scala has no module-level
+   visibility, so the package is the nearest boundary. A Scala caller in the declaring package or a sub-package
+   can construct the value class, one in an unrelated package is rejected by scalac; a caller in another package
+   of the same Kotlin module is also rejected, where Kotlin would allow it. A value class in the root package has
+   no package to qualify with and stays refused.
 
 Pinned by `Scala3TypeMappingTest` ("a value class declaring its own type parameter stays refused") and
-`ValueClassMappingTest` ("an internal-constructor value class gets no companion apply and a located
-construction-refuse diagnostic"). Diagnostic:
-`[@JvmInline value class]`.
+`ValueClassMappingTest` ("a generic value class constructor parameter stays refused", the bridged parameter,
+return, receiver and nullable-parameter cases, and "an internal-constructor value class gets a package-qualified
+companion apply and no refusal", "a private-constructor value class gets no companion apply and a located
+construction-refuse diagnostic"); the bridged positions and the `internal` constructor run end to end in the
+`unsup151-62-*` and `unsup151-63-*` plugin fixtures and their derived-jar twins. Diagnostic: `[@JvmInline value class]`.
 
 ### Value class member
 
@@ -228,8 +238,8 @@ instance-dispatchable bridge onto the class for it. Members with an extension re
 `suspend` modifier, a defaulted parameter, a `vararg` or a direct `kotlin.Result` ship, including the
 compounds of `suspend` with a defaulted parameter and of `suspend` with a direct `kotlin.Result`.
 `kotlin.time.Duration`'s arithmetic and `compareTo` bridge and
-execute (`ValueClassMemberBridgeAcceptanceTest`). The category is no longer raised anywhere; the entry stays
-in the registry until it is trimmed.
+execute (`ValueClassMemberBridgeAcceptanceTest`). No member of a value class is refused, and the registry has
+no entry for them.
 
 ## 5. Default arguments
 

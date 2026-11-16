@@ -646,6 +646,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         buffer {
             if (def.isAbstract) writeByte(TastyFormat.ABSTRACT())
             if (def.isExtension) writeByte(TastyFormat.EXTENSION())
+            def.privateWithin?.let { qualifier ->
+                writeByte(TastyFormat.PRIVATEqualified())
+                writeByte(TastyFormat.TYPEREFpkg())
+                writeNat(names.qualified(qualifier))
+            }
         },
     )
 
