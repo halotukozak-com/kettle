@@ -980,7 +980,7 @@ Plans:
 **Plans:** 2 plans
 Plans:
 - [x] 161-01-PLAN.md -- route short and long jobs by runner label, cap matrix parallelism, baseline, docs
-- [ ] 161-02-PLAN.md -- apply the runner labels (user action), switch the variables on, measure queue wait again
+- [x] 161-02-PLAN.md -- apply the runner labels (user action), switch the variables on, measure queue wait again (split kept by user decision)
 **Success Criteria**: (1) runner registration labels documented and applied (user action on the runners recorded); (2) queue-wait median and p90 before and after in `161-RESULT.md`; (3) docs/CI.md describes the labels.
 
 ### Phase 162: CI-SPEED-01 — Ordering, Caches, Sharding, Flakes
