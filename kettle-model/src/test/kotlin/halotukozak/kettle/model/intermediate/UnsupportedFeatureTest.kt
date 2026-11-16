@@ -94,6 +94,11 @@ class UnsupportedFeatureTest {
     }
 
     @Test
+    fun `the lifted VALUE_CLASS_MEMBER_BRIDGE category is not registered`() {
+        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf listOf("VALUE_CLASS_MEMBER_BRIDGE")
+    }
+
+    @Test
     fun `render starts with the pre-08-04 backward-compatible prefix`() {
         val feature = UnsupportedFeature(
             construct = UnsupportedConstruct.MEMBER_NAME_COLLISION,
