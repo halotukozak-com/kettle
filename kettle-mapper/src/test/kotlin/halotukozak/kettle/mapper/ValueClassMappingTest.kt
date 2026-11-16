@@ -1211,6 +1211,26 @@ class ValueClassMappingTest {
     }
 
     @Test
+    fun `a nullable generic value class over a non-null reference type is refused because it erases to the underlying`() {
+        val nonEmptyListRef = KTypeRef(
+            PKG,
+            NES("NonEmptyList"),
+            isValueClass = true,
+            isNullable = true,
+            typeArguments = [KTypeRef.STRING],
+            valueClassUnderlying = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.typeParameter(NES("A"))]),
+        )
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("maybeList"),
+                nonEmptyListRef,
+                valueParameters = [KValueParam(NES("s"), KTypeRef.STRING)],
+            ),
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("maybeList", "direct parameter, return, receiver and property")
+    }
+
+    @Test
     fun `a generic value class constructor parameter stays refused`() {
         val holder = KClassDecl(
             packageName = PKG,

@@ -47,11 +47,19 @@ internal val KTypeRef.isBridgedGenericValueClass: Boolean
     get() = isGenericValueClass && !isNullable
 
 /**
- * A nullable generic `@JvmInline value class` (`Box<String>?`): kotlinc keeps it boxed in every position, so
- * nothing needs unboxing and the plain box class is already the real signature type.
+ * A nullable generic `@JvmInline value class` (`Box<String>?`) that kotlinc keeps boxed in every position, so
+ * nothing needs unboxing and the plain box class is already the real signature type. That holds only when the
+ * underlying type cannot carry the null itself (a type parameter, a nullable type or a primitive); over a
+ * non-null reference type (`NonEmptyList<A>?` wrapping `List<A>`) kotlinc erases the position to the
+ * underlying type instead, which this view does not describe.
  */
 internal val KTypeRef.isBoxedGenericValueClass: Boolean
-    get() = isGenericValueClass && isNullable
+    get() = isGenericValueClass && isNullable && valueClassUnderlying?.let {
+        it.isNullable || it.isTypeParameterRef || Scala3TypeMapping.valueClassHasPrimitiveRoot(this)
+    } == true
+
+/** A non-null reference is bridged, a nullable one only when it stays boxed; anything else erases and is refused. */
+private val KTypeRef.bridgesOrKeepsBox: Boolean get() = !isNullable || isBoxedGenericValueClass
 
 private val KTypeRef.isGenericValueClass: Boolean
     get() = isValueClass && typeArguments.isNotEmpty() && dottedName != KOTLIN_RESULT_DOTTED_NAME
@@ -269,7 +277,7 @@ private fun KFunctionDecl.erasePrimarySignature(
             returnType,
             "function",
             fullName,
-            genericValueClassBridged = bridgeable,
+            genericValueClassBridged = bridgeable && returnType.bridgesOrKeepsBox,
         )
     }
 
@@ -299,7 +307,7 @@ private fun KFunctionDecl.erasePrimarySignature(
             // pre-existing limit, not specific to extension functions.
             val receiverInfo = Scala3TypeMapping.unrepresentableInfo(
                 receiver.type,
-                genericValueClassBridged = bridgeable,
+                genericValueClassBridged = bridgeable && receiver.type.bridgesOrKeepsBox,
             )
             if (receiverInfo != null) {
                 mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
@@ -325,7 +333,7 @@ private fun KFunctionDecl.erasePrimarySignature(
         // Same direct-position erase as the return type above.
         val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)
         if (erased == null) {
-            mapper.refuseAndAbortIfUnrepresentable(vp.type, "function", fullName, genericValueClassBridged = bridgeable)
+            mapper.refuseAndAbortIfUnrepresentable(vp.type, "function", fullName, genericValueClassBridged = bridgeable && vp.type.bridgesOrKeepsBox)
         } else {
             valueClassInSignature = true
             realHostNameMangled = true
