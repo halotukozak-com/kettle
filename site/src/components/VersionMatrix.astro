@@ -100,8 +100,8 @@ function cell(line, leg) {
     The compiler plugin and jar derivation are both tested.
   </p>
   <p class="vnote">
-    <span class="star">*</span> A few tests do not pass on 1.9 to 2.2, and Kettle does not reconcile them. Some compare against the pinned
-    compiler's own output for default-argument bridges and suspend members, which older compilers place differently. On 1.9 the front end also merges
-    a multiplatform expect/actual pair differently. On 2.2 the vendored Arrow sources need a compiler flag that the test harness does not pass yet.
+    <span class="star">*</span> Tests that do not pass. On 1.9 to 2.2: the ones that compare against the pinned compiler's own output, which
+    differs by design. On 1.9: the multiplatform expect/actual ones, because the K1 front end merges the pair differently. On 2.2: the Arrow
+    ones, until the test harness passes the compiler flag they need.
   </p>
 </div>
