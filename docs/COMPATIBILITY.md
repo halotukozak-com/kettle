@@ -46,10 +46,10 @@ CI runs three Scala 3 legs, generated from `kettleScalaPushLegs` in `gradle.prop
 
 - **`3.3.9`, the TASTy floor leg** (the newest 3.3.x patch; the leg is not pinned to 3.3.8 itself). It is the only
   CI check that Kettle's TASTy 28.3-0 output is accepted by the Scala 3.3 compiler line, the oldest one Kettle
-  targets. It runs the plugin, testkit, runtime and Gradle-plugin suites and the consumer showcase, not the six
-  Kotlin-line jobs.
-- **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs; the Kotlin-line table above is
-  measured on this leg.
+  targets. On every push it runs the same jobs as the other legs, including the six Kotlin-line jobs; pull requests
+  skip it.
+- **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs. It is the only leg pull requests
+  run, and the run counts in the Kotlin-line table above are recorded on it.
 - **`3-next`.** The newest Scala 3 release on Maven Central above the LTS, resolved when the run starts. It is
   a blocking leg: a failure there fails the run like any other leg. It tracks whatever release is newest, so it is not a
   pinned support statement.
