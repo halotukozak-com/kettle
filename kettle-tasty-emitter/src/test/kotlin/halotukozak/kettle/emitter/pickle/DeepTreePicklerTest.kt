@@ -11,12 +11,12 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
-import io.kotest.matchers.doubles.shouldBeGreaterThan as shouldBeGreaterThanDouble
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Test
 import java.time.Duration
+import io.kotest.matchers.doubles.shouldBeGreaterThan as shouldBeGreaterThanDouble
 
 class DeepTreePicklerTest {
     private val pkg = NES("kettle.sample")
