@@ -317,8 +317,10 @@ private fun KFunctionDecl.erasePrimarySignature(
     // A suspend member returning a value class is mangled even though its parameters are not: only a
     // top-level (static facade) suspend function keeps the plain name.
     val nullableValueClassReceiver = extensionReceiver?.type?.isBoxedGenericValueClass() == true
+    // A non-static member returning a nullable generic value class is mangled too; the static facade keeps the plain name.
+    val nullableValueClassReturn = returnType.isBoxedGenericValueClass() && !jvmOwnerIsStatic
     var realHostNameMangled = erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
-        (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
+        nullableValueClassReturn || (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
     val params = valueParameters.mapIndexed { index, vp ->
         // Same direct-position erase as the return type above.
         val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)
