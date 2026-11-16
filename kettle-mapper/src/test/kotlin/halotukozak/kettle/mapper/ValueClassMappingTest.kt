@@ -1135,6 +1135,56 @@ class ValueClassMappingTest {
     }
 
     @Test
+    fun `a nullable generic value class return keeps the boxed class with no bridge`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("maybe"),
+                boxOfStringRef.copy(isNullable = true),
+                valueParameters = [KValueParam(NES("s"), KTypeRef.STRING)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val fn = topLevelMethod(result, "maybe")
+        fn.returnType shouldBe boxOfStringRef.toScala3()
+        fn.directBridgeReturn.shouldBeFalse()
+    }
+
+    @Test
+    fun `a nullable generic value class receiver keeps the boxed class and only flags the mangled host`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("shoutMaybe"),
+                KTypeRef.STRING,
+                extensionReceiver = KValueParam(NES("receiver"), boxOfStringRef.copy(isNullable = true)),
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val fn = topLevelMethod(result, "shoutMaybe")
+        fn.receiverParam.shouldNotBeNull().type shouldBe boxOfStringRef.toScala3()
+        fn.directBridgeReceiver.shouldBeFalse()
+        fn.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `a nullable generic value class property keeps the boxed class with no bridged getter`() {
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            properties = [KPropertyDecl(NES("maybe"), boxOfStringRef.copy(isNullable = true))],
+        )
+        val result = mapModuleWithClass(holder)
+        result.diagnostics.shouldBeEmpty()
+        val property = result.units
+            .single()
+            .unit.classDef.shouldNotBeNull()
+            .values
+            .single { it.name == NES("maybe") }
+        property.type shouldBe boxOfStringRef.toScala3()
+        property.directBridgeGetter.shouldBeFalse()
+    }
+
+    @Test
     fun `a generic value class constructor parameter stays refused`() {
         val holder = KClassDecl(
             packageName = PKG,
