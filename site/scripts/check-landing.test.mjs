@@ -88,8 +88,7 @@ test('the versions matrix is a semantic table with a caption and scoped headers'
   const page = body();
   assert.ok((page.match(/<caption>/g) ?? []).length >= 1);
   assert.match(page, /<th scope="col">Kotlin line<\/th>/);
-  assert.match(page, /<th scope="col">Derive from a jar<\/th>/);
-  assert.match(page, /<th scope="col">Compiler plugin<\/th>/);
+  assert.match(page, /<th scope="row" class="kline"/);
   assert.match(page, /<th scope="row"/);
 });
 
@@ -232,7 +231,7 @@ test('the landing sections come in order, with one merged derive section and one
   ]);
   const text = decode(body());
   for (const gone of ['Deeper examples', 'What can be derived', 'The numbers', 'you did not write']) assert.ok(!text.includes(gone), gone);
-  assert.equal(text.split('Tested versions in detail').length - 1, 1);
+  assert.ok(!text.includes('Tested versions in detail'), 'one versions table, no second detail table');
 });
 
 test('the Run output is laid over its Scala panel, so revealing it moves nothing', { skip }, () => {

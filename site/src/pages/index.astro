@@ -4,7 +4,6 @@ import { Code } from '@astrojs/starlight/components';
 import Hero from '../components/Hero.astro';
 import RunOutput from '../components/RunOutput.astro';
 import Seam from '../components/Seam.astro';
-import Versions from '../components/Versions.astro';
 import VersionMatrix from '../components/VersionMatrix.astro';
 import HowItWorks from '../components/HowItWorks.astro';
 import DerivedCards from '../components/DerivedCards.astro';
@@ -262,10 +261,6 @@ const head = [
         <a href={`${base}/compatibility/`}>the compatibility page</a> explains why.
       </p>
       <VersionMatrix />
-      <details class="vdetail">
-        <summary>Tested versions in detail</summary>
-        <Versions />
-      </details>
     </section>
 
     <section aria-labelledby="limits-title">

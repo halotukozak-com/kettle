@@ -405,20 +405,6 @@ body {
 .vdetail[open] > summary {
   margin-bottom: 1rem;
 }
-
-.versions {
-  display: grid;
-  gap: 2.5rem;
-  margin-top: 1.5rem;
-}
-
-.vcard {
-  padding: 1.25rem 1.25rem 1rem;
-  border: 1px solid var(--kettle-rule);
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
-}
-
 .vmatrix {
   width: 100%;
   border-collapse: collapse;
@@ -560,67 +546,11 @@ body {
   background: color-mix(in srgb, var(--kettle-orange) 14%, transparent);
   color: var(--kettle-orange);
 }
-
-
-.legs-title {
-  margin: 0.5rem 0 1rem;
-  font-size: 1.05rem;
-}
-
-.legs-strip {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.leg {
-  display: grid;
-  gap: 0.35rem;
-  align-content: start;
-  justify-items: start;
-  align-self: start;
-  padding: 0.85rem 1rem 0.9rem;
-  border: 1px solid var(--kettle-rule);
-  border-top: 3px solid var(--kettle-red);
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
-}
-
-.leg.tracked {
-  border-top-style: dashed;
-}
-
-.leg-version {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--sl-color-white);
-}
-
-.leg-role {
-  font-size: 0.9rem;
-  color: var(--sl-color-gray-1);
-}
-
-.legs-note {
-  margin: 0.9rem 0 0;
-  font-size: 0.9rem;
-  color: var(--sl-color-gray-2);
-}
-
 @media (min-width: 48rem) {
-  .legs-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 /* Below this width each table row becomes a stacked card instead of scrolling sideways. */
 @media (max-width: 40rem) {
-  .vcard {
-    padding: 1rem 0.9rem 0.75rem;
-  }
-
   .vmatrix thead {
     position: absolute;
     width: 1px;

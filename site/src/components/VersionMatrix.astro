@@ -17,6 +17,7 @@ function cell(line, leg) {
     return {
       state: parts.length > 0 ? 'ok' : 'off',
       text: parts.length > 0 ? parts.join(' and ') : 'not tested',
+      runs: measured ? line.pluginRuns : null,
       notApplicable: measured ? line.notApplicable : 0,
       problems: measured ? line.notSupported + line.knownFailures : 0,
     };
@@ -47,13 +48,20 @@ function cell(line, leg) {
       {
         kotlin.map((line) => (
           <tr>
-            <th scope="row"><code>{line.line}</code>{line.current && <span class="chip orange">current</span>}</th>
+            <th scope="row" class="kline">
+              <div class="kwrap">
+                <span class="klabel">{line.label}</span>
+                <code class="kpatch">{line.line}</code>
+                {line.current && <span class="chip orange">current</span>}
+              </div>
+            </th>
             {
               legs.map((leg) => {
-                const { state, text, notApplicable = 0, problems = 0 } = cell(line, leg);
+                const { state, text, runs = null, notApplicable = 0, problems = 0 } = cell(line, leg);
                 return (
                   <td data-label={leg.label}>
                     <span class={`pill ${state}`}><span class="dot" aria-hidden="true" />{text}</span>
+                    {runs !== null && <small class="sub">{runs} run</small>}
                     {notApplicable > 0 && (
                       <span class="tag na" title="Does not exist on this line: nothing to support">{notApplicable} n/a by design</span>
                     )}
