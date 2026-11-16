@@ -51,6 +51,23 @@ enum class PluginDeriveMode {
 
 }
 
+/** Why a `skipKotlinLines` gate exists, spelled in the skip message with the vocabulary of `docs/COMPATIBILITY.md`. */
+enum class PluginDeriveGateKind(val key: String, val wording: String) {
+    /** The construct does not exist on the gated Kotlin line. */
+    NOT_APPLICABLE("not-applicable", "not applicable (construct absent on this line)"),
+
+    /** The construct exists, but Kettle does not reproduce the line's behaviour. */
+    NOT_SUPPORTED("not-supported", "not supported (K1 behavioural)"),
+    ;
+
+    companion {
+        fun parse(key: String): PluginDeriveGateKind? = entries.firstOrNull { it.key == key }
+    }
+}
+
+internal fun gateSkipMessage(kind: PluginDeriveGateKind, gate: String, reason: String?): String =
+    "${kind.wording} on $gate: $reason"
+
 enum class PluginDeriveExpect {
     /** Compiles and runs clean; the entry point's return value (via `toString()`) must equal `expected.check`'s content. */
     SUCCESS,
@@ -108,6 +125,8 @@ class PluginDeriveFixtureSpec(
     val expectConsumerOutputBlank: Boolean = false,
     /** Kotlin test lines (`19`..`24`, from `-Dkettle.kotlinLine`) on which the fixture is skipped, each with a ledger-style reason in the description or README. */
     val skipKotlinLines: List<String> = [],
+    /** What a `skipKotlinLines` gate means (`not-applicable` or `not-supported`); required with it, absent otherwise. */
+    val gateKind: PluginDeriveGateKind? = null,
     /** Oldest Scala 3 line (`major.minor`) the fixture applies to; on an older oracle it is not generated, because
      *  scalac itself lacks the behaviour the fixture exercises. */
     val minScalaVersion: String? = null,
@@ -127,7 +146,7 @@ class PluginDeriveFixtureSpec(
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
             "kotlincArgs", "jvmTarget", "consumerClasspath", "invokeClasspath", "expectFiles",
             "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "skipKotlinLines", "minScalaVersion", "knownGapReason",
-            "maxScalaVersion", "skipReason",
+            "maxScalaVersion", "skipReason", "gateKind",
         ]
 
         private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"
@@ -212,6 +231,15 @@ class PluginDeriveFixtureSpec(
                 "$setupFile sets skipKotlinLines, minScalaVersion or maxScalaVersion without a non-blank skipReason"
             }
 
+            val gateKindKey = props.getProperty("gateKind")?.trim()?.ifBlank { null }
+            val gateKind = gateKindKey?.let {
+                PluginDeriveGateKind.parse(it)
+                    ?: error("$setupFile's gateKind '$it' is unknown; known: ${PluginDeriveGateKind.entries.map { kind -> kind.key }}")
+            }
+            check((gateKind != null) == skipKotlinLines.isNotEmpty()) {
+                "$setupFile must set gateKind (${PluginDeriveGateKind.entries.map { it.key }}) exactly when it sets skipKotlinLines"
+            }
+
             return PluginDeriveFixtureSpec(
                 mode = mode,
                 entryPointFqn = entryPointFqn,
@@ -231,6 +259,7 @@ class PluginDeriveFixtureSpec(
                 invokeClasspath = tokens("invokeClasspath", INVOKE_CLASSPATH_TOKENS),
                 expectConsumerOutputBlank = expectBlank,
                 skipKotlinLines = skipKotlinLines,
+                gateKind = gateKind,
                 minScalaVersion = minScalaVersion,
                 knownGapReason = FixtureKnownGap.parse(props, setupFile),
                 maxScalaVersion = maxScalaVersion,
