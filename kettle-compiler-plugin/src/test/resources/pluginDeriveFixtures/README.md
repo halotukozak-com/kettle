@@ -55,10 +55,12 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
     - `skipReason` (required whenever `skipKotlinLines`, `minScalaVersion` or `maxScalaVersion` is set, otherwise
       unused) -- the real, evidence-backed reason the fixture does not apply on the gated leg. A gated fixture is
       not dropped: it is still listed and JUnit reports it as SKIPPED with the message
-      `not applicable on <Kotlin line | Scala version>: <skipReason>`. Parsing fails if the reason is blank.
-      The message wording is uniform, but the gates differ: a Scala-version gate and a `skipKotlinLines` gate that
-      mirrors a `CONSTRUCT-ABSENT` ledger entry are genuinely not applicable; a `skipKotlinLines` gate that mirrors a
-      `K1-BEHAVIOURAL` entry is a not-supported case (see `docs/COMPATIBILITY.md`).
+      `<kind> on <Kotlin line | Scala version>: <skipReason>`. Parsing fails if the reason is blank.
+    - `gateKind` (`not-applicable` or `not-supported`; required exactly when `skipKotlinLines` is set, rejected
+      otherwise) -- which of the two cases `docs/COMPATIBILITY.md` separates the Kotlin-line gate is. The skip
+      message reads `not applicable (construct absent on this line)` for a gate that mirrors a `CONSTRUCT-ABSENT`
+      ledger entry, and `not supported (K1 behavioural)` for one that mirrors a `K1-BEHAVIOURAL` entry. A
+      Scala-version gate is always reported as not applicable.
     - `arrowCore` (optional, `true`/`false`, defaults `false`) -- when `true`, the folder's `.kt`-source glob
       is skipped entirely and the classpath comes from `ArrowEmittedClasspath.output.classesDir` (the
       JVM-lifetime-cached real vendored-arrow derivation) instead of deriving fresh. Compiling real
