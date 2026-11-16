@@ -206,11 +206,13 @@ in a direct parameter, return or receiver position of a non-suspend, non-abstrac
 `vararg` parameters, and as a read-only property type, keeps its `Box[...]` view in Scala; kotlinc compiles the
 position to the erased underlying type under a mangled name, and the runtime backing unboxes and boxes around
 the real call, resolving the real method by its mangled name and erased shape.
+A nullable generic value class (`Box<String>?`) in the same return, receiver and read-only property positions
+stays boxed in kotlinc, so it needs no bridge and ships as the plain `Box[...]` type.
 
 1. A value class that declares its own type parameter (`Box<T>`) in a position that has no bridge, except
    `kotlin.Result`: a constructor parameter, a supertype, a `var` or abstract or overriding property, a
-   nullable return, receiver or property, a `suspend` or abstract function, a function with a defaulted or
-   `vararg` parameter, a member of a value class, and a function with a context parameter. Construction, member
+   `suspend` or abstract function, a function with a defaulted or `vararg` parameter (a nullable generic value
+   class in those shapes included), a member of a value class, and a function with a context parameter. Construction, member
    access and use as a type argument ship. SQLDelight's `QueryResult.Value<T>` and `QueryResult.Unit` are no longer
    refused; `Value` is still not constructible from Scala, because a value class nested in a companion gets no `apply`.
 2. A `vararg` parameter whose element type erases to a value class. kotlinc itself rejects such source
@@ -226,10 +228,10 @@ the real call, resolving the real method by its mangled name and erased shape.
 
 Pinned by `Scala3TypeMappingTest` ("a value class declaring its own type parameter stays refused") and
 `ValueClassMappingTest` ("a generic value class constructor parameter stays refused", the bridged parameter,
-return, receiver and nullable-parameter cases, and "an internal-constructor value class gets a package-qualified
+return, receiver and nullable parameter, return, receiver and property cases, and "an internal-constructor value class gets a package-qualified
 companion apply and no refusal", "a private-constructor value class gets no companion apply and a located
 construction-refuse diagnostic"); the bridged positions and the `internal` constructor run end to end in the
-`unsup151-62-*` and `unsup151-63-*` plugin fixtures and their derived-jar twins. Diagnostic: `[@JvmInline value class]`.
+`unsup151-62-*`, `unsup151-63-*` and `unsup151-66-*` plugin fixtures and their derived-jar twins. Diagnostic: `[@JvmInline value class]`.
 
 ### Value class member
 

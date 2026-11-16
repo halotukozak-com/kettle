@@ -1135,6 +1135,102 @@ class ValueClassMappingTest {
     }
 
     @Test
+    fun `a nullable generic value class return keeps the boxed class with no bridge`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("maybe"),
+                boxOfStringRef.copy(isNullable = true),
+                valueParameters = [KValueParam(NES("s"), KTypeRef.STRING)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val fn = topLevelMethod(result, "maybe")
+        fn.returnType shouldBe boxOfStringRef.toScala3()
+        fn.directBridgeReturn.shouldBeFalse()
+    }
+
+    @Test
+    fun `a nullable generic value class return on a class member flags the mangled host`() {
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            functions = [
+                KFunctionDecl(
+                    NES("give"),
+                    boxOfStringRef.copy(isNullable = true),
+                    valueParameters = [KValueParam(NES("s"), KTypeRef.STRING)],
+                ),
+            ],
+        )
+        val result = mapModuleWithClass(holder)
+        result.diagnostics.shouldBeEmpty()
+        val give = result.units
+            .single()
+            .unit.classDef.shouldNotBeNull()
+            .methods
+            .single { it.name == NES("give") }
+        give.returnType shouldBe boxOfStringRef.toScala3()
+        give.directBridgeReturn.shouldBeFalse()
+        give.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `a nullable generic value class receiver keeps the boxed class and only flags the mangled host`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("shoutMaybe"),
+                KTypeRef.STRING,
+                extensionReceiver = KValueParam(NES("receiver"), boxOfStringRef.copy(isNullable = true)),
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val fn = topLevelMethod(result, "shoutMaybe")
+        fn.receiverParam.shouldNotBeNull().type shouldBe boxOfStringRef.toScala3()
+        fn.directBridgeReceiver.shouldBeFalse()
+        fn.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `a nullable generic value class property keeps the boxed class with no bridged getter`() {
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            properties = [KPropertyDecl(NES("maybe"), boxOfStringRef.copy(isNullable = true))],
+        )
+        val result = mapModuleWithClass(holder)
+        result.diagnostics.shouldBeEmpty()
+        val property = result.units
+            .single()
+            .unit.classDef.shouldNotBeNull()
+            .values
+            .single { it.name == NES("maybe") }
+        property.type shouldBe boxOfStringRef.toScala3()
+        property.directBridgeGetter.shouldBeFalse()
+    }
+
+    @Test
+    fun `a nullable generic value class over a non-null reference type is refused because it erases to the underlying`() {
+        val nonEmptyListRef = KTypeRef(
+            PKG,
+            NES("NonEmptyList"),
+            isValueClass = true,
+            isNullable = true,
+            typeArguments = [KTypeRef.STRING],
+            valueClassUnderlying = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.typeParameter(NES("A"))]),
+        )
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("maybeList"),
+                nonEmptyListRef,
+                valueParameters = [KValueParam(NES("s"), KTypeRef.STRING)],
+            ),
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("maybeList", "direct parameter, return, receiver and property")
+    }
+
+    @Test
     fun `a generic value class constructor parameter stays refused`() {
         val holder = KClassDecl(
             packageName = PKG,
