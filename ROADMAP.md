@@ -890,65 +890,65 @@ there is not reformatted twice.
 **Plans**: 69 plans (32 waves; plans 65-69 sit in waves 24, 29, 30, 31, 32 and plan 39 must re-check its reified counts after plan 69; at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, plan 55 in wave 22 and plan 56 in wave 14, plans 57 and 58 (empty-package reference in the models, then the UNNAMED_PACKAGE lift, after plan 47 landed only its pickler half) in waves 15 and 16, closing plans 31, 37, 20, 23, 13, 27, 39 moved to waves 14, 21, 22, 23, 24, 18, 25; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
 
 Plans:
-- [ ] 151-01-PLAN.md — census and frozen per-library baselines (evidence only)
-- [ ] 151-02-PLAN.md — spike A: suspend/alias/Array[?]/@targetName/enum probes
-- [ ] 151-03-PLAN.md — spike B: value-class (incl. (c) deciders) and vararg probes
-- [ ] 151-04-PLAN.md — spike C: nested/inner/sealed/bounds/naming/(c) proofs
-- [ ] 151-05-PLAN.md — reified marker census
-- [ ] 151-06-PLAN.md — lift TYPE_ALIAS (generic aliases)
-- [ ] 151-07-PLAN.md — lift suspend + default arguments
-- [ ] 151-08-PLAN.md — lift Array<*> (wildcard)
-- [ ] 151-09-PLAN.md — reified route (a) go/no-go checkpoint
-- [ ] 151-10-PLAN.md — closing: retire TYPE_ALIAS, APPLIED_GENERIC_TYPE
-- [ ] 151-11-PLAN.md — lift suspend + value class
-- [ ] 151-12-PLAN.md — lift secondary-constructor defaults
+- [x] 151-01-PLAN.md — census and frozen per-library baselines (evidence only)
+- [x] 151-02-PLAN.md — spike A: suspend/alias/Array[?]/@targetName/enum probes
+- [x] 151-03-PLAN.md — spike B: value-class (incl. (c) deciders) and vararg probes
+- [x] 151-04-PLAN.md — spike C: nested/inner/sealed/bounds/naming/(c) proofs
+- [x] 151-05-PLAN.md — reified marker census
+- [x] 151-06-PLAN.md — lift TYPE_ALIAS (generic aliases)
+- [x] 151-07-PLAN.md — lift suspend + default arguments
+- [x] 151-08-PLAN.md — lift Array<*> (wildcard)
+- [x] 151-09-PLAN.md — reified route (a) go/no-go checkpoint
+- [x] 151-10-PLAN.md — closing: retire TYPE_ALIAS, APPLIED_GENERIC_TYPE
+- [x] 151-11-PLAN.md — lift suspend + value class
+- [x] 151-12-PLAN.md — lift secondary-constructor defaults
 - [x] 151-13-PLAN.md — closing: suspend lane
-- [ ] 151-14-PLAN.md — non-last vararg call-shape decision checkpoint
-- [ ] 151-15-PLAN.md — lift NON_IDENTIFIER_NAME via @targetName
-- [ ] 151-16-PLAN.md — lift non-last and interface vararg
-- [ ] 151-17-PLAN.md — lift empty enum and enum-entry-body diagnostic
-- [ ] 151-18-PLAN.md — lift primitive-element vararg
-- [ ] 151-19-PLAN.md — lift nested object and nested enum hosting
-- [ ] 151-20-PLAN.md — closing: OTHER, NON_IDENTIFIER_NAME
-- [ ] 151-21-PLAN.md — lift inner class shapes
-- [ ] 151-22-PLAN.md — lift sealed non-public child
-- [ ] 151-23-PLAN.md — closing: nested, inner, sealed
-- [ ] 151-24-PLAN.md — lift name collisions (FunctionMapping causes)
-- [ ] 151-25-PLAN.md — lift name collisions (module, companion, overload causes)
-- [ ] 151-26-PLAN.md — lift value-class function with defaults
-- [ ] 151-27-PLAN.md — closing: collisions, UNNAMED_PACKAGE proof
-- [ ] 151-28-PLAN.md — value-class vararg: kotlinc rejection proof and unreachable-guard note (evidence only)
-- [ ] 151-29-PLAN.md — lift value-class member bridges
-- [ ] 151-30-PLAN.md — generic value class (measured lift or proof)
-- [ ] 151-31-PLAN.md — closing: value-class lane
-- [ ] 151-32-PLAN.md — lift class-level multi-bound and sibling bounds
-- [ ] 151-33-PLAN.md — lift method-level multi-bound bridge
-- [ ] 151-34-PLAN.md — lift default-argument erasure collision
-- [ ] 151-35-PLAN.md — closing: bounds and default-argument lanes
-- [ ] 151-36-PLAN.md — reified route (a) prototype (gated on plan 09)
+- [x] 151-14-PLAN.md — non-last vararg call-shape decision checkpoint
+- [x] 151-15-PLAN.md — lift NON_IDENTIFIER_NAME via @targetName
+- [x] 151-16-PLAN.md — lift non-last and interface vararg
+- [x] 151-17-PLAN.md — lift empty enum and enum-entry-body diagnostic
+- [x] 151-18-PLAN.md — lift primitive-element vararg
+- [x] 151-19-PLAN.md — lift nested object and nested enum hosting
+- [x] 151-20-PLAN.md — closing: OTHER, NON_IDENTIFIER_NAME
+- [x] 151-21-PLAN.md — lift inner class shapes
+- [x] 151-22-PLAN.md — lift sealed non-public child
+- [x] 151-23-PLAN.md — closing: nested, inner, sealed
+- [x] 151-24-PLAN.md — lift name collisions (FunctionMapping causes)
+- [x] 151-25-PLAN.md — lift name collisions (module, companion, overload causes)
+- [x] 151-26-PLAN.md — lift value-class function with defaults
+- [x] 151-27-PLAN.md — closing: collisions, UNNAMED_PACKAGE proof
+- [x] 151-28-PLAN.md — value-class vararg: kotlinc rejection proof and unreachable-guard note (evidence only)
+- [x] 151-29-PLAN.md — lift value-class member bridges
+- [x] 151-30-PLAN.md — generic value class (measured lift or proof)
+- [x] 151-31-PLAN.md — closing: value-class lane
+- [x] 151-32-PLAN.md — lift class-level multi-bound and sibling bounds
+- [x] 151-33-PLAN.md — lift method-level multi-bound bridge
+- [x] 151-34-PLAN.md — lift default-argument erasure collision
+- [x] 151-35-PLAN.md — closing: bounds and default-argument lanes
+- [x] 151-36-PLAN.md — reified route (a) prototype (gated on plan 09)
 - [ ] 151-37-PLAN.md — closing: reified lane
 - [ ] 151-38-PLAN.md — OPTIONAL context-function DSL for T.() -> R
 - [ ] 151-39-PLAN.md — closing: registry audit, follow-ups, requirement bookkeeping
-- [ ] 151-40-PLAN.md — lift class/object/interface member and case-class companion member with a last vararg (Array encoding plus companion extension)
-- [ ] 151-41-PLAN.md — lift parameterised-enum property accessors
-- [ ] 151-42-PLAN.md — update 13 kettle-testkit expectations to Phase 151 behaviour
-- [ ] 151-43-PLAN.md — fix plan-15 regression: no encoded-name alias for value-class -impl names
-- [ ] 151-44-PLAN.md — remove UnsupportedConstruct entries with no production references (APPLIED_GENERIC_TYPE, TYPE_ALIAS, SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING)
-- [ ] 151-45-PLAN.md — lift non-public object, data object, enum and sealed children of a sealed type (wave 11, after 22 and 46)
-- [ ] 151-46-PLAN.md — lift object/enum nested in a hosted nested class and static nested class in a static nested class (wave 10, after 21)
-- [ ] 151-47-PLAN.md — lift UNNAMED_PACKAGE (empty-package TASTY shape) and delete its enum entry (wave 12, after 25 and 45)
-- [ ] 151-48-PLAN.md — lift value class with a bare type-parameter return (wave 11, after 03 and 26)
-- [ ] 151-49-PLAN.md — lift suspend functions that return a value class, delete SUSPEND_VALUE_CLASS_COMPOUNDING (wave 19, after 11 and 48)
+- [x] 151-40-PLAN.md — lift class/object/interface member and case-class companion member with a last vararg (Array encoding plus companion extension)
+- [x] 151-41-PLAN.md — lift parameterised-enum property accessors
+- [x] 151-42-PLAN.md — update 13 kettle-testkit expectations to Phase 151 behaviour
+- [x] 151-43-PLAN.md — fix plan-15 regression: no encoded-name alias for value-class -impl names
+- [x] 151-44-PLAN.md — remove UnsupportedConstruct entries with no production references (APPLIED_GENERIC_TYPE, TYPE_ALIAS, SUSPEND_DEFAULT_ARGUMENT_COMPOUNDING)
+- [x] 151-45-PLAN.md — lift non-public object, data object, enum and sealed children of a sealed type (wave 11, after 22 and 46)
+- [x] 151-46-PLAN.md — lift object/enum nested in a hosted nested class and static nested class in a static nested class (wave 10, after 21)
+- [x] 151-47-PLAN.md — lift UNNAMED_PACKAGE (empty-package TASTY shape) and delete its enum entry (wave 12, after 25 and 45)
+- [x] 151-48-PLAN.md — lift value class with a bare type-parameter return (wave 11, after 03 and 26)
+- [x] 151-49-PLAN.md — lift suspend functions that return a value class, delete SUSPEND_VALUE_CLASS_COMPOUNDING (wave 19, after 11 and 48)
 - [x] 151-50-PLAN.md — lift reified type parameters the body never uses (marker scan; user un-deferred) (wave 20, after 09 and 36)
-- [ ] 151-51-PLAN.md — lift non-identifier-name functions with vararg, value-class or direct Result signatures (wave 21, after 15, 16, 18, 29)
-- [ ] 151-52-PLAN.md — measure and lift (or prove) nested class with a non-identifier name (wave 19, after 21 and 46)
-- [ ] 151-53-PLAN.md — lift object/data object inside a hosted nested class (finishes 46; owner threading in pickler and spec builders) (wave 20, after 40 and 46)
-- [ ] 151-54-PLAN.md — lift enums and static classes nested in an object, data object or companion (measurement first) (wave 21, after 19, 41, 53)
-- [ ] 151-55-PLAN.md — lift suspend + value class + default-valued parameter (wave 22, after 26, 11, 51)
-- [ ] 151-56-PLAN.md — measure and lift (or prove) the residual companion-apply relocation, getter-less property and value-class companion collision cells (wave 14, after 25, 26, 30, 47)
-- [ ] 151-57-PLAN.md — empty-package type reference in both models, both front ends, erasure and the pickler type-reference writers (wave 15, after 47, 45, 30, 12, 8, 56)
-- [ ] 151-58-PLAN.md — resume plan 47: lift the UNNAMED_PACKAGE mapper refusal, delete the entry, update baseline and docs (wave 16, after 57 and 47)
-- [ ] 151-59-PLAN.md — finish plan 49: lift suspend returning a value class over a reference type via a result-boxing forwarder, then delete SUSPEND_VALUE_CLASS_COMPOUNDING (wave 23, after 49 and 55)
+- [x] 151-51-PLAN.md — lift non-identifier-name functions with vararg, value-class or direct Result signatures (wave 21, after 15, 16, 18, 29)
+- [x] 151-52-PLAN.md — measure and lift (or prove) nested class with a non-identifier name (wave 19, after 21 and 46)
+- [x] 151-53-PLAN.md — lift object/data object inside a hosted nested class (finishes 46; owner threading in pickler and spec builders) (wave 20, after 40 and 46)
+- [x] 151-54-PLAN.md — lift enums and static classes nested in an object, data object or companion (measurement first) (wave 21, after 19, 41, 53)
+- [x] 151-55-PLAN.md — lift suspend + value class + default-valued parameter (wave 22, after 26, 11, 51)
+- [x] 151-56-PLAN.md — measure and lift (or prove) the residual companion-apply relocation, getter-less property and value-class companion collision cells (wave 14, after 25, 26, 30, 47)
+- [x] 151-57-PLAN.md — empty-package type reference in both models, both front ends, erasure and the pickler type-reference writers (wave 15, after 47, 45, 30, 12, 8, 56)
+- [x] 151-58-PLAN.md — resume plan 47: lift the UNNAMED_PACKAGE mapper refusal, delete the entry, update baseline and docs (wave 16, after 57 and 47)
+- [x] 151-59-PLAN.md — finish plan 49: lift suspend returning a value class over a reference type via a result-boxing forwarder, then delete SUSPEND_VALUE_CLASS_COMPOUNDING (wave 23, after 49 and 55)
 - [x] 151-60-PLAN.md — lift suspend + default-valued parameter on a value-class member (`$default` target with Continuation before the mask) (wave 24, after 49, 55, 59 and PR #42 merged)
 - [x] 151-61-PLAN.md — lift suspend + kotlin.Result on a value-class member (hash scan for Result), delete valueClassMemberBridgeGap (wave 25, after 60)
 - [ ] 151-62-PLAN.md — lift the generic value class in direct position via the erasure-bridge path (wave 26, after 48 and 61)
