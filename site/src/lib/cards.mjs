@@ -3,6 +3,7 @@ import { scalaRanges, scalaSourcePath, showcaseDir } from './showcase.mjs';
 
 const kotlinDir = `${showcaseDir}/kotlin-lib/src/main/kotlin/com/example/features`;
 const mirrorFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy';
+const flowBridgeTest = 'kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala';
 const suspendFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a';
 
 const scala = (range) => excerpt(scalaSourcePath, ...scalaRanges[range], { dropNoise: true });
@@ -109,11 +110,13 @@ export function promotedPairs() {
     {
       name: 'coroutines',
       title: 'Coroutines',
-      text: 'A suspend function derives as a method with a trailing using Continuation clause. The kettle-coroutines-runtime module lets plain Scala call kotlinx.coroutines types such as Flow.',
+      text: 'A suspend function derives as a method with a trailing using Continuation clause. The kettle-coroutines-runtime module lets plain Scala call kotlinx.coroutines types such as Flow, and suspend from kettle-runtime turns a Scala function into the suspend lambda that Flow.onEach expects.',
       kotlinFile: 'Suspend.kt',
       kotlin: excerpt(`${suspendFixture}/Suspend.kt`, 'suspend fun triple(x: Int): Int = x * 3', 'suspend fun triple(x: Int): Int = x * 3'),
       scalaFile: 'NonZeroArity.scala',
-      scala: excerpt(`${suspendFixture}/NonZeroArity.scala`, '  def run: Int = Await.result(Future.fromSuspend(triple(7)), Duration.Inf)', '  def run: Int = Await.result(Future.fromSuspend(triple(7)), Duration.Inf)').replace('def run: Int = ', ''),
+      scala: excerpt(`${suspendFixture}/NonZeroArity.scala`, '  def run: Int = Await.result(Future.fromSuspend(triple(7)), Duration.Inf)', '  def run: Int = Await.result(Future.fromSuspend(triple(7)), Duration.Inf)').replace('def run: Int = ', '') +
+        '\n\n' +
+        excerpt(flowBridgeTest, '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)', '    )'),
       result: {
         lines: [readRepoFile(`${suspendFixture}/expected.check`).trim()],
       },
