@@ -1,6 +1,5 @@
 package halotukozak.kettle.testkit.spike
 
-import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldContainPath
 import halotukozak.kettle.testkit.testing.shouldNotCompile
@@ -8,16 +7,12 @@ import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -213,132 +208,12 @@ class ContextReuseCanaryTest {
         }
     }
 
-    /**
-     * Wall-clock comparison of the two strategies, disabled unless `kettle.spike.contextReuse.bench` is
-     * `true` so the committed suite never pays for it.
-     *
-     * Both strategies are measured in this one method, so they share the worker JVM's classloading and JIT
-     * state; both are warmed before anything is recorded; and the two orders (fresh-first, reuse-first) are
-     * both run so JIT drift cannot be read as the effect. Every compile gets a package name no other compile
-     * in this JVM has used, so the reused arm is never handed a redefinition workload real code would not
-     * produce.
-     *
-     * Nothing is asserted about the ratio: a hardware-dependent speed threshold in an assertion would be a
-     * flake and would decide the answer in advance. The only assertions are that every compile succeeded and
-     * that the report was written.
-     */
-    @Test
-    @EnabledIfSystemProperty(named = "kettle.spike.contextReuse.bench", matches = "true")
-    fun `wall clock - per-compile ContextBase versus shared ContextBase`(
-        @TempDir tmp: Path,
-    ) {
-        val reportPath = Path.of(
-            withClue("System property $BENCH_OUT_PROPERTY is not set") {
-                System.getProperty(BENCH_OUT_PROPERTY).shouldNotBeNull()
-            },
-        )
-
-        val windows: List<BenchWindow>
-        ContextReuseOracle(ContextStrategy.ISOLATED).use { freshOracle ->
-            ContextReuseOracle(ContextStrategy.REUSE).use { reuseOracle ->
-                repeat(BENCH_WARMUP) { i -> benchCompile(freshOracle, tmp, "bwfresh$i") }
-                repeat(BENCH_WARMUP) { i -> benchCompile(reuseOracle, tmp, "bwreuse$i") }
-
-                windows = [
-                    benchWindow(freshOracle, tmp, window = 1, mode = "fresh", order = "fresh-first"),
-                    benchWindow(reuseOracle, tmp, window = 2, mode = "reuse", order = "fresh-first"),
-                    benchWindow(reuseOracle, tmp, window = 3, mode = "reuse", order = "reuse-first"),
-                    benchWindow(freshOracle, tmp, window = 4, mode = "fresh", order = "reuse-first"),
-                ]
-            }
-        }
-
-        val freshAvg = windows.filter { it.mode == "fresh" }.map { it.avgMs }.average()
-        val reuseAvg = windows.filter { it.mode == "reuse" }.map { it.avgMs }.average()
-
-        val report = buildString {
-            appendLine("BENCH-SCALA-VERSION: ${ScalaOracle.scalaVersion}")
-            appendLine("BENCH-WARMUP-PER-MODE: $BENCH_WARMUP")
-            appendLine("BENCH-MEASURED-PER-WINDOW: $BENCH_MEASURED")
-            windows.forEach { w ->
-                appendLine(
-                    "window=${w.window} mode=${w.mode} order=${w.order} n=${w.samples.size} " +
-                        "totalMs=${w.samples.sum()} avgMs=${"%.1f".format(w.avgMs)}",
-                )
-            }
-            windows.forEach { w ->
-                appendLine("series window=${w.window} [${w.samples.joinToString(", ")}]")
-            }
-            appendLine("BENCH-FRESH-AVG-MS: ${Math.round(freshAvg)}")
-            appendLine("BENCH-REUSE-AVG-MS: ${Math.round(reuseAvg)}")
-            appendLine("BENCH-RATIO: ${"%.2f".format(freshAvg / reuseAvg)}")
-        }
-        Files.createDirectories(reportPath.parent)
-        Files.writeString(reportPath, report)
-        reportPath.shouldExist()
-    }
-
-    private class BenchWindow(
-        val window: Int,
-        val mode: String,
-        val order: String,
-        val samples: List<Long>,
-    ) {
-        val avgMs: Double get() = samples.sum().toDouble() / samples.size
-    }
-
-    private fun benchWindow(
-        target: ContextReuseOracle,
-        tmp: Path,
-        window: Int,
-        mode: String,
-        order: String,
-    ): BenchWindow = BenchWindow(
-        window = window,
-        mode = mode,
-        order = order,
-        samples = (0 until BENCH_MEASURED).map { i -> benchCompile(target, tmp, "b${window}w$i") },
-    )
-
-    /** Compiles one unique-package unit and returns its elapsed milliseconds. */
-    @IgnorableReturnValue
-    private fun benchCompile(
-        target: ContextReuseOracle,
-        tmp: Path,
-        pkg: String,
-    ): Long {
-        val started = System.nanoTime()
-        val result = target.compile(mapOf("Bench.scala" to benchSource(pkg)), tmp.resolve(pkg))
-        val elapsed = (System.nanoTime() - started) / 1_000_000
-        result.shouldCompile()
-        return elapsed
-    }
-
-    private fun benchSource(pkg: String): String = """
-        package $pkg
-        final case class Bench(a: Int, b: String) {
-          def v: Int = a + b.length
-          def l: List[Int] = List(a, a + 1)
-          def o: Option[String] = Some(b)
-        }
-        object BenchUse { val x: Int = Bench(1, "y").v + Bench(2, "zz").l.sum }
-        """.trimIndent()
-
     private fun smokeSource(pkg: String): String = """
         package $pkg
         final case class Smoke(a: Int)
         """.trimIndent()
 
     companion {
-        /** Where the benchmark report goes; supplied by `kettle-testkit/build.gradle.kts`. */
-        private const val BENCH_OUT_PROPERTY = "kettle.spike.contextReuse.out"
-
-        /** Discarded compiles per mode before any window is recorded. */
-        private const val BENCH_WARMUP = 4
-
-        /** Recorded compiles per measurement window. */
-        private const val BENCH_MEASURED = 8
-
         private val BROKEN_SOURCE = """
             package c0broken
             object X { val y = undefinedThing }

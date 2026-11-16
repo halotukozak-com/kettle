@@ -1225,16 +1225,10 @@ tasks.test {
     // the JVM prints a CDS "Sharing is only supported for boot loader classes" warning per attach.
     jvmArgs("-Xshare:off")
     // Context-reuse spike switch. Defaults keep the committed suite green and cheap: per-compile
-    // ContextBase isolation (what ScalaOracle already does) and no benchmark. `providers.gradleProperty`
+    // ContextBase isolation (what ScalaOracle already does). `providers.gradleProperty`
     // rather than `findProperty` so the value is a configuration-cache-safe value source.
     val contextReuseMode = providers.gradleProperty("kettleContextReuseMode").getOrElse("isolated")
-    val contextReuseBench = providers.gradleProperty("kettleContextReuseBench").getOrElse("false")
-    val contextReuseOut = layout.buildDirectory
-        .file("reports/context-reuse/bench-$scalaTestVersion.txt")
-        .get().asFile.absolutePath
     systemProperty("kettle.spike.contextReuse.mode", contextReuseMode)
-    systemProperty("kettle.spike.contextReuse.bench", contextReuseBench)
-    systemProperty("kettle.spike.contextReuse.out", contextReuseOut)
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(toyFixtureJar).withPropertyName("toyFixtureJar")
     inputs.files(coreFixtureJar).withPropertyName("coreFixtureJar")
