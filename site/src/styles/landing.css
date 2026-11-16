@@ -768,7 +768,7 @@ body {
   min-height: 11rem;
 }
 
-.run-out pre::before {
+.run-out pre[data-prompt]::before {
   content: attr(data-prompt);
   white-space: normal;
   display: block;

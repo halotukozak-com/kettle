@@ -75,8 +75,6 @@ const libraries = [
     proof: 'the arrow-either-swap fixture of the kettle-testkit module',
     result: {
       line: readRepoFile(`${fixtures}/arrow-either-swap/expected.check`).trim(),
-      prompt: 'Value run() must return, from the fixture\'s expected.check:',
-      source: 'expected.check of the arrow-either-swap fixture, which CI compares with the real result',
     },
   },
   {
@@ -90,8 +88,6 @@ const libraries = [
     proof: 'the http4k-routes-vararg-handler-count fixture of the kettle-testkit module',
     result: {
       line: readRepoFile(`${fixtures}/http4k-routes-vararg-handler-count/expected.check`).trim(),
-      prompt: 'Size of the route list, from the fixture\'s expected.check:',
-      source: 'expected.check of the http4k-routes-vararg-handler-count fixture, which CI compares with the real result',
     },
   },
 ];
@@ -137,7 +133,7 @@ const head = [
                   <Code code={scala} lang="scala" title={scalaName} meta="nocopy" />
                 </div>
                 {result ? (
-                  <RunOutput id={`${name}-run`} lines={result.lines} prompt={result.prompt} label="Asserted value" />
+                  <RunOutput id={`${name}-run`} lines={result.lines} label="Asserted value" />
                 ) : (
                   <RunOutput
                     id={`${name}-run`}
@@ -185,7 +181,7 @@ const head = [
                   <RunOutput
                     id={`${name}-run`}
                     lines={[result.line]}
-                    prompt={result.prompt}
+                   
                     label="Asserted value"
                   />
                   )}

@@ -116,8 +116,6 @@ export function promotedPairs() {
       scala: excerpt(`${suspendFixture}/DoubledLater.scala`, '    val gate = new Gate()', '    s"$completedOnReturn:${Await.result(f, 10.seconds)}"'),
       result: {
         lines: [readRepoFile(`${suspendFixture}/expected.check`).trim()],
-        prompt: 'Value run() must return, from the fixture\'s expected.check:',
-        source: 'expected.check of the suspendext-sc2-did-suspend-and-resumed-a-primitive fixture, which CI compares with the real result',
       },
     },
     {
@@ -130,8 +128,6 @@ export function promotedPairs() {
       scala: excerpt(`${mirrorFixture}/Consumer.scala`, '    given Show[Point] = Show.derived', '    (Point(3, 4).show +: shapes.map(_.show)).mkString("\\n")'),
       result: {
         lines: readRepoFile(`${mirrorFixture}/expected.check`).trim().split('\n'),
-        prompt: 'Value run must return, from the fixture\'s expected.check:',
-        source: 'expected.check of the mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy fixture, which CI compares with the real result',
       },
     },
   ];
