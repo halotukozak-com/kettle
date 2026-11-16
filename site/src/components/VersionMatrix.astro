@@ -76,14 +76,16 @@ function cell(line, leg) {
                 const { full, state, text, problems = 0 } = cell(line, leg);
                 return (
                   <td data-label={leg.label}>
-                    {
-                      full ? (
-                        <svg class="tick" viewBox="0 0 24 24" role="img" aria-label="Compiler plugin and jar derivation tested" focusable="false"><title>Compiler plugin and jar derivation tested</title><circle cx="12" cy="12" r="11" /><path d="M6.5 12.8l3.7 3.7 7.3-8" /></svg>
-                      ) : (
-                        <span class={`pill ${state}`}><span class="dot" aria-hidden="true" />{text}</span>
-                      )
-                    }
-                    {problems > 0 && <sup class="star" title="Some tests do not pass on this line, see the note below the table">*</sup>}
+                    <span class="cellmark">
+                      {
+                        full ? (
+                          <svg class="tick" viewBox="0 0 24 24" role="img" aria-label="Compiler plugin and jar derivation tested" focusable="false"><title>Compiler plugin and jar derivation tested</title><circle cx="12" cy="12" r="11" /><path d="M6.5 12.8l3.7 3.7 7.3-8" /></svg>
+                        ) : (
+                          <span class={`pill ${state}`}><span class="dot" aria-hidden="true" />{text}</span>
+                        )
+                      }
+                      {problems > 0 && <sup class="star" title="Some tests do not pass on this line, see the note below the table">*</sup>}
+                    </span>
                   </td>
                 );
               })

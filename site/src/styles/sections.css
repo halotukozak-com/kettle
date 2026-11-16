@@ -284,6 +284,17 @@
   margin-right: 0.3rem;
 }
 
+.cellmark {
+  position: relative;
+  display: inline-block;
+}
+
+.cellmark > .star {
+  position: absolute;
+  top: -0.3rem;
+  left: 100%;
+}
+
 .star {
   margin-left: 0.2rem;
   font-size: 1.1rem;
