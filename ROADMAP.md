@@ -1889,6 +1889,17 @@ Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3
 - [ ] **IDIOM-05** (Phase 203): The approved candidates V2 (typed names in visitor and facts APIs), V3 (`JvmInternalName`) and V4 (`MetadataDiagnostic.subject`) are migrated in batches of at most about 600 sites, each proven before the next.
 - [ ] **IDIOM-06** (Phase 204): A guard keeps the fixed idioms fixed, explicit API mode with deliberate `internal` is on for the published modules, and a closing census shows before and after.
 
+## Ad-hoc merged work
+
+Merged to `main` without a matching plan (decided 2026-11-16: one entry, no SUMMARYs):
+
+- [x] Real-kotlinc consumer fixtures for Kotlin 2.2, 2.3 and 2.4 (#112)
+- [x] Result receiver cases run on Kotlin 1.9 and 2.0 (#113)
+- [x] Docs spell TASTy per the official Scala 3 name (#114)
+- [x] Docs distinguish not applicable from not supported (#115)
+- [x] Mirror-driven Show fixture for a data class and a sealed hierarchy (#117)
+- [x] Docs mark lifted vararg and suspend-with-default gaps as lifted (#119)
+
 ## Backlog
 
 ### Phase 999.2: Fix the quadratic cost of 20000-deep nested-object chains in RuntimeBackingSpec.allFor and Scala3TreePickler.ownerReference, then re-enable the two Deep tests (PARTIAL 2026-11-13: constants cut; the two Deep tests stay @Disabled at 20000 deep, output is Theta(depth^2))
