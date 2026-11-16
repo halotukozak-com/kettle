@@ -301,6 +301,7 @@ before any batch is migrated.
   <!-- phases: 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215 -->
 
 - 📋 **v0.33 Performance and Algorithmic Analysis (PLANNED, drafted 2026-11-16; scope NOT yet approved)** — user request 2026-11-16: analyse performance and algorithms across Kettle as a whole, not only `DeepRecursiveFunction`. The trigger was the quadratic/cubic re-copy in `Scala3TreePickler.ownerReference` and `JvmErasure.internalNameOf` (backlog 999.2); reading `origin/main` on 2026-11-16 found the same per-level copy shape in a few other recursive sites (`RuntimeBackingSpecBuilders.kt` nested specs, `Scala3TreePickler.kt` type-parameter qualifier and wildcard bounds, `Scala3Tree.kt`), but those are bounded by nesting depth in real code, so recursion is one category among several. **Scope (areas to census):** (1) recursive sites (`DeepRecursiveFunction`, per-level copies); (2) collection and string algorithms in loops (list `+`, `toList`/`distinct`/`contains` in loops, `+=` on strings, repeated sorting); (3) data structures and lookups (linear scans where a map or index belongs, repeated symbol or name resolution); (4) I/O and metadata (repeated class-file, metadata or zip reads, classpath scanning, the derived-jar cache hit rate); (5) memory (retained model objects, peak heap on large inputs); (6) parallelism (per-unit emission, shared state, idle workers); (7) tool overhead (Gradle plugin configuration and task time, sbt and Mill plugin start-up, derivation start-up cost); (8) the runtime cost of the emitted Scala (extra boxing, forwarders, allocation per call) against the Kotlin original. **Principles:** measure first (growth-rate and allocation tests against input size, no committed timing tool; Phase 159 stays dropped); fix only what a measurement shows is superlinear or wasteful; every fix is test-first and keeps emitted bytes identical (SHA-256 pins, javap parity); a guard test keeps each fixed site from regressing.
+- 📋 **v0.34 kettle-runtime Expansion (PLANNED, drafted 2026-11-16; scope NOT yet approved)** — user request 2026-11-16: develop `kettle-runtime` (today about 130 lines of Scala: `Unit` conversions and extractor, `suspend`/`suspend2`/`suspend3`, `Future.toSuspend`, `CoroutineSuspended`), starting with an audit of what it should offer. Audit scope: how Scala code uses Kotlin collections today (`List`, `Set`, `Map`, `Sequence`, `Iterable`, `Array`: `map`/`flatMap`/extension ergonomics, conversions both ways), plus nullability, `Pair`/`Triple`, `Result`, ranges, lambdas and function types, and any other friction found in real consumers (arrow, ktor, kotlinx-html, kotest, koin). Prior art to review: the April 2026 `KotlinScalaConversion` typeclass (removed by the `reset all` commit 8342692b2) and `research/kettle-runtime-expansion-candidates.md` (coroutines-focused, written 2026-10-27, uses the old `dev.kettle` package). Every claim about what works today is verified with real Scala code before it is written down or published on the site. Phases 220-223.
   <!-- phases: 216, 217, 218, 219 -->
 
 - 📋 **v1.0.0 Public Release (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-13)** — user decision 2026-11-13: making
@@ -827,6 +828,10 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 217: PERF-FIX-01** (v0.33) — fix the sites the census proves superlinear, test first, bytes unchanged.
 - [ ] **Phase 218: PERF-ALGO-01** (v0.33) — algorithmic review of the whole derivation pipeline on large inputs (module size, class count, member count).
 - [ ] **Phase 219: PERF-GUARD-01** (v0.33) — guards for the fixed sites, docs, closure.
+- [ ] **Phase 220: RUNTIME-AUDIT-01** (v0.34) — audit of Scala-Kotlin interop friction with real Scala code, gap list with consumer evidence.
+- [ ] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
+- [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — PLACEHOLDER: the approved features, test first (plans after Phase 221).
+- [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
 
 ## Phase Details
 
@@ -1800,6 +1805,64 @@ Plans:
 - [ ] 219-01-PLAN.md — guard tests and docs
 
 
+### Phase 220: RUNTIME-AUDIT-01 — Interop Audit
+
+**Milestone**: v0.34
+**Goal:** We know, from running real Scala against derived Kotlin libraries, where Scala code meets friction with Kotlin collections and other core types, and what `kettle-runtime` could do about each.
+**Requirements**: RUNTIME-01, RUNTIME-02
+**Depends on:** nothing (read-only plus throwaway probe code).
+**Success criteria:**
+1. A committed audit lists, per area, what a Scala caller writes today and whether it works: `List`/`Set`/`Map`/`Sequence`/`Iterable`/`Array` (calling `map`, `flatMap`, `filter`, `fold`, `toList`, `forEach` and building them), conversions both ways, nullable values, `Pair`/`Triple`, `Result`, ranges, lambdas and function types, `Unit`.
+2. Each row is backed by a Scala snippet that was compiled and, where it can run, executed against a derived real jar (kotlin-stdlib and one real library per area); rows say works, works with friction (what the caller must write) or does not work (the compiler error).
+3. Real consumers (arrow, ktor, kotlinx-html, kotest, koin) are searched for the friction they hit, so each gap names the library and call site that shows it.
+4. The April 2026 `KotlinScalaConversion` typeclass and `research/kettle-runtime-expansion-candidates.md` are reviewed: what was there, why it went, what still applies.
+**Plans:** not yet sized
+
+Plans:
+- [ ] 220-01-PLAN.md — probe harness and the collection rows
+- [ ] 220-02-PLAN.md — the other core types and the consumer search
+- [ ] 220-03-PLAN.md — prior-art review and the gap list
+
+### Phase 221: RUNTIME-DESIGN-01 — Ranked Proposals
+
+**Milestone**: v0.34
+**Goal:** The user picks which `kettle-runtime` features get built, from a ranked list with cost and risk.
+**Requirements**: RUNTIME-03
+**Depends on:** Phase 220.
+**Success criteria:**
+1. Each gap becomes a proposal: API sketch, where it lives (`kettle-runtime` or derivation), cost, value measured by how many consumer sites it removes friction from, and risks (binary compatibility, name clashes with Scala collections extensions).
+2. The list is ranked and each proposal is marked build, defer or reject with a reason; a user checkpoint approves the build set and records it in the dashboard decisions.
+**Plans:** not yet sized
+
+Plans:
+- [ ] 221-01-PLAN.md — proposals, ranking, user checkpoint
+
+### Phase 222: RUNTIME-BUILD-01 — Approved Features
+
+**Milestone**: v0.34
+**Goal:** PLACEHOLDER: the features approved in Phase 221 exist in `kettle-runtime`, each written test first.
+**Requirements**: RUNTIME-04
+**Depends on:** Phase 221.
+**Success criteria:**
+1. Each approved feature has failing tests first, then an implementation that compiles on every Scala leg in `kettleScalaPushLegs`.
+2. Each feature is exercised from Scala against a derived real jar, not only against hand-written stubs.
+**Plans:** not yet sized (planned after Phase 221)
+
+### Phase 223: RUNTIME-CLOSE-01 — Docs, Site and Closure
+
+**Milestone**: v0.34
+**Goal:** Users can see what `kettle-runtime` gives them, and only what was verified.
+**Requirements**: RUNTIME-05
+**Depends on:** Phase 222.
+**Success criteria:**
+1. The docs and the landing page have a `kettle-runtime` block whose every claim comes from a test or a run recorded in Phase 220 or 222.
+2. `docs/contributing/modules.md` describes the module as it is after the milestone.
+**Plans:** not yet sized
+
+Plans:
+- [ ] 223-01-PLAN.md — docs and site block
+
+
 ## v0.24 Requirements
 
 - [ ] **DOCS-01** (Phase 165): `README.md` is reader-first: what Kettle is, a 5-minute example that was run, install coordinates, supported Kotlin and Scala versions, status and limits, links to the guide.
@@ -1932,6 +1995,15 @@ Plans:
 - [ ] **PERF-02** (Phase 217): Each item the census proves superlinear or wasteful is fixed test-first, with emitted bytes unchanged (pickle pins, javap parity).
 - [ ] **PERF-03** (Phase 218): Per-stage cost of the pipeline is measured at three input sizes; every stage that grows faster than linear is fixed or accepted with a reason.
 - [ ] **PERF-04** (Phase 219): Guard tests keep each fixed item from regressing, and the contributor docs state the rules.
+
+## v0.34 Requirements
+
+- [ ] **RUNTIME-01** (Phase 220): A committed audit lists Scala-Kotlin interop friction per area (collections, nullability, pairs, Result, ranges, lambdas, Unit), each row backed by Scala code that was compiled and, where possible, run.
+- [ ] **RUNTIME-02** (Phase 220): Each gap names the real consumer (arrow, ktor, kotlinx-html, kotest, koin) and call site that shows it, and the earlier `KotlinScalaConversion` work is reviewed.
+- [ ] **RUNTIME-03** (Phase 221): Proposals are ranked with cost, value and risk, and the user approves the build set.
+- [ ] **RUNTIME-04** (Phase 222): The approved features are in `kettle-runtime`, test first, on every Scala leg, exercised against a derived real jar.
+- [ ] **RUNTIME-05** (Phase 223): Docs and the landing page describe `kettle-runtime` using only verified claims.
+
 
 ## v0.25 Requirements
 
