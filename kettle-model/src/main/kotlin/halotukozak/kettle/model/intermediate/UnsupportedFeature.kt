@@ -53,7 +53,7 @@ enum class UnsupportedConstruct(val label: String, val reason: String) {
      * the remaining shapes; they are lift candidates.
      */
     INNER_CLASS("inner class",
-        "An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so only hand-built input reaches this refusal.",
+        "An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so this is not applicable to real input; only hand-built input reaches this refusal.",
     ),
 
     REIFIED_TYPE_PARAMETER("reified type parameter",
@@ -80,7 +80,7 @@ enum class UnsupportedConstruct(val label: String, val reason: String) {
      * is refused, per-member, not the class.
      */
     VALUE_CLASS_MEMBER_BRIDGE("@JvmInline value class member with no instance-dispatchable form",
-        "The instance bridge does not yet combine with a suspend member that has a default parameter or takes or returns kotlin.Result directly; this is pending.",
+        "No member is refused any more: the instance bridge covers a suspend member with a default parameter and one that takes or returns kotlin.Result directly (see section 4).",
     ),
 
     /**
