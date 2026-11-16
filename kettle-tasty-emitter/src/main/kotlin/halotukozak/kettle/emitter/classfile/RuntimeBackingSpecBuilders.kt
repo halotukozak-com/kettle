@@ -157,7 +157,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         // accessor can back, see plainAccessorsSpec's own KDoc) must not trigger a spurious
         // empty-accessors spec here. An interface's own abstract property has no root-class
         // method body to forward to; a NON-abstract one (a default-bodied trait member) does.
-        classDef.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> {
+        classDef.values.any { !it.isAbstract && !it.valueClassMemberBridge && !it.directBridgeGetter } -> {
             plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
         }
 
@@ -260,6 +260,10 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             }
         }.orEmpty()
 
+    val getterBridges = classDef?.values?.mapNotNull { value ->
+        buildGetterBridge(value, host = rootInternalName, receiverSource = DefaultReceiverSource.ALOAD_THIS)
+    }.orEmpty()
+
     val directBoxBridgeSpec = (
         classDef
             ?.methods
@@ -272,7 +276,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                     host = rootInternalName,
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                 )
-            }.orEmpty() + propertyNameBridges
+            }.orEmpty() + propertyNameBridges + getterBridges
         ).toList()
         .takeIf { it.isNotEmpty() }
         ?.let { entries ->
@@ -339,7 +343,7 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         ?.asSequence()
         ?.filter { d ->
             d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract &&
-                d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
+                !d.bridgesGenericValueClass() && d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
                 d.synthesis !is Scala3OperatorAlias &&
                 d.receiverParam == null && d.contextParams.isEmpty()
         }?.mapNotNull { d ->
@@ -593,7 +597,7 @@ private fun plainAccessorsSpec(
     simpleName = simpleName,
     accessors = values
         .asSequence()
-        .filterNot { it.isAbstract || it.valueClassMemberBridge }
+        .filterNot { it.isAbstract || it.valueClassMemberBridge || it.directBridgeGetter }
         .map {
             Accessor(it.name, JvmDescriptors.descriptorOf(it.type), isMutable = it.isMutable)
         }.toList(),
@@ -825,6 +829,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         // A getter-less, @JvmField-hoisted value has no Kotlin getter to forward
         // to at all -- it is routed to fieldForwarders below instead.
         assume(value.jvmGetterName != null || value.jvmFieldName == null)
+        assume(!value.directBridgeGetter)
         val host = value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName
         assumeNotNull(host)
         val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type) }.nn()
@@ -943,6 +948,22 @@ companion fun RuntimeBackingSpec.facadeForwarders(
     // DIFFERENT real host shape ($default bounce, unaliased operator method, ...), which this
     // bridge's own bare-Object-descriptor assumption does not hold for. Same receiver-shape decision
     // as operatorAliases immediately above.
+    val getterBridges = objectDef.values.mapNullable { value ->
+        assume(value.directBridgeGetter)
+        val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
+        val receiverSource = when {
+            value.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+            companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+            else -> DefaultReceiverSource.GETSTATIC_INSTANCE
+        }
+        buildGetterBridge(
+            value,
+            host = host,
+            receiverSource = receiverSource,
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldNameFor(host),
+        )
+    }
     val directBoxBridges = objectDef.methods.mapNullable { def ->
         assume(def.synthesis == null && def.suspendClause == null)
         assume(
@@ -1003,7 +1024,7 @@ companion fun RuntimeBackingSpec.facadeForwarders(
         fieldForwarders = fieldForwarders,
         varargCollisionDiagnostics = collisionsResolved.varargCollisionDiagnostics,
         suspendForwarders = suspendForwarders,
-        directBoxBridges = directBoxBridges,
+        directBoxBridges = directBoxBridges + getterBridges,
     )
 }
 
@@ -1274,6 +1295,33 @@ private fun buildValueClassMemberBridge(
 }
 
 /**
+ * Builds the bridge for a read-only property of a generic value class ([value]`.directBridgeGetter`; null when
+ * unmarked or not descriptor-representable): a getter named like the property that returns the box class, calling
+ * the real getter -- `getName` or `getName-<hash>`, returning the erased underlying type -- and boxing its result.
+ */
+private fun buildGetterBridge(
+    value: Scala3ValDef,
+    host: NonEmptyString,
+    receiverSource: DefaultReceiverSource,
+    companionOuterInternalName: NonEmptyString? = null,
+    companionFieldName: NonEmptyString? = null,
+): DirectBoxBridge? = ifOrNull(value.directBridgeGetter) {
+    catchToNull {
+        DirectBoxBridge(
+            name = value.name,
+            descriptor = JvmDescriptors.methodDescriptor([], value.type),
+            hostInternalName = host,
+            hostName = value.jvmGetterName ?: kotlinGetterName(value.name),
+            hostDescriptor = NES("()Ljava/lang/Object;"),
+            returnBridged = true,
+            receiverSource = receiverSource,
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldName,
+        )
+    }
+}
+
+/**
  * Builds one [DirectBoxBridge] for [def] (`def.directBridgeReturn` and/or
  * `def.directBridgeParamIndices` and/or `def.directBridgeReceiver` set; returns null when none of
  * the three markers is set, or when a type is not descriptor-representable) that lands on [host].
@@ -1300,11 +1348,22 @@ private fun buildDirectBoxBridge(
         val bridged = (if (def.directBridgeReceiver) setOf(def.contextParams.size) else emptySet()) +
             def.directBridgeParamIndices.map { it + leading.size }
         val descriptor = JvmDescriptors.methodDescriptor(all, def.returnType)
+        val receiverOffset = def.contextParams.size
         val hostParamDescriptors = all.mapIndexed { index, type ->
-            if (index in bridged) "Ljava/lang/Object;" else JvmDescriptors.descriptorOf(type)
+            if (index in bridged) {
+                val key = if (def.directBridgeReceiver && index == receiverOffset) {
+                    Scala3DefDef.BRIDGE_RECEIVER
+                } else {
+                    index - leading.size
+                }
+                def.directBridgeUnderlying[key]?.let(JvmDescriptors::descriptorOf) ?: "Ljava/lang/Object;"
+            } else {
+                JvmDescriptors.descriptorOf(type)
+            }
         }
         val hostReturnDescriptor = if (def.directBridgeReturn) {
-            "Ljava/lang/Object;"
+            def.directBridgeUnderlying[Scala3DefDef.BRIDGE_RETURN]?.let(JvmDescriptors::descriptorOf)
+                ?: "Ljava/lang/Object;"
         } else {
             JvmDescriptors.descriptorOf(def.returnType)
         }
@@ -1313,7 +1372,11 @@ private fun buildDirectBoxBridge(
             name = scalaJvmName(def.name),
             descriptor = descriptor,
             hostInternalName = host,
-            hostName = def.jvmMethodName ?: def.name,
+            hostName = if (def.valueClassMangledHost && def.bridgesGenericValueClass()) {
+                def.jvmMethodName ?: def.hostSourceName ?: def.name
+            } else {
+                def.jvmMethodName ?: def.name
+            },
             hostDescriptor = NES(hostDescriptor),
             returnBridged = def.directBridgeReturn,
             paramBridgedIndices = bridged,
@@ -1322,6 +1385,21 @@ private fun buildDirectBoxBridge(
             companionFieldName = companionFieldName,
         )
     }
+}
+
+private fun Scala3TypeRef.isKotlinResult(): Boolean = packageName == NES("kotlin") && simpleName == NES("Result")
+
+/**
+ * True when a bridged position of this def is a generic value class rather than `kotlin.Result`: the real host
+ * is then `hostName` or `hostName-<hash>` and its bridged positions erase to the underlying type, so it is
+ * resolved against the real class instead of matched by the exact computed key.
+ */
+private fun Scala3DefDef.bridgesGenericValueClass(): Boolean {
+    val bridged = listOfNotNull(
+        returnType.takeIf { directBridgeReturn },
+        receiverParam?.type?.takeIf { directBridgeReceiver },
+    ) + directBridgeParamIndices.map { params[it].type }
+    return bridged.any { !it.isKotlinResult() }
 }
 
 /**

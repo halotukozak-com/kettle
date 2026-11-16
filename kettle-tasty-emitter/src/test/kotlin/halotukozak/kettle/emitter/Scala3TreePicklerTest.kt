@@ -1270,6 +1270,31 @@ class Scala3TreePicklerTest {
     }
 
     @Test
+    fun `a def with a package qualifier pickles PRIVATEqualified naming the package`() {
+        val apply = Scala3DefDef(
+            name = NES("apply"),
+            returnType = Scala3TypeRef(PKG, NES("Box")),
+            params = [Scala3Param(NES("v"), Scala3TypeRef.OBJECT)],
+            privateWithin = PKG,
+        )
+        val plain = apply.copy(name = NES("plain"), privateWithin = null)
+        val box = Scala3ObjectDef(packageName = PKG, simpleName = NES("Box"), methods = [apply, plain])
+        val [asts, names] = pickled(Scala3SourceUnit(PKG, NES("Box"), objectDef = box))
+        val root = AstDecoder.decode(asts, names).single()
+        val members = root.children
+            .first { it.tag == TastyFormat.TYPEDEF() && it.name == "Box$" }
+            .child(TastyFormat.TEMPLATE())
+            .shouldNotBeNull()
+            .children
+        val qualified = members.first { it.tag == TastyFormat.DEFDEF() && it.name == "apply" }
+        qualified.child(TastyFormat.PRIVATEqualified()).shouldNotBeNull()
+        members
+            .first { it.tag == TastyFormat.DEFDEF() && it.name == "plain" }
+            .child(TastyFormat.PRIVATEqualified())
+            .shouldBeNull()
+    }
+
+    @Test
     fun `a private object that is not a member of an owner is rejected`() {
         val hidden = Scala3ObjectDef(packageName = PKG, simpleName = NES("Hidden"), isPrivate = true)
         shouldThrow<IllegalArgumentException> {

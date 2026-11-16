@@ -618,7 +618,24 @@ data class Scala3DefDef(
      * clause (`def f[T: ClassTag](...)`) that the real host method does not take.
      */
     val reifiedClassParams: List<NonEmptyString> = [],
+    /**
+     * The package this method is qualified-private to (`private[pkg] def`), or null for an unrestricted method.
+     * Pickled as `PRIVATEqualified` over a reference to the package, so scalac rejects a caller outside it;
+     * the compiled method itself stays public.
+     */
+    val privateWithin: NonEmptyString? = null,
+    /**
+     * The underlying type each bridged generic value class position wraps, keyed by param index,
+     * [BRIDGE_RECEIVER] or [BRIDGE_RETURN]. Absent when unknown; the real host method is then matched on any
+     * reference type at that position.
+     */
+    val directBridgeUnderlying: Map<Int, Scala3TypeRef> = emptyMap(),
 ) : Scala3JvmBackedMember {
+    companion {
+        const val BRIDGE_RECEIVER: Int = -1
+        const val BRIDGE_RETURN: Int = -2
+    }
+
     /** The trailing `using` parameters for [reifiedClassParams], named as scalac names context-bound evidence. */
     val reifiedTagParams: List<Scala3Param>
         get() = reifiedClassParams.mapIndexed { index, typeParam ->
@@ -727,6 +744,12 @@ data class Scala3ValDef(
      * fact. The emitter patches a real instance method under this name that forwards to the real one.
      */
     val valueClassMemberBridge: Boolean = false,
+    /**
+     * True for a read-only property whose type is a generic `@JvmInline value class` (`Box<String>`): kotlinc
+     * compiles its getter to the erased underlying type under a mangled name, so the emitter patches a getter
+     * returning the box class that calls the real one and boxes its result.
+     */
+    val directBridgeGetter: Boolean = false,
 ) : Scala3JvmBackedMember
 
 /** One Scala 3 enum case, emitted as a `val` in the enum's companion. */
