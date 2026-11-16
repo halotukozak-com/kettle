@@ -829,7 +829,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 218: PERF-ALGO-01** (v0.33) — algorithmic review of the whole derivation pipeline on large inputs (module size, class count, member count).
 - [ ] **Phase 219: PERF-GUARD-01** (v0.33) — guards for the fixed sites, docs, closure.
 - [x] **Phase 220: RUNTIME-AUDIT-01** (v0.34) — audit of Scala-Kotlin interop friction with real Scala code, gap list with consumer evidence.
-- [ ] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
+- [x] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
 - [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — PLACEHOLDER: the approved features, test first (plans after Phase 221).
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
 
@@ -1835,7 +1835,7 @@ Plans:
 **Plans:** not yet sized
 
 Plans:
-- [x] 221-01-PLAN.md — proposals, ranking, user checkpoint (PROPOSALS.md 2026-11-16; build set decided on the dashboard; phase stays open until the Unit-rule investigation UNIT-RULE.md is done)
+- [x] 221-01-PLAN.md — proposals, ranking, user checkpoint (PROPOSALS.md 2026-11-16; build set decided on the dashboard; Unit rule investigated in UNIT-RULE.md)
 
 ### Phase 222: RUNTIME-BUILD-01 — Approved Features
 
