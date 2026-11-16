@@ -7,22 +7,28 @@ requirements: [PINS-01]
 
 # 177-01 Summary
 
-Census refreshed against origin/main a695335b3 (read-only: `git fetch`, `git grep`, `git show`; no checkout, no Gradle).
-Output: `CENSUS.md` (63 rows: 22 source markers, 39 fixture keys, 2 `@Disabled` without marker).
+Census refreshed again against origin/main aa97aaf33 (2026-11-16), read-only: `git fetch`, `git grep`, `git show` and a
+detached worktree under the session scratchpad. No Gradle, no change to the main checkout.
+Output: `CENSUS.md`, 48 rows (was 63).
 
-## Measured (re-run at the end)
+## What was refreshed
 
-- Guard grep: 62 hits = 23 source-marker lines + 39 fixture keys; one source hit (`FixtureKnownGap.kt:10`) is a doc comment, so 61 real pins.
-- `@Disabled`/`@Ignore` outside spikes: 2 (Deep tests, no marker). Spike files: 16 (earlier census said 17).
-- Since 2026-11-14: 4 rows gone (PR #56 stale pins, PR #40 suspend value-class lane), one marker shifted (774 -> 771). Stale list is empty.
-- Owners: 54 rows Phases 178-181, 6 upstream (scala/scala3#27176), 2 Phase 182, 1 negative.
+- Count: the budget on main is 48. The guard's own `scan()` returns 48 pins and 0 violations. Split: 24 `KNOWN-GAP:`
+  source lines (23 pinning tests, 2 of them above a `@Disabled`, plus the doc comment `FixtureKnownGap.kt:10` that the
+  guard counts) and 24 `knownGapReason=` fixture keys. Real pins: 47.
+- Removed: every row that was `ran` in the 2026-11-14 run (Phases 178-180 flipped them), the reified `class-java` and
+  `is-check` fixtures, and the two `ValueClassMappingTest.kt` markers, among others.
+- Each row now carries symptom, flip condition, gap group, owner (Phase 181, Phase 182 for Deep, or upstream) and status.
+- Deep tests now have markers on main; the spike allow-list no longer exists.
 
-## Not done
+## Status
 
-Task 2 run step: the -jar twins, kotlinx-html and ktor star-projection fixtures were not run (no Gradle allowed). Those rows stay `read`; 8 rows keep `ran` from the earlier run. Needs one CI or scratch-branch leg.
+- 0 rows `ran`, 48 rows `read`. All previously `ran` rows were flipped and removed, and this pass was not allowed to run
+  Gradle. CENSUS.md lists the commands a CI leg needs per module and fixture folder.
+- The PINS-01 requirement stays open until one CI or scratch-branch leg runs the rows (or Phase 181 reclassifies them).
 
-## Notes for 177-02
+## Notes for Phase 181
 
-- Deep tests have no markers on main; the guard needs markers on them or they must be budgeted/allow-listed.
-- Budget starts at 62 if the doc comment stays, 61 if `FixtureKnownGap.kt:10` is reworded.
-- Guard must not hard-code `docs/TEST_PINS.md` (v0.24 moves it).
+- Check `SqldelightRuntimeRealLibraryConsumerProofTest.kt:206`, the two `unsup151-52-nested-class-name-refused*` fixtures
+  and the two `FidelityReachProofTest.kt` markers: they survived Phases 179 and 180 and may be stale or genuinely open.
+- Guard must not hard-code the doc page path (v0.24 moves it).
