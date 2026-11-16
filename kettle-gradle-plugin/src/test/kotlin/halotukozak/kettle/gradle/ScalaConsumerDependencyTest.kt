@@ -27,7 +27,7 @@ import java.util.zip.ZipOutputStream
  * fallback.
  *
  * **This is the only test in the repository that puts a real, Gradle-built, packaged JAR on a real
- * `scalac` classpath.** Every other acceptance test across Phases 2-8 compiles a Scala 3 consumer against
+ * `scalac` classpath.** Every other acceptance test compiles a Scala 3 consumer against
  * a classes DIRECTORY produced in-process by kctfork -- none has ever consumed a real, published JAR built
  * by a real Gradle build. "Add as a dependency" means a jar on a classpath, and only this test exercises
  * that path. Three things only this test can catch, none of which any directory-based test exercises:

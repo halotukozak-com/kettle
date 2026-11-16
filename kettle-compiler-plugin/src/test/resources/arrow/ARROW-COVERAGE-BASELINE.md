@@ -33,19 +33,19 @@ more) is now representable and — proven with real execution, not just successf
 `mapLeft` test — callable from a real Scala 3 consumer with an ordinary lambda literal.
 
 **What this does NOT close**: `arrow.core.raise`'s own `Raise<E>.() -> A`-shaped members still need
-CTXREC-01 (Kotlin context-receiver support, Phase 10) on top of FIDELITY-07's fix — a context-receiver-shaped
+Kotlin context-receiver support on top of that fix — a context-receiver-shaped
 function type is architecturally distinct from a plain `kotlin.FunctionN`, not just another instance of the
 same gap. `kotlin.Result`'s own JVM erasure (`Object`, not `Result`) surfaced as a new, narrower, unrelated
 runtime-backing mismatch specific to Kotlin's inline value-class ABI — not attempted, out of scope for this
 fix, and irrelevant to any currently-in-scope requirement (only reachable via the already-excluded `Raise`
 surface).
 
-**FUTURE-01 wired up, 2026-08-29 (deliberate rise: 2 → 11, NOT a regression)**: `reified type parameter`
-(`UnsupportedConstruct.REIFIED_TYPE_PARAMETER`) existed in the model since Phase 8 but was NEVER actually
+**Reified type parameter check wired up, 2026-08-29 (deliberate rise: 2 → 11, NOT a regression)**: `reified type parameter`
+(`UnsupportedConstruct.REIFIED_TYPE_PARAMETER`) existed in the model early on but was NEVER actually
 checked anywhere — every `inline fun <reified T>` in real Arrow was silently mapped as an ordinary generic
 method, typechecking fine from a Scala 3 consumer but THROWING at runtime the moment one was actually called
 (`InvocationTargetException`; root-caused and fixed the same day building `examples/feature-showcase`, see
-`.planning/FEATURE-PARITY.md` FUTURE-01 and `ReifiedTypeParameterAcceptanceTest`). `KotlinToScala3Mapper.mapFunction`
+`ReifiedTypeParameterAcceptanceTest`). `KotlinToScala3Mapper.mapFunction`
 now refuses these up front instead of silently exposing a runtime trap. Real vendored Arrow uses `reified` in 9
 places: `Either.catchOrThrow`/`Either.catch`, `Option.filterIsInstance`, `Map.filterIsInstance`,
 `ErrorHandlers.catch` (×2 overloads), `Raise.recover`, `Raise.catch` (×2 overloads) — all 9 were previously
@@ -53,11 +53,11 @@ silently broken for any real Scala consumer that called them, now correctly, dia
 `emittedTastyCount` stays 36 (unchanged): these are function-level exclusions within units that still emit
 `.tasty`, not whole-unit failures.
 
-**FUTURE-05 wired up, 2026-08-29 (deliberate rise: 11 → 122, and emittedTastyCount DROP 36 → 33, NEITHER a
+**Value class check wired up, 2026-08-29 (deliberate rise: 11 → 122, and emittedTastyCount DROP 36 → 33, NEITHER a
 regression)**: `@JvmInline value class` (`UnsupportedConstruct.VALUE_CLASS`, new) — root-caused alongside
 FUTURE-01 the same day. A Kotlin function taking or returning a value class was silently mapped as an ordinary
 class reference, typechecking fine from a Scala 3 consumer and THROWING `InvocationTargetException` at runtime (measured
-directly, see `.planning/FEATURE-PARITY.md` FUTURE-05 and `ValueClassAcceptanceTest`) — real cause:
+directly, see `ValueClassAcceptanceTest`) — real cause:
 a value class's real `<init>` is private/synthetic (construction goes through a static `constructor-impl`
 factory instead), and any function taking one as a parameter gets kotlinc's own undocumented name-mangling
 hash suffix on the real compiled method. `Scala3TypeMapping.unrepresentableReason` now refuses every
@@ -70,10 +70,10 @@ ENTIRELY NonEmptyList/NonEmptySet-shaped, so their `$package` facade unit is no 
 (`KotlinToScala3Mapper.mapFile` only creates one when at least one method or value survives mapping) — not a
 silently-dropped file, a correctly-empty one.
 
-**Phase 12 / TYPEALIAS-01/02, 2026-08-31 (deliberate rise: 122 → 128, emittedTastyCount 33 → 34, NEITHER a
-regression)**: `type alias` was a registry entry since Phase 8 (since removed) but never
+**Type alias support, 2026-08-31 (deliberate rise: 122 → 128, emittedTastyCount 33 → 34, NEITHER a
+regression)**: `type alias` was a registry entry (since removed) but never
 referenced — a top-level `typealias` was silently dropped by `IrModuleExtractor`'s `else -> Unit` arm and
-never reached a point anything could refuse it. Phase 12 (12-02) un-drops it: a public top-level `typealias`
+never reached a point anything could refuse it. That change un-drops it: a public top-level `typealias`
 is now a `KTypeAliasDecl` on its `KFileDecl`, mapped by `KotlinToScala3Mapper.mapTypeAlias` onto the file's
 `$package` module as a Scala 3 `type` alias. A GENERIC alias (`typealias N<T> = ...`) needs a Scala 3 type
 lambda (`LAMBDAtpt`), whose TASTY shape Kettle has not measured, so it is now REFUSED with a located,
@@ -83,12 +83,11 @@ categorised diagnostic instead of vanishing. Real vendored Arrow declares 6 gene
 `emittedTastyCount` rises 33 → 34: a source file whose only top-level declaration is a MONOMORPHIC typealias
 now produces a `$package` unit that maps successfully, where before it emitted nothing.
 
-**BOUNDS-02 method-level f-bound guard wired up, Phase 16 / 16-03, 2026-09-03 (deliberate rise: 128 → 132,
+**Method-level f-bound guard wired up, 2026-09-03 (deliberate rise: 128 → 132,
 emittedTastyCount UNCHANGED at 34, NOT a regression)**: `f-bounded method type parameter`
 (`UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER`, new) — `KotlinToScala3Mapper.mapTypeParam`'s new
 `ownerIsMethod` self-reference guard refuses a method/extension-function type parameter whose own upper
-bound transitively references itself (`<A : Comparable<A>>`), per Phase 15's own measured Problem B
-(`15-02-SUMMARY.md`): `JvmErasure` erases the bounded type-param to `Object` in the module-facade
+bound transitively references itself (`<A : Comparable<A>>`), per the measured problem that `JvmErasure` erases the bounded type-param to `Object` in the module-facade
 forwarder's descriptor, which no longer matches kotlinc's real, bound-erased method — the forwarder is
 skipped and any real Scala consumer's call was previously silently broken at runtime (or, for these
 extension-function cases, never even typechecked correctly against the wrong bound). Real vendored Arrow
@@ -102,15 +101,15 @@ stage, replacing that category's warning with this one for the same 5 declaratio
 value class` drops 111 → 106 (-5, those 5 re-categorized, not newly fixed), `f-bounded method type parameter`
 appears at 9 (new), for a net `unsupportedCount` rise of +4 (128 → 132) — exactly the 4 previously-silent
 `compareTo` gaps now correctly, diagnosably refused instead. `emittedTastyCount` is unchanged: these are
-function-level exclusions within units that still emit `.tasty`, matching FUTURE-01's own precedent, not
+function-level exclusions within units that still emit `.tasty`, matching the reified type parameter precedent, not
 whole-unit failures. **`class-level applied type-parameter bound` (`UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND`,
 new, count 0)**: real vendored Arrow declares no class-level applied f-bound (e.g. `class Sorter<T :
 Comparable<T>>`), so this category is present in the table (documenting the registry entry exists) but
 contributes zero to Arrow's own coverage.
 
-**v0.16 Phase 102 cross-file toplevel merge, 2026-10-24 (emittedTastyCount DROP 34 → 33, NOT a regression)**:
-Phase 102's new `mergeCrossFileToplevelCollisions` mapper pass (fixed to unblock kotlinx-html's own
-cross-file duplicate-toplevel collision, HTMLDSL-01) correctly co-locates every overload of a top-level name
+**Cross-file toplevel merge, 2026-10-24 (emittedTastyCount DROP 34 → 33, NOT a regression)**:
+The new `mergeCrossFileToplevelCollisions` mapper pass (added to unblock kotlinx-html's own
+cross-file duplicate-toplevel collision) correctly co-locates every overload of a top-level name
 declared by several files of one package into the one contributing `$package` facade — and Arrow's own
 vendored `arrow.atomic` module turns out to have exactly this shape: `AtomicBoolean$package.tasty` and
 `AtomicInt$package.tasty` both declared the same colliding top-level name, and the merge pass now correctly
@@ -118,19 +117,17 @@ consolidates them into one `Atomic$package.tasty` instead of emitting two separa
 `emittedTastyCount` drops 34 → 33 as the direct, expected consequence — a correct consolidation of a
 genuine pre-existing collision, not a lost declaration (`ArrowConsumerProofTest` confirms the merged
 facade's own callable surface, including the `flatMap` bridge, is unchanged). Measured directly against
-this baseline's own `arrow coverage does not regress()` check (`kettle-compiler-plugin`), disclosed in
-`102-GATE-EVIDENCE.md` and `.planning/milestones/v0.16-MILESTONE-AUDIT.md` as the phase's own one piece of
-non-blocking tech debt before this baseline bump closed it out.
+this baseline's own `arrow coverage does not regress()` check (`kettle-compiler-plugin`).
 
 **Stale-row removal, 2026-10-26 (emittedTastyCount/unsupportedCount UNCHANGED at 33/132, NOT a regression)**:
-an unrelated `chore(model)` commit landed on master between this phase's own fix commit and its tripwire-flip
+an unrelated `chore(model)` commit landed on master between the fix commit and the tripwire-flip
 commit, dropping six `UnsupportedConstruct` registry entries that had zero `refuse()` call sites left
 (`KOTLIN_FUNCTION_TYPE`, `METHOD_TYPE_PARAMETER`, `SUSPEND_FUNCTION`, `DELEGATED_PROPERTY`,
 `OPERATOR_OVERLOAD`, `MULTIPLE_UPPER_BOUNDS` — each already fully supported, per that commit's own message).
 `arrow coverage does not regress()`'s own known-label check failed on HEAD because this file's table still
-named all six, each already at count 0. A stash-style re-proof (re-running the same test with this phase's
-own two fixed files reverted to their pre-phase state, on top of the same HEAD otherwise) reproduced the
-identical failure, confirming this phase's own trailing-block-overload fix is not the cause. The six
+named all six, each already at count 0. A stash-style re-proof (re-running the same test with the
+two fixed files reverted to their pre-phase state, on top of the same HEAD otherwise) reproduced the
+identical failure, confirming the trailing-block-overload fix is not the cause. The six
 zero-valued rows are removed here; every remaining row's own count, and both headline totals, are
 unchanged (removed rows contributed zero to the sum either way).
 
@@ -138,18 +135,16 @@ unchanged (removed rows contributed zero to the sum either way).
 
 1. **Sealed hierarchy with an unemittable child (2 of 122).** Both instances
    are `arrow.core.raise.RaiseCancellationException`'s own `@Child` list pointing at a non-public subclass
-   (`NoTraceImpl`) Kettle cannot itself emit — SEALED-01's own registry category, already tracked, already
+   (`NoTraceImpl`) Kettle cannot itself emit — its own registry category, already tracked, already
    diagnosable (Kettle emits `RaiseCancellationException` as an ordinary open type instead of a sealed one
    rather than silently mis-picturing its hierarchy). Closing this narrow case would mean either representing
    a non-public sealed-hierarchy member some other way, or accepting Kotlin's own visibility choice as a
    permanent, correctly-diagnosed limitation — it does not generalize.
-2. **Reified type parameter (9 of 122).** FUTURE-01, reclassified `⛔` Out of scope in
-   `.planning/FEATURE-PARITY.md` (2026-08-29, matching FUTURE-03/08/09's own precedent) — a pure
+2. **Reified type parameter (9 of 122).** Out of scope — a pure
    Kotlin-compiler-internal mechanism (reification only happens via inlining Kotlin SOURCE at each call
    site); no Scala 3 caller can ever trigger that, so there is no representable runtime shape to emit,
    ever, regardless of future Kettle investment. Correctly, permanently out of reach — not a v1-vs-v2 gap.
-3. **`@JvmInline value class` (111 of 122, effectively all of what remains).** FUTURE-05, `.planning/FEATURE-PARITY.md`
-   — `arrow.core.NonEmptyList`/`NonEmptySet` are both value classes and appear pervasively throughout real
+3. **`@JvmInline value class` (111 of 122, effectively all of what remains).** `arrow.core.NonEmptyList`/`NonEmptySet` are both value classes and appear pervasively throughout real
    Arrow's own API surface (parameters and return types across `Either`, `Ior`, `NonEmptyList` itself,
    `map.kt`, and more). Unlike reified generics, this is NOT permanently out of reach — full support (real
    name-mangling, `constructor-impl`/box-unbox awareness) is a genuine, tractable, but materially larger v2+
@@ -159,9 +154,9 @@ unchanged (removed rows contributed zero to the sum either way).
    honest, durable answer to "how far is Kettle from full Arrow support" is "one structural edge case, one
    permanently-out-of-reach Kotlin-compiler-internal mechanism, and one real, tractable v2+ feature (value
    classes) that now-vs-before is CORRECTLY DIAGNOSED rather than silently broken — plus the separately-scoped
-   `Raise`/context-receiver surface (Phase 10, since closed)".
+   `Raise`/context-receiver surface (since closed)".
 
-**Re-measured 2026-11-12 after Phase 151 lifts (deliberate fall: 132 -> 116, emittedTastyCount 33 -> 34, NOT a regression)**: `type alias` (6) and
+**Re-measured 2026-11-12 after the unsupported-construct lifts (deliberate fall: 132 -> 116, emittedTastyCount 33 -> 34, NOT a regression)**: `type alias` (6) and
 `applied generic type` (0) left the enum, the f-bounded method type parameter refusals (9) no longer occur, and
 `sealed hierarchy with an unemittable child` fell 2 -> 1 (`RaiseCancellationException` is lifted). `@JvmInline value class` reads 105 because the
 generic aliases `Nel`, `EitherNel` and `IorNel` are now refused for their `NonEmptyList` target; the 102 value-class declaration and member refusals are

@@ -392,7 +392,7 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    fun `a non-data class still has its primary-constructor params extracted, needed by Phase 5's sealed subtypes`() {
+    fun `a non-data class still has its primary-constructor params extracted, needed by sealed subtypes`() {
         val file = extract("Plain.kt", "package kettle.sample\nclass Plain(val x: Int)")
         val plain = file.classes.single()
         plain.isData.shouldBeFalse()
@@ -466,7 +466,7 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    fun `an annotation class is still out of Phase 4 scope, but is now SKIPPED rather than aborting the whole file`() {
+    fun `an annotation class is still out of scope, but is now SKIPPED rather than aborting the whole file`() {
         // Real Arrow source (`arrow.core.PotentiallyUnsafeNonEmptyOperation`, reached transitively from
         // Either/Ior's own NonEmptyList-returning members) is the first fixture that ever exercised this
         // construct. A hard throw here aborted extraction of every OTHER declaration in the SAME file too —

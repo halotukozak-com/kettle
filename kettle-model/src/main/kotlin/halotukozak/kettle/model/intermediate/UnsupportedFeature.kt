@@ -76,12 +76,11 @@ enum class UnsupportedConstruct(val label: String, val reason: String) {
     /**
      * Raised at two sites. `resolveDefaultOverloadCollisions`: a synthesized non-trailing default-argument
      * overload whose JVM-erased signature collides with an existing overload of the same name is
-     * skipped with a located diagnostic (the parameter must then be supplied explicitly; plan 34 probe:
-     * a Scala default getter cannot read earlier parameters or reproduce kotlinc's `name$default`, and
+     * skipped with a located diagnostic (the parameter must then be supplied explicitly; probed: a Scala default getter cannot read earlier parameters or reproduce kotlinc's `name$default`, and
      * `(using DummyImplicit)` leaves the call ambiguous). `diagnoseSecondaryConstructors`: a public
      * secondary constructor with a defaulted parameter that sits in a nested class or takes a
-     * value-class or unrepresentable parameter type. Other secondary constructors with defaults derive
-     * (plan 12), as do interface, abstract and top-level extension members.
+     * value-class or unrepresentable parameter type. Other secondary constructors with defaults derive,
+     * as do interface, abstract and top-level extension members.
      */
     DEFAULT_ARGUMENT("default argument",
         "Two overloads with one JVM-erased signature cannot coexist, and secondary constructors with defaults are not modelled; a trailing or non-trailing default elsewhere ships.",
@@ -119,8 +118,7 @@ enum class UnsupportedConstruct(val label: String, val reason: String) {
      * A class-level (or trait/enum-class-level) type parameter with SEVERAL interface-only bounds, one of
      * them applied (`class Ranked<T> where T : Comparable<T>, T : java.io.Serializable`). kotlinc erases
      * it to the first bound while dotc's `erasedGlb` picks an interface by its own order, so the host
-     * class lacks the descriptors a Scala caller links against (measured `NoSuchMethodError`, plan 32;
-     * control `unsup151-32-control-multi-bound-interfaces`). A single bound, a sibling-parameter bound
+     * class lacks the descriptors a Scala caller links against (measured `NoSuchMethodError`). A single bound, a sibling-parameter bound
      * and a class-led multi-bound ship. Not a (c): reconciling it needs overloads on the host class, so
      * it stays open as a (b) lift.
      */
@@ -131,9 +129,8 @@ enum class UnsupportedConstruct(val label: String, val reason: String) {
     /**
      * A CLASS-MEMBER method type parameter with MULTIPLE upper bounds one of which references the
      * parameter itself. A single self-referencing bound ships, and so does the multi-bound form on a
-     * top-level or object function (a facade forwarder carries the Scala erasure, plan 33). A class
-     * member has no forwarder to reconcile kotlinc's first-bound erasure with dotc's `erasedGlb` (control
-     * `unsup151-33-control-class-member`). Not a (c): it stays open as a (b) lift. Distinct from
+     * top-level or object function (a facade forwarder carries the Scala erasure). A class
+     * member has no forwarder to reconcile kotlinc's first-bound erasure with dotc's `erasedGlb`. Distinct from
      * [CLASS_LEVEL_APPLIED_FBOUND], which is the class-level shape.
      */
     FBOUNDED_METHOD_TYPE_PARAMETER("f-bounded method type parameter",

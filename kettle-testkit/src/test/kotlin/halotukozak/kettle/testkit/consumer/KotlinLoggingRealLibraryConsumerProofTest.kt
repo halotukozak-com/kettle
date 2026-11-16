@@ -112,7 +112,7 @@ class KotlinLoggingRealLibraryConsumerProofTest {
                     ).equals(term, ignoreCase = false)
                 }.shouldBeEmpty()
             // frontEndDiagnostics entries are matched by their OWN `subject` field, excluding the
-            // out-of-scope SLF4J/Logback bridge classes (per the milestone's locked Scope Decision): those
+            // out-of-scope SLF4J/Logback bridge classes: those
             // bridge classes' own members can share a bare name with KLogger's accessors (e.g.
             // `Slf4jMarker.getName`), so the location field tells them apart.
             d.frontEndDiagnostics
