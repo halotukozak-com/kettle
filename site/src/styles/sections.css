@@ -258,10 +258,6 @@
   color: var(--sl-color-gray-3);
 }
 
-.vmatrix-grid .chip {
-  margin-left: 0.5rem;
-}
-
 .vmatrix-grid .pill {
   align-items: flex-start;
   border-radius: 0.7rem;
