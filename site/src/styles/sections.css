@@ -259,8 +259,42 @@
 }
 
 .tick {
+  width: 1.6rem;
+  height: 1.6rem;
+  vertical-align: middle;
+}
+
+.tick circle {
+  fill: color-mix(in srgb, var(--sl-color-green-high) 18%, transparent);
+  stroke: var(--sl-color-green-high);
+  stroke-width: 1.5;
+}
+
+.tick path {
+  fill: none;
+  stroke: var(--sl-color-green-high);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tick-sm {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-right: 0.3rem;
+}
+
+.star {
+  margin-left: 0.2rem;
+  font-size: 1.1rem;
   font-weight: 700;
-  color: var(--sl-color-green-high);
+  color: var(--sl-color-orange-high);
+}
+
+.vnote {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--sl-color-gray-2);
 }
 
 .vmatrix-grid .pill {

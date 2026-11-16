@@ -78,12 +78,12 @@ function cell(line, leg) {
                   <td data-label={leg.label}>
                     {
                       full ? (
-                        <span class="tick" role="img" aria-label="compiler plugin and jar derivation tested" title="Compiler plugin and jar derivation tested">✓</span>
+                        <svg class="tick" viewBox="0 0 24 24" role="img" aria-label="Compiler plugin and jar derivation tested" focusable="false"><title>Compiler plugin and jar derivation tested</title><circle cx="12" cy="12" r="11" /><path d="M6.5 12.8l3.7 3.7 7.3-8" /></svg>
                       ) : (
                         <span class={`pill ${state}`}><span class="dot" aria-hidden="true" />{text}</span>
                       )
                     }
-                    {problems > 0 && <span class="tag warn">{problems} not supported</span>}
+                    {problems > 0 && <sup class="star" title="Some tests do not pass on this line, see the note below the table">*</sup>}
                   </td>
                 );
               })
@@ -94,7 +94,12 @@ function cell(line, leg) {
     </tbody>
   </table>
   <p class="vlegend">
-    <span class="tick" aria-hidden="true">✓</span> The compiler plugin and jar derivation are both tested.
-    <span class="tag warn">not supported</span> is a limitation of Kettle on that Kotlin line.
+    <svg class="tick tick-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" /><path d="M6.5 12.8l3.7 3.7 7.3-8" /></svg>
+    The compiler plugin and jar derivation are both tested.
+  </p>
+  <p class="vnote">
+    <span class="star">*</span> A few tests do not pass on 1.9 to 2.2, and Kettle does not reconcile them. Some compare against the pinned
+    compiler's own output for default-argument bridges and suspend members, which older compilers place differently. On 1.9 the front end also merges
+    a multiplatform expect/actual pair differently. On 2.2 the vendored Arrow sources need a compiler flag that the test harness does not pass yet.
   </p>
 </div>
