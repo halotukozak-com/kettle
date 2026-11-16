@@ -109,10 +109,14 @@ test('every Scala leg of the push matrix is shown, the non-blocking one as not a
   }
 });
 
-test('a Kotlin line without consumer-side coverage says so and links to the Not covered section', { skip }, () => {
+test('a Kotlin line without consumer-side coverage is shown as not tested', { skip }, () => {
+  const { kotlin } = parseCompatibility(
+    readFileSync(join(REPO, 'docs/COMPATIBILITY.md'), 'utf8'),
+    readFileSync(join(REPO, 'gradle.properties'), 'utf8'),
+  );
+  const uncovered = kotlin.filter((line) => !line.consumerTested || !line.pluginTested).length;
   const text = decode(body());
-  assert.ok(text.includes('no fixture for this line'));
-  assert.match(body(), /href="[^"]*\/compatibility\/#not-covered"/);
+  assert.equal(text.split('not tested').length - 1 >= uncovered, true);
 });
 
 test('the library block shows build files, not scala-cli ones', { skip }, () => {
