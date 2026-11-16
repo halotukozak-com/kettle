@@ -202,13 +202,16 @@ val kettleTestRepoPublishTasks = listOf(
 
 tasks.test {
     // The `external-launcher` tagged classes shell out to a real sbt, Mill or scala-cli and take about half
-    // an hour in total, so a plain test run leaves them out; -PexternalLaunchers=true runs them, and a
-    // launcher that is missing on the machine then fails those tests loudly.
-    val runExternalLaunchers = findTypedProperty<String>("externalLaunchers") == "true"
+    // an hour in total, so a plain test run leaves them out; -PexternalLaunchers=true runs them with the rest,
+    // -PexternalLaunchers=only runs just them, and a launcher that is missing on the machine then fails those
+    // tests loudly.
+    val externalLaunchers = findTypedProperty<String>("externalLaunchers")
+    val runExternalLaunchers = externalLaunchers == "true" || externalLaunchers == "only"
     val runKotlinNativeProbe = findTypedProperty<String>("kmpNativeProbe") == "true"
     useJUnitPlatform {
         if (!runKotlinNativeProbe) excludeTags("kotlin-native")
         if (!runExternalLaunchers) excludeTags("external-launcher")
+        if (externalLaunchers == "only") includeTags("external-launcher")
     }
     // A real Gradle build (GradleRunner) AND an in-process scalac both run inside this task now
     // (ScalaConsumerDependencyTest) — matches kettle-compiler-plugin's own maxHeapSize for the same reason.

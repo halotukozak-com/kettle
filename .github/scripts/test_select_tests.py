@@ -17,7 +17,7 @@ spec.loader.exec_module(select_tests)
 GIT = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
 
 TEST_JOBS = ["test-kt", "test-plugin", "test-rest", "test-gradle-plugin"]
-ALL_JOBS = ["lint", "build", "test-kt", "test-plugin", "test-rest", "test-gradle-plugin", "showcase"]
+ALL_JOBS = ["lint", "build", "test-kt", "test-plugin", "test-rest", "test-gradle-plugin", "showcase", "test-launchers"]
 
 
 def pr(*paths):
@@ -29,7 +29,7 @@ def selected(jobs):
 
 
 def everything():
-    return {key: True for key in ALL_JOBS + ["collect-reports"]}
+    return {key: key != "test-launchers" for key in ALL_JOBS + ["collect-reports"]}
 
 
 class GlobTest(unittest.TestCase):
@@ -77,8 +77,8 @@ class RuleTableTest(unittest.TestCase):
         ),
         ("kettle-gradle-plugin/src/test/kotlin/T.kt", ["test-gradle-plugin"]),
         ("kettle-gradle-plugin/src/main/kotlin/G.kt", ["test-gradle-plugin", "showcase"]),
-        ("kettle-sbt-plugin/build.sbt", ["test-gradle-plugin"]),
-        ("kettle-mill-plugin/build.mill", ["test-gradle-plugin"]),
+        ("kettle-sbt-plugin/build.sbt", ["test-gradle-plugin", "test-launchers"]),
+        ("kettle-mill-plugin/build.mill", ["test-gradle-plugin", "test-launchers"]),
         ("kettle-testkit/src/test/kotlin/T.kt", ["test-rest"]),
         ("kettle-testkit/src/test/resources/consumerFixtures/x/README.md", ["test-rest"]),
         ("kettle-testkit/src/coreFixture/kotlin/F.kt", TEST_JOBS),
@@ -112,7 +112,7 @@ class RuleTableTest(unittest.TestCase):
         for path, expected in self.ROWS:
             with self.subTest(path=path):
                 jobs = pr(path)
-                for job in TEST_JOBS + ["showcase"]:
+                for job in TEST_JOBS + ["showcase", "test-launchers"]:
                     self.assertEqual(jobs[job], job in expected, f"{job} for {path}")
                 self.assertTrue(jobs["lint"])
                 self.assertEqual(jobs["build"], bool(expected))
@@ -186,6 +186,47 @@ class UnionTest(unittest.TestCase):
             select_tests.select("pull_request", ["./docs/a.md", "  ", "docs\\b.md"]),
             pr("docs/a.md"),
         )
+
+
+class LauncherJobTest(unittest.TestCase):
+    """The external-launcher tests run on a pull request only when it touches the sbt or Mill plugin."""
+
+    def test_plugin_modules_select_the_launcher_job(self):
+        for path in ["kettle-sbt-plugin/src/main/scala/A.scala", "kettle-mill-plugin/src/Kettle.scala"]:
+            with self.subTest(path=path):
+                self.assertTrue(pr(path)["test-launchers"])
+                self.assertTrue(pr(path)["build"])
+
+    def test_launcher_job_is_selected_by_nothing_else(self):
+        for path in [
+            "kettle-gradle-plugin/src/main/kotlin/G.kt",
+            "kettle-gradle-plugin/src/test/kotlin/T.kt",
+            "kettle-compiler-plugin/src/main/kotlin/P.kt",
+            "kettle-model/src/main/A.kt",
+            "examples/feature-showcase/x",
+            "docs/a.md",
+        ]:
+            with self.subTest(path=path):
+                self.assertFalse(pr(path)["test-launchers"])
+
+    def test_safety_rules_do_not_pull_in_the_launcher_job(self):
+        for path in [".github/workflows/ci.yml", "gradle.properties", "kettle-unknown/x"]:
+            with self.subTest(path=path):
+                self.assertFalse(pr(path)["test-launchers"])
+
+    def test_launcher_job_joins_a_union(self):
+        self.assertEqual(
+            selected(pr("kettle-sbt-plugin/build.sbt", "kettle-coroutines-runtime/x")),
+            ["build", "lint", "test-gradle-plugin", "test-launchers", "test-rest"],
+        )
+
+    def test_launcher_job_does_not_feed_collect_reports(self):
+        self.assertFalse(pr("kettle-sbt-plugin/build.sbt")["collect-reports"])
+
+    def test_other_events_never_run_the_launcher_job(self):
+        for event in ["push", "schedule", "workflow_dispatch"]:
+            with self.subTest(event=event):
+                self.assertFalse(select_tests.select(event, ["kettle-sbt-plugin/build.sbt"])["test-launchers"])
 
 
 class DerivedFlagsTest(unittest.TestCase):

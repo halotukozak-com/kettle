@@ -27,6 +27,7 @@ Two things stop work early. First, the `lint` and `build` gate above: a red `lin
 | `test-plugin` | `./gradlew :kettle-compiler-plugin:test --continue`: the compiler-plugin suite on the default Kotlin line, the longest single task, alone on its runner. Uploads `reports-test-plugin-scala-<ver>`. | writer on `main` (hosted runners only) |
 | `test-rest` | `./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test`: assemble plus every other module's `test` and `check` on the default Kotlin line. Uploads `reports-test-rest-scala-<ver>`. | writer on `main` (hosted runners only) |
 | `test-gradle-plugin` | `./gradlew :kettle-gradle-plugin:test --continue`: the sbt/Mill spike tests, runs only the primary Scala leg on pull requests and every leg on every other event; the longest single task on a cold run (about 13 minutes of summed test time). Uploads `reports-test-gradle-plugin-scala-<ver>`. | writer on `main` (hosted runners only) |
+| `test-launchers` | `./gradlew :kettle-gradle-plugin:test --continue -PexternalLaunchers=only` with the launcher paths below: only the `external-launcher` classes (about half an hour), primary Scala leg, on `vars.CI_LONG_RUNNER`. Pull requests that change `kettle-sbt-plugin` or `kettle-mill-plugin` select it; nothing else does. Uploads `launcher-reports-scala-<ver>`, a name `collect-reports` does not merge because the paths overlap with `test-gradle-plugin`. | read-only |
 | `showcase` | publishes the plugin modules to the job-local test repository (`build/kettle-test-repo`), then builds `examples/feature-showcase/kotlin-lib` and runs the Scala consumer with `scala-cli`. Uploads nothing. | read-only |
 | `collect-reports` | waits for `test-plugin`, `test-rest`, `test-gradle-plugin` and `test-kt` (runs even if they failed), merges all `reports-*-scala-<ver>` artifacts and re-uploads them as `test-reports-scala-<ver>`. | none |
 
@@ -71,7 +72,7 @@ The runners are ARM64 Linux with OpenJDK 21. Every runner that can receive a lon
 
 ### External tools workflow
 
-`.github/workflows/external-tools.yml` runs the `external-launcher` classes (about half an hour, serial) on `vars.CI_LONG_RUNNER`, nightly at 02:41 UTC and on demand: `gh workflow run external-tools.yml`. It first checks the three launchers at the paths above and names every missing one before Gradle starts, then runs `./gradlew :kettle-gradle-plugin:test --continue -PexternalLaunchers=true` with the launcher overrides. The pull-request `test-gradle-plugin` job and a plain test run exclude the tag. A nightly failure shows in the Actions tab under the workflow `External tools`; the report artifact is `reports-external-tools`. Locally, run the same Gradle command; add `-PsbtLauncher`, `-PmillLauncher` and `-PscalaCliLauncher` when the launchers are not under `/opt/homebrew/bin`.
+`.github/workflows/external-tools.yml` runs the `external-launcher` classes (about half an hour, serial) on `vars.CI_LONG_RUNNER`, nightly at 02:41 UTC and on demand: `gh workflow run external-tools.yml`. It first checks the three launchers at the paths above and names every missing one before Gradle starts, then runs `./gradlew :kettle-gradle-plugin:test --continue -PexternalLaunchers=true` with the launcher overrides. The `test-gradle-plugin` job and a plain test run exclude the tag; `-PexternalLaunchers=only` runs just the tagged classes, which the pull-request `test-launchers` job uses when a pull request changes `kettle-sbt-plugin` or `kettle-mill-plugin`. A nightly failure shows in the Actions tab under the workflow `External tools`; the report artifact is `reports-external-tools`. Locally, run the same Gradle command; add `-PsbtLauncher`, `-PmillLauncher` and `-PscalaCliLauncher` when the launchers are not under `/opt/homebrew/bin`.
 
 The workflow is triggered only by `schedule` and `workflow_dispatch`, never by a pull request.
 
@@ -81,7 +82,7 @@ The probe runs only with `-PkmpNativeProbe=true`. It needs a host Kotlin/Native 
 
 ## Selective test execution
 
-On a pull request the `matrix` job runs `.github/scripts/select_tests.py` on the files the pull request changes (`git diff --name-only <base>...<head>`) and exposes one flag per job (`run-build`, `run-test-kt`, `run-test-plugin`, `run-test-rest`, `run-test-gradle-plugin`, `run-showcase`, `run-collect-reports`) plus a `reason`. A job whose flag is false is skipped, which shows as skipped and never as failed. `lint` always runs. `build` runs when any test job or `showcase` is selected, and `collect-reports` only when all four report producers are selected, so a skipped producer never leaves it with missing artifacts. A selected job therefore never depends on a skipped `build`.
+On a pull request the `matrix` job runs `.github/scripts/select_tests.py` on the files the pull request changes (`git diff --name-only <base>...<head>`) and exposes one flag per job (`run-build`, `run-test-kt`, `run-test-plugin`, `run-test-rest`, `run-test-gradle-plugin`, `run-showcase`, `run-test-launchers`, `run-collect-reports`) plus a `reason`. A job whose flag is false is skipped, which shows as skipped and never as failed. `lint` always runs. `build` runs when any test job or `showcase` is selected, and `collect-reports` only when all four report producers are selected, so a skipped producer never leaves it with missing artifacts. A selected job therefore never depends on a skipped `build`.
 
 Only pull requests narrow. A push to `main`, the nightly schedule and `workflow_dispatch` run every job on every Scala leg. A git or script failure in the selector fails the `matrix` job instead of guessing.
 
@@ -105,9 +106,12 @@ Rule families, first match wins per path and the selections of all changed paths
 | `kettle-compiler-plugin/src/test` | `test-plugin`, `test-kt` |
 | rest of `kettle-compiler-plugin` | `test-plugin`, `test-kt`, `test-gradle-plugin`, `showcase` |
 | `kettle-gradle-plugin/src/main` | `test-gradle-plugin`, `showcase` |
-| rest of `kettle-gradle-plugin`, `kettle-sbt-plugin`, `kettle-mill-plugin` | `test-gradle-plugin` |
+| rest of `kettle-gradle-plugin` | `test-gradle-plugin` |
+| `kettle-sbt-plugin`, `kettle-mill-plugin` | `test-gradle-plugin`, `test-launchers` |
 | `kettle-runtime` | `test-plugin`, `test-kt`, `test-rest` |
 | `kettle-coroutines-runtime` | `test-rest` |
+
+`test-launchers` is selected only by those two rows. The rules that select everything (build scripts, `.github/`, an unmapped path) leave it out, and so do push, schedule and manual runs, which leave the launcher classes to `external-tools.yml`.
 
 Markdown under a module (test resources, fixture READMEs) is not lint-only, because tests read it; it falls to its module's row, and a markdown file outside every rule selects everything.
 
