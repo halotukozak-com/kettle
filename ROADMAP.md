@@ -789,13 +789,13 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 173: SITE-LANDING-01** (v0.31) — the landing page (design contract, page, visual check).
 - [ ] **Phase 174: SITE-CI-01** (v0.31) — docs-site workflow, preview artifact, guarded deploy job.
 - [ ] **Phase 175: SITE-QUALITY-01** (v0.31) — Lighthouse gate, exposure guard, short README hook-up.
-- [ ] **Phase 177: PINS-CENSUS-01** - Census refresh and known-gap guard
+- [x] **Phase 177: PINS-CENSUS-01** - Census refresh and known-gap guard
 - [x] **Phase 178: PINS-IFACE-01** - Interface static forwarders and delegated generic setters
 - [x] **Phase 179: PINS-CTOR-01** - Reduced-arity companion apply
 - [x] **Phase 180: PINS-COMPANION-01** - Companion-nested types and real-class names
 - [ ] **Phase 181: PINS-NEGATIVES-01** - Intended negatives and the zero gate
 - [x] **Phase 182: PINS-DEEP-01** - Deep nested-object tests (backlog 999.2)
-- [ ] **Phase 185: REFAC3-CENSUS-01** (v0.26) — inspection and metrics census, conflict map against Phase 151.
+- [x] **Phase 185: REFAC3-CENSUS-01** (v0.26) — inspection and metrics census, conflict map against Phase 151.
 - [ ] **Phase 186: REFAC3-DEDUP-01** (v0.26) — remove duplicate helpers and literals.
 - [ ] **Phase 187: REFAC3-WHEELS-01** (v0.26) — replace reinvented wheels.
 - [ ] **Phase 188: REFAC3-SPLIT-01** (v0.26) — smaller functions and files (blocked on Phase 151; RuntimeBackingPass.kt also on classfile/asm).
@@ -813,7 +813,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 202: IDIOM-04** (v0.30) — value-class audit, ranked candidates, pilot.
 - [ ] **Phase 203: IDIOM-05** (v0.30) — value-class and Name batches.
 - [ ] **Phase 204: IDIOM-06** (v0.30) — idiom guard, explicit API mode, closing census.
-- [ ] **Phase 205: ARROW-MEASURE-01** (v0.32) — extend the census to every `io.arrow-kt` module from Maven metadata.
+- [x] **Phase 205: ARROW-MEASURE-01** (v0.32) — extend the census to every `io.arrow-kt` module from Maven metadata.
 - [ ] **Phase 206: ARROW-MEASURE-02** (v0.32) — scalac over the whole derived surface, JVM smoke per module, Gradle/sbt/Mill on Arrow, dashboard JSON as ratchet source.
 - [ ] **Phase 207: ARROW-VALUE-01** (v0.32) — value class in direct position (existing plans 151-62, 151-64).
 - [ ] **Phase 208: ARROW-DEFAULT-01** (v0.32) — default-argument JVM-signature collision (existing plan 151-34).
@@ -1166,7 +1166,7 @@ Plans:
 3. The two Deep tests carry markers; the 16 spike `@Disabled` files are allow-listed as 999.4 / v0.29 (the earlier count of 17 was wrong); the two Deep tests now carry markers and are counted in the 68.
 **Plans:** 2 plans
 Plans:
-- [ ] 177-01-PLAN.md — refresh the census and run every unclear row
+- [x] 177-01-PLAN.md — refresh the census and run every unclear row
 - [x] 177-02-PLAN.md — guard script test-first, markers on the Deep tests, budget file, CI wiring
 
 ### Phase 178: PINS-IFACE-01 — Interface Static Forwarders and Delegated Generic Setters
@@ -1252,9 +1252,9 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 185-01-PLAN.md — metrics script (tested) and measurements
-- [ ] 185-02-PLAN.md — headless IDEA inspection and triage
-- [ ] 185-03-PLAN.md — file-to-slice map and conflict map
+- [x] 185-01-PLAN.md — metrics script (tested) and measurements
+- [x] 185-02-PLAN.md — headless IDEA inspection and triage
+- [x] 185-03-PLAN.md — file-to-slice map and conflict map
 
 ### Phase 186: REFAC3-DEDUP-01 — Remove Duplicate Helpers and Literals
 
@@ -1866,7 +1866,7 @@ Plans:
 ## v0.24 Requirements
 
 - [ ] **DOCS-01** (Phase 165): `README.md` is reader-first: what Kettle is, a 5-minute example that was run, install coordinates, supported Kotlin and Scala versions, status and limits, links to the guide.
-- [ ] **DOCS-02** (Phase 166): `docs/` has a user guide (adopting Kettle) and a contributor part (architecture, modules, CI, pins) in separate places, and every existing page has a home or is deleted.
+- [x] **DOCS-02** (Phase 166): `docs/` has a user guide (adopting Kettle) and a contributor part (architecture, modules, CI, pins) in separate places, and every existing page has a home or is deleted.
 - [ ] **DOCS-03** (Phase 167): A complete list of supported Kotlin features, each with the mechanism that implements it, and a list of what does not work, each with the reason; both generated from or checked against the real registry and tests.
 - [ ] **DOCS-04** (Phase 168): The repository root has `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and issue and pull-request templates; the licence is the one the user chose.
 - [ ] **DOCS-05** (Phase 169): A written public-readiness audit (secrets, personal data, internal paths and runner names, third-party licences, clean-clone build) with every finding fixed or accepted by the user.
@@ -1901,10 +1901,10 @@ Plans:
 4. Link check green; `docs/CI.md` and other files referenced by CI scripts (path filters, selector) are not broken: the CI selector tests pass.
 **Plans:** 4 plans
 Plans:
-- [ ] 166-01-PLAN.md — link checker, link baseline, reference inventory, layout and 11-page mapping table
-- [ ] 166-02-PLAN.md — contributor part: move five pages, split the architecture page, update references
-- [ ] 166-03-PLAN.md — guide part: move five pages, docs index, README links, CI-safety check
-- [ ] 166-04-PLAN.md — configuration and troubleshooting pages, build-claim check, identifier scrub, mapping summary
+- [x] 166-01-PLAN.md — link checker, link baseline, reference inventory, layout and 11-page mapping table
+- [x] 166-02-PLAN.md — contributor part: move five pages, split the architecture page, update references
+- [x] 166-03-PLAN.md — guide part: move five pages, docs index, README links, CI-safety check
+- [x] 166-04-PLAN.md — configuration and troubleshooting pages, build-claim check, identifier scrub, mapping summary
 
 ### Phase 167: DOCS-FEATURES-01 — Full Kotlin-Feature List and the Not-Working Register
 
@@ -2007,7 +2007,7 @@ Plans:
 
 ## v0.25 Requirements
 
-- [ ] **PINS-01** (Phase 177): A census ties every pin and every `@Disabled` test to its flip condition, its gap group and an owning phase; every row is marked ran (assertion flipped, symptom recorded) or read, and none stays unclear.
+- [x] **PINS-01** (Phase 177): A census ties every pin and every `@Disabled` test to its flip condition, its gap group and an owning phase; every row is marked ran (assertion flipped, symptom recorded) or read, and none stays unclear.
 - [x] **PINS-02** (Phase 177): CI fails when a `@Disabled`/`@Ignore` or a source marker appears without a well-formed `KNOWN-GAP: <reason>; flips when <condition>` and when the pin count exceeds a committed budget (ratchet); the 999.4 spike tests are an explicit allow-list.
 - [x] **PINS-03** (Phase 178): A Scala implementor can call plain and defaulted members of a derived Kotlin interface, and delegated primitive-bound generic var setters link; the 3 pins flip to passing tests.
 - [x] **PINS-04** (Phase 179): `Point(1)` on a class with a defaulted constructor parameter compiles and runs via a reduced-arity companion apply; the pin flips.
@@ -2018,7 +2018,7 @@ Plans:
 
 ## 4. Requirements (add under "v0.26 Requirements" / "v0.27 Requirements" headings, same style as DOCS-05)
 
-- [ ] **REFAC3-01** (Phase 185): A tested census gives file and function sizes (targets 500 / 40 lines), a headless IDEA inspection with findings routed, and a conflict map against the open Phase 151 PRs.
+- [x] **REFAC3-01** (Phase 185): A tested census gives file and function sizes (targets 500 / 40 lines), a headless IDEA inspection with findings routed, and a conflict map against the open Phase 151 PRs.
 - [ ] **REFAC3-02** (Phase 186): The open duplication list (constants, type literals, `jvmOwnerIsStatic`, `URLClassLoader`, `AnnotationNode.value`, Gradle probes) is closed with javap parity and per-testcase parity per slice.
 - [ ] **REFAC3-03** (Phase 187): Reinvented wheels are replaced only after an equivalence verdict backed by a characterisation test.
 - [ ] **REFAC3-04** (Phase 188): The largest engine functions and files are split along documented seams; the pickler is proven by a TASTY hash snapshot, the rest by javap and test parity.

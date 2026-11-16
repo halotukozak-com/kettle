@@ -32,3 +32,11 @@ Output: `CENSUS.md`, 48 rows (was 63).
 - Check `SqldelightRuntimeRealLibraryConsumerProofTest.kt:206`, the two `unsup151-52-nested-class-name-refused*` fixtures
   and the two `FidelityReachProofTest.kt` markers: they survived Phases 179 and 180 and may be stale or genuinely open.
 - Guard must not hard-code the doc page path (v0.24 moves it).
+
+## Closure (2026-11-16)
+
+Phase 177 is closed on the strength of the refreshed census. The 68-pin figure in the success criteria is obsolete: Phases
+178-180 and 182 flipped pins, the budget is now 48, and CENSUS.md lists exactly those 48 rows, each marked `read` with
+symptom, flip condition, gap group and owner (no row unclear). The spike allow-list of criterion 3 no longer exists
+(superseded by PR #58 stripping the spike `@Disabled`). Re-running the rows on CI belongs to the Phase 181 census and
+classification work, which owns every remaining pin. The guard and budget (PINS-02) are on main via PR #64.
