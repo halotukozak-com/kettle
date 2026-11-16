@@ -1,0 +1,38 @@
+import re
+import unittest
+from pathlib import Path
+
+WORKFLOW = Path(__file__).resolve().parents[1] / "workflows" / "ci.yml"
+SUITE_JOBS = ["test-kt", "test-plugin", "test-rest", "test-gradle-plugin", "showcase"]
+LEG_EXPRESSION = (
+    "${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions"
+    " || needs.matrix.outputs.primary-versions) }}"
+)
+
+
+def job_block(text, name):
+    match = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  [a-z][\w-]*:\n|\Z)", text, re.S | re.M)
+    return match.group(1)
+
+
+class SuiteJobLegParity(unittest.TestCase):
+    def setUp(self):
+        self.text = WORKFLOW.read_text(encoding="utf-8")
+
+    def test_every_suite_job_fans_out_over_the_same_legs(self):
+        for name in SUITE_JOBS:
+            with self.subTest(job=name):
+                self.assertIn(f"scala3-version: {LEG_EXPRESSION}", job_block(self.text, name))
+
+    def test_every_suite_job_honours_the_non_blocking_legs(self):
+        for name in SUITE_JOBS:
+            with self.subTest(job=name):
+                self.assertIn("nonblocking-versions", job_block(self.text, name))
+
+    def test_next_leg_blocks(self):
+        properties = (WORKFLOW.parents[2] / "gradle.properties").read_text(encoding="utf-8")
+        self.assertRegex(properties, r"(?m)^kettleScalaNonBlockingLegs=$")
+
+
+if __name__ == "__main__":
+    unittest.main()

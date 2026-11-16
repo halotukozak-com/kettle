@@ -51,7 +51,8 @@ CI runs three Scala 3 legs, generated from `kettleScalaPushLegs` in `gradle.prop
 - **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs; the Kotlin-line table above is
   measured on this leg.
 - **`3-next`.** The newest Scala 3 release on Maven Central above the LTS, resolved when the run starts. It is
-  non-blocking: a failure there does not fail the run and is not a support statement.
+  a blocking leg: a failure there fails the run like any other leg. It tracks whatever release is newest, so it is not a
+  pinned support statement.
 
 Manually triggered nightly builds (3.3, 3.9, main) make no claim either.
 
@@ -136,7 +137,7 @@ Kettle is validated against real Arrow on both delivery paths:
 - **Consumer-side**: real `io.arrow-kt:arrow-core:2.2.3` from Maven Central, with no Kettle anywhere in Arrow's own
   build, consumed through the Gradle `com.halotukozak.kettle.consumer` plugin and through `kettle-sbt-plugin`. Both
   compile with `-Werror` and execute `Either`/`Option`/`Ior`/extension-function/variance usage on a real JVM on the
-  3.9.0 LTS leg, on the 3.3 floor leg (TASTy acceptance) and, non-blockingly, on `next`.
+  3.9.0 LTS leg, on the 3.3 floor leg (TASTy acceptance) and on `next`.
 
 What a Scala 3 consumer can do today, on either path: construct and pattern-match data classes and sealed hierarchies
 (including exhaustiveness checking) with genuine `unapply` destructuring; call extension functions with Scala 3
