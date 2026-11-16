@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.29
 milestone_name: CI Speed-Up
 status: planning
-last_updated: "2026-11-13T16:46:09.620Z"
-last_activity: 2026-11-13
+last_updated: "2026-11-16T12:30:00.000Z"
+last_activity: 2026-11-16
 progress:
   total_phases: 0
   completed_phases: 0
@@ -24,16 +24,16 @@ See: `.planning/PROJECT.md`.
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v0.22 is shipped (Phase 158 PARTIAL, ruleset/protection/scanning deferred to v1.0.0). Next milestone
-v0.29 CI Speed-Up, then v0.23. Carry-over requirements (145, 148, 151, 152, 153) are in `.planning/milestones/v0.22-ROADMAP.md`
-and ROADMAP Phase Details; `/gsd:new-milestone` re-creates REQUIREMENTS.md from them.
+**Current focus:** v0.22 shipped (Phase 158 PARTIAL). Several milestones run in parallel on main: v0.29 CI Speed-Up
+(Phases 160-165), v0.26 refactor/audit (Phases 185-192), v0.32 Full Arrow Support (Phases 205-215), plus the
+UNSUP-ZERO-01 lane (Phase 151, 64 of 70 plans have a SUMMARY). Carry-over requirements (145, 148, 151, 152, 153) are in
+`.planning/milestones/v0.22-ROADMAP.md` and ROADMAP Phase Details.
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-11-13 — Milestone v0.29 started
+Updated 2026-11-16. Phases whose plans all have a SUMMARY: 145, 148 (148-07 open), 163, 166, 177, 178, 179, 180, 185, 199, 205;
+186 closes with its CI run. No phase has a VERIFICATION.md yet; verification and milestone closing run phase by phase
+(see ROADMAP). Open PRs are tracked on the dashboard, not here.
 
 ## Standing Rules (user decisions)
 
@@ -43,7 +43,7 @@ Last activity: 2026-11-13 — Milestone v0.29 started
 
 - Partial community libraries (COMMUNITY2-05/07/08: Okio, SQLDelight, arrow-fx) must not be ticked.
 - Scala: only the newest Scala LTS (no LTS + nightly matrix).
-- GSD agents pinned to Sonnet, at most 3 in parallel; Gradle in agent worktrees uses `--no-daemon`, never `--stop`.
+- GSD agents pinned to Sonnet, at most 4-5 in parallel; Gradle in agent worktrees uses `--no-daemon`, never `--stop`.
 - All replies to the user in Polish. Never post GitHub comments.
 
 ## Pending Todos
@@ -60,7 +60,7 @@ rename, single force-push, needs explicit user consent); real ktlint wiring; IDE
 
 ## Session Continuity
 
-Last session: 2026-11-10. Resume with `/gsd:progress`; next: 140-07/08 results, push, 140-09, 140-10, then 147 gate evidence.
+Last session: 2026-11-16. Resume with `/gsd:progress`; next: write VERIFICATION.md for the fully summarised phases, then close milestones whose phases are all verified.
 
 ### Roadmap Evolution
 
