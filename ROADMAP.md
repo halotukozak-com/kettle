@@ -299,6 +299,9 @@ before any batch is migrated.
   **Drafted phases (2026-11-15):** 205 ARROW-MEASURE-01, 206 ARROW-MEASURE-02, 207 ARROW-VALUE-01, 208 ARROW-DEFAULT-01, 209 ARROW-REIFIED-01, 210 ARROW-ANNOT-01, 211 ARROW-CTOR-01, 212 ARROW-SEALED-01, 213 ARROW-EXTPROP-01, 214 ARROW-NEW-01 (placeholder), 215 ARROW-CLOSE-01. Order: measure, then clusters by count and dependency (207 before 211), then closure. Fix phases 207-213 can run in parallel with each other once 206 exists.
   <!-- phases: 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215 -->
 
+- 📋 **v0.33 Performance and Algorithmic Analysis (PLANNED, drafted 2026-11-16; scope NOT yet approved)** — user request 2026-11-16, after the quadratic/cubic re-copy in `Scala3TreePickler.ownerReference` and `JvmErasure.internalNameOf` was found behind the 20000-deep tests (backlog 999.2): check the other `DeepRecursiveFunction` sites and analyse performance and algorithms across the pipeline. **Starting evidence (read 2026-11-16, `origin/main`):** about 190 `DeepRecursiveFunction`/`callRecursive` uses in main code; the ones that combine a per-level copy with the recursive call are `Scala3Tree.kt` (`NES("? <: ") + callRecursive(...)`, bounded by wildcard nesting), `RuntimeBackingSpecBuilders.kt` (`[ownSpec] + callRecursive(...)` and `ownSpecs + ... + callRecursive(...)`, O(d^2) in nested-class depth), `Scala3TreePickler.kt` (`buffer + ... + callRecursive(...)` in the type-parameter qualifier and the wildcard bounds, O(d^2) bytes), and `JvmErasure.kt` (string concatenation per level, fixed with the pickler loop). Real code nests classes a few levels deep, so these are theoretical for normal input; the question for this milestone is which of them (and which non-recursive loops) grow faster than the input on real and on large inputs. **Principles:** measure first (growth-rate tests against depth and size, no committed timing tool; Phase 159 stays dropped); fix only what a measurement shows is superlinear; every fix is test-first and keeps emitted bytes identical (SHA-256 pins, javap parity); a guard test keeps each fixed site linear.
+  <!-- phases: 216, 217, 218, 219 -->
+
 - 📋 **v1.0.0 Public Release (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-13)** — user decision 2026-11-13: making
   the repository public is its own milestone, and the version 1.0.0 is reserved for it. Starts after v0.24 (public-ready
   docs and repository), v0.27 if the cleanup is kept before it, and v0.28 (publishing CI); every 0.x milestone is a pre-public one.
@@ -819,6 +822,10 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 213: ARROW-EXTPROP-01** (v0.32) — extension property `errorOrNull` (no plan yet).
 - [ ] **Phase 214: ARROW-NEW-01** (v0.32) — PLACEHOLDER: causes the extended census finds (plans after Phases 205-206).
 - [ ] **Phase 215: ARROW-CLOSE-01** (v0.32) — zero refusals on every lane, ratchet guard, docs.
+- [ ] **Phase 216: PERF-CENSUS-01** (v0.33) — census of every `DeepRecursiveFunction` site and every non-recursive hot loop, with measured growth rates.
+- [ ] **Phase 217: PERF-FIX-01** (v0.33) — fix the sites the census proves superlinear, test first, bytes unchanged.
+- [ ] **Phase 218: PERF-ALGO-01** (v0.33) — algorithmic review of the whole derivation pipeline on large inputs (module size, class count, member count).
+- [ ] **Phase 219: PERF-GUARD-01** (v0.33) — growth-rate guards for the fixed sites, docs, closure.
 
 ## Phase Details
 
@@ -1726,6 +1733,71 @@ Plans:
 - [ ] 215-01-PLAN.md — plans after Phases 205-214
 
 
+### Phase 216: PERF-CENSUS-01 — Performance and Algorithm Census
+
+**Milestone**: v0.33
+**Goal:** Every place where cost can grow faster than the input is listed, with a measured growth rate, so fixes are chosen from data and not from reading code.
+**Requirements**: PERF-01
+**Depends on:** nothing (read-only; the pickler and erasure loop fix of backlog 999.2 is the reference).
+**Success criteria:**
+1. A committed table lists every `DeepRecursiveFunction` site in main code (about 190 uses over 13 files at the start) classified as: linear, per-level copy (immutable list, array, string or buffer `+` around `callRecursive`), or other superlinear, each with the input dimension it grows with (nesting depth, member count, type-argument depth, class count).
+2. The non-recursive candidates are listed the same way: repeated `+`/`plus` on lists in loops, `toList`/`toSet` inside loops, `distinct`/`sorted`/`contains` on lists inside loops, string building by `+=`, repeated class-file or metadata re-reads.
+3. Every site marked as a suspect has a growth-rate measurement (cost at n and 2n, ratio) taken with a test and not a committed timing tool; sites whose input dimension is bounded in real code (a few levels) are marked harmless with that bound stated.
+4. The table is ranked by (growth order) x (how large the dimension gets on real inputs: arrow-core, stdlib-sized jars, 20000-deep generated chains).
+**Plans:** not yet sized
+
+Plans:
+- [ ] 216-01-PLAN.md — static census of `DeepRecursiveFunction` sites
+- [ ] 216-02-PLAN.md — non-recursive hot-loop census and growth-rate measurements
+
+### Phase 217: PERF-FIX-01 — Fix Proven Superlinear Sites
+
+**Milestone**: v0.33
+**Goal:** Each site the census proves superlinear becomes linear without changing a single emitted byte.
+**Requirements**: PERF-02
+**Depends on:** Phase 216.
+**Success criteria:**
+1. For every site on the fix list a growth-rate test is written first and fails (ratio of cost at 2n to cost at n above the linear bound), then passes after the change.
+2. Emitted output is identical before and after: pickle SHA-256 pins, javap parity and the derived-jar comparison show no difference for the existing fixtures.
+3. Where a loop replaces a `DeepRecursiveFunction` the reason is one sentence in the KDoc; the rest keeps `DeepRecursiveFunction` for stack safety.
+4. No new known-gap pin and no budget change.
+**Plans:** not yet sized (see list)
+
+Plans:
+- [ ] 217-01-PLAN.md — plans after Phase 216 (one per site group, for example RuntimeBackingSpec nested specs, pickler type-parameter qualifier, wildcard bounds)
+
+### Phase 218: PERF-ALGO-01 — Pipeline Algorithm Review on Large Inputs
+
+**Milestone**: v0.33
+**Goal:** The derivation pipeline scales near-linearly with module size, and any step that does not is named and fixed or accepted.
+**Requirements**: PERF-03
+**Depends on:** Phase 216 (the census gives the suspects); can overlap Phase 217.
+**Success criteria:**
+1. Derivation wall-clock and allocations are measured at three input sizes (a small module, `arrow-core`, a stdlib-sized jar) and per stage (metadata extraction, mapping, emission, pickling, jar assembly), and the growth per stage is stated.
+2. Any stage whose cost grows faster than linear in class count or member count has a cause named in code (the data structure or the repeated scan) and a fix or an accepted-with-reason entry.
+3. The derived-jar cache and the parallel per-unit emission are checked for lost work (repeated derivation, repeated reads) and for shared mutable state.
+**Plans:** not yet sized
+
+Plans:
+- [ ] 218-01-PLAN.md — per-stage measurement at three sizes
+- [ ] 218-02-PLAN.md — fixes or accepted entries
+
+### Phase 219: PERF-GUARD-01 — Growth Guards and Closure
+
+**Milestone**: v0.33
+**Goal:** A fixed site cannot silently become superlinear again.
+**Requirements**: PERF-04
+**Depends on:** Phases 217-218.
+**Success criteria:**
+1. Each fixed site keeps a growth-rate test in the normal suite (a ratio bound at a small n, not a wall-clock limit), cheap enough to run on every PR; the two Deep tests of backlog 999.2 stay enabled.
+2. The contributor docs name the rule (no immutable-collection or string `+` around `callRecursive`; build into one mutable buffer) and point at the guard tests.
+3. The census table is refreshed and every row is closed, fixed or accepted with a reason.
+**Plans:** not yet sized
+
+Plans:
+- [ ] 219-01-PLAN.md — guard tests and docs
+
+
 ## v0.24 Requirements
 
 - [ ] **DOCS-01** (Phase 165): `README.md` is reader-first: what Kettle is, a 5-minute example that was run, install coordinates, supported Kotlin and Scala versions, status and limits, links to the guide.
@@ -1851,6 +1923,13 @@ Plans:
 - [ ] **ARROW-09** (Phase 213): Extension properties derive and are callable.
 - [ ] **ARROW-10** (Phase 214): Every cause found by the extended census is fixed or on the user-approved intended-negatives list.
 - [ ] **ARROW-11** (Phase 215): Every lane shows refused = 0 and failed = 0 except approved intended negatives; scalac compiles the full derived surface; a CI ratchet keeps the Arrow counts from rising; docs match the census.
+
+## v0.33 Requirements
+
+- [ ] **PERF-01** (Phase 216): A committed census lists every `DeepRecursiveFunction` site and every non-recursive hot loop with its growth dimension and a measured growth rate; harmless ones state their bound.
+- [ ] **PERF-02** (Phase 217): Each site the census proves superlinear is linear after a test-first fix, with emitted bytes unchanged (pickle pins, javap parity).
+- [ ] **PERF-03** (Phase 218): Per-stage cost of the pipeline is measured at three input sizes; every stage that grows faster than linear is fixed or accepted with a reason.
+- [ ] **PERF-04** (Phase 219): Growth-rate guard tests keep each fixed site linear, and the contributor docs state the rule.
 
 ## v0.25 Requirements
 
