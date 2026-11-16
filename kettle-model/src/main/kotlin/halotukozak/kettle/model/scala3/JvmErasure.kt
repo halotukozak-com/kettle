@@ -65,16 +65,13 @@ object JvmErasure {
                 is Scala3TypeRef.EmptyPackageTopLevel -> ref.simpleName
                 is Scala3TypeRef.Nested -> {
                     val simpleNames = mutableListOf<String>()
-                    tailrec fun findOutermost(
-                        outermost: Scala3TypeRef,
-                    ): Scala3TypeRef = if (outermost is Scala3TypeRef.Nested) {
+                    var outermost: Scala3TypeRef = ref
+                    while (outermost is Scala3TypeRef.Nested) {
                         simpleNames += outermost.simpleName.toString()
-                        findOutermost(outermost.owner)
-                    } else {
-                        outermost
+                        outermost = outermost.owner
                     }
 
-                    val joined = StringBuilder(callRecursive(findOutermost(ref)).toString())
+                    val joined = StringBuilder(callRecursive(outermost).toString())
                     for (simpleName in simpleNames.asReversed()) joined.append('$').append(simpleName)
                     NES(joined.toString())
                 }
