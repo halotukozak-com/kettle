@@ -2,7 +2,7 @@
 
 `.github/workflows/ci.yml` runs on every push to `main`, on every pull request, on a nightly schedule (03:17 UTC) and on manual `workflow_dispatch`. One run per ref is in flight at a time (a newer push cancels the older run on pull requests and work branches; on `main` a run in progress always finishes and only the newest waiting run is kept). The Gradle JVM runs with `-Xmx4g` and no daemon (`GRADLE_OPTS`).
 
-The repository lives at `halotukozak-com/kettle`; the self-hosted runners `ubuntu-1..3` and the repository variable
+The repository lives at `halotukozak-com/kettle`; the self-hosted runners `ubuntu-1..4` and the repository variable
 `MAVEN_MIRROR_URL` are registered on it. The planning documents live on the separate `planning` branch (mounted at
 `.planning/`, ignored on `main`), so every push to `main` that changes more than Markdown starts the full run. Pushes and pull requests that touch only `*.md` files skip the workflow; `docs/COMPATIBILITY.md` is the exception because the lint job checks it against the pinned versions.
 
@@ -36,7 +36,7 @@ Gradle caching: the self-hosted runners keep a persistent `~/.gradle` with the l
 
 ## Runner pool and queue control
 
-The three self-hosted runners `ubuntu-1..3` share one machine. They are split by label, in addition to the implicit `self-hosted`: `ubuntu-1` carries `ci-fast`, `ubuntu-2` and `ubuntu-3` carry `ci-long`. The short jobs (`matrix`, `lint`, `build`, `collect-reports`) take their runner from the repository variable `CI_FAST_RUNNER`, the jobs that run a test suite (`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin`, `showcase`) from `CI_LONG_RUNNER`. A new job is classed by whether it runs a test suite: if it does, it is long.
+The four self-hosted runners `ubuntu-1..4` share one machine. They are split by label, in addition to the implicit `self-hosted`: `ubuntu-1` and `ubuntu-2` carry `ci-long`, `ubuntu-4` carries `ci-fast`, and `ubuntu-3` carries both, so it serves the short and the long pool. The short jobs (`matrix`, `lint`, `build`, `collect-reports`) take their runner from the repository variable `CI_FAST_RUNNER`, the jobs that run a test suite (`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin`, `showcase`) from `CI_LONG_RUNNER`. A new job is classed by whether it runs a test suite: if it does, it is long.
 
 Both variables default to `self-hosted` (`runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}`), so with no variable set the workflow behaves exactly as before, and it still works on a fork or a fresh runner. Apply the labels to the runners first, then set the variables, so no job ever asks for a label that no runner carries:
 
@@ -67,7 +67,7 @@ The `kettle-gradle-plugin` test classes tagged `external-launcher` shell out to 
 | Mill | `/usr/local/bin/mill` (wrapper script) | 0.12.5, selected with `MILL_VERSION=0.12.5`; the tests assume this version |
 | scala-cli | `/usr/local/bin/scala-cli` | 1.19.0 |
 
-The runners are ARM64 Linux with OpenJDK 21. Every runner that can receive a long job (`ci-long`) must carry the three launchers at these paths; `ubuntu-1`, `ubuntu-2` and `ubuntu-3` share one machine, so one set of files serves all three. Nothing in CI installs them: whoever maintains the runner machine installs them by hand and updates this table when a version changes. The first sbt or Mill start downloads its toolchain from Maven Central and can hit HTTP 429 from the shared address, so warm each launcher once after installing it, through the Maven mirror if one is set. The Kotlin/Native probe is separate and needs no launcher.
+The runners are ARM64 Linux with OpenJDK 21. Every runner that can receive a long job (`ci-long`) must carry the three launchers at these paths; `ubuntu-1..4` share one machine, so one set of files serves all four. Nothing in CI installs them: whoever maintains the runner machine installs them by hand and updates this table when a version changes. The first sbt or Mill start downloads its toolchain from Maven Central and can hit HTTP 429 from the shared address, so warm each launcher once after installing it, through the Maven mirror if one is set. The Kotlin/Native probe is separate and needs no launcher.
 
 ### External tools workflow
 
