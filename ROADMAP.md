@@ -969,7 +969,7 @@ Plans:
 Plans:
 - [ ] 160-01-PLAN.md — selector script and unit tests, TDD (RED then GREEN)
 - [ ] 160-02-PLAN.md — ci.yml wiring, helper tests in CI, nightly and dispatch triggers, docs/CI.md
-- [ ] 160-03-PLAN.md — proof: one broken change per narrowed area, full-run subset check, nightly net
+- [x] 160-03-PLAN.md — proof: one broken change per narrowed area, full-run subset check, nightly net (closed by user decision 2026-11-16: the throwaway proof PRs are dropped; the local subset check found the sbt/mill gap, which is fixed separately; CI-PROOF-01 stays open)
 **Success Criteria**: (1) a unit-tested selector maps changed paths to jobs and falls back to everything for unmapped paths; (2) ci.yml consumes it on pull requests only; (3) a recorded proof: one broken change per mapped area fails its selected subset.
 
 ### Phase 161: CI-QUEUE-01 — Queue Control
@@ -1345,7 +1345,7 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 190-01-PLAN.md — residue script (`scripts/check-residue.py`) and census
+- [x] 190-01-PLAN.md — residue script (`scripts/check-residue.py`) and census (dropped by user decision 2026-11-16: the script PR was closed unmerged; the citations were removed by hand instead)
 - [ ] 190-02-PLAN.md — non-code files (build, CI, docs, examples, .gitignore)
 - [ ] 190-03-PLAN.md — source comments, test renames, local skills list
 
