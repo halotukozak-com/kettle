@@ -11,9 +11,10 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
+import io.kotest.matchers.doubles.shouldBeGreaterThan as shouldBeGreaterThanDouble
+import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import java.time.Duration
 
@@ -83,27 +84,37 @@ class DeepTreePicklerTest {
         pickleOnSmallStack(unitOf(holder(values = [value])))
     }
 
-    // KNOWN-GAP: the owner-chain walk in Scala3TreePickler.ownerReference is quadratic at 20000 deep; flips when the walk is linear
-    @Disabled(
-        "the pickle itself is about 6 * depth^2 bytes (96 MB at 4000 deep, about 2.4 GB at 20000), past the 2 GiB ByteArray limit, because every nested object spells its full owner chain",
-    )
-    @Test
-    fun `pickles standalone nested objects 20000 deep on a 256 KiB stack`() {
+    private fun standaloneUnit(depth: Int): Scala3SourceUnit {
         var chain = Scala3ObjectDef(pkg, NES("Nested"))
-        repeat(DEPTH - 1) { chain = Scala3ObjectDef(pkg, NES("Nested"), nestedObjects = [chain]) }
+        repeat(depth - 1) { chain = Scala3ObjectDef(pkg, NES("Nested"), nestedObjects = [chain]) }
         val root = Scala3ObjectDef(pkg, className, nestedObjects = [chain])
-        pickleOnSmallStack(Scala3SourceUnit(pkg, className, objectDef = root))
+        return Scala3SourceUnit(pkg, className, objectDef = root)
     }
 
     @Test
-    fun `pickles standalone nested objects 2000 deep within a time bound proportional to the output`() {
-        var chain = Scala3ObjectDef(pkg, NES("Nested"))
-        repeat(MEASURED_DEPTH - 1) { chain = Scala3ObjectDef(pkg, NES("Nested"), nestedObjects = [chain]) }
-        val root = Scala3ObjectDef(pkg, className, nestedObjects = [chain])
-        val unit = Scala3SourceUnit(pkg, className, objectDef = root)
-        assertTimeoutPreemptively(Duration.ofSeconds(MEASURED_SECONDS)) {
-            Scala3TreePickler(NameTableWriter()).pickle(unit).size shouldBeGreaterThan MEASURED_DEPTH
+    fun `pickles standalone nested objects 4000 deep on a 256 KiB stack`() {
+        val unit = standaloneUnit(NESTED_OBJECT_DEPTH)
+        onSmallStack(STACK_BYTES) {
+            Scala3TreePickler(NameTableWriter()).pickle(unit).size shouldBeGreaterThan NESTED_OBJECT_DEPTH
         }
+    }
+
+    @Test
+    fun `pickles standalone nested objects 4000 deep within a time bound`() {
+        val unit = standaloneUnit(NESTED_OBJECT_DEPTH)
+        assertTimeoutPreemptively(Duration.ofSeconds(MEASURED_SECONDS)) {
+            Scala3TreePickler(NameTableWriter()).pickle(unit).size shouldBeGreaterThan NESTED_OBJECT_DEPTH
+        }
+    }
+
+    // Every nested object spells its full owner chain, so the pickle is quadratic in the depth; doubling the
+    // depth must multiply the output by about four, not by the eight a further linear factor would give.
+    @Test
+    fun `standalone nested object pickle grows quadratically with depth`() {
+        val small = Scala3TreePickler(NameTableWriter()).pickle(standaloneUnit(GROWTH_DEPTH)).size.toDouble()
+        val large = Scala3TreePickler(NameTableWriter()).pickle(standaloneUnit(GROWTH_DEPTH * 2)).size.toDouble()
+        (large / small) shouldBeGreaterThanDouble 3.5
+        (large / small) shouldBeLessThan 4.5
     }
 
     @Test
@@ -121,7 +132,8 @@ class DeepTreePicklerTest {
     private companion object {
         const val STACK_BYTES = 262_144L
         const val DEPTH = 20_000
-        const val MEASURED_DEPTH = 2_000
+        const val NESTED_OBJECT_DEPTH = 4_000
+        const val GROWTH_DEPTH = 1_000
         const val MEASURED_SECONDS = 5L
     }
 }

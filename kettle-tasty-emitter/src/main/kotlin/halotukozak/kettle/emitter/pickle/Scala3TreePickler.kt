@@ -1320,7 +1320,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                 is Scala3TypeRef.Nested -> buffer {
                     writeByte(TastyFormat.TYPEREF())
                     writeNat(names.utf8(ref.simpleName.toString()))
-                } + ownerReferenceFunction.callRecursive(ref.owner)
+                } + ownerReference(ref.owner)
                 // A use-site reference to a top-level alias: TYPEREF <alias name>, qualified EITHER by a
                 // TERMREF to its own declaring <Base>$package module value (same-package —
                 // GT-ALIAS-REF-PREFIX: package-module) or, when aliasModule is absent, by a bare TERMREFpkg
@@ -1415,38 +1415,30 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         }
 
     /**
-     * The `THIS(TYPEREF <owner>$ -> <owner's own qualifier>)` prefix for an owner-qualified reference such
-     * as `scala.deriving.Mirror.Product`, e.g. `TYPEREF Sum -> THIS -> TYPEREF Mirror$ -> TERMREFpkg
-     * scala.deriving` (proof: `EnumGroundTruthTest`'s `Mirror.Sum` KDoc). Recurses through
-     * [ownerModuleTypeRef] so an arbitrarily deep owner chain works, not just depth 1.
-     */
-    private fun ownerReference(owner: Scala3TypeRef): ByteArray = ownerReferenceFunction(owner)
-
-    private val ownerReferenceFunction: DeepRecursiveFunction<Scala3TypeRef, ByteArray> =
-        DeepRecursiveFunction { owner ->
-            buffer { writeByte(TastyFormat.THIS()) } + ownerModuleTypeRefFunction.callRecursive(owner)
-        }
-
-    /**
-     * `TYPEREF <owner>$ -> (TERMREFpkg <pkg> | THIS(...))` — the owner's own module-class reference,
-     * package-qualified if it is itself top-level, or recursively owner-qualified if it is nested.
+     * `THIS -> TYPEREF <owner>$ -> (THIS -> TYPEREF <outer>$ -> ... -> TERMREFpkg <pkg>)` — the owner's own
+     * module-class reference, recursively owner-qualified while it is nested and package-qualified once it is
+     * top-level. Written in one pass into a single buffer, so the cost is linear in the chain length.
      *
      * Every [Scala3TypeRef.owner] this pickler ever sees denotes an OBJECT (a Kotlin nested class is
      * modelled as a companion-object member — see `Scala3Tree.kt`'s own KDoc paragraph and
-     * `Scala3ObjectDef.nestedClasses`), so this function's OBJECTCLASS `<name>$` name-table form is the
-     * only shape ever needed here, with no "owner is an object" discriminator flag. A CLASS owner does NOT
-     * reuse this shape, so it never routes through here
+     * `Scala3ObjectDef.nestedClasses`), so the OBJECTCLASS `<name>$` name-table form is the only shape ever
+     * needed here, with no "owner is an object" discriminator flag. A CLASS owner does NOT reuse this shape,
+     * so it never routes through here
      * (proof: `ArrowShapeGroundTruthTest.NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME = false`).
      */
-    private val ownerModuleTypeRefFunction: DeepRecursiveFunction<Scala3TypeRef, ByteArray> =
-        DeepRecursiveFunction { owner ->
-            val moduleNameRef = names.objectClass(names.utf8(owner.simpleName.toString()))
-            val qualifier = qualifierFunction.callRecursive(owner)
-            buffer {
-                writeByte(TastyFormat.TYPEREF())
-                writeNat(moduleNameRef)
-            } + qualifier
+    private fun ownerReference(owner: Scala3TypeRef): ByteArray = buffer {
+        var current = owner
+        while (true) {
+            val moduleNameRef = names.objectClass(names.utf8(current.simpleName.toString()))
+            writeByte(TastyFormat.THIS())
+            writeByte(TastyFormat.TYPEREF())
+            writeNat(moduleNameRef)
+            if (current !is Scala3TypeRef.Nested) break
+            current = current.owner
         }
+        val rootBytes = rootQualifier(current)
+        writeBytes(rootBytes, rootBytes.size)
+    }
 
     /**
      * The package-or-owner qualifier that follows a bare `TYPEREF <name>`: [ownerReference] (`THIS ->
@@ -1454,28 +1446,27 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * [ownerModuleTypeRef] and [classSymbolRef] (through [Scala3ClassDef.selfRef]) so both write the same
      * qualifier shape for the same logical owner.
      */
-    private fun qualifier(ref: Scala3TypeRef): ByteArray = qualifierFunction(ref)
+    private fun qualifier(ref: Scala3TypeRef): ByteArray =
+        if (ref is Scala3TypeRef.Nested) ownerReference(ref.owner) else rootQualifier(ref)
 
-    private val qualifierFunction: DeepRecursiveFunction<Scala3TypeRef, ByteArray> =
-        DeepRecursiveFunction { ref ->
-            when (ref) {
-                is Scala3TypeRef.Nested -> ownerReferenceFunction.callRecursive(ref.owner)
-                is Scala3TypeRef.PackageRooted -> buffer {
-                    writeByte(TastyFormat.TERMREFpkg())
-                    writeNat(names.qualified(ref.packageName))
-                }
-
-                is Scala3TypeRef.EmptyPackageTopLevel, is Scala3TypeRef.EmptyPackageAlias -> buffer {
-                    writeByte(TastyFormat.TERMREFpkg())
-                    writeNat(names.qualified(null))
-                }
-
-                is Scala3TypeRef.TypeParam ->
-                    error("a type-parameter ref '${ref.simpleName}' has no package or owner qualifier")
-
-                is Scala3TypeRef.UpperBoundedWildcard -> error("a wildcard type argument has no package or owner qualifier")
-            }
+    /** The qualifier of a ref that has no owner of its own: its package, the empty package, or an error. */
+    private fun rootQualifier(ref: Scala3TypeRef): ByteArray = when (ref) {
+        is Scala3TypeRef.Nested -> error("a nested ref '${ref.simpleName}' has an owner qualifier, not a root one")
+        is Scala3TypeRef.PackageRooted -> buffer {
+            writeByte(TastyFormat.TERMREFpkg())
+            writeNat(names.qualified(ref.packageName))
         }
+
+        is Scala3TypeRef.EmptyPackageTopLevel, is Scala3TypeRef.EmptyPackageAlias -> buffer {
+            writeByte(TastyFormat.TERMREFpkg())
+            writeNat(names.qualified(null))
+        }
+
+        is Scala3TypeRef.TypeParam ->
+            error("a type-parameter ref '${ref.simpleName}' has no package or owner qualifier")
+
+        is Scala3TypeRef.UpperBoundedWildcard -> error("a wildcard type argument has no package or owner qualifier")
+    }
 
     /**
      * Applied types are legal (see [appliedType]); only an applied *type-parameter* reference has no

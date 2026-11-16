@@ -61,7 +61,17 @@ object JvmErasure {
                 is Scala3TypeRef.Alias -> callRecursive(ref.aliasExpansion)
                 is Scala3TypeRef.EmptyPackageAlias -> callRecursive(ref.aliasExpansion)
                 is Scala3TypeRef.EmptyPackageTopLevel -> ref.simpleName
-                is Scala3TypeRef.Nested -> NES(callRecursive(ref.owner).toString() + "$" + ref.simpleName)
+                is Scala3TypeRef.Nested -> {
+                    val simpleNames = ArrayList<String>()
+                    var outermost: Scala3TypeRef = ref
+                    while (outermost is Scala3TypeRef.Nested) {
+                        simpleNames += outermost.simpleName.toString()
+                        outermost = outermost.owner
+                    }
+                    val joined = StringBuilder(callRecursive(outermost).toString())
+                    for (simpleName in simpleNames.asReversed()) joined.append('$').append(simpleName)
+                    NES(joined.toString())
+                }
                 is Scala3TypeRef.TypeParam -> ref.simpleName
                 is Scala3TypeRef.UpperBoundedWildcard -> callRecursive(ref.upperBound)
                 is Scala3TypeRef.TopLevel -> NES(ref.packageName.toString().replace('.', '/') + "/" + ref.simpleName)
