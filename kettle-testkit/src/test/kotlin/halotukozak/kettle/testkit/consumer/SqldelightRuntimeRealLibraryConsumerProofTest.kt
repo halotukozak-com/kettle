@@ -1,7 +1,6 @@
 package halotukozak.kettle.testkit.consumer
 
 import halotukozak.kettle.consumer.DerivedJarAssembler
-import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.testkit.ConsumerJarOracle
 import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaCompileResult
@@ -11,7 +10,6 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -109,6 +107,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             "app.cash.sqldelight.Query.execute",
             "app.cash.sqldelight.Query.addListener",
             "app.cash.sqldelight.Query.removeListener",
+            "app.cash.sqldelight.db.Companion.Unit",
         ]
         val mapperUnsupportedNames = d.mapperUnsupported.map { it.declarationName.toString() }
         val frontEndSubjects = d.frontEndDiagnostics.map { it.subject }
@@ -121,15 +120,6 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             mapperUnsupportedNames shouldNotContain fqn
             frontEndSubjects shouldNotContain fqn
         }
-
-        // Measured refusal, pinned rather than fixed: the companion property `QueryResult.Unit` is typed with
-        // the generic @JvmInline value class `QueryResult.Value<Unit>` in a direct position, which has no
-        // representable box/unbox bridge.
-        val pinnedRefusals = ["app.cash.sqldelight.db.Companion.Unit"]
-        mapperUnsupportedNames shouldContainAll pinnedRefusals
-        d.mapperUnsupported
-            .single { it.declarationName.toString() == "app.cash.sqldelight.db.Companion.Unit" }
-            .construct shouldBe UnsupportedConstruct.VALUE_CLASS
 
         // QueryResult derives as a sealed type, with no sealed-to-open downgrade and no refusal of its own.
         mapperUnsupportedNames shouldNotContain "app.cash.sqldelight.db.QueryResult"

@@ -247,11 +247,14 @@ internal fun mapDataClassCompanion(
  * JVM-private; the real static `box-impl` allocator is what `apply` forwards to, patched in by
  * `kettle-tasty-emitter`'s `ValueClassRuntimeBacking` at emission time).
  *
- * Present only when [decl]'s primary constructor is public -- real, measured bytecode shows `box-impl`
- * stays public even for a `private`-constructor value class, so Kettle's own IR/metadata-level
- * visibility signal is the ONLY thing that can enforce this boundary. When not public, no `apply` is
- * synthesized and a located diagnostic is recorded, but the class itself still derives and ships --
- * only its construction path is refused.
+ * Present when [decl]'s primary constructor is public, or `internal` in a named package -- real, measured
+ * bytecode shows `box-impl` stays public even for a `private`-constructor value class, so Kettle's own
+ * IR/metadata-level visibility signal is the ONLY thing that can enforce this boundary. An `internal`
+ * constructor yields a `private[<package>] apply`: Scala has no module-level visibility, so the package is
+ * the nearest boundary (a Scala caller in another package of the same Kotlin module is rejected, a caller in
+ * a sub-package of the declaring package is accepted). For any other visibility no `apply` is synthesized and
+ * a located diagnostic is recorded, but the class itself still derives and ships -- only its construction
+ * path is refused.
  *
  * Merges into an existing Kotlin companion's own mapped members exactly like
  * [mapDataClassCompanion]'s own `apply`/`unapply` synthesis: a user's own `apply` with the same erased
@@ -284,7 +287,9 @@ internal fun mapValueClassCompanion(
         }
         val synthesized = if (underlying == null) {
             []
-        } else if (decl.primaryConstructorVisibility == KVisibility.PUBLIC) {
+        } else if (decl.primaryConstructorVisibility == KVisibility.PUBLIC ||
+            (decl.primaryConstructorVisibility == KVisibility.INTERNAL && pkg != null)
+        ) {
             [
                 Scala3DefDef(
                     name = ScalaRuntimeMemberNames.APPLY,
@@ -292,6 +297,7 @@ internal fun mapValueClassCompanion(
                     typeParams = classDef.typeParams,
                     params = [Scala3Param(underlying.name, underlying.type)],
                     synthesis = Scala3ValueClassConstructor,
+                    privateWithin = pkg.takeIf { decl.primaryConstructorVisibility == KVisibility.INTERNAL },
                 ),
             ]
         } else {

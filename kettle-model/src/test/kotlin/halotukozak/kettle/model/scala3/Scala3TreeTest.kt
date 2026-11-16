@@ -193,6 +193,14 @@ class Scala3TreeTest {
         }
     }
 
+    @Test
+    fun `a def is unqualified by default and carries a package qualifier when given one`() {
+        val plain = Scala3DefDef(name = NES("apply"), returnType = Scala3TypeRef.OBJECT)
+        plain.privateWithin.shouldBeNull()
+        val qualified = plain.copy(privateWithin = NES("kettle.sample"))
+        qualified.privateWithin shouldBe NES("kettle.sample")
+    }
+
     // --- Scala3ObjectDef module names ---
 
     @Test
