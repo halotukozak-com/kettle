@@ -828,7 +828,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 217: PERF-FIX-01** (v0.33) — fix the sites the census proves superlinear, test first, bytes unchanged.
 - [ ] **Phase 218: PERF-ALGO-01** (v0.33) — algorithmic review of the whole derivation pipeline on large inputs (module size, class count, member count).
 - [ ] **Phase 219: PERF-GUARD-01** (v0.33) — guards for the fixed sites, docs, closure.
-- [ ] **Phase 220: RUNTIME-AUDIT-01** (v0.34) — audit of Scala-Kotlin interop friction with real Scala code, gap list with consumer evidence.
+- [x] **Phase 220: RUNTIME-AUDIT-01** (v0.34) — audit of Scala-Kotlin interop friction with real Scala code, gap list with consumer evidence.
 - [ ] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
 - [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — PLACEHOLDER: the approved features, test first (plans after Phase 221).
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
@@ -1816,12 +1816,12 @@ Plans:
 2. Each row is backed by a Scala snippet that was compiled and, where it can run, executed against a derived real jar (kotlin-stdlib and one real library per area); rows say works, works with friction (what the caller must write) or does not work (the compiler error).
 3. Real consumers (arrow, ktor, kotlinx-html, kotest, koin) are searched for the friction they hit, so each gap names the library and call site that shows it.
 4. The April 2026 `KotlinScalaConversion` typeclass and `research/kettle-runtime-expansion-candidates.md` are reviewed: what was there, why it went, what still applies.
-**Plans:** not yet sized
+**Plans:** 3/3 (delivered as one audit, 2026-11-16)
 
 Plans:
-- [ ] 220-01-PLAN.md — probe harness and the collection rows
-- [ ] 220-02-PLAN.md — the other core types and the consumer search
-- [ ] 220-03-PLAN.md — prior-art review and the gap list
+- [x] 220-01-PLAN.md — probe harness and the collection rows (delivered together in AUDIT.md, no separate plan files)
+- [x] 220-02-PLAN.md — the other core types and the consumer search (delivered together in AUDIT.md, no separate plan files)
+- [x] 220-03-PLAN.md — prior-art review and the gap list (delivered together in AUDIT.md, no separate plan files)
 
 ### Phase 221: RUNTIME-DESIGN-01 — Ranked Proposals
 
