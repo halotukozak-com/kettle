@@ -12,9 +12,9 @@ which line it is testing against.
 | `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven construct categories | tested in this repository via kctfork `0.4.1`: 579 run, 0 failures, 57 not applicable (construct absent on this line), 17 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published, see below |
 | `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 593 run, 0 failures, 57 not applicable (construct absent on this line), 3 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published |
 | `2.1.21` | representative line (2.1.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.7.1`: 598 run, 65 not applicable (construct absent on this line), 3 not supported (K1 behavioural), 0 files not compiled; not yet published |
-| `2.2.21` | representative line (2.2.x) | `3.9.0` | not tested (no real-kotlinc fixture for this line) | tested via kctfork `0.9.0`, with `-Xcontext-parameters` passed: 629 run, 1 not applicable (construct absent on this line), 3 not supported (K1 behavioural), 33 not supported (vendored Arrow's `holdsIn` contract needs a compiler flag the harness does not thread), 0 files not compiled; not yet published |
-| `2.3.21` | representative line (2.3.x) | `3.9.0` | not tested (no real-kotlinc fixture for this line) | tested via kctfork `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch), with `-Xcontext-parameters` passed: 665 run, 1 not applicable (construct absent on this line), 0 files not compiled; not yet published |
-| `2.4.21` | representative line (2.4.x) | `3.9.0` | not tested (no real-kotlinc fixture for this line) | tested via kctfork `0.14.0` (forced to the exact `2.4.21` patch): 666 run, nothing not applicable, nothing not supported, 0 files not compiled; not yet published |
+| `2.2.21` | representative line (2.2.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.9.0`, with `-Xcontext-parameters` passed: 629 run, 1 not applicable (construct absent on this line), 3 not supported (K1 behavioural), 33 not supported (vendored Arrow's `holdsIn` contract needs a compiler flag the harness does not thread), 0 files not compiled; not yet published |
+| `2.3.21` | representative line (2.3.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch), with `-Xcontext-parameters` passed: 665 run, 1 not applicable (construct absent on this line), 0 files not compiled; not yet published |
+| `2.4.21` | representative line (2.4.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0` (forced to the exact `2.4.21` patch): 666 run, nothing not applicable, nothing not supported, 0 files not compiled; not yet published |
 | `2.5.0-Beta2` | current line (Kettle's own build version) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0`: full suite (666), nothing not applicable, nothing not supported; published (see the in-process compiler note below) |
 
 ## "Not supported" versus "not applicable"
@@ -116,8 +116,6 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
   `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` through `kt24.txt`. Only the "not supported" entries
   (K1 behavioural, harness gaps) are limitations; the "not applicable" entries are constructs that do not exist on
   that line and are not a coverage gap.
-- Consumer-side derivation is not tested on the `2.2.x`, `2.3.x` or `2.4.x` lines (no real-kotlinc skew
-  fixture exists for them).
 - On `1.9.25` and `2.0.21` the one `context(...)` parameter Result-receiver case is not applicable, because context
   parameters do not exist on those front ends (they arrive in 2.2): the `ResultValueClassRuntimeRoundTripTest`
   context-parameter derive test is a `CONSTRUCT-ABSENT` ledger entry and its plugin-derive fixture

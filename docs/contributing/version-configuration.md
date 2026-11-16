@@ -14,12 +14,12 @@ satisfies both constraints at once.
 | Property                   | Default today | Drives                                                                                                                                                                                                          | Override flag           |
 |-----------------------------|----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------|
 | `kettleKotlinVersion`       | `2.5.0-Beta2`  | The Kotlin Gradle Plugin applied to every module (via `pluginManagement` in `settings.gradle.kts`), `org.jetbrains.kotlin:kotlin-compiler` (the compiler-plugin SPI and the compiler kctfork drives in-process), `org.jetbrains.kotlin:kotlin-gradle-plugin-api`, and the `kettle.kotlinVersion` system property feeding `KettleSampleProject`'s GradleRunner fixture. It is also the current line of the Kotlin test matrix below. `-PkotlinVersion` changes Kettle's own build for this line only (for experiments); it does not change which Kotlin line the test matrix exercises. | `-PkotlinVersion=<X>`   |
-| `kettleKotlinLine19Version` | `1.9.25`       | A frozen test-matrix line (final 1.9.x patch): drives the compiler-plugin suite's `testKt19` compiler and, for 1.9/2.0/2.1, the real-kotlinc skew fixture; never used to build Kettle's own modules. | n/a (edit `gradle.properties`) |
+| `kettleKotlinLine19Version` | `1.9.25`       | A frozen test-matrix line (final 1.9.x patch): drives the compiler-plugin suite's `testKt19` compiler and the real-kotlinc skew fixture; never used to build Kettle's own modules. | n/a (edit `gradle.properties`) |
 | `kettleKotlinLine20Version` | `2.0.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt20` and this line's skew fixture.                   | n/a (edit `gradle.properties`) |
 | `kettleKotlinLine21Version` | `2.1.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt21` and this line's skew fixture.                   | n/a (edit `gradle.properties`) |
-| `kettleKotlinLine22Version` | `2.2.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt22`; no skew fixture exists for this line.          | n/a (edit `gradle.properties`) |
-| `kettleKotlinLine23Version` | `2.3.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt23`; no skew fixture exists for this line.          | n/a (edit `gradle.properties`) |
-| `kettleKotlinLine24Version` | `2.4.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt24`; no skew fixture exists for this line.          | n/a (edit `gradle.properties`) |
+| `kettleKotlinLine22Version` | `2.2.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt22` and this line's skew fixture.          | n/a (edit `gradle.properties`) |
+| `kettleKotlinLine23Version` | `2.3.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt23` and this line's skew fixture.          | n/a (edit `gradle.properties`) |
+| `kettleKotlinLine24Version` | `2.4.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt24` and this line's skew fixture.          | n/a (edit `gradle.properties`) |
 | `kettleScalaLatestVersion`  | `3.9.0`        | The default Scala 3 version the `scalaOracle` configuration resolves in `kettle-testkit`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`                                              | `-PscalaTestVersion=<X>` |
 | `kettleScalaLtsVersion`     | `3.9.0`        | The CI LTS leg: the one leg on which lint, build and the six Kotlin-line jobs run. Must be one of `kettleScalaPushLegs`. | `-PscalaTestVersion=<X>` |
 | `kettleScalaPushLegs`       | `3.3.9,3.9.0,next` | The Scala versions every push builds. The first token must be a 3.3.x patch (the TASTy floor leg); `next` is replaced at run time by the newest Maven Central release above the LTS. | n/a (edit `gradle.properties`) |
@@ -119,9 +119,8 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
    `kettleKotlinLine19Version`..`kettleKotlinLine24Version` keys.
 2. `kettle-testkit` compiles one fixture source tree (`src/skewFixture/common` + `src/skewFixture/kotlin`)
    with each line's real `kotlinc` out-of-process, via `JavaExec` + `K2JVMCompiler`: tasks
-   `skewFixtureKt19Jar`, `skewFixtureKt20Jar` and `skewFixtureKt21Jar` compile it with the 1.9/2.0/2.1
-   lines, and `skewFixtureKt24Jar` compiles it with the pinned current line (`kettleKotlinVersion`) despite
-   its name — there is no real-kotlinc skew fixture for the `2.2.x`/`2.3.x`/`2.4.x` lines.
+   `skewFixtureKt19Jar` through `skewFixtureKt24Jar` compile it with the 1.9 through 2.4 lines, and
+   `skewFixtureKt25Jar` compiles it with the pinned current line (`kettleKotlinVersion`).
    `SkewFixtureHygieneTest` and `VersionSkewConsumerProofTest` check each resulting jar and drive it through
    the real consumer path and a real Scala 3 compile/run. The fixture covers seven construct categories: data
    class, enum, generics, sealed hierarchy, suspend fn, value class, and KMP `expect`/`actual`.
