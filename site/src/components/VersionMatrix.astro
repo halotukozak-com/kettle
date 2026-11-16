@@ -2,8 +2,8 @@
 import { parseCompatibility } from '../lib/compatibility.mjs';
 import { readRepoFile } from '../lib/samples.mjs';
 
-// Kotlin line by Scala 3 version. The Kotlin lines are measured on the Scala version named in docs/COMPATIBILITY.md; the
-// other Scala legs run a narrower set of suites on the current Kotlin line only, so every other cell says it is not measured.
+// Kotlin line by Scala 3 version. The run counts are recorded on the Scala version named in docs/COMPATIBILITY.md; every push
+// also runs the Kotlin-line jobs on the other Scala legs, but only pull requests are limited to the primary leg.
 const { kotlin, measuredOn, legs } = parseCompatibility(
   readRepoFile('docs/COMPATIBILITY.md'),
   readRepoFile('gradle.properties'),
@@ -21,8 +21,8 @@ function cell(line, leg) {
       problems: measured ? line.notSupported + line.knownFailures : 0,
     };
   }
-  if (line.current && leg.leg === floor.leg) return { state: 'ok', text: 'TASTy acceptance, plugin and runtime suites, showcase' };
-  if (line.current && !leg.blocking) return { state: 'track', text: 'tracked, not a support claim' };
+  if (line.current && !leg.blocking) return { state: 'track', text: 'tracked, non-blocking, not a support claim' };
+  if (line.pluginTested) return { state: 'ok', text: leg.leg === floor.leg ? 'TASTy acceptance, runs on every push' : 'runs on every push' };
   return { state: 'none', text: 'not measured' };
 }
 ---
