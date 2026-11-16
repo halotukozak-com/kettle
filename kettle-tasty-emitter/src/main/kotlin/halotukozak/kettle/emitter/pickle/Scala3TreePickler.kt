@@ -114,7 +114,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
                             cls,
                         ),
                     )
-                }
+                },
             )
         }
 
@@ -1432,15 +1432,18 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * (proof: `ArrowShapeGroundTruthTest.NESTED_CLASS_OWNER_USES_OBJECTCLASS_NAME = false`).
      */
     private fun ownerReference(owner: Scala3TypeRef): ByteArray = buffer {
-        var current = owner
-        while (true) {
+        tailrec fun findCurrent(
+            current: Scala3TypeRef,
+        ): Scala3TypeRef {
             val moduleNameRef = names.objectClass(names.utf8(current.simpleName.toString()))
             writeByte(TastyFormat.THIS())
             writeByte(TastyFormat.TYPEREF())
             writeNat(moduleNameRef)
-            if (current !is Scala3TypeRef.Nested) break
-            current = current.owner
+            return if (current !is Scala3TypeRef.Nested) current
+            else findCurrent(current.owner)
         }
+
+        val current = findCurrent(owner)
         val rootBytes = rootQualifier(current)
         writeBytes(rootBytes, rootBytes.size)
     }
