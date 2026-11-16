@@ -13,7 +13,7 @@ import java.nio.file.Path
 /**
  * Assembles a Kettle-pickled [Scala3SourceUnit] into a classpath directory a real scalac can consume.
  *
- * Test-only: production emission is `Scala3TastyEmitter` (plan 03-07). This exists so the pickler can be
+ * Test-only: production emission is `Scala3TastyEmitter`. This exists so the pickler can be
  * proven against a real compiler before the emitter facade is written, using the same production
  * [KettleClassFileWriter] the real emitter will use.
  */

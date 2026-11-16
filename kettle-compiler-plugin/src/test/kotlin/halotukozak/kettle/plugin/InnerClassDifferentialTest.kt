@@ -67,7 +67,7 @@ class InnerClassDifferentialTest {
         // Outer's own shape (ctor param `tag`, nested `Inner`).
         assertClassesEqual(oracle, metadata.module, "Outer")
         // Inner: primaryConstructorParams == [outer: kettle.reach.Outer, n: Int], isInner == true,
-        // isOuterGeneric == false -- the Option-B folded-outer shape, identical to the Phase-13 IR oracle.
+        // isOuterGeneric == false -- the Option-B folded-outer shape, identical to the IR oracle.
         assertClassesEqual(oracle, metadata.module, "Inner")
     }
 

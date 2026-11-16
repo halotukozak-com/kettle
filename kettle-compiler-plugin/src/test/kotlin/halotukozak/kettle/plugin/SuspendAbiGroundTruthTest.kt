@@ -224,7 +224,7 @@ class SuspendAbiGroundTruthTest {
      * `getMethod(...).invoke(...)`.
      */
     @Test
-    fun `SC2 -- plain core reflection on the facade is NOT a valid access path (named trap for Phase 50)`() {
+    fun `plain core reflection on the facade is NOT a valid access path`() {
         val m = Class
             .forName("kotlin.coroutines.intrinsics.IntrinsicsKt")
             .getMethod("getCOROUTINE_SUSPENDED")

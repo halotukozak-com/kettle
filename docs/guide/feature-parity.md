@@ -319,7 +319,7 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   `kotlin-stdlib-2.4.0.jar` probe (sha256 `2226de46...`) against a live `repo1.maven.org` fetch of the
   identical coordinate inside the sbt/Mill subprocess (sha256 `ccb14ff8...`) — two different byte-level
   artifacts under what should be one immutable Maven Central release. Confirmed pre-existing (reproduces
-  identically on the pre-Phase-82 base commit in a disposable worktree); the real sbt/Mill
+  identically on an earlier base commit in a disposable worktree); the real sbt/Mill
   `export`/`compile`/`run` steps (the actual delivery mechanism) succeed before either test hits this
   unrelated assertion. Not yet fixed.
 - **A stale sbt-plugin derived-jar cache can mask an already-landed engine fix.** `kettle-sbt-plugin`'s

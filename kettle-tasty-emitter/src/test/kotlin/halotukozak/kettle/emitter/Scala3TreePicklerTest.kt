@@ -851,7 +851,7 @@ class Scala3TreePicklerTest {
     }
 
     @Test
-    fun `the Phase 4 companion-owned Child argument pickles byte-identically to before`() {
+    fun `the companion-owned Child argument pickles byte-identically to before`() {
         val colorRef = Scala3TypeRef(PKG, NES("Color"))
         val cls = Scala3ClassDef(
             PKG,
