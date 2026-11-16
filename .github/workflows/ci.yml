@@ -55,6 +55,7 @@ jobs:
       run-test-rest: ${{ steps.select.outputs.run-test-rest }}
       run-test-gradle-plugin: ${{ steps.select.outputs.run-test-gradle-plugin }}
       run-showcase: ${{ steps.select.outputs.run-showcase }}
+      run-test-launchers: ${{ steps.select.outputs.run-test-launchers }}
       run-collect-reports: ${{ steps.select.outputs.run-collect-reports }}
       reason: ${{ steps.select.outputs.reason }}
     steps:
@@ -86,7 +87,7 @@ jobs:
             SOURCE=(--paths-file /dev/null)
           fi
           python3 -I .github/scripts/select_tests.py --event "$GITHUB_EVENT_NAME" "${SOURCE[@]}" \
-            | sed -E 's/^(build|test-kt|test-plugin|test-rest|test-gradle-plugin|showcase|collect-reports)=/run-\1=/' \
+            | sed -E 's/^(build|test-kt|test-plugin|test-rest|test-gradle-plugin|showcase|test-launchers|collect-reports)=/run-\1=/' \
             | tee -a "$GITHUB_OUTPUT"
 
 
@@ -416,7 +417,8 @@ jobs:
       # The Mill/sbt spike tests resolve with coursier, whose default repositories are ~/.ivy2/local + Maven Central
       # (HTTP 429 on the shared runner IP). This replaces that list; ivy2Local stays first, then the mirror.
       COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
-      # The `external-launcher` classes and the Kotlin/Native probe run only in external-tools.yml.
+      # The `external-launcher` classes run in test-launchers on pull requests that touch the sbt or Mill plugin, and in
+      # external-tools.yml; the Kotlin/Native probe runs only in external-tools.yml.
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       max-parallel: 2
@@ -452,6 +454,60 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-gradle-plugin-scala-${{ matrix.scala3-version }}
+          path: |
+            **/build/reports/tests/**
+            **/build/test-results/**/*.xml
+          if-no-files-found: ignore
+
+  # The launcher classes shell out to a real sbt, Mill and scala-cli (about half an hour), so only pull requests that touch
+  # kettle-sbt-plugin or kettle-mill-plugin select this job; push, schedule and manual runs leave it to external-tools.yml.
+  # It runs only the tagged classes (-PexternalLaunchers=only); test-gradle-plugin already runs the rest. Its reports use an
+  # artifact name collect-reports does not match, because they share paths with test-gradle-plugin's reports.
+  test-launchers:
+    name: test-launchers (Scala ${{ matrix.scala3-version }})
+    needs: [ matrix, build, lint ]
+    if: ${{ needs.matrix.outputs.run-test-launchers == 'true' }}
+    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    timeout-minutes: 90
+    env:
+      COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/maven-mirror
+        with:
+          url: ${{ vars.MAVEN_MIRROR_URL }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
+          cache-read-only: true
+
+      - name: Test launcher suites
+        run: >-
+          ./gradlew :kettle-gradle-plugin:test --continue
+          -PexternalLaunchers=only
+          -PsbtLauncher=/usr/local/bin/sbt
+          -PmillLauncher=/usr/local/bin/mill
+          -PscalaCliLauncher=/usr/local/bin/scala-cli
+          -PscalaTestVersion=${{ matrix.scala3-version }}
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: launcher-reports-scala-${{ matrix.scala3-version }}
           path: |
             **/build/reports/tests/**
             **/build/test-results/**/*.xml

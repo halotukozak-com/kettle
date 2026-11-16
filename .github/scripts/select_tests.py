@@ -5,8 +5,9 @@ import re
 import subprocess
 import sys
 
-JOBS = ["lint", "build", "test-kt", "test-plugin", "test-rest", "test-gradle-plugin", "showcase"]
+JOBS = ["lint", "build", "test-kt", "test-plugin", "test-rest", "test-gradle-plugin", "showcase", "test-launchers"]
 REPORT_PRODUCERS = ["test-kt", "test-plugin", "test-rest", "test-gradle-plugin"]
+# test-launchers is never part of EVERYTHING: it takes about half an hour and only the sbt and Mill plugin modules select it.
 EVERYTHING = frozenset(REPORT_PRODUCERS + ["showcase"])
 NOTHING = frozenset()
 
@@ -59,8 +60,8 @@ RULES = [
     ("kettle-compiler-plugin/**", jobs("test-plugin", "test-kt", "test-gradle-plugin", "showcase")),
     ("kettle-gradle-plugin/src/main/**", jobs("test-gradle-plugin", "showcase")),
     ("kettle-gradle-plugin/**", jobs("test-gradle-plugin")),
-    ("kettle-sbt-plugin/**", jobs("test-gradle-plugin")),
-    ("kettle-mill-plugin/**", jobs("test-gradle-plugin")),
+    ("kettle-sbt-plugin/**", jobs("test-gradle-plugin", "test-launchers")),
+    ("kettle-mill-plugin/**", jobs("test-gradle-plugin", "test-launchers")),
     ("kettle-runtime/**", jobs("test-plugin", "test-kt", "test-rest")),
     ("kettle-coroutines-runtime/**", jobs("test-rest")),
 ]
