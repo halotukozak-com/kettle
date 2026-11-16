@@ -2,8 +2,8 @@
 import { parseCompatibility } from '../lib/compatibility.mjs';
 import { readRepoFile } from '../lib/samples.mjs';
 
-// Kotlin line by Scala 3 version. The run counts are recorded on the Scala version named in docs/COMPATIBILITY.md; every push
-// also runs the Kotlin-line jobs on the other Scala legs, but only pull requests are limited to the primary leg.
+// Kotlin line by Scala 3 version. Every push runs the same jobs on every leg; only the run counts are recorded, on the Scala
+// version named in docs/COMPATIBILITY.md.
 const { kotlin, measuredOn, legs } = parseCompatibility(
   readRepoFile('docs/COMPATIBILITY.md'),
   readRepoFile('gradle.properties'),
@@ -11,20 +11,16 @@ const { kotlin, measuredOn, legs } = parseCompatibility(
 const [floor] = legs;
 
 function cell(line, leg) {
-  if (measuredOn.includes(leg.label)) {
-    const parts = [line.pluginTested ? 'compiler plugin' : null, line.consumerTested ? 'jar derivation' : null].filter(Boolean);
-    const measured = line.pluginTested;
-    return {
-      state: parts.length > 0 ? 'ok' : 'off',
-      text: parts.length > 0 ? parts.join(' and ') : 'not tested',
-      runs: measured ? line.pluginRuns : null,
-      notApplicable: measured ? line.notApplicable : 0,
-      problems: measured ? line.notSupported + line.knownFailures : 0,
-    };
-  }
+  const parts = [line.pluginTested ? 'compiler plugin' : null, line.consumerTested ? 'jar derivation' : null].filter(Boolean);
   if (line.current && !leg.blocking) return { state: 'track', text: 'tracked, non-blocking, not a support claim' };
-  if (line.pluginTested) return { state: 'ok', text: leg.leg === floor.leg ? 'TASTy acceptance, runs on every push' : 'runs on every push' };
-  return { state: 'none', text: 'not measured' };
+  const measured = measuredOn.includes(leg.label) && line.pluginTested;
+  return {
+    state: parts.length > 0 ? 'ok' : 'off',
+    text: parts.length > 0 ? parts.join(' and ') : 'not tested',
+    runs: measured ? line.pluginRuns : null,
+    notApplicable: measured ? line.notApplicable : 0,
+    problems: measured ? line.notSupported + line.knownFailures : 0,
+  };
 }
 ---
 
