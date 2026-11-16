@@ -479,7 +479,6 @@ class VarargOverloadDisambiguationTest {
             ],
             params = [Scala3Param(NES("a"), t)],
             jvmOwnerInternalName = NES("kettle/sample/PickKt"),
-            jvmOwnerIsStatic = true,
         )
 
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
