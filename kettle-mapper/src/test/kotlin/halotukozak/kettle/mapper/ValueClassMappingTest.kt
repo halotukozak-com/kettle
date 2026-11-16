@@ -1150,6 +1150,32 @@ class ValueClassMappingTest {
     }
 
     @Test
+    fun `a nullable generic value class return on a class member flags the mangled host`() {
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            functions = [
+                KFunctionDecl(
+                    NES("give"),
+                    boxOfStringRef.copy(isNullable = true),
+                    valueParameters = [KValueParam(NES("s"), KTypeRef.STRING)],
+                ),
+            ],
+        )
+        val result = mapModuleWithClass(holder)
+        result.diagnostics.shouldBeEmpty()
+        val give = result.units
+            .single()
+            .unit.classDef.shouldNotBeNull()
+            .methods
+            .single { it.name == NES("give") }
+        give.returnType shouldBe boxOfStringRef.toScala3()
+        give.directBridgeReturn.shouldBeFalse()
+        give.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
     fun `a nullable generic value class receiver keeps the boxed class and only flags the mangled host`() {
         val result = mapTopLevel(
             KFunctionDecl(
