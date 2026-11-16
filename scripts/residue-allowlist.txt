@@ -1,0 +1,15 @@
+# Allowed places for planning residue. One rule per line.
+#   ALLOW <path-glob> <line-regex> <reason>
+#   EXCLUDE <path-glob>:<line-regex> <reason>   (documented false positive)
+# An ALLOW rule keeps a hit when its regex matches on the same line and the
+# match overlaps the hit. Matches inside an http(s) URL are always allowed.
+# An EXCLUDE rule drops a documented false positive the same way (span overlap).
+# Regexes contain no whitespace; the reason is free text.
+ALLOW .gitignore ^/?\.planning/?$ the ignore line itself (a non-comment pattern line; its comments are NOT allowed)
+ALLOW CHANGELOG.md v[0-9]+\.[0-9]+(\.[0-9]+)? released version names
+ALLOW LICENSE* .* license text
+
+# Documented false positives (named, not blanket).
+EXCLUDE *:SIP-[0-9]+ Scala improvement proposal numbers are external names, not requirement IDs
+EXCLUDE .github/scripts/*release_version*.py:v[0-9][0-9.]* release tag examples are inputs of the tag parser, not milestone labels
+EXCLUDE .github/workflows/ci.yml:scala-cli,\sv[0-9.]+ the preinstalled scala-cli tool version
