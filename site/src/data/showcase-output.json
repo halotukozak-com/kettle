@@ -1,7 +1,7 @@
 {
-  "sourceHash": "bd216391daa94e9f24f6821fe38ae5fa7cda3a010eb50f3b91f40afc98c72779",
-  "commit": "eeb7137c9",
-  "recordedOn": "2026-11-15",
+  "sourceHash": "59e8b58e2c8ddf9cf284002b9c4f664705f651bca032d9b34a2880bc9fa71244",
+  "commit": "97c6b0254",
+  "recordedOn": "2026-11-16",
   "examples": {
     "sealed": {
       "printlns": 1,

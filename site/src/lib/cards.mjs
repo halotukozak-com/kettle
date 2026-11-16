@@ -110,7 +110,7 @@ export function promotedPairs() {
     {
       name: 'coroutines',
       title: 'Coroutines',
-      text: 'A suspend function derives as a method with a trailing using Continuation clause. The kettle-coroutines-runtime module lets plain Scala call kotlinx.coroutines types such as Flow, and suspend from kettle-runtime turns a Scala function into the suspend lambda that Flow.onEach expects.',
+      text: 'A suspend function derives as a method with a trailing using Continuation clause.',
       kotlinFile: 'Suspend.kt',
       kotlin: excerpt(`${suspendFixture}/Suspend.kt`, 'suspend fun triple(x: Int): Int = x * 3', 'suspend fun triple(x: Int): Int = x * 3'),
       scalaFile: 'NonZeroArity.scala',

@@ -54,7 +54,7 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/Variance.kt', 'class Box<out T>(val value: T)'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  val boxedCircleExplicit: Box[Circle] = new Box[Circle](Circle(1.0))'],
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/ContextParams.kt', 'context(logger: Logger)'],
-    ['examples/feature-showcase/scala-consumer/Main.scala', '  val logger = new Logger()'],
+    ['examples/feature-showcase/scala-consumer/Main.scala', '  given Logger = new Logger()'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/Suspend.kt', 'suspend fun triple(x: Int): Int = x * 3'],
     ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy/Fixture.kt', 'data class Point(val x: Int, val y: Int)'],

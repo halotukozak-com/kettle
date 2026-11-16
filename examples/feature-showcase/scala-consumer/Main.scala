@@ -145,10 +145,9 @@ import com.example.features.*
   println("=== JVM Interop Pain Points row 7: context parameters ===")
 
   // A `context(...)` function -- callable with an implicit `given` in scope.
-  val logger = new Logger()
-  given Logger = logger
+  given Logger = new Logger()
   val greeted = greetWithLog("Grace")
-  println(s"greetWithLog(\"Grace\") = $greeted, logger.seen = ${logger.seen.toString}")
+  println(s"greetWithLog(\"Grace\") = $greeted, logger.seen = ${summon[Logger].seen.toString}")
 
   println()
   println("=== Extended Kotlin Fidelity ===")

@@ -27,8 +27,8 @@ export const scalaRanges = {
     '  circleSink.accept(Circle(9.0))',
   ],
   context: [
-    '  val logger = new Logger()',
-    '  println(s"greetWithLog(\\"Grace\\") = $greeted, logger.seen = ${logger.seen.toString}")',
+    '  given Logger = new Logger()',
+    '  println(s"greetWithLog(\\"Grace\\") = $greeted, logger.seen = ${summon[Logger].seen.toString}")',
   ],
   dataClass: [
     '  val p1 = Point(3, 4)',
