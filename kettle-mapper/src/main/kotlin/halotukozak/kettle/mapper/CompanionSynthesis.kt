@@ -277,13 +277,12 @@ internal fun mapValueClassCompanion(
         )
         // kotlinc's box-impl takes the nested chain's root type, not the declared value-class param type.
         val underlying = classDef.ctorParams.singleOrNull()?.let { param ->
-            decl.primaryConstructorParams
+            val rootType = decl.primaryConstructorParams
                 .singleOrNull()
                 ?.type
                 ?.takeIf { it.isValueClass }
                 ?.let(Scala3TypeMapping::tableStakesValueClassUnderlying)
-                ?.let { root -> param.copy(type = root) }
-                ?: param
+            if (rootType == null) param else param.copy(type = rootType)
         }
         val synthesized = if (underlying == null) {
             []
