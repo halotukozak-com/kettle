@@ -436,7 +436,7 @@ context(mapper: KotlinToScala3Mapper)
 internal fun KTypeAliasDecl.toScala3(pkg: NonEmptyString?): Scala3TypeAlias? = nullable {
     context(location) {
         val fullName = pkg dot name
-        mapper.refuseAndAbortIfUnrepresentable(target, "type alias", fullName)
+        mapper.refuseAndAbortIfUnrepresentable(target, "type alias", fullName, genericValueClassBridged = true)
         Scala3TypeAlias(name = name, target = target.toScala3(), typeParams = typeParameterNames)
     }
 }

@@ -63,7 +63,7 @@ are refused by design or because of a platform limit.
 | `NESTED_TYPE_REFERENCE` | nested-class type reference | A reference to a nested class that was itself refused, or whose name is not a plain identifier, cannot be written on the Scala side. |
 | `INNER_CLASS` | inner class | An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so this is not applicable to real input; only hand-built input reaches this refusal. |
 | `REIFIED_TYPE_PARAMETER` | reified type parameter | Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time. |
-| `VALUE_CLASS` | @JvmInline value class | A generic value class is refused where no bridge exists (constructor, var, suspend, abstract, default, context); a value-class vararg is rejected by kotlinc; a non-public constructor is deliberate. |
+| `VALUE_CLASS` | @JvmInline value class | A generic value class is refused where no bridge exists (constructor, var, abstract, a non-null one in a suspend or default function, context); a value-class vararg is rejected by kotlinc; a non-public constructor is deliberate. |
 | `DEFAULT_ARGUMENT` | default argument | Two overloads with one JVM-erased signature cannot coexist, and secondary constructors with defaults are not modelled; a trailing or non-trailing default elsewhere ships. |
 | `SEALED_HIERARCHY_NOT_EMITTABLE` | sealed hierarchy with an unemittable child | A sealed Scala type whose child was never emitted would claim exhaustiveness and fail at run time, so the hierarchy ships as an open type instead. |
 | `MEMBER_NAME_COLLISION` | member name collision with a synthesized member | One Scala object or package cannot hold two members with the same name or erased signature, so the colliding member is skipped and its neighbors ship. |
@@ -113,7 +113,7 @@ Where a library also publishes a `KClass`-taking overload (Kotest does), that fo
 A monomorphic top-level alias ships as a Scala 3 `type`. Refused: (1) a generic alias, unless its target
 expands to a Java or metadata-less platform class declared in the same jar (the multiplatform
 `actual typealias` case, which ships); (2) an alias whose target is itself unrepresentable, in which case the
-target's own reason is reported. The diagnostic text says the type-lambda TASTy shape is "unmeasured" (two mapper tests pin the
+target's own reason is reported. An alias to a generic value class is not refused: it has no JVM descriptor. The diagnostic text says the type-lambda TASTy shape is "unmeasured" (two mapper tests pin the
 "type lambda" wording), which is out of date: the emitter does write `LAMBDAtpt` generic aliases and a real
 Scala 3 compile accepts them (`GenericTypeAliasShapeAcceptanceTest`). What remains is only the mapper gate, so lifting it looks
 contained (inferred). Real hits: three aliases in Ktor, `RaiseHandler` in `arrow-fx-coroutines`. A refused
@@ -206,7 +206,7 @@ surface and for shapes that are *unmeasured* but not refused.
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                                                                    | Status today                                                                   | Why                                                                                               | Could we? | Condition                                                                 |
 |------------------------------------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
-| `@JvmInline value class` (`VALUE_CLASS`)                         | `class Holder(val b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: specific shapes (see note); non-generic value classes, generic ones in direct parameter, return, receiver and read-only property positions of plain functions, and `internal` constructors ship | A generic value class in a position with no bridge is not yet mapped; a `private` constructor is a deliberate access decision | Maybe     | Bridge the remaining positions; the private constructor stays by design |
+| `@JvmInline value class` (`VALUE_CLASS`)                         | `class Holder(val b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: specific shapes (see note); non-generic value classes, generic ones in direct parameter, return, receiver and read-only property positions of plain functions, nullable boxed ones in suspend and default functions, aliases to them, and `internal` constructors ship | A generic value class in a position with no bridge is not yet mapped; a `private` constructor is a deliberate access decision | Maybe     | Bridge the remaining positions; the private constructor stays by design |
 
 ### `@JvmInline value class`
 
@@ -218,13 +218,17 @@ in a direct parameter, return or receiver position of a non-suspend, non-abstrac
 `vararg` parameters, and as a read-only property type, keeps its `Box[...]` view in Scala; kotlinc compiles the
 position to the erased underlying type under a mangled name, and the runtime backing unboxes and boxes around
 the real call, resolving the real method by its mangled name and erased shape.
-A nullable generic value class (`Box<String>?`) in the same return, receiver and read-only property positions
-stays boxed in kotlinc, so it needs no bridge and ships as the plain `Box[...]` type.
+A nullable generic value class (`Box<String>?`) in a parameter, return, receiver or read-only property position
+stays boxed in kotlinc, so it needs no bridge and ships as the plain `Box[...]` type, including in a `suspend`
+function and in one with defaulted parameters. A type alias to a generic value class ships as a plain Scala type
+alias, because an alias has no JVM descriptor.
 
 1. A value class that declares its own type parameter (`Box<T>`) in a position that has no bridge, except
-   `kotlin.Result`: a constructor parameter, a supertype, a `var` or abstract or overriding property, a
-   `suspend` or abstract function, a function with a defaulted or `vararg` parameter (a nullable generic value
-   class in those shapes included), a member of a value class, and a function with a context parameter. Construction, member
+   `kotlin.Result`: a constructor parameter, a supertype, a `var` or abstract or overriding property, an abstract
+   function, a `suspend` function or one with a defaulted or `vararg` parameter (a nullable generic value class
+   that stays boxed is shipped there, a non-null one is refused), a member of a value class, a type-parameter
+   bound, and a function with a context parameter. A nullable generic value class in an abstract function or an
+   abstract or overriding property stays refused too: its real name is mangled and nothing backs it. Construction, member
    access and use as a type argument ship. SQLDelight's `QueryResult.Value<T>` and `QueryResult.Unit` are no longer
    refused; `Value` is still not constructible from Scala, because a value class nested in a companion gets no `apply`.
 2. A `vararg` parameter whose element type erases to a value class. kotlinc itself rejects such source
@@ -240,10 +244,10 @@ stays boxed in kotlinc, so it needs no bridge and ships as the plain `Box[...]` 
 
 Pinned by `Scala3TypeMappingTest` ("a value class declaring its own type parameter stays refused") and
 `ValueClassMappingTest` ("a generic value class constructor parameter stays refused", the bridged parameter,
-return, receiver and nullable parameter, return, receiver and property cases, and "an internal-constructor value class gets a package-qualified
+return, receiver and nullable parameter (also in a suspend function and beside a default), return, receiver and property cases, and "an internal-constructor value class gets a package-qualified
 companion apply and no refusal", "a private-constructor value class gets no companion apply and a located
 construction-refuse diagnostic"); the bridged positions and the `internal` constructor run end to end in the
-`unsup151-62-*`, `unsup151-63-*` and `unsup151-66-*` plugin fixtures and their derived-jar twins. Diagnostic: `[@JvmInline value class]`.
+`unsup151-62-*`, `unsup151-63-*`, `unsup151-66-*` and `generic-vc-*` plugin fixtures and their derived-jar twins. Diagnostic: `[@JvmInline value class]`.
 
 ### Value class member
 
