@@ -3,6 +3,8 @@ package halotukozak.kettle.model.intermediate
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
+import halotukozak.kettle.util.freshName
+import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.replace
 import halotukozak.kettle.util.replaceFirstChar
 import halotukozak.kettle.util.substringAfterLast
@@ -665,6 +667,47 @@ data class KTypeAliasDecl(
      * for preserving this alias's name at its own use sites (see [KTypeAbbreviation]). */
     val expandsToPlatformClass: Boolean = false,
 )
+
+/**
+ * The accessor functions an extension property lowers to: a getter named [name] and, when [setterJvmName] is
+ * given (a `var`), a setter named `<name>_=` taking the property's value. Both carry [receiver], [typeParameters]
+ * and the real compiled accessor name in [KFunctionDecl.jvmMethodName]; only the getter is parameterless.
+ */
+fun extensionPropertyAccessors(
+    name: NonEmptyString,
+    receiver: KValueParam,
+    typeParameters: List<KTypeParam>,
+    type: KTypeRef,
+    getterJvmName: NonEmptyString,
+    setterJvmName: NonEmptyString?,
+    isAbstract: Boolean,
+    visibility: KVisibility,
+    location: KSourceLocation,
+    jvmOwnerInternalName: NonEmptyString?,
+): List<KFunctionDecl> {
+    val getter = KFunctionDecl(
+        name = name,
+        returnType = type,
+        typeParameters = typeParameters,
+        extensionReceiver = receiver,
+        hasParameterClause = false,
+        isAbstract = isAbstract,
+        visibility = visibility,
+        location = location,
+        jvmOwnerInternalName = jvmOwnerInternalName,
+        jvmMethodName = getterJvmName,
+    )
+    val setter = setterJvmName?.let {
+        getter.copy(
+            name = name + "_=",
+            returnType = KTypeRef.UNIT,
+            valueParameters = [KValueParam(name = freshName(NES("value"), [receiver.name]), type = type)],
+            hasParameterClause = true,
+            jvmMethodName = it,
+        )
+    }
+    return listOfNotNull(getter, setter)
+}
 
 /**
  * What one extracted Kotlin property contributes to the model: an ordinary property is a [KPropertyDecl]; an

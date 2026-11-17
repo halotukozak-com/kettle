@@ -24,6 +24,7 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVariance
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.PropertyExtraction
+import halotukozak.kettle.model.intermediate.extensionPropertyAccessors
 import halotukozak.kettle.util.DeepRecursiveFunction3
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -58,6 +59,7 @@ import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.classIdOrFail
@@ -127,7 +129,7 @@ class IrModuleExtractor {
 
                 is IrSimpleFunction if decl.isEligibleMember() -> functions += extractFunction(decl, file)
 
-                is IrProperty if !decl.hasExtensionReceiver() && !decl.hasContextParameters() -> {
+                is IrProperty if !decl.hasContextParameters() -> {
                     val extracted = extractProperty(decl, file)
                     properties += extracted.properties
                     functions += extracted.functions
@@ -269,7 +271,7 @@ class IrModuleExtractor {
                     .filterIsInstance<IrProperty>()
                     .filter { !it.isFakeOverride }
                     .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
-                    .filter { !it.hasExtensionReceiver() && !it.hasContextParameters() }
+                    .filter { !it.hasContextParameters() }
                     .map { it to extractProperty(it, file) }
                     .toList()
                 KClassDecl(
@@ -486,22 +488,44 @@ class IrModuleExtractor {
     }
 
     /**
-     * Kotlin extension PROPERTIES are a separate construct not handled here: a property's getter may
-     * itself carry an `ExtensionReceiver`, which is NOT read.
-     *
-     * Callers MUST filter with [hasExtensionReceiver] before calling this: an unfiltered extension
-     * property does not merely mis-map — its OWN type parameter has no enclosing class for
-     * `Scala3TreePickler` to qualify it against, crashing TASTY emission for the WHOLE unit
-     * (`IllegalArgumentException: type-parameter reference 'T' has no enclosing class to qualify it`, first
-     * seen on real Arrow source: `arrow.atomic.Atomic<T>`'s top-level extension property). Skipping the
-     * property is the narrow, targeted fix; properly representing an extension property's receiver remains
-     * out of scope here.
+     * An ordinary property becomes a [KPropertyDecl]. An extension property has no property shape, so it becomes
+     * the getter, and for a `var` the setter, it compiles to (see [extensionPropertyAccessors]); its own type
+     * parameters live on those accessor functions in IR, so they stay on the declaration and never need an
+     * enclosing class to be qualified against. An extension property whose accessor carries `@JvmName` is
+     * skipped: the real name is not read from IR here.
      */
-    private fun extractProperty(property: IrProperty, file: IrFile): PropertyExtraction {
+    private fun extractProperty(property: IrProperty, file: IrFile): PropertyExtraction =
+        if (property.hasExtensionReceiver()) {
+            PropertyExtraction(functions = extractExtensionAccessors(property, file))
+        } else {
+            PropertyExtraction(properties = [extractOrdinaryProperty(property, file)])
+        }
+
+    private fun extractExtensionAccessors(property: IrProperty, file: IrFile): List<KFunctionDecl> {
+        val getter = property.getter ?: return []
+        val receiver = getter.extensionReceiver() ?: return []
+        val setter = property.setter
+        if (getter.hasJvmName() || setter?.hasJvmName() == true) return []
+        val name = property.name.asString()
+        return extensionPropertyAccessors(
+            name = NES(name),
+            receiver = KValueParam(name = receiverName(receiver, []), type = receiver.type.toKotlin()),
+            typeParameters = getter.typeParameters.map { it.toKotlin() },
+            type = getter.returnType.toKotlin(),
+            getterJvmName = JvmAbi.getterName(name).toNonEmpty(),
+            setterJvmName = setter?.let { JvmAbi.setterName(name).toNonEmpty() },
+            isAbstract = property.modality == Modality.ABSTRACT,
+            visibility = property.visibility.toKVisibility(),
+            location = property.locationIn(file),
+            jvmOwnerInternalName = null,
+        )
+    }
+
+    private fun extractOrdinaryProperty(property: IrProperty, file: IrFile): KPropertyDecl {
         val type = property.getter?.returnType
             ?: property.backingField?.type
             ?: error("${property.name}: property has neither a getter nor a backing field to read a type from")
-        val declaration = KPropertyDecl(
+        return KPropertyDecl(
             name = NES(property.name.asString()),
             type = type.toKotlin(),
             isMutable = property.isVar,
@@ -513,7 +537,6 @@ class IrModuleExtractor {
             jvmGetterName = property.getter?.let { JvmAbi.getterName(property.name.asString()) }?.toNonEmpty(),
             isOverride = property.getter?.overriddenSymbols.orEmpty().isNotEmpty(),
         )
-        return PropertyExtraction(properties = [declaration])
     }
 
     /**
@@ -527,8 +550,12 @@ class IrModuleExtractor {
         if (startOffset < 0) 0 else file.fileEntry.getLineNumber(startOffset) + 1,
     )
 
-    /** True for `val`/`var Receiver.name: T` — see [extractProperty]'s KDoc for why this must be skipped. */
+    /** True for `val`/`var Receiver.name: T`. */
     private fun IrProperty.hasExtensionReceiver(): Boolean = (getter ?: setter)?.extensionReceiver() != null
+
+    /** True when this accessor carries `@kotlin.jvm.JvmName`, so its real compiled name differs from the default. */
+    private fun IrSimpleFunction.hasJvmName(): Boolean =
+        annotations.any { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
     private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic() || getter?.hasJvmStatic() == true
@@ -538,7 +565,7 @@ class IrModuleExtractor {
      * `extractProperty` reads only the getter's RETURN type, so such a property would be emitted as a
      * plain, zero-parameter member whose real JVM getter takes an extra leading argument -- a
      * NoSuchMethodError waiting to happen. Context parameters are only handled for functions; a contextual
-     * property is skipped here, exactly as an extension property already is.
+     * property is skipped here.
      */
     private fun IrProperty.hasContextParameters(): Boolean = getter?.contextParameters().orEmpty().isNotEmpty()
 

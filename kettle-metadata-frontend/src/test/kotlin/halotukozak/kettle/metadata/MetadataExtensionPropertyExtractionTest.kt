@@ -22,6 +22,7 @@ import kotlin.metadata.KmTypeParameter
 import kotlin.metadata.KmTypeProjection
 import kotlin.metadata.KmValueParameter
 import kotlin.metadata.KmVariance
+import kotlin.metadata.Visibility
 import kotlin.metadata.MemberKind
 import kotlin.metadata.Modality
 import kotlin.metadata.isNullable
@@ -31,6 +32,7 @@ import kotlin.metadata.jvm.getterSignature
 import kotlin.metadata.jvm.setterSignature
 import kotlin.metadata.kind
 import kotlin.metadata.modality
+import kotlin.metadata.visibility
 
 /**
  * A Kotlin extension property is handed to the mapper as the accessor functions it compiles to: a getter
@@ -182,6 +184,7 @@ class MetadataExtensionPropertyExtractionTest {
     fun `an abstract member extension property of an interface yields an abstract getter`() {
         val stmValue = KmProperty("stmValue").apply {
             modality = Modality.ABSTRACT
+            visibility = Visibility.PUBLIC
             receiverParameterType = classType("kotlin/String")
             returnType = classType("kotlin/Int")
             getterSignature = JvmMethodSignature("getStmValue", "(Ljava/lang/String;)I")
