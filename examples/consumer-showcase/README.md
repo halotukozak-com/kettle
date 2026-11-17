@@ -31,7 +31,7 @@ half of this example.
 | Library | Coordinate | Used for |
 |---|---|---|
 | [Arrow](https://arrow-kt.io/) | `io.arrow-kt:arrow-core-jvm:2.2.3` | `Either` (create-request validation, two independent failure modes), `Option` (a standalone lookup demo), and `Ior` (a value that can carry a warning ALONGSIDE a result, not just instead of one). The same real, published coordinate is already exercised elsewhere in this repo's own test suite. |
-| [http4k-core](https://http4k.org/) | `org.http4k:http4k-core:6.58.0.0` | The REST server, via `org.http4k.server.SunHttp` + the real `org.http4k.routing` `bind`/`routes` DSL, dispatching through a real `routes(vararg RoutingHttpHandler)` `T*` call; real `Status.OK`/`.CREATED`/`.BAD_REQUEST`/`.NOT_FOUND` named constants and a real `Response.create(...)` factory; a real, constructed, EXTRACTING `Query` typed `Lens` and a real, constructed `Path` lens extracting the `/events/{id}` segment, while `Body.auto()` stays a permanent Kotlin reified-generics boundary; see "What this found". Also a `BodyMode.Memory`/`.Stream` `data object` demo. |
+| [http4k-core](https://http4k.org/) | `org.http4k:http4k-core:6.58.0.0` | The REST server, via `org.http4k.server.SunHttp` + the real `org.http4k.routing` `bind`/`routes` DSL, dispatching through a real `routes(vararg RoutingHttpHandler)` `T*` call; real `Status.OK`/`.CREATED`/`.BAD_REQUEST`/`.NOT_FOUND` named constants and a real `Response.create(...)` factory; a real, constructed, EXTRACTING `Query` typed `Lens` and a real, constructed `Path` lens extracting the `/events/{id}` segment, while `Body.auto()` stays refused (a reified function, see "What this found"); see "What this found". Also a `BodyMode.Memory`/`.Stream` `data object` demo. |
 | [kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime) | `org.jetbrains.kotlinx:kotlinx-datetime-jvm:0.8.0` | `Event.startsAt`/`endsAt`'s domain date/time type, exercising both the multi-file-class common and JVM parts of `LocalDateTime`/`DayOfWeek` merging into one usable Scala type, plus a real `atStartOfDayIn` default-parameter-bridge demonstration -- see "What this found" for why the literal `Clock.System.now().toLocalDateTime(zone)` shape itself stays substituted. |
 | [OkHttp](https://square.github.io/okhttp/) | `com.squareup.okhttp3:okhttp-jvm:5.5.0` | Real `RequestBody` construction only -- `java.net.http.HttpClient` stays the actual request-issuing transport; see "What this found" for why. |
 | `java.net.http.HttpClient` (JDK) | -- | The REST client's actual transport, paired with real OkHttp `RequestBody` construction for every request body it sends. |
@@ -230,15 +230,15 @@ plainly below rather than force-passed. Every proof fragment named here is a lit
     and the `/events/{id}` route extracts the segment through it. Fragment: `path lens proof: path/id`.
     Regression test: `Http4kConsumerProofTest`'s `` `the derived http4k Path facade really extends
     BiDiPathLensSpec and Path of executes on a real JVM` `` test.
-  - **`Body.auto()` -- permanently out of scope, a Kotlin language boundary, not a Kettle gap.**
+  - **`Body.auto()` -- still refused: a reified body Kettle cannot derive.**
     `Body.auto()` does not exist as a callable member on the derived facade at all. It is declared
     `inline fun <reified T>` on `org.http4k.format.Jackson`, in the separate `http4k-format-jackson` artifact
-    (not `http4k-core`); Kettle's own existing mapper refusal (`KotlinToScala3Mapper.kt`'s
-    `KFunctionDecl.map`, `UnsupportedConstruct.REIFIED_TYPE_PARAMETER`, see
-    [`../../docs/guide/feature-parity.md`](../../docs/guide/feature-parity.md)) excludes any function carrying a
-    `reified` type parameter BEFORE any other mapping step, so `auto` never becomes a callable Scala member
-    -- a compile-time exclusion, the same permanent Kotlin inline/reified language boundary as `suspend fun`
-    is for a non-coroutine caller, not a Kettle engine gap. The documented non-inline alternative,
+    (not `http4k-core`); the mapper refuses a `reified` function whose body keeps a marker a `ClassTag` cannot answer (for example
+    Jackson's `TypeReference<T>` superclass, see [`../../docs/guide/supported.md`](../../docs/guide/supported.md) and
+    [`../../docs/guide/unsupported-constructs.md`](../../docs/guide/unsupported-constructs.md#reified-type-parameter)),
+    so `auto` never becomes a callable Scala member. Reified bodies that only need the class do derive, as a
+    variant taking `using ClassTag`; the refused markers are deferred to a later `KType`-based design, not shown
+    to be impossible. The documented non-inline alternative,
     `Jackson.json(Body.Companion, ...)`, now WORKS: the crash was a missing declaration of the Kotlin
     companion's own class on the Kettle-derived owner (`WsMessage`/`Body`), amplified by dotc completing
     every same-named `json` overload once any one of them is referenced -- the SHARED amplifier with the
@@ -290,8 +290,8 @@ plainly below rather than force-passed. Every proof fragment named here is a lit
   `describeClockPath()` above calls it at REDUCED arity specifically to avoid needing one.
 - The java.time bridge's own literal `Clock.System.now().toLocalDateTime(zone)` shape and the `Body.auto()`
   sub-claim -- both described in full above, repeated here only as pointers so this section is a complete
-  residual inventory: the substitution is `nowKx()`/`describeClockPath()`; `Body.auto()`'s permanent
-  reified-generics exclusion is unchanged -- the `Path` lens was the only still-open item in the Lens API,
+  residual inventory: the substitution is `nowKx()`/`describeClockPath()`; `Body.auto()`'s
+  reified-function refusal is unchanged -- the `Path` lens was the only still-open item in the Lens API,
   and it is now fixed (see above).
 
 None of this is hidden: `build.sbt` and `Main.scala` both comment, at the exact place each residual

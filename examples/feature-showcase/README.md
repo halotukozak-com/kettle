@@ -31,17 +31,17 @@ path: one row per Kotlin construct, demonstrated (or, where genuinely unsupporte
 | 18 | Function literals with receiver (`T.() -> R`)                     | ordinary lambda, receiver as leading param          | ✅ Complete (functional; no implicit-receiver DSL sugar, see #26)         | `Functional.kt` (`build`)                  |
 | 19 | Callable references as a function type (`::foo`)                  | ordinary `FunctionN`-typed value                    | ✅ Complete (function-type half; reflective half, see #29)                | `Functional.kt` (`squareRef`)              |
 | 20 | `fun interface` (SAM conversion)                                  | one-abstract-method trait, auto lambda conversion   | ✅ Complete                                                               | `Functional.kt` (`IntTransformer`)         |
-| 21 | Inline functions with `reified` type parameters                   | (no direct TASTy analog)                            | ⛔ Out of scope — no representable Scala 3 shape                         | not shown                                  |
+| 21 | Inline functions with `reified` type parameters | variant taking a trailing `using ClassTag[T]` | 🚧 Partial — a body that only needs the class (`is`, `as`, `as?`, `T::class.java`) derives; `typeOf`, member functions and `vararg` stay refused | not shown (fixtures `unsup151-36-*`) |
 | 22 | Coroutines / `suspend` functions                                  | real CPS-shaped bridge (`kettle-runtime`)           | ✅ Complete                                                               | not shown here — see `examples/coroutines-showcase/` |
 | 23 | Scala 2 → TASTy generation                                        | separate generation path                            | 🔭 Deferred — a sequencing choice (Kotlin paths ship first), not a rejection | not shown (n/a to a Kotlin-source example) |
 | 24 | `@JvmInline value class` (primitive or `String` underlying)       | erase-everywhere, value-class name never reaches TASTy | ✅ Complete                                                            | `ValueClasses.kt` (`Meters`, `Name`)        |
-| 25 | Unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`)             | ride the value-class erase mechanism (raw round-trip value only) | ✅ Complete (arithmetic/overflow/comparison semantics permanently out of scope, raw value only) | `ValueClasses.kt` (`addU`, `wideU`, `byteU`, `shortU`) |
+| 25 | Unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`) | ride the value-class erase mechanism; derived Kotlin function bodies call Kotlin's real unsigned operators | ✅ Complete — comparison, division and remainder inside derived Kotlin bodies are unsigned-correct (fixtures `unsignedarith-*`); a Scala consumer comparing two raw values itself is signed, a permanent residual | `ValueClasses.kt` (`addU`, `wideU`, `byteU`, `shortU`) |
 | 26 | Function-literal-with-receiver DSL ergonomics                     | implicit-receiver lambda body                       | 🔭 Deferred — Scala 3 has no direct syntax for this at all                | not shown                                  |
 | 27 | Compiler contracts (`contracts { ... }`)                          | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
 | 28 | `@DslMarker` scope isolation                                      | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
 | 29 | Reflective callable/property references (`KFunction`/`KProperty`) | `kotlin-reflect` runtime API                        | ✅ Complete (core surface works with no extra jar; richer `.call`/`.callBy`/`.parameters` needs the consumer's own `kotlin-reflect` jar) | not shown                                  |
 | 30 | Mutable class-body properties (`var` outside a constructor)       | genuinely writable, not just readable               | ✅ Complete                                                               | `Basics.kt` (`Counter`)                    |
-| 31 | Type-argument INFERENCE against a GENERIC class's constructor (`new Box(x)`, or bare `Box(x)`) | broader than construction sugar — inference itself is broken, `new` or not | 🔭 Deferred — works for a non-generic Kettle class either way, mis-infers the type argument for a generic one (`Required: Nothing & Box#T`) whether or not `new` is written (see below) | `new Box[Circle](...)` (explicit type argument) used instead, see below |
+| 31 | Type-argument INFERENCE against a GENERIC class's constructor (`new Box(x)`, or bare `Box(x)`) | inferred type arguments, with or without `new` | ✅ Complete — one- and two-parameter generic classes infer their type arguments (fixtures `genctor-*`) | `new Box[Circle](...)` (explicit type argument) used here, see below |
 
 Rows 1-20, 24, 25, and 30 are exercised for real by `scala-consumer/Main.scala` (row 11 to the extent it's
 Partial). Row 22 is complete but not demonstrated in THIS example — see `examples/coroutines-showcase/`
@@ -141,20 +141,11 @@ to combine:
   Gradle build now reports `skipped=0`, matching zero skips before this fix too, silently, once. See the
   RuntimeBackingSpec.kt/DefaultArgumentAcceptanceTest/CompanionFactoryAcceptanceTest changes committed
   alongside this example.
-- **Still open, and root-caused since**: what looked at first like pure "Creator
-  Applications" ergonomics (bare `Foo(args)`, without `new`) turned out to be broader — type-argument
-  INFERENCE against a Kettle-emitted GENERIC class's constructor is broken outright, `new` or not (`new
-  Box(Circle(1.0))`, only the type argument omitted, fails identically to the bare form). Works fine for a
-  NON-generic Kettle class either way (confirmed: `Widget("gadget")` compiles and runs with no `new`).
-  Root cause, measured via a real ground-truth AST dump: real scalac shares ONE symbol between a class's own
-  type parameter and its primary constructor's matching one (a `SHAREDtype` address back-reference);
-  `Scala3TreePickler` writes the constructor's own type parameter as a fresh, disconnected symbol instead —
-  consistent with this pickler's own documented "never do address bookkeeping" invariant, proven fine for
-  ordinary typechecking/execution, but not for inference. A real fix needs genuine cross-scope address-based
-  symbol sharing, a real architectural departure — not attempted here.
-  `GenericConstructorInferenceAcceptanceTest` pins the current behavior. `Main.scala` uses
-  `new Box[Circle](...)` throughout for this reason (and for every OTHER plain class here, for consistency,
-  even where bare construction would already work).
+- **Generic-constructor inference now works**: Scala type-argument inference against a Kettle-emitted generic
+  class's constructor resolves with and without `new` (`new Box(Circle(1.0))` and bare `Box(Circle(1.0))`), and a
+  two-type-parameter class infers both arguments. Pinned by the `genctor-*` fixtures under
+  `kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures`. `Main.scala` still writes
+  `new Box[Circle](...)` with an explicit type argument, which also always works.
 
 ### Rebuilding after a Kettle change
 
