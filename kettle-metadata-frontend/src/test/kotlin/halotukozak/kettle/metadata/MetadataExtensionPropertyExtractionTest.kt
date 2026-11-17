@@ -22,9 +22,9 @@ import kotlin.metadata.KmTypeParameter
 import kotlin.metadata.KmTypeProjection
 import kotlin.metadata.KmValueParameter
 import kotlin.metadata.KmVariance
-import kotlin.metadata.Visibility
 import kotlin.metadata.MemberKind
 import kotlin.metadata.Modality
+import kotlin.metadata.Visibility
 import kotlin.metadata.isNullable
 import kotlin.metadata.isVar
 import kotlin.metadata.jvm.JvmMethodSignature
@@ -80,7 +80,12 @@ class MetadataExtensionPropertyExtractionTest {
         getter.hasParameterClause.shouldBeFalse()
         getter.valueParameters.shouldBeEmpty()
         getter.typeParameters.map { it.name } shouldBe listOf(NES("T"))
-        getter.extensionReceiver.shouldNotBeNull().type.typeArguments.single().isTypeParameterRef.shouldBeTrue()
+        getter.extensionReceiver
+            .shouldNotBeNull()
+            .type.typeArguments
+            .single()
+            .isTypeParameterRef
+            .shouldBeTrue()
         getter.returnType.isTypeParameterRef.shouldBeTrue()
         getter.jvmOwnerInternalName shouldBe NES("kettle/sample/TopsKt")
 
@@ -88,7 +93,10 @@ class MetadataExtensionPropertyExtractionTest {
         setter.jvmMethodName shouldBe NES("setValue")
         setter.typeParameters.map { it.name } shouldBe listOf(NES("T"))
         setter.extensionReceiver.shouldNotBeNull()
-        setter.valueParameters.single().type.isTypeParameterRef.shouldBeTrue()
+        setter.valueParameters
+            .single()
+            .type.isTypeParameterRef
+            .shouldBeTrue()
         setter.returnType shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("Unit"))
         setter.jvmOwnerInternalName shouldBe NES("kettle/sample/TopsKt")
     }
@@ -119,7 +127,13 @@ class MetadataExtensionPropertyExtractionTest {
             getterSignature = JvmMethodSignature("getLen", "(Ljava/lang/String;)I")
         }
 
-        extract(len).functions.single().extensionReceiver.shouldNotBeNull().type.isNullable.shouldBeTrue()
+        extract(len)
+            .functions
+            .single()
+            .extensionReceiver
+            .shouldNotBeNull()
+            .type.isNullable
+            .shouldBeTrue()
     }
 
     @Test
@@ -136,7 +150,10 @@ class MetadataExtensionPropertyExtractionTest {
 
         val getter = extract(big).functions.single()
 
-        getter.typeParameters.single().upperBounds.map { it.simpleName } shouldBe listOf(NES("CharSequence"))
+        getter.typeParameters
+            .single()
+            .upperBounds
+            .map { it.simpleName } shouldBe listOf(NES("CharSequence"))
     }
 
     @Test
@@ -265,6 +282,9 @@ class MetadataExtensionPropertyExtractionTest {
 
         extraction.properties.single().jvmGetterName shouldBe NES("getPlain")
         extraction.functions.shouldBeEmpty()
-        extraction.properties.single().jvmFieldName.shouldBeNull()
+        extraction.properties
+            .single()
+            .jvmFieldName
+            .shouldBeNull()
     }
 }

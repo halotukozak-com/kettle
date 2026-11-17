@@ -23,7 +23,10 @@ class IrExtensionPropertyExtractionTest {
     private fun extract(source: String, extraArgs: List<String> = []): KFileDecl {
         val result = KettleCompilation.compile("Props.kt" to source, extraArgs = extraArgs)
         result.shouldCompile()
-        return result.extractedModules.single().files.single { it.fileName == NES("Props.kt") }
+        return result.extractedModules
+            .single()
+            .files
+            .single { it.fileName == NES("Props.kt") }
     }
 
     //language=kotlin
@@ -66,13 +69,20 @@ class IrExtensionPropertyExtractionTest {
         getter.hasParameterClause.shouldBeFalse()
         getter.valueParameters.shouldBeEmpty()
         getter.typeParameters.map { it.name } shouldBe listOf(NES("T"))
-        getter.extensionReceiver.shouldNotBeNull().type.dottedName shouldBe NES("kettle.sample.Box")
+        getter.extensionReceiver
+            .shouldNotBeNull()
+            .type.dottedName shouldBe NES("kettle.sample.Box")
         getter.returnType.isTypeParameterRef.shouldBeTrue()
 
         setter.jvmMethodName shouldBe NES("setValue")
         setter.typeParameters.map { it.name } shouldBe listOf(NES("T"))
-        setter.extensionReceiver.shouldNotBeNull().type.dottedName shouldBe NES("kettle.sample.Box")
-        setter.valueParameters.single().type.isTypeParameterRef.shouldBeTrue()
+        setter.extensionReceiver
+            .shouldNotBeNull()
+            .type.dottedName shouldBe NES("kettle.sample.Box")
+        setter.valueParameters
+            .single()
+            .type.isTypeParameterRef
+            .shouldBeTrue()
         setter.returnType.dottedName shouldBe NES("kotlin.Unit")
         file.topLevelProperties.map { it.name } shouldNotContain NES("value")
     }
@@ -89,8 +99,12 @@ class IrExtensionPropertyExtractionTest {
     fun `a nullable receiver stays nullable`() {
         val file = extract(source)
 
-        file.topLevelFunctions.single { it.name == NES("len") }
-            .extensionReceiver.shouldNotBeNull().type.isNullable.shouldBeTrue()
+        file.topLevelFunctions
+            .single { it.name == NES("len") }
+            .extensionReceiver
+            .shouldNotBeNull()
+            .type.isNullable
+            .shouldBeTrue()
     }
 
     @Test
@@ -98,15 +112,21 @@ class IrExtensionPropertyExtractionTest {
         val file = extract(source)
 
         val firstChar = file.topLevelFunctions.single { it.name == NES("firstChar") }
-        firstChar.typeParameters.single().upperBounds.map { it.dottedName } shouldBe listOf(NES("kotlin.CharSequence"))
+        firstChar.typeParameters
+            .single()
+            .upperBounds
+            .map { it.dottedName } shouldBe listOf(NES("kotlin.CharSequence"))
     }
 
     @Test
     fun `a primitive receiver is carried as the kotlin primitive`() {
         val file = extract(source)
 
-        file.topLevelFunctions.single { it.name == NES("twice") }
-            .extensionReceiver.shouldNotBeNull().type.dottedName shouldBe NES("kotlin.Int")
+        file.topLevelFunctions
+            .single { it.name == NES("twice") }
+            .extensionReceiver
+            .shouldNotBeNull()
+            .type.dottedName shouldBe NES("kotlin.Int")
     }
 
     @Test
@@ -124,7 +144,10 @@ class IrExtensionPropertyExtractionTest {
     fun `an abstract member extension property of an interface extracts an abstract getter`() {
         val stm = extract(source).classes.single { it.simpleName == NES("Stm") }
 
-        stm.functions.single { it.name == NES("stmValue") }.isAbstract.shouldBeTrue()
+        stm.functions
+            .single { it.name == NES("stmValue") }
+            .isAbstract
+            .shouldBeTrue()
     }
 
     @Test

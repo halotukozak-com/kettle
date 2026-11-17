@@ -249,7 +249,10 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(uses, NES("kettle/deleg/LoudGreeter")).properties.singleOrNull()
+            h.extractor
+                .extractProperty(uses, NES("kettle/deleg/LoudGreeter"))
+                .properties
+                .singleOrNull()
         }
 
         decl?.name shouldBe NES("uses")
@@ -270,7 +273,10 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(v, NES("kettle/deleg/IntBox")).properties.singleOrNull()
+            h.extractor
+                .extractProperty(v, NES("kettle/deleg/IntBox"))
+                .properties
+                .singleOrNull()
         }
 
         decl?.name shouldBe NES("v")
@@ -306,7 +312,10 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(w, NES("kettle/deleg/Whatever")).properties.singleOrNull()
+            h.extractor
+                .extractProperty(w, NES("kettle/deleg/Whatever"))
+                .properties
+                .singleOrNull()
         }
 
         decl.shouldNotBeNull().type.shouldNotOverridePrimitiveGenericSupertypeMember()

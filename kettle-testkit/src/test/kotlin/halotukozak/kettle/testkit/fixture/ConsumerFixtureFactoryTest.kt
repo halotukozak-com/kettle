@@ -54,5 +54,4 @@ class ConsumerFixtureFactoryTest {
 const val FIXTURE_FILTER_PROPERTY = "kettle.fixtureFilter"
 
 /** True when [folderName] contains [filter], or when [filter] is null or blank. */
-fun matchesFixtureFilter(folderName: String, filter: String?): Boolean =
-    filter.isNullOrBlank() || filter in folderName
+fun matchesFixtureFilter(folderName: String, filter: String?): Boolean = filter.isNullOrBlank() || filter in folderName
