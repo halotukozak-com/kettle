@@ -91,7 +91,7 @@ enum class UnsupportedConstruct(val label: String, val reason: String) {
      * parameters, a bare type-parameter return and use as a type argument, are supported.
      */
     VALUE_CLASS("@JvmInline value class",
-        "A generic value class is refused where no bridge exists (constructor, var, abstract, a non-null one in a suspend or default function, context); a value-class vararg is rejected by kotlinc; a non-public constructor is deliberate.",
+        "A generic value class is refused where no bridge exists (constructor, var, abstract, non-null in suspend or default functions, context); a non-public constructor is deliberate.",
     ),
 
     /**
