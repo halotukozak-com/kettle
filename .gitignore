@@ -1,9 +1,7 @@
 .gradle/
 build/
-*/build/
 .idea/
 *.iml
-local.properties
 .DS_Store
 .kotlin/
 .scala-build/
@@ -41,3 +39,4 @@ examples/coroutines-showcase/project/project/
 .claude/
 
 .planning
+.gate-worktrees/

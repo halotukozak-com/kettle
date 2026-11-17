@@ -16,14 +16,13 @@ interface IO {
     }
 
     companion object {
-        @PublishedApi
-        internal class Capture(private val op: (String) -> Unit) : IO {
+        private class Capture(private val op: (String) -> Unit) : IO {
             override fun print(text: String) {
                 op(text)
             }
         }
 
-        inline fun capture(op: context(IO) () -> Unit) = buildList {
+        fun capture(op: context(IO) () -> Unit) = buildList {
             context(Capture { text -> this@buildList += text }) {
                 op()
             }

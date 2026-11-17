@@ -519,7 +519,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
                 shouldBeAnnotatedWith[java.lang.Deprecated](kClass(classOf[Annotated]))()
                 var seen = "none"
                 shouldBeAnnotatedWith[java.lang.Deprecated](kClass(classOf[Annotated]))(
-                  (a: java.lang.Deprecated) => { seen = a.annotationType.getSimpleName; kotlin.Unit.INSTANCE }
+                  (a: java.lang.Deprecated) => { seen = a.annotationType.getSimpleName }
                 )
                 val failure =
                   try {
