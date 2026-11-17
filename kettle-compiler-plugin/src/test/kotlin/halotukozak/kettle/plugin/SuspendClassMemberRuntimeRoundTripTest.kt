@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.plugin.support.KettleEmittedClasspath
 import halotukozak.kettle.plugin.support.KettleEmittedOutput
 import halotukozak.kettle.plugin.support.callSites
+import halotukozak.kettle.plugin.support.jvmDefaultAllIsCompilerDefault
 import halotukozak.kettle.plugin.testing.shouldHaveAllAccessBits
 import halotukozak.kettle.plugin.testing.shouldHaveNoAccessBits
 import halotukozak.kettle.plugin.testing.shouldHaveSingleEntryContaining
@@ -337,8 +338,13 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 "greetLater (Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             ).shouldNotBeNull()
         }
-        greet shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
-        greetLater shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
+        if (jvmDefaultAllIsCompilerDefault) {
+            greet shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
+            greetLater shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
+        } else {
+            greet shouldHaveAllAccessBits Opcodes.ACC_ABSTRACT
+            greetLater shouldHaveAllAccessBits Opcodes.ACC_ABSTRACT
+        }
 
         val repo = "kettle/sample/Repo"
         val cachedRepo = "kettle/sample/CachedRepo"
