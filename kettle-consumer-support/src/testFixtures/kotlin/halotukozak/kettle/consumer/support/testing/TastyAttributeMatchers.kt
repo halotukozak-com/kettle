@@ -16,7 +16,7 @@ private fun ByteArray.indexOfSubArray(needle: ByteArray): Int {
     return -1
 }
 
-private fun ByteArray.describe(): String = "$size bytes " + joinToString("") { "%02x".format(it) }
+private fun ByteArray.describe(): String = "$size bytes " + toHexString()
 
 /** The class-file bytes contain the `TASTY` attribute name. */
 fun carryTastyAttribute(): Matcher<ByteArray> = Matcher { classBytes ->
