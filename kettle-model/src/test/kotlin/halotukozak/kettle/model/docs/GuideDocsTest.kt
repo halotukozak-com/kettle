@@ -140,7 +140,15 @@ class GuideDocsTest {
     @Test
     fun `the files not compiled counts in the compatibility table match the API-ABSENT ledger entries`() {
         val rows = compatibilityRows()
-        mapOf("1.9.25" to 19, "2.0.21" to 20, "2.1.21" to 21, "2.2.21" to 22, "2.3.21" to 23, "2.4.21" to 24).forEach { (version, kt) ->
+        val lines = mapOf(
+            "1.9.25" to 19,
+            "2.0.21" to 20,
+            "2.1.21" to 21,
+            "2.2.21" to 22,
+            "2.3.21" to 23,
+            "2.4.21" to 24,
+        )
+        lines.forEach { (version, kt) ->
             val row = rows.single { it.startsWith("| `$version`") }
             val count = Regex("(\\d+) files? not (?:applicable|compiled)")
                 .find(row)
