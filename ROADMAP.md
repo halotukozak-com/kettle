@@ -772,7 +772,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 
 - [x] **Phase 145: SCALA-NIGHTLY-01** (v0.24) — three push Scala legs and manual nightlies; all five plans done, nightly run recorded (2026-11-14).
 - [x] **Phase 148: LINT-01** (v0.24) — ktlint in CI; all seven plans done, `lint` job green on main (run of 2026-11-14 09:05, 95a8f604).
-- [ ] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero.
+- [ ] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero. PARTIAL 2026-11-17: 9 of 18 entries retired, 9 remain (open b lifts, user-deferred reified, unproven c shapes); see 151-REGISTRY-AUDIT.md and 151-FOLLOWUPS.md.
 - [ ] **Phase 152: CI-COST-01** (v0.29) — CI wall-clock time.
 
 ### Phases drafted for v0.24 (2026-11-14)
@@ -940,9 +940,9 @@ Plans:
 - [x] 151-34-PLAN.md — lift default-argument erasure collision
 - [x] 151-35-PLAN.md — closing: bounds and default-argument lanes
 - [x] 151-36-PLAN.md — reified route (a) prototype (gated on plan 09)
-- [ ] 151-37-PLAN.md — closing: reified lane
-- [ ] 151-38-PLAN.md — OPTIONAL context-function DSL for T.() -> R. The spike is done (151-38-SPIKE.md, c9345da7d) and the user decided variant A on 2026-11-17 12:08 (decision p151-38-context-function-dsl): only document the forms that work today, the context-function mapper is NOT built. Do not execute the plan as written.
-- [ ] 151-39-PLAN.md — closing: registry audit, follow-ups, requirement bookkeeping
+- [x] 151-37-PLAN.md — closing: reified lane (PARTIAL: KDoc and guide only, CI rows UNRESOLVED; PR #150)
+- [x] 151-38-PLAN.md — OPTIONAL context-function DSL for T.() -> R. The spike is done (151-38-SPIKE.md, c9345da7d) and the user decided variant A on 2026-11-17 12:08 (decision p151-38-context-function-dsl): only document the forms that work today, the context-function mapper is NOT built. Do not execute the plan as written. (closed 2026-11-17 with no code: spike verdict only)
+- [x] 151-39-PLAN.md — closing: registry audit, follow-ups, requirement bookkeeping (2026-11-17: audit verdict PARTIAL, UNSUP-ZERO-01 not ticked; see 151-REGISTRY-AUDIT.md)
 - [x] 151-40-PLAN.md — lift class/object/interface member and case-class companion member with a last vararg (Array encoding plus companion extension)
 - [x] 151-41-PLAN.md — lift parameterised-enum property accessors
 - [x] 151-42-PLAN.md — update 13 kettle-testkit expectations to Phase 151 behaviour
