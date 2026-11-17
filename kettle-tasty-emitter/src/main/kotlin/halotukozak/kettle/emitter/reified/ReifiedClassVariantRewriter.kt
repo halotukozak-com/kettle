@@ -57,6 +57,10 @@ import org.objectweb.asm.Type as AsmType
  * class overwrites its tag's slot. The trailing return is stripped, like
  * [InlineBodyTransplantRuntimeBacking.capture], so the caller emits its own correctly-typed one.
  *
+ * The `<name>$default` bridge kotlinc emits for a function with default parameters holds the inlined body behind
+ * the default-value code and ends in `(int mask, Object marker)`. For it the tags go between the real parameters
+ * and the mask, so the variant is `(args..., ClassTag..., int, Object)`.
+ *
  * A host that holds no marker is never rewritten, because replaying it would call a method that still
  * throws. The one exception is a `@JvmMultifileClass` facade stub (loads, one static call into a
  * `<host>__*` part class of the input, return): it is resolved one hop to the part method that holds the
@@ -91,6 +95,10 @@ internal object ReifiedClassVariantRewriter {
     private val CLASS_TAG = NES("scala/reflect/ClassTag")
     private val METHOD_TYPE = NES("java/lang/invoke/MethodType")
     private val INIT = NES("<init>")
+    private val INSTANCE_FIELD = NES("INSTANCE")
+    private const val DEFAULT_SUFFIX = "\$default"
+    private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
+    private const val DEFAULT_TAIL_SLOTS = 2
 
     fun rewrite(
         hostBytes: ByteArray,
@@ -119,7 +127,12 @@ internal object ReifiedClassVariantRewriter {
         followStub: Boolean,
     ): Result {
         var captured: Capture? = null
-        val hostParameterSlots = Type.getArgumentTypes(hostDescriptor).sumOf { it.size }
+        val hostParameterTypes = Type.getArgumentTypes(hostDescriptor)
+        val hostParameterSlots = hostParameterTypes.sumOf { it.size }
+        val isDefaultBridge = hostName.endsWith(DEFAULT_SUFFIX) && hostParameterTypes.size >= 2 &&
+            hostParameterTypes[hostParameterTypes.size - 2] == Type.INT &&
+            hostParameterTypes.last().descriptor == NES(OBJECT_DESCRIPTOR)
+        val tagSlot = if (isDefaultBridge) hostParameterSlots - DEFAULT_TAIL_SLOTS else hostParameterSlots
         ClassReader(hostBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
@@ -133,6 +146,7 @@ internal object ReifiedClassVariantRewriter {
                     val capture = Capture(
                         reifiedParameterNames,
                         hostParameterSlots,
+                        tagSlot,
                         hostClassBytes,
                         externalClassBytes,
                         isStatic = access.isStatic,
@@ -172,6 +186,7 @@ internal object ReifiedClassVariantRewriter {
     private class Capture(
         private val reified: List<NonEmptyString>,
         private val hostParameterSlots: Int,
+        private val tagSlot: Int,
         hostClassBytes: (NonEmptyString) -> ByteArray?,
         externalClassBytes: (NonEmptyString) -> ByteArray?,
         isStatic: Boolean,
@@ -234,9 +249,13 @@ internal object ReifiedClassVariantRewriter {
             if (rejected == null) rejected = reason
         }
 
-        private fun slot(index: Int): Int = if (index < hostParameterSlots) index + 1 else index + 1 + 2 * reified.size
+        private fun slot(index: Int): Int = when {
+            index < tagSlot -> index + 1
+            index < hostParameterSlots -> index + 1 + reified.size
+            else -> index + 1 + 2 * reified.size
+        }
 
-        private fun rawClassSlot(parameterIndex: Int): Int = hostParameterSlots + 1 + parameterIndex
+        private fun rawClassSlot(parameterIndex: Int): Int = tagSlot + 1 + parameterIndex
 
         private fun boxedClassSlot(parameterIndex: Int): Int = hostParameterSlots + 1 + reified.size + parameterIndex
 
@@ -381,6 +400,17 @@ internal object ReifiedClassVariantRewriter {
             name: NonEmptyString,
             descriptor: NonEmptyString,
         ) {
+            if (opcode == Opcode.GETSTATIC && name == INSTANCE_FIELD && descriptor.toString() == "L$owner;" &&
+                cloner.needsClone(owner)
+            ) {
+                if (cloner.clone(owner, singleton = true)) {
+                    clonedCount++
+                    replayClonedSingleton(owner)
+                } else {
+                    reject(cloner.rejected ?: "the singleton $owner cannot be cloned")
+                }
+                return
+            }
             val staticAccess = opcode == Opcode.GETSTATIC || opcode == Opcode.PUTSTATIC
             when {
                 !staticAccess -> reject("accesses instance field $owner.$name")
@@ -417,6 +447,19 @@ internal object ReifiedClassVariantRewriter {
             }
             if (opcode == Opcode.INVOKESTATIC) staticCalls += MethodRef(owner, name, descriptor)
             add { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
+        }
+
+        /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
+        private fun replayClonedSingleton(owner: NonEmptyString) {
+            val target = cloner.cloneName(owner)
+            val constructor = cloner.withExtraParameters(NES("()V"))
+            add { it.visitTypeInsn(Opcode.NEW, target) }
+            add { it.visitInsn(Opcode.DUP) }
+            add {
+                for (i in reified.indices) it.visitVarInsn(Opcode.ALOAD, rawClassSlot(i))
+                for (i in reified.indices) it.visitVarInsn(Opcode.ALOAD, boxedClassSlot(i))
+                it.visitMethodInsn(Opcode.INVOKESPECIAL, target, INIT, constructor, false)
+            }
         }
 
         /** The constructor of a cloned class takes the raw classes, then the boxed ones, after its own arguments. */

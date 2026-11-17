@@ -265,10 +265,20 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a host with a default variant is not simple`() {
+    fun `a host whose default variant holds only simple markers is simple`() {
         val bytes = hostClass {
             staticMethod("withDefault") { markerOfKindThenReturnArgument(3) }
-            staticMethod("withDefault\$default") { returnArgument() }
+            staticMethod("withDefault\$default") { markerOfKindThenReturnArgument(3, 1) }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, "withDefault", ID_DESC).shouldBeTrue()
+    }
+
+    @Test
+    fun `a host whose default variant holds a typeOf marker is not simple`() {
+        val bytes = hostClass {
+            staticMethod("withDefault") { markerOfKindThenReturnArgument(3) }
+            staticMethod("withDefault\$default") { markerOfKindThenReturnArgument(6) }
         }
 
         AsmClassFacts.reifiedMarkersAreSimple(bytes, "withDefault", ID_DESC).shouldBeFalse()

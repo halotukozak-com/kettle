@@ -858,14 +858,44 @@ internal object ModuleFacadeRuntimeBacking {
             // DefaultForwarderRuntimeBacking, just landing on THIS (facade/module/companion) class
             // instead of a real root class. Verified against the real host's own compiled bytes before
             // being emitted -- never bytecode that lies.
+            val rewrittenDefaultBridges = mutableMapOf<Pair<NonEmptyString, NonEmptyString>, ReifiedClassVariantRewriter.Result>()
             for (declared in spec.facade.defaultForwarders) {
                 val hostBytes = hostClassBytes(declared.hostInternalName)
                 val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes)
                 val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes)
-                if (reason != null) {
-                    skippedMembers += reason
-                } else {
-                    method(forwarder.name, forwarder.descriptor) {
+                when {
+                    reason != null -> skippedMembers += reason
+
+                    forwarder.reifiedClassParams.isNotEmpty() -> {
+                        val bridgeDescriptor = DefaultForwarderRuntimeBacking.reifiedBridgeDescriptor(forwarder)
+                        val bridge = NES($$"$${forwarder.hostName}$default")
+                        val rewritten = rewrittenDefaultBridges.getOrPut(bridge to bridgeDescriptor) {
+                            ReifiedClassVariantRewriter.rewrite(
+                                requireNotNull(hostBytes),
+                                bridge,
+                                forwarder.defaultMethodDescriptor,
+                                forwarder.reifiedClassParams,
+                                hostClassBytes,
+                                externalClassBytes,
+                            )
+                        }
+                        when (rewritten) {
+                            is ReifiedClassVariantRewriter.Result.Skip -> skippedMembers += rewritten.reason
+
+                            is ReifiedClassVariantRewriter.Result.Ok -> {
+                                extraClasses += rewritten.extraClasses
+                                method(bridge, bridgeDescriptor, AccessFlag.PUBLIC or AccessFlag.SYNTHETIC) {
+                                    for (op in rewritten.ops) op(this)
+                                    emitReturn(Type.getReturnType(bridgeDescriptor))
+                                }
+                                method(forwarder.name, forwarder.descriptor) {
+                                    emitBody(forwarder, reifiedBridgeOwner = moduleInternalName)
+                                }
+                            }
+                        }
+                    }
+
+                    else -> method(forwarder.name, forwarder.descriptor) {
                         emitBody(forwarder)
                     }
                 }

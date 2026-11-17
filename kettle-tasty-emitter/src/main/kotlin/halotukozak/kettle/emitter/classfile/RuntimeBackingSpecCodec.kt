@@ -124,7 +124,7 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
     } else {
         facade?.defaultForwarders.orEmpty()
     }
-    for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName, isSuspend, hostNameResolution, underlyingFieldName, boxedReturn) in defaultForwarders) {
+    for ((name, descriptor, hostInternalName, defaultMethodDescriptor, receiverSource, mask, droppedParamDescriptors, companionOuterInternalName, companionFieldName, hostName, isSuspend, hostNameResolution, underlyingFieldName, boxedReturn, reifiedClassParams) in defaultForwarders) {
         val receiverText = receiverToken(receiverSource)
         val companionSuffix = if (companionOuterInternalName != null &&
             companionFieldName != null
@@ -147,10 +147,15 @@ companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buil
             ""
         }
         val underlyingSuffix = underlyingFieldName?.let { " ${SidecarSuffixTag.UNDERLYING.token} $it" }.orEmpty()
+        val reifiedSuffix = if (reifiedClassParams.isNotEmpty()) {
+            " ${SidecarSuffixTag.REIFIED.token} ${reifiedClassParams.joinToString(",")}"
+        } else {
+            ""
+        }
         this += "defaultforward ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "$defaultMethodDescriptor $mask $receiverText " +
             droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix + mangledSuffix +
-            underlyingSuffix + boxedReturnSuffix(boxedReturn)
+            underlyingSuffix + reifiedSuffix + boxedReturnSuffix(boxedReturn)
     }
     // One line per synthesized partial-`copy` overload, carrying the
     // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
@@ -358,6 +363,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     boxedReturn = suffixes[SidecarSuffixTag.BOXED_RETURN]?.let { [box, root, nullable] ->
                         BoxedReturn(box, root, nullable == NES("1"))
                     },
+                    reifiedClassParams = suffixes[SidecarSuffixTag.REIFIED]?.single()?.split(",")?.map { it.toNonEmpty() }.orEmpty(),
                 )
             }
 

@@ -6,6 +6,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.reason
@@ -22,6 +23,8 @@ import halotukozak.kettle.util.reason
  * alongside the real method, and the dummy value passed for a dropped (mask-bit-set) parameter is ignored.
  */
 internal object DefaultForwarderRuntimeBacking {
+    private val REIFIED_RECEIVER_SOURCES = setOf(DefaultReceiverSource.NONE, DefaultReceiverSource.LOAD_LEADING_PARAM)
+
     /**
      * Returns [forwarder] with [RuntimeBackingSpec.DefaultForwarder.hostName] replaced by the real
      * `<name>-<hash>` of kotlinc's value-class-mangled `$default`, found in [hostClassBytes] by the shared
@@ -80,6 +83,20 @@ internal object DefaultForwarderRuntimeBacking {
         }
     }
 
+    private const val DEFAULT_TAIL = "ILjava/lang/Object;)"
+    private const val CLASS_TAG_DESCRIPTOR = "Lscala/reflect/ClassTag;"
+
+    /** The descriptor of the rewritten `$default` method a reified [forwarder] calls: the host's, with one `ClassTag` per reified parameter ahead of the mask. */
+    fun reifiedBridgeDescriptor(forwarder: RuntimeBackingSpec.DefaultForwarder): NonEmptyString {
+        val descriptor = forwarder.defaultMethodDescriptor.toString()
+        val tailStart = descriptor.lastIndexOf(DEFAULT_TAIL)
+        require(tailStart >= 0) { "${forwarder.name}: $descriptor does not end in the mask and marker of a \$default bridge" }
+        return NES(
+            descriptor.substring(0, tailStart) + CLASS_TAG_DESCRIPTOR.repeat(forwarder.reifiedClassParams.size) +
+                descriptor.substring(tailStart),
+        )
+    }
+
     /**
      * Emits [forwarder]'s whole method body into [this@emitBody]: obtain the `$default` receiver argument (if any, per
      * [RuntimeBackingSpec.DefaultForwarder.receiverSource]), then reconstruct the real `$default` argument
@@ -100,8 +117,17 @@ internal object DefaultForwarderRuntimeBacking {
      * orders differ, and appending dummies at the end would call `$default` with permuted arguments — a
      * silently wrong result whenever the permuted parameters share a JVM type, a `VerifyError` otherwise.
      */
-    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.DefaultForwarder, hostIsInterface: Boolean = false) {
+    fun MethodVisitor.emitBody(
+        forwarder: RuntimeBackingSpec.DefaultForwarder,
+        hostIsInterface: Boolean = false,
+        reifiedBridgeOwner: NonEmptyString? = null,
+    ) {
         val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
+        val reified = forwarder.reifiedClassParams.isNotEmpty()
+        require(!reified || (reifiedBridgeOwner != null && forwarder.receiverSource in REIFIED_RECEIVER_SOURCES)) {
+            "${forwarder.name}: a reified default forwarder needs the facade that holds the rewritten \$default and a static host"
+        }
+        if (reified) visitVarInsn(Opcode.ALOAD, 0)
 
         when (forwarder.receiverSource) {
             DefaultReceiverSource.NONE -> {}
@@ -177,15 +203,29 @@ internal object DefaultForwarderRuntimeBacking {
         if (forwarder.isSuspend) {
             visitVarInsn(Opcode.ALOAD, slot)
         }
+        repeat(forwarder.reifiedClassParams.size) {
+            visitVarInsn(Opcode.ALOAD, slot)
+            slot += 1
+        }
         visitLdcInsn(forwarder.mask)
         visitInsn(Opcode.ACONST_NULL)
-        visitMethodInsn(
-            Opcode.INVOKESTATIC,
-            forwarder.hostInternalName,
-            NES($$"$${forwarder.hostName}$default"),
-            forwarder.defaultMethodDescriptor,
-            hostIsInterface,
-        )
+        if (reifiedBridgeOwner != null) {
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                reifiedBridgeOwner,
+                NES($$"$${forwarder.hostName}$default"),
+                reifiedBridgeDescriptor(forwarder),
+                false,
+            )
+        } else {
+            visitMethodInsn(
+                Opcode.INVOKESTATIC,
+                forwarder.hostInternalName,
+                NES($$"$${forwarder.hostName}$default"),
+                forwarder.defaultMethodDescriptor,
+                hostIsInterface,
+            )
+        }
         val boxedReturn = forwarder.boxedReturn
         if (boxedReturn != null) {
             emitBoxedValueClassReturn(boxedReturn)
