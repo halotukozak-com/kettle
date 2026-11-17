@@ -121,6 +121,7 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
   context-parameter derive test is a `CONSTRUCT-ABSENT` ledger entry and its plugin-derive fixture
   `resultvc-result-context-receiver-executes-from-a-real-scala-call` is reported SKIPPED. The remaining Result
   receiver shapes (generic, plain, function-typed, member) run and pass on both lines.
+- On `1.9.25` the 15 expect/actual fixtures (`actual-*`, `actualalias-*`, `expectactual-*`) are not applicable: Kotlin 1.9's K1 front end merges a common/platform `expect`/`actual` pair differently from K2, so they are gated with `skipKotlinLines=19` and `gateKind=not-applicable` in their `setup.properties`.
 - Scala 3 versions other than the three legs listed under "Scala 3 legs" (`3.3.9`, `3.9.0`, `3-next`) are not tested. The Kotlin-line table above is measured on the `3.9.0` leg only.
 
 ## Real-world validation
