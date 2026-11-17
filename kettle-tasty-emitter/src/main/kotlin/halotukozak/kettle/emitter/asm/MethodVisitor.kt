@@ -18,7 +18,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
     constructor(
         api: APIVersion,
         visitor: MethodVisitor? = null,
-    ) : this(visitor?.underlying ?: object : ASMMethodVisitor(api.underlying) {})
+    ) : this(visitor?.underlying ?: NoopMethodVisitor(api))
 
     open fun visitParameter(name: NonEmptyString, access: AccessFlag) =
         underlying.visitParameter(name.toString(), access.underlying)
@@ -374,3 +374,5 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
 }
 
 fun ASMMethodVisitor.toKettle(): MethodVisitor = MethodVisitor(this)
+
+private class NoopMethodVisitor(api: APIVersion) : ASMMethodVisitor(api.underlying)

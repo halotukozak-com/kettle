@@ -20,7 +20,7 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
     constructor(
         api: APIVersion,
         visitor: ClassVisitor? = null,
-    ) : this(object : ASMClassVisitor(api.underlying, visitor?.underlying) {})
+    ) : this(ChainingClassVisitor(api, visitor?.underlying))
 
     open fun visit(
         version: ClassFileVersion,
@@ -209,3 +209,6 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
         override fun visitEnd() = wrapper.visitEnd()
     }
 }
+
+private class ChainingClassVisitor(api: APIVersion, next: ASMClassVisitor?) :
+    ASMClassVisitor(api.underlying, next)

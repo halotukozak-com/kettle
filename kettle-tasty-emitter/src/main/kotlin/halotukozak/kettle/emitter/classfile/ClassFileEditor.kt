@@ -135,26 +135,7 @@ object ClassFileEditor {
         val declared = declaredMembersOf(reader)
 
         val writer = NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS, reader)
-        reader.accept(
-            object : ClassVisitor(APIVersion.ASM9, writer) {
-                override fun visit(
-                    version: ClassFileVersion,
-                    access: AccessFlag,
-                    name: NonEmptyString,
-                    signature: String?,
-                    superName: NonEmptyString?,
-                    interfaces: List<NonEmptyString>,
-                ) {
-                    val merged = (interfaces + addInterfaces).distinct()
-                    super.visit(version, access, name, signature, superName, merged)
-                }
-
-                override fun visitEnd() {
-                    Emitter(this, declared).build()
-                    super.visitEnd()
-                }
-            },
-        )
+        reader.accept(AugmentingClassVisitor(writer, addInterfaces, declared, build))
         return writer.toByteArray()
     }
 
@@ -172,19 +153,7 @@ object ClassFileEditor {
         if (removeKeys.isEmpty()) return classBytes
         val reader = ClassReader(classBytes)
         val writer = NonLoadingClassWriter(0, reader)
-        reader.accept(
-            object : ClassVisitor(APIVersion.ASM9, writer) {
-                override fun visitMethod(
-                    access: AccessFlag,
-                    name: NonEmptyString,
-                    descriptor: NonEmptyString,
-                    signature: String?,
-                    exceptions: List<NonEmptyString>,
-                ): MethodVisitor? = ifOrNull("$name$descriptor" !in removeKeys) {
-                    super.visitMethod(access, name, descriptor, signature, exceptions)
-                }
-            },
-        )
+        reader.accept(MethodStrippingClassVisitor(writer, removeKeys))
         return writer.toByteArray()
     }
 
@@ -195,24 +164,7 @@ object ClassFileEditor {
     fun widenToPublic(classBytes: ByteArray, key: String): ByteArray {
         val reader = ClassReader(classBytes)
         val writer = NonLoadingClassWriter(0, reader)
-        reader.accept(
-            object : ClassVisitor(APIVersion.ASM9, writer) {
-                override fun visitMethod(
-                    access: AccessFlag,
-                    name: NonEmptyString,
-                    descriptor: NonEmptyString,
-                    signature: String?,
-                    exceptions: List<NonEmptyString>,
-                ): MethodVisitor? {
-                    val newAccess = if ("$name$descriptor" == key) {
-                        (access and AccessFlag.PRIVATE.inv()) or AccessFlag.PUBLIC
-                    } else {
-                        access
-                    }
-                    return super.visitMethod(newAccess, name, descriptor, signature, exceptions)
-                }
-            },
-        )
+        reader.accept(AccessWideningClassVisitor(writer, key))
         return writer.toByteArray()
     }
 
@@ -438,16 +390,74 @@ object ClassFileEditor {
             else -> {
                 val reader = ClassReader(classBytes)
                 val writer = ClassWriter(0, reader)
-                reader.accept(
-                    object : ClassVisitor(APIVersion.ASM9, writer) {
-                        override fun visitEnd() {
-                            super.visitPermittedSubclass(permittedSubclass)
-                            super.visitEnd()
-                        }
-                    },
-                )
+                reader.accept(PermittedSubclassAppendingClassVisitor(writer, permittedSubclass))
                 PermittedSubclassPatch.Patched(writer.toByteArray())
             }
+        }
+    }
+
+    private class AugmentingClassVisitor(
+        writer: ClassWriter,
+        private val addInterfaces: List<NonEmptyString>,
+        private val declared: Collection<NonEmptyString>,
+        private val build: Emitter.() -> Unit,
+    ) : ClassVisitor(APIVersion.ASM9, writer) {
+        override fun visit(
+            version: ClassFileVersion,
+            access: AccessFlag,
+            name: NonEmptyString,
+            signature: String?,
+            superName: NonEmptyString?,
+            interfaces: List<NonEmptyString>,
+        ) {
+            val merged = (interfaces + addInterfaces).distinct()
+            super.visit(version, access, name, signature, superName, merged)
+        }
+
+        override fun visitEnd() {
+            Emitter(this, declared).build()
+            super.visitEnd()
+        }
+    }
+
+    private class MethodStrippingClassVisitor(writer: ClassWriter, private val removeKeys: Set<String>) :
+        ClassVisitor(APIVersion.ASM9, writer) {
+        override fun visitMethod(
+            access: AccessFlag,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            signature: String?,
+            exceptions: List<NonEmptyString>,
+        ): MethodVisitor? = ifOrNull("$name$descriptor" !in removeKeys) {
+            super.visitMethod(access, name, descriptor, signature, exceptions)
+        }
+    }
+
+    private class AccessWideningClassVisitor(writer: ClassWriter, private val key: String) :
+        ClassVisitor(APIVersion.ASM9, writer) {
+        override fun visitMethod(
+            access: AccessFlag,
+            name: NonEmptyString,
+            descriptor: NonEmptyString,
+            signature: String?,
+            exceptions: List<NonEmptyString>,
+        ): MethodVisitor? {
+            val newAccess = if ("$name$descriptor" == key) {
+                (access and AccessFlag.PRIVATE.inv()) or AccessFlag.PUBLIC
+            } else {
+                access
+            }
+            return super.visitMethod(newAccess, name, descriptor, signature, exceptions)
+        }
+    }
+
+    private class PermittedSubclassAppendingClassVisitor(
+        writer: ClassWriter,
+        private val permittedSubclass: NonEmptyString,
+    ) : ClassVisitor(APIVersion.ASM9, writer) {
+        override fun visitEnd() {
+            super.visitPermittedSubclass(permittedSubclass)
+            super.visitEnd()
         }
     }
 }

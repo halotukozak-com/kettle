@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.asm
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Handle
+import org.objectweb.asm.ClassReader as ASMClassReader
 import org.objectweb.asm.ClassWriter as ASMClassWriter
 
 open class ClassWriter private constructor(override val underlying: ASMClassWriter) : ClassVisitor(underlying) {
@@ -11,11 +12,7 @@ open class ClassWriter private constructor(override val underlying: ASMClassWrit
         reader: ClassReader? = null,
         commonSuperClass: ((NonEmptyString, NonEmptyString) -> NonEmptyString)? = null,
     ) : this(
-        object : ASMClassWriter(reader?.underlying, flags) {
-            override fun getCommonSuperClass(type1: String, type2: String): String =
-                if (commonSuperClass != null) commonSuperClass(NES(type1), NES(type2)).toString()
-                else super.getCommonSuperClass(type1, type2)
-        },
+        CommonSuperClassWriter(reader?.underlying, flags, commonSuperClass),
     )
 
 
@@ -82,4 +79,14 @@ open class ClassWriter private constructor(override val underlying: ASMClassWrit
         const val COMPUTE_MAXS = ASMClassWriter.COMPUTE_MAXS
         const val COMPUTE_FRAMES = ASMClassWriter.COMPUTE_FRAMES
     }
+}
+
+private class CommonSuperClassWriter(
+    reader: ASMClassReader?,
+    flags: Int,
+    private val commonSuperClass: ((NonEmptyString, NonEmptyString) -> NonEmptyString)?,
+) : ASMClassWriter(reader, flags) {
+    override fun getCommonSuperClass(type1: String, type2: String): String =
+        if (commonSuperClass != null) commonSuperClass(NES(type1), NES(type2)).toString()
+        else super.getCommonSuperClass(type1, type2)
 }
