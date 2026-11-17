@@ -45,7 +45,7 @@ val area = shape match
 | Generics, `in`/`out` variance | ✅ | → Scala `-`/`+` |
 | Top-level functions/properties | ✅ | no synthetic wrapper class |
 | `object` / companion `object` | ✅ | real `MODULE$` singleton |
-| `data class` | ✅ | → case class: `copy`/`equals`/`unapply` |
+| `data class` | ✅ | → case class: `copy`/`equals`/`hashCode`/`unapply`; an inner data class is rejected by kotlinc (measured on 2.0.21) |
 | `enum class` | ✅ | → Scala 3 `enum` |
 | `sealed class`/`sealed interface` | ✅ | → `sealed trait`, compiler-checked exhaustiveness |
 | Extension functions | ✅ | dot-syntax |
@@ -64,6 +64,7 @@ val area = shape match
 | Companion factory (`operator fun invoke`) | ✅ | → Scala `apply` |
 | `internal` visibility | ✅ | filtered out of the emitted TASTy entirely |
 | `@JvmInline value class` | ✅ | direct, generic, nullable and `Any` positions; any representable underlying type; Scala-side construction via the companion `apply`, nested chains included; class properties, primary-constructor parameters and class member parameters |
+| Reified type parameters (`inline fun <reified T>`) | ⚠️ | an unused parameter derives as an ordinary generic function; a body that only needs the class (`is`, `as`, `as?`, `T::class.java`) derives a variant taking `using ClassTag[T]`, default parameters included; `typeOf`, member functions and `vararg` parameters stay refused, see [`unsupported-constructs.md`](unsupported-constructs.md#reified-type-parameter) |
 | Unsigned primitives (`UInt`, ...) | ✅ | raw round-trip value |
 | Function literal with receiver | ✅ | functional use; DSL *feel* doesn't carry over |
 | Callable/property references as values | ✅ | → `FunctionN` lambda |
@@ -81,7 +82,7 @@ val area = shape match
 |---|---|---|
 | `context(name: Type)` | ✅ | → Scala `using` clause |
 | Context parameter + extension receiver together | ✅ | |
-| `data class` `Mirror.Product` | ✅ | zero extra code — Scala 3's own typer does it |
+| `data class` `Mirror.Product` | ✅ | zero extra code — Scala 3's own typer synthesizes it from the case class |
 | Sealed-hierarchy `Mirror.Sum` | ✅ | flat and nested hierarchies |
 | `enum class` Mirror scaffolding | ⚠️ | `values`/`valueOf`/`fromOrdinal` ship; full `Mirror.Sum` not claimed |
 | Arrow's `Raise` DSL (`either`/`ensure`/`raise`/`recover`) | ✅ | built on the context-parameter/extension mechanisms above; real published Arrow |
@@ -177,7 +178,6 @@ Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.m
 
 | Construct | Why |
 |---|---|
-| Reified generics (`inline fun <reified T>`) | inlining-only, no bytecode shape to target |
 | Compiler contracts (`contract { ... }`) | source-only hint, zero runtime trace |
 | `@DslMarker` scope isolation | no implicit-receiver-scoped lambda in Scala |
 | `expect` declarations, JS/Native-aware facades | only the compiled JVM `actual` is ever read |
