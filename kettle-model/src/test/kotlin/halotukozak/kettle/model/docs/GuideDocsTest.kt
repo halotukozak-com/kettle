@@ -27,15 +27,24 @@ class GuideDocsTest {
 
     private fun page(name: String) = docs.resolve("guide/$name").readText()
 
-    private fun fixtureNames(filter: (Map<String, String>) -> Boolean): List<String> =
-        fixtures.listDirectoryEntries().filter { dir ->
+    private fun fixtureNames(filter: (Map<String, String>) -> Boolean): List<String> = fixtures
+        .listDirectoryEntries()
+        .filter { dir ->
             val setup = dir.resolve("setup.properties")
-            setup.exists() && filter(setup.readLines().filter { "=" in it }.associate { it.substringBefore('=') to it.substringAfter('=') })
-        }.map { it.name }.sorted()
+            setup.exists() &&
+                filter(
+                    setup.readLines().filter { "=" in it }.associate {
+                        it.substringBefore('=') to
+                            it.substringAfter('=')
+                    },
+                )
+        }.map { it.name }
+        .sorted()
 
-    private fun ledgerCount(line: Int, category: String): Int =
-        repo.resolve("kettle-compiler-plugin/kotlin-line-exclusions/kt$line.txt").readLines()
-            .count { !it.startsWith("#") && " | $category | " in it }
+    private fun ledgerCount(line: Int, category: String): Int = repo
+        .resolve("kettle-compiler-plugin/kotlin-line-exclusions/kt$line.txt")
+        .readLines()
+        .count { !it.startsWith("#") && " | $category | " in it }
 
     private fun compatibilityRows() =
         docs.resolve("COMPATIBILITY.md").readLines().filter { it.startsWith("| `") && "kctfork" in it }
@@ -44,9 +53,14 @@ class GuideDocsTest {
     fun `every repository path named in backticks on a guide page exists`() {
         val pathToken = Regex("`([A-Za-z0-9_./-]+/[A-Za-z0-9_.-]+\\.(?:kt|kts|scala|md|txt|properties|toml|yml|sh))`")
         val missing = pages.flatMap { doc ->
-            pathToken.findAll(doc.readText()).map { it.groupValues[1] }.distinct()
-                .filter { repo.resolve(it.substringBefore('/')).exists() || doc.parent.resolve(it.substringBefore('/')).exists() }
-                .filter { !repo.resolve(it).exists() && !doc.parent.resolve(it).exists() }
+            pathToken
+                .findAll(doc.readText())
+                .map { it.groupValues[1] }
+                .distinct()
+                .filter {
+                    repo.resolve(it.substringBefore('/')).exists() ||
+                        doc.parent.resolve(it.substringBefore('/')).exists()
+                }.filter { !repo.resolve(it).exists() && !doc.parent.resolve(it).exists() }
                 .map { "${doc.name}: $it" }
         }
         withClue("missing: $missing") { missing.shouldBeEmpty() }
@@ -56,13 +70,23 @@ class GuideDocsTest {
     fun `every fixture group named with a wildcard on a guide page has fixtures`() {
         val group = Regex("pluginDeriveFixtures/([a-z0-9]+)-\\*")
         val prefixes = fixtures.listDirectoryEntries().map { it.name.substringBefore('-') }.toSet()
-        val missing = pages.flatMap { doc -> group.findAll(doc.readText()).map { it.groupValues[1] }.filter { it !in prefixes }.toList() }
+        val missing = pages.flatMap { doc ->
+            group
+                .findAll(doc.readText())
+                .map { it.groupValues[1] }
+                .filter {
+                    it !in
+                        prefixes
+                }.toList()
+        }
         withClue("no fixtures for: $missing") { missing.shouldBeEmpty() }
     }
 
     @Test
     fun `the unsupported constructs summary lists every category once, under the right count`() {
-        val summary = page("unsupported-constructs.md").substringAfter("## Summary").substringBefore("## Why each construct")
+        val summary = page(
+            "unsupported-constructs.md",
+        ).substringAfter("## Summary").substringBefore("## Why each construct")
         summary shouldContain "The enum has ${UnsupportedConstruct.entries.size} categories."
         val rows = summary.lines().filter { it.startsWith("| Refused") || it.startsWith("| Partly refused") }
         val category = Regex("`([A-Z_]+)`")
@@ -74,10 +98,15 @@ class GuideDocsTest {
     @Test
     fun `the reified lane is described the same way on every page`() {
         val supported = page("supported.md")
-        val permanent = supported.substringAfter("## Not supported — permanent boundary").substringBefore("## Not supported yet")
+        val permanent = supported
+            .substringAfter(
+                "## Not supported — permanent boundary",
+            ).substringBefore("## Not supported yet")
         permanent shouldNotContain "Reified"
         supported shouldContain "using ClassTag"
-        val section = page("unsupported-constructs.md").substringAfter("### Reified type parameter").substringBefore("### Type alias")
+        val section = page(
+            "unsupported-constructs.md",
+        ).substringAfter("### Reified type parameter").substringBefore("### Type alias")
         val statedOnFixtures = mapOf(
             "default-valued parameters" to "reified-default-parameters",
             "multi-file facades" to "unsup151-65-multifile-reified",
@@ -113,7 +142,11 @@ class GuideDocsTest {
         val rows = compatibilityRows()
         mapOf("1.9.25" to 19, "2.0.21" to 20, "2.1.21" to 21, "2.2.21" to 22, "2.3.21" to 23, "2.4.21" to 24).forEach { (version, kt) ->
             val row = rows.single { it.startsWith("| `$version`") }
-            val count = Regex("(\\d+) files? not (?:applicable|compiled)").find(row)?.groupValues?.get(1)?.toInt()
+            val count = Regex("(\\d+) files? not (?:applicable|compiled)")
+                .find(row)
+                ?.groupValues
+                ?.get(1)
+                ?.toInt()
             withClue(version) { count shouldBe ledgerCount(kt, "API-ABSENT") }
         }
     }
@@ -123,7 +156,9 @@ class GuideDocsTest {
         val rows = compatibilityRows()
         mapOf("2.0.21" to 20, "2.1.21" to 21, "2.2.21" to 22).forEach { (version, kt) ->
             val row = rows.single { it.startsWith("| `$version`") }
-            withClue(version) { row shouldContain "${ledgerCount(kt, "K1-BEHAVIOURAL")} not supported (K1 behavioural)" }
+            withClue(
+                version,
+            ) { row shouldContain "${ledgerCount(kt, "K1-BEHAVIOURAL")} not supported (K1 behavioural)" }
         }
     }
 }
