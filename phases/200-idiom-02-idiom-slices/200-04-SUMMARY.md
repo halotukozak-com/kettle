@@ -26,3 +26,10 @@ Anonymous `object :` 15 -> 9; `as?` 38 -> 38.
 ## Proof
 
 `:kettle-tasty-emitter:compileKotlin`, `compileTestKotlin` + `--tests *ClassFileEditorTest *EnumRuntimeBackingTest`, `:kettle-testkit:compileKotlin/compileTestKotlin`, root `ktlintFormat` and `ktlintCheck`: BUILD SUCCESSFUL. Not run: other test suites, javap P1 diff, P2/P3 comparison (left to CI on PR 144).
+
+## Outcome (2026-11-17, user decision)
+
+The user reviewed the pull request for row 10 (anonymous objects to named classes) and closed it without merging: net +24 lines, the
+inline logic moves away from its call site, three of the six conversions in `asm/` are one-line subclasses that only exist to build the
+wrapper, and the census number is the only gain. Row 10 is dropped as low value. Row 11 (`as?`) stays as reviewed: no site rewritten,
+reasons in the table above. The branch `idiom/anonymous-objects-and-casts` is kept. Plan 04 is closed with no code change on main.
