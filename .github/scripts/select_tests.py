@@ -7,8 +7,10 @@ import sys
 
 JOBS = ["lint", "build", "test-kt", "test-plugin", "test-rest", "test-gradle-plugin", "showcase", "test-launchers"]
 REPORT_PRODUCERS = ["test-kt", "test-plugin", "test-rest", "test-gradle-plugin"]
-# test-launchers is never part of EVERYTHING: it takes about half an hour and only the sbt and Mill plugin modules select it.
+# test-launchers takes about half an hour, so a pull request selects it only through the sbt and Mill plugin rows and EVERYTHING
+# leaves it out. Push, schedule and manual runs add it, so the launcher classes also run on main.
 EVERYTHING = frozenset(REPORT_PRODUCERS + ["showcase"])
+EVERYTHING_ON_MAIN = EVERYTHING | {"test-launchers"}
 NOTHING = frozenset()
 
 
@@ -111,7 +113,7 @@ def to_flags(tests):
 
 def explain(event, paths):
     if event != "pull_request":
-        return to_flags(EVERYTHING), f"event {event} runs everything"
+        return to_flags(EVERYTHING_ON_MAIN), f"event {event} runs everything"
     paths = normalise(paths)
     if not paths:
         return to_flags(EVERYTHING), "no changed paths"
