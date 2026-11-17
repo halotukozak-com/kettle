@@ -1850,8 +1850,8 @@ Plans:
 
 Plans:
 - [ ] 222-01-PLAN.md — Flow terminal helpers (collectAll/foreach/fold) in kettle-coroutines-runtime (wave 1)
-- [ ] 222-02-PLAN.md — explicit Kotlin/Scala collection converters plus opt-in givens in kettle-runtime (wave 1)
-- [ ] 222-03-PLAN.md — narrowed `Conversion[Unit, kotlin.Unit]` given in kettle-coroutines-runtime (wave 2, after 222-01)
+- [ ] 222-02-PLAN.md — explicit Kotlin/Scala collection converters plus opt-in givens in kettle-runtime (wave 2, after 222-01)
+- [ ] 222-03-PLAN.md — narrowed `Conversion[Unit, kotlin.Unit]` given in kettle-coroutines-runtime (wave 3, after 222-02; includes Kotlin fixture wiring)
 
 ### Phase 223: RUNTIME-CLOSE-01 — Docs, Site and Closure
 
