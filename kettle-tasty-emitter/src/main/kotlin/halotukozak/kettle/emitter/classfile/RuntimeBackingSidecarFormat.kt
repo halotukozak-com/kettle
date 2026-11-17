@@ -73,14 +73,19 @@ internal fun boxedReturnSuffix(boxed: RuntimeBackingSpec.BoxedReturn?): String =
     " $BOXED_RETURN ${boxed.boxInternalName} ${boxed.rootDescriptor} ${if (boxed.nullableReturn) 1 else 0}"
 }
 
-/** Splits a trailing [boxedReturnSuffix] off [parts]; the first is the parsed value, the second the remaining parts. */
-internal fun splitBoxedReturn(parts: List<NonEmptyString>): Pair<RuntimeBackingSpec.BoxedReturn?, List<NonEmptyString>> {
+/** [parts] with the optional trailing [boxedReturnSuffix] split off as [boxedReturn]. */
+internal data class SplitBoxedReturn(val boxedReturn: RuntimeBackingSpec.BoxedReturn?, val parts: List<NonEmptyString>)
+
+/** Splits a trailing [boxedReturnSuffix] off [parts]. */
+internal fun splitBoxedReturn(parts: List<NonEmptyString>): SplitBoxedReturn {
     val present = parts.size >= 4 && parts[parts.size - 4] == BOXED_RETURN
     return if (present) {
-        RuntimeBackingSpec.BoxedReturn(parts[parts.size - 3], parts[parts.size - 2], parts.last() == NES("1")) to
-            parts.dropLast(4)
+        SplitBoxedReturn(
+            RuntimeBackingSpec.BoxedReturn(parts[parts.size - 3], parts[parts.size - 2], parts.last() == NES("1")),
+            parts.dropLast(4),
+        )
     } else {
-        null to parts
+        SplitBoxedReturn(null, parts)
     }
 }
 
@@ -122,15 +127,15 @@ internal fun parseSidecarSuffixes(
     from: Int,
     originalLine: String,
 ): Map<SidecarSuffixTag, List<NonEmptyString>> {
-    val result = mutableMapOf<SidecarSuffixTag, List<NonEmptyString>>()
-    var i = from
-    while (i < parts.size) {
-        val tag = SidecarSuffixTag.of(parts[i], originalLine)
-        require(i + 1 + tag.arity <= parts.size) { "malformed sidecar line '$originalLine'" }
-        result[tag] = parts.subList(i + 1, i + 1 + tag.arity)
-        i += 1 + tag.arity
+    return buildMap {
+        var i = from
+        while (i < parts.size) {
+            val tag = SidecarSuffixTag.of(parts[i], originalLine)
+            require(i + 1 + tag.arity <= parts.size) { "malformed sidecar line '$originalLine'" }
+            put(tag, parts.subList(i + 1, i + 1 + tag.arity))
+            i += 1 + tag.arity
+        }
     }
-    return result
 }
 
 /**
