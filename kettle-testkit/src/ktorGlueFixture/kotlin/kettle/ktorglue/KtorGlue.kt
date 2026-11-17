@@ -37,7 +37,10 @@ fun runRoutingSmokeTest(): String {
  * application and returns the response body. The only Kotlin is the `runBlocking`/`testApplication` suspend
  * scaffolding and the client request, which Scala cannot nest.
  */
-fun runApplication(configure: java.util.function.Consumer<io.ktor.server.application.Application>, path: String): String {
+fun runApplication(
+    configure: java.util.function.Consumer<io.ktor.server.application.Application>,
+    path: String
+): String {
     var result = ""
     runBlocking {
         testApplication {
