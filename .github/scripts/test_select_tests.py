@@ -32,6 +32,10 @@ def everything():
     return {key: key != "test-launchers" for key in ALL_JOBS + ["collect-reports"]}
 
 
+def everything_with_launchers():
+    return {key: True for key in ALL_JOBS + ["collect-reports"]}
+
+
 class GlobTest(unittest.TestCase):
     def matches(self, glob_pattern, path):
         return re.fullmatch(select_tests.glob_to_regex(glob_pattern), path) is not None
@@ -58,7 +62,7 @@ class EventTest(unittest.TestCase):
     def test_every_event_but_pull_request_selects_everything(self):
         for event in ["push", "schedule", "workflow_dispatch", "merge_group", ""]:
             with self.subTest(event=event):
-                self.assertEqual(select_tests.select(event, ["docs/a.md"]), everything())
+                self.assertEqual(select_tests.select(event, ["docs/a.md"]), everything_with_launchers())
 
     def test_reason_names_the_event(self):
         _, reason = select_tests.explain("schedule", ["docs/a.md"])
@@ -223,10 +227,13 @@ class LauncherJobTest(unittest.TestCase):
     def test_launcher_job_does_not_feed_collect_reports(self):
         self.assertFalse(pr("kettle-sbt-plugin/build.sbt")["collect-reports"])
 
-    def test_other_events_never_run_the_launcher_job(self):
+    def test_other_events_run_the_launcher_job(self):
         for event in ["push", "schedule", "workflow_dispatch"]:
             with self.subTest(event=event):
-                self.assertFalse(select_tests.select(event, ["kettle-sbt-plugin/build.sbt"])["test-launchers"])
+                self.assertTrue(select_tests.select(event, ["docs/a.md"])["test-launchers"])
+
+    def test_pull_requests_that_select_everything_still_leave_the_launcher_job_out(self):
+        self.assertFalse(pr("build.gradle.kts")["test-launchers"])
 
 
 class DerivedFlagsTest(unittest.TestCase):
