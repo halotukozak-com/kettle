@@ -268,7 +268,7 @@ class ScalaCliExportSbtTest {
                 "--- command ---\n" + negativeControl.command.joinToString(" ") +
                 "\n--- exit code ---\n" + negativeControl.exitCode +
                 "\n--- full output ---\n" + negativeControl.output +
-                "\n\nSCALACLI-01 negative control (exported project without the Kettle plugin cannot compile " +
+                "\n\nNegative control (exported project without the Kettle plugin cannot compile " +
                 "the TASTY-only construct): FAILED-AS-EXPECTED\n",
         )
 
@@ -296,7 +296,7 @@ class ScalaCliExportSbtTest {
             appendLine("--- sbt run output ---")
             appendLine(runResult.output)
             appendLine(
-                "SCALACLI-01 sbt redirect (real scala-cli export --sbt -> kettle-sbt-plugin applied -> " +
+                "sbt redirect (real scala-cli export --sbt -> kettle-sbt-plugin applied -> " +
                     "real forked-JVM run): PASS",
             )
         }

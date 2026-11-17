@@ -122,7 +122,7 @@ class DefaultForwarderRuntimeBackingTest {
     }
 
     @Test
-    fun `a trailing single drop emits byte-identical bytecode to the pre-DEFARG-02 shape`() {
+    fun `a trailing single drop emits byte-identical bytecode to the earlier shape`() {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
             descriptor = NES("(I)I"),
@@ -239,7 +239,7 @@ class DefaultForwarderRuntimeBackingTest {
     }
 
     @Test
-    fun `an extension-function forwarder loads its own receiver from local slot 1, never this or GETSTATIC -- DEFAULTBRIDGE-01`() {
+    fun `an extension-function forwarder loads its own receiver from local slot 1, never this or GETSTATIC`() {
         // fun Box.f(a: Int, b: Int = 1): Int, dropping b (mask=2): the receiver is THIS NEW METHOD's own
         // first declared parameter, loaded via ALOAD from slot 1 -- the supplied param `a` must come from
         // slot 2, not slot 1, the exact off-by-one this test exists to catch.

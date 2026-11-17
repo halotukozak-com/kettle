@@ -235,7 +235,7 @@ class MillPluginCacheNoOpTest {
         evidence.appendLine("run 3: lastModified=$mtime3 sha256=$sha3")
         evidence.appendLine()
 
-        val verdictLine = "MILL-02 second consecutive build is a no-op: " + if (verdictYes) "PASS" else "FAIL"
+        val verdictLine = "second consecutive build is a no-op: " + if (verdictYes) "PASS" else "FAIL"
         evidence.appendLine(verdictLine)
         if (!verdictYes) {
             evidence.appendLine()
@@ -247,7 +247,7 @@ class MillPluginCacheNoOpTest {
 
         // If run 2 re-derives (or any other bar above is missed), do NOT relax the assertion -- the
         // evidence is already committed above; let this assertion FAIL.
-        withClue("MILL-02 cache no-op check failed -- see committed evidence for detail:\n$failures") {
+        withClue("cache no-op check failed -- see committed evidence for detail:\n$failures") {
             verdictYes.shouldBeTrue()
         }
     }

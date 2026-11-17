@@ -638,7 +638,7 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     @Test
-    fun `FIDELITY-13 -- the facade recognizes any instance of its real host class as equal`(
+    fun `the facade recognizes any instance of its real host class as equal`(
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
@@ -730,7 +730,7 @@ class ModuleFacadeRuntimeBackingTest {
     )
 
     @Test
-    fun `VALCLASS-01 -- a value-class-mangled forwarder resolves the real hashed name and really calls it`(
+    fun `a value-class-mangled forwarder resolves the real hashed name and really calls it`(
         @TempDir tmp: Path,
     ) {
         val spec = mangledStretchSpec()
@@ -754,7 +754,7 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     @Test
-    fun `VALCLASS-01 -- zero matching mangled candidates is skipped with a located reason, never emitted`(
+    fun `zero matching mangled candidates is skipped with a located reason, never emitted`(
         @TempDir tmp: Path,
     ) {
         val spec = mangledStretchSpec()
@@ -800,7 +800,7 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     @Test
-    fun `VALCLASS-01 -- more than one matching mangled candidate is skipped with a located reason, never emitted`(
+    fun `more than one matching mangled candidate is skipped with a located reason, never emitted`(
         @TempDir tmp: Path,
     ) {
         val spec = mangledStretchSpec()
@@ -843,7 +843,7 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     @Test
-    fun `VALCLASS-01 -- an EXACT forwarder against the same host is byte-identical to the pre-change output`(
+    fun `an EXACT forwarder against the same host is byte-identical to the pre-change output`(
         @TempDir tmp: Path,
     ) {
         // The EXACT path must be entirely unchanged: a plain `fun` forwarder still resolves by exact name.
@@ -879,7 +879,7 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     @Test
-    fun `FIDELITY-13 -- a $package facade with no real host class gets no equals override`(
+    fun `a $package facade with no real host class gets no equals override`(
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(

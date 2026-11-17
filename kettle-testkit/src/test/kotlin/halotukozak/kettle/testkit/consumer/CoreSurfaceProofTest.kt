@@ -65,7 +65,7 @@ class CoreSurfaceProofTest {
                 outJar = tmp.resolve("core-derived-test9.jar"),
             ).report
 
-        println("[CPARITY-01] TastyAttributionPass.Report for the whole core fixture:")
+        println("TastyAttributionPass.Report for the whole core fixture:")
         println("  patched=${report.patched.map { it.fileName }}")
         println("  created=${report.created.map { it.fileName }}")
         println("  alreadyAttributed=${report.alreadyAttributed.map { it.fileName }}")

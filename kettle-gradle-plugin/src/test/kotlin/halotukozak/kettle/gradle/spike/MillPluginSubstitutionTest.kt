@@ -161,7 +161,7 @@ class MillPluginSubstitutionTest {
             appendLine(compileResult.output)
             appendLine("--- mill probe.run output ---")
             appendLine(runResult.output)
-            appendLine("MILL-01 both-target substitution + rung-3 execution: PASS")
+            appendLine("both-target substitution + rung-3 execution: PASS")
         }
         ExternalLauncher.recordMillEvidence("28-02-mill01-run-output.txt", runOutputEvidence)
     }

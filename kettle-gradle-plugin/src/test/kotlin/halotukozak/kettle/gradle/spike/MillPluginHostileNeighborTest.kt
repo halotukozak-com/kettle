@@ -181,7 +181,7 @@ class MillPluginHostileNeighborTest {
         evidence.appendLine()
 
         val verdictLine =
-            "MILL-01 hostile-neighbor purity across a persistent daemon: " + if (verdictYes) "PASS" else "FAIL"
+            "hostile-neighbor purity across a persistent daemon: " + if (verdictYes) "PASS" else "FAIL"
         evidence.appendLine(verdictLine)
         if (!verdictYes) {
             evidence.appendLine()
@@ -195,7 +195,7 @@ class MillPluginHostileNeighborTest {
 
         ExternalLauncher.recordMillEvidence("28-03-mill01-hostile-neighbor.txt", evidence.toString())
 
-        withClue("MILL-01 Test A (hostile-neighbor purity) failed -- see committed evidence:\n$failures") {
+        withClue("Test A (hostile-neighbor purity) failed -- see committed evidence:\n$failures") {
             verdictYes.shouldBeTrue()
         }
     }
@@ -350,7 +350,7 @@ class MillPluginHostileNeighborTest {
                 appendLine(failures.toString())
             }
             appendLine(
-                "MILL-01 derivation is a genuine out-of-process fork, even across a persistent daemon: " +
+                "derivation is a genuine out-of-process fork, even across a persistent daemon: " +
                     if (verdictYes) "PASS" else "FAIL",
             )
         }
@@ -361,7 +361,7 @@ class MillPluginHostileNeighborTest {
         )
 
         withClue(
-            "MILL-01 Test B (decisive fork-proof across a persistent daemon) failed -- see committed evidence:\n$failures",
+            "Test B (decisive fork-proof across a persistent daemon) failed -- see committed evidence:\n$failures",
         ) {
             verdictYes.shouldBeTrue()
         }

@@ -60,7 +60,7 @@ class DataClassMappingTest {
     }
 
     @Test
-    fun `data class method list is the ten synthesized case-class members plus the DEFARG-01 copy overloads`() {
+    fun `data class method list is the ten synthesized case-class members plus the reduced-arity copy overloads`() {
         val unit = mapOne(PKG, pointDecl())
         // Point(x: Int, y: Int): the copy-overload candidates are the trailing drops [0] and [], then the
         // single non-final drop [1] -- whose erased key copy(I) duplicates [0]'s and is SILENTLY DROPPED

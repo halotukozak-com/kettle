@@ -226,7 +226,7 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    fun `FIDELITY-09 -- a companion's own function records the real dollar-joined internal name, not the outer's`() {
+    fun `a companion's own function records the real dollar-joined internal name, not the outer's`() {
         // Before this fix, `classInternalName` was computed as if EVERY extracted class were top-level --
         // a companion's own function recorded jvmOwnerInternalName="kettle/sample/Companion" (missing the
         // `Point$` prefix kotlinc's real nested-class naming needs), a real, reproduced NoSuchMethodError

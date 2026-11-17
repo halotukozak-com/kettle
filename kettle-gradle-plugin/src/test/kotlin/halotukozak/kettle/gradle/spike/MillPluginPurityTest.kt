@@ -258,9 +258,9 @@ class MillPluginPurityTest {
         val hasKettleConsumer = kettleConsumerNotSupport.containsMatchIn(toolCpOutput)
 
         val mill01 = if (showResult.succeeded && hasAsm && hasKotlinMetadata && hasKettleConsumer) {
-            "MILL-01 bare header-import + mixin resolves the isolated tool classpath: CLOSED"
+            "bare header-import + mixin resolves the isolated tool classpath: CLOSED"
         } else {
-            "MILL-01 bare header-import + mixin resolves the isolated tool classpath: OPEN"
+            "bare header-import + mixin resolves the isolated tool classpath: OPEN"
         }
 
         ExternalLauncher.recordMillEvidence(
