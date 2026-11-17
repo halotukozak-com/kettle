@@ -42,6 +42,9 @@ dependencies {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
     }
     compileOnly("org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
+    // Only the Kotlin test fixture needs the stdlib at compile time; at runtime the derived stdlib from
+    // kettle-runtime stays the sole copy.
+    testCompileOnly("org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
 
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -103,6 +106,9 @@ tasks.named<ScalaCompile>("compileScala") {
 
 tasks.named<ScalaCompile>("compileTestScala") {
     dependsOn(deriveCoroutinesJar)
+    // Kotlin test fixtures (src/test/kotlin) are compiled first and put on the Scala test classpath.
+    dependsOn(tasks.named("compileTestKotlin"))
+    classpath += files(tasks.named("compileTestKotlin").map { it.outputs.files })
 }
 
 tasks.test {
