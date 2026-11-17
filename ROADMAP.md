@@ -809,7 +809,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 198: PUBLISH-04** (v0.28) — staged rehearsal and release runbook (user checkpoints).
 - [x] **Phase 199: IDIOM-01** (v0.30) — census script, baseline and ranked list; both plans done, ranked list approved by the user 2026-11-14.
 - [x] **Phase 200: IDIOM-02** (v0.30) — idiom slices per module group; all six plans done, PRs #139, #140 and #142 merged 2026-11-17.
-- [ ] **Phase 201: IDIOM-03** (v0.30) — inline audit with measurements.
+- [x] **Phase 201: IDIOM-03** (v0.30) — inline audit with measurements; both plans done, PR #155 merged, main green at 96d9eb1d 2026-11-17.
 - [ ] **Phase 202: IDIOM-04** (v0.30) — value-class audit, ranked candidates, pilot.
 - [ ] **Phase 203: IDIOM-05** (v0.30) — value-class and Name batches.
 - [ ] **Phase 204: IDIOM-06** (v0.30) — idiom guard, explicit API mode, closing census.
