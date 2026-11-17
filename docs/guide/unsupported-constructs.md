@@ -74,7 +74,7 @@ are refused by design or because of a platform limit.
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                         | Status today                                       | Why                                                                                          | Could we? | Condition                                                                  |
 |------------------------------------------------------------------|------------------------------------------------|----------------------------------------------------|----------------------------------------------------------------------------------------------|-----------|----------------------------------------------------------------------------|
-| Reified type parameter (`REIFIED_TYPE_PARAMETER`)                | `inline fun <reified T> isA(x: Any?) = x is T` | Refused                                            | Reification is kotlinc inlining the source at each call site; the compiled fallback has no type info | No        | Not for the general case; a hand-written Scala replacement per function (inferred) |
+| Reified type parameter (`REIFIED_TYPE_PARAMETER`)                | `inline fun <reified T> isA(x: Any?) = x is T` | Refused                                            | Reification is kotlinc inlining the source at each call site; the compiled fallback has no type info | Partly     | Call-site inlining cannot be reached from Scala; marker-free functions and the `using ClassTag` variants derive (see below) |
 
 ### Applied generic type
 
@@ -88,11 +88,23 @@ Diagnostic: `[applied generic type]`.
 
 ### Reified type parameter
 
-The whole function is refused, on both front ends, before any other mapping. The compiled method kotlinc
-keeps for Java interop carries no type information, and a Scala caller cannot trigger kotlinc's inlining, so
-exposing it would hand callers a method that throws at run time (measured as an `InvocationTargetException`).
-It is the single most frequent refusal on reified-heavy libraries (Ktor, Kotest, MockK, Koin). Where a library also
-publishes a `KClass`-taking overload (Kotest does), that form stays usable. Pinned by
+Kotlin compiles a `reified` type parameter by inlining the function body at each call site. The method kotlinc
+keeps for Java interop carries no type information, and a Scala caller cannot trigger call-site inlining, so
+calling that method as compiled throws at run time (measured as an `InvocationTargetException`). That limit is
+fixed; what Kettle can still do is derive a different method.
+
+- A reified parameter the body never uses is derived as an ordinary generic function.
+- When the body only needs the class (`is`, `as`, `as?`, `T::class.java` and calls forwarding to such code),
+  Kettle derives a variant that takes `using ClassTag[T]` and rewrites the markers to read it. The rewrite covers
+  bounded parameters, multi-file facades, `try`/`catch` bodies, marker-bearing anonymous classes and lambdas,
+  default-valued parameters, and string concatenation; targets must be public on the classpath.
+- The whole function is still refused, on both front ends and before any other mapping, when it keeps a marker
+  that a `ClassTag` cannot answer: `typeOf`, member functions, a `vararg` parameter, a superclass generic in a
+  type variable (Jackson's `TypeReference<T>`), suspend lambdas, a nullable is-check, and a singleton lambda
+  reached by instantiation. These are deferred to a later `KType`-based design; they are not shown to be
+  impossible.
+
+Where a library also publishes a `KClass`-taking overload (Kotest does), that form stays usable. Pinned by
 `ReifiedTypeParameterAcceptanceTest` and `UnsupportedFeatureSkipAcceptanceTest` in
 `kettle-compiler-plugin`. Diagnostic: `[reified type parameter]`.
 
