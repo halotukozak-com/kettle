@@ -48,9 +48,7 @@ class PermittedSubclassesDisagreementTest {
     private val shapeEntry = "kettle/dataenum/Shape.class"
 
     private fun sha256(path: Path): String =
-        MessageDigest.getInstance("SHA-256").digest(path.readBytes()).joinToString("") {
-            "%02x".format(it)
-        }
+        MessageDigest.getInstance("SHA-256").digest(path.readBytes()).toHexString()
 
     /**
      * A fresh COPY of [dataEnumSealedFixtureJar] with [shapeEntry] rewritten by [mutate], every other entry

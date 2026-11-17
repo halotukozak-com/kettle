@@ -20,7 +20,7 @@ import java.security.MessageDigest
 class ConsumerJarOracleKotlinStdlibJarTest {
     private fun sha256(path: Path): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))
-        return digest.joinToString("") { "%02x".format(it) }
+        return digest.toHexString()
     }
 
     private fun classpathEntries(): List<Path> = System

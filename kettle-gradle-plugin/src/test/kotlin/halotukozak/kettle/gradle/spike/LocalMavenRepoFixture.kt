@@ -142,6 +142,6 @@ object LocalMavenRepoFixture {
     /** Lowercase hex, NO trailing newline (Maven/coursier convention). */
     private fun digest(file: Path, algorithm: String): String {
         val bytes = MessageDigest.getInstance(algorithm).digest(Files.readAllBytes(file))
-        return bytes.joinToString("") { "%02x".format(it) }
+        return bytes.toHexString()
     }
 }

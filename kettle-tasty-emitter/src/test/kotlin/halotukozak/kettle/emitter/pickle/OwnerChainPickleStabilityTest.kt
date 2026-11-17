@@ -23,7 +23,7 @@ class OwnerChainPickleStabilityTest {
 
     private fun sha256(unit: Scala3SourceUnit): String {
         val bytes = Scala3TreePickler(NameTableWriter()).pickle(unit)
-        return MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        return MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
     }
 
     private fun standaloneChain(depth: Int): Scala3SourceUnit {

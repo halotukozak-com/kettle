@@ -125,6 +125,19 @@ class DerivedJarCacheTest {
         DerivedJarCache.contentHash(flipped) shouldNotBe hashA
     }
 
+    @Test
+    fun `contentHash matches known SHA-256 vectors for empty, all-byte-values and multi-buffer input`(
+        @TempDir cacheRoot: File,
+    ) {
+        fun hashOf(bytes: ByteArray) = DerivedJarCache.contentHash(File(cacheRoot, "x.jar").apply { writeBytes(bytes) })
+
+        hashOf(ByteArray(0)) shouldBe "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        hashOf(ByteArray(256) { it.toByte() }) shouldBe
+            "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+        hashOf(ByteArray(20_000) { (it % 251).toByte() }) shouldBe
+            "93a6015a3874a774dd59fdd5db19414b301525381eb5ddcc265cdcc68bb9d350"
+    }
+
     // --- 8: default cache root is not a build-tool location -----------------------------------
 
     @Test

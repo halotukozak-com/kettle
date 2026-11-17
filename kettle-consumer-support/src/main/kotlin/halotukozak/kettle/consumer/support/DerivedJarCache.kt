@@ -1,8 +1,10 @@
 package halotukozak.kettle.consumer.support
 
 import java.io.File
+import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.DigestOutputStream
 import java.security.MessageDigest
 
 /**
@@ -62,13 +64,8 @@ class DerivedJarCache(private val cacheRoot: File) {
         /** SHA-256 hex digest of [jar]'s full bytes -- the `jarContentHash` component of a cache key. */
         fun contentHash(jar: File): String {
             val digest = MessageDigest.getInstance("SHA-256")
-            jar.inputStream().use { input ->
-                val buf = ByteArray(8192)
-                for (read in generateSequence { input.read(buf).takeIf { it >= 0 } }) {
-                    digest.update(buf, 0, read)
-                }
-            }
-            return digest.digest().joinToString("") { "%02x".format(it) }
+            jar.inputStream().use { it.transferTo(DigestOutputStream(OutputStream.nullOutputStream(), digest)) }
+            return digest.digest().toHexString()
         }
 
         /** Convenience default cache root: `<user.home>/.kettle/consumer-cache`. Callers may override. */
