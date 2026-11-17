@@ -264,10 +264,9 @@ class MetadataTypeMapperImpl(
                     }
 
                     is KmClassifier.Class -> {
-                        callRecursive(classifierRefFunction, classifier.name, type, bundle).let { ref ->
-                            callRecursive(abbreviationOfFunction, type, bundle)?.let { ref.copy(abbreviation = it) }
-                                ?: ref
-                        }
+                        val ref = callRecursive(classifierRefFunction, classifier.name, type, bundle)
+                        val abbreviation = callRecursive(abbreviationOfFunction, type, bundle)
+                        if (abbreviation == null) ref else ref.copy(abbreviation = abbreviation)
                     }
 
                     is KmClassifier.TypeAlias -> {
@@ -307,16 +306,14 @@ class MetadataTypeMapperImpl(
             val simpleName = resolvedTarget.simpleName
             val target = resolvedTarget.kmClass
             val substitutes = type.arguments.mapIndexed { index, projection ->
-                ifOrNull(projection.type == null) {
-                    packageName?.let { pkg -> KTypeRef.arrayStarProjection(pkg, simpleName) }
+                ifOrNull(projection.type == null && packageName != null) {
+                    KTypeRef.arrayStarProjection(packageName, simpleName)
                         ?: target?.typeParameters?.getOrNull(index)?.let { parameter ->
-                            packageName?.let { pkg ->
-                                KTypeRef.starProjectionSubstitute(
-                                    pkg,
-                                    parameter.variance.toKotlin(),
-                                    boundedOnlyByAny = parameter.upperBounds.all { it.isKotlinAny() },
-                                )
-                            }
+                            KTypeRef.starProjectionSubstitute(
+                                packageName,
+                                parameter.variance.toKotlin(),
+                                boundedOnlyByAny = parameter.upperBounds.all { it.isKotlinAny() },
+                            )
                         }
                 }
             }
