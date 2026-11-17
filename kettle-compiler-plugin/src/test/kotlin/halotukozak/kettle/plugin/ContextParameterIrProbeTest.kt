@@ -2,17 +2,20 @@ package halotukozak.kettle.plugin
 
 import halotukozak.kettle.plugin.support.KettleCompilation
 import halotukozak.kettle.plugin.support.allFunctions
+import halotukozak.kettle.plugin.support.compilerAtLeast
 import halotukozak.kettle.plugin.support.contextParametersFlagArgs
 import halotukozak.kettle.plugin.support.named
 import halotukozak.kettle.plugin.support.qualifiedName
 import halotukozak.kettle.plugin.support.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.junit.jupiter.api.Test
@@ -82,12 +85,18 @@ class ContextParameterIrProbeTest {
         /** Measured index of the first `Context` parameter within `IrFunction.parameters`. */
         const val MEASURED_CONTEXT_PARAMETER_INDEX: Int = 0
 
-        /** Measured: no compiler flag is needed for `context(name: Type)` under the pinned kotlin-compiler. */
+        /** Measured: from Kotlin 2.4 no compiler flag is needed for `context(name: Type)`; earlier lines reject it as experimental. */
         const val MEASURED_REQUIRES_NO_COMPILER_FLAG: Boolean = true
     }
 
     @Test
-    fun `context parameters compile with no extra compiler flag under the pinned kotlin-compiler`() {
+    fun `context parameters need the experimental flag exactly on the lines where they are still Preview`() {
+        if (!compilerAtLeast(2, 4)) {
+            val result = KettleCompilation.compile("Context.kt" to CONTEXT_SOURCE, extraArgs = [])
+            result.success.shouldBeFalse()
+            result.messages shouldContain "is experimental and should be enabled explicitly"
+            return
+        }
         // Compiled with no extra compiler args, so a successful capture proves no flag is needed on this line.
         val module = captureIrModule("Context.kt", CONTEXT_SOURCE, extraArgs = [])
         MEASURED_REQUIRES_NO_COMPILER_FLAG.shouldBeTrue()

@@ -93,6 +93,7 @@ object KettleCompilation {
         val commonSources = files - platformSources.toSet()
         val extraArgs = buildList {
             add("-Xreturn-value-checker=check")
+            addAll(holdsInContractFlagArgs())
             if (platformSources.isNotEmpty()) {
                 add("-Xmulti-platform")
                 add("-Xcommon-sources=" + commonSources.joinToString(",") { sourcesDir.resolve(base.relativize(it).toString()).absolutePath })
@@ -193,3 +194,10 @@ internal fun KotlinCompilation.applyStdlibClasspathOverride() {
  */
 internal fun contextParametersFlagArgs(): List<String> =
     if (System.getProperty("kettle.kctfork.contextParametersFlag") == "true") ["-Xcontext-parameters"] else []
+
+/**
+ * `-Xallow-holdsin-contract` when this line's Test task opts into the flag (the line whose contracts DSL gates
+ * `holdsIn` behind it, which the vendored Arrow sources use), otherwise no arguments.
+ */
+internal fun holdsInContractFlagArgs(): List<String> =
+    if (System.getProperty("kettle.kctfork.holdsInContractFlag") == "true") ["-Xallow-holdsin-contract"] else []

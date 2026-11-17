@@ -1,6 +1,7 @@
 package halotukozak.kettle.plugin
 
 import halotukozak.kettle.plugin.support.KettleCompilation
+import halotukozak.kettle.plugin.support.jvmDefaultAllIsCompilerDefault
 import halotukozak.kettle.plugin.support.shouldCompile
 import halotukozak.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.withClue
@@ -19,7 +20,7 @@ import java.nio.file.Path
 import kotlin.io.path.name
 
 /**
- * MEASUREMENT test against the real pinned kotlinc 2.4.0 -- changes NO production code.
+ * MEASUREMENT test against the real pinned kotlinc -- changes NO production code.
  *
  * Freezes where kotlinc places the synthetic static `$default` bridge for an ABSTRACT member
  * (an interface's own abstract member, and an abstract class's own abstract member) that declares
@@ -146,17 +147,17 @@ class AbstractMemberDefaultGroundTruthTest {
         private const val SVC_DEFAULT_IMPLS_CLASS_NAME = $$"kettle/sample/Svc$DefaultImpls"
         private const val BASE_CLASS_NAME = "kettle/sample/Base"
 
-        // MEASURED (both required legs, jvm1.8 and jvm21): the pinned kotlinc's `-jvm-default=all`
-        // default puts a real interface default method AND its static `$default` bridge directly on
-        // the interface itself -- `Svc$DefaultImpls` also carries a copy of each bridge (binary-
-        // compatibility artifact), but every measured host below is the interface, matching
-        // Hypothesis A.
-        const val BAR_DEFAULT_HOST_JVM18: String = SVC_CLASS_NAME
-        const val BAR_DEFAULT_HOST_JVM21: String = SVC_CLASS_NAME
+        // MEASURED (kotlinc 1.9.25 .. 2.4.21, through the harness): from 2.3 the default `-jvm-default=all` puts a real interface
+        // default method AND its static `$default` bridge on the interface itself (`Svc$DefaultImpls` keeps a
+        // binary-compatibility copy); up to 2.2 the bridges live only in `Svc$DefaultImpls`.
+        private val SVC_DEFAULT_HOST: String =
+            if (jvmDefaultAllIsCompilerDefault) SVC_CLASS_NAME else SVC_DEFAULT_IMPLS_CLASS_NAME
+        val BAR_DEFAULT_HOST_JVM18: String = SVC_DEFAULT_HOST
+        val BAR_DEFAULT_HOST_JVM21: String = SVC_DEFAULT_HOST
         const val BAR_DEFAULT_DESCRIPTOR: String = "(Lkettle/sample/Svc;IILjava/lang/Object;)Ljava/lang/String;"
 
-        const val TWO_DEFAULT_HOST_JVM18: String = SVC_CLASS_NAME
-        const val TWO_DEFAULT_HOST_JVM21: String = SVC_CLASS_NAME
+        val TWO_DEFAULT_HOST_JVM18: String = SVC_DEFAULT_HOST
+        val TWO_DEFAULT_HOST_JVM21: String = SVC_DEFAULT_HOST
         const val TWO_DEFAULT_DESCRIPTOR: String =
             "(Lkettle/sample/Svc;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;"
 
@@ -175,7 +176,7 @@ class AbstractMemberDefaultGroundTruthTest {
     }
 
     @Test
-    fun `jvmTarget = 1_8 -- bar$default and two$default live on the interface itself, baz$default on the abstract class`(
+    fun `jvmTarget = 1_8 -- bar$default and two$default live on the interface or its DefaultImpls, baz$default on the abstract class`(
         @TempDir tmp: Path,
     ) {
         val [classesDir, facts] = measureLeg(tmp, "jvm1.8", jvmTarget = "1.8")
@@ -192,7 +193,7 @@ class AbstractMemberDefaultGroundTruthTest {
     }
 
     @Test
-    fun `jvmTarget = 21 -- the pinned compiler's default -jvm-default=all mode still hosts both bridges on the interface`(
+    fun `jvmTarget = 21 -- both bridges live where the compiler line's default -jvm-default mode puts them`(
         @TempDir tmp: Path,
     ) {
         val [classesDir, facts] = measureLeg(tmp, "jvm21", jvmTarget = "21")
