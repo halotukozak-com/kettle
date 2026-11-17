@@ -306,14 +306,19 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
     nested: Boolean,
 ): List<Scala3DefDef> {
     val primary = ctorDefDef(mappedCtorParams)
-    val ctorOverloads = mutableListOf<Scala3DefDef>()
-    if (!nested && !isValueClass && primaryConstructorParams.any { it.hasDefault }) {
-        ctorOverloads += primary.defaultOverloads(primaryConstructorParams, mappedCtorParams)
-    }
-    for (secondary in secondaryConstructors.filter { it.derivesOverloads(eligibleClass = !nested && !isValueClass) }) {
-        val mapped = secondary.params.map { Scala3Param(it.name, it.type.toScala3()) }
-        ctorOverloads += ctorDefDef(mapped)
-        ctorOverloads += ctorDefDef(mapped).defaultOverloads(secondary.params, mapped)
+    val ctorOverloads = buildList {
+        if (!nested && !isValueClass && primaryConstructorParams.any { it.hasDefault }) {
+            addAll(primary.defaultOverloads(primaryConstructorParams, mappedCtorParams))
+        }
+        for (secondary in secondaryConstructors.filter {
+            it.derivesOverloads(
+                eligibleClass = !nested && !isValueClass,
+            )
+        }) {
+            val mapped = secondary.params.map { Scala3Param(it.name, it.type.toScala3()) }
+            add(ctorDefDef(mapped))
+            addAll(ctorDefDef(mapped).defaultOverloads(secondary.params, mapped))
+        }
     }
     // The primary constructor occupies its own JVM signature but is not a member of `methods`, so it
     // joins the collision check and is dropped again afterwards.
@@ -342,32 +347,36 @@ private fun ctorDefDef(params: List<Scala3Param>) = Scala3DefDef(
 // or combined with a trailing-suffix drop, mirroring the function path's subset enumeration.
 private fun Scala3DefDef.defaultOverloads(declared: List<KValueParam>, mapped: List<Scala3Param>,): List<Scala3DefDef> {
     val trailingDefaultRun = declared.asReversed().takeWhile { it.hasDefault }.size
-    val overloads = mutableListOf<Scala3DefDef>()
-    for (dropCount in 1..trailingDefaultRun) {
-        val keepCount = mapped.size - dropCount
-        overloads += copy(
-            params = mapped.subList(0, keepCount).toList(),
-            synthesis = Scala3DefaultForward(
-                droppedParams = mapped.subList(keepCount, mapped.size).toNonEmpty(),
-                mask = (keepCount until mapped.size).sumOf { 1 shl it },
-            ),
-        )
-    }
     val trailingRunStart = mapped.size - trailingDefaultRun
     val nonTrailingDefaulted = (0 until trailingRunStart).filter { declared[it].hasDefault }
     val suffixes = listOf(emptySet<Int>()) + (1..trailingDefaultRun).map { k ->
         (mapped.size - k until mapped.size).toSet()
     }
-    for (dropped in defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes)) {
-        overloads += copy(
-            params = mapped.filterIndexed { i, _ -> i !in dropped },
-            synthesis = Scala3DefaultForward(
-                droppedParams = dropped.sorted().map { mapped[it] }.toNonEmpty(),
-                mask = dropped.sumOf { 1 shl it },
-            ),
-        )
+    return buildList {
+        for (dropCount in 1..trailingDefaultRun) {
+            val keepCount = mapped.size - dropCount
+            add(
+                copy(
+                    params = mapped.subList(0, keepCount).toList(),
+                    synthesis = Scala3DefaultForward(
+                        droppedParams = mapped.subList(keepCount, mapped.size).toNonEmpty(),
+                        mask = (keepCount until mapped.size).sumOf { 1 shl it },
+                    ),
+                ),
+            )
+        }
+        for (dropped in defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes)) {
+            add(
+                copy(
+                    params = mapped.filterIndexed { i, _ -> i !in dropped },
+                    synthesis = Scala3DefaultForward(
+                        droppedParams = dropped.sorted().map { mapped[it] }.toNonEmpty(),
+                        mask = dropped.sumOf { 1 shl it },
+                    ),
+                ),
+            )
+        }
     }
-    return overloads
 }
 
 // A secondary constructor derives overloads when it is public, has a defaulted parameter, lives in a

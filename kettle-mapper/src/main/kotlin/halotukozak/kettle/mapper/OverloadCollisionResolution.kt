@@ -11,6 +11,12 @@ import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
 
+private data class OperatorSignature(
+    val name: NonEmptyString,
+    val receiverType: Scala3TypeRef?,
+    val paramTypes: List<Scala3TypeRef>,
+)
+
 /**
  * Drops a synthesized operator-alias [Scala3DefDef] (`synthesis is Scala3OperatorAlias`, never a
  * real, ordinarily-named one) whose (name, receiver type, parameter types) signature collides with an
@@ -32,10 +38,10 @@ import halotukozak.kettle.util.dot
 context(mapper: KotlinToScala3Mapper)
 internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> =
     context(KSourceLocation.UNKNOWN) {
-        val seenSignatures = mutableSetOf<Triple<NonEmptyString, Scala3TypeRef?, List<Scala3TypeRef>>>()
+        val seenSignatures = mutableSetOf<OperatorSignature>()
         val realJvmKeys = filter { it.synthesis == null }.mapTo(mutableSetOf()) { it.realJvmOverloadKey }
         mapNotNull { method ->
-            val signature = Triple(method.name, method.receiverParam?.type, method.params.map { it.type })
+            val signature = OperatorSignature(method.name, method.receiverParam?.type, method.params.map { it.type })
             val alias = method.synthesis
             val encodedKey = method.encodedJvmOverloadKey
             when {
@@ -81,28 +87,28 @@ internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: 
     val declaredKeys = filter { it.synthesis !is Scala3DefaultForward }.mapTo(mutableSetOf()) { it.jvmOverloadKey }
 
     val seen = mutableSetOf<NonEmptyString>()
-    val kept = mutableListOf<Scala3DefDef>()
-    for (def in this) {
-        val key = def.jvmOverloadKey
-        when {
-            def.synthesis is Scala3DefaultForward && (key in seen || key in declaredKeys) -> {
-                mapper.refuse(
-                    UnsupportedConstruct.DEFAULT_ARGUMENT,
-                    "function",
-                    ownerFullName dot def.name,
-                    "omitting its defaulted parameter would produce the JVM signature $key, which another " +
-                        "overload of the same name already occupies; that specific overload is skipped and " +
-                        "the parameter must be supplied explicitly",
-                )
-            }
+    return buildList {
+        for (def in this@resolveDefaultOverloadCollisions) {
+            val key = def.jvmOverloadKey
+            when {
+                def.synthesis is Scala3DefaultForward && (key in seen || key in declaredKeys) -> {
+                    mapper.refuse(
+                        UnsupportedConstruct.DEFAULT_ARGUMENT,
+                        "function",
+                        ownerFullName dot def.name,
+                        "omitting its defaulted parameter would produce the JVM signature $key, which another " +
+                            "overload of the same name already occupies; that specific overload is skipped and " +
+                            "the parameter must be supplied explicitly",
+                    )
+                }
 
-            else -> {
-                seen += key
-                kept += def
+                else -> {
+                    seen += key
+                    add(def)
+                }
             }
         }
     }
-    return kept
 }
 
 /**

@@ -68,15 +68,16 @@ internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClas
 
     val innerOwnNames = inner.typeParameters.map { it.name }.toSet()
     val usedNames = (innerOwnNames + owner.typeParameters.map { it.name }).map { it.toString() }.toMutableSet()
-    val renames = mutableMapOf<NonEmptyString, NonEmptyString>()
-    for ((name) in owner.typeParameters) {
-        if (name in innerOwnNames) {
-            var candidate = "${name}Outer"
-            while (candidate in usedNames) {
-                candidate += "0"
+    val renames = buildMap {
+        for ((name) in owner.typeParameters) {
+            if (name in innerOwnNames) {
+                var candidate = "${name}Outer"
+                while (candidate in usedNames) {
+                    candidate += "0"
+                }
+                usedNames += candidate
+                put(name, NES(candidate))
             }
-            usedNames += candidate
-            renames[name] = NES(candidate)
         }
     }
 

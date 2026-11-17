@@ -24,11 +24,14 @@ import halotukozak.kettle.util.breakable
 import halotukozak.kettle.util.dot
 import halotukozak.kettle.util.nullable
 
+/** The Scala units mapped from one Kotlin source file. */
+internal data class MappedFile(val file: KFileDecl, val units: List<MappedUnit>)
+
 context(mapper: KotlinToScala3Mapper)
 internal fun KModule.mapModule(): MappedModule {
     mapper.unsupported.clear()
     mapper.topLevelDeclsByFullName = files.flatMap { it.classes }.associateBy { it.fullName }
-    val perFile = files.map { file -> file to file.toScala3() }
+    val perFile = files.map { file -> MappedFile(file, file.toScala3()) }
     val units = relocateCompanionNamedFactories(mergeCrossFileToplevelCollisions(perFile))
     return MappedModule(units, mapper.unsupported.toList())
 }
@@ -45,9 +48,7 @@ internal fun KModule.mapModule(): MappedModule {
  * property is aliased to its real getter name instead (a getter-less property skips that overload).
  */
 context(mapper: KotlinToScala3Mapper)
-internal fun mergeCrossFileToplevelCollisions(
-    perFile: List<Pair<KFileDecl, List<MappedUnit>>>,
-): List<Pair<KFileDecl, List<MappedUnit>>> {
+internal fun mergeCrossFileToplevelCollisions(perFile: List<MappedFile>): List<MappedFile> {
     data class FacadeRef(
         val fileIndex: Int,
         val unitIndex: Int,
@@ -231,7 +232,7 @@ internal fun mergeCrossFileToplevelCollisions(
     }
 
     return perFile.mapIndexed { fileIndex, [file, _] ->
-        file to working[fileIndex].filter { mappedUnit ->
+        MappedFile(file, working[fileIndex].filter { mappedUnit ->
             val unit = mappedUnit.unit
             if (!isFacadeUnit(unit)) {
                 true
@@ -239,7 +240,7 @@ internal fun mergeCrossFileToplevelCollisions(
                 val facade = checkNotNull(unit.objectDef) { "isFacadeUnit($unit) was true but objectDef is null" }
                 facade.methods.isNotEmpty() || facade.values.isNotEmpty() || facade.typeAliases.isNotEmpty()
             }
-        }
+        })
     }
 }
 
@@ -256,7 +257,7 @@ internal fun mergeCrossFileToplevelCollisions(
  * is left exactly where it is and reported, rather than risk emitting a broken companion member.
  */
 context(mapper: KotlinToScala3Mapper)
-internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<MappedUnit>>>): List<MappedUnit> {
+internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<MappedUnit> {
     val flat = perFile.flatMap { [file, units] -> units.map { file to it } }
     val result = flat.map { it.second }.toMutableList()
 
