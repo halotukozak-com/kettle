@@ -97,6 +97,10 @@ sourceSets.named("test") {
     runtimeClasspath = derivedCoroutinesJar + runtimeClasspath
 }
 
+tasks.named<ScalaCompile>("compileScala") {
+    dependsOn(deriveCoroutinesJar)
+}
+
 tasks.named<ScalaCompile>("compileTestScala") {
     dependsOn(deriveCoroutinesJar)
 }

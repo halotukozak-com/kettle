@@ -52,7 +52,7 @@ class FlowOpsTest:
     given CoroutineContext = job
     val source = new java.util.ArrayList[Int]()
     (1 to 1000).foreach(i => source.add(i))
-    val flow: Flow[Int] = FlowKt.asFlow(source)
+    val flow: Flow[Int] = FlowKt.cancellable(FlowKt.asFlow(source))
     val emitted = AtomicInteger(0)
     val future = Future.fromSuspend[Unit](flow.foreach { v =>
       emitted.incrementAndGet()
