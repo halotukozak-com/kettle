@@ -82,6 +82,15 @@ class UnsupportedFeatureTest {
     }
 
     @Test
+    fun `the guide separates the call-site inlining limit from the ClassTag variants`() {
+        val page = Files.readString(Path.of("..", "docs", "guide", "unsupported-constructs.md"))
+        val section = page.substringAfter("### Reified type parameter").substringBefore("### Type alias")
+        section shouldContain "using ClassTag"
+        section shouldContain "call-site inlining"
+        section shouldNotContain "single most frequent refusal"
+    }
+
+    @Test
     fun `render starts with the pre-08-04 backward-compatible prefix`() {
         val feature = UnsupportedFeature(
             construct = UnsupportedConstruct.MEMBER_NAME_COLLISION,
