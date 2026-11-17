@@ -143,6 +143,7 @@ kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/IntersectionBoun
 kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/IntersectionBoundShapeAcceptanceTest.kt
 kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/JvmDescriptorsTest.kt
 kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/MinimalClassRoundTripTest.kt
+kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/ModuleFacadeRuntimeBackingTest.kt
 kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/NestedClassShapeAcceptanceTest.kt
 kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/NestedSealedExhaustivenessAcceptanceTest.kt
 kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/ObjectShapeAcceptanceTest.kt
