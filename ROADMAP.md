@@ -830,7 +830,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 219: PERF-GUARD-01** (v0.33) — guards for the fixed sites, docs, closure.
 - [x] **Phase 220: RUNTIME-AUDIT-01** (v0.34) — audit of Scala-Kotlin interop friction with real Scala code, gap list with consumer evidence.
 - [x] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
-- [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — PLACEHOLDER: the approved features, test first (plans after Phase 221).
+- [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — Flow helpers, collection converters and the narrowed Unit given, each test first against a derived real jar.
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
 
 ## Phase Details
@@ -1840,13 +1840,18 @@ Plans:
 ### Phase 222: RUNTIME-BUILD-01 — Approved Features
 
 **Milestone**: v0.34
-**Goal:** PLACEHOLDER: the features approved in Phase 221 exist in `kettle-runtime`, each written test first.
+**Goal:** The features approved in Phase 221 exist (Flow helpers and the narrowed Unit given in `kettle-coroutines-runtime`, collection converters in `kettle-runtime`), each written test first.
 **Requirements**: RUNTIME-04
 **Depends on:** Phase 221.
 **Success criteria:**
 1. Each approved feature has failing tests first, then an implementation that compiles on every Scala leg in `kettleScalaPushLegs`.
 2. Each feature is exercised from Scala against a derived real jar, not only against hand-written stubs.
-**Plans:** not yet sized (planned after Phase 221)
+**Plans:** 3 plans
+
+Plans:
+- [ ] 222-01-PLAN.md — Flow terminal helpers (collectAll/foreach/fold) in kettle-coroutines-runtime (wave 1)
+- [ ] 222-02-PLAN.md — explicit Kotlin/Scala collection converters plus opt-in givens in kettle-runtime (wave 1)
+- [ ] 222-03-PLAN.md — narrowed `Conversion[Unit, kotlin.Unit]` given in kettle-coroutines-runtime (wave 2, after 222-01)
 
 ### Phase 223: RUNTIME-CLOSE-01 — Docs, Site and Closure
 
