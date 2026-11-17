@@ -52,7 +52,10 @@ class ClassLoadingTest {
     fun `classes written from bytes are loadable and the loader is closeable`(
         @TempDir tmp: Path,
     ) {
-        val bytes = ClassLoadingTest::class.java.getResourceAsStream("/" + ClassLoadingTest::class.java.name.replace('.', '/') + ".class")!!
+        val bytes = ClassLoadingTest::class.java
+            .getResourceAsStream(
+                "/" + ClassLoadingTest::class.java.name.replace('.', '/') + ".class",
+            )!!
             .use { it.readBytes() }
         val name = ClassLoadingTest::class.java.name.replace('.', '/')
         urlClassLoaderOfClasses(tmp, mapOf(name to bytes), ClassLoader.getPlatformClassLoader()).use { loader ->

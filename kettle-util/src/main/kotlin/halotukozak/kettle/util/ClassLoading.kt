@@ -10,7 +10,11 @@ fun urlClassLoaderOf(paths: List<Path>, parent: ClassLoader?): URLClassLoader =
 
 /** Writes each `internalName -> bytes` entry of [classes] as `<internalName>.class` under [dir], then returns a
  *  [urlClassLoaderOf] over [dir] so the classes resolve each other by ordinary lazy classloading. */
-fun urlClassLoaderOfClasses(dir: Path, classes: Map<String, ByteArray>, parent: ClassLoader?): URLClassLoader {
+fun urlClassLoaderOfClasses(
+    dir: Path,
+    classes: Map<String, ByteArray>,
+    parent: ClassLoader?
+): URLClassLoader {
     for ((internalName, bytes) in classes) {
         val classFile = dir.resolve("$internalName.class")
         Files.createDirectories(classFile.parent)
