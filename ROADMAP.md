@@ -833,6 +833,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — Flow helpers, collection converters and the narrowed Unit given, each test first against a derived real jar.
 - [ ] **Phase 224: IDIOM-07** (v0.30) — split `Scala3SourceUnit` into sealed variants so `RuntimeBackingSpec` needs no `requireNotNull` (user decision 2026-11-17: own phase; about 2750 constructions in tests, not behaviour-neutral; NOT planned yet, check conflicts with Phase 151 first).
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
+- [ ] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker.
 
 ## Phase Details
 
@@ -1697,6 +1698,24 @@ Plans:
 - [ ] 213-04-PLAN.md — wave 4: Scala consumer fixtures against real derived Arrow jars (`x.value`, `x.value = v`, `x.errorOrNull`)
 - [ ] 213-05-PLAN.md — wave 5: docs row and stale-text sweep, dashboard census regeneration
 
+
+### Phase 225: REIFIED-TYPEOF-01 — Support typeOf and Marker-Bearing Reified Functions
+
+**Milestone**: v0.32
+**Goal:** Kotlin inline functions with a reified type parameter that is used through `typeOf<T>()` (and the other marker-bearing shapes the ClassTag variant cannot carry) get a Scala-callable form. User decision 2026-11-17: this replaces the 2026-11-15 rule that `typeOf` stays refused.
+**Requirements**: ARROW-05 (reified), extended; a new requirement id is added when the first plan sizes the work.
+**Depends on:** Phase 209 (the ClassTag variant and the real-JVM smoke), and the Phase 151 reified research (plan 09: only 42.2% of target-library reified functions are simple, ktor-server-core 0 of 25, 13 of them use `typeOf`).
+**Approach (candidate, to be proven by the spike):** a Scala 3 `inline given KType[T]` in `kettle-runtime`, derived by a `scala.quoted` macro that builds a `kotlin.reflect.KType` (probably through `kotlin.jvm.internal.Reflection.typeOf`; to verify it works without kotlin-reflect); Kettle-emitted forwarders add a `using KType[T]` parameter list; a `ClassTag` is derivable from it. The macro alone does not fix the host still holding `reifiedOperationMarker` (it throws when called directly), so the host bytecode must be rewritten to load the `KType` parameter instead of the TYPE_OF marker, and the 12 anonymous crossinline classes with their own markers need regeneration.
+**Success criteria:**
+1. The spike records two measurements: (a) the macro `KType` equals kotlinc's `typeOf<T>()` for `List<User>`, nullable, variance and type parameters; (b) the TYPE_OF marker rewrite is feasible in the 13 ktor functions and the crossinline class cost is known. Any failure ends the phase with the evidence.
+2. If the spike passes: a Scala call of a `typeOf`-using Kotlin function compiles and returns the same result as the Kotlin call, proven against a real derived jar on Scala 3.3.9, 3.9.0 and 3.10.1.
+3. Each remaining refusal states its reason and sits on the intended-negatives list.
+**Plans:** not yet sized; plan 225-01 is the spike (test first, CI instead of full local suites).
+
+Plans:
+- [ ] 225-01-PLAN.md — spike: macro KType equality and TYPE_OF marker rewrite feasibility
+
+---
 
 ### Phase 214: ARROW-NEW-01 — Causes Found by the Extended Census
 
