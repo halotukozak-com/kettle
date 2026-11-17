@@ -70,14 +70,14 @@ import com.example.features.*
   assert(
     boxedCircleExplicit.value.radius == 1.0 && boxedCircleInferred.value.radius == 1.0 &&
       boxedCircleBare.value.radius == 1.0,
-    s"GENINFER-02 Box inference: got ${boxedCircleExplicit.value.radius}, ${boxedCircleInferred.value.radius}, ${boxedCircleBare.value.radius}",
+    s"Box inference: got ${boxedCircleExplicit.value.radius}, ${boxedCircleInferred.value.radius}, ${boxedCircleBare.value.radius}",
   )
   println(
     s"new Box(Circle(1.0)) [inferred] = $boxedCircleInferred, Box(Circle(1.0)) [bare, inferred] = $boxedCircleBare",
   )
   val pair = Pair(Tag("k"), Circle(2.0))
   val pairShown = pair.a.name + ":" + pair.b.radius
-  assert(pairShown == "k:2.0", s"GENINFER-02 two-type-param inference: got $pairShown")
+  assert(pairShown == "k:2.0", s"two-type-param inference: got $pairShown")
   println(s"""Pair(Tag("k"), Circle(2.0)) [both type args inferred] -> $pairShown""")
 
   println()
@@ -159,17 +159,17 @@ import com.example.features.*
   // there -- a documented limitation, see CopyPartialApplicationAcceptanceTest, not exercised here).
   val person = Person("ann", 30)
   val personTrailing = person.copy(name = "bob")
-  assert(personTrailing.name == "bob" && personTrailing.age == 30, s"DEFARG-01 trailing drop: got $personTrailing")
+  assert(personTrailing.name == "bob" && personTrailing.age == 30, s"trailing drop: got $personTrailing")
   val personLeading = person.copy(age = 31)
-  assert(personLeading.name == "ann" && personLeading.age == 31, s"DEFARG-01 leading drop: got $personLeading")
+  assert(personLeading.name == "ann" && personLeading.age == 31, s"leading drop: got $personLeading")
   println(s"""person.copy(name = "bob") = $personTrailing, person.copy(age = 31) = $personLeading""")
 
   // A NON-trailing default (b is defaulted but followed by required c) is omittable
   // positionally or by name; the dropped dummy is interleaved at b's ORIGINAL position.
   val middlePositional = middleDefault(1, 3)
-  assert(middlePositional == 5, s"DEFARG-02 positional: got $middlePositional")
+  assert(middlePositional == 5, s"positional: got $middlePositional")
   val middleNamed = middleDefault(a = 1, c = 3)
-  assert(middleNamed == 5, s"DEFARG-02 named: got $middleNamed")
+  assert(middleNamed == 5, s"named: got $middleNamed")
   println(s"middleDefault(1, 3) = $middlePositional, middleDefault(a = 1, c = 3) = $middleNamed")
 
   // A defaulted PRIMARY constructor parameter -- new Sized(3) uses kotlinc's real
@@ -177,38 +177,38 @@ import com.example.features.*
   // instead -- Sized has no secondary constructor, so that refusal is not exercised here; see
   // ConstructorDefaultAcceptanceTest.)
   val sized = new Sized(3)
-  assert(sized.area() == 15, s"DEFARG-03: got ${sized.area()}")
+  assert(sized.area() == 15, s"default argument: got ${sized.area()}")
   println(s"new Sized(3).area() = ${sized.area()}")
 
   // Interface delegation (`class Store : Repo by backing`) -- a delegated method, a
   // delegated val, and a delegated read/write var ALL forward to the backing instance; Store is usable
   // wherever a Repo is expected.
   val store = new Store(new Backing())
-  assert(store.find(7) == "row7", s"DELEG-01 method: got ${store.find(7)}")
-  assert(store.count == 3, s"DELEG-01 val: got ${store.count}")
+  assert(store.find(7) == "row7", s"method: got ${store.find(7)}")
+  assert(store.count == 3, s"val: got ${store.count}")
   val cursorBefore = store.cursor
   store.cursor = 9
-  assert(cursorBefore == 0 && store.cursor == 9, s"DELEG-01 var read+write: got $cursorBefore -> ${store.cursor}")
+  assert(cursorBefore == 0 && store.cursor == 9, s"var read+write: got $cursorBefore -> ${store.cursor}")
   def useAsRepo(r: Repo): String = r.find(1) + ":" + r.count.toString
   val repoTyped = useAsRepo(new Store(new Backing()))
-  assert(repoTyped == "row1:3", s"DELEG-01 supertype-typed use: got $repoTyped")
+  assert(repoTyped == "row1:3", s"supertype-typed use: got $repoTyped")
   println(s"store.find(7) = ${store.find(7)}, store.count = ${store.count}, cursor 0->9 (written from Scala), Store as Repo = $repoTyped")
 
   // A monomorphic typealias resolves transparently in a signature, via Mirror
   // derivation, and via pattern matching.
   def takeAliased(a: BoxAlias): Int = unboxAliased(a)
   val aliasSignature = takeAliased(AliasedBox(11))
-  assert(aliasSignature == 11, s"TYPEALIAS-01 signature: got $aliasSignature")
+  assert(aliasSignature == 11, s"signature: got $aliasSignature")
   val aliasMirror = summon[scala.deriving.Mirror.ProductOf[BoxAlias]].fromProduct(Tuple1(5)).asInstanceOf[AliasedBox].x
-  assert(aliasMirror == 5, s"TYPEALIAS-01 Mirror: got $aliasMirror")
+  assert(aliasMirror == 5, s"Mirror: got $aliasMirror")
   val aliasedValue: BoxAlias = AliasedBox(8)
   val aliasMatch = aliasedValue match { case AliasedBox(v) => v }
-  assert(aliasMatch == 8, s"TYPEALIAS-01 pattern match: got $aliasMatch")
+  assert(aliasMatch == 8, s"pattern match: got $aliasMatch")
   println(s"typealias BoxAlias = AliasedBox -- signature=$aliasSignature, Mirror=$aliasMirror, match=$aliasMatch")
 
   // A function-type typealias is usable as an ordinary Scala function value.
   val aliasFunction = applyHandler((n: Int) => "n=" + n.toString, 3)
-  assert(aliasFunction == "n=3", s"TYPEALIAS-02: got $aliasFunction")
+  assert(aliasFunction == "n=3", s"type alias function: got $aliasFunction")
   println(s"""typealias Handler = (Int) -> String -- applyHandler(n => "n="+n, 3) = $aliasFunction""")
 
   // A single-level `inner class`, Option B -- the outer instance is a leading
@@ -221,21 +221,21 @@ import com.example.features.*
   // A `@JvmInline value class` over a primitive AND over String -- erase-everywhere,
   // so the value-class name (Meters/Name) never appears in a Scala signature, only the underlying Double/String.
   val stretched = raw(stretch(3.0))
-  assert(stretched == 6.0, s"VALCLASS-01 primitive-underlying: got $stretched")
+  assert(stretched == 6.0, s"primitive-underlying: got $stretched")
   val greeted2 = nameOf(greetName("bob"))
-  assert(greeted2 == "hi bob", s"VALCLASS-01 String-underlying: got $greeted2")
+  assert(greeted2 == "hi bob", s"String-underlying: got $greeted2")
   println(s"""raw(stretch(3.0)) = $stretched, nameOf(greetName("bob")) = $greeted2""")
 
   // UInt/ULong/UByte/UShort ride the same erase+mangle mechanism -- the RAW
   // round-trip value only, never unsigned-correct arithmetic semantics.
   val addResult = addU(2, 3)
-  assert(addResult == 5, s"VALCLASS-02 UInt: got $addResult")
+  assert(addResult == 5, s"UInt: got $addResult")
   val wideResult = wideU(2L, 3L)
-  assert(wideResult == 5L, s"VALCLASS-02 ULong: got $wideResult")
+  assert(wideResult == 5L, s"ULong: got $wideResult")
   val byteResult = byteU(7.toByte).toInt
-  assert(byteResult == 7, s"VALCLASS-02 UByte: got $byteResult")
+  assert(byteResult == 7, s"UByte: got $byteResult")
   val shortResult = shortU(9.toShort).toInt
-  assert(shortResult == 9, s"VALCLASS-02 UShort: got $shortResult")
+  assert(shortResult == 9, s"UShort: got $shortResult")
   println(s"addU(2,3) = $addResult, wideU(2L,3L) = $wideResult, byteU(7) = $byteResult, shortU(9) = $shortResult")
 
   // Intersection-bound runtime round-trip and class-level + method-level f-bounds are both deferred to
