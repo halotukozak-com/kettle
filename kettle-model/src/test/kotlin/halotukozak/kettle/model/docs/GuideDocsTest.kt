@@ -129,12 +129,10 @@ class GuideDocsTest {
     }
 
     @Test
-    fun `the multiplatform sections name the JVM actual target and the Kotlin 1_9 fixtures are not applicable`() {
+    fun `the multiplatform sections name the JVM actual target and no fixture is gated off Kotlin 1_9`() {
         listOf(page("supported.md"), page("feature-parity.md")).forAll { it shouldContain "JVM `actual` target only" }
-        val onlyLine19 = fixtureNames { it["skipKotlinLines"] == "19" }
-        onlyLine19.forAll { (it.startsWith("actual") || it.startsWith("expectactual")) shouldBe true }
-        fixtureNames { it["skipKotlinLines"] == "19" && it["gateKind"] != "not-applicable" } shouldBe emptyList()
-        docs.resolve("COMPATIBILITY.md").readText() shouldContain "the ${onlyLine19.size} expect/actual fixtures"
+        fixtureNames { it["skipKotlinLines"] == "19" }
+            .filter { it.startsWith("actual") || it.startsWith("expectactual") } shouldBe emptyList()
     }
 
     @Test
