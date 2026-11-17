@@ -147,9 +147,9 @@ class AbstractMemberDefaultGroundTruthTest {
         private const val SVC_DEFAULT_IMPLS_CLASS_NAME = $$"kettle/sample/Svc$DefaultImpls"
         private const val BASE_CLASS_NAME = "kettle/sample/Base"
 
-        // MEASURED (kotlinc 1.9.25 .. 2.4.21): from 2.2 the default `-jvm-default=all` puts a real interface
+        // MEASURED (kotlinc 1.9.25 .. 2.4.21, through the harness): from 2.3 the default `-jvm-default=all` puts a real interface
         // default method AND its static `$default` bridge on the interface itself (`Svc$DefaultImpls` keeps a
-        // binary-compatibility copy); up to 2.1 the bridges live only in `Svc$DefaultImpls`.
+        // binary-compatibility copy); up to 2.2 the bridges live only in `Svc$DefaultImpls`.
         private val SVC_DEFAULT_HOST: String =
             if (jvmDefaultAllIsCompilerDefault) SVC_CLASS_NAME else SVC_DEFAULT_IMPLS_CLASS_NAME
         val BAR_DEFAULT_HOST_JVM18: String = SVC_DEFAULT_HOST
