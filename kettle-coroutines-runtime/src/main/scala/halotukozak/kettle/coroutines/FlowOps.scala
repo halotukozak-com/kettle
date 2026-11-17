@@ -6,14 +6,15 @@ import kotlinx.coroutines.flow.{Flow, FlowCollector}
 
 import scala.collection.mutable.ListBuffer
 
-/** Terminal operators on a derived [[Flow]] that hide the raw CPS plumbing (`summon[Continuation]`, the
-  * `T | CoroutineSuspended` cast, a hand-written [[FlowCollector]] subclass per call site).
-  *
-  * Each helper is a real suspend call: the caller's continuation is passed through to `Flow.collect`, so
-  * suspension and cancellation are the coroutine machinery's own. Collecting an unbounded flow never
-  * returns, exactly like Kotlin's own `toList`; cancel the enclosing coroutine to stop it.
-  */
-extension [A](flow: Flow[A])
+/**
+ * Terminal operators on a derived [[Flow]] that hide the raw CPS plumbing (`summon[Continuation]`, the
+ * `T | CoroutineSuspended` cast, a hand-written [[FlowCollector]] subclass per call site).
+ *
+ * Each helper is a real suspend call: the caller's continuation is passed through to `Flow.collect`, so
+ * suspension and cancellation are the coroutine machinery's own. Collecting an unbounded flow never
+ * returns, exactly like Kotlin's own `toList`; cancel the enclosing coroutine to stop it.
+ */
+extension [A](flow: Flow[A]) {
 
   /** Collects every element into an immutable Scala [[List]]. */
   def collectAll: Suspend[List[A]] =
@@ -28,6 +29,7 @@ extension [A](flow: Flow[A])
   def fold[R](z: R)(op: (R, A) => R): Suspend[R] =
     var acc = z
     collectWith(flow, a => acc = op(acc, a), _ => acc)
+}
 
 // Adapts the caller's Continuation[R] to the Continuation[Unit] that Flow.collect completes: a success is
 // replaced by `result(())`, a failure (kotlin.Result.Failure) is forwarded untouched.

@@ -1,6 +1,6 @@
 package halotukozak.kettle.coroutines
 
-import halotukozak.kettle.runtime.*
+import halotukozak.kettle.runtime.{foreach as _, *}
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.JobKt
 import kotlinx.coroutines.flow.{Flow, FlowCollector, FlowKt}
