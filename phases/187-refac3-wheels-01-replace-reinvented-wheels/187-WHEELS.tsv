@@ -1,0 +1,6 @@
+file	name	replacement	owning_module	wait_flag	verdict	test_file
+kettle-consumer-support/src/main/kotlin/halotukozak/kettle/consumer/support/DerivedJarCache.kt	contentHash hex join + read loop	ByteArray.toHexString() + DigestOutputStream/transferTo	kettle-consumer-support		equal	DerivedJarCacheTest.kt
+kettle-util/src/testFixtures/kotlin/halotukozak/kettle/util/Digests.kt	sha256 hex join	ByteArray.toHexString()	kettle-util		equal	DerivedJarCacheTest.kt
+kettle-consumer-support/src/main/kotlin/halotukozak/kettle/consumer/support/KotlinJarClassifier.kt	indexOfBytes	none (no stdlib ByteArray subsequence search)	kettle-consumer-support		differs	n/a-no-stdlib-form
+kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/pickle/NameTableWriter.kt	concat	none (reduce(plus) is O(n2) and throws on empty)	kettle-tasty-emitter	151-60..63	differs	n/a-no-stdlib-form
+buildSrc/src/main/kotlin/KettleKtlint.kt	chunked (char-budget)	none (stdlib chunked is by count)	buildSrc		differs	n/a-no-stdlib-form
