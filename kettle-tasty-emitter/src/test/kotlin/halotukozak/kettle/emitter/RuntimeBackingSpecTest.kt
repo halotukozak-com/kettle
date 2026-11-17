@@ -2242,7 +2242,7 @@ class RuntimeBackingSpecTest {
         forwarder.hostName shouldBe NES("plainFactory")
     }
 
-    // ---- Plan 40-05: the Seq-shaped facade descriptor vs. the real array-shaped host descriptor ----
+    // ---- The Seq-shaped facade descriptor vs. the real array-shaped host descriptor ----
 
     private fun facadeUnitForAll(methods: List<Scala3DefDef>): Scala3SourceUnit {
         val objectDef = Scala3ObjectDef(
