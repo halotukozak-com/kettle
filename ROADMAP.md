@@ -831,6 +831,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 220: RUNTIME-AUDIT-01** (v0.34) — audit of Scala-Kotlin interop friction with real Scala code, gap list with consumer evidence.
 - [x] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
 - [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — Flow helpers, collection converters and the narrowed Unit given, each test first against a derived real jar.
+- [ ] **Phase 224: IDIOM-07** (v0.30) — split `Scala3SourceUnit` into sealed variants so `RuntimeBackingSpec` needs no `requireNotNull` (user decision 2026-11-17: own phase; about 2750 constructions in tests, not behaviour-neutral; NOT planned yet, check conflicts with Phase 151 first).
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
 
 ## Phase Details
@@ -940,7 +941,7 @@ Plans:
 - [x] 151-35-PLAN.md — closing: bounds and default-argument lanes
 - [x] 151-36-PLAN.md — reified route (a) prototype (gated on plan 09)
 - [ ] 151-37-PLAN.md — closing: reified lane
-- [ ] 151-38-PLAN.md — OPTIONAL context-function DSL for T.() -> R
+- [ ] 151-38-PLAN.md — OPTIONAL context-function DSL for T.() -> R. Spike and for/against analysis first (151-38-SPIKE.md); the user is not convinced and decides after reading it (2026-11-17). Do not execute the plan before that.
 - [ ] 151-39-PLAN.md — closing: registry audit, follow-ups, requirement bookkeeping
 - [x] 151-40-PLAN.md — lift class/object/interface member and case-class companion member with a last vararg (Array encoding plus companion extension)
 - [x] 151-41-PLAN.md — lift parameterised-enum property accessors
