@@ -46,22 +46,21 @@ internal object InterfaceStaticForwarderRuntimeBacking {
         }
     }
 
+    private data class StaticMethod(val name: NonEmptyString, val descriptor: NonEmptyString)
+
     private data class Member(val name: NonEmptyString, val descriptor: NonEmptyString, val viaDefaultImpls: Boolean)
 
-    private fun staticMethods(classBytes: ByteArray): Set<Pair<NonEmptyString, NonEmptyString>> {
-        val statics = mutableSetOf<Pair<NonEmptyString, NonEmptyString>>()
+    private fun staticMethods(classBytes: ByteArray): Set<StaticMethod> = buildSet {
         ClassReader(classBytes).visit(
             onField = { _, _, _ -> },
-            onMethod = { access, name, descriptor -> if (access.isStatic) statics += name to descriptor },
+            onMethod = { access, name, descriptor -> if (access.isStatic) add(StaticMethod(name, descriptor)) },
         )
-        return statics
     }
 
     private fun forwardableMembers(
         reader: ClassReader,
-        defaultImplsStatics: Set<Pair<NonEmptyString, NonEmptyString>>,
-    ): List<Member> {
-        val members = mutableListOf<Member>()
+        defaultImplsStatics: Set<StaticMethod>,
+    ): List<Member> = buildList {
         reader.visit(
             onField = { _, _, _ -> },
             onMethod = { access, name, descriptor ->
@@ -70,14 +69,13 @@ internal object InterfaceStaticForwarderRuntimeBacking {
                 if (instanceMember) {
                     val staticDescriptor = NES("(L${reader.className};" + descriptor.toString().removePrefix("("))
                     when {
-                        !access.isAbstract -> members += Member(name, descriptor, viaDefaultImpls = false)
-                        name to staticDescriptor in defaultImplsStatics ->
-                            members += Member(name, descriptor, viaDefaultImpls = true)
+                        !access.isAbstract -> add(Member(name, descriptor, viaDefaultImpls = false))
+                        StaticMethod(name, staticDescriptor) in defaultImplsStatics ->
+                            add(Member(name, descriptor, viaDefaultImpls = true))
                     }
                 }
             },
         )
-        return members
     }
 
     private fun MethodVisitor.emitBody(

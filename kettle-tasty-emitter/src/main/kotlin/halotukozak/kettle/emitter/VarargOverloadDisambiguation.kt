@@ -21,6 +21,8 @@ import halotukozak.kettle.util.substringAfterLast
  * consumers always agree with no threading and no ordering requirement between them.
  */
 internal object VarargOverloadDisambiguation {
+    private data class DescribedDef(val def: Scala3DefDef, val descriptors: ForwarderDescriptors)
+
     /** The facade's own scalac-erased descriptor (Seq-shaped when `def`'s last parameter is a vararg)
      *  alongside the real kotlinc host's descriptor (array-shaped for that same vararg) -- the two also
      *  diverge on a `Nothing` component (facade keeps `scala.runtime.Nothing$`, host erases to
@@ -113,26 +115,28 @@ internal object VarargOverloadDisambiguation {
         // consumer already tolerates it (RuntimeBackingSpec's own per-forwarder runCatching contract) --
         // never propagate the exception into a caller that computes this for a WHOLE object's members.
         val withDescriptors = methods.mapNotNull { def ->
-            catchToNull { descriptorsOf(def) }?.let { def to it }
+            catchToNull { descriptorsOf(def) }?.let { DescribedDef(def, it) }
         }
         val existingNames = methods.map { it.name.toString() }.toSet()
-        val result = mutableMapOf<String, String>()
         val sameFacadeSignature = withDescriptors
             .groupBy { [def, d] -> def.name to d.facade }
             .values
             .filter { it.size > 1 }
-        for (group in sameFacadeSignature) {
-            result += if (group.any { it.second.varargElementInternalName != null }) {
-                varargNames(group, existingNames)
-            } else {
-                ownerNames(group, existingNames)
+        return buildMap {
+            for (group in sameFacadeSignature) {
+                putAll(
+                    if (group.any { it.descriptors.varargElementInternalName != null }) {
+                        varargNames(group, existingNames)
+                    } else {
+                        ownerNames(group, existingNames)
+                    },
+                )
             }
         }
-        return result
     }
 
     private fun varargNames(
-        group: List<Pair<Scala3DefDef, ForwarderDescriptors>>,
+        group: List<DescribedDef>,
         existingNames: Set<String>,
     ): Map<String, String> {
         val varargs = group.mapNotNull { [def, d] -> d.varargElementInternalName?.let { def to it } }
@@ -153,7 +157,7 @@ internal object VarargOverloadDisambiguation {
      * or when a proposed name is already taken.
      */
     private fun ownerNames(
-        group: List<Pair<Scala3DefDef, ForwarderDescriptors>>,
+        group: List<DescribedDef>,
         existingNames: Set<String>,
     ): Map<String, String> {
         val owners = group.map { [def, _] -> def.jvmOwnerInternalName }
