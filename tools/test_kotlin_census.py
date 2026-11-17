@@ -112,6 +112,30 @@ class LensTest(unittest.TestCase):
         self.assertEqual(count(source, "string_name_param"), 3)
 
 
+class LetChainTest(unittest.TestCase):
+    def test_single_let_is_not_counted(self):
+        self.assertEqual(count("val a = x?.let { it + 1 }", "let_chain"), 0)
+
+    def test_chain_of_two_is_not_counted(self):
+        self.assertEqual(count("val a = x.let { it + 1 }.let { it * 2 }", "let_chain"), 0)
+
+    def test_chain_of_three_counts_once(self):
+        self.assertEqual(count("val a = x.let { a(it) }\n    .let { b(it) }\n    ?.let { c(it) }", "let_chain"), 1)
+
+    def test_chain_of_four_counts_once(self):
+        source = "val a = x.let { a(it) }.let { b(it) }.let { c(it) }.let { d(it) }"
+        self.assertEqual(count(source, "let_chain"), 1)
+
+    def test_nested_let_counts_inner_site(self):
+        self.assertEqual(count("val a = x.let { y -> y.z?.let { w -> y + w } }", "let_chain"), 1)
+
+    def test_two_sequential_independent_lets_are_not_counted(self):
+        self.assertEqual(count("val a = x.let { it }\nval b = y.let { it }", "let_chain"), 0)
+
+    def test_let_inside_comment_or_string_is_ignored(self):
+        self.assertEqual(count('// x.let { y.let { z } }\nval s = "a.let { b.let { c } }"', "let_chain"), 0)
+
+
 class CensusTest(unittest.TestCase):
     def make_repo(self):
         root = tempfile.mkdtemp()

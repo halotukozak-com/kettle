@@ -24,7 +24,7 @@ LENS_PATTERNS = {
     "string_name_param": r"(?<!val )(?<!var )\b\w*(?:[Nn]ame|[Oo]wner|[Dd]escriptor|[Dd]esc)\w*\s*:\s*String\b(?!\?)",
     "string_name_field": r"\b(?:val|var)\s+\w*(?:[Nn]ame|[Oo]wner|[Dd]escriptor|[Dd]esc)\w*\s*:\s*String\b(?!\?)",
 }
-LENSES = tuple(LENS_PATTERNS)
+LENSES = (*LENS_PATTERNS, "let_chain")
 _COMPILED = {lens: re.compile(pattern) for lens, pattern in LENS_PATTERNS.items()}
 _IMPORT_LINE = re.compile(r"^[ \t]*import\b.*$", re.MULTILINE)
 
@@ -80,9 +80,49 @@ def strip(source):
     return "".join(out)
 
 
+_LET_OPEN = re.compile(r"\.let\s*\{")
+_LET_LINK = re.compile(r"\s*\??\.let\s*\{")
+
+
+def _closing_brace(text, open_index):
+    depth = 0
+    for i in range(open_index, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return i
+    return len(text) - 1
+
+
+def let_chain_sites(text):
+    """Counts `.let {` chains of three or more links plus `.let {` sites nested inside another `.let {` body."""
+    spans = [(m.end() - 1, _closing_brace(text, m.end() - 1)) for m in _LET_OPEN.finditer(text)]
+    nested = sum(1 for i, (start, _) in enumerate(spans) if any(o < start < c for o, c in spans[:i]))
+    starts = {start for start, _ in spans}
+    chains = 0
+    for start, end in spans:
+        # Count a chain only from its first link: skip links that follow another `.let { }` directly.
+        preceded = any(c < start and _LET_LINK.fullmatch(text[c + 1:start + 1]) for _, c in spans)
+        if preceded:
+            continue
+        length = 1
+        while True:
+            link = _LET_LINK.match(text, end + 1)
+            if link is None or link.end() - 1 not in starts:
+                break
+            end = _closing_brace(text, link.end() - 1)
+            length += 1
+        chains += length >= 3
+    return nested + chains
+
+
 def count_lenses(source):
     text = _IMPORT_LINE.sub(lambda m: _blank(m.group(0)), strip(source))
-    return {lens: len(pattern.findall(text)) for lens, pattern in _COMPILED.items()}
+    counts = {lens: len(pattern.findall(text)) for lens, pattern in _COMPILED.items()}
+    counts["let_chain"] = let_chain_sites(text)
+    return counts
 
 
 def modules(root):
