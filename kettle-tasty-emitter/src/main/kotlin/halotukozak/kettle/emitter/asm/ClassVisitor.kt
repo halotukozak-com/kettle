@@ -210,5 +210,4 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
     }
 }
 
-private class ChainingClassVisitor(api: APIVersion, next: ASMClassVisitor?) :
-    ASMClassVisitor(api.underlying, next)
+private class ChainingClassVisitor(api: APIVersion, next: ASMClassVisitor?) : ASMClassVisitor(api.underlying, next)
