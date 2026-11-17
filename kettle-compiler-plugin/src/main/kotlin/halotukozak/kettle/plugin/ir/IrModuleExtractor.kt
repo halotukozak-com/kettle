@@ -46,6 +46,7 @@ import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrFile
+import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -60,6 +61,7 @@ import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.classIdOrFail
+import org.jetbrains.kotlin.ir.util.fqNameWhenAvailable
 import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.load.java.JvmAbi
 import org.jetbrains.kotlin.types.Variance
@@ -112,7 +114,44 @@ class IrModuleExtractor {
         ]
     }
 
-    fun extract(module: IrModuleFragment): KModule = KModule(files = module.files.map { extractFile(it) })
+    /**
+     * Identifies one parameter of an `expect` function or constructor by its function's fully qualified
+     * name, its regular parameter types and its own name -- everything an `actual` counterpart repeats
+     * verbatim, since Kotlin requires the two signatures to match.
+     */
+    private data class ParameterKey(val owner: String, val parameterTypes: List<KTypeRef>, val name: String)
+
+    /**
+     * The parameters that carry a default value on their `expect` declaration. A K1 front end (Kotlin 1.9)
+     * keeps `expect` declarations in the IR beside their `actual`s and leaves the default values on the
+     * `expect` side only; K2 drops the `expect` declarations and puts the defaults on the `actual`. Empty
+     * on K2, so the lookup in [toKotlin] never changes anything there.
+     */
+    private var expectDefaults: Set<ParameterKey> = emptySet()
+
+    fun extract(module: IrModuleFragment): KModule {
+        expectDefaults = module.files.flatMap { it.declarations }.flatMap { collectExpectDefaults(it) }.toSet()
+        return KModule(files = module.files.map { extractFile(it) })
+    }
+
+    private fun collectExpectDefaults(declaration: IrDeclaration): List<ParameterKey> = when (declaration) {
+        is IrClass -> declaration.declarations.flatMap { collectExpectDefaults(it) }
+
+        is IrFunction if declaration.isExpect -> declaration.regularParameters()
+            .filter { it.defaultValue != null }
+            .map { it.parameterKey(declaration) }
+
+        else -> []
+    }
+
+    private fun IrValueParameter.parameterKey(function: IrFunction): ParameterKey = ParameterKey(
+        owner = function.fqNameWhenAvailable?.asString().orEmpty(),
+        parameterTypes = function.regularParameters().map { it.type.toKotlin() },
+        name = name.asString(),
+    )
+
+    private fun IrValueParameter.hasDefaultValue(): Boolean = defaultValue != null ||
+        (parent as? IrFunction)?.let { parameterKey(it) in expectDefaults } == true
 
     private fun extractFile(file: IrFile): KFileDecl {
         val pkg = file.packageFqName.asString()
@@ -122,11 +161,11 @@ class IrModuleExtractor {
         val typeAliases = mutableListOf<KTypeAliasDecl>()
         for (decl in file.declarations) {
             when (decl) {
-                is IrClass -> extractClass(pkg, decl, file)?.let(classes::add)
+                is IrClass if !decl.isExpect -> extractClass(pkg, decl, file)?.let(classes::add)
 
-                is IrSimpleFunction if decl.isEligibleMember() -> functions += extractFunction(decl, file)
+                is IrSimpleFunction if !decl.isExpect && decl.isEligibleMember() -> functions += extractFunction(decl, file)
 
-                is IrProperty if !decl.hasExtensionReceiver() && !decl.hasContextParameters() -> properties += extractProperty(decl, file)
+                is IrProperty if !decl.isExpect && !decl.hasExtensionReceiver() && !decl.hasContextParameters() -> properties += extractProperty(decl, file)
 
                 is IrTypeAlias if decl.visibility.toKVisibility() == KVisibility.PUBLIC -> {
                     typeAliases += KTypeAliasDecl(
@@ -600,7 +639,7 @@ class IrModuleExtractor {
         // `<name>$default(..., int mask, Object marker)` synthetic static method alongside the real one --
         // this flag just records which parameters carry a Kotlin default so KotlinToScala3Mapper can find
         // a function's trailing default run.
-        hasDefault = this.defaultValue != null,
+        hasDefault = hasDefaultValue(),
         varargElementType = this.varargElementType?.toKotlin(),
     )
 
