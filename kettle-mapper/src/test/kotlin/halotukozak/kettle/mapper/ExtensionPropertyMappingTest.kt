@@ -1,7 +1,9 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KModule
+import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
@@ -77,5 +79,26 @@ class ExtensionPropertyMappingTest {
 
         methods.associate { it.name.toString() to it.jvmOwnerInternalName.toString() } shouldBe
             mapOf("value" to "kettle/sample/ExtKt", "value_=" to "kettle/sample/ExtKt")
+    }
+
+    @Test
+    fun `a class-member accessor is pickled under its real JVM name while a facade accessor is not`() {
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            functions = accessors(isVar = true),
+        )
+        val result = KModule([KFileDecl(PKG, NES("Holder.kt"), classes = [holder])]).mapped()
+        result.diagnostics.shouldBeEmpty()
+        val classMethods = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+
+        classMethods.associate { it.name.toString() to it.targetName?.toString() } shouldBe
+            mapOf("value" to "getValue", "value_=" to "setValue")
+        mapMethods(isVar = true).map { it.targetName }.distinct() shouldBe listOf(null)
     }
 }

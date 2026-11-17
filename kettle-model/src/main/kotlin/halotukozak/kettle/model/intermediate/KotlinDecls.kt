@@ -342,6 +342,12 @@ data class KFunctionDecl(
      * Only meaningful together with [hostHoldsReifiedMarker]; false when unknown.
      */
     val reifiedMarkersAreSimple: Boolean = false,
+    /**
+     * True for the getter or setter an extension property lowers to ([extensionPropertyAccessors]). Its
+     * [jvmMethodName] is the accessor's compiled name (`getValue`), which is not an author-chosen alternate
+     * name, so the mapper emits no second member under it.
+     */
+    val isPropertyAccessor: Boolean = false,
 ) {
     init {
         require(extensionReceiver == null || valueParameters.none { it.name == extensionReceiver.name }) {
@@ -691,6 +697,7 @@ fun extensionPropertyAccessors(
         typeParameters = typeParameters,
         extensionReceiver = receiver,
         hasParameterClause = false,
+        isPropertyAccessor = true,
         isAbstract = isAbstract,
         visibility = visibility,
         location = location,
