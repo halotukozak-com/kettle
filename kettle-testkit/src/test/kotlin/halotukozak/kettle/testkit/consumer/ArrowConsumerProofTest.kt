@@ -9,6 +9,7 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldAllResolveToPackageFacade
 import halotukozak.kettle.util.classBytesFromJar
+import halotukozak.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -24,7 +25,6 @@ import java.io.File
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Modifier
 import java.lang.reflect.Proxy
-import java.net.URLClassLoader
 import java.nio.file.Path
 import java.util.jar.JarFile
 
@@ -384,10 +384,8 @@ class ArrowConsumerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        val loader = URLClassLoader(
-            ([d.jar] + arrowSiblingJars + ScalaOracle.classpathEntries + kettleRuntimeJar)
-                .map { it.toUri().toURL() }
-                .toTypedArray(),
+        val loader = urlClassLoaderOf(
+            [d.jar] + arrowSiblingJars + ScalaOracle.classpathEntries + kettleRuntimeJar,
             ClassLoader.getPlatformClassLoader(),
         )
         val owner = loader.loadClass($$"arrow.core.raise.RaiseKt$package$")
@@ -893,10 +891,8 @@ class ArrowConsumerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        val loader = URLClassLoader(
-            ([d.jar] + arrowSiblingJars + ScalaOracle.classpathEntries + kettleRuntimeJar)
-                .map { it.toUri().toURL() }
-                .toTypedArray(),
+        val loader = urlClassLoaderOf(
+            [d.jar] + arrowSiblingJars + ScalaOracle.classpathEntries + kettleRuntimeJar,
             ClassLoader.getPlatformClassLoader(),
         )
         val classTagClass = loader.loadClass("scala.reflect.ClassTag")

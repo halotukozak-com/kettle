@@ -47,4 +47,20 @@ class ClassLoadingTest {
             loader.getResource("marker.txt")?.readText() shouldBe "x"
         }
     }
+
+    @Test
+    fun `classes written from bytes are loadable and the loader is closeable`(
+        @TempDir tmp: Path,
+    ) {
+        val bytes = ClassLoadingTest::class.java
+            .getResourceAsStream(
+                "/" + ClassLoadingTest::class.java.name.replace('.', '/') + ".class",
+            )!!
+            .use { it.readBytes() }
+        val name = ClassLoadingTest::class.java.name.replace('.', '/')
+        urlClassLoaderOfClasses(tmp, mapOf(name to bytes), ClassLoader.getPlatformClassLoader()).use { loader ->
+            tmp.resolve("$name.class").toFile().exists() shouldBe true
+            loader.urLs.toList() shouldBe [tmp.toUri().toURL()]
+        }
+    }
 }
