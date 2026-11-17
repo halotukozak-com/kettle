@@ -282,9 +282,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<Pair<KFileDecl, List<
                 for (m in facade.methods) {
                     val targetIndex = companionIndex[pkg dot m.name]
                     when {
-                        targetIndex == null -> {
-                            keptMethods += m
-                        }
+                        targetIndex == null -> keptMethods += m
 
                         m.receiverParam != null || m.synthesis is Scala3OperatorAlias -> {
                             val reason = if (m.receiverParam != null) "extension receiver" else "operator alias"

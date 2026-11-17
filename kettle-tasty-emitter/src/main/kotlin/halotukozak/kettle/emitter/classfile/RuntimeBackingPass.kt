@@ -54,57 +54,91 @@ object RuntimeBackingPass {
                     skippedReasons += "kettle: ${spec.rootInternalName}.class not found; runtime backing skipped"
                 } else {
                     when (spec) {
-                        is RuntimeBackingSpec.CaseClass -> {
-                            applyCaseClass(spec, rootDir, rootClassFile, backedFiles, skippedReasons)
-                        }
+                        is RuntimeBackingSpec.CaseClass -> applyCaseClass(
+                            spec,
+                            rootDir,
+                            rootClassFile,
+                            backedFiles,
+                            skippedReasons,
+                        )
 
-                        is RuntimeBackingSpec.PlainAccessors -> {
-                            applyPlainAccessors(spec, rootDir, rootClassFile, backedFiles, skippedReasons)
-                        }
+                        is RuntimeBackingSpec.PlainAccessors -> applyPlainAccessors(
+                            spec,
+                            rootDir,
+                            rootClassFile,
+                            backedFiles,
+                            skippedReasons,
+                        )
 
-                        is RuntimeBackingSpec.DefaultForward -> {
-                            applyDefaultForward(spec, rootDir, rootClassFile, backedFiles, skippedReasons)
-                        }
+                        is RuntimeBackingSpec.DefaultForward -> applyDefaultForward(
+                            spec,
+                            rootDir,
+                            rootClassFile,
+                            backedFiles,
+                            skippedReasons,
+                        )
 
-                        is RuntimeBackingSpec.OperatorAliasRoot -> {
-                            applyOperatorAliasRoot(spec, rootClassFile, backedFiles, skippedReasons)
-                        }
+                        is RuntimeBackingSpec.OperatorAliasRoot -> applyOperatorAliasRoot(
+                            spec,
+                            rootClassFile,
+                            backedFiles,
+                            skippedReasons,
+                        )
 
-                        is RuntimeBackingSpec.DirectBoxBridgeRoot -> {
-                            applyDirectBoxBridgeRoot(spec, rootClassFile, backedFiles, skippedReasons)
-                        }
+                        is RuntimeBackingSpec.DirectBoxBridgeRoot -> applyDirectBoxBridgeRoot(
+                            spec,
+                            rootClassFile,
+                            backedFiles,
+                            skippedReasons,
+                        )
 
-                        is RuntimeBackingSpec.CtorDefaultForward -> {
-                            applyCtorDefaultForward(spec, rootClassFile, backedFiles, skippedReasons)
-                        }
+                        is RuntimeBackingSpec.CtorDefaultForward -> applyCtorDefaultForward(
+                            spec,
+                            rootClassFile,
+                            backedFiles,
+                            skippedReasons,
+                        )
 
-                        is RuntimeBackingSpec.EnumClass -> {
-                            applyEnumClass(spec, rootDir, rootClassFile, backedFiles, skippedReasons)
-                        }
+                        is RuntimeBackingSpec.EnumClass -> applyEnumClass(
+                            spec,
+                            rootDir,
+                            rootClassFile,
+                            backedFiles,
+                            skippedReasons,
+                        )
 
-                        is RuntimeBackingSpec.SuspendForward -> {
-                            applySuspendForward(spec, rootClassFile, skippedReasons, verifiedMembers)
-                        }
+                        is RuntimeBackingSpec.SuspendForward -> applySuspendForward(
+                            spec,
+                            rootClassFile,
+                            skippedReasons,
+                            verifiedMembers,
+                        )
 
-                        is RuntimeBackingSpec.ValueClass -> {
-                            applyValueClass(spec, rootDir, backedFiles, skippedReasons)
-                        }
+                        is RuntimeBackingSpec.ValueClass -> applyValueClass(spec, rootDir, backedFiles, skippedReasons)
 
-                        is RuntimeBackingSpec.ValueClassMemberBridgeRoot -> {
-                            applyValueClassMemberBridgeRoot(spec, rootClassFile, backedFiles, skippedReasons)
-                        }
+                        is RuntimeBackingSpec.ValueClassMemberBridgeRoot -> applyValueClassMemberBridgeRoot(
+                            spec,
+                            rootClassFile,
+                            backedFiles,
+                            skippedReasons,
+                        )
 
-                        is RuntimeBackingSpec.ValueClassErasureBridge -> {
-                            applyValueClassErasureBridge(spec, rootClassFile, backedFiles, skippedReasons)
-                        }
+                        is RuntimeBackingSpec.ValueClassErasureBridge -> applyValueClassErasureBridge(
+                            spec,
+                            rootClassFile,
+                            backedFiles,
+                            skippedReasons,
+                        )
 
-                        is RuntimeBackingSpec.ModuleFacade -> {
-                            applyModuleFacade(spec, rootDir, externalClassBytes, backedFiles, skippedReasons)
-                        }
+                        is RuntimeBackingSpec.ModuleFacade -> applyModuleFacade(
+                            spec,
+                            rootDir,
+                            externalClassBytes,
+                            backedFiles,
+                            skippedReasons,
+                        )
 
-                        is RuntimeBackingSpec.InterfaceStaticForwarders -> {
-                            interfaceStaticForwarders += spec
-                        }
+                        is RuntimeBackingSpec.InterfaceStaticForwarders -> interfaceStaticForwarders += spec
                     }
                 }
             } finally {

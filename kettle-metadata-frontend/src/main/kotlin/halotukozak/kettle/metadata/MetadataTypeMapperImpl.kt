@@ -259,9 +259,7 @@ class MetadataTypeMapperImpl(
         DeepRecursiveFunction { (type, bundle) ->
             context(bundle.location, bundle.scope) {
                 when (val classifier = type.classifier) {
-                    is KmClassifier.TypeParameter -> {
-                        typeParameterRef(classifier.id)
-                    }
+                    is KmClassifier.TypeParameter -> typeParameterRef(classifier.id)
 
                     is KmClassifier.Class -> {
                         callRecursive(classifierRefFunction, classifier.name, type, bundle).let { ref ->
@@ -359,13 +357,9 @@ class MetadataTypeMapperImpl(
                     // Mirrors the IR front end's `ClassKind.INTERFACE` check. An annotation carries ASM's
                     // ACC_INTERFACE but is not an interface here, matching IR's own ANNOTATION_CLASS kind.
                     val isInterface = when (resolved) {
-                        is ResolvedClassifier.KotlinAuthored -> {
-                            resolved.isInterface
-                        }
+                        is ResolvedClassifier.KotlinAuthored -> resolved.isInterface
 
-                        is ResolvedClassifier.JavaOrMetadataless -> {
-                            resolved.isInterface && !resolved.classFile.node.isAnnotationClass
-                        }
+                        is ResolvedClassifier.JavaOrMetadataless -> resolved.isInterface && !resolved.classFile.node.isAnnotationClass
 
                         null -> {
                             name in KOTLIN_BUILTIN_INTERFACES || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name) ||

@@ -139,9 +139,7 @@ internal object DefaultForwarderRuntimeBacking {
             // This new method's OWN first declared parameter (local slot 1, exactly where a receiver
             // parameter lands on an instance method whose slot 0 is `this`) IS the receiver -- never
             // `this`/`GETSTATIC`, the only shapes every other case above reads from.
-            DefaultReceiverSource.LOAD_LEADING_PARAM -> {
-                visitVarInsn(defaultArgTypes[0].getOpcode(Opcode.ILOAD), 1)
-            }
+            DefaultReceiverSource.LOAD_LEADING_PARAM -> visitVarInsn(defaultArgTypes[0].getOpcode(Opcode.ILOAD), 1)
         }
 
         val receiverCount = if (forwarder.receiverSource == DefaultReceiverSource.NONE) 0 else 1

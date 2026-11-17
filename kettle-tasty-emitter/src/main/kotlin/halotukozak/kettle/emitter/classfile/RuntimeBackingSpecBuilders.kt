@@ -157,13 +157,9 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
         // accessor can back, see plainAccessorsSpec's own KDoc) must not trigger a spurious
         // empty-accessors spec here. An interface's own abstract property has no root-class
         // method body to forward to; a NON-abstract one (a default-bodied trait member) does.
-        classDef.values.any { !it.isAbstract && !it.valueClassMemberBridge && !it.directBridgeGetter } -> {
-            plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
-        }
+        classDef.values.any { !it.isAbstract && !it.valueClassMemberBridge && !it.directBridgeGetter } -> plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
 
-        else -> {
-            null
-        }
+        else -> null
     }
 
     // A Kotlin class's OWN methods (`classDef.methods`, default-value half) get NO
@@ -659,13 +655,9 @@ private val nestedSpecsForFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scal
                     ]
                 }
 
-                !cls.isEnum && !cls.isTrait && cls.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> {
-                    [plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values)]
-                }
+                !cls.isEnum && !cls.isTrait && cls.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> [plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values)]
 
-                else -> {
-                    []
-                }
+                else -> []
             }
             ownSpecs + (nestedCompanion?.let { callRecursive(nestedSpecsForFunction, it, cls.owner) }.orEmpty())
         } + callRecursive(standaloneNestedModuleSpecsForFunction, objectDef, objectOwner)
@@ -1101,9 +1093,7 @@ private fun buildDefaultForwarder(
             facadeBounds,
         )
         val receiverDescriptor = when (receiverSource) {
-            DefaultReceiverSource.NONE -> {
-                ""
-            }
+            DefaultReceiverSource.NONE -> ""
 
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
                 JvmDescriptors.descriptorOf(
@@ -1114,9 +1104,7 @@ private fun buildDefaultForwarder(
                 )
             }
 
-            else -> {
-                valueClassUnderlying?.let { JvmDescriptors.descriptorOf(it.type, typeParamBounds) } ?: "L$host;"
-            }
+            else -> valueClassUnderlying?.let { JvmDescriptors.descriptorOf(it.type, typeParamBounds) } ?: "L$host;"
         }
         val totalCount = def.params.size + forward.droppedParams.size
         require(

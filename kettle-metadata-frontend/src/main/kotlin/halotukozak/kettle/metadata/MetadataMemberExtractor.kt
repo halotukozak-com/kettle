@@ -80,9 +80,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         hostBytes: () -> ByteArray? = { null },
         classBytes: (String) -> ByteArray? = { null },
     ): KFunctionDecl? = when (fn.kind) {
-        MemberKind.FAKE_OVERRIDE -> {
-            diagnostics.skip(fn.name, "MemberKind.${fn.kind} function, not a declared member")
-        }
+        MemberKind.FAKE_OVERRIDE -> diagnostics.skip(fn.name, "MemberKind.${fn.kind} function, not a declared member")
 
         else if (isSynthesizedMember(fn.kind, owner)) -> {
             // Kotlin's own synthesized data-class member (copy/componentN/equals/hashCode/toString) --
@@ -187,9 +185,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
             )
         }
 
-        property.kind == MemberKind.FAKE_OVERRIDE -> {
-            diagnostics.skip(property.name, "MemberKind.${property.kind} property, not a declared member")
-        }
+        property.kind == MemberKind.FAKE_OVERRIDE -> diagnostics.skip(property.name, "MemberKind.${property.kind} property, not a declared member")
 
         isSynthesizedMember(property.kind, owner) -> {
             // A data class's own properties are plain declared vals, and an enum's `entries` never

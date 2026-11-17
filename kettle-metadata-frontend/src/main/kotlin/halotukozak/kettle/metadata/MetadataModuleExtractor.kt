@@ -217,9 +217,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // Lambdas, $DefaultImpls, etc. -- not a declaration, skipped silently.
                 }
 
-                is KotlinClassMetadata.Unknown -> {
-                    diagnostics.skip(internalName.toString(), "unrecognized @kotlin.Metadata kind (Blocker B clause 4)")
-                }
+                is KotlinClassMetadata.Unknown -> diagnostics.skip(internalName.toString(), "unrecognized @kotlin.Metadata kind (Blocker B clause 4)")
 
                 null -> {
                     // No jar-level Java-vs-stripped heuristic is attempted here -- that is a separate job.

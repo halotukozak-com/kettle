@@ -182,7 +182,7 @@ class ConstructorDefaultGroundTruthTest {
     fun `the mask plus marker constructor really computes the Kotlin default — proven by reflective execution`(
         @TempDir tmp: Path,
     ) {
-        val [out, _] = compileFour(tmp)
+        val [out] = compileFour(tmp)
         urlClassLoaderOf(listOf(out), javaClass.classLoader).use { loader ->
             val sized = loader.loadClass("kettle.sample.Sized")
             val marker = loader.loadClass(MARKER_FQN)

@@ -381,9 +381,7 @@ internal object ModuleFacadeRuntimeBacking {
         // every OTHER non-dispatch candidate is, by construction, missing that sibling and is treated as
         // Kettle's own reduced-arity overload rather than a second ambiguous real ctor.
         val ctorDescriptor = when {
-            candidateCtorDescriptors.size == 1 -> {
-                candidateCtorDescriptors.single()
-            }
+            candidateCtorDescriptors.size == 1 -> candidateCtorDescriptors.single()
 
             candidateCtorDescriptors.size > 1 && dispatchCtorDescriptors.isNotEmpty() -> {
                 val fullArityMatches = candidateCtorDescriptors.filter { candidate ->
@@ -392,9 +390,7 @@ internal object ModuleFacadeRuntimeBacking {
                 fullArityMatches.singleOrNull().nn()
             }
 
-            else -> {
-                abort()
-            }
+            else -> abort()
         }
 
         val rootBytes = hostClassBytes(rootInternalName).nn()
@@ -461,17 +457,11 @@ internal object ModuleFacadeRuntimeBacking {
             val descriptor = type.descriptor
             val accessible = pool.filter { it.returnDescriptor == descriptor }
             val match = when {
-                accessible.size == 1 -> {
-                    accessible.single()
-                }
+                accessible.size == 1 -> accessible.single()
 
-                accessible.isEmpty() && (descriptor.startsWith("L") || descriptor.startsWith("[")) -> {
-                    privateFields.singleOrNull { it.returnDescriptor == descriptor }.nn()
-                }
+                accessible.isEmpty() && (descriptor.startsWith("L") || descriptor.startsWith("[")) -> privateFields.singleOrNull { it.returnDescriptor == descriptor }.nn()
 
-                else -> {
-                    abort()
-                }
+                else -> abort()
             }
             args += when (match) {
                 is SuperCtorArgCandidate.InstanceGetter -> {
@@ -600,7 +590,7 @@ internal object ModuleFacadeRuntimeBacking {
             // inline-body target) can only be told apart by walking this same verify chain.
             val resolvedForwarders = spec.facade.forwarders.mapNotNull { forwarder ->
                 nullable {
-                    val [name, _, hostInternalName, hostIsStatic, hostName, _, _, hostNameResolution, hostDescriptor, _] = forwarder
+                    val [name, _, hostInternalName, hostIsStatic, hostName, _, _, hostNameResolution, hostDescriptor] = forwarder
                     val shape = shapeOf(hostInternalName) ?: skip(
                         "kettle: $moduleInternalName.$name forwards to $hostInternalName, which has no compiled class file; skipped",
                     )
@@ -786,9 +776,7 @@ internal object ModuleFacadeRuntimeBacking {
             // suspend-specific real-descriptor mismatch is diagnosable as such in a build log.
             for (forwarder in spec.facade.suspendForwarders) {
                 when (val resolved = SuspendRuntimeBacking.resolve(forwarder, hostClassBytes(forwarder.hostInternalName))) {
-                    is BackingResult.Skipped -> {
-                        skippedMembers += resolved.reason
-                    }
+                    is BackingResult.Skipped -> skippedMembers += resolved.reason
 
                     is BackingResult.Backed -> {
                         val effectiveHostName = resolved.value

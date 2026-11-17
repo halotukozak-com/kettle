@@ -123,21 +123,17 @@ internal class AnonymousClassCloner(
     private fun refusalFor(name: NonEmptyString): String? {
         val facts = factsOf(name) ?: return "the class $name is not part of the input"
         return when {
-            facts.superName.startsWith(SUSPEND_BASE_PREFIX) -> {
-                "$name is a suspend lambda, whose state machine a Class field does not fix"
-            }
+            facts.superName.startsWith(
+                SUSPEND_BASE_PREFIX,
+            ) -> "$name is a suspend lambda, whose state machine a Class field does not fix"
 
-            facts.signature != null && hasGenericSuperclass(facts.signature) -> {
-                "$name has a generic superclass in a type variable, which is read back reflectively"
-            }
+            facts.signature != null && hasGenericSuperclass(
+                facts.signature,
+            ) -> "$name has a generic superclass in a type variable, which is read back reflectively"
 
-            facts.initializerReifies -> {
-                "$name is a singleton lambda, whose one shared instance cannot carry a tag"
-            }
+            facts.initializerReifies -> "$name is a singleton lambda, whose one shared instance cannot carry a tag"
 
-            else -> {
-                null
-            }
+            else -> null
         }
     }
 

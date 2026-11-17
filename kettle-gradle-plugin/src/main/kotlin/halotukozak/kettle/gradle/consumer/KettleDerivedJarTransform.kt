@@ -79,9 +79,7 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
         // never consumes Kotlin stdlib types as native Scala; it stays on the classpath as plain Java
         // interop for kotlin.jvm.internal.Intrinsics etc.). This guard MUST run before the @Metadata check.
         when {
-            KotlinJarClassifier.isKotlinRuntimeJar(input) -> {
-                outputs.file(input)
-            }
+            KotlinJarClassifier.isKotlinRuntimeJar(input) -> outputs.file(input)
 
             // The plugin requests halotukozak.kettle.derived=true on the WHOLE compile/runtime classpath, so this
             // transform is asked to run on EVERY jar -- including jars the `scala` plugin itself contributes
@@ -91,9 +89,7 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
             // documented no-op transform result. Without this check, ConsumerMain aborts on scala3-library_3
             // ("emitter wrote no runtime-backing sidecar" -- DerivedJarAssembler's Pitfall-1 guard is correct
             // for a Kotlin jar but wrong as a hard error for a non-Kotlin one).
-            !KotlinJarClassifier.carriesKotlinMetadata(input) -> {
-                outputs.file(input)
-            }
+            !KotlinJarClassifier.carriesKotlinMetadata(input) -> outputs.file(input)
 
             else -> {
                 val outJar = outputs.file(input.name.removeSuffix(".jar") + "-kettle-derived.jar")

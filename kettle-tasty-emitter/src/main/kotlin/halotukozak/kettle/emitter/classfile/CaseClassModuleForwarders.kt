@@ -60,9 +60,7 @@ private fun ClassFileEditor.Emitter.facadeForwarder(
                 "which has no compiled class file; skipped"
         }
 
-        else -> {
-            emitVerifiedForwarder(module, forwarder, shape, callDescriptor, skippedForwarders)
-        }
+        else -> emitVerifiedForwarder(module, forwarder, shape, callDescriptor, skippedForwarders)
     }
 }
 
@@ -91,9 +89,7 @@ private fun ClassFileEditor.Emitter.emitVerifiedForwarder(
                 "${if (actualIsStatic) "static" else "an instance method"}; skipped"
         }
 
-        else -> {
-            forwarderMethod(forwarder, callDescriptor)
-        }
+        else -> forwarderMethod(forwarder, callDescriptor)
     }
 }
 

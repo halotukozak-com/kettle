@@ -122,17 +122,11 @@ class IrModuleExtractor {
         val typeAliases = mutableListOf<KTypeAliasDecl>()
         for (decl in file.declarations) {
             when (decl) {
-                is IrClass -> {
-                    extractClass(pkg, decl, file)?.let(classes::add)
-                }
+                is IrClass -> extractClass(pkg, decl, file)?.let(classes::add)
 
-                is IrSimpleFunction if decl.isEligibleMember() -> {
-                    functions += extractFunction(decl, file)
-                }
+                is IrSimpleFunction if decl.isEligibleMember() -> functions += extractFunction(decl, file)
 
-                is IrProperty if !decl.hasExtensionReceiver() && !decl.hasContextParameters() -> {
-                    properties += extractProperty(decl, file)
-                }
+                is IrProperty if !decl.hasExtensionReceiver() && !decl.hasContextParameters() -> properties += extractProperty(decl, file)
 
                 is IrTypeAlias if decl.visibility.toKVisibility() == KVisibility.PUBLIC -> {
                     typeAliases += KTypeAliasDecl(

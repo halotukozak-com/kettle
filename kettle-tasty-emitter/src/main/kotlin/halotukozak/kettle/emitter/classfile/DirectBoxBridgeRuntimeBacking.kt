@@ -288,9 +288,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         when (bridge.receiverSource) {
             DefaultReceiverSource.NONE -> {}
 
-            DefaultReceiverSource.ALOAD_THIS -> {
-                visitVarInsn(Opcode.ALOAD, 0)
-            }
+            DefaultReceiverSource.ALOAD_THIS -> visitVarInsn(Opcode.ALOAD, 0)
 
             DefaultReceiverSource.GETSTATIC_INSTANCE -> {
                 visitFieldInsn(
@@ -316,9 +314,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             // trailing list), loaded by the parameter loop below exactly like any other position, never a
             // separate receiver clause here. This branch exists only so the shared DefaultReceiverSource
             // `when` stays exhaustive.
-            DefaultReceiverSource.LOAD_LEADING_PARAM -> {
-                error("${bridge.name}: DirectBoxBridge never carries LOAD_LEADING_PARAM")
-            }
+            DefaultReceiverSource.LOAD_LEADING_PARAM -> error("${bridge.name}: DirectBoxBridge never carries LOAD_LEADING_PARAM")
         }
 
         var slot = 1

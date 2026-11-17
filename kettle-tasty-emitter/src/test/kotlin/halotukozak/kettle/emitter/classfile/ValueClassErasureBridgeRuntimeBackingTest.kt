@@ -163,9 +163,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     )
 
     private fun MethodVisitor.stubReturn(returnType: Type) = when (returnType.sort) {
-        Type.Sort.VOID -> {
-            visitInsn(Opcode.RETURN)
-        }
+        Type.Sort.VOID -> visitInsn(Opcode.RETURN)
 
         Type.Sort.OBJECT, Type.Sort.ARRAY -> {
             visitInsn(Opcode.ACONST_NULL)

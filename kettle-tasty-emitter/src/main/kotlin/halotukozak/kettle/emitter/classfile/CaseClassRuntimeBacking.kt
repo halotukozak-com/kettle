@@ -61,9 +61,7 @@ internal object CaseClassRuntimeBacking {
     private fun MethodVisitor.unbox(descriptor: NonEmptyString) = when (
         val unboxMethod = JvmDescriptors.boxesRunTimeUnboxMethod(descriptor)
     ) {
-        null -> {
-            visitTypeInsn(Opcode.CHECKCAST, Type.getType(descriptor))
-        }
+        null -> visitTypeInsn(Opcode.CHECKCAST, Type.getType(descriptor))
 
         else -> {
             visitMethodInsn(
