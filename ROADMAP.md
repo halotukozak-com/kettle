@@ -1323,7 +1323,7 @@ Plans:
 
 Plans:
 - [x] 192-01-PLAN.md — justification guard script, allow-list and ratchet budget, lint-job wiring
-- [ ] 192-02-PLAN.md — max-line-length cases (134), module by module (checkpoint:decision on the editorconfig policy)
+- [x] 192-02-PLAN.md — max-line-length cases (134), module by module (moot: commit e04c4a218 removed 130 via ktlint_ignore_back_ticked_identifier; 0 remain on main)
 - [ ] 192-03-PLAN.md — UNCHECKED_CAST, UNUSED_PARAMETER, DEPRECATION and single-case test/fixture suppresses
 - [ ] 192-04-PLAN.md — main-code suppresses: filename renames, `unused`, UnusedReceiverParameter, UnstableApiUsage, NOTHING_TO_INLINE
 - [ ] 192-05-PLAN.md — closing: all justified, ceiling at the final number, contributor rule, dashboard note
