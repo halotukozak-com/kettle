@@ -316,7 +316,7 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
             )
         }) {
             val mapped = secondary.params.map { Scala3Param(it.name, it.type.toScala3()) }
-            add(ctorDefDef(mapped))
+            this += ctorDefDef(mapped)
             addAll(ctorDefDef(mapped).defaultOverloads(secondary.params, mapped))
         }
     }
@@ -355,24 +355,20 @@ private fun Scala3DefDef.defaultOverloads(declared: List<KValueParam>, mapped: L
     return buildList {
         for (dropCount in 1..trailingDefaultRun) {
             val keepCount = mapped.size - dropCount
-            add(
-                copy(
-                    params = mapped.subList(0, keepCount).toList(),
-                    synthesis = Scala3DefaultForward(
-                        droppedParams = mapped.subList(keepCount, mapped.size).toNonEmpty(),
-                        mask = (keepCount until mapped.size).sumOf { 1 shl it },
-                    ),
+            this += copy(
+                params = mapped.subList(0, keepCount).toList(),
+                synthesis = Scala3DefaultForward(
+                    droppedParams = mapped.subList(keepCount, mapped.size).toNonEmpty(),
+                    mask = (keepCount until mapped.size).sumOf { 1 shl it },
                 ),
             )
         }
         for (dropped in defaultOverloadDroppedIndexSets(nonTrailingDefaulted, suffixes)) {
-            add(
-                copy(
-                    params = mapped.filterIndexed { i, _ -> i !in dropped },
-                    synthesis = Scala3DefaultForward(
-                        droppedParams = dropped.sorted().map { mapped[it] }.toNonEmpty(),
-                        mask = dropped.sumOf { 1 shl it },
-                    ),
+            this += copy(
+                params = mapped.filterIndexed { i, _ -> i !in dropped },
+                synthesis = Scala3DefaultForward(
+                    droppedParams = dropped.sorted().map { mapped[it] }.toNonEmpty(),
+                    mask = dropped.sumOf { 1 shl it },
                 ),
             )
         }

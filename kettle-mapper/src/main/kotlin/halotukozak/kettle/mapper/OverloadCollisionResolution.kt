@@ -104,7 +104,7 @@ internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: 
 
                 else -> {
                     seen += key
-                    add(def)
+                    this += def
                 }
             }
         }
