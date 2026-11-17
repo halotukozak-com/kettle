@@ -132,12 +132,12 @@ class ClasspathIndex private constructor(
             return ClasspathIndex(entries, roots, duplicates)
         }
 
-        private fun tocOf(root: Path): List<Pair<NonEmptyString, NonEmptyString>> = if (Files.isDirectory(root)) {
+        private fun tocOf(root: Path): List<TocEntry> = if (Files.isDirectory(root)) {
             Files.walk(root).use { stream ->
                 stream.asSequence()
                     .filter { !Files.isDirectory(it) && it.toString().endsWith(".class") }
                     .map { path -> NES(root.relativize(path).toString().replace(File.separatorChar, '/')) }
-                    .map { entryName -> entryName.removeSuffix(".class") to entryName }
+                    .map { entryName -> TocEntry(entryName.removeSuffix(".class"), entryName) }
                     .toList()
             }
         } else {
@@ -145,7 +145,7 @@ class ClasspathIndex private constructor(
                 zip
                     .classFiles()
                     .map { NES(it.name) }
-                    .map { it.removeSuffix(".class") to it }
+                    .map { TocEntry(it.removeSuffix(".class"), it) }
                     .toList()
             }
         }
@@ -158,3 +158,5 @@ private fun readBytes(location: ClassLocation): ByteArray = if (Files.isDirector
     ZipFile(location.root.toFile()).getBytes(location.entryName.toString())
         ?: error("no entry '${location.entryName}' in ${location.root}")
 }
+
+private data class TocEntry(val internalName: NonEmptyString, val entryName: NonEmptyString)

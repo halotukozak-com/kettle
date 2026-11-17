@@ -60,10 +60,10 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         // class, never an abort. Global to this call, like `groups`/`groupFor` below.
         var tooNewMvWarned = false
 
-        val groups = LinkedHashMap<Pair<NonEmptyString?, NonEmptyString?>, FileGroup>()
+        val groups = LinkedHashMap<FileGroupKey, FileGroup>()
 
         fun groupFor(packageName: NonEmptyString?, fileName: NonEmptyString): FileGroup =
-            groups.getOrPut(packageName to fileName) { FileGroup(packageName, fileName) }
+            groups.getOrPut(FileGroupKey(packageName, fileName)) { FileGroup(packageName, fileName) }
 
         // Step 1: enumerate + bucket. Every entry under `target` (never a classpath-only root) is read
         // EXACTLY ONCE through MetadataReader.read -- the SAME read gives both the ClassNode (AsmClassFacts
@@ -340,6 +340,8 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
      * top-level classes compiled from the same `.kt` file); `k=5` multi-file-class parts key on their SHARED
      * `facadeClassName`'s simple name + `".kt"`, so every part of one `@file:JvmMultifileClass` facade lands
      * in the SAME group regardless of each part's own, differing `SourceFile`. */
+    private data class FileGroupKey(val packageName: NonEmptyString?, val fileName: NonEmptyString)
+
     private class FileGroup(val packageName: NonEmptyString?, val fileName: NonEmptyString) {
         val classes = mutableListOf<KClassDecl>()
         val functions = mutableListOf<KFunctionDecl>()
