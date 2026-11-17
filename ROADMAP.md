@@ -821,7 +821,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 210: ARROW-ANNOT-01** (v0.32) — Kotlin annotation classes (no plan yet, design first).
 - [ ] **Phase 211: ARROW-CTOR-01** (v0.32) — non-public value-class constructor (151-63, decided 2026-11-15: `private[pkg]`; depends on 207).
 - [ ] **Phase 212: ARROW-SEALED-01** (v0.32) — sealed child declared inside another class.
-- [ ] **Phase 213: ARROW-EXTPROP-01** (v0.32) — extension property `errorOrNull` (no plan yet).
+- [ ] **Phase 213: ARROW-EXTPROP-01** (v0.32) — extension properties in general (getter `def value`, setter `def value_=`, generic receivers such as `Atomic<T>.value`, plus `errorOrNull`), measured first, then derived and callable from Scala.
 - [ ] **Phase 214: ARROW-NEW-01** (v0.32) — PLACEHOLDER: causes the extended census finds (plans after Phases 205-206).
 - [ ] **Phase 215: ARROW-CLOSE-01** (v0.32) — zero refusals on every lane, ratchet guard, docs.
 - [ ] **Phase 216: PERF-CENSUS-01** (v0.33) — census of recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, with measurements.
@@ -1682,16 +1682,20 @@ Plans:
 ### Phase 213: ARROW-EXTPROP-01 — Extension Property
 
 **Milestone**: v0.32
-**Goal:** The extension property `errorOrNull` (1 front-end diagnostic) derives and is callable from Scala. No plan exists yet.
+**Goal:** Kotlin extension properties in general (widened by the user 2026-11-17 from the single `errorOrNull` diagnostic) derive as Scala 3 `extension` members, getter `def value` and, for a `var`, setter `def value_=`, including generic receivers such as `public var <T> Atomic<T>.value: T` (arrow-atomic, arrow-fx-stm), and are callable from Scala. Plan 01 measures the shapes on Scala 3.3.9, 3.9.0 and 3.10.1 before any production edit; later plans narrow to what it proves.
 **Requirements**: ARROW-09
 **Depends on:** Phase 206. Check first whether the diagnostic is an extension property in general or one shape (for example a generic receiver); the first plan measures that.
 **Success criteria:**
 1. The `fe-other` entry for `errorOrNull` is gone from the arrow-fx-coroutines lane; a Scala call `x.errorOrNull` (or the chosen Scala spelling, documented) compiles and runs.
 2. Extension properties in the other modules are all derived or listed.
-**Plans:** not yet sized (see list)
+**Plans:** 5 plans
 
 Plans:
-- [ ] 213-01-PLAN.md — plans after Phase 205 measurement
+- [ ] 213-01-PLAN.md — wave 1: measure hand-written Scala extension getter/setter on the real derived arrow-atomic-jvm jar, three Scala versions, classify shapes (213-SHAPES.md)
+- [ ] 213-02-PLAN.md — wave 2: test-first model and extraction of extension properties in jar mode and IR mode
+- [ ] 213-03-PLAN.md — wave 3: test-first mapper/emitter change, plugin-derive fixtures in IR and jar mode plus refusal controls
+- [ ] 213-04-PLAN.md — wave 4: Scala consumer fixtures against real derived Arrow jars (`x.value`, `x.value = v`, `x.errorOrNull`)
+- [ ] 213-05-PLAN.md — wave 5: docs row and stale-text sweep, dashboard census regeneration
 
 
 ### Phase 214: ARROW-NEW-01 — Causes Found by the Extended Census
