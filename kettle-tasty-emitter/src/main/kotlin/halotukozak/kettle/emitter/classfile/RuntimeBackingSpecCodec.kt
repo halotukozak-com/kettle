@@ -278,21 +278,13 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
 
     for (line in lines.drop(1)) {
         when {
-            line.startsWith("kind ") -> {
-                kind = line.removePrefix("kind ")
-            }
+            line.startsWith("kind ") -> kind = line.removePrefix("kind ")
 
-            line.startsWith("root ") -> {
-                root = line.removePrefix("root ")
-            }
+            line.startsWith("root ") -> root = line.removePrefix("root ")
 
-            line.startsWith("module ") -> {
-                module = line.removePrefix("module ")
-            }
+            line.startsWith("module ") -> module = line.removePrefix("module ")
 
-            line.startsWith("simple ") -> {
-                simple = line.removePrefix("simple ")
-            }
+            line.startsWith("simple ") -> simple = line.removePrefix("simple ")
 
             line.startsWith("accessor ") -> {
                 val parts = line.removePrefix("accessor ").split(" ").map(NonEmptyString::invoke)
@@ -302,32 +294,20 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 accessors += Accessor(parts[0], parts[1], isMutable = parts.size == 3)
             }
 
-            line.startsWith("entry ") -> {
-                entries += NES(line.removePrefix("entry "))
-            }
+            line.startsWith("entry ") -> entries += NES(line.removePrefix("entry "))
 
-            line.startsWith("parent ") -> {
-                parent = NES(line.removePrefix("parent "))
-            }
+            line.startsWith("parent ") -> parent = NES(line.removePrefix("parent "))
 
-            line.startsWith("interface ") -> {
-                interfaceInternalNames += NES(line.removePrefix("interface "))
-            }
+            line.startsWith("interface ") -> interfaceInternalNames += NES(line.removePrefix("interface "))
 
-            line.startsWith("forwarder ") -> {
-                forwarders += parseForwarder(line, line.removePrefix("forwarder "))
-            }
+            line.startsWith("forwarder ") -> forwarders += parseForwarder(line, line.removePrefix("forwarder "))
 
             // IDENTICAL 5-or-8-part (+vararg/mangled) shape to "forwarder " -- see
             // [SuspendForward]'s own KDoc for why this is a separate list/directive rather than
             // folded into "forwarder ".
-            line.startsWith("suspendforwarder ") -> {
-                suspendForwarders += parseForwarder(line, line.removePrefix("suspendforwarder "))
-            }
+            line.startsWith("suspendforwarder ") -> suspendForwarders += parseForwarder(line, line.removePrefix("suspendforwarder "))
 
-            line.startsWith("collision ") -> {
-                varargCollisionDiagnostics += line.removePrefix("collision ")
-            }
+            line.startsWith("collision ") -> varargCollisionDiagnostics += line.removePrefix("collision ")
 
             line.startsWith("defaultforward ") -> {
                 val parts = line.removePrefix("defaultforward ").split(" ").map { it.toNonEmpty() }
@@ -490,9 +470,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 )
             }
 
-            line.startsWith("erasedctor ") -> {
-                erasedCtorDescriptor = NES(line.removePrefix("erasedctor "))
-            }
+            line.startsWith("erasedctor ") -> erasedCtorDescriptor = NES(line.removePrefix("erasedctor "))
 
             line.startsWith("fieldforwarder ") -> {
                 val parts = line.removePrefix("fieldforwarder ").split(" ")
@@ -529,9 +507,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 )
             }
 
-            else -> {
-                throw IllegalArgumentException("unknown kettle-backing directive in line '$line'")
-            }
+            else -> throw IllegalArgumentException("unknown kettle-backing directive in line '$line'")
         }
     }
 

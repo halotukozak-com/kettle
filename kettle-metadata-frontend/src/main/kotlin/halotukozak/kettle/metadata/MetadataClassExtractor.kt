@@ -156,18 +156,14 @@ class MetadataClassExtractor(
 
                             // kotlin/Any is recognized by NAME alone -- it need not be indexed/resolvable at all for
                             // the implicit-superclass rule below to fire correctly (unlike every OTHER supertype).
-                            KOTLIN_ANY_CLASS_NAME -> {
-                                SupertypeCandidate(supertype, isInterface = false, isAny = true)
-                            }
+                            KOTLIN_ANY_CLASS_NAME -> SupertypeCandidate(supertype, isInterface = false, isAny = true)
 
                             // Every `enum class` really does extend `kotlin.Enum<T>` at the metadata level, but
                             // `kotlin/Enum` -- like every other Kotlin compiler built-in -- has no physical `.class`
                             // file in `kotlin-stdlib`. Recognized by name alone here too, exactly like `kotlin/Any`
                             // above, so it is a real (non-Any) class-kind candidate rather than a spurious
                             // "unresolved supertype" diagnostic on every single enum this front-end extracts.
-                            "kotlin/Enum" -> {
-                                SupertypeCandidate(supertype, isInterface = false, isAny = false)
-                            }
+                            "kotlin/Enum" -> SupertypeCandidate(supertype, isInterface = false, isAny = false)
 
                             in COLLECTION_SUPERTYPE_CLASSIFIERS -> {
                                 // Same treatment as kotlin/Any and kotlin/Enum above: recognized by name alone, never
@@ -178,13 +174,9 @@ class MetadataClassExtractor(
 
                             else -> {
                                 when (val resolved = index.resolve(name.toAsmInternalName())) {
-                                    null -> {
-                                        diagnostics.skip(name, "unresolved supertype classifier on the classpath")
-                                    }
+                                    null -> diagnostics.skip(name, "unresolved supertype classifier on the classpath")
 
-                                    else -> {
-                                        SupertypeCandidate(supertype, isInterface = resolved.isInterface, isAny = false)
-                                    }
+                                    else -> SupertypeCandidate(supertype, isInterface = resolved.isInterface, isAny = false)
                                 }
                             }
                         }

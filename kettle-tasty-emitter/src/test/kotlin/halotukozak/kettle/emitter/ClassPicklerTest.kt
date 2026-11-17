@@ -134,13 +134,9 @@ class ClassPicklerTest {
                 readNat()
             }
 
-            TastyFormat.SHAREDtype() -> {
-                readNat()
-            }
+            TastyFormat.SHAREDtype() -> readNat()
 
-            else -> {
-                fail("unexpected owner-type tag $ownerTag at byte ${i - 1}")
-            }
+            else -> fail("unexpected owner-type tag $ownerTag at byte ${i - 1}")
         }
 
         tags += readByte() // DEFDEF (primary constructor)

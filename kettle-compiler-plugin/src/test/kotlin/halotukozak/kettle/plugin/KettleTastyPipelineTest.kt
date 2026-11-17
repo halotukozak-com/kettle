@@ -238,7 +238,7 @@ class KettleTastyPipelineTest {
         // Single- and multi-upper-bound type parameters are representable (the latter as a Scala 3
         // intersection bound); a REIFIED type parameter is not, so this fixture uses one to hit the
         // genuinely-unsupported path (UnsupportedConstruct.REIFIED_TYPE_PARAMETER).
-        val [result, _] = compileAndList(
+        val [result] = compileAndList(
             tmp,
             "G.kt" to
                 //language=kotlin

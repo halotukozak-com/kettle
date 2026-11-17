@@ -197,9 +197,7 @@ internal object PlainAccessorRuntimeBacking {
                     }
                 }
 
-                else -> {
-                    ResolvedAccessor.Field(accessor.name, real)
-                }
+                else -> ResolvedAccessor.Field(accessor.name, real)
             }
         }
     }
@@ -231,9 +229,7 @@ internal object PlainAccessorRuntimeBacking {
                     }
                 }
 
-                else -> {
-                    ResolvedSetter.Field(accessor.name, real)
-                }
+                else -> ResolvedSetter.Field(accessor.name, real)
             }
         }
     }
@@ -245,7 +241,7 @@ internal object PlainAccessorRuntimeBacking {
         setterName: NonEmptyString,
         table: ClassMemberTable,
     ): ResolvedSetter? {
-        val [primitive, _] = UNBOXED[accessor.descriptor] ?: return null
+        val [primitive] = UNBOXED[accessor.descriptor] ?: return null
         return if (table.methods[NES("$setterName($primitive)V")] == false) {
             ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName, primitive)
         } else {
@@ -257,9 +253,7 @@ internal object PlainAccessorRuntimeBacking {
         method(accessor.name, accessor.descriptor.asNoArgMethodDescriptor()) {
             visitVarInsn(Opcode.ALOAD, 0)
             when (accessor) {
-                is ResolvedAccessor.Field -> {
-                    visitFieldInsn(Opcode.GETFIELD, root, accessor.name, accessor.descriptor)
-                }
+                is ResolvedAccessor.Field -> visitFieldInsn(Opcode.GETFIELD, root, accessor.name, accessor.descriptor)
 
                 is ResolvedAccessor.Getter -> {
                     visitMethodInsn(
@@ -292,9 +286,7 @@ internal object PlainAccessorRuntimeBacking {
             visitVarInsn(Opcode.ALOAD, 0)
             visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcode.ILOAD), 1)
             when (setter) {
-                is ResolvedSetter.Field -> {
-                    visitFieldInsn(Opcode.PUTFIELD, root, setter.name, setter.descriptor)
-                }
+                is ResolvedSetter.Field -> visitFieldInsn(Opcode.PUTFIELD, root, setter.name, setter.descriptor)
 
                 is ResolvedSetter.Setter -> {
                     if (setter.hostParamDescriptor != setter.descriptor) {

@@ -257,7 +257,7 @@ class InnerClassIrProbeTest {
     fun `the outer instance is the FIRST constructor argument in the emitted bytecode`(
         @TempDir tmp: Path,
     ) {
-        val [classes, _] = compileFixtures(tmp)
+        val [classes] = compileFixtures(tmp)
         val inner = classes.getValue($$"kettle/sample/Outer$Inner")
         val ctor = inner.methods.filter { it.name == "<init>" }
         withClue(
@@ -272,7 +272,7 @@ class InnerClassIrProbeTest {
     fun `the synthetic outer field is named this dollar 0`(
         @TempDir tmp: Path,
     ) {
-        val [classes, _] = compileFixtures(tmp)
+        val [classes] = compileFixtures(tmp)
         val inner = classes.getValue($$"kettle/sample/Outer$Inner")
         val outerTyped = inner.fields.filter { it.descriptor == OUTER_FIELD_DESCRIPTOR }
         withClue(
@@ -293,7 +293,7 @@ class InnerClassIrProbeTest {
     fun `a zero-arg inner class constructor takes only the outer`(
         @TempDir tmp: Path,
     ) {
-        val [classes, _] = compileFixtures(tmp)
+        val [classes] = compileFixtures(tmp)
         val bare = classes.getValue($$"kettle/sample/Solo$Bare")
         val ctor = bare.methods.filter { it.name == "<init>" }
         withClue(
@@ -309,7 +309,7 @@ class InnerClassIrProbeTest {
     fun `a static nested class has NO outer constructor argument`(
         @TempDir tmp: Path,
     ) {
-        val [classes, _] = compileFixtures(tmp)
+        val [classes] = compileFixtures(tmp)
         val plain = classes.getValue($$"kettle/sample/Holder$Plain")
         val innerClass = classes.getValue($$"kettle/sample/Outer$Inner")
 

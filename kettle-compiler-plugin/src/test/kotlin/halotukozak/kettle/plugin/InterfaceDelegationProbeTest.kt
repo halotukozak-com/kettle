@@ -184,7 +184,7 @@ class InterfaceDelegationProbeTest {
     fun `kotlinc emits real forwarder methods and a delegate field on the delegating class`(
         @TempDir tmp: Path,
     ) {
-        val [classes, _] = compileFixtures(tmp)
+        val [classes] = compileFixtures(tmp)
         val store = classes.getValue("kettle/sample/Store")
 
         store.methods.map { it.nameDescriptor }.sorted() shouldBe STORE_FORWARDER_MEMBERS

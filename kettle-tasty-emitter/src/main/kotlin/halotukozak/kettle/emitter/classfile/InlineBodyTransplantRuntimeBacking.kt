@@ -178,17 +178,19 @@ internal object InlineBodyTransplantRuntimeBacking {
             name: NonEmptyString,
             descriptor: NonEmptyString,
         ) = when {
-            opcode != Opcode.GETSTATIC && opcode != Opcode.PUTSTATIC -> {
-                reject("accesses instance field $owner.$name -- no safe receiver to read/write it on")
-            }
+            opcode != Opcode.GETSTATIC && opcode != Opcode.PUTSTATIC -> reject(
+                "accesses instance field $owner.$name -- no safe receiver to read/write it on",
+            )
 
-            !isPublicMember(hostClassBytes, owner, name, descriptor, isField = true) -> {
-                reject("reads/writes non-public field $owner.$name:$descriptor")
-            }
+            !isPublicMember(
+                hostClassBytes,
+                owner,
+                name,
+                descriptor,
+                isField = true,
+            ) -> reject("reads/writes non-public field $owner.$name:$descriptor")
 
-            else -> {
-                track { it.visitFieldInsn(opcode, owner, name, descriptor) }
-            }
+            else -> track { it.visitFieldInsn(opcode, owner, name, descriptor) }
         }
 
         override fun visitMethodInsn(
@@ -198,17 +200,19 @@ internal object InlineBodyTransplantRuntimeBacking {
             descriptor: NonEmptyString,
             isInterface: Boolean,
         ) = when {
-            opcode == Opcode.INVOKESPECIAL -> {
-                reject("invokespecial $owner.$name$descriptor -- constructor/private/super calls are out of scope")
-            }
+            opcode == Opcode.INVOKESPECIAL -> reject(
+                "invokespecial $owner.$name$descriptor -- constructor/private/super calls are out of scope",
+            )
 
-            !isPublicMember(hostClassBytes, owner, name, descriptor, isField = false) -> {
-                reject("calls non-public target $owner.$name$descriptor")
-            }
+            !isPublicMember(
+                hostClassBytes,
+                owner,
+                name,
+                descriptor,
+                isField = false,
+            ) -> reject("calls non-public target $owner.$name$descriptor")
 
-            else -> {
-                track { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
-            }
+            else -> track { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
         }
 
         override fun visitJumpInsn(opcode: Opcode, label: Label) = track { it.visitJumpInsn(opcode, label) }

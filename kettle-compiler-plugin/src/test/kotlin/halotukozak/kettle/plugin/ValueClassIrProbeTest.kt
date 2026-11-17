@@ -397,7 +397,7 @@ class ValueClassIrProbeTest {
     fun `the full -impl method set of Meters is recorded`(
         @TempDir tmp: Path,
     ) {
-        val [_, classes, _] = compileFixtures(tmp)
+        val [_, classes] = compileFixtures(tmp)
         val meters = classes.getValue("kettle/sample/Meters")
         meters.methods.map { it.nameDescriptor }.sorted() shouldBe METERS_METHOD_SET
         val init = meters.methods.single { it.name == "<init>" }
@@ -414,7 +414,7 @@ class ValueClassIrProbeTest {
     fun `the box-vs-erase matrix for the five positions is recorded`(
         @TempDir tmp: Path,
     ) {
-        val [_, classes, _] = compileFixtures(tmp)
+        val [_, classes] = compileFixtures(tmp)
         val host = classes.getValue("kettle/sample/VCKt")
 
         fun matrixLine(base: String, note: String): String {
@@ -444,7 +444,7 @@ class ValueClassIrProbeTest {
     fun `whether an unmangled synthetic bridge coexists with the mangled stretch method`(
         @TempDir tmp: Path,
     ) {
-        val [_, classes, _] = compileFixtures(tmp)
+        val [_, classes] = compileFixtures(tmp)
         val host = classes.getValue("kettle/sample/VCKt")
         val bareStretch = host.methods.filter { it.name == "stretch" }
         withClue(
@@ -461,7 +461,7 @@ class ValueClassIrProbeTest {
     fun `the String-underlying value class Name has the same ABI shape`(
         @TempDir tmp: Path,
     ) {
-        val [_, classes, _] = compileFixtures(tmp)
+        val [_, classes] = compileFixtures(tmp)
         val name = classes.getValue("kettle/sample/Name")
         name.methods.map { it.nameDescriptor }.sorted() shouldBe NAME_METHOD_SET
 
@@ -544,7 +544,7 @@ class ValueClassIrProbeTest {
     fun `kotlin UInt exposes isValue and its underlying field the same way as a source value class`(
         @TempDir tmp: Path,
     ) {
-        val [_, classes, _] = compileFixtures(tmp)
+        val [_, classes] = compileFixtures(tmp)
 
         JarFile(kotlinStdlibJar.toFile()).use { jar ->
             val expectedUnderlying = mapOf(
@@ -600,7 +600,7 @@ class ValueClassIrProbeTest {
     fun `whether an interface-implementing value class's supertypes are reachable at toKTypeRef time`(
         @TempDir tmp: Path,
     ) {
-        val [_, classes, _] = compileFixtures(tmp)
+        val [_, classes] = compileFixtures(tmp)
         val ordinal = classes.getValue("kettle/sample/Ordinal")
         ordinal.interfaces.map { it.replace('/', '.') } shouldBe IFACE_VC_SUPERTYPES
         withClue(

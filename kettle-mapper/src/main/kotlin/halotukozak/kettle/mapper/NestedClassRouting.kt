@@ -146,9 +146,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit>
         // A Kotlin enum class maps to a Scala 3 enum root (ENUM/SEALED/ABSTRACT, one @Child
         // per case) plus a companion carrying the case vals and Mirror.Sum scaffolding, synthesized by
         // EnumSynthesis exactly as CaseClassSynthesis does for data classes.
-        KDeclKind.ENUM_CLASS -> {
-            listOfNotNull(this.mapEnumClass(pkg))
-        }
+        KDeclKind.ENUM_CLASS -> listOfNotNull(this.mapEnumClass(pkg))
     }
 }.orEmpty()
 

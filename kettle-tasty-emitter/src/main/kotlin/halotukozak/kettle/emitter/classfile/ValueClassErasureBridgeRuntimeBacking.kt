@@ -151,9 +151,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                 }
             }
 
-            is BackingResult.Skipped -> {
-                skipped += widenResult.reason
-            }
+            is BackingResult.Skipped -> skipped += widenResult.reason
         }
         val table = ClassMemberTable.read(bytes)
         val ready = spec.valueClassErasureForwarders
@@ -186,9 +184,7 @@ internal fun <T, R> Sequence<T>.resolveBacked(
     resolve: (T) -> BackingResult<R>,
 ): List<Pair<T, R>> = mapNotNull { item ->
     when (val result = resolve(item)) {
-        is BackingResult.Backed -> {
-            item to result.value
-        }
+        is BackingResult.Backed -> item to result.value
 
         is BackingResult.Skipped -> {
             skipped += result.reason

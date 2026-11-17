@@ -111,9 +111,7 @@ internal class InheritedPropertyNames private constructor(
                 // Kotlin sees java.lang.Object as kotlin.Any, which declares no properties.
                 if (internalName != JAVA_OBJECT && visited.add(internalName)) {
                     when (val resolved = index.resolve(internalName)) {
-                        null -> {
-                            incomplete = true
-                        }
+                        null -> incomplete = true
 
                         is ResolvedClassifier.KotlinAuthored -> {
                             resolved.kmClass.properties
