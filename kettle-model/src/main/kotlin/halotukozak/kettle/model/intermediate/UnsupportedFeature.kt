@@ -76,16 +76,21 @@ enum class UnsupportedConstruct(val label: String, val reason: String) {
     ),
 
     /**
-     * A `@JvmInline value class` shape that is still refused: a generic value class (other than
-     * `kotlin.Result`) in a direct parameter, return, receiver or property position; a value-class `vararg`
-     * (kotlinc itself rejects such source, so only non-kotlinc input reaches this guard); or a non-public
-     * constructor, which derives the class but gives it no `apply` (the real `constructor-impl` of a
-     * `private` constructor is private, measured as an `IllegalAccessException`; an `internal` one is
-     * public on the JVM). Value classes with default-valued parameters, a bare type-parameter return,
-     * generic construction and use as a type argument are supported.
+     * A `@JvmInline value class` shape that is still refused. A generic value class (other than `kotlin.Result`)
+     * derives as a type argument and in a direct parameter, return, receiver or read-only property position of a
+     * non-suspend, non-abstract function with no defaulted parameter, and as a nullable `Box<T>?` that stays boxed.
+     * It is refused as a constructor parameter, in a `var`, abstract or overriding property, in a suspend or
+     * abstract function or one with a defaulted parameter, as a context parameter, as a member of a generic value
+     * class itself, as a type-parameter bound or type-alias target, and when nullable over a non-null reference
+     * underlying type (kotlinc erases that to the underlying type). A non-public primary constructor derives the
+     * class but gives it no `apply` (the real `constructor-impl` of a `private` constructor is private, measured as
+     * an `IllegalAccessException`; an `internal` one is public on the JVM). A value-class `vararg`, a `@JvmField`
+     * or `lateinit` property of a value-class type, and a class extending a value class are rejected by kotlinc,
+     * so only non-kotlinc input reaches those guards. Non-generic value classes, including defaulted parameters,
+     * a bare type-parameter return and use as a type argument, are supported.
      */
     VALUE_CLASS("@JvmInline value class",
-        "A generic value class in a direct signature position is pending; a value-class vararg is rejected by kotlinc; a non-public constructor is a deliberate access decision.",
+        "A generic value class is refused where no bridge exists (constructor, var, suspend, abstract, default, context); a value-class vararg is rejected by kotlinc; a non-public constructor is deliberate.",
     ),
 
     /**
