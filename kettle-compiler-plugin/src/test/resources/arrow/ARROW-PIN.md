@@ -83,7 +83,7 @@ accepted.
 
 `arrow.core.raise` is a package INSIDE `arrow-core` (both `commonMain` and `androidAndJvmMain`), and
 `arrow/core/Either.kt` imports `arrow.core.raise.Raise`/`either`/`fold`. Source-level exclusion is therefore
-IMPOSSIBLE without breaking the kotlinc compile. ARROW-02's "excluding Raise" is implemented as
+IMPOSSIBLE without breaking the kotlinc compile. The "excluding Raise" is implemented as
 TASTY-emission skipping via the unsupported-feature registry (08-04). 08-RESEARCH.md Open Question 2 resolved.
 
 ## Harness

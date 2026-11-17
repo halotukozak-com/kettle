@@ -15,10 +15,10 @@ unsupportedCount: 116
 
 Measured (not estimated) on 2026-08-28 against the real vendored arrow-core 2.2.3 subset (08-01,
 `ArrowSourceFixture`, 28 `.kt` files), through the real Kettle pipeline, on `-PscalaTestVersion=3.3.8`, AFTER
-FIDELITY-07 was fixed the same day: `ArrowEmittedClasspath.output.files.count { it.endsWith(".tasty") }` is
+The function-type mapping bug was fixed the same day: `ArrowEmittedClasspath.output.files.count { it.endsWith(".tasty") }` is
 36 (up from 29) and `ArrowEmittedClasspath.output.kettleWarnings.size` is 2 (down from 241).
 
-**FIDELITY-07 fixed, 2026-08-28**: `Scala3TypeMapping.kt` now maps a Kotlin function type (`kotlin.FunctionN`,
+**Function-type mapping fixed, 2026-08-28**: `Scala3TypeMapping.kt` now maps a Kotlin function type (`kotlin.FunctionN`,
 the SOURCE-level marker with no real classfile) to the REAL `kotlin.jvm.functions.FunctionN` class instead of
 refusing it — javap-verified that class declares exactly ONE abstract method (`invoke`), a genuine Single
 Abstract Method (SAM) type, so a plain Scala 3 lambda literal converts to it directly with NO bridging code
@@ -55,7 +55,7 @@ silently broken for any real Scala consumer that called them, now correctly, dia
 
 **Value class check wired up, 2026-08-29 (deliberate rise: 11 → 122, and emittedTastyCount DROP 36 → 33, NEITHER a
 regression)**: `@JvmInline value class` (`UnsupportedConstruct.VALUE_CLASS`, new) — root-caused alongside
-FUTURE-01 the same day. A Kotlin function taking or returning a value class was silently mapped as an ordinary
+the sibling bug the same day. A Kotlin function taking or returning a value class was silently mapped as an ordinary
 class reference, typechecking fine from a Scala 3 consumer and THROWING `InvocationTargetException` at runtime (measured
 directly, see `ValueClassAcceptanceTest`) — real cause:
 a value class's real `<init>` is private/synthetic (construction goes through a static `constructor-impl`

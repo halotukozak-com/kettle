@@ -114,7 +114,7 @@ class ConsumerTransformCachingTest {
         FileSystems.newFileSystem(URI.create("jar:" + dest.toUri()), emptyMap<String, Any>()).use { fs ->
             val marker = fs.getPath("/META-INF/kettle-bump-marker.txt")
             Files.createDirectories(marker.parent)
-            Files.writeString(marker, "content-hash bump for DELIVER-02 cache-miss proof\n")
+            Files.writeString(marker, "content-hash bump for the cache-miss proof\n")
         }
         return dest
     }

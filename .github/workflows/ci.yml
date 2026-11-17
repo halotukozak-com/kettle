@@ -204,7 +204,7 @@ jobs:
             -PscalaTestVersion=${{ matrix.scala3-version }} \
             | grep -q 'scala3-compiler_3:${{ matrix.scala3-version }}'
 
-      # VERSCFG-02/VERSCFG-03: proves the single Kotlin knob reached all of its consumption sites -- the
+      # Proves the single Kotlin knob reached all of its consumption sites -- the
       # kotlin-compiler SPI/test dependency, and (via printResolvedVersions' own kettleKotlinGradlePluginStdlib
       # key, the kotlin-stdlib the applied Kotlin Gradle Plugin puts on :kettle-model's compileClasspath) the
       # plugin version resolved by settings.gradle.kts's pluginManagement block, which is not visible in any

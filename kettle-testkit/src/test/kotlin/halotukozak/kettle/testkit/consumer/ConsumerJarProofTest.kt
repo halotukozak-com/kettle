@@ -207,7 +207,7 @@ class ConsumerJarProofTest {
         // wording is not pinned across every 3.x point release).
         val uuidMismatchRegex = Regex("(?i)out of sync with its tasty file|tasty.*uuid|uuid.*(does not match|mismatch)")
         result.output shouldContain uuidMismatchRegex
-        println("[CSPIKE-01] UUID-mismatch error on ${ScalaOracle.scalaVersion}:\n${result.output}")
+        println("UUID-mismatch error on ${ScalaOracle.scalaVersion}:\n${result.output}")
     }
 
     /**
@@ -252,7 +252,7 @@ class ConsumerJarProofTest {
             classpath = [bareJar],
         )
         println(
-            "[CSPIKE-01] bare .tasty (unattributed sibling .class present) COMPILE-time result on " +
+            "bare .tasty (unattributed sibling .class present) COMPILE-time result on " +
                 "${ScalaOracle.scalaVersion}: success=${fieldResult.success}\n${fieldResult.output}",
         )
         withClue(
@@ -280,7 +280,7 @@ class ConsumerJarProofTest {
                 thrown.isFailure.shouldBeTrue()
             }
             val cause = thrown.exceptionOrNull()?.cause
-            println("[CSPIKE-01] bare .tasty EXECUTION on ${ScalaOracle.scalaVersion} threw: $cause")
+            println("bare .tasty EXECUTION on ${ScalaOracle.scalaVersion} threw: $cause")
             withClue(
                 "expected a NoSuchMethodError (missing runtime-backed accessor) on ${ScalaOracle.scalaVersion}, got: $cause",
             ) {
@@ -307,7 +307,7 @@ class ConsumerJarProofTest {
             classpath = [bareJar],
         )
         println(
-            "[CSPIKE-01] bare .tasty Java-interop-shape (getX()) COMPILE-time result on " +
+            "bare .tasty Java-interop-shape (getX()) COMPILE-time result on " +
                 "${ScalaOracle.scalaVersion}: success=${javaShapeResult.success}\n${javaShapeResult.output}",
         )
         withClue(
@@ -330,7 +330,7 @@ class ConsumerJarProofTest {
             )
             if (helpResult.output.isBlank()) {
                 println(
-                    "[CSPIKE-01] ${ScalaOracle.scalaVersion}: -help produced no captured compiler output through " +
+                    "${ScalaOracle.scalaVersion}: -help produced no captured compiler output through " +
                         "ScalaOracle; " +
                         "falling back to this test's own behavioural result (measured above: compile-time " +
                         "resolution exists implicitly, execution always fails) as the standalone-.tasty-mode " +
@@ -352,7 +352,7 @@ class ConsumerJarProofTest {
                     classpathModeFlags.shouldBeEmpty()
                 }
                 println(
-                    "[CSPIKE-01] ${ScalaOracle.scalaVersion} -help output scanned for a standalone-.tasty " +
+                    "${ScalaOracle.scalaVersion} -help output scanned for a standalone-.tasty " +
                         "classpath-resolution " +
                         "flag; all matches (informational, includes the known -from-tasty COMPILE mode): $matches",
                 )

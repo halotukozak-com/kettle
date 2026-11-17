@@ -259,7 +259,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `render uses the forwarder's hostName, not its name, when the two differ -- FIDELITY-10`() {
+    fun `render uses the forwarder's hostName, not its name, when the two differ`() {
         // A property-derived forwarder (defaultOrigin -> getDefaultOrigin): the module's own forwarding
         // method must still be named `defaultOrigin` (the Scala-visible identity), but the sidecar's
         // forwarder line must carry BOTH names so the real host lookup targets `getDefaultOrigin`.
@@ -287,7 +287,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `render carries the optional mangled token, and parse round-trips it -- VALCLASS-01`() {
+    fun `render carries the optional mangled token, and parse round-trips it`() {
         val mangledForwarderSpec = RuntimeBackingSpec.ModuleFacade(
             rootInternalName = NES($$"kettle/sample/Meters$package"),
             moduleInternalName = NES($$"kettle/sample/Meters$package$"),
@@ -319,7 +319,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `render carries the optional companion suffix, and parse round-trips it -- FIDELITY-09`() {
+    fun `render carries the optional companion suffix, and parse round-trips it`() {
         val companionForwarderSpec = RuntimeBackingSpec.CaseClass(
             rootInternalName = NES("kettle/sample/Point"),
             moduleInternalName = NES("kettle/sample/Point$"),
@@ -807,7 +807,7 @@ class RuntimeBackingSpecTest {
     // ---- forwarders/accessors this project's own example project surfaced as missing ----
 
     @Test
-    fun `FIDELITY-10 -- a facade's val property gets a forwarder whose hostName is the getter convention name`() {
+    fun `a facade's val property gets a forwarder whose hostName is the getter convention name`() {
         // A top-level `val defaultOrigin: Point`, mapped exactly the way KotlinToScala3Mapper.mapFile does:
         // Scala3ObjectDef.values carries it, jvmOwnerInternalName pointing at the real file-facade host.
         val objectDef = Scala3ObjectDef(
@@ -837,7 +837,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `FIDELITY-09 -- a data class's own companion method beyond apply-unapply gets a CASE_CLASS forwarder`() {
+    fun `a data class's own companion method beyond apply-unapply gets a CASE_CLASS forwarder`() {
         // Point(x, y) with a Kotlin companion declaring `fun origin(): Point`, merged into this unit's
         // objectDef exactly the way KotlinToScala3Mapper.mapDataClassCompanion does.
         val companionWithOrigin = Scala3ObjectDef(
@@ -882,7 +882,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `FIDELITY-09 -- a data class with a companion declaring nothing beyond apply-unapply gets no forwarders`() {
+    fun `a data class with a companion declaring nothing beyond apply-unapply gets no forwarders`() {
         // caseUnit's own companion (caseObjectDef) declares no extra methods -- regression guard that the
         // forwarders field stays genuinely empty, not silently populated from nothing.
         val spec = RuntimeBackingSpec.of(caseUnit).shouldBeInstanceOf<RuntimeBackingSpec.CaseClass>()
@@ -893,7 +893,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `FIDELITY-11 -- a plain class's own constructor property gets a PLAIN_ACCESSORS spec with no companion needed`() {
+    fun `a plain class's own constructor property gets a PLAIN_ACCESSORS spec with no companion needed`() {
         // class Box<out T>(val value: T) -- no Kotlin companion object at all, exactly KotlinToScala3Mapper's
         // own shape for a plain class with no source companion (objectDef stays null).
         val boxClassDef = Scala3ClassDef(
@@ -910,7 +910,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `FIDELITY-11 -- a plain class with no properties at all still returns null, not a PLAIN_ACCESSORS spec`() {
+    fun `a plain class with no properties at all still returns null, not a PLAIN_ACCESSORS spec`() {
         val emptyPlainClassDef =
             Scala3ClassDef(packageName = pkg, simpleName = NES("Empty"), classParent = Scala3TypeRef.OBJECT)
         val unit = Scala3SourceUnit(pkg, NES("Empty"), emptyPlainClassDef, objectDef = null)
@@ -1118,7 +1118,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `a method with NO context parameters produces exactly the pre-CTXREC-01 descriptor -- regression`() {
+    fun `a method with NO context parameters produces exactly the previous descriptor -- regression`() {
         val method = Scala3DefDef(
             name = NES("greetPlain"),
             returnType = Scala3TypeRef.STRING,
@@ -1666,7 +1666,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `render-parse round-trips a defaultforward line carrying LOAD_LEADING_PARAM -- DEFAULTBRIDGE-01`() {
+    fun `render-parse round-trips a defaultforward line carrying LOAD_LEADING_PARAM`() {
         val leadingParam = RuntimeBackingSpec.DefaultForwarder(
             name = NES("atStartOfDayIn"),
             descriptor = NES("(Lkettle/sample/LocalDate;Lkettle/sample/TimeZone;)Lkettle/sample/Instant;"),
@@ -2003,7 +2003,7 @@ class RuntimeBackingSpecTest {
     // ---- fieldForwarders (a getter-less, @JvmField-hoisted companion val) ----
 
     @Test
-    fun `render-parse round-trips a spec carrying a fieldForwarders entry -- COMPANION-01`() {
+    fun `render-parse round-trips a spec carrying a fieldForwarders entry`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
             rootInternalName = NES("kettle/companion/Signal"),
             moduleInternalName = NES($$"kettle/companion/Signal$Companion$"),
@@ -2035,7 +2035,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `allFor routes a getter-less, JvmField-hoisted companion val to fieldForwarders on the OUTER class -- COMPANION-01`() {
+    fun `allFor routes a getter-less, JvmField-hoisted companion val to fieldForwarders on the OUTER class`() {
         val signalRef = Scala3TypeRef(NES("kettle.companion"), NES("Signal"))
         val companionObjectDef = Scala3ObjectDef(
             packageName = NES("kettle.companion"),
@@ -2098,7 +2098,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `allFor -- negative control, an ordinary getter-backed companion val stays on the unchanged FIDELITY-10 path`() {
+    fun `allFor -- negative control, an ordinary getter-backed companion val stays on the unchanged path`() {
         val signalRef = Scala3TypeRef(NES("kettle.companion"), NES("Signal"))
         val companionObjectDef = Scala3ObjectDef(
             packageName = NES("kettle.companion"),
@@ -2136,7 +2136,7 @@ class RuntimeBackingSpecTest {
     // alternate-name sibling) and the operator-alias path.
 
     @Test
-    fun `COMPANION-02 -- the primary invoke member's forwarder targets its real JvmName host method`() {
+    fun `the primary invoke member's forwarder targets its real JvmName host method`() {
         val invoke = Scala3DefDef(
             name = NES("invoke"),
             returnType = point,
@@ -2161,7 +2161,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `COMPANION-02 -- the NEW alternate-name member's own forwarder ALSO targets the real JvmName host method`() {
+    fun `the NEW alternate-name member's own forwarder ALSO targets the real JvmName host method`() {
         val create = Scala3DefDef(
             name = NES("create"),
             returnType = point,
@@ -2187,7 +2187,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `COMPANION-02 -- the apply operator alias targets the real JvmName host method, not the Kotlin operator name`() {
+    fun `the apply operator alias targets the real JvmName host method, not the Kotlin operator name`() {
         val invoke = Scala3DefDef(
             name = NES("invoke"),
             returnType = point,
@@ -2218,7 +2218,7 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
-    fun `COMPANION-02 -- NEGATIVE CONTROL, a plain factory with no JvmName divergence keeps its own name as hostName`() {
+    fun `NEGATIVE CONTROL, a plain factory with no JvmName divergence keeps its own name as hostName`() {
         val plainFactory = Scala3DefDef(
             name = NES("plainFactory"),
             returnType = point,

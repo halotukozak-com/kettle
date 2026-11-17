@@ -150,7 +150,7 @@ class ScalaConsumerDependencyTest {
         )
         withClue(
             "a real scalac failed to typecheck a Scala 3 consumer against the real Gradle-built jar -- " +
-                "this is ARROW-01's core clause. The consumer exercises a case-class apply, a case-class " +
+                "this is the core clause. The consumer exercises a case-class apply, a case-class " +
                 "pattern match with binding (unapply), an extension method with dot-syntax, and a " +
                 "top-level function.\n" + compiled.output,
         ) {

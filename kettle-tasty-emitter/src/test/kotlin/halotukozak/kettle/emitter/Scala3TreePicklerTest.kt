@@ -1506,7 +1506,7 @@ class Scala3TreePicklerTest {
      * value parameter always used.
      */
     @Test
-    fun `a non-generic class's primary constructor is byte-identical to the pre-GENINFER-02 shape`() {
+    fun `a non-generic class's primary constructor is byte-identical to the earlier shape`() {
         val [asts, names] = pickled(PLAIN_CTOR_UNIT)
         val ctor = namedTemplateOf(asts, names).children.first { it.tag == TastyFormat.DEFDEF() && it.name == "<init>" }
         ctor shouldNotContainTag TastyFormat.TYPEPARAM()

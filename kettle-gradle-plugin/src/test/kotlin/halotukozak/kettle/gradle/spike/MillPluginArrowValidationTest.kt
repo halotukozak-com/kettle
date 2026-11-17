@@ -116,7 +116,7 @@ class MillPluginArrowValidationTest {
 
         withClue(
             "expected 'KETTLE-MILL-ARROW=${KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT}' in the " +
-                "forked run output -- rung-3 real-JVM execution against the v0.3 Gradle / SBT-04 precedent's " +
+                "forked run output -- rung-3 real-JVM execution against the v0.3 Gradle / sbt precedent's " +
                 "exact expected string. output:\n${runResult.output}",
         ) {
             runResult.output shouldContain "KETTLE-MILL-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT
@@ -198,20 +198,20 @@ class MillPluginArrowValidationTest {
             appendLine("--- mill probe.run output ---")
             appendLine(runResult.output)
             appendLine(
-                "MILL-03 real published Arrow via only KettleModule: " +
+                "real published Arrow via only KettleModule: " +
                     if (mill03MainVerdict) "PASS" else "FAIL",
             )
             appendLine(
-                "MILL-03 executed output matches the v0.3 Gradle / SBT-04 precedent byte-for-byte: " +
+                "executed output matches the v0.3 Gradle / sbt precedent byte-for-byte: " +
                     if (mill03OutputVerdict) "PASS" else "FAIL",
             )
         }
         ExternalLauncher.recordMillEvidence("28-05-mill03-arrow.txt", evidence)
 
-        withClue("MILL-03 classpath-content bar failed -- see committed evidence for detail") {
+        withClue("classpath-content bar failed -- see committed evidence for detail") {
             mill03MainVerdict.shouldBeTrue()
         }
-        withClue("MILL-03 executed-output bar failed -- see committed evidence for detail") {
+        withClue("executed-output bar failed -- see committed evidence for detail") {
             mill03OutputVerdict.shouldBeTrue()
         }
     }

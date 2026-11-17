@@ -288,7 +288,7 @@ class ScalaCliExportMillTest {
                 appendLine("--- mill project.run output ---")
                 appendLine(runResult.output)
                 appendLine(
-                    "SCALACLI-01 Mill redirect (real scala-cli export --mill -> kettle-mill-plugin applied -> " +
+                    "Mill redirect (real scala-cli export --mill -> kettle-mill-plugin applied -> " +
                         "real JVM run): PASS",
                 )
             },

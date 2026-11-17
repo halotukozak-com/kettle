@@ -111,7 +111,7 @@ class ArrowModuleCompileSmokeTest {
         val raiseWarnings = out.kettleWarnings.filter { ".raise." in it || "/raise/" in it }
         withClue(
             "expected at least one located, categorised warning naming an arrow.core.raise declaration " +
-                "Kettle refused -- the actual mechanism ARROW-02's 'excluding Raise' rests on; found none. " +
+                "Kettle refused -- the actual mechanism the 'excluding Raise' behaviour rests on; found none. " +
                 "warnings were: ${out.kettleWarnings}",
         ) {
             raiseWarnings.shouldNotBeEmpty()

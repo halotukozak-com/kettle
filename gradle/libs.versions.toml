@@ -1,4 +1,4 @@
-# VERSCFG-01/VERSCFG-02: the Kotlin and Scala 3 test-matrix versions deliberately do NOT live here -- they are
+# The Kotlin and Scala 3 test-matrix versions deliberately do NOT live here -- they are
 # Gradle properties in gradle.properties, because a version catalog is unreachable from settings scope (where
 # the Kotlin Gradle Plugin's version must be declared) and because a catalog alias bakes its version in at
 # TOML-parse time and cannot be overridden with -P. `tastyCore` is Kettle's OWN production dependency and is
@@ -9,7 +9,7 @@
 # the oracle runs must never silently change what Kettle itself compiles against. Bump this only as a
 # deliberate production-dependency decision, never as a side effect of a CI/test change.
 #
-# Phase 35 (2026-09-12) tastyCore NO-BUMP DECISION: kettleScalaLatestVersion moved to 3.9.0 while tastyCore
+# (2026-09-12) tastyCore NO-BUMP DECISION: kettleScalaLatestVersion moved to 3.9.0 while tastyCore
 # stays 3.8.4 -- the coincidence of the two sharing a value has ENDED, which is exactly what this
 # independent tastyCore pin was for. tastyCore's own upstream artifact (org.scala-lang:tasty-core_3)
 # tastyCore version 3.9.0 DOES exist on Maven Central (verified against repo1.maven.org/maven2/org/

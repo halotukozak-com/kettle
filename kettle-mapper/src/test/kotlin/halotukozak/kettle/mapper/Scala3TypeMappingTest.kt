@@ -115,7 +115,7 @@ class Scala3TypeMappingTest {
     }
 
     @Test
-    fun `FIDELITY-03 -- a nullable Kotlin primitive boxes to its real java-lang wrapper class`() {
+    fun `a nullable Kotlin primitive boxes to its real java-lang wrapper class`() {
         // A nullable Int? boxes to java.lang.Integer at the real compiled JVM level, unlike a non-nullable
         // Int which stays the primitive scala.Int -- discarding nullability here would pickle a TASTY
         // signature the real compiled method does not have.
