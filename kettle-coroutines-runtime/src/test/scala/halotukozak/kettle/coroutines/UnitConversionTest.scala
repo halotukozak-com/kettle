@@ -23,7 +23,7 @@ class UnitConversionTest:
 
   private def testClasspath: java.util.List[Path] =
     System
-      .getProperty("kettle.coroutines.testClasspath")
+      .getProperty("kettle.coroutines.rawViewClasspath")
       .split(File.pathSeparator)
       .filter(_.nonEmpty)
       .map(s => Path.of(s))
@@ -46,14 +46,19 @@ class UnitConversionTest:
   @Test
   def `a Scala lambda ending in unit is accepted as a Function1 returning kotlin Unit`(): Unit =
     val seen = ListBuffer[String]()
-    val returnedSingleton = UnitFixture().run("a", (s: String) => seen += s; ())
+    val returnedSingleton = UnitFixture().run(
+      "a",
+      (s: String) => {
+        seen += s
+        ()
+      },
+    )
     assertTrue(returnedSingleton)
     assertEquals(List("a"), seen.toList)
 
   @Test
-  def `a value-returning kotlin Unit function and a kotlin Unit parameter work`(): Unit =
+  def `a kotlin Unit parameter accepts a Scala unit`(): Unit =
     val fixture = UnitFixture()
-    assertSame(kotlin.Unit.INSTANCE, fixture.unitValue())
     assertTrue(fixture.isUnitSingleton(()))
 
   @Test

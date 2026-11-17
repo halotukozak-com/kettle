@@ -151,13 +151,21 @@ tasks.test {
     // leg). The probed Probe.scala snippet only ever needs kotlinx.coroutines.flow.Flow/FlowKt, which the
     // main runtime classpath alone already provides.
     val mainRuntimeClasspathFiles = sourceSets.main.get().runtimeClasspath
+    // The test COMPILE classpath in the RAW view (plain kotlin-stdlib, where kotlin.Unit is a class), for
+    // oracle probes about classfile-read signatures. The scala libraries and the testkit's tasty-query are
+    // dropped for the same dotc-isolation reason as above.
+    val rawViewClasspathFiles = sourceSets.test.get().compileClasspath.filter { f ->
+        listOf("scala3-library", "scala-library", "tasty-query", "kettle-testkit").none { f.name.startsWith(it) }
+    }
     inputs.files(scalaOracleFiles).withPropertyName("kettleScalaOracleClasspath")
+    inputs.files(rawViewClasspathFiles).withPropertyName("kettleRawViewClasspath")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "-Dkettle.scalaOracle.classpath=${scalaOracleFiles.asPath}",
                 "-Dkettle.scalaOracle.version=$scalaOracleVersion",
                 "-Dkettle.coroutines.testClasspath=${mainRuntimeClasspathFiles.asPath}",
+                "-Dkettle.coroutines.rawViewClasspath=${rawViewClasspathFiles.asPath}",
             )
         },
     )

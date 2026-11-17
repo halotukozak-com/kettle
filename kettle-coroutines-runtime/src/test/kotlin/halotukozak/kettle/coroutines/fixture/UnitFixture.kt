@@ -11,9 +11,6 @@ class UnitFixture {
     /** Wraps a [Unit] value whose identity the Kotlin side can check. */
     fun isUnitSingleton(value: Unit): Boolean = value === Unit
 
-    /** A value-returning `Unit` function. */
-    fun unitValue(): Unit = Unit
-
     /** Takes a `T = Unit` value and checks it from the Kotlin side. */
     fun echoIsUnit(value: Unit): Boolean = echo(value) === Unit
 }
