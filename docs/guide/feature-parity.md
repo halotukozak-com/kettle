@@ -245,7 +245,7 @@ so it never occurs in real input. A not-applicable row is not a gap. See
 
 | Construct                                                                                                         | Reason                                                                                                                                                                                                                                                                                                                                                                                                                  |
 |-------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Reified type parameters (`inline fun <reified T>`)                                                                | Reification happens entirely by inlining the function's source at every call site, a compiler-internal mechanism with no TASTy shape a Scala caller could ever trigger (`kettle-model/src/main/kotlin/halotukozak/kettle/model/intermediate/UnsupportedFeature.kt` `REIFIED_TYPE_PARAMETER`; `kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/ReifiedTypeParameterAcceptanceTest.kt`)                                  |
+| Reified type parameters (`inline fun <reified T>`)                                                                | Reification happens by inlining the function's source at every call site, a compiler-internal mechanism a Scala caller cannot trigger; only marker-bearing functions that a `using ClassTag` variant cannot express remain refused, deferred rather than shown impossible (`kettle-model/src/main/kotlin/halotukozak/kettle/model/intermediate/UnsupportedFeature.kt` `REIFIED_TYPE_PARAMETER`; `kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/ReifiedTypeParameterAcceptanceTest.kt`)                                  |
 | Compiler contracts (`contract { ... }`)                                                                           | A compiler-internal smart-cast hint with zero bytecode or TASTy representation of any kind — erased by kotlinc before Kettle's IR extraction ever sees it                                                                                                                                                                                                                                                               |
 | `@DslMarker` scope isolation                                                                                      | It restricts which implicit receiver is visible inside a nested lambda-with-receiver; Scala 3 has no implicit-receiver-scoped lambda body to restrict                                                                                                                                                                                                                                                                   |
 | `expect` declarations as a derivation input, and JS/Native-aware facades                                          | Kettle reads only the compiled JVM `actual` target, which is supported (see the Kotlin Multiplatform table above); an `expect` declaration never reaches a compiled JVM jar, so there is nothing to derive from it or to check its `actual` against                                                                                                                                                                     |
@@ -393,9 +393,9 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   (`com.fasterxml.jackson.module:jackson-module-kotlin:2.22.4`). `readValue`/`readValues`/
   `readValueTyped`/`readValuesTyped`/`treeToValue`/`convertValue`/`addMixIn`/`configOverride`/
   `jacksonTypeRef` (19 located overloads) are all `inline fun <reified T>` extensions — a derivation skip
-  at the call site, hitting Kettle's permanent `REIFIED_TYPE_PARAMETER` boundary already named generically
-  elsewhere in this document (reification happens entirely by inlining the function's source at every call
-  site, a compiler-internal mechanism with no TASTy shape a Scala caller could ever trigger). This is its
+  at the call site, hitting Kettle's `REIFIED_TYPE_PARAMETER` boundary already named generically
+  elsewhere in this document (call-site inlining cannot be reached from Scala; `using ClassTag` variants derive
+  for part of the family since this was measured, and this count was not re-taken). This is its
   first measured appearance against a real, popular library's own most commonly documented call shape. The
   working, non-reified alternative is the plain Java `ObjectMapper.readValue(String, Class<T>)` overload,
   inherited unmodified from `jackson-databind` — not a Kotlin extension at all, needing no derivation of
@@ -461,7 +461,7 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   (`kettle-metadata-frontend/src/test/kotlin/halotukozak/kettle/metadata/MetadataTypeMappingTest.kt`)
 - **koin-core's entire registration/retrieval reified-generics family is unreachable from Scala, with no
   non-reified public twin for registration at all** (`io.insert-koin:koin-core-jvm:4.2.2`). Seven call
-  sites are refused against Kettle's permanent `REIFIED_TYPE_PARAMETER` boundary, confirmed by exact
+  sites are refused against Kettle's `REIFIED_TYPE_PARAMETER` boundary (measured before the `using ClassTag` variants), confirmed by exact
   declaration name: `KoinComponent.get`, `KoinComponent.inject`, `Scope.get` (no-`KClass` overload),
   `Scope.getOrNull` (no-`KClass` overload), `Scope.inject`, `Module.single`, `Module.factory`. Working
   non-reified alternatives exist for retrieval — `Koin.get(KClass, ...)`/`Scope.get(KClass, ...)`, both
@@ -555,12 +555,14 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   `EnumColumnAdapter` remains the proven, working, lower-risk construct from this library. Measured, not yet fixed
   except for item 3.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt`)
-- **kotest-assertions-core's reified matcher overloads are refused, leaving only the `KClass`-taking forms**
-  (`io.kotest:kotest-assertions-core-jvm:6.2.6`). `shouldBeInstanceOf<T>()` and `shouldBeTypeOf<T>()` (no-arg and
-  block-only forms) are `inline fun <reified T>` and are refused against Kettle's permanent
-  `REIFIED_TYPE_PARAMETER` boundary (`Matchers.shouldBeInstanceOf` / `Matchers.shouldBeTypeOf`, each refused
-  twice); a Scala `any.shouldBeInstanceOf[String]()` fails to compile with `value shouldBeInstanceOf is not a
-  member of AnyRef`. The `KClass`-taking `shouldBeInstanceOf(kClass)` works end to end, as do `shouldBe`,
+- **kotest-assertions-core's reified matcher overloads were refused before the `using ClassTag` variants; the
+  `KClass`-taking forms always worked** (`io.kotest:kotest-assertions-core-jvm:6.2.6`).
+  `shouldBeInstanceOf<T>()` and `shouldBeTypeOf<T>()` (no-arg and block-only forms) are `inline fun <reified T>`
+  and were refused against Kettle's `REIFIED_TYPE_PARAMETER` boundary (`Matchers.shouldBeInstanceOf` /
+  `Matchers.shouldBeTypeOf`, each refused twice); a Scala `any.shouldBeInstanceOf[String]()` then failed to compile
+  with `value shouldBeInstanceOf is not a member of AnyRef`. Since then the jar derives 51 `using ClassTag`
+  variants and one reified refusal remains (`EqOverrides.register`); this paragraph's other counts were not
+  re-taken. The `KClass`-taking `shouldBeInstanceOf(kClass)` works end to end, as do `shouldBe`,
   `shouldContain`, `shouldBeEmpty`, `shouldBeBlank` and `shouldHaveSize` against real fixtures. The `Spec`-class
   family (`kotest-runner-junit5`, `kotest-framework-engine`) is outside what was probed. Confirmed boundary, same
   family as the other reified-generics entries above; `shouldBeTypeOf(KClass)` was not exercised. The wider

@@ -56,6 +56,21 @@ enum class UnsupportedConstruct(val label: String, val reason: String) {
         "An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so this is not applicable to real input; only hand-built input reaches this refusal.",
     ),
 
+    /**
+     * A `reified` type parameter on a function that still keeps a marker (`is`, `as`, `::class.java`,
+     * `typeOf`) after every rewrite Kettle has. Calling the compiled method, which kotlinc keeps only for
+     * Java interop, throws at run time because reification is kotlinc inlining the body at each call site;
+     * a Scala caller cannot trigger that inlining. This call-site-inlining limit is measured and fixed,
+     * with the caveat that the measurement was taken on a local kotlinc and is not yet confirmed on the CI
+     * compiler.
+     *
+     * Not refused: a reified parameter the body never uses (derived as an ordinary generic function), and a
+     * function whose markers a `ClassTag` can answer (derived as a `using ClassTag` variant, including
+     * bounded parameters, multi-file facades, `try`/`catch`, anonymous classes, string concatenation and
+     * default-valued parameters). Still refused, deferred to a later `KType`-based design and not shown to
+     * be impossible: `typeOf`, member functions, `vararg` parameters, superclasses generic in a type
+     * variable, suspend lambdas, a nullable is-check and singleton lambdas reached by instantiation.
+     */
     REIFIED_TYPE_PARAMETER("reified type parameter",
         "Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time.",
     ),
