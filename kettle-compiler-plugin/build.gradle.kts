@@ -253,7 +253,7 @@ tasks.test {
 // Requires kettleKotlinLine<line>Version (gradle.properties), the kctfork-core-kt<line> catalog alias and
 // kotlin-line-exclusions/kt<line>.txt.
 //
-// contextParametersNeedFlag: context parameters are Preview on 2.2.x and 2.3.x (they compile only with
+// contextParametersNeedFlag: context parameters are Preview on 2.1.x to 2.3.x (they compile only with
 // -Xcontext-parameters) and Stable from 2.4.0. A line passing true runs its tests with
 // kettle.kctfork.contextParametersFlag=true, and the context-parameter fixture helpers then add
 // -Xcontext-parameters to their kctfork compiles, so those tests run on that line instead of being
@@ -408,6 +408,7 @@ registerKotlinLineTestTask(
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
+    contextParametersNeedFlag = true,
 )
 // 2.2.x has 2.1.x's compat-seam shape (checked against the line-22 compiler jar), but mainKt22 also needs
 // deprecatedForRemovalCompilerApiOptIn: the line-22 jar escalates the old-accessor shape in compatPre22's
