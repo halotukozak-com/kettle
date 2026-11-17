@@ -130,18 +130,26 @@ class IrModuleExtractor {
     private var expectDefaults: Set<ParameterKey> = emptySet()
 
     fun extract(module: IrModuleFragment): KModule {
-        expectDefaults = module.files.flatMap { it.declarations }.flatMap { collectExpectDefaults(it) }.toSet()
+        expectDefaults = collectExpectDefaults(module.files.flatMap { it.declarations })
         return KModule(files = module.files.map { extractFile(it) })
     }
 
-    private fun collectExpectDefaults(declaration: IrDeclaration): List<ParameterKey> = when (declaration) {
-        is IrClass -> declaration.declarations.flatMap { collectExpectDefaults(it) }
+    /** Walks the declarations with an explicit work list, so a deeply nested class chain cannot overflow the stack. */
+    private fun collectExpectDefaults(roots: List<IrDeclaration>): Set<ParameterKey> {
+        val keys = mutableSetOf<ParameterKey>()
+        val pending = ArrayDeque(roots)
+        while (pending.isNotEmpty()) {
+            when (val declaration = pending.removeLast()) {
+                is IrClass -> pending.addAll(declaration.declarations)
 
-        is IrFunction if declaration.isExpect -> declaration.regularParameters()
-            .filter { it.defaultValue != null }
-            .map { it.parameterKey(declaration) }
+                is IrFunction if declaration.isExpect -> declaration.regularParameters()
+                    .filter { it.defaultValue != null }
+                    .mapTo(keys) { it.parameterKey(declaration) }
 
-        else -> []
+                else -> {}
+            }
+        }
+        return keys
     }
 
     private fun IrValueParameter.parameterKey(function: IrFunction): ParameterKey = ParameterKey(
