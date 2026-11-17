@@ -259,6 +259,9 @@ tasks.test {
 // -Xcontext-parameters to their kctfork compiles, so those tests run on that line instead of being
 // ledger-excluded. This module already builds with other preview flags (-Xcollection-literals,
 // -Xreturn-value-checker=full), so the flag is threaded rather than the tests excluded.
+//
+// holdsInContractNeedsFlag: on 2.2.x the contracts DSL gates `holdsIn` (used by the vendored Arrow sources)
+// behind -Xallow-holdsin-contract; KettleCompilation.compileFiles then adds it. 2.3.x accepts it unflagged.
 fun registerKotlinLineTestTask(
     line: String,
     compatSeamDirs: List<String>,
@@ -266,6 +269,7 @@ fun registerKotlinLineTestTask(
     testOptIns: List<String>,
     embeddableCompilerOnlyAtTestRuntime: Boolean = false,
     contextParametersNeedFlag: Boolean = false,
+    holdsInContractNeedsFlag: Boolean = false,
 ) {
     val versionProperty = "kettleKotlinLine${line}Version"
     val lineVersion: String = findTypedProperty<String>(versionProperty)
@@ -363,6 +367,9 @@ fun registerKotlinLineTestTask(
         if (contextParametersNeedFlag) {
             systemProperty("kettle.kctfork.contextParametersFlag", "true")
         }
+        if (holdsInContractNeedsFlag) {
+            systemProperty("kettle.kctfork.holdsInContractFlag", "true")
+        }
         // Captured at configuration time: the provider below is serialized by the configuration cache.
         // The two jars are picked by file-name prefix since the FileCollection's order is not guaranteed.
         val kctforkFixtureFiles = files(kctforkFixture)
@@ -412,6 +419,7 @@ registerKotlinLineTestTask(
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
     contextParametersNeedFlag = true,
+    holdsInContractNeedsFlag = true,
 )
 // 2.3.x needs the override pluginId registrar (CompilerPluginRegistrar.getPluginId is abstract from 2.3.0) but
 // keeps 2.2.x's ungated message collector and pre-unification IR accessors, checked against the line-23 compiler jar.
