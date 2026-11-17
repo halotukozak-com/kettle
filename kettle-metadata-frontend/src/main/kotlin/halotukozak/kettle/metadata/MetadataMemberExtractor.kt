@@ -5,6 +5,7 @@ import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KPropertyDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.intermediate.PropertyExtraction
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
@@ -170,6 +171,15 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         property: KmProperty,
         ownerInternalName: NonEmptyString,
         owner: OwnerFacts = OwnerFacts.NONE,
+    ): PropertyExtraction =
+        PropertyExtraction(properties = listOfNotNull(extractOrdinaryProperty(property, ownerInternalName, owner)))
+
+    @OptIn(ExperimentalContextParameters::class)
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    private fun extractOrdinaryProperty(
+        property: KmProperty,
+        ownerInternalName: NonEmptyString,
+        owner: OwnerFacts,
     ): KPropertyDecl? = when {
         property.receiverParameterType != null -> {
             diagnostics.skip(

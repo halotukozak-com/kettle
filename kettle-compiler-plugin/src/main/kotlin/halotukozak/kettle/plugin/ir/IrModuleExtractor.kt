@@ -23,6 +23,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVariance
 import halotukozak.kettle.model.intermediate.KVisibility
+import halotukozak.kettle.model.intermediate.PropertyExtraction
 import halotukozak.kettle.util.DeepRecursiveFunction3
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -126,7 +127,11 @@ class IrModuleExtractor {
 
                 is IrSimpleFunction if decl.isEligibleMember() -> functions += extractFunction(decl, file)
 
-                is IrProperty if !decl.hasExtensionReceiver() && !decl.hasContextParameters() -> properties += extractProperty(decl, file)
+                is IrProperty if !decl.hasExtensionReceiver() && !decl.hasContextParameters() -> {
+                    val extracted = extractProperty(decl, file)
+                    properties += extracted.properties
+                    functions += extracted.functions
+                }
 
                 is IrTypeAlias if decl.visibility.toKVisibility() == KVisibility.PUBLIC -> {
                     typeAliases += KTypeAliasDecl(
@@ -248,6 +253,25 @@ class IrModuleExtractor {
 
                     KDeclKind.ENUM_CLASS -> KEnumClass(entries = entries)
                 }
+                // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
+                // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the property
+                // leaks straight into the mapper, which has no representation for the generic
+                // `kotlin.enums.EnumEntries` type and reports a diagnostic on every real Kotlin enum. Reuses
+                // ENUM_SYNTHETIC_NAMES for consistency even though "values"/"valueOf" never occur as property
+                // names.
+                //
+                // `!it.isFakeOverride` matters here too: every `enum class` genuinely inherits `name`/`ordinal`
+                // from `kotlin.Enum<T>` as real, materialized FAKE_OVERRIDE `IrProperty` declarations in the
+                // enum's own `declarations` list, and without this filter both leak into `KClassDecl.properties`
+                // as if they were user-declared members.
+                val extractedProperties = irClass.declarations
+                    .asSequence()
+                    .filterIsInstance<IrProperty>()
+                    .filter { !it.isFakeOverride }
+                    .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
+                    .filter { !it.hasExtensionReceiver() && !it.hasContextParameters() }
+                    .map { it to extractProperty(it, file) }
+                    .toList()
                 KClassDecl(
                     packageName = pkg.toNonEmptyOrNull(),
                     simpleName = NES(irClass.name.asString()),
@@ -262,30 +286,18 @@ class IrModuleExtractor {
                         .map {
                             extractFunction(it, file, ownerIsValueClass = irClass.isValue)
                                 .copy(jvmOwnerInternalName = classInternalName)
-                        }.toList(),
-                    // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
-                    // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the property
-                    // leaks straight into the mapper, which has no representation for the generic
-                    // `kotlin.enums.EnumEntries` type and reports a diagnostic on every real Kotlin enum. Reuses
-                    // ENUM_SYNTHETIC_NAMES for consistency even though "values"/"valueOf" never occur as property
-                    // names.
-                    //
-                    // `!it.isFakeOverride` matters here too: every `enum class` genuinely inherits `name`/`ordinal`
-                    // from `kotlin.Enum<T>` as real, materialized FAKE_OVERRIDE `IrProperty` declarations in the
-                    // enum's own `declarations` list, and without this filter both leak into `KClassDecl.properties`
-                    // as if they were user-declared members.
-                    properties = irClass.declarations
-                        .asSequence()
-                        .filterIsInstance<IrProperty>()
-                        .filter { !it.isFakeOverride }
-                        .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
-                        .filter { !it.hasExtensionReceiver() && !it.hasContextParameters() }
-                        .map {
-                            extractProperty(it, file).copy(
+                        }.toList() +
+                        extractedProperties.flatMap { (_, extraction) ->
+                            extraction.functions.map { it.copy(jvmOwnerInternalName = classInternalName) }
+                        },
+                    properties = extractedProperties.flatMap { (property, extraction) ->
+                        extraction.properties.map {
+                            it.copy(
                                 jvmOwnerInternalName = classInternalName,
-                                jvmGetterIsStatic = irClass.kind == ClassKind.OBJECT && !irClass.isCompanion && it.isJvmStatic(),
+                                jvmGetterIsStatic = irClass.kind == ClassKind.OBJECT && !irClass.isCompanion && property.isJvmStatic(),
                             )
-                        }.toList(),
+                        }
+                    },
                     primaryConstructorParams = ctorParams,
                     secondaryConstructors = secondaryConstructors,
                     // A nested class's location is in the same file as its owner.
@@ -485,11 +497,11 @@ class IrModuleExtractor {
      * property is the narrow, targeted fix; properly representing an extension property's receiver remains
      * out of scope here.
      */
-    private fun extractProperty(property: IrProperty, file: IrFile): KPropertyDecl {
+    private fun extractProperty(property: IrProperty, file: IrFile): PropertyExtraction {
         val type = property.getter?.returnType
             ?: property.backingField?.type
             ?: error("${property.name}: property has neither a getter nor a backing field to read a type from")
-        return KPropertyDecl(
+        val declaration = KPropertyDecl(
             name = NES(property.name.asString()),
             type = type.toKotlin(),
             isMutable = property.isVar,
@@ -501,6 +513,7 @@ class IrModuleExtractor {
             jvmGetterName = property.getter?.let { JvmAbi.getterName(property.name.asString()) }?.toNonEmpty(),
             isOverride = property.getter?.overriddenSymbols.orEmpty().isNotEmpty(),
         )
+        return PropertyExtraction(properties = [declaration])
     }
 
     /**

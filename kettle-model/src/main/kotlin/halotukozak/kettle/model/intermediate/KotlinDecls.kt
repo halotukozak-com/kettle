@@ -366,8 +366,12 @@ data class KFunctionDecl(
 /**
  * A property declaration — type only, no initialiser.
  *
- * Kotlin extension PROPERTIES are a distinct construct with no supported TASTY shape and remain
- * unrepresented and out of scope. Do not conflate them with [KFunctionDecl.extensionReceiver].
+ * Only a property without a receiver is a [KPropertyDecl]. A Kotlin extension property has no property shape
+ * on the Scala side: it is lowered to the accessor [KFunctionDecl]s it compiles to (see [PropertyExtraction]),
+ * a getter named after the property and, for a `var`, a setter named `<name>_=`. Each carries the receiver in
+ * [KFunctionDecl.extensionReceiver], the property's own type parameters in [KFunctionDecl.typeParameters] and
+ * the real compiled accessor name in [KFunctionDecl.jvmMethodName]. A property that declares context
+ * parameters is not representable at all.
  */
 data class KPropertyDecl(
     val name: NonEmptyString,
@@ -660,6 +664,16 @@ data class KTypeAliasDecl(
     /** True when [target] expands to a Java/metadataless platform class -- the jar-locality precondition
      * for preserving this alias's name at its own use sites (see [KTypeAbbreviation]). */
     val expandsToPlatformClass: Boolean = false,
+)
+
+/**
+ * What one extracted Kotlin property contributes to the model: an ordinary property is a [KPropertyDecl]; an
+ * extension property is the accessor [KFunctionDecl]s it lowers to. Both lists are empty when the property
+ * was skipped.
+ */
+data class PropertyExtraction(
+    val properties: List<KPropertyDecl> = [],
+    val functions: List<KFunctionDecl> = [],
 )
 
 /** Everything Kettle read out of one Kotlin source file. */
