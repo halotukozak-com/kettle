@@ -9,7 +9,7 @@ trait ShowSum[T]:
 
 object ShowSum:
   // @nowarn: see Show.derived's own note on scalac's [E197] "duplicated at each inline site"
-  // observation -- harmless here, orthogonal to MIRROR-01's own claim.
+  // observation -- harmless here, orthogonal to what this test checks.
   @nowarn("msg=duplicated at each inline site")
   inline def derived[T](using m: Mirror.SumOf[T]): ShowSum[T] =
     val label = constValue[m.MirroredLabel]
