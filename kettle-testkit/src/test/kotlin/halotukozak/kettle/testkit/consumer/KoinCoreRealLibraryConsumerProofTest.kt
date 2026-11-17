@@ -25,9 +25,9 @@ import java.util.concurrent.TimeUnit
  * koin-core's registration DSL (`single<T>{}`/`factory<T>{}`) has no non-reified public twin, so a
  * plain-kotlinc glue fixture (`kettle.koinglue.KoinGlue`) builds the one real
  * [org.koin.core.module.Module] under test via that real, reified DSL -- never derived, never Kettle.
- * Every one of koin-core's seven reified-generics-only call sites (`KoinComponent.get`/`.inject`,
- * `Scope.get`/`.getOrNull`/`.inject` [no-KClass overloads], `Module.single`, `Module.factory`) is attempted
- * and pinned by exact declaration name against Kettle's permanent `REIFIED_TYPE_PARAMETER` boundary.
+ * Five of koin-core's reified-generics-only call sites (`Scope.get`/`.getOrNull`/`.inject` [no-KClass overloads],
+ * `Module.single`, `Module.factory`) are attempted and pinned by exact declaration name against Kettle's
+ * `REIFIED_TYPE_PARAMETER` boundary. `KoinComponent.get`/`.inject` carry default parameters and are derived.
  *
  * `org.koin.java.KoinJavaComponent` -- the template's originally-locked smoke-test entry point -- is a real
  * Kotlin `object` whose `get`/`getOrNull`/`inject`/`injectOrNull`/`getKoin` members are compiled
@@ -84,10 +84,10 @@ class KoinCoreRealLibraryConsumerProofTest {
         return d
     }
 
-    // KNOWN-GAP: koin-core's seven reified inline functions are refused; flips when reified inline functions are supported
+    // KNOWN-GAP: five of koin-core's reified inline functions are refused; flips when reified inline functions are supported
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the real jar derives, its non-reified startup surface is unskipped, and all seven reified registrations and retrievals are refused by exact name`(
+    fun `the real jar derives, its non-reified startup surface is unskipped, and all five remaining reified registrations and retrievals are refused by exact name`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -127,17 +127,15 @@ class KoinCoreRealLibraryConsumerProofTest {
         // declaration-name format ("$ownerFullName.$name", no parameter list) cannot distinguish these
         // overloads from their reified no-KClass siblings sharing the IDENTICAL owner.member name
         // ("org.koin.core.Koin.get" / "org.koin.core.scope.Scope.get") -- both the reified sibling's own
-        // mapperUnsupported entry (asserted present below, as one of the seven) and the real working
+        // mapperUnsupported entry (asserted present below, as one of the five) and the real working
         // KClass-taking overload are real, measured facts, but this report format alone cannot tell them
         // apart by string matching. Task 3's own real -Werror compile + JVM execution of the exact
         // KClass-taking spelling is the authoritative confirmation instead, per this plan's own stated
         // methodology -- asserting "absent from mapperUnsupported" here would be a false precision.
 
-        // The seven already-known, expected reified refusals this plan's own objective names precisely --
+        // The five already-known, expected reified refusals this plan's own objective names precisely --
         // measured once via an exploratory run against this exact report, cited verbatim here.
         val expectedReifiedRefusals = [
-            "KoinComponent.get",
-            "KoinComponent.inject",
             "org.koin.core.scope.Scope.get",
             "org.koin.core.scope.Scope.getOrNull",
             "org.koin.core.scope.Scope.inject",
@@ -150,11 +148,11 @@ class KoinCoreRealLibraryConsumerProofTest {
                     it.construct == UnsupportedConstruct.REIFIED_TYPE_PARAMETER
             }
         }
-        println("KOIN-CORE-REIFIED-REFUSALS-CONFIRMED: ${confirmedRefusals.size} of 7")
+        println("KOIN-CORE-REIFIED-REFUSALS-CONFIRMED: ${confirmedRefusals.size} of 5")
         withClue(
-            "expected all seven reified refusals confirmed by exact name; got: $confirmedRefusals (wanted: $expectedReifiedRefusals)",
+            "expected all five reified refusals confirmed by exact name; got: $confirmedRefusals (wanted: $expectedReifiedRefusals)",
         ) {
-            confirmedRefusals shouldHaveSize 7
+            confirmedRefusals shouldHaveSize 5
         }
 
         // KoinJavaComponent's own members compile static-only (javap -p: zero instance-dispatchable forms),

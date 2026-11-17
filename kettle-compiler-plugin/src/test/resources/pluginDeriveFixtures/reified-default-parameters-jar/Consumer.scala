@@ -13,6 +13,6 @@ object Consumer {
     describe[String]("x"),
     describe[String](Integer.valueOf(1), "got"),
     describe[String]("x", "got", "?"),
-    describe[String](Integer.valueOf(1), suffix = "?")
+    describe[String]("x", prefix = "named")
   ).mkString(",")
 }
