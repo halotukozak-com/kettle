@@ -19,7 +19,6 @@ import scala.language.implicitConversions
 // Uses the opt-in conversion on classfile-read signatures: UnitFixture is compiled Kotlin, so its signatures say
 // the class type kotlin.Unit.
 class UnitConversionTest:
-  import halotukozak.kettle.coroutines.unit.*
 
   private def testClasspath: java.util.List[Path] =
     System
@@ -97,9 +96,23 @@ class UnitConversionTest:
     assertFalse(result.getSuccess, s"expected a compile error, got clean output:\n${result.getOutput}")
 
   @Test
+  def `with the runtime conversions also in scope a Scala unit converts to kotlin Unit unambiguously`(): Unit =
+    val result = compile(
+      """import halotukozak.kettle.runtime.*
+        |import halotukozak.kettle.coroutines.*
+        |import scala.language.implicitConversions
+        |object Probe:
+        |  def take(u: kotlin.Unit): kotlin.Unit = u
+        |  val x: kotlin.Unit = take(())
+        |  val same: Boolean = x eq kotlin.Unit.INSTANCE
+        |""".stripMargin,
+    )
+    assertTrue(result.getSuccess, result.getOutput)
+
+  @Test
   def `with the import a Scala unit converts to kotlin Unit in a standalone compile`(): Unit =
     val result = compile(
-      """import halotukozak.kettle.coroutines.unit.*
+      """import halotukozak.kettle.coroutines.*
         |import scala.language.implicitConversions
         |object Probe:
         |  val x: kotlin.Unit = ()

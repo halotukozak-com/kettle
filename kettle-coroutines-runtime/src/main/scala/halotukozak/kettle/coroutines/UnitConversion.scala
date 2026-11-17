@@ -3,12 +3,11 @@ package halotukozak.kettle.coroutines
 import scala.language.implicitConversions
 
 /**
- * Opt-in `scala.Unit` to `kotlin.Unit.INSTANCE` implicit conversion, for classfile-read Kotlin signatures only.
+ * Converts a `scala.Unit` value to `kotlin.Unit.INSTANCE` where a `kotlin.Unit` class type is expected.
  *
- * A library read from its classfile (mockk's `MockKDsl`, a plain Kotlin jar) exposes `kotlin.Unit` as a class
- * type whose only value is `kotlin.Unit.INSTANCE`. Derived signatures already map `kotlin.Unit` to
- * `scala.Unit`, so they do not need this. Use it with `import halotukozak.kettle.coroutines.unit.*` and
- * `scala.language.implicitConversions`.
+ * That only happens in classfile-read Kotlin signatures (mockk's `MockKDsl`, a plain Kotlin jar), which expose
+ * `kotlin.Unit` as a class type whose only value is `kotlin.Unit.INSTANCE`. Derived signatures already map
+ * `kotlin.Unit` to `scala.Unit`, so they do not need it. The conversions in `halotukozak.kettle.runtime` target
+ * the singleton type `kotlin.Unit.type` and do not apply to the class type.
  */
-object unit:
-  implicit def scalaUnitToKotlinUnit(unit: Unit): kotlin.Unit = kotlin.Unit.INSTANCE
+implicit def scalaUnitToKotlinUnit(unit: Unit): kotlin.Unit = kotlin.Unit.INSTANCE
