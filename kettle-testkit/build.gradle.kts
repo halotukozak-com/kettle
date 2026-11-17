@@ -1229,6 +1229,9 @@ tasks.test {
     // rather than `findProperty` so the value is a configuration-cache-safe value source.
     val contextReuseMode = providers.gradleProperty("kettleContextReuseMode").getOrElse("isolated")
     systemProperty("kettle.spike.contextReuse.mode", contextReuseMode)
+    // Narrows the consumer fixture factory to folders whose name contains this text.
+    val fixtureFilter = findTypedProperty<String>("kettle.fixtureFilter")
+    fixtureFilter?.let { systemProperty("kettle.fixtureFilter", it) }
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(toyFixtureJar).withPropertyName("toyFixtureJar")
     inputs.files(coreFixtureJar).withPropertyName("coreFixtureJar")
