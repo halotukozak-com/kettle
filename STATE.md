@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.29
 milestone_name: CI Speed-Up
 status: planning
-last_updated: "2026-11-16T12:30:00.000Z"
-last_activity: 2026-11-16
+last_updated: "2026-11-17T12:51:00.000Z"
+last_activity: 2026-11-17
 progress:
   total_phases: 0
   completed_phases: 0
@@ -31,9 +31,16 @@ UNSUP-ZERO-01 lane (Phase 151, 64 of 70 plans have a SUMMARY). Carry-over requir
 
 ## Current Position
 
-Updated 2026-11-16. Phases whose plans all have a SUMMARY: 145, 148 (148-07 open), 163, 166, 177, 178, 179, 180, 185, 199, 205;
-186 closes with its CI run. No phase has a VERIFICATION.md yet; verification and milestone closing run phase by phase
-(see ROADMAP). Open PRs are tracked on the dashboard, not here.
+Updated 2026-11-17. Milestones in progress in parallel on main (all still listed PLANNED in ROADMAP): v0.23 (Phase 151: 66 of 70
+plans have a SUMMARY; open 151-37, 151-38, 151-39, 151-64), v0.26 (185, 186, 187 done; 188 and 192 partly), v0.29 (160, 161, 163 done;
+152, 162, 164 open), v0.30 (199 and 200 done, 201 half), v0.32 (205 done, 206 not started) and v0.34 (220 and 221 done; 222 has
+three plan summaries but is not ticked; its scope is still marked not approved in ROADMAP). Phases whose plans all have a SUMMARY: 145,
+148, 160, 161, 163, 165, 166, 177, 178, 179, 180, 182, 185, 186, 187, 199, 200, 205, 222. Written VERIFICATION.md (status): 145 passed, 148 passed,
+161 partial, 163 partial, 166 partial, 177 partial, 178 passed, 179 partial, 180 passed, 185 partial, 199 partial, 205 partial; the other
+finished phases (160, 165, 182, 186, 187, 200, 222) have none yet. Phase 186 merged as PR #136 on 2026-11-17 10:34Z;
+the CI run on that merge commit was cancelled by newer pushes, and the newest completed main run (1d7416d34, PR #148) failed in
+`test-launchers (Scala 3.9.0)`, so no green main CI run after 186 is recorded yet. 151-38: spike done, the user decided variant A on
+2026-11-17 (document only, no context-function mapper). Open PRs are tracked on the dashboard, not here.
 
 ## Standing Rules (user decisions)
 
@@ -60,7 +67,7 @@ rename, single force-push, needs explicit user consent); real ktlint wiring; IDE
 
 ## Session Continuity
 
-Last session: 2026-11-16. Resume with `/gsd:progress`; next: write VERIFICATION.md for the fully summarised phases, then close milestones whose phases are all verified.
+Last session: 2026-11-17. Resume with `/gsd:progress`; next: write VERIFICATION.md for the fully summarised phases, then close milestones whose phases are all verified.
 
 ### Roadmap Evolution
 
