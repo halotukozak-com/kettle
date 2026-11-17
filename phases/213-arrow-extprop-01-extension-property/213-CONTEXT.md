@@ -6,7 +6,7 @@
 
 ## Goal
 
-The extension property `errorOrNull` (1 front-end diagnostic) derives and is callable from Scala. No plan exists yet.
+Kotlin extension properties in general (widened by the user 2026-11-17 from the single `errorOrNull` diagnostic) derive as Scala 3 `extension` members (getter `def value`, setter `def value_=` for a `var`, generic receivers such as `Atomic<T>.value` included) and are callable from Scala. `errorOrNull`, arrow-atomic `value` and arrow-fx-stm `value` are the known cases.
 
 ## Decisions already made
 
@@ -17,4 +17,4 @@ The extension property `errorOrNull` (1 front-end diagnostic) derives and is cal
 
 ## Open
 
-Plans are written after the discussion of this phase; sizes depend on the Phase 205-206 measurement.
+Plans 213-01..05 are written (2026-11-17); plan 01 measures the shapes first and later plans narrow to what it proves.
