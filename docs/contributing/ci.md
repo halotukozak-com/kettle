@@ -161,6 +161,8 @@ Scala sources: `./gradlew scalafmtCheck` checks and `./gradlew scalafmtFormat` r
 
 Suppression policy: use `@Suppress("ktlint:standard:<rule>")` on the narrowest declaration. Never disable a rule in `.editorconfig` to reduce counts.
 
+Every `@Suppress`, `@file:Suppress` and `@nowarn` needs a comment with the reason, on its line or directly above it. `.github/scripts/check_suppress_justification.py` enforces this in the `lint` job, and `.github/suppress-budget.txt` is a ceiling that only goes down (it must equal the real count). Compiler input under test resources is listed with a reason in `.github/suppress-allowlist.txt` instead.
+
 ### Baseline
 
 There is no baseline: `config/ktlint/baseline.xml` is absent and every file ktlint can parse is clean. `./gradlew ktlintBaseline` regenerates a baseline if one is ever needed again.
