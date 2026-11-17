@@ -777,7 +777,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 
 ### Phases drafted for v0.24 (2026-11-14)
 
-- [ ] **Phase 165: README-01** (v0.24) — reader-first README.
+- [x] **Phase 165: README-01** (v0.24) — reader-first README.
 - [x] **Phase 166: DOCS-SPLIT-01** (v0.24) — docs split into a user guide and contributor internals; all four plans done, the split is on main (docs/guide, docs/contributing; 9da19efe1).
 - [ ] **Phase 167: DOCS-FEATURES-01** (v0.24) — full Kotlin-feature list and the not-working register (blocked on Phase 151).
 - [ ] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE (Apache-2.0, decided 2026-11-15), CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, templates.
@@ -1870,7 +1870,7 @@ Plans:
 
 ## v0.24 Requirements
 
-- [ ] **DOCS-01** (Phase 165): `README.md` is reader-first: what Kettle is, a 5-minute example that was run, install coordinates, supported Kotlin and Scala versions, status and limits, links to the guide.
+- [x] **DOCS-01** (Phase 165): `README.md` is reader-first: what Kettle is, a 5-minute example that was run, install coordinates, supported Kotlin and Scala versions, status and limits, links to the guide.
 - [x] **DOCS-02** (Phase 166): `docs/` has a user guide (adopting Kettle) and a contributor part (architecture, modules, CI, pins) in separate places, and every existing page has a home or is deleted.
 - [ ] **DOCS-03** (Phase 167): A complete list of supported Kotlin features, each with the mechanism that implements it, and a list of what does not work, each with the reason; both generated from or checked against the real registry and tests.
 - [ ] **DOCS-04** (Phase 168): The repository root has `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and issue and pull-request templates; the licence is the one the user chose.
@@ -1890,9 +1890,9 @@ Plans:
 4. The old README text is not lost: facts moved to `docs/` pages (Phase 166) are listed in the plan summary.
 **Plans:** 3 plans
 Plans:
-- [ ] 165-01-PLAN.md — link checker, README fact inventory, move the facts that have no docs home
-- [ ] 165-02-PLAN.md — run the feature-showcase example from a clean checkout and record the output verbatim
-- [ ] 165-03-PLAN.md — reader-first README, claim checks, moved-facts summary
+- [x] 165-01-PLAN.md — link checker, README fact inventory, move the facts that have no docs home
+- [x] 165-02-PLAN.md — run the feature-showcase example from a clean checkout and record the output verbatim
+- [x] 165-03-PLAN.md — reader-first README, claim checks, moved-facts summary
 
 ### Phase 166: DOCS-SPLIT-01 — Split `docs/` Into a User Guide and Contributor Internals
 
