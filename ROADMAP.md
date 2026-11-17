@@ -972,7 +972,7 @@ Plans:
 - [x] 151-66-PLAN.md — reified widening 1: bounded placeholders, public targets outside the input jar via the classpath, string-concat invokedynamic (wave 29, after 64, 65; ceiling 8 functions)
 - [x] 151-67-PLAN.md — reified widening 2: exception-table replay for try/catch bodies (wave 30, after 66; ceiling 16 functions)
 - [x] 151-68-PLAN.md — reified widening 3: clone marker-bearing anonymous classes with the ClassTag as state (wave 31, after 67; ceiling 24 functions, spike first)
-- [ ] 151-69-PLAN.md — reified widening 4: default-valued parameters via the `$default` body, then re-check the reified wording in plans 37 and 39 (wave 32, after 64, 68; ceiling 7 functions)
+- [x] 151-69-PLAN.md — reified widening 4: default-valued parameters via the `$default` body, then re-check the reified wording in plans 37 and 39 (wave 32, after 64, 68; ceiling 7 functions)
 
 ### Phase 160: CI-SELECT-01 — Selective Test Execution With a Safety Net
 
