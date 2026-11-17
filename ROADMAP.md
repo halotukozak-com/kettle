@@ -110,7 +110,7 @@ before any batch is migrated.
 - 📋 **v0.23 Unsupported Constructs to Zero (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-13)** — user decision
   2026-11-13: Phase 151 (UNSUP-ZERO-01) leaves v0.21 and becomes the core of its own milestone, where all
   unsupported features are worked on together. Starts after v0.22. Phase 151 keeps its number and its 69 plans (plans 60-64 added 2026-11-14 for the value-class lane residue, plans 65-69 added 2026-11-15 to widen reified-function support):
-  46 have a SUMMARY (the lifted features are already on master), 12 remain (151-36, 151-38 optional, 151-50 and the
+  46 have a SUMMARY (the lifted features are already on master), 12 remain (151-36, 151-38 optional (spike done, decided A 2026-11-17: documentation only, no code), 151-50 and the
   closings 151-10, 13, 20, 23, 27, 31, 35, 37, 39). Because v0.22 renames the packages (156) and moves `.planning`
   (157) first, the remaining plans' file paths (`dev/kettle`) and their `.planning` references must be re-pointed
   before they run. The user approves the final scope before `/gsd:new-milestone` runs.
@@ -293,7 +293,7 @@ before any batch is migrated.
   Logo chosen 2026-11-16 (DECISIONS-2026-11-16-logo.md); it still has to land in the site (`kettle-logo.svg`, favicon, Open Graph image) and the README.
   <!-- phases: 171, 172, 173, 174, 175 -->
 
-- 📋 **v0.32 Full Arrow Support (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-15)** — user request 2026-11-15: Kettle supports Arrow 100%, meaning every Kotlin construct in the `io.arrow-kt` libraries derives to Scala 3 that compiles and runs. Measurement first: the 2026-11-15 census (`~/gsd-dashboard/arrow-failures.json`, `origin/main` f62c58ee1) covers only `arrow-core` (consumer lane 43 emitted / 110 refused; plugin-on-sources 39 / 104) and `arrow-fx-coroutines` (23 / 13), with 30 proof tests green. Known causes by count: value class in direct position 104 (plans 151-62, 151-64 exist), default-argument JVM collision 13 (151-34), reified 3 consumer + 9 source (151-65..69; 4 ClassTag variants throw at runtime, fix is PR #79), Kotlin annotation classes skipped 5 + 4 (no plan), non-public value-class constructor 2 (151-63, needs a user decision), sealed child inside another class 1 (151-22/45 nearest), extension property `errorOrNull` 1 (no plan). NOT measured: the other `io.arrow-kt` modules (optics, resilience, fx-stm, suspendapp and others), scalac over the whole derived surface, Gradle/sbt/Mill on Arrow; unknown causes will appear there, so Phase 214 and the later plan lists are placeholders until Phases 205-206 report. Starts after the Phase 151 plans it references have run (v0.23); the order against other milestones is the user's. Phases 205-215 drafted 2026-11-15, plans written only for Phase 205 (205-01..04); requirements ARROW-01..ARROW-11 are under "v0.32 Requirements".
+- 📋 **v0.32 Full Arrow Support (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-15)** — user request 2026-11-15: Kettle supports Arrow 100%, meaning every Kotlin construct in the `io.arrow-kt` libraries derives to Scala 3 that compiles and runs. Measurement first: the 2026-11-15 census (`~/gsd-dashboard/arrow-failures.json`, `origin/main` f62c58ee1) covers only `arrow-core` and `arrow-fx-coroutines`, with 30 proof tests green. The current counts live in `~/gsd-dashboard/arrow-failures.json` (lane summaries and causes per lane; it is remeasured after PR #149 merges), not here, because numbers copied into this file go stale. Known causes (see the snapshot for counts): value class in direct position (plans 151-62, 151-64 exist), default-argument JVM collision (151-34), reified (151-65..69; 4 ClassTag variants throw at runtime, fix is PR #79), Kotlin annotation classes skipped (no plan), non-public value-class constructor (151-63, decided 2026-11-15), sealed child inside another class (151-22/45 nearest), extension property `errorOrNull` (no plan). NOT measured: the other `io.arrow-kt` modules (optics, resilience, fx-stm, suspendapp and others), scalac over the whole derived surface, Gradle/sbt/Mill on Arrow; unknown causes will appear there, so Phase 214 and the later plan lists are placeholders until Phases 205-206 report. Starts after the Phase 151 plans it references have run (v0.23); the order against other milestones is the user's. Phases 205-215 drafted 2026-11-15, plans written only for Phase 205 (205-01..04); requirements ARROW-01..ARROW-11 are under "v0.32 Requirements".
   **What "100% support" means (measurable):** (1) for every in-scope `io.arrow-kt` module at the pinned release, in the consumer lane and the plugin-source lane, refused = 0 and failed = 0, except declarations on one committed intended-negatives list that the user approved entry by entry; (2) `scalac -Werror` compiles the whole derived surface of each module, not only the members the tests exercise; (3) a real-JVM smoke call per module passes; (4) Gradle, sbt and Mill each derive Arrow; (5) the known-gap guard budget is unchanged; (6) a CI ratchet reads one JSON source and fails if any count rises.
   **Decided 2026-11-15:** (a) an `internal` Kotlin value-class constructor is mapped to `private[pkg]`, where `pkg` is the package of the declaring module (plan 151-63, Phase 211); (e) ONE Arrow release for every `io.arrow-kt` module, aligned (Phase 205 pin; Maven Central metadata of 2026-11-15 gives `2.3.0`, published 2026-10-26).
   **Pending user decisions:** (b) the in-scope module list and which artifacts are excluded (BOM, KSP and compiler plugins, Gradle plugin) after Phase 205; (c) the representation of Kotlin annotation classes in Scala 3 (Phase 210 plan 01); (d) the intended-negatives list, entry by entry; The user approved the milestone scope on 2026-11-15; the pending decisions below stay open until each phase needs them. Do not edit plans 151-65..69, 189-03, 200-06 from this milestone (the 2026-11-15 amendments to 189-03 and 151-63 were requested by the user outside it).
@@ -796,8 +796,8 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 181: PINS-NEGATIVES-01** - Intended negatives and the zero gate
 - [x] **Phase 182: PINS-DEEP-01** - Deep nested-object tests (backlog 999.2)
 - [x] **Phase 185: REFAC3-CENSUS-01** (v0.26) — inspection and metrics census, conflict map against Phase 151.
-- [ ] **Phase 186: REFAC3-DEDUP-01** (v0.26) — remove duplicate helpers and literals.
-- [ ] **Phase 187: REFAC3-WHEELS-01** (v0.26) — replace reinvented wheels.
+- [x] **Phase 186: REFAC3-DEDUP-01** (v0.26) — remove duplicate helpers and literals; both plans done, PR #136 merged 2026-11-17.
+- [x] **Phase 187: REFAC3-WHEELS-01** (v0.26) — replace reinvented wheels; both plans done, PR #138 merged 2026-11-17.
 - [ ] **Phase 188: REFAC3-SPLIT-01** (v0.26) — smaller functions and files (blocked on Phase 151; RuntimeBackingPass.kt also on classfile/asm).
 - [ ] **Phase 192: REFAC3-SUPPRESS-01** (v0.26) — remove or justify every suppress, guard with a ratchet (after PRs #55 and #64; max-line-length batches wait for the blocker PRs listed in its context).
 - [ ] **Phase 189: CLEAN-FILES-01** (v0.27) — remove files without consumers (after Phases 166-167 for docs/).
@@ -808,7 +808,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 197: PUBLISH-03** (v0.28) — workflow safety checker, PR dry run, tag-gated release workflow (user checkpoint).
 - [ ] **Phase 198: PUBLISH-04** (v0.28) — staged rehearsal and release runbook (user checkpoints).
 - [x] **Phase 199: IDIOM-01** (v0.30) — census script, baseline and ranked list; both plans done, ranked list approved by the user 2026-11-14.
-- [ ] **Phase 200: IDIOM-02** (v0.30) — idiom slices per module group.
+- [x] **Phase 200: IDIOM-02** (v0.30) — idiom slices per module group; all six plans done, PRs #139, #140 and #142 merged 2026-11-17.
 - [ ] **Phase 201: IDIOM-03** (v0.30) — inline audit with measurements.
 - [ ] **Phase 202: IDIOM-04** (v0.30) — value-class audit, ranked candidates, pilot.
 - [ ] **Phase 203: IDIOM-05** (v0.30) — value-class and Name batches.
@@ -941,7 +941,7 @@ Plans:
 - [x] 151-35-PLAN.md — closing: bounds and default-argument lanes
 - [x] 151-36-PLAN.md — reified route (a) prototype (gated on plan 09)
 - [ ] 151-37-PLAN.md — closing: reified lane
-- [ ] 151-38-PLAN.md — OPTIONAL context-function DSL for T.() -> R. Spike and for/against analysis first (151-38-SPIKE.md); the user is not convinced and decides after reading it (2026-11-17). Do not execute the plan before that.
+- [ ] 151-38-PLAN.md — OPTIONAL context-function DSL for T.() -> R. The spike is done (151-38-SPIKE.md, c9345da7d) and the user decided variant A on 2026-11-17 12:08 (decision p151-38-context-function-dsl): only document the forms that work today, the context-function mapper is NOT built. Do not execute the plan as written.
 - [ ] 151-39-PLAN.md — closing: registry audit, follow-ups, requirement bookkeeping
 - [x] 151-40-PLAN.md — lift class/object/interface member and case-class companion member with a last vararg (Array encoding plus companion extension)
 - [x] 151-41-PLAN.md — lift parameterised-enum property accessors
@@ -981,8 +981,8 @@ Plans:
 **Depends on**: PR #36 merged (done)
 **Plans:** 3 plans
 Plans:
-- [ ] 160-01-PLAN.md — selector script and unit tests, TDD (RED then GREEN)
-- [ ] 160-02-PLAN.md — ci.yml wiring, helper tests in CI, nightly and dispatch triggers, docs/CI.md
+- [x] 160-01-PLAN.md — selector script and unit tests, TDD (RED then GREEN)
+- [x] 160-02-PLAN.md — ci.yml wiring, helper tests in CI, nightly and dispatch triggers, docs/CI.md
 - [x] 160-03-PLAN.md — proof: one broken change per narrowed area, full-run subset check, nightly net (closed by user decision 2026-11-16: the throwaway proof PRs are dropped; the local subset check found the sbt/mill gap, which is fixed separately; CI-PROOF-01 stays open)
 **Success Criteria**: (1) a unit-tested selector maps changed paths to jobs and falls back to everything for unmapped paths; (2) ci.yml consumes it on pull requests only; (3) a recorded proof: one broken change per mapped area fails its selected subset.
 
@@ -1270,8 +1270,8 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 186-01-PLAN.md — redundant `jvmOwnerIsStatic = true` in tests
-- [ ] 186-02-PLAN.md — extend kettle-util class-loading helper, Gradle probe boilerplate
+- [x] 186-01-PLAN.md — redundant `jvmOwnerIsStatic = true` in tests
+- [x] 186-02-PLAN.md — extend kettle-util class-loading helper, Gradle probe boilerplate
 
 ### Phase 187: REFAC3-WHEELS-01 — Replace Reinvented Wheels
 
@@ -1286,8 +1286,8 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 187-01-PLAN.md — candidate census with equivalence verdicts
-- [ ] 187-02-PLAN.md — replacement, module by module
+- [x] 187-01-PLAN.md — candidate census with equivalence verdicts
+- [x] 187-02-PLAN.md — replacement, module by module
 
 ### Phase 188: REFAC3-SPLIT-01 — Smaller Functions and Files
 
@@ -1476,11 +1476,11 @@ Plans:
 
 Plans:
 - [x] 200-01-PLAN.md — rows 1-4 and 6: `!!`, catch-all `else`, `else null`, unsafe `as T`, `.forEach` (26 sites)
-- [ ] 200-02-PLAN.md — row 5: `requireNotNull`/`checkNotNull` to sealed-variant fields (32 sites)
-- [ ] 200-03-PLAN.md — rows 7 and 9: `mutable*Of` to builders (88), Pair/Triple to data classes (19)
-- [ ] 200-04-PLAN.md — rows 10 and 11: anonymous objects (11), `as?` discipline (31)
-- [ ] 200-05-PLAN.md — row 8 limited: `.let` chains of three or more and nested ones
-- [ ] 200-06-PLAN.md — maintainer review idioms: no trailing `_` in positional destructuring (14), no braces on one-expression `when` branches, secondary constructor instead of a forwarding factory
+- [x] 200-02-PLAN.md — row 5: `requireNotNull`/`checkNotNull` to sealed-variant fields (32 sites)
+- [x] 200-03-PLAN.md — rows 7 and 9: `mutable*Of` to builders (88), Pair/Triple to data classes (19)
+- [x] 200-04-PLAN.md — rows 10 and 11: anonymous objects (11), `as?` discipline (31)
+- [x] 200-05-PLAN.md — row 8 limited: `.let` chains of three or more and nested ones
+- [x] 200-06-PLAN.md — maintainer review idioms: no trailing `_` in positional destructuring (14), no braces on one-expression `when` branches, secondary constructor instead of a forwarding factory
 
 ### Phase 201: IDIOM-03 — Inline Audit
 
@@ -2061,7 +2061,7 @@ Merged to `main` without a matching plan (decided 2026-11-16: one entry, no SUMM
 
 ## Backlog
 
-### Phase 999.2: Fix the quadratic cost of 20000-deep nested-object chains in RuntimeBackingSpec.allFor and Scala3TreePickler.ownerReference, then re-enable the two Deep tests (PARTIAL 2026-11-13: constants cut; the two Deep tests stay @Disabled at 20000 deep, output is Theta(depth^2))
+### Phase 999.2: Fix the quadratic cost of 20000-deep nested-object chains in RuntimeBackingSpec.allFor and Scala3TreePickler.ownerReference, then re-enable the two Deep tests (REALIZED as Phase 182, closed 2026-11-16: PRs #123 and #132 merged; the Deep tests run enabled at depth 4000, see 182-02-SUMMARY.md. Earlier: PARTIAL 2026-11-13, constants cut; the two Deep tests stayed @Disabled at 20000 deep, output is Theta(depth^2))
 
 **Goal:** `DeepRuntimeBackingSpecTest` (kettle-tasty-emitter) builds a 20000-deep nested-object chain on a 256 KiB stack; the first case measured 2764 s locally (the rest of the module runs in seconds) and dominated `test-rest` in CI. The class is `@Disabled` (user decision 2026-11-12) so CI is not bound by it. A second case of the same shape, `DeepTreePicklerTest` "pickles standalone nested objects 20000 deep", ran for over 13 minutes locally and is the call that kept CI `test-rest` silent after `:kettle-testkit:test FAILED`; a thread dump put it in `Scala3TreePickler.ownerReference` -> `ownerModuleTypeRefFunction` (the owner chain is re-walked per nested object); that single test is `@Disabled` too. Both must be re-enabled by this phase. Locate the superlinear step in `RuntimeBackingSpec.allFor` / `RuntimeBackingSpecBuilders` (suspects: Phase 151 commits that added object-in-object and hosted-nested-class backing), fix it, measure scaling at reduced depths, remove `@Disabled`, and confirm the class finishes in seconds.
 **Requirements:** TBD
@@ -2088,7 +2088,7 @@ Reproduce each cluster on the pre-Phase-151 base in a detached worktree before c
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
 
-### Phase 999.4: Re-enable the sbt, Mill and scala-cli spike tests and the Kotlin/Native probe in CI (BACKLOG)
+### Phase 999.4: Re-enable the sbt, Mill and scala-cli spike tests and the Kotlin/Native probe in CI (MERGED into Phase 163, v0.29; PR #143 merged 2026-11-17)
 
 **Goal:** To get CI green quickly so the older phases could be verified (user decision 2026-11-12), 16 test classes in `kettle-gradle-plugin` are `@Disabled` and the `kotlin-native` tag is excluded unless `-PkmpNativeProbe=true`. Cause: the self-hosted Linux runner has none of the launchers the tests resolve by default (`/opt/homebrew/bin/{sbt,mill,scala-cli}`), nor the Kotlin/Native toolchain. Disabled classes: KettleDoctorCrossToolTest, MillClasspathOverrideProbeTest, SbtBspExportProbeTest, SbtHostileNeighborProbeTest, SbtMajorVersionSplitProbeTest, SbtPluginArrowValidationTest, SbtPluginCacheNoOpTest, SbtPluginHostileNeighborTest, SbtPluginPurityTest, SbtPluginSubstitutionTest, SbtToolClasspathIsolationProbeTest, SbtZincRecompileSetProbeTest, ScalaCliExportMillTest, ScalaCliExportSbtTest, ShadowMavenRepoProbeTest, SpikeHarnessSmokeTest. Fix: install sbt, Mill (installed by the user on 2026-11-12) and scala-cli (`/usr/local/bin/scala-cli`) on the runner, pass `-PsbtLauncher`/`-PmillLauncher`/`-PscalaCliLauncher` in the `Test Gradle plugin` step of ci.yml, decide on a Kotlin/Native toolchain cache for `-PkmpNativeProbe=true`, then remove every `@Disabled` and restore the loud-failure behaviour.
 **Requirements:** TBD
