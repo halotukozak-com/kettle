@@ -22,7 +22,7 @@ import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.removePrefix
 import halotukozak.kettle.util.removeSuffix
-import halotukozak.kettle.util.urlClassLoaderOf
+import halotukozak.kettle.util.urlClassLoaderOfClasses
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -36,7 +36,6 @@ import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Label
 import java.lang.reflect.InvocationTargetException
 import java.net.URLClassLoader
-import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -49,13 +48,7 @@ class ClassFileEditorTest {
         tmp: Path,
         internalName: String,
         bytes: ByteArray,
-    ): Class<*> {
-        val classFile = tmp.resolve("$internalName.class")
-        Files.createDirectories(classFile.parent)
-        Files.write(classFile, bytes)
-        val loader = urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader())
-        return Class.forName(internalName.replace('/', '.'), true, loader)
-    }
+    ): Class<*> = loadAll(tmp, mapOf(internalName to bytes), internalName)
 
     private fun answerBody(value: Int): MethodVisitor.() -> Unit = {
         visitIntInsn(Opcode.BIPUSH, value)
@@ -112,12 +105,7 @@ class ClassFileEditorTest {
         classes: Map<String, ByteArray>,
         targetInternalName: String,
     ): Class<*> {
-        for ([internalName, bytes] in classes) {
-            val classFile = tmp.resolve("$internalName.class")
-            Files.createDirectories(classFile.parent)
-            Files.write(classFile, bytes)
-        }
-        val loader = urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader())
+        val loader = urlClassLoaderOfClasses(tmp, classes, ClassLoader.getPlatformClassLoader())
         return Class.forName(targetInternalName.replace('/', '.'), true, loader)
     }
 
