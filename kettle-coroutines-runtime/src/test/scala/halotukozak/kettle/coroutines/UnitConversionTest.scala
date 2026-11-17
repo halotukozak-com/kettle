@@ -16,10 +16,10 @@ import scala.concurrent.duration.*
 import scala.jdk.CollectionConverters.*
 import scala.language.implicitConversions
 
-// Uses the opt-in given on classfile-read signatures: UnitFixture is compiled Kotlin, so its signatures say
+// Uses the opt-in conversion on classfile-read signatures: UnitFixture is compiled Kotlin, so its signatures say
 // the class type kotlin.Unit.
 class UnitConversionTest:
-  import halotukozak.kettle.coroutines.unit.given
+  import halotukozak.kettle.coroutines.unit.*
 
   private def testClasspath: java.util.List[Path] =
     System
@@ -69,7 +69,7 @@ class UnitConversionTest:
 
   @Test
   def `an inferred T = scala Unit reaches Kotlin as BoxedUnit, not the kotlin Unit singleton`(): Unit =
-    // Documents the runtime risk: the given does not fire here because the target type is the type variable T.
+    // Documents the runtime risk: the conversion does not fire here because the target type is the type variable T.
     val echoed: Any = UnitFixture().echo(())
     assertSame(scala.runtime.BoxedUnit.UNIT, echoed)
 
@@ -92,17 +92,17 @@ class UnitConversionTest:
     val result = compile(
       """object Probe:
         |  val x: kotlin.Unit = ()
-        |""".stripMargin
+        |""".stripMargin,
     )
     assertFalse(result.getSuccess, s"expected a compile error, got clean output:\n${result.getOutput}")
 
   @Test
   def `with the import a Scala unit converts to kotlin Unit in a standalone compile`(): Unit =
     val result = compile(
-      """import halotukozak.kettle.coroutines.unit.given
+      """import halotukozak.kettle.coroutines.unit.*
         |import scala.language.implicitConversions
         |object Probe:
         |  val x: kotlin.Unit = ()
-        |""".stripMargin
+        |""".stripMargin,
     )
     assertTrue(result.getSuccess, result.getOutput)
