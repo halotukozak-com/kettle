@@ -151,6 +151,25 @@ class ReifiedClassVariantRewriterTest {
             visitInsn(Opcode.IRETURN)
         }
 
+    /** `isA$default(x, mask, marker)`: `x = null` when bit 0 of the mask is set, then `x is T`, with a local above the marker. */
+    private val isADefault: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("isA\$default", "(Ljava/lang/Object;ILjava/lang/Object;)Z") {
+            val supplied = Label()
+            visitVarInsn(Opcode.ILOAD, 1)
+            visitInsn(Opcode.ICONST_1)
+            visitInsn(Opcode.IAND)
+            visitJumpInsn(Opcode.IFEQ, supplied)
+            visitInsn(Opcode.ACONST_NULL)
+            visitVarInsn(Opcode.ASTORE, 0)
+            visitLabel(supplied)
+            visitInsn(Opcode.ICONST_0)
+            visitVarInsn(Opcode.ISTORE, 3)
+            visitVarInsn(Opcode.ALOAD, 0)
+            marker(3, "T")
+            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitInsn(Opcode.IRETURN)
+        }
+
     private fun rewrite(
         hostBytes: ByteArray,
         name: String,
@@ -284,6 +303,23 @@ class ReifiedClassVariantRewriterTest {
         facade.call("isA", "s", tag(String::class.java)) shouldBe true
         facade.call("isA", 1, tag(String::class.java)) shouldBe false
         facade.call("isA", null, tag(String::class.java)) shouldBe false
+    }
+
+    @Test
+    fun `a default bridge variant takes the ClassTag before the mask and runs with the default taken and with the value supplied`() {
+        val result = rewrite(hostWith(isADefault), "isA\$default", "(Ljava/lang/Object;ILjava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "isA\$default",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;ILjava/lang/Object;)Z",
+            result.ops,
+            Opcode.IRETURN,
+        )
+
+        facade.call("isA\$default", "s", tag(String::class.java), 0, null) shouldBe true
+        facade.call("isA\$default", 1, tag(String::class.java), 0, null) shouldBe false
+        facade.call("isA\$default", "s", tag(String::class.java), 1, null) shouldBe false
+        facade.call("isA\$default", 5, tag(Int::class.javaPrimitiveType!!), 0, null) shouldBe true
     }
 
     @Test
