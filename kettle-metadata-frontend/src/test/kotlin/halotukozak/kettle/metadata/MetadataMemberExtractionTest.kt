@@ -134,7 +134,7 @@ class MetadataMemberExtractionTest {
     }
 
     @Test
-    fun `an extension property and a contextual property are both skipped with a recorded diagnostic`() {
+    fun `an extension property without a getter signature and a contextual property are both skipped with a recorded diagnostic`() {
         val localDiagnostics = MetadataDiagnostics()
         val localTypes = MetadataTypeMapperImpl(index, localDiagnostics)
         val localExtractor = MetadataMemberExtractor(localTypes, localDiagnostics)
