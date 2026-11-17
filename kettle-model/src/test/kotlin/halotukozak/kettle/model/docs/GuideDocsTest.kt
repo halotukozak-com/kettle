@@ -172,7 +172,8 @@ class GuideDocsTest {
     }
 
     private val exampleReadmes = repo.resolve("examples").let { examples ->
-        listOf(examples.resolve("README.md")) + examples.listDirectoryEntries().map { it.resolve("README.md") }.filter { it.exists() }
+        val perExample = examples.listDirectoryEntries().map { it.resolve("README.md") }.filter { it.exists() }
+        listOf(examples.resolve("README.md")) + perExample
     }
 
     @Test
