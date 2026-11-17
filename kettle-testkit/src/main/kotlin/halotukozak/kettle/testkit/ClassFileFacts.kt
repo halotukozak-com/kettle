@@ -126,21 +126,24 @@ object ClassFileFacts {
         for (file in classFilesUnder(rootDir)) {
             val bytes = Files.readAllBytes(file)
             val reader = ClassReader(bytes)
-            val visitor = object : ClassVisitor(Opcodes.ASM9) {
-                override fun visitMethod(
-                    access: Int,
-                    name: String,
-                    descriptor: String,
-                    signature: String?,
-                    exceptions: Array<out String>?,
-                ): MethodVisitor = MemberRefMethodVisitor(ownerPrefix, this@buildSet)
-            }
+            val visitor = MemberRefClassVisitor(ownerPrefix, this@buildSet)
             reader.accept(visitor, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
         }
     }
 
     private fun classFilesUnder(rootDir: Path): List<Path> = Files.walk(rootDir).use { stream ->
         stream.filter { Files.isRegularFile(it) && it.toString().endsWith(".class") }.toList()
+    }
+
+    private class MemberRefClassVisitor(private val ownerPrefix: String, private val sink: MutableSet<MemberRef>) :
+        ClassVisitor(Opcodes.ASM9) {
+        override fun visitMethod(
+            access: Int,
+            name: String,
+            descriptor: String,
+            signature: String?,
+            exceptions: Array<out String>?,
+        ): MethodVisitor = MemberRefMethodVisitor(ownerPrefix, sink)
     }
 
     private class MemberRefMethodVisitor(private val ownerPrefix: String, private val sink: MutableSet<MemberRef>,) :
