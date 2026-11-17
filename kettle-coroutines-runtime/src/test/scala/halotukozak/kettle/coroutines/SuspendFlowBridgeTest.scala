@@ -16,24 +16,24 @@ class SuspendFlowBridgeTest:
 
   @Test
   def `suspend bridges a Scala function into FlowKt onEach's raw suspend action, with no caller-side cast`(): Unit = {
-    val flow: Flow[Integer] = FlowKt.flowOf(1, 2, 3)
+    val flow: Flow[Int] = FlowKt.flowOf(1, 2, 3)
     val seen = ListBuffer[Int]()
-    val decorated: Flow[Integer] = FlowKt.onEach(
+    val decorated: Flow[Int] = FlowKt.onEach(
       flow,
-      suspend[Integer, kotlin.Unit] { v =>
-        seen += v.intValue()
+      suspend { v =>
+        seen += v
         kotlin.Unit.INSTANCE
       },
     )
 
-    val received = ListBuffer[Integer]()
+    val received = ListBuffer[Int]()
     val future = Future.fromSuspend[Unit]:
-      decorated.collect(new FlowCollector[Integer]:
-        override def emit(value: Integer)(using Continuation[Unit]): Unit | CoroutineSuspended = {
+      decorated.collect(new FlowCollector[Int]:
+        override def emit(value: Int)(using Continuation[Unit]): Unit | CoroutineSuspended = {
           received += value
           ()
         })
     Await.result(future, 5.seconds)
     assertEquals(List(1, 2, 3), seen.toList)
-    assertEquals(List(1, 2, 3), received.toList.map(_.intValue()))
+    assertEquals(List(1, 2, 3), received.toList)
   }
