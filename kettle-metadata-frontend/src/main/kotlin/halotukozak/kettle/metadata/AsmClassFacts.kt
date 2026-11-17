@@ -8,6 +8,7 @@ import org.objectweb.asm.signature.SignatureReader
 import org.objectweb.asm.signature.SignatureVisitor
 import org.objectweb.asm.tree.AbstractInsnNode
 import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.FieldInsnNode
 import org.objectweb.asm.tree.InsnNode
 import org.objectweb.asm.tree.IntInsnNode
 import org.objectweb.asm.tree.InvokeDynamicInsnNode
@@ -71,8 +72,8 @@ object AsmClassFacts {
 
     /**
      * Whether every `reifiedOperationMarker` in the host method [jvmName]`[descriptor]` is an is-check, as-cast
-     * or class-literal marker (kinds 3, 1, 4), the host has no `$default` sibling and uses no `invokedynamic`
-     * other than string concatenation; `false` when the method is not in the class.
+     * or class-literal marker (kinds 3, 1, 4) and uses no `invokedynamic` other than string concatenation, in the
+     * host and in every `$default` sibling; `false` when the method is not in the class.
      *
      * A class of the host's own that the host instantiates (a regenerated object or crossinline lambda) must be
      * readable through [classBytes] and clonable with a type argument held in a field: a suspend lambda, a class
@@ -87,9 +88,10 @@ object AsmClassFacts {
     ): Boolean {
         val node = readNode(bytes)
         val host = node.methods.firstOrNull { it.name == jvmName && it.desc == descriptor } ?: return false
-        val hasDefaultVariant = node.methods.any { it.name == "$jvmName\$default" }
-        return !hasDefaultVariant &&
-            host.instructions.all { insn -> insn.isSimpleForClassVariant(node.name, classBytes) }
+        val variants = node.methods.filter { it.name == "$jvmName\$default" }
+        return (listOf(host) + variants).all { method ->
+            method.instructions.all { insn -> insn.isSimpleForClassVariant(node.name, classBytes) }
+        }
     }
 
     private fun readNode(bytes: ByteArray): ClassNode = ClassNode().also {
@@ -100,14 +102,28 @@ object AsmClassFacts {
         ownerInternalName: String,
         classBytes: (String) -> ByteArray?,
     ): Boolean = when (this) {
-        is InvokeDynamicInsnNode -> isStringConcat()
+        is InvokeDynamicInsnNode -> {
+            isStringConcat()
+        }
 
-        is TypeInsnNode -> opcode != Opcodes.NEW || !desc.startsWith("$ownerInternalName\$") ||
-            isCloneableClass(desc, ownerInternalName, classBytes, mutableSetOf())
+        is TypeInsnNode -> {
+            opcode != Opcodes.NEW || !desc.startsWith("$ownerInternalName\$") ||
+                isCloneableClass(desc, ownerInternalName, classBytes, mutableSetOf())
+        }
 
-        is MethodInsnNode -> !(owner == INTRINSICS && name == REIFIED_MARKER) || markerKind() in SIMPLE_MARKER_KINDS
+        is MethodInsnNode -> {
+            !(owner == INTRINSICS && name == REIFIED_MARKER) || markerKind() in SIMPLE_MARKER_KINDS
+        }
 
-        else -> true
+        is FieldInsnNode -> {
+            opcode != Opcodes.GETSTATIC || name != INSTANCE_FIELD ||
+                !owner.startsWith("$ownerInternalName\$") ||
+                isCloneableClass(owner, ownerInternalName, classBytes, mutableSetOf(), singleton = true)
+        }
+
+        else -> {
+            true
+        }
     }
 
     private fun isCloneableClass(
@@ -115,13 +131,14 @@ object AsmClassFacts {
         ownerInternalName: String,
         classBytes: (String) -> ByteArray?,
         visiting: MutableSet<String>,
+        singleton: Boolean = false,
     ): Boolean {
         if (!visiting.add(name)) return true
         val node = classBytes(name)?.let(::readNode) ?: return false
         val initializerNeedsReification = node.methods.any { it.name == "<clinit>" && it.callsNeedClassReification() }
         return !node.superName.startsWith(SUSPEND_BASE_PREFIX) &&
             !(node.signature?.let(::hasGenericSuperclass) ?: false) &&
-            !initializerNeedsReification &&
+            (singleton || !initializerNeedsReification) &&
             node.methods.all { method ->
                 method.instructions.all { insn ->
                     when {
@@ -197,6 +214,7 @@ object AsmClassFacts {
     private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
     private const val STRING_CONCAT_FACTORY = "java/lang/invoke/StringConcatFactory"
     private const val REIFIED_MARKER = "reifiedOperationMarker"
+    private const val INSTANCE_FIELD = "INSTANCE"
     private const val NEED_CLASS_REIFICATION = "needClassReification"
     private const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
 

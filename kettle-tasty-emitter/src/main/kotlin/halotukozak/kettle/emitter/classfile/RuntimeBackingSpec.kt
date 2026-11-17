@@ -315,6 +315,13 @@ sealed interface RuntimeBackingSpec {
         val underlyingFieldName: NonEmptyString? = null,
         /** Non-null for a suspend function returning a value class over a reference type; see [BoxedReturn]. */
         val boxedReturn: BoxedReturn? = null,
+        /**
+         * The reified type parameters of a function whose `$default` body is rewritten into a `ClassTag`-taking
+         * facade method (see [halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter]): [descriptor] ends in
+         * one `scala.reflect.ClassTag` per entry, and the body calls that rewritten method instead of the host's
+         * static `$default`. Empty for every other forwarder.
+         */
+        val reifiedClassParams: List<NonEmptyString> = [],
     )
 
     /**

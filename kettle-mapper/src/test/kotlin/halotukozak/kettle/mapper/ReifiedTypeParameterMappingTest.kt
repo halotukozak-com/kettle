@@ -7,6 +7,7 @@ import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
@@ -14,6 +15,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("halotukozak.kettle.mapper.reifiedvariant")
@@ -62,10 +64,28 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
-    fun `a simple-marker reified function with a default value parameter is still refused`() {
+    fun `a simple-marker reified function with a default value parameter maps the primary and the default overload with a ClassTag each`() {
         val result = mapTop(isA(simple = true, hasDefault = true))
 
-        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("isA") }
+        methods.map { it.params.size }.sorted() shouldBe [0, 1]
+        methods.map { it.reifiedClassParams }.distinct() shouldBe [[NES("T")]]
+        methods.single { it.params.isEmpty() }.synthesis.shouldBeInstanceOf<Scala3DefaultForward>()
+    }
+
+    @Test
+    fun `a reified function with a vararg parameter is still refused`() {
+        val vararg = isA(simple = true).copy(
+            valueParameters = [KValueParam(NES("xs"), KTypeRef.ANY, varargElementType = KTypeRef.ANY)],
+        )
+
+        mapTop(vararg).unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
     }
 
     @Test

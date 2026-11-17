@@ -182,10 +182,18 @@ private fun KFunctionDecl.mapErased(
         // shared `$default` static bridge; only `primary` (the unchanged full-arity def) stays
         // deferred. `params`/`fn.valueParameters` are the same length and order (the loop above
         // builds `params` by iterating `fn.valueParameters` 1:1), so index-aligning them is safe.
-        // A ClassTag-variant function has no default values, and its aliases would forward to a host
-        // descriptor without the ClassTag parameters, so it stays the single primary def.
-        if (signature.contextParams.isNotEmpty() || reifiedClassParams.isNotEmpty()) {
+        // The aliases of a ClassTag variant would forward to a host descriptor without the ClassTag
+        // parameters, so only its default overloads are synthesized.
+        if (signature.contextParams.isNotEmpty()) {
             return [primary]
+        }
+        val aliases = if (reifiedClassParams.isEmpty()) {
+            listOfNotNull(
+                synthesizeOperatorAlias(primary, signature.valueClassInSignature),
+                synthesizeJvmNameAlias(primary, signature.realHostNameMangled),
+            )
+        } else {
+            []
         }
         val forwarders = synthesizeDefaultOverloads(
             primary,
@@ -193,10 +201,7 @@ private fun KFunctionDecl.mapErased(
             signature.receiverParam,
             jvmOwnerIsStatic,
             bridges.directBridgeParamIndices,
-        ) + listOfNotNull(
-            synthesizeOperatorAlias(primary, signature.valueClassInSignature),
-            synthesizeJvmNameAlias(primary, signature.realHostNameMangled),
-        )
+        ) + aliases
 
         // Refuse any synthesized overload whose JVM-erased signature collides with an earlier
         // entry of the same name (e.g. `fun clash(a, b = 1, c, d = 2)` -- drop-d and drop-b both erase to
@@ -390,8 +395,8 @@ private fun KFunctionDecl.erasePrimarySignature(
  * The reified type parameters that get a trailing `using ClassTag` parameter: non-empty exactly when the host body's
  * markers are all simple (see [KFunctionDecl.reifiedMarkersAreSimple]) and the function is a plain top-level
  * or object member whose compiled signature the facade forwarder can extend. Everything that would change
- * the host descriptor or add a sibling (defaults, vararg, context parameters, suspend, value classes) stays
- * refused.
+ * the host descriptor (vararg, context parameters, suspend, value classes) stays refused. A defaulted parameter is
+ * accepted: its `$default` sibling is rewritten the same way.
  */
 private fun KFunctionDecl.reifiedClassVariantParams(
     jvmOwnerIsStatic: Boolean,
@@ -399,7 +404,7 @@ private fun KFunctionDecl.reifiedClassVariantParams(
 ): List<NonEmptyString> {
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && jvmOwnerIsStatic &&
         !ownerIsValueClass && !isSuspend && !isAbstract && contextParameters.isEmpty() &&
-        valueParameters.none { it.hasDefault || it.isVararg }
+        valueParameters.none { it.isVararg }
     return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
 }
 

@@ -108,6 +108,7 @@ internal enum class SidecarSuffixTag(val token: NonEmptyString, val arity: Int) 
     MANGLED(NES("mangled"), arity = 0),
     UNDERLYING(NES("underlying"), arity = 1),
     BOXED_RETURN(NES("boxreturn"), arity = 3),
+    REIFIED(NES("reified"), arity = 1),
     ;
 
     companion {

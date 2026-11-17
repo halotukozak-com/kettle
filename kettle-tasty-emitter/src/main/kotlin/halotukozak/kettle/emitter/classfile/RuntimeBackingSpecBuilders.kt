@@ -1088,7 +1088,8 @@ private fun buildDefaultForwarder(
     val objectDescriptor = "Ljava/lang/Object;"
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(
-            listOfNotNull(def.receiverParam?.type) + def.params.map { it.type } + listOfNotNull(continuationType),
+            listOfNotNull(def.receiverParam?.type) + def.params.map { it.type } + listOfNotNull(continuationType) +
+                def.reifiedTagParams.map { it.type },
             returnType,
             facadeBounds,
         )
@@ -1153,6 +1154,7 @@ private fun buildDefaultForwarder(
             },
             underlyingFieldName = valueClassUnderlying?.name,
             boxedReturn = def.boxedReturn(),
+            reifiedClassParams = def.reifiedClassParams,
         )
     }
 }

@@ -45,8 +45,10 @@ import org.objectweb.asm.Type as AsmType
  * turn is cloned along with it.
  *
  * A class that fixing with a `Class` field cannot repair is refused: a suspend lambda (its state machine is
- * the class), a class whose superclass is generic in a type variable (the generic argument is read back
- * reflectively), and a singleton lambda (one shared instance cannot carry a tag).
+ * the class) and a class whose superclass is generic in a type variable (the generic argument is read back
+ * reflectively). A singleton lambda (kotlinc's default lambda `{}` of a reified parameter) is cloned only when the
+ * host reads its `INSTANCE` field: the clone drops the field and the class initializer, opens its constructor and
+ * is instantiated per read with the tag classes, because one shared instance cannot carry a tag.
  */
 internal class AnonymousClassCloner(
     private val reified: List<NonEmptyString>,
@@ -54,6 +56,7 @@ internal class AnonymousClassCloner(
     private val access: ClassAccess,
 ) {
     private val built = linkedMapOf<NonEmptyString, ByteArray>()
+    private val singletons = mutableSetOf<NonEmptyString>()
     private val factsByName = mutableMapOf<NonEmptyString, ClassFacts?>()
 
     /** The first reason a class could not be cloned, or null. */
@@ -89,18 +92,22 @@ internal class AnonymousClassCloner(
         return facts.instantiated.any { needsClone(it, visiting) }
     }
 
-    /** Builds the clone of [name] and of every class it instantiates that needs one; false when one cannot be built. */
-    fun clone(name: NonEmptyString): Boolean {
+    /**
+     * Builds the clone of [name] and of every class it instantiates that needs one; false when one cannot be built.
+     * [singleton] says [name] is a singleton lambda the host reads through its `INSTANCE` field.
+     */
+    fun clone(name: NonEmptyString, singleton: Boolean = false): Boolean {
         if (isCloned(name)) return true
         val closure = linkedSetOf<NonEmptyString>().also { collectClosure(name, it) }
         val renaming = Renaming(closure)
         for (member in closure) {
-            val reason = refusalFor(member)
+            val reason = refusalFor(member, singleton && member == name)
             if (reason != null) {
                 reject(reason)
                 return false
             }
         }
+        if (singleton) singletons += name
         for (member in closure) {
             if (isCloned(member)) continue
             val bytes = transform(member, renaming) ?: return false
@@ -120,20 +127,28 @@ internal class AnonymousClassCloner(
         }
     }
 
-    private fun refusalFor(name: NonEmptyString): String? {
+    private fun refusalFor(name: NonEmptyString, singleton: Boolean): String? {
         val facts = factsOf(name) ?: return "the class $name is not part of the input"
         return when {
             facts.superName.startsWith(
                 SUSPEND_BASE_PREFIX,
-            ) -> "$name is a suspend lambda, whose state machine a Class field does not fix"
+            ) -> {
+                "$name is a suspend lambda, whose state machine a Class field does not fix"
+            }
 
             facts.signature != null && hasGenericSuperclass(
                 facts.signature,
-            ) -> "$name has a generic superclass in a type variable, which is read back reflectively"
+            ) -> {
+                "$name has a generic superclass in a type variable, which is read back reflectively"
+            }
 
-            facts.initializerReifies -> "$name is a singleton lambda, whose one shared instance cannot carry a tag"
+            facts.initializerReifies && !singleton -> {
+                "$name is a singleton lambda, whose one shared instance cannot carry a tag"
+            }
 
-            else -> null
+            else -> {
+                null
+            }
         }
     }
 
@@ -292,6 +307,7 @@ internal class AnonymousClassCloner(
         private var superName: NonEmptyString = OBJECT
         private var interfaces: List<NonEmptyString> = emptyList()
         private val cloneSelf = cloneName(self)
+        private val isSingleton = self in singletons
 
         override fun visit(
             version: ClassFileVersion,
@@ -339,7 +355,11 @@ internal class AnonymousClassCloner(
             descriptor: NonEmptyString,
             signature: String?,
             value: Any?,
-        ) = super.visitField(access, name, renaming.descriptor(descriptor), signature, value)
+        ): FieldVisitor? = if (isSingleton && access.isStatic && name == INSTANCE_FIELD) {
+            null
+        } else {
+            super.visitField(access, name, renaming.descriptor(descriptor), signature, value)
+        }
 
         override fun visitMethod(
             access: AccessFlag,
@@ -348,9 +368,15 @@ internal class AnonymousClassCloner(
             signature: String?,
             exceptions: List<NonEmptyString>,
         ): MethodVisitor? {
+            if (isSingleton && name == CLASS_INITIALIZER) return null
             val isConstructor = name == CONSTRUCTOR
             val target = renaming.descriptor(descriptor).let { if (isConstructor) withExtraParameters(it) else it }
-            val out = super.visitMethod(access, name, target, signature, exceptions) ?: return null
+            val methodAccess = if (isConstructor && isSingleton) {
+                (access and AccessFlag.PRIVATE.inv()) or AccessFlag.PUBLIC
+            } else {
+                access
+            }
+            val out = super.visitMethod(methodAccess, name, target, signature, exceptions) ?: return null
             return CloneMethodVisitor(
                 out,
                 CloneMethod(
@@ -789,6 +815,7 @@ internal class AnonymousClassCloner(
         const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
         val CONSTRUCTOR = NES("<init>")
         val CLASS_INITIALIZER = NES("<clinit>")
+        val INSTANCE_FIELD = NES("INSTANCE")
         val KOTLIN_METADATA = NES("Lkotlin/Metadata;")
         val CLASS_IN_DESCRIPTOR = Regex("L([^;]+);")
     }

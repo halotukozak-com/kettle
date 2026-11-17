@@ -8,10 +8,13 @@ import halotukozak.kettle.emitter.asm.ClassWriter
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.classfile.BackingResult
+import halotukozak.kettle.emitter.classfile.DefaultReceiverSource
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.forwarderLine
+import halotukozak.kettle.emitter.classfile.parse
 import halotukozak.kettle.emitter.classfile.parseForwarder
+import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Ok
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Skip
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
@@ -151,6 +154,122 @@ class ReifiedClassVariantRewriterTest {
             visitInsn(Opcode.IRETURN)
         }
 
+    /** `isA$default(x, mask, marker)`: `x = null` when bit 0 of the mask is set, then `x is T`, with a local above the marker. */
+    private val isADefault: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("isA\$default", "(Ljava/lang/Object;ILjava/lang/Object;)Z") {
+            val supplied = Label()
+            visitVarInsn(Opcode.ILOAD, 1)
+            visitInsn(Opcode.ICONST_1)
+            visitInsn(Opcode.IAND)
+            visitJumpInsn(Opcode.IFEQ, supplied)
+            visitInsn(Opcode.ACONST_NULL)
+            visitVarInsn(Opcode.ASTORE, 0)
+            visitLabel(supplied)
+            visitInsn(Opcode.ICONST_0)
+            visitVarInsn(Opcode.ISTORE, 3)
+            visitVarInsn(Opcode.ALOAD, 0)
+            marker(3, "T")
+            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitInsn(Opcode.IRETURN)
+        }
+
+    /** `isA$default(x, mask, marker)` whose default for `x` is the string `"dflt"`. */
+    private val isAStringDefault: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("isA\$default", "(Ljava/lang/Object;ILjava/lang/Object;)Z") {
+            val supplied = Label()
+            visitVarInsn(Opcode.ILOAD, 1)
+            visitInsn(Opcode.ICONST_1)
+            visitInsn(Opcode.IAND)
+            visitJumpInsn(Opcode.IFEQ, supplied)
+            visitLdcInsn("dflt")
+            visitVarInsn(Opcode.ASTORE, 0)
+            visitLabel(supplied)
+            visitVarInsn(Opcode.ALOAD, 0)
+            marker(3, "T")
+            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitInsn(Opcode.IRETURN)
+        }
+
+    private val singleton = NES("kettle/sample/RKt\$block\$1")
+
+    /**
+     * `object : Predicate<Any?> { override fun test(x) = x is T }` as kotlinc compiles a stateless default lambda of
+     * a reified function: a private constructor, an `INSTANCE` field and a class initializer that opens with
+     * `needClassReification`.
+     */
+    private val singletonLambda: ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+            singleton,
+            superName = NES("java/lang/Object"),
+            interfaces = listOf(NES("java/util/function/Predicate")),
+        )
+        visitField(
+            AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
+            NES("INSTANCE"),
+            NES("L$singleton;"),
+            null,
+            null,
+        )?.visitEnd()
+        with(visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+            visitCode()
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+            visitInsn(Opcode.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        with(visitMethod(AccessFlag.PUBLIC, NES("test"), NES("(Ljava/lang/Object;)Z")).shouldNotBeNull()) {
+            visitCode()
+            visitVarInsn(Opcode.ALOAD, 1)
+            marker(3, "T")
+            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitInsn(Opcode.IRETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
+            visitCode()
+            visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("needClassReification"), NES("()V"), false)
+            visitTypeInsn(Opcode.NEW, singleton)
+            visitInsn(Opcode.DUP)
+            visitMethodInsn(Opcode.INVOKESPECIAL, singleton, NES("<init>"), NES("()V"), false)
+            visitFieldInsn(Opcode.PUTSTATIC, singleton, NES("INSTANCE"), NES("L$singleton;"))
+            visitInsn(Opcode.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        visitEnd()
+        toByteArray()
+    }
+
+    /** `matches$default(p, mask, marker)`: `p` defaults to the singleton lambda; then `p.test("s")`. */
+    private val matchesDefault: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("matches\$default", "(Ljava/lang/Object;ILjava/lang/Object;)Z") {
+            val supplied = Label()
+            visitVarInsn(Opcode.ILOAD, 1)
+            visitInsn(Opcode.ICONST_1)
+            visitInsn(Opcode.IAND)
+            visitJumpInsn(Opcode.IFEQ, supplied)
+            visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("needClassReification"), NES("()V"), false)
+            visitFieldInsn(Opcode.GETSTATIC, singleton, NES("INSTANCE"), NES("L$singleton;"))
+            visitTypeInsn(Opcode.CHECKCAST, NES("java/util/function/Predicate"))
+            visitVarInsn(Opcode.ASTORE, 0)
+            visitLabel(supplied)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitTypeInsn(Opcode.CHECKCAST, NES("java/util/function/Predicate"))
+            visitLdcInsn("s")
+            visitMethodInsn(
+                Opcode.INVOKEINTERFACE,
+                NES("java/util/function/Predicate"),
+                NES("test"),
+                NES("(Ljava/lang/Object;)Z"),
+                true,
+            )
+            visitInsn(Opcode.IRETURN)
+        }
+
     private fun rewrite(
         hostBytes: ByteArray,
         name: String,
@@ -284,6 +403,23 @@ class ReifiedClassVariantRewriterTest {
         facade.call("isA", "s", tag(String::class.java)) shouldBe true
         facade.call("isA", 1, tag(String::class.java)) shouldBe false
         facade.call("isA", null, tag(String::class.java)) shouldBe false
+    }
+
+    @Test
+    fun `a default bridge variant takes the ClassTag before the mask and runs with the default taken and with the value supplied`() {
+        val result = rewrite(hostWith(isADefault), "isA\$default", "(Ljava/lang/Object;ILjava/lang/Object;)Z", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "isA\$default",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;ILjava/lang/Object;)Z",
+            result.ops,
+            Opcode.IRETURN,
+        )
+
+        facade.call("isA\$default", "s", tag(String::class.java), 0, null) shouldBe true
+        facade.call("isA\$default", 1, tag(String::class.java), 0, null) shouldBe false
+        facade.call("isA\$default", "s", tag(String::class.java), 1, null) shouldBe false
+        facade.call("isA\$default", 5, tag(Int::class.javaPrimitiveType!!), 0, null) shouldBe true
     }
 
     @Test
@@ -923,6 +1059,108 @@ class ReifiedClassVariantRewriterTest {
         val module = Class.forName("kettle.sample.Tops\$package\$", true, loader).getField("MODULE\$").get(null)
         module.call("isA", "s", tag(String::class.java)) shouldBe true
         module.call("isA", 1, tag(String::class.java)) shouldBe false
+    }
+
+    @Test
+    fun `the module facade backs a reified default overload through the rewritten default bridge and the sidecar keeps it`() {
+        val full = RuntimeBackingSpec.Forwarder(
+            name = NES("isA"),
+            descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
+            hostInternalName = rkt,
+            hostIsStatic = true,
+            hostDescriptor = NES("(Ljava/lang/Object;)Z"),
+            reifiedClassParams = [NES("T")],
+        )
+        val dropped = RuntimeBackingSpec.DefaultForwarder(
+            name = NES("isA"),
+            descriptor = NES("(Lscala/reflect/ClassTag;)Z"),
+            hostInternalName = rkt,
+            defaultMethodDescriptor = NES("(Ljava/lang/Object;ILjava/lang/Object;)Z"),
+            receiverSource = DefaultReceiverSource.NONE,
+            mask = 1,
+            droppedParamDescriptors = [NES("Ljava/lang/Object;")],
+            reifiedClassParams = [NES("T")],
+        )
+        val spec = RuntimeBackingSpec.ModuleFacade(
+            rootInternalName = NES("kettle/sample/Tops\$package"),
+            moduleInternalName = NES("kettle/sample/Tops\$package\$"),
+            simpleName = NES("Tops"),
+            facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [full], defaultForwarders = [dropped]),
+        )
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+
+        val hostBytes = hostWith(isA, isAStringDefault)
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> ifOrNull(host == rkt) { hostBytes } }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
+        result.value.skippedMembers.shouldBeEmpty()
+
+        val verifyOutput = StringWriter()
+        CheckClassAdapter.verify(
+            org.objectweb.asm.ClassReader(result.value.moduleBytes),
+            false,
+            PrintWriter(verifyOutput),
+        )
+        verifyOutput.toString().shouldBeBlank()
+
+        val loader = InMemoryClassLoader(
+            "kettle/sample/Tops\$package\$" to result.value.moduleBytes,
+            parent = javaClass.classLoader,
+        )
+        val module = Class.forName("kettle.sample.Tops\$package\$", true, loader).getField("MODULE\$").get(null)
+        module.javaClass.methods
+            .single { it.name == "isA" && it.parameterCount == 1 }
+            .let { method ->
+                method.invoke(module, tag(String::class.java)) shouldBe true
+                method.invoke(module, tag(Int::class.javaPrimitiveType!!)) shouldBe false
+            }
+        module.javaClass.methods
+            .single { it.name == "isA" && it.parameterCount == 2 }
+            .invoke(module, "s", tag(String::class.java)) shouldBe true
+    }
+
+    @Test
+    fun `a default bridge that reads a singleton lambda gets a clone built from the tags`() {
+        val result = ReifiedClassVariantRewriter.rewrite(
+            hostWith(matchesDefault),
+            NES("matches\$default"),
+            NES("(Ljava/lang/Object;ILjava/lang/Object;)Z"),
+            [NES("T")],
+            hostClassBytes = { name -> singletonLambda.takeIf { name == singleton } },
+        )
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "matches\$default",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;ILjava/lang/Object;)Z",
+            result.ops,
+            Opcode.IRETURN,
+            result.extraClasses,
+        )
+
+        facade.call("matches\$default", null, tag(String::class.java), 1, null) shouldBe true
+        facade.call("matches\$default", null, tag(Int::class.javaPrimitiveType!!), 1, null) shouldBe false
+        val never = java.util.function.Predicate<Any?> { false }
+        facade.call("matches\$default", never, tag(String::class.java), 0, null) shouldBe false
+    }
+
+    @Test
+    fun `a singleton lambda reached by instantiation is still refused`() {
+        val result = ReifiedClassVariantRewriter.rewrite(
+            hostWith(
+                Triple("make", "()Ljava/lang/Object;") {
+                    markedIsCheck()
+                    visitTypeInsn(Opcode.NEW, singleton)
+                    visitInsn(Opcode.DUP)
+                    visitMethodInsn(Opcode.INVOKESPECIAL, singleton, NES("<init>"), NES("()V"), false)
+                    visitInsn(Opcode.ARETURN)
+                },
+            ),
+            NES("make"),
+            NES("()Ljava/lang/Object;"),
+            [NES("T")],
+            hostClassBytes = { name -> singletonLambda.takeIf { name == singleton } },
+        )
+
+        result.shouldBeInstanceOf<Skip>().reason shouldContain "singleton lambda"
     }
 
     private val anonymous = NES("kettle/sample/RKt\$matcher\$1")
