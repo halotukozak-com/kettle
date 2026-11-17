@@ -63,7 +63,7 @@ are refused by design or because of a platform limit.
 | `NESTED_TYPE_REFERENCE` | nested-class type reference | A reference to a nested class that was itself refused, or whose name is not a plain identifier, cannot be written on the Scala side. |
 | `INNER_CLASS` | inner class | An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so this is not applicable to real input; only hand-built input reaches this refusal. |
 | `REIFIED_TYPE_PARAMETER` | reified type parameter | Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time. |
-| `VALUE_CLASS` | @JvmInline value class | A generic value class is refused where no bridge exists (constructor, var, abstract, a non-null one in a suspend or default function, context); a value-class vararg is rejected by kotlinc; a non-public constructor is deliberate. |
+| `VALUE_CLASS` | @JvmInline value class | A generic value class is refused where no bridge exists (constructor, var, suspend, abstract, default, context); a value-class vararg is rejected by kotlinc; a non-public constructor is deliberate. |
 | `DEFAULT_ARGUMENT` | default argument | Two overloads with one JVM-erased signature cannot coexist, and secondary constructors with defaults are not modelled; a trailing or non-trailing default elsewhere ships. |
 | `SEALED_HIERARCHY_NOT_EMITTABLE` | sealed hierarchy with an unemittable child | A sealed Scala type whose child was never emitted would claim exhaustiveness and fail at run time, so the hierarchy ships as an open type instead. |
 | `MEMBER_NAME_COLLISION` | member name collision with a synthesized member | One Scala object or package cannot hold two members with the same name or erased signature, so the colliding member is skipped and its neighbors ship. |
@@ -75,16 +75,6 @@ are refused by design or because of a platform limit.
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                         | Status today                                       | Why                                                                                          | Could we? | Condition                                                                  |
 |------------------------------------------------------------------|------------------------------------------------|----------------------------------------------------|----------------------------------------------------------------------------------------------|-----------|----------------------------------------------------------------------------|
 | Reified type parameter (`REIFIED_TYPE_PARAMETER`)                | `inline fun <reified T> isA(x: Any?) = x is T` | Refused                                            | Reification is kotlinc inlining the source at each call site; the compiled fallback has no type info | Partly     | Call-site inlining cannot be reached from Scala; marker-free functions and the `using ClassTag` variants derive (see below) |
-
-### Applied generic type
-
-Ordinary applied types such as `Box<String>` map to a Scala applied type and are not refused. The one place
-the category still fires is `Scala3TypeMapping.unrepresentableInfo`, for a `kotlin.Array` whose type-argument
-count is not exactly one. Both front ends substitute a star projection only for non-`kotlin.*` targets, so
-`Array<*>` loses its star and reaches the mapper argument-less (inferred as the path to this refusal; a real
-sweep of `kotest-assertions-core` reports one entry as "`kotlin.Array` with no type argument"). No mapper test
-asserts this specific refusal; `UnsupportedFeatureTest` in `kettle-model` only builds the diagnostic by hand.
-Diagnostic: `[applied generic type]`.
 
 ### Reified type parameter
 
@@ -107,19 +97,6 @@ fixed; what Kettle can still do is derive a different method.
 Where a library also publishes a `KClass`-taking overload (Kotest does), that form stays usable. Pinned by
 `ReifiedTypeParameterAcceptanceTest` and `UnsupportedFeatureSkipAcceptanceTest` in
 `kettle-compiler-plugin`. Diagnostic: `[reified type parameter]`.
-
-### Type alias
-
-A monomorphic top-level alias ships as a Scala 3 `type`. Refused: (1) a generic alias, unless its target
-expands to a Java or metadata-less platform class declared in the same jar (the multiplatform
-`actual typealias` case, which ships); (2) an alias whose target is itself unrepresentable, in which case the
-target's own reason is reported. An alias to a generic value class is not refused: it has no JVM descriptor. The diagnostic text says the type-lambda TASTy shape is "unmeasured" (two mapper tests pin the
-"type lambda" wording), which is out of date: the emitter does write `LAMBDAtpt` generic aliases and a real
-Scala 3 compile accepts them (`GenericTypeAliasShapeAcceptanceTest`). What remains is only the mapper gate, so lifting it looks
-contained (inferred). Real hits: three aliases in Ktor, `RaiseHandler` in `arrow-fx-coroutines`. A refused
-alias disappears from the Scala surface, but declarations that use it still map through its expansion.
-Pinned by `TypeAliasMappingTest` and `PlatformTypeAliasMappingTest` in `kettle-mapper`.
-Diagnostic: `[type alias]`.
 
 ## 2. Type-parameter bounds
 
@@ -161,14 +138,17 @@ inherited static members, tracked at scala/scala3#27176; Kettle does not work ar
 |-------------------------------------------------|-------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|-----------|-------------------------------------------------------------------------------|
 | Nested-class type reference (`NESTED_TYPE_REFERENCE`) | `fun mode(): Outer.Mode` where `Mode` was refused; a nested class with a backticked name | Partly refused: a reference to a refused nested type, a path segment that is not a plain identifier, or a nested class whose own name is not a plain identifier (refused with a diagnostic naming the class, never emitted under another name); `Outer.Inner` ships | A reference cannot be emitted when its target was never emitted, or when a path segment needs name encoding | No (non-identifier segment); the cascade shrinks with each refused nested type | Non-identifier segment: none found (measured); cascade: only for nested types that are still refused |
 | Inner class (`INNER_CLASS`)                     | `inner data class Row(val v: Int)`; `object Registry { inner class Entry }` | Refused only for source kotlinc itself rejects (`inner` is not allowed in an `object`, a companion or on a `data class`); single-level (also of a generic outer) and multi-level chains ship | Not reachable from Kotlin source: kotlinc 2.0.21 reports `modifier 'inner' is not applicable inside 'standalone object'` / `'companion object'` and makes `inner` and `data` mutually incompatible. The refusal stays as a backstop for a hand-built declaration | No: nothing to lift | None needed; re-measure on newer kotlinc lines before retiring the entry |
-| Sealed hierarchy with an unemittable child (`SEALED_HIERARCHY_NOT_EMITTABLE`) | `sealed interface Sink`, with an `internal class RealSink : Sink` | Partly refused: the hierarchy still ships, as an ordinary open type with no exhaustiveness | A `sealed` Scala type whose `@Child` points at a type Kettle did not emit would compile `match` as exhaustive and fail at run time | Maybe     | Shrinks as the causes close; a non-public child stays a deliberate refusal    |
+| Sealed hierarchy with an unemittable child (`SEALED_HIERARCHY_NOT_EMITTABLE`) | `sealed interface Shape`, with a child whose supertype Kettle cannot represent | Partly refused: the hierarchy still ships, as an ordinary open type with no exhaustiveness | A `sealed` Scala type whose `@Child` points at a type Kettle did not emit would compile `match` as exhaustive and fail at run time | Maybe     | Shrinks as the causes close; the metadata versus `PermittedSubclasses` disagreement stays refused |
 
 ### Nested-class type reference
 
 Two causes. (1) A dotted reference with a segment that is not a plain identifier (`Outer.` plus a backticked
-name). (2) A cascade: once a nested `object` or `enum` is refused, any signature that mentions it is refused
-too, because the reference would point at nothing. Ordinary dotted references (`Either.Left`) resolve through
-an owner-qualified name and ship. Pinned by `NestedTypeReferenceRefusalAcceptanceTest`,
+name). The class itself is refused with a diagnostic and never emitted under another name: scalac flat-encodes
+`Outer$Weird name` to `Outer$Weird$u0020name`, so no Scala-side reference reaches the real Kotlin class (measured
+as `NoClassDefFoundError`; this half is a platform limit). (2) A cascade: when a nested type is refused for another
+reason, any signature that mentions it is refused too, because the reference would point at nothing. Nested objects,
+enums and classes at any depth, including inside an `object`, are hosted and ship. Ordinary dotted references
+(`Either.Left`) resolve through an owner-qualified name and ship. Pinned by `NestedTypeReferenceRefusalAcceptanceTest`,
 `TypeAliasMappingTest`, and `UnsupportedFeatureRegistryTest`. Diagnostic:
 `[nested-class type reference]`.
 
@@ -187,13 +167,14 @@ compiler lines were not tried. Multi-level chains (`A.B.C`) are hosted level by 
 ### Sealed hierarchy with an unemittable child
 
 The refusal drops only the sealing: the class or interface is emitted as an ordinary open type and the
-diagnostic says Scala exhaustiveness will not apply. Triggers: the hierarchy declares no subclass in this
-module; a child that Kettle does not emit, which includes a non-public child (`kotlinx-io`'s `Sink`,
-`Source` and `FileSystem` each have an `internal` implementation) and a nested object or enum that is not a
-supported sealed child; a child that cannot itself be mapped; or a disagreement between the `@Metadata`
-sealed-subclass list and the class file's `PermittedSubclasses` attribute, in which case Kettle refuses to
-pick a side. A sealed type with a missing child is strictly worse than an open type, which is why this is a
-refusal and not a best effort. The refusal does not cascade to a sealed parent of the hierarchy. Pinned by
+diagnostic says Scala exhaustiveness will not apply. Non-public children ship and keep the hierarchy sealed: a
+non-public class, interface, `object`, `data object`, `enum class` or nested `sealed` type is emitted as a private
+member of the sealed type's companion and listed as a child, and a client that matches only the visible children
+gets scalac's own exhaustivity warning. Remaining triggers: the hierarchy declares no subclass in this module; a
+child that cannot itself be mapped, including a hidden child with an unrepresentable supertype; or a disagreement
+between the `@Metadata` sealed-subclass list and the class file's `PermittedSubclasses` attribute, in which case
+Kettle refuses to pick a side. A sealed type with a missing child is strictly worse than an open type, which is why
+this is a refusal and not a best effort. The refusal does not cascade to a sealed parent of the hierarchy. Pinned by
 `SealedRefusalTest` and `PermittedSubclassesDisagreementTest` in `kettle-consumer`, and
 `PermittedSubclassesPrecedenceTest` in `kettle-mapper`.
 Diagnostic: `[sealed hierarchy with an unemittable child]`.
@@ -206,7 +187,7 @@ surface and for shapes that are *unmeasured* but not refused.
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                                                                    | Status today                                                                   | Why                                                                                               | Could we? | Condition                                                                 |
 |------------------------------------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|-----------|---------------------------------------------------------------------------|
-| `@JvmInline value class` (`VALUE_CLASS`)                         | `class Holder(val b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: specific shapes (see note); non-generic value classes, generic ones in direct parameter, return, receiver and read-only property positions of plain functions, nullable boxed ones in suspend and default functions, aliases to them, and `internal` constructors ship | A generic value class in a position with no bridge is not yet mapped; a `private` constructor is a deliberate access decision | Maybe     | Bridge the remaining positions; the private constructor stays by design |
+| `@JvmInline value class` (`VALUE_CLASS`)                         | `class Holder(val b: Box<String>)` for `value class Box<T>(val v: T)`; `value class Hidden private constructor(val v: Int)` | Partly refused: specific shapes (see note); non-generic value classes, generic ones in direct parameter, return, receiver and read-only property positions of plain functions, and `internal` constructors ship | A generic value class in a position with no bridge is not yet mapped; a `private` constructor is a deliberate access decision | Maybe     | Bridge the remaining positions; the private constructor stays by design |
 
 ### `@JvmInline value class`
 
@@ -218,17 +199,13 @@ in a direct parameter, return or receiver position of a non-suspend, non-abstrac
 `vararg` parameters, and as a read-only property type, keeps its `Box[...]` view in Scala; kotlinc compiles the
 position to the erased underlying type under a mangled name, and the runtime backing unboxes and boxes around
 the real call, resolving the real method by its mangled name and erased shape.
-A nullable generic value class (`Box<String>?`) in a parameter, return, receiver or read-only property position
-stays boxed in kotlinc, so it needs no bridge and ships as the plain `Box[...]` type, including in a `suspend`
-function and in one with defaulted parameters. A type alias to a generic value class ships as a plain Scala type
-alias, because an alias has no JVM descriptor.
+A nullable generic value class (`Box<String>?`) in the same return, receiver and read-only property positions
+stays boxed in kotlinc, so it needs no bridge and ships as the plain `Box[...]` type.
 
 1. A value class that declares its own type parameter (`Box<T>`) in a position that has no bridge, except
-   `kotlin.Result`: a constructor parameter, a supertype, a `var` or abstract or overriding property, an abstract
-   function, a `suspend` function or one with a defaulted or `vararg` parameter (a nullable generic value class
-   that stays boxed is shipped there, a non-null one is refused), a member of a value class, a type-parameter
-   bound, and a function with a context parameter. A nullable generic value class in an abstract function or an
-   abstract or overriding property stays refused too: its real name is mangled and nothing backs it. Construction, member
+   `kotlin.Result`: a constructor parameter, a supertype, a `var` or abstract or overriding property, a
+   `suspend` or abstract function, a function with a defaulted or `vararg` parameter (a nullable generic value
+   class in those shapes included), a member of a value class, and a function with a context parameter. Construction, member
    access and use as a type argument ship. SQLDelight's `QueryResult.Value<T>` and `QueryResult.Unit` are no longer
    refused; `Value` is still not constructible from Scala, because a value class nested in a companion gets no `apply`.
 2. A `vararg` parameter whose element type erases to a value class. kotlinc itself rejects such source
@@ -244,10 +221,10 @@ alias, because an alias has no JVM descriptor.
 
 Pinned by `Scala3TypeMappingTest` ("a value class declaring its own type parameter stays refused") and
 `ValueClassMappingTest` ("a generic value class constructor parameter stays refused", the bridged parameter,
-return, receiver and nullable parameter (also in a suspend function and beside a default), return, receiver and property cases, and "an internal-constructor value class gets a package-qualified
+return, receiver and nullable parameter, return, receiver and property cases, and "an internal-constructor value class gets a package-qualified
 companion apply and no refusal", "a private-constructor value class gets no companion apply and a located
-construction-refuse diagnostic"); the bridged positions and the `internal` constructor run end to end in the
-`unsup151-62-*`, `unsup151-63-*`, `unsup151-66-*` and `generic-vc-*` plugin fixtures and their derived-jar twins. Diagnostic: `[@JvmInline value class]`.
+construction-refuse diagnostic"); the bridged positions and the `internal` constructor run end to end in plugin fixtures and their
+derived-jar twins. Diagnostic: `[@JvmInline value class]`.
 
 ### Value class member
 
@@ -294,9 +271,9 @@ Diagnostic: `[default argument]`.
 A `.kt` file with no `package` line is derived, not refused. The pickler writes the empty package as scalac does
 (`<empty>`) and type references to its classes use the empty-package case of the type model. Reach is limited by a
 Scala language rule: only Scala code that is itself in the empty package can name these classes. A consumer in a named
-package fails with scalac's own error (pinned by the `unsup151-47-named-package-consumer` fixtures); a consumer in
+package fails with scalac's own error (pinned by the named-package-consumer plugin fixtures); a consumer in
 the empty package constructs the classes, calls members and top-level functions through the facade, and extends
-hierarchies (pinned by the `unsup151-47-empty-package-*` fixtures).
+hierarchies (pinned by the empty-package plugin fixtures).
 
 ### Member name collision
 
