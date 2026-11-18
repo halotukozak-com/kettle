@@ -152,7 +152,7 @@ class MetadataModuleExtractionTest {
 
         val shapes = result.module.files.single { it.fileName == NES("Shapes.kt") }
         shapes.classes.map { it.simpleName.toString() }.toSet() shouldBe setOf("Greeter", "EnglishGreeter")
-        result.diagnostics.shouldExist { it.subject == "kettle/core/Point" }
+        result.diagnostics.shouldExist { it.subject == NES("kettle/core/Point") }
         result.module.files
             .single { it.fileName == NES("Variance.kt") }
             .shouldNotBeNull()

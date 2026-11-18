@@ -86,7 +86,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
             val version = classFile.metadata?.version
             if (version != null && version > JvmMetadataVersion.LATEST_STABLE_SUPPORTED && !tooNewMvWarned) {
                 diagnostics.skip(
-                    "<module>",
+                    NES("<module>"),
                     "compiled with a Kotlin metadata version ($version) newer than Kettle's pinned reader " +
                         "(${JvmMetadataVersion.LATEST_STABLE_SUPPORTED}); some declarations may be incomplete",
                 )
@@ -116,7 +116,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     val decl = classExtractor.extractClass(classFile, metadata.kmClass) ?: return processEntries(rest)
                     val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
                         diagnostics.skip(
-                            internalName.toString(),
+                            internalName,
                             "no SourceFile attribute -- cannot group into a KFileDecl",
                         )
                         return processEntries(rest)
@@ -127,7 +127,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 is KotlinClassMetadata.FileFacade -> {
                     val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
                         diagnostics.skip(
-                            internalName.toString(),
+                            internalName,
                             "no SourceFile attribute -- cannot group into a KFileDecl",
                         )
                         return processEntries(rest)
@@ -158,7 +158,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 is KotlinClassMetadata.MultiFileClassPart -> {
                     val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
                         diagnostics.skip(
-                            internalName.toString(),
+                            internalName,
                             "no SourceFile attribute -- cannot group into a KFileDecl",
                         )
                         return processEntries(rest)
@@ -221,12 +221,12 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // Lambdas, $DefaultImpls, etc. -- not a declaration, skipped silently.
                 }
 
-                is KotlinClassMetadata.Unknown -> diagnostics.skip(internalName.toString(), "unrecognized @kotlin.Metadata kind (Blocker B clause 4)")
+                is KotlinClassMetadata.Unknown -> diagnostics.skip(internalName, "unrecognized @kotlin.Metadata kind (Blocker B clause 4)")
 
                 null -> {
                     // No jar-level Java-vs-stripped heuristic is attempted here -- that is a separate job.
                     diagnostics.skip(
-                        internalName.toString(),
+                        internalName,
                         "no @kotlin.Metadata -- stripped, obfuscated or not Kotlin",
                     )
                 }

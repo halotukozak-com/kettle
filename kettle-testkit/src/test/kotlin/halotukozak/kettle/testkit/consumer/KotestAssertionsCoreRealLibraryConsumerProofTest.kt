@@ -117,7 +117,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             d.skipped
                 .filter { declarationNameOf(it) == $$"$$packagePath/$$facade$package$.$$member" }
                 .shouldBeEmpty()
-            d.frontEndDiagnostics.filter { it.subject == member }.shouldBeEmpty()
+            d.frontEndDiagnostics.filter { it.subject.toString() == member }.shouldBeEmpty()
         }
     }
 

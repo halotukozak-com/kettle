@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test
 
 class MetadataDiagnosticMatchersTest {
     private val location = KSourceLocation(NES("Shapes.kt"), 3)
-    private val first = MetadataDiagnostic("kettle/core/A", "first reason", location)
-    private val second = MetadataDiagnostic("kettle/core/B", "second reason", location)
+    private val first = MetadataDiagnostic(NES("kettle/core/A"), "first reason", location)
+    private val second = MetadataDiagnostic(NES("kettle/core/B"), "second reason", location)
 
     @Test
     fun `shouldHaveSingleDiagnostic returns the only diagnostic`() {

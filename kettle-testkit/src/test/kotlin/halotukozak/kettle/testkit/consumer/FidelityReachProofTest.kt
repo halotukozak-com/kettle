@@ -131,7 +131,7 @@ class FidelityReachProofTest {
         // Every front-end diagnostic must be located (never a silent, unlocated gap).
         d.frontEndDiagnostics.forAll { diag ->
             withClue("unlocated front-end diagnostic: $diag") {
-                (diag.location.fileName != NES("<unknown>") || diag.subject == "<module>").shouldBeTrue()
+                (diag.location.fileName != NES("<unknown>") || diag.subject.toString() == "<module>").shouldBeTrue()
             }
         }
     }
@@ -321,7 +321,7 @@ class FidelityReachProofTest {
                 .filter { "IntRepo" in it.declarationName || "GRepo" in it.declarationName }
                 .map {
                     MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )

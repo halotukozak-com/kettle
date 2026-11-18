@@ -55,7 +55,7 @@ class InnerClassConsumerProofTest {
         // Every front-end diagnostic must be located (never a silent, unlocated gap).
         d.frontEndDiagnostics.forAll { diag ->
             withClue("unlocated front-end diagnostic: $diag") {
-                (diag.location.fileName != NES("<unknown>") || diag.subject == "<module>").shouldBeTrue()
+                (diag.location.fileName != NES("<unknown>") || diag.subject.toString() == "<module>").shouldBeTrue()
             }
         }
     }
@@ -76,7 +76,7 @@ class InnerClassConsumerProofTest {
                 .filter { "Inner" in it.declarationName && "GInner" !in it.declarationName }
                 .map {
                     halotukozak.kettle.metadata.MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )
@@ -137,7 +137,7 @@ class InnerClassConsumerProofTest {
                 .filter { it.declarationName.toString().endsWith(".Inner") }
                 .map {
                     halotukozak.kettle.metadata.MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )
@@ -189,7 +189,7 @@ class InnerClassConsumerProofTest {
                             "GenericOuter" in it.declarationName.toString()
                     }.map {
                         halotukozak.kettle.metadata.MetadataDiagnostic(
-                            it.declarationName.toString(),
+                            it.declarationName,
                             it.reason.toString(),
                             it.location,
                         )

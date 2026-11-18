@@ -159,7 +159,7 @@ class MetadataClassExtractionTest {
         val decl = isolatedExtractor.extractClass(resolved.classFile, resolved.kmClass)
 
         decl.shouldNotBeNull().superInterfaces.shouldBeEmpty()
-        val greeterDiagnostics = isolatedDiagnostics.all.filter { it.subject == "kettle/core/Greeter" }
+        val greeterDiagnostics = isolatedDiagnostics.all.filter { it.subject == NES("kettle/core/Greeter") }
         greeterDiagnostics.shouldHaveSingleDiagnostic().location.fileName shouldBe NES("Shapes.kt")
     }
 

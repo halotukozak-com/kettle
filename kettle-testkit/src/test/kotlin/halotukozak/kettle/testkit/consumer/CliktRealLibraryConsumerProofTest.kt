@@ -89,7 +89,7 @@ class CliktRealLibraryConsumerProofTest {
             .shouldBeEmpty()
         DerivedTastyInspector.tastyEntries(d.jar).keys shouldContain
             "com/github/ajalt/clikt/core/CliktCommand.tasty"
-        d.frontEndDiagnostics.filter { it.subject == "CliktCommand" }.shouldBeEmpty()
+        d.frontEndDiagnostics.filter { it.subject.toString() == "CliktCommand" }.shouldBeEmpty()
         withClue("a front-end diagnostic outside the Mordant context files: ${d.frontEndDiagnostics}") {
             d.frontEndDiagnostics.forAll { it.location.toString() shouldContain "Mordant" }
         }

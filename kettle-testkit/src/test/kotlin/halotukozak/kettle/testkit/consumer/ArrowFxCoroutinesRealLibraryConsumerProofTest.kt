@@ -119,10 +119,10 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
         refused.filter { it.startsWith("ExitCase") || it.startsWith("CountDownLatch") }.shouldBeEmpty()
         val drivenSubjects =
             setOf("ExitCase", "arrow/fx/coroutines/ExitCase", "CountDownLatch", "arrow/fx/coroutines/CountDownLatch")
-        d.frontEndDiagnostics.filter { it.subject in drivenSubjects }.shouldBeEmpty()
+        d.frontEndDiagnostics.filter { it.subject.toString() in drivenSubjects }.shouldBeEmpty()
         d.frontEndDiagnostics.shouldNotBeEmpty()
         d.frontEndDiagnostics.forAll {
-            (it.subject == "errorOrNull" || it.reason.contains("ANNOTATION_CLASS")).shouldBeTrue()
+            (it.subject.toString() == "errorOrNull" || it.reason.contains("ANNOTATION_CLASS")).shouldBeTrue()
         }
     }
 
