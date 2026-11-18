@@ -648,8 +648,8 @@ class ValueClassMappingTest {
         val result = mapModuleWithClass(meters)
         result.diagnostics
             .filter {
-            "plus" in it || "compareTo" in it || "no instance-dispatchable form" in it
-        }.shouldBeEmpty()
+                "plus" in it || "compareTo" in it || "no instance-dispatchable form" in it
+            }.shouldBeEmpty()
         result.diagnostics.shouldHaveNoDiagnosticContaining("Meters", "@JvmInline value class")
         val classDef = result.units
             .single()
@@ -1146,11 +1146,11 @@ class ValueClassMappingTest {
     )
 
     private fun topLevelMethod(result: MappedModule, name: String) = result.units
-            .single()
-            .unit.objectDef
-            .shouldNotBeNull()
-            .methods
-            .single { it.name == NES(name) }
+        .single()
+        .unit.objectDef
+        .shouldNotBeNull()
+        .methods
+        .single { it.name == NES(name) }
 
     @Test
     fun `a generic value class in a direct parameter position keeps its Scala view and ships bridge-marked`() {

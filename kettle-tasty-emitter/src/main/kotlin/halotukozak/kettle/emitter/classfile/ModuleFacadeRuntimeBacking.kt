@@ -78,9 +78,9 @@ internal object ModuleFacadeRuntimeBacking {
 
     /** Loads `descriptors` onto the stack starting at [firstSlot], advancing by each type's real slot width. */
     private fun MethodVisitor.loadArgs(args: List<Type>, firstSlot: Int) = args.fold(firstSlot) { slot, arg ->
-            visitVarInsn(arg.getOpcode(Opcode.ILOAD), slot)
-            slot + arg.size
-        }
+        visitVarInsn(arg.getOpcode(Opcode.ILOAD), slot)
+        slot + arg.size
+    }
 
     private val SCALA_NOTHING_DESCRIPTOR = NES("Lscala/runtime/Nothing$;")
     private val JAVA_VOID_DESCRIPTOR = NES("Ljava/lang/Void;")
@@ -433,8 +433,8 @@ internal object ModuleFacadeRuntimeBacking {
                     when {
                         name.startsWith("get") && !access.isStatic && !access.isBridgeOrSynthetic && access.isAccessible &&
                             descriptor.startsWith(
-                            "()",
-                        ) -> {
+                                "()",
+                            ) -> {
                             pool += SuperCtorArgCandidate.InstanceGetter(
                                 name,
                                 methodType.returnType.descriptor,
@@ -446,8 +446,8 @@ internal object ModuleFacadeRuntimeBacking {
                                 .singleOrNull()
                                 ?.descriptor
                                 ?.takeIf {
-                                it.startsWith("L") && it.endsWith(";")
-                            }?.removeSurrounding("L", ";")
+                                    it.startsWith("L") && it.endsWith(";")
+                                }?.removeSurrounding("L", ";")
                                 ?.let { JvmInternalName(it.toString()) }
 
                             if (paramInternalName != null && paramInternalName in chainInternalNames) {
@@ -473,8 +473,8 @@ internal object ModuleFacadeRuntimeBacking {
 
                 accessible.isEmpty() && (descriptor.startsWith("L") || descriptor.startsWith("[")) ->
                     privateFields
-                    .singleOrNull { it.returnDescriptor == descriptor }
-                    .nn()
+                        .singleOrNull { it.returnDescriptor == descriptor }
+                        .nn()
 
                 else -> abort()
             }
@@ -601,8 +601,8 @@ internal object ModuleFacadeRuntimeBacking {
         val hostShapes = mutableMapOf<JvmInternalName, Map<NonEmptyString, AccessFlag>?>()
 
         fun shapeOf(host: JvmInternalName): Map<NonEmptyString, AccessFlag>? = hostShapes.getOrPut(host) {
-                hostClassBytes(host)?.let { readHostAccessWithInheritedStatics(it, hostClassBytes) }
-            }
+            hostClassBytes(host)?.let { readHostAccessWithInheritedStatics(it, hostClassBytes) }
+        }
 
         val skippedMembers = mutableListOf<String>()
         val extraClasses = linkedMapOf<JvmInternalName, ByteArray>()
@@ -645,8 +645,8 @@ internal object ModuleFacadeRuntimeBacking {
                             actualAccess = shape[key] ?: skip(
                                 "kettle: $moduleInternalName.$name expected $hostInternalName.$hostName$hostDescriptor, but that host declares under '$hostName': " +
                                     shape.keys.filter {
-                                    it.startsWith(hostName)
-                                },
+                                        it.startsWith(hostName)
+                                    },
                             )
                             effectiveHostName = hostName
                         }
@@ -708,11 +708,11 @@ internal object ModuleFacadeRuntimeBacking {
 
                         else -> when (
                             val result = InlineBodyTransplantRuntimeBacking.capture(
-                            hostInternalName,
-                            effectiveHostName,
-                            hostDescriptor,
-                            hostClassBytes,
-                        )
+                                hostInternalName,
+                                effectiveHostName,
+                                hostDescriptor,
+                                hostClassBytes,
+                            )
                         ) {
                             is Ok -> result.ops
                             is Skip -> skip(result.reason)
@@ -828,7 +828,7 @@ internal object ModuleFacadeRuntimeBacking {
             for (forwarder in spec.facade.suspendForwarders) {
                 when (
                     val resolved = SuspendRuntimeBacking
-                    .resolve(forwarder, hostClassBytes(forwarder.hostInternalName))
+                        .resolve(forwarder, hostClassBytes(forwarder.hostInternalName))
                 ) {
                     is BackingResult.Skipped -> skippedMembers += resolved.reason
 
@@ -988,7 +988,7 @@ internal object ModuleFacadeRuntimeBacking {
                     val hostBytesForBridge = hostClassBytes(declared.hostInternalName)
                     val bridge = when (
                         val resolved = DirectBoxBridgeRuntimeBacking
-                        .resolve(declared, hostBytesForBridge)
+                            .resolve(declared, hostBytesForBridge)
                     ) {
                         is BackingResult.Backed -> resolved.value
                         is BackingResult.Skipped -> skip(resolved.reason)
@@ -1007,11 +1007,11 @@ internal object ModuleFacadeRuntimeBacking {
 
                         else -> when (
                             val result = InlineBodyTransplantRuntimeBacking.capture(
-                            bridge.hostInternalName,
-                            bridge.hostName,
-                            bridge.hostDescriptor,
-                            hostClassBytes,
-                        )
+                                bridge.hostInternalName,
+                                bridge.hostName,
+                                bridge.hostDescriptor,
+                                hostClassBytes,
+                            )
                         ) {
                             is Ok -> result.ops
                             is Skip -> skip(result.reason)
