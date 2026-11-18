@@ -22,7 +22,7 @@ satisfies both constraints at once.
 | `kettleKotlinLine24Version` | `2.4.21`       | Same role as `kettleKotlinLine19Version` above, for `testKt24` and this line's skew fixture.          | n/a (edit `gradle.properties`) |
 | `kettleScalaLatestVersion`  | `3.9.0`        | The default Scala 3 version the `scalaOracle` configuration resolves in `kettle-testkit`/`kettle-tasty-emitter`/`kettle-compiler-plugin`/`kettle-gradle-plugin`                                              | `-PscalaTestVersion=<X>` |
 | `kettleScalaLtsVersion`     | `3.9.0`        | The CI LTS leg: the one leg on which lint, build and the six Kotlin-line jobs run. Must be one of `kettleScalaPushLegs`. | `-PscalaTestVersion=<X>` |
-| `kettleScalaPushLegs`       | `3.3.9,3.9.0,next` | The Scala versions every push builds. The first token must be a 3.3.x patch (the TASTy floor leg); `next` is replaced at run time by the newest Maven Central release above the LTS. | n/a (edit `gradle.properties`) |
+| `kettleScalaPushLegs`       | `3.3.9,3.9.0,next` | The Scala versions a manual `workflow_dispatch` run uses by default; pull requests, pushes to `main` and the schedule run the LTS leg only. The first token must be a 3.3.x patch (the TASTy floor leg); `next` is replaced at run time by the newest Maven Central release above the LTS. | n/a (edit `gradle.properties`) |
 | `kettleScalaNonBlockingLegs` |               | Legs allowed to fail without failing the run; the floor and LTS legs may not be listed. An empty value (the current setting) makes `next` blocking. | n/a (edit `gradle.properties`) |
 | `kettleScalaNightlyRepo`    | unset          | Adds the Scala nightly repository to resolution. Only the manually triggered nightly workflow passes it; push CI never does. | `-PkettleScalaNightlyRepo=true` |
 
@@ -198,8 +198,8 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
 - The `matrix` job validates the leg keys in `gradle.properties` with `.github/scripts/scala_legs.py` (a malformed
   list fails the whole run), resolves `next` and emits the legs.
 - `lint` and `build` run once, on the LTS leg. The six `plugin on Kotlin <x.y>` jobs (job id `test-kt`), `test-plugin`, `test-rest`,
-  `test-gradle-plugin`, `showcase` and `collect-reports` run once per leg, each with
-  `-PscalaTestVersion=<version>`.
+  `test-gradle-plugin`, `showcase` and `collect-reports` run once per selected leg (the LTS leg, or the `legs` input of a
+  manual run), each with `-PscalaTestVersion=<version>`.
 - Legs listed in `kettleScalaNonBlockingLegs` run with `continue-on-error`: their jobs may fail without failing
   the run; the list is empty today, so every leg blocks. The artifact `test-reports-scala-<version>` is produced per leg.
 - Maven Central rate-limits heavy consumers with HTTP 429. Two different exposures exist here:

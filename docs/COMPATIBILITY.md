@@ -42,14 +42,14 @@ The `kotlin-line-exclusions` category tokens map as follows:
 
 ## Scala 3 legs
 
-CI runs three Scala 3 legs, generated from `kettleScalaPushLegs` in `gradle.properties`:
+CI defines three Scala 3 legs, generated from `kettleScalaPushLegs` in `gradle.properties`. Pull requests, pushes to `main` and the schedule run the LTS leg only; the other two legs run only when someone starts a manual `workflow_dispatch` run:
 
 - **`3.3.9`, the TASTy floor leg** (the newest 3.3.x patch; the leg is not pinned to 3.3.8 itself). It is the only
   CI check that Kettle's TASTy 28.3-0 output is accepted by the Scala 3.3 compiler line, the oldest one Kettle
-  targets. On every push it runs the same jobs as the other legs, including the six Kotlin-line jobs; pull requests
-  skip it.
-- **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs. It is the only leg pull requests
-  run, and the run counts in the Kotlin-line table above are recorded on it.
+  targets. A manual run runs the same jobs as the other legs, including the six Kotlin-line jobs; nothing else
+  runs it, so a floor-only regression shows up only after a manual run.
+- **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs. It is the only leg pull requests,
+  pushes and the schedule run, and the run counts in the Kotlin-line table above are recorded on it.
 - **`3-next`.** The newest Scala 3 release on Maven Central above the LTS, resolved when the run starts. It is
   a blocking leg: a failure there fails the run like any other leg. It tracks whatever release is newest, so it is not a
   pinned support statement.
@@ -68,7 +68,7 @@ already dropped, the behaviour they exercise; JUnit reports each as skipped with
 
 Nothing else in the Scala legs is gated by version, so the other cases run on all three legs.
 
-Every cell above is a real test run on every push to `main`, not a claim read off release notes.
+Every cell above is a real test run (the Scala 3.3 and `3-next` legs on a manual run), not a claim read off release notes.
 
 ## What "representative line" means
 

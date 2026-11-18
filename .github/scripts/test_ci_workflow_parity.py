@@ -4,10 +4,7 @@ from pathlib import Path
 
 WORKFLOW = Path(__file__).resolve().parents[1] / "workflows" / "ci.yml"
 SUITE_JOBS = ["test-kt", "test-plugin", "test-rest", "test-gradle-plugin", "showcase"]
-LEG_EXPRESSION = (
-    "${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions"
-    " || needs.matrix.outputs.primary-versions) }}"
-)
+LEG_EXPRESSION = "${{ fromJson(needs.matrix.outputs.test-versions) }}"
 
 
 def job_block(text, name):

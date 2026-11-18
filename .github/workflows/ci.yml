@@ -15,10 +15,15 @@ on:
       - '**'
       - '!**.md'
       - 'docs/COMPATIBILITY.md'
-  # Scheduled and manual runs take no path filter and run every job on every Scala leg.
+  # Scheduled and manual runs take no path filter and run every job.
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      legs:
+        description: 'Scala legs to run, comma separated (for example 3.3.9,3.10.1). Empty runs every leg in kettleScalaPushLegs.'
+        type: string
+        default: ''
 
 env:
   # workers.max: several self-hosted runners share one machine, so each Gradle build must not claim every core.
@@ -33,7 +38,8 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # On pull requests the matrix job runs the changed-path selector and only the jobs it selects run.
-# Push, schedule and manual runs run everything.
+# Push, schedule and manual runs select every job. Pull request, push and schedule runs use the LTS leg only; the other
+# legs (the 3.3 floor and the rest of kettleScalaPushLegs) run only on workflow_dispatch.
 jobs:
   # The Scala 3 legs are generated from gradle.properties (kettleScalaPushLegs) by scala_legs.py, so nothing is
   # duplicated here. The first leg is the 3.3.x TASTY floor, `next` is resolved at run time to the newest Maven
@@ -45,6 +51,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       scala3-versions: ${{ steps.gen.outputs.scala3-versions }}
+      test-versions: ${{ steps.legs.outputs.test-versions }}
       primary-versions: ${{ steps.gen.outputs.primary-versions }}
       nonblocking-versions: ${{ steps.gen.outputs.nonblocking-versions }}
       floor-version: ${{ steps.gen.outputs.floor-version }}
@@ -72,6 +79,29 @@ jobs:
           set -euo pipefail
           python3 -I .github/scripts/scala_legs.py --properties gradle.properties validate
           python3 -I .github/scripts/scala_legs.py --properties gradle.properties matrix | tee -a "$GITHUB_OUTPUT"
+
+      # The legs the suite jobs fan out over: the LTS leg on every event except workflow_dispatch, which runs the legs named
+      # in the `legs` input or, when it is empty, every leg of kettleScalaPushLegs. A requested leg that is not a push leg fails the job.
+      - id: legs
+        name: Choose the Scala 3 legs the suites run on
+        env:
+          ALL_VERSIONS: ${{ steps.gen.outputs.scala3-versions }}
+          PRIMARY_VERSIONS: ${{ steps.gen.outputs.primary-versions }}
+          REQUESTED: ${{ inputs.legs }}
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY' | tee -a "$GITHUB_OUTPUT"
+          import json, os, sys
+          all_versions = json.loads(os.environ["ALL_VERSIONS"])
+          chosen = json.loads(os.environ["PRIMARY_VERSIONS"])
+          if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+              requested = [leg.strip() for leg in os.environ["REQUESTED"].split(",") if leg.strip()]
+              unknown = [leg for leg in requested if leg not in all_versions]
+              if unknown:
+                  sys.exit(f"ERROR: legs {unknown} are not in {all_versions}")
+              chosen = [leg for leg in all_versions if leg in requested] if requested else all_versions
+          print("test-versions=" + json.dumps(chosen))
+          PY
 
       # Only pull requests narrow the job set; every other event selects everything. A git or script failure fails the job.
       - id: select
@@ -270,7 +300,7 @@ jobs:
       max-parallel: 2
       matrix:
         # Pull requests run the primary Scala leg only; every other event runs every leg, as in every other test job.
-        scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
+        scala3-version: ${{ fromJson(needs.matrix.outputs.test-versions) }}
         kt: [ 19, 20, 21, 22, 23, 24 ]
         # Display label for each frozen Kotlin line; `kt` stays the Gradle task and artifact suffix (testKt21).
         include:
@@ -328,7 +358,7 @@ jobs:
       max-parallel: 2
       matrix:
         # Pull requests run the primary Scala leg only; every other event runs every leg.
-        scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
+        scala3-version: ${{ fromJson(needs.matrix.outputs.test-versions) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -373,7 +403,7 @@ jobs:
       max-parallel: 2
       matrix:
         # Pull requests run the primary Scala leg only; every other event runs every leg.
-        scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
+        scala3-version: ${{ fromJson(needs.matrix.outputs.test-versions) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -424,7 +454,7 @@ jobs:
       max-parallel: 2
       matrix:
         # Pull requests run the primary Scala leg only; every other event runs every leg.
-        scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
+        scala3-version: ${{ fromJson(needs.matrix.outputs.test-versions) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -530,7 +560,7 @@ jobs:
       max-parallel: 2
       matrix:
         # Pull requests run the primary Scala leg only; every other event runs every leg.
-        scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
+        scala3-version: ${{ fromJson(needs.matrix.outputs.test-versions) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -592,7 +622,7 @@ jobs:
       fail-fast: false
       matrix:
         # Pull requests run the primary Scala leg only; every other event runs every leg.
-        scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
+        scala3-version: ${{ fromJson(needs.matrix.outputs.test-versions) }}
     steps:
       # Re-publishes the per-job reports under the canonical artifact name the gate scripts download
       # (test-reports-scala-<ver>, layout <module>/build/reports/tests/<task>/...).
