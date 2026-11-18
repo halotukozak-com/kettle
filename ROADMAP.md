@@ -1438,16 +1438,19 @@ Plans:
 **Requirements**: IDIOM-05
 **Depends on:** Phase 202.
 **Success criteria:**
-1. Plans 01-05 (typed names in testkit and class facts, the `JvmInternalName` spike, `JvmInternalName` in the model and spec cluster, the remaining internal-name declarations, `Descriptor`) each compile and pass on CI before the next starts; V3 runs after V2.
+1. Plans 01-05 (typed names in testkit and class facts, the `JvmInternalName` spike, five `JvmInternalName` slices, `Descriptor`) each compile and pass on CI before the next starts; V3 runs after V2.
 2. No raw-string comparison of a migrated field remains in tests; the sidecar text is byte-identical.
 3. Counts versus estimates recorded; P1 differences limited to predicted signatures.
-**Plans:** 5 plans
+**Plans:** 8 plans
 
 Plans:
 - [ ] 203-01-PLAN.md — V2: typed names in the testkit facts and class facts (about 49 sites; ASM Bridge overrides stay)
 - [x] 203-02-PLAN.md — V3 spike: nullable `JvmInternalName?` stays unboxed (javap), invariant, owner module, sidecar conversion point
-- [ ] 203-03-PLAN.md — V3a: `JvmInternalName` in the model, mapper readers and the RuntimeBackingSpec family and codec
-- [ ] 203-04-PLAN.md — V3b: remaining internal-name declarations (emitter, metadata-frontend, compiler-plugin, testkit)
+- [ ] 203-03-PLAN.md — V3 slice A: `JvmInternalName` in `kettle-util`, model, mapper, metadata-frontend, IR extractor (about 403 sites)
+- [ ] 203-03b-PLAN.md — V3 slice B: RuntimeBackingSpec family, codec, sidecar format, ASM overloads (about 582 sites)
+- [ ] 203-03c-PLAN.md — V3 slice C: module facade, case-class forwarders and backing, pass driver (about 368 sites)
+- [ ] 203-04a-PLAN.md — V3 slice D: the other 14 RuntimeBacking passes and ClassMemberTable (about 412 sites)
+- [ ] 203-04-PLAN.md — V3 slice E: rest of emitter, ASM wrapper cleanup, testkit, V2 re-type, zero-raw census
 - [ ] 203-05-PLAN.md — V7: `Descriptor` type (about 38 sites); V4 moved to the 202 pilot
 
 ### Phase 204: IDIOM-06 — Guard and Closure
@@ -1695,7 +1698,7 @@ Plans:
 2. Each row names the input dimension it grows with (nesting depth, member count, class count, module size, type-argument depth) and is marked linear, superlinear, wasteful (repeated or unused work) or harmless, with the bound stated for harmless ones.
 3. Every suspect has a measurement taken by a test (cost at n and 2n, allocation count, heap peak or call count) and not by a committed timing tool; whole-pipeline numbers use real inputs (`arrow-core`, a stdlib-sized jar, generated 20000-deep chains).
 4. The table is ranked by gain (growth order or waste) against how large the dimension gets on real inputs, and the top rows become the Phase 217 and 218 work list.
-**Plans:** not yet sized
+**Plans:** 2 plans
 
 Plans:
 - [ ] 216-01-PLAN.md — static census across the eight areas
@@ -1988,7 +1991,7 @@ Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3
 - [ ] **IDIOM-02** (Phase 200): The approved idiom rows are applied module by module, each slice behaviour-preserving under proof P1-P4.
 - [ ] **IDIOM-03** (Phase 201): Every `inline fun` and higher-order function is judged by a written rule; each added or removed `inline` is backed by a bytecode-size or allocation measurement.
 - [ ] **IDIOM-04** (Phase 202): The existing value classes are audited, domain-concept String and primitive candidates are ranked with boxing, mangling, Java and reflection cost, and one pilot is migrated test-first.
-- [ ] **IDIOM-05** (Phase 203): The approved candidates V2 (typed names in testkit and class facts), V3 (`JvmInternalName`) and V7 (`Descriptor`) are migrated in batches of at most about 600 sites, each proven before the next.
+- [ ] **IDIOM-05** (Phase 203): The approved candidates V2 (typed names in testkit and class facts), V3 (`JvmInternalName`, five slices after the spike) and V7 (`Descriptor`) are migrated in batches of at most about 600 sites, each proven before the next.
 - [ ] **IDIOM-06** (Phase 204): A guard keeps the fixed idioms fixed, explicit API mode with deliberate `internal` is on for the published modules, and a closing census shows before and after.
 
 ## Ad-hoc merged work
