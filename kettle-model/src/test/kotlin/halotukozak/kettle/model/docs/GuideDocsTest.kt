@@ -4,6 +4,7 @@ import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -129,12 +130,10 @@ class GuideDocsTest {
     }
 
     @Test
-    fun `the multiplatform sections name the JVM actual target and the Kotlin 1_9 fixtures are not applicable`() {
+    fun `the multiplatform sections name the JVM actual target and no fixture is gated off Kotlin 1_9`() {
         listOf(page("supported.md"), page("feature-parity.md")).forAll { it shouldContain "JVM `actual` target only" }
-        val onlyLine19 = fixtureNames { it["skipKotlinLines"] == "19" }
-        onlyLine19.forAll { (it.startsWith("actual") || it.startsWith("expectactual")) shouldBe true }
-        fixtureNames { it["skipKotlinLines"] == "19" && it["gateKind"] != "not-applicable" } shouldBe emptyList()
-        docs.resolve("COMPATIBILITY.md").readText() shouldContain "the ${onlyLine19.size} expect/actual fixtures"
+        fixtureNames { it["skipKotlinLines"] == "19" }
+            .filter { it.startsWith("actual") || it.startsWith("expectactual") } shouldBe emptyList()
     }
 
     @Test
@@ -168,5 +167,50 @@ class GuideDocsTest {
                 version,
             ) { row shouldContain "${ledgerCount(kt, "K1-BEHAVIOURAL")} not supported (K1 behavioural)" }
         }
+    }
+
+    private val exampleReadmes = repo.resolve("examples").let { examples ->
+        val perExample = examples.listDirectoryEntries().map { it.resolve("README.md") }.filter { it.exists() }
+        listOf(examples.resolve("README.md")) + perExample
+    }
+
+    @Test
+    fun `every repository path named in backticks on an examples README exists`() {
+        val pathToken = Regex("`([A-Za-z0-9_./-]+/[A-Za-z0-9_.-]+\\.(?:kt|kts|scala|md|txt|properties|toml|yml|sh))`")
+        val missing = exampleReadmes.flatMap { readme ->
+            pathToken
+                .findAll(readme.readText())
+                .map { it.groupValues[1] }
+                .distinct()
+                .filter { !repo.resolve(it).exists() && !readme.parent.resolve(it).exists() }
+                .map { "${readme.parent.name}/README.md: $it" }
+        }
+        withClue("missing: $missing") { missing.shouldBeEmpty() }
+    }
+
+    @Test
+    fun `the feature showcase describes unsigned, generic-constructor and reified rows as the fixtures show`() {
+        val rows = repo
+            .resolve("examples/feature-showcase/README.md")
+            .readLines()
+            .filter { it.startsWith("| ") }
+        val reified = rows.single { "`reified`" in it }
+        reified shouldContain "using ClassTag"
+        reified shouldContain "`typeOf`"
+        reified shouldNotContain "Out of scope"
+        val unsigned = rows.single { "Unsigned primitives" in it }
+        unsigned shouldContain "unsignedarith-*"
+        unsigned shouldNotContain "permanently out of scope"
+        val genericCtor = rows.single { "GENERIC class's constructor" in it }
+        genericCtor shouldContain "genctor-*"
+        genericCtor shouldNotContain "Deferred"
+        genericCtor shouldNotContain "broken"
+        listOf("unsignedarith", "genctor", "unsup151-36").forAll { prefix ->
+            fixtures.listDirectoryEntries().count { it.name.startsWith("$prefix-") } shouldBeGreaterThan 0
+        }
+        fixtureNames { it["gateKind"] == null && it["entryPoint"]?.contains("genericctor") == true }
+            .filter { it.startsWith("genctor-") }
+            .forAll { fixtures.resolve(it).resolve("setup.properties").readText() shouldContain "expect=success" }
+        page("supported.md") shouldContain "Generic-constructor type inference"
     }
 }

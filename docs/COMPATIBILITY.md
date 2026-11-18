@@ -9,7 +9,7 @@ which line it is testing against.
 
 | Kotlin line | Kind | Scala 3 versions | Consumer-side (derive from a published jar) | Author-side compiler plugin |
 |---|---|---|---|---|
-| `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven construct categories | tested in this repository via kctfork `0.4.1`: 579 run, 0 failures, 57 not applicable (construct absent on this line), 17 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published, see below |
+| `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven construct categories | tested in this repository via kctfork `0.4.1`: 596 run, 0 failures, 57 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published, see below |
 | `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 593 run, 0 failures, 57 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published |
 | `2.1.21` | representative line (2.1.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.7.1`: 598 run, 65 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 0 files not compiled; not yet published |
 | `2.2.21` | representative line (2.2.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.9.0`, with `-Xcontext-parameters` passed: 629 run, 1 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 33 not supported (vendored Arrow's `holdsIn` contract needs a compiler flag the harness does not thread), 0 files not compiled; not yet published |
@@ -121,7 +121,6 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
   context-parameter derive test is a `CONSTRUCT-ABSENT` ledger entry and its plugin-derive fixture
   `resultvc-result-context-receiver-executes-from-a-real-scala-call` is reported SKIPPED. The remaining Result
   receiver shapes (generic, plain, function-typed, member) run and pass on both lines.
-- On `1.9.25` the 15 expect/actual fixtures (`actual-*`, `actualalias-*`, `expectactual-*`) are not applicable: Kotlin 1.9's K1 front end merges a common/platform `expect`/`actual` pair differently from K2, so they are gated with `skipKotlinLines=19` and `gateKind=not-applicable` in their `setup.properties`.
 - Scala 3 versions other than the three legs listed under "Scala 3 legs" (`3.3.9`, `3.9.0`, `3-next`) are not tested. The Kotlin-line table above is measured on the `3.9.0` leg only.
 
 ## Real-world validation
