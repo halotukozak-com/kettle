@@ -38,16 +38,19 @@ The approved candidates V2, V3 and V7 are migrated (V4 was the pilot of the prev
 
 Behaviour changes, new features, engine gap fixes (v2.6 gap pool), test hygiene beyond what a touched file needs, and publishing (v0.28).
 
-## Plans (replace the former A-E cut, which is stale)
+## Plans (re-cut by the V3 spike: five internal-name slices)
 
 | plan | candidate | scope | note |
 |---|---|---|---|
 | 203-01 | V2 | testkit `ClassFileFacts`/`ClassFactsMatchers`/`MemberRef`/`DeclaredMember`/`ClassFacts`, metadata-frontend `AsmClassFacts`, `KotlinClassFile.internalName`, `outerInternalName`, `declaredName` (about 49 sites) to `NonEmptyString` | emitter Bridge classes untouched |
-| 203-02 | V3 spike | scratch-worktree boxing check (`JvmInternalName` over `String` so `JvmInternalName?` stays unboxed, verified with `javap`), invariant, owner module, measured cut | no repo source edits, no PR |
-| 203-03 | V3a | `JvmInternalName` in the model, mapper readers and the `RuntimeBackingSpec*` cluster with codec | after the spike; sidecar bytes identical |
-| 203-04 | V3b | remaining emitter, metadata-frontend (14), compiler-plugin (2), testkit (1); re-type the V2 internal-name members | census count of raw internal-name declarations 0 outside the ASM-fixed allowlist |
-| 203-05 | V7 | `Descriptor` (about 38 sites) | after V3; replaces the former V4 batch |
+| 203-02 | V3 spike | done: GO with changes (`JvmInternalName` over `String` in `kettle-util`, see 203-02-SPIKE.md) | no repo edits |
+| 203-03 | V3 slice A | `JvmInternalName` type and tests, model, mapper, metadata-frontend (incl. V2 `KotlinClassFile` members), `IrModuleExtractor`, emitter builder read points (about 403 sites) | predicted getters `getJvmOwnerInternalName-CPufsO0` x4, `getJvmFacadeInternalName-CPufsO0` x2 |
+| 203-03b | V3 slice B | `RuntimeBackingSpec*`, builders, codec, parse, sidecar format, ASM `JvmInternalName` overloads, spec tests (about 582 + read points) | never split spec from codec; conversion on read only in CodecParse |
+| 203-03c | V3 slice C | module facade, case-class forwarders, case-class backing, `RuntimeBackingPass` and tests (about 368) | |
+| 203-04a | V3 slice D | the other 14 RuntimeBacking passes, `ClassMemberTable` and tests (about 412) | |
+| 203-04 | V3 slice E | rest of emitter, ASM wrapper cleanup (delete `NonEmptyString` overloads), testkit, V2 re-type (about 350-450) | zero-raw-declarations census checked only here |
+| 203-05 | V7 | `Descriptor` (about 38 sites) | after slice E |
 
-Waves: 203-01 and 203-02 (wave 1, independent), 203-03 (wave 2), 203-04 (wave 3), 203-05 (wave 4). One pull request per plan, each a fresh branch from `origin/main`, never merged by the agent.
+Waves: 203-01 and 203-02 (wave 1), 203-03 (wave 2, needs 203-01 merged), 203-03b (3), 203-03c (4), 203-04a (5), 203-04 (6, also needs 203-01), 203-05 (7). B, C, D touch the same files, so they run strictly in sequence. One pull request per plan, each a fresh branch from `origin/main`, never merged by the agent.
 
 Descriptors, package names and flags are separate domain concepts; descriptors get their own `Descriptor` type in 203-05 and are never folded into `JvmInternalName`.
