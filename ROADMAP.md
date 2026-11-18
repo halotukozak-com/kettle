@@ -799,7 +799,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 186: REFAC3-DEDUP-01** (v0.26) — remove duplicate helpers and literals; both plans done, PR #136 merged 2026-11-17.
 - [x] **Phase 187: REFAC3-WHEELS-01** (v0.26) — replace reinvented wheels; both plans done, PR #138 merged 2026-11-17.
 - [ ] **Phase 188: REFAC3-SPLIT-01** (v0.26) — smaller functions and files (blocked on Phase 151; RuntimeBackingPass.kt also on classfile/asm).
-- [ ] **Phase 192: REFAC3-SUPPRESS-01** (v0.26) — remove or justify every suppress, guard with a ratchet (after PRs #55 and #64; max-line-length batches wait for the blocker PRs listed in its context).
+- [x] **Phase 192: REFAC3-SUPPRESS-01** (v0.26) — done 2026-11-17 (PR #165 merged): every suppress removed or justified, guard with a ratchet at 19 (after PRs #55 and #64; max-line-length batches wait for the blocker PRs listed in its context).
 - [ ] **Phase 189: CLEAN-FILES-01** (v0.27) — remove files without consumers (after Phases 166-167 for docs/).
 - [ ] **Phase 190: CLEAN-RESIDUE-01** (v0.27) — planning residue and comment hygiene.
 - [ ] **Phase 191: CLEAN-GATE-01** (v0.27) — repository hygiene and the grep gate.
@@ -1329,7 +1329,7 @@ Plans:
 - [x] 192-02-PLAN.md — max-line-length cases (134), module by module (moot: commit e04c4a218 removed 130 via ktlint_ignore_back_ticked_identifier; 0 remain on main)
 - [x] 192-03-PLAN.md — UNCHECKED_CAST, UNUSED_PARAMETER, DEPRECATION and single-case test/fixture suppresses (moot: nothing left to change on main, see 192-03-SUMMARY.md)
 - [x] 192-04-PLAN.md — main-code suppresses: filename renames, `unused`, UnusedReceiverParameter, UnstableApiUsage, NOTHING_TO_INLINE (moot: nothing left to change on main, see 192-04-SUMMARY.md)
-- [ ] 192-05-PLAN.md — closing: all justified, ceiling at the final number, contributor rule, dashboard note
+- [x] 192-05-PLAN.md — closing: all justified, ceiling at the final number, contributor rule, dashboard note
 
 ### Phase 189: CLEAN-FILES-01 — Remove Files Without Consumers
 
@@ -2052,13 +2052,13 @@ Plans:
 - [ ] **REFAC3-02** (Phase 186): The open duplication list (constants, type literals, `jvmOwnerIsStatic`, `URLClassLoader`, `AnnotationNode.value`, Gradle probes) is closed with javap parity and per-testcase parity per slice.
 - [ ] **REFAC3-03** (Phase 187): Reinvented wheels are replaced only after an equivalence verdict backed by a characterisation test.
 - [ ] **REFAC3-04** (Phase 188): The largest engine functions and files are split along documented seams; the pickler is proven by a TASTY hash snapshot, the rest by javap and test parity.
-- [ ] **REFAC3-SUPPRESS-01** (Phase 192): Every suppress in the repo (arrow vendored fixtures excluded) is removed or justified with a comment, and a CI guard with a one-way ceiling keeps it that way.
+- [x] **REFAC3-SUPPRESS-01** (Phase 192): Every suppress in the repo (arrow vendored fixtures excluded) is removed or justified with a comment, and a CI guard with a one-way ceiling keeps it that way.
 - [ ] **CLEAN-01** (Phase 189): Tracked files without a consumer are removed group by group, found by reference and dynamic-access analysis.
 - [ ] **CLEAN-02** (Phase 190): No planning residue or narration comments remain outside the allowed places; test renames are proven by a rename table.
 - [ ] **CLEAN-04** (Phase 189): The vendored Arrow 2.2.3 source tree is replaced by a pinned, cacheable, configuration-cache-safe test-time clone; the coverage baseline is kept as a pin-checked file and no test changes what it asserts.
 - [ ] **CLEAN-03** (Phase 191): Stale worktrees, branches and ignore patterns are pruned as approved, and a CI grep gate, proven red then green, prevents regressions.
 
-Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3-SUPPRESS-01 192, CLEAN-01 189, CLEAN-02 190, CLEAN-03 191, CLEAN-04 189 (all Pending).
+Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3-SUPPRESS-01 192 (Complete 2026-11-17), CLEAN-01 189, CLEAN-02 190, CLEAN-03 191, CLEAN-04 189 (the rest Pending).
 
 
 - [ ] **PUBLISH-01** (Phase 195): A release version is derived from a `vX.Y.Z[-pre]` tag by a tested script and accepted by the build only as an explicit `-PreleaseVersion`; every publishable module produces main, sources and javadoc jars, POM and module metadata, enforced by the publication checker; the default snapshot build is unchanged.
