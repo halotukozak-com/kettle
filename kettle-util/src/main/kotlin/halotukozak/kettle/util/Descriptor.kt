@@ -50,23 +50,20 @@ private fun isMethod(value: String): Boolean {
 private fun fieldTypeEnd(value: String, start: Int): Int {
     var index = start
     while (value.getOrNull(index) == '[') index++
+
+    fun classTypeEnd(): Int {
+        val end = value.indexOf(';', index)
+        if (end < 0) return -1
+        val name = value.substring(index + 1, end)
+        return if (name.isEmpty() || name.any { it in ".[()" }) -1 else end + 1
+    }
+
+    fun isVoidAtStart(): Boolean = index == start && start == 0
+
     return when (val char = value.getOrNull(index)) {
         null -> -1
-
-        'L' -> {
-            val end = value.indexOf(';', index)
-            val name = value.substring(index + 1, if (end < 0) value.length else end)
-            if (end < 0 || name.isEmpty() ||
-                name.any { it == '.' || it == '[' || it == '(' || it == ')' }
-            ) {
-                -1
-            } else {
-                end + 1
-            }
-        }
-
-        'V' -> if (index == start && start == 0) index + 1 else -1
-
+        'L' -> classTypeEnd()
+        'V' -> if (isVoidAtStart()) index + 1 else -1
         else -> if (char in PRIMITIVES) index + 1 else -1
     }
 }
