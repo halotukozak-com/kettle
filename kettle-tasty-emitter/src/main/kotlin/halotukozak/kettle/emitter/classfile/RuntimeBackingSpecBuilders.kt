@@ -28,6 +28,7 @@ import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
 import halotukozak.kettle.model.scala3.scalaJvmName
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.catchToNull
@@ -431,8 +432,8 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
 private companion fun RuntimeBackingSpec.classOwnSpec(
     unit: Scala3SourceUnit,
     classDef: Scala3ClassDef,
-    rootInternalName: NonEmptyString,
-    moduleInternalName: NonEmptyString?,
+    rootInternalName: JvmInternalName,
+    moduleInternalName: JvmInternalName?,
 ): RuntimeBackingSpec? {
     val objectDef = unit.objectDef
     return when {
