@@ -18,5 +18,5 @@ ArrowIorAcceptanceTest | CONSTRUCT-ABSENT | shares the vendored Either.kt depend
 ArrowModuleCompileSmokeTest | CONSTRUCT-ABSENT | shares the vendored Either.kt dependency, which uses ExperimentalExtendedContracts, introduced in Kotlin 2.2
 ArrowOptionAcceptanceTest | CONSTRUCT-ABSENT | shares the vendored Either.kt dependency, which uses ExperimentalExtendedContracts, introduced in Kotlin 2.2
 ArrowSourceFixtureTest#real arrow declarations reached kettle's IR extractor | CONSTRUCT-ABSENT | fixture uses ExperimentalExtendedContracts, introduced in Kotlin 2.2
-ArrowSourceFixtureTest#the vendored arrow subset compiles under a real kotlinc from disk | CONSTRUCT-ABSENT | fixture uses ExperimentalExtendedContracts, introduced in Kotlin 2.2
+ArrowSourceFixtureTest#the pinned arrow subset compiles under a real kotlinc from disk | CONSTRUCT-ABSENT | fixture uses ExperimentalExtendedContracts, introduced in Kotlin 2.2
 support.ArrowEmittedClasspathSmokeTest | CONSTRUCT-ABSENT | fixture uses ExperimentalExtendedContracts, introduced in Kotlin 2.2
