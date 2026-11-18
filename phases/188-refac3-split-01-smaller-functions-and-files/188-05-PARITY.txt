@@ -1,0 +1,12 @@
+# javap parity, kettle-model, before vs after (PR #175)
+# test-counts compare not run: no full suites locally (CI covers); :kettle-model:test, checkModelPurity, ktlintCheck green locally
+
+STRUCTURAL-DIFF before05/kettle-model/build/classes/kotlin/main/halotukozak/kettle/model/intermediate/KTypeRef.class member-set/order differs; only before: []; only after: ['private static final halotukozak.kettle.model.intermediate.KTypeRef NOTHING;', 'public static final halotukozak.kettle.model.intermediate.KTypeRef getNOTHING();']
+STRUCTURAL-DIFF before05/kettle-model/build/classes/kotlin/main/halotukozak/kettle/model/scala3/Scala3ClassDef.class private halotukozak.kettle.model.scala3.Scala3ClassDef(java.lang.String, java.lang.String, halotukozak.kettle.model.scala3.Scala3ClassKind, java.util.List<halotukozak.kettle.model.scala3.Scala3TypeParam>, halotukozak.kettle.model.scala3.Scala3TypeRef, java.util.List<? extends halotukozak.kettle.model.scala3.Scala3TypeRef>, java.util.List<halotukozak.kettle.model.scala3.Scala3DefDe
+STRUCTURAL-DIFF before05/kettle-model/build/classes/kotlin/main/halotukozak/kettle/model/scala3/Scala3TreeKt.class member-set/order differs; only before: ['private static final boolean isRootedInEmptyPackage(halotukozak.kettle.model.scala3.Scala3TypeRef);', 'public static final boolean access$isRootedInEmptyPackage(halotukozak.kettle.model.scala3.Scala3TypeRef);']; only after: ['public static final boolean isRootedInEmptyPackage(halotukozak.kettle.model.scala3.Scala3TypeRef);']
+classes compared=82 normalised-noise=0 differences=3
+
+ACCEPTED javap differences: KTypeRef gains NOTHING (planned); Scala3TreeKt.isRootedInEmptyPackage private -> internal because its caller moved to another file (Scala3ClassDef now calls it directly instead of via access$). KotlinDeclsKt unchanged. Every other class identical.
+
+ACCEPTED_FUN Scala3Tree.kt:invoke
+reason: the 49-line DeepRecursiveFunction lambda for Scala3TypeRef.invoke validation; moved verbatim, unchanged by this plan
