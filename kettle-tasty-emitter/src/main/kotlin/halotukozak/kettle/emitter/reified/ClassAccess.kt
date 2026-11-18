@@ -2,6 +2,7 @@ package halotukozak.kettle.emitter.reified
 
 import halotukozak.kettle.emitter.asm.AccessFlag
 import halotukozak.kettle.emitter.asm.ClassReader
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
@@ -11,10 +12,10 @@ import halotukozak.kettle.util.abort
  * platform, `javax` and kotlin stdlib classes always can, anything else only when [classBytes] shows a public
  * class declaring the public member.
  */
-internal class ClassAccess(private val classBytes: (NonEmptyString) -> ByteArray?) {
-    fun isTrusted(owner: NonEmptyString): Boolean = TRUSTED_PREFIXES.any { owner.startsWith(it) }
+internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArray?) {
+    fun isTrusted(owner: JvmInternalName): Boolean = TRUSTED_PREFIXES.any { owner.startsWith(it) }
 
-    fun isPublicClass(owner: NonEmptyString): Boolean =
+    fun isPublicClass(owner: JvmInternalName): Boolean =
         classBytes(owner)?.let { ClassReader(it).access.isPublic } ?: false
 
     /**
@@ -23,13 +24,13 @@ internal class ClassAccess(private val classBytes: (NonEmptyString) -> ByteArray
      * ends the walk as refused.
      */
     fun isPublicMember(
-        owner: NonEmptyString,
+        owner: JvmInternalName,
         name: NonEmptyString,
         descriptor: NonEmptyString,
         isField: Boolean,
     ): Boolean {
         if (!isPublicClass(owner)) return false
-        var declaring: NonEmptyString = owner
+        var declaring: JvmInternalName = owner
         while (true) {
             val bytes = classBytes(declaring) ?: return false
             declaredAccess(bytes, name, descriptor, isField)?.let { return it.isPublic }
@@ -64,6 +65,6 @@ internal class ClassAccess(private val classBytes: (NonEmptyString) -> ByteArray
 
     private companion object {
         val TRUSTED_PREFIXES = listOf("java/", "javax/", "kotlin/")
-        val OBJECT = NES("java/lang/Object")
+        val OBJECT = JvmInternalName("java/lang/Object")
     }
 }

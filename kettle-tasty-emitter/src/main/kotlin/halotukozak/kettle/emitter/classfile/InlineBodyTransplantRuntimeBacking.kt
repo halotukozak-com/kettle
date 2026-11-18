@@ -167,7 +167,7 @@ internal object InlineBodyTransplantRuntimeBacking {
 
         override fun visitLdcInsn(value: Any?) = track { it.visitLdcInsn(value) }
 
-        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) = if (opcode == Opcode.NEW) {
+        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) = if (opcode == Opcode.NEW) {
             reject("allocates a new $typeName -- object-construction transplant is out of this mechanism's scope")
         } else {
             track { it.visitTypeInsn(opcode, typeName) }
@@ -175,7 +175,7 @@ internal object InlineBodyTransplantRuntimeBacking {
 
         override fun visitFieldInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString,
         ) = when {
@@ -185,7 +185,7 @@ internal object InlineBodyTransplantRuntimeBacking {
 
             !isPublicMember(
                 hostClassBytes,
-                JvmInternalName(owner.toString()),
+                owner,
                 name,
                 descriptor,
                 isField = true,
@@ -196,7 +196,7 @@ internal object InlineBodyTransplantRuntimeBacking {
 
         override fun visitMethodInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString,
             isInterface: Boolean,
@@ -207,7 +207,7 @@ internal object InlineBodyTransplantRuntimeBacking {
 
             !isPublicMember(
                 hostClassBytes,
-                JvmInternalName(owner.toString()),
+                owner,
                 name,
                 descriptor,
                 isField = false,

@@ -42,10 +42,10 @@ internal object DirectBoxBridgeRuntimeBacking {
     /** [apply]'s payload, for [RuntimeBackingSpec.DirectBoxBridgeRoot] (patches a real root class
      *  directly). `rootBytes` is the augmented root class. */
 
-    private val RESULT_INTERNAL_NAME = NES("kotlin/Result")
+    private val RESULT_INTERNAL_NAME = JvmInternalName("kotlin/Result")
     private val BOX_IMPL_DESCRIPTOR = NES("(Ljava/lang/Object;)Lkotlin/Result;")
     private val UNBOX_IMPL_DESCRIPTOR = NES("()Ljava/lang/Object;")
-    private val COROUTINE_SUSPENDED_OWNER = NES("kotlin/coroutines/intrinsics/IntrinsicsKt")
+    private val COROUTINE_SUSPENDED_OWNER = JvmInternalName("kotlin/coroutines/intrinsics/IntrinsicsKt")
     private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = NES("()Ljava/lang/Object;")
 
     /**

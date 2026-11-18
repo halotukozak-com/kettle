@@ -68,8 +68,8 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.SUPER,
-            NES(internalName),
-            superName = NES("java/lang/Object"),
+            JvmInternalName(internalName),
+            superName = JvmInternalName("java/lang/Object"),
         )
 
         with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
@@ -77,7 +77,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
                 NES("()V"),
                 false,
@@ -294,15 +294,15 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.SUPER or AccessFlag.ABSTRACT,
-            NES(internalName),
-            superName = NES("java/lang/Object"),
+            JvmInternalName(internalName),
+            superName = JvmInternalName("java/lang/Object"),
         )
         with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
                 NES("()V"),
                 false,

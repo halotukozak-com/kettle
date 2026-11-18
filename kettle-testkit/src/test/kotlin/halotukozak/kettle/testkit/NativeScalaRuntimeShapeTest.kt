@@ -3,6 +3,7 @@ package halotukozak.kettle.testkit
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldCompile
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
@@ -71,57 +72,87 @@ class NativeScalaRuntimeShapeTest {
 
         /** Scala 3.10 compiles the last case of an exhaustive enum match without touching that case's field. */
         private val LAST_ENUM_CASE_REF =
-            MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Blue"), NES("Lkettle/gt/Color;"))
+            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("Blue"), NES("Lkettle/gt/Color;"))
 
         /** 24 rows, Red/Green/Blue expanded to 3 refs. */
         private val FROZEN_CONSUMER_REFS: Set<MemberRef> = [
-            MemberRef(RefKind.FIELD, NES("kettle/gt/Point$"), NES("MODULE$"), NES("Lkettle/gt/Point$;")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point$"), NES("apply"), NES("(II)Lkettle/gt/Point;")),
+            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Point$"), NES("MODULE$"), NES("Lkettle/gt/Point$;")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point$"), NES("apply"), NES("(II)Lkettle/gt/Point;")),
             MemberRef(
                 RefKind.METHOD,
-                NES("kettle/gt/Point$"),
+                JvmInternalName("kettle/gt/Point$"),
                 NES("unapply"),
                 NES("(Lkettle/gt/Point;)Lkettle/gt/Point;"),
             ),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("_1"), NES("()I")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("_2"), NES("()I")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("x"), NES("()I")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("y"), NES("()I")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("copy"), NES("(II)Lkettle/gt/Point;")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES($$"copy$default$1"), NES("()I")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("hashCode"), NES("()I")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("toString"), NES("()Ljava/lang/String;")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("canEqual"), NES("(Ljava/lang/Object;)Z")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("productArity"), NES("()I")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("productElement"), NES("(I)Ljava/lang/Object;")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("productElementName"), NES("(I)Ljava/lang/String;")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("productPrefix"), NES("()Ljava/lang/String;")),
-            MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("MODULE$"), NES("Lkettle/gt/Color$;")),
-            MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Red"), NES("Lkettle/gt/Color;")),
-            MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Green"), NES("Lkettle/gt/Color;")),
-            MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Blue"), NES("Lkettle/gt/Color;")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Color$"), NES("values"), NES("()[Lkettle/gt/Color;")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("_1"), NES("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("_2"), NES("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("x"), NES("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("y"), NES("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("copy"), NES("(II)Lkettle/gt/Point;")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES($$"copy$default$1"), NES("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("hashCode"), NES("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("toString"), NES("()Ljava/lang/String;")),
             MemberRef(
                 RefKind.METHOD,
-                NES("kettle/gt/Color$"),
+                JvmInternalName("kettle/gt/Point"),
+                NES("canEqual"),
+                NES("(Ljava/lang/Object;)Z"),
+            ),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("productArity"), NES("()I")),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/Point"),
+                NES("productElement"),
+                NES("(I)Ljava/lang/Object;"),
+            ),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/Point"),
+                NES("productElementName"),
+                NES("(I)Ljava/lang/String;"),
+            ),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/Point"),
+                NES("productPrefix"),
+                NES("()Ljava/lang/String;"),
+            ),
+            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("MODULE$"), NES("Lkettle/gt/Color$;")),
+            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("Red"), NES("Lkettle/gt/Color;")),
+            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("Green"), NES("Lkettle/gt/Color;")),
+            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("Blue"), NES("Lkettle/gt/Color;")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Color$"), NES("values"), NES("()[Lkettle/gt/Color;")),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/Color$"),
                 NES("valueOf"),
                 NES("(Ljava/lang/String;)Lkettle/gt/Color;"),
             ),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Color$"), NES("fromOrdinal"), NES("(I)Lkettle/gt/Color;")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Color"), NES("ordinal"), NES("()I")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Color"), NES("toString"), NES("()Ljava/lang/String;")),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/Color$"),
+                NES("fromOrdinal"),
+                NES("(I)Lkettle/gt/Color;"),
+            ),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Color"), NES("ordinal"), NES("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Color"), NES("toString"), NES("()Ljava/lang/String;")),
             // The consumer package "kettle.gt.consumer" itself starts with the "kettle/gt/" scan
             // prefix, so Consumer's own static-forwarder class (Consumer, distinct from the Consumer$
             // singleton) also shows up: it references Consumer$.MODULE$/run() to delegate the static
             // `Consumer.run` call to the singleton instance.
             MemberRef(
                 RefKind.FIELD,
-                NES("kettle/gt/consumer/Consumer$"),
+                JvmInternalName("kettle/gt/consumer/Consumer$"),
                 NES("MODULE$"),
                 NES("Lkettle/gt/consumer/Consumer$;"),
             ),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/consumer/Consumer$"), NES("<init>"), NES("()V")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/consumer/Consumer$"), NES("run"), NES("()Ljava/lang/String;")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/consumer/Consumer$"), NES("<init>"), NES("()V")),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/consumer/Consumer$"),
+                NES("run"),
+                NES("()Ljava/lang/String;"),
+            ),
         ]
     }
 
@@ -146,7 +177,7 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue(NES("kettle/gt/Point"))
+        val facts = ClassFileFacts.readAll(outDir).getValue(JvmInternalName("kettle/gt/Point"))
 
         listOf(
             "x" to "()I",
@@ -173,7 +204,7 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue(NES("kettle/gt/Point$"))
+        val facts = ClassFileFacts.readAll(outDir).getValue(JvmInternalName("kettle/gt/Point$"))
 
         facts.shouldHaveField("MODULE$", "Lkettle/gt/Point$;")
         facts.shouldHaveMethod("apply", "(II)Lkettle/gt/Point;")
@@ -188,7 +219,7 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue(NES("kettle/gt/Color$"))
+        val facts = ClassFileFacts.readAll(outDir).getValue(JvmInternalName("kettle/gt/Color$"))
 
         listOf("Red", "Green", "Blue").forAll { case ->
             facts.shouldHaveField(case, "Lkettle/gt/Color;")
@@ -206,7 +237,7 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue(NES("kettle/gt/Color"))
+        val facts = ClassFileFacts.readAll(outDir).getValue(JvmInternalName("kettle/gt/Color"))
 
         facts.interfaces shouldContain NES("scala/reflect/Enum")
     }

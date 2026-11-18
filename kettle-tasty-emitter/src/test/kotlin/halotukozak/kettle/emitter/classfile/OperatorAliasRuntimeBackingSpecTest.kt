@@ -109,7 +109,7 @@ class OperatorAliasRuntimeBackingSpecTest {
 
         override fun visitMethodInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString,
             isInterface: Boolean,

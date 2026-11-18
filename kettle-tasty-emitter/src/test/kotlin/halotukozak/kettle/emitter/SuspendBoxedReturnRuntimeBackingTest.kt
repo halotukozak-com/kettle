@@ -29,12 +29,12 @@ import org.junit.jupiter.api.Test
 value class StubUserId(val raw: String)
 
 class SuspendBoxedReturnRuntimeBackingTest {
-    private val hostInternalName = NES("kettle/sample/UsersKt")
-    private val boxInternalName = NES("halotukozak/kettle/emitter/StubUserId")
+    private val hostInternalName = JvmInternalName("kettle/sample/UsersKt")
+    private val boxInternalName = JvmInternalName("halotukozak/kettle/emitter/StubUserId")
     private val descriptor = NES("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
 
     private fun boxed(nullableReturn: Boolean) = RuntimeBackingSpec.BoxedReturn(
-        JvmInternalName(boxInternalName.toString()),
+        boxInternalName,
         NES("Ljava/lang/String;"),
         nullableReturn,
     )
@@ -42,7 +42,7 @@ class SuspendBoxedReturnRuntimeBackingTest {
     private fun forwarder(name: String, boxed: RuntimeBackingSpec.BoxedReturn?,) = RuntimeBackingSpec.Forwarder(
         name = NES(name),
         descriptor = descriptor,
-        hostInternalName = JvmInternalName(hostInternalName.toString()),
+        hostInternalName = hostInternalName,
         hostIsStatic = true,
         boxedReturn = boxed,
     )
@@ -71,7 +71,7 @@ class SuspendBoxedReturnRuntimeBackingTest {
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
             hostInternalName,
-            superName = NES("java/lang/Object"),
+            superName = JvmInternalName("java/lang/Object"),
         )
         staticMethod(this, "bare") { visitLdcInsn("raw") }
         staticMethod(this, "bareNull") { visitInsn(Opcode.ACONST_NULL) }
@@ -88,7 +88,7 @@ class SuspendBoxedReturnRuntimeBackingTest {
         staticMethod(this, "suspended") {
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
-                NES("kotlin/coroutines/intrinsics/IntrinsicsKt"),
+                JvmInternalName("kotlin/coroutines/intrinsics/IntrinsicsKt"),
                 NES("getCOROUTINE_SUSPENDED"),
                 NES("()Ljava/lang/Object;"),
                 false,

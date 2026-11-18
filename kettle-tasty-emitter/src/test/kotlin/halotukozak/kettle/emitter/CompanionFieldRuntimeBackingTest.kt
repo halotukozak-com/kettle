@@ -57,8 +57,8 @@ class CompanionFieldRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.SUPER,
-            NES(signalInternalName),
-            superName = NES("java/lang/Object"),
+            JvmInternalName(signalInternalName),
+            superName = JvmInternalName("java/lang/Object"),
         )
         val access = AccessFlag.PUBLIC or AccessFlag.FINAL or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
         visitField(access, NES(fieldName), NES(fieldDescriptor))
@@ -72,7 +72,7 @@ class CompanionFieldRuntimeBackingTest {
 
         override fun visitFieldInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString,
         ) {

@@ -84,8 +84,8 @@ class RuntimeBackingPassTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.SUPER,
-                NES("kettle/sample/Point"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/Point"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("x"), NES("I"))
             visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("y"), NES("I"))
@@ -94,7 +94,7 @@ class RuntimeBackingPassTest {
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Object"),
+                    JvmInternalName("java/lang/Object"),
                     CONSTRUCTOR_NAME,
                     JvmNames.NO_ARG_VOID_DESCRIPTOR,
                     false,
@@ -103,7 +103,7 @@ class RuntimeBackingPassTest {
                 visitVarInsn(Opcode.ILOAD, 1)
                 visitFieldInsn(
                     Opcode.PUTFIELD,
-                    NES("kettle/sample/Point"),
+                    JvmInternalName("kettle/sample/Point"),
                     NES("x"),
                     NES("I"),
                 )
@@ -111,7 +111,7 @@ class RuntimeBackingPassTest {
                 visitVarInsn(Opcode.ILOAD, 2)
                 visitFieldInsn(
                     Opcode.PUTFIELD,
-                    NES("kettle/sample/Point"),
+                    JvmInternalName("kettle/sample/Point"),
                     NES("y"),
                     NES("I"),
                 )
@@ -177,7 +177,7 @@ class RuntimeBackingPassTest {
 
     /** A kotlinc-shaped stub `Color`: a real `java.lang.Enum<Color>` subclass with RED/GREEN/BLUE constants. */
     private fun stubColorBytes(): ByteArray {
-        val internalName = NES("kettle/sample/Color")
+        val internalName = JvmInternalName("kettle/sample/Color")
         val descriptor = NES("L$internalName;")
         val arrayDescriptor = NES("[$descriptor")
         return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
@@ -186,7 +186,7 @@ class RuntimeBackingPassTest {
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER or AccessFlag.ENUM,
                 internalName,
                 signature = "Ljava/lang/Enum<L$internalName;>;",
-                superName = NES("java/lang/Enum"),
+                superName = JvmInternalName("java/lang/Enum"),
             )
             val entryNames = [NES("RED"), NES("GREEN"), NES("BLUE")]
             entryNames.forEach { name ->
@@ -209,7 +209,7 @@ class RuntimeBackingPassTest {
                 visitVarInsn(Opcode.ILOAD, 2)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Enum"),
+                    JvmInternalName("java/lang/Enum"),
                     CONSTRUCTOR_NAME,
                     NES("(Ljava/lang/String;I)V"),
                     false,
@@ -260,12 +260,12 @@ class RuntimeBackingPassTest {
                 visitFieldInsn(Opcode.GETSTATIC, internalName, NES($$"$VALUES"), arrayDescriptor)
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    arrayDescriptor,
+                    JvmInternalName(arrayDescriptor.toString()),
                     NES("clone"),
                     NES("()Ljava/lang/Object;"),
                     false,
                 )
-                visitTypeInsn(Opcode.CHECKCAST, arrayDescriptor)
+                visitTypeInsn(Opcode.CHECKCAST, JvmInternalName(arrayDescriptor.toString()))
                 visitInsn(Opcode.ARETURN)
                 visitMaxs(0, 0)
                 visitEnd()
@@ -286,7 +286,7 @@ class RuntimeBackingPassTest {
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("java/lang/Enum"),
+                    JvmInternalName("java/lang/Enum"),
                     NES("valueOf"),
                     NES("(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;"),
                     false,
@@ -369,8 +369,8 @@ class RuntimeBackingPassTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/TopsKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/TopsKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(
                 visitMethod(
@@ -442,13 +442,13 @@ class RuntimeBackingPassTest {
 
     /** kotlinc-shaped stub for a nested case class: one private final int field, one `(I)V` constructor. */
     private fun stubNestedCaseBytes(internalNameString: String): ByteArray {
-        val internalName = NES(internalNameString)
+        val internalName = JvmInternalName(internalNameString)
         return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.SUPER,
                 internalName,
-                superName = NES("java/lang/Object"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("value"), NES("I"))
             with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, NES("(I)V")).shouldNotBeNull()) {
@@ -456,7 +456,7 @@ class RuntimeBackingPassTest {
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Object"),
+                    JvmInternalName("java/lang/Object"),
                     CONSTRUCTOR_NAME,
                     JvmNames.NO_ARG_VOID_DESCRIPTOR,
                     false,
@@ -513,8 +513,8 @@ class RuntimeBackingPassTest {
         visit(
             ClassFileVersion.V17,
             AccessFlag.PUBLIC or AccessFlag.INTERFACE or AccessFlag.ABSTRACT,
-            NES(internalName),
-            superName = NES("java/lang/Object"),
+            JvmInternalName(internalName),
+            superName = JvmInternalName("java/lang/Object"),
         )
         permitted.forEach { visitPermittedSubclass(NES(it)) }
         visitEnd()
@@ -598,7 +598,7 @@ class RuntimeBackingPassTest {
         fields: List<FieldSpec> = [],
         methods: List<MethodSpec> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-        visit(ClassFileVersion.V1_8, access, NES(internalName), superName = NES(superName))
+        visit(ClassFileVersion.V1_8, access, JvmInternalName(internalName), superName = JvmInternalName(superName))
         for (field in fields) visitField(field.access, NES(field.name), NES(field.descriptor))
         for (methodSpec in methods) {
             with(
@@ -628,7 +628,7 @@ class RuntimeBackingPassTest {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES(superInternalName),
+                JvmInternalName(superInternalName),
                 CONSTRUCTOR_NAME,
                 JvmNames.NO_ARG_VOID_DESCRIPTOR,
                 false,
@@ -644,14 +644,14 @@ class RuntimeBackingPassTest {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES(superInternalName),
+                JvmInternalName(superInternalName),
                 CONSTRUCTOR_NAME,
                 JvmNames.NO_ARG_VOID_DESCRIPTOR,
                 false,
             )
             visitVarInsn(Opcode.ALOAD, 0)
             visitVarInsn(Opcode.ILOAD, 1)
-            visitFieldInsn(Opcode.PUTFIELD, NES(internalName), NES("size"), NES("I"))
+            visitFieldInsn(Opcode.PUTFIELD, JvmInternalName(internalName), NES("size"), NES("I"))
             visitInsn(Opcode.RETURN)
         }
 
@@ -662,7 +662,7 @@ class RuntimeBackingPassTest {
     private fun getSizeReturningField(internalName: String): MethodSpec =
         MethodSpec(AccessFlag.PUBLIC, "getSize", "()I") {
             visitVarInsn(Opcode.ALOAD, 0)
-            visitFieldInsn(Opcode.GETFIELD, NES(internalName), NES("size"), NES("I"))
+            visitFieldInsn(Opcode.GETFIELD, JvmInternalName(internalName), NES("size"), NES("I"))
             visitInsn(Opcode.IRETURN)
         }
 
@@ -684,7 +684,7 @@ class RuntimeBackingPassTest {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                NES(declaringInternalName),
+                JvmInternalName(declaringInternalName),
                 NES("getSize"),
                 NES("()I"),
                 false,
@@ -931,7 +931,7 @@ class RuntimeBackingPassTest {
                         visitVarInsn(Opcode.ALOAD, 0)
                         visitMethodInsn(
                             Opcode.INVOKESPECIAL,
-                            NES("kettle/sample/Base"),
+                            JvmInternalName("kettle/sample/Base"),
                             CONSTRUCTOR_NAME,
                             JvmNames.NO_ARG_VOID_DESCRIPTOR,
                             false,
@@ -940,7 +940,7 @@ class RuntimeBackingPassTest {
                         visitVarInsn(Opcode.ILOAD, 1)
                         visitFieldInsn(
                             Opcode.PUTFIELD,
-                            NES("kettle/sample/Leaf"),
+                            JvmInternalName("kettle/sample/Leaf"),
                             NES("size"),
                             NES("I"),
                         )
@@ -948,7 +948,7 @@ class RuntimeBackingPassTest {
                         visitVarInsn(Opcode.ALOAD, 2)
                         visitFieldInsn(
                             Opcode.PUTFIELD,
-                            NES("kettle/sample/Leaf"),
+                            JvmInternalName("kettle/sample/Leaf"),
                             NES("label"),
                             NES("Ljava/lang/String;"),
                         )
@@ -959,7 +959,7 @@ class RuntimeBackingPassTest {
                         visitVarInsn(Opcode.ALOAD, 0)
                         visitFieldInsn(
                             Opcode.GETFIELD,
-                            NES("kettle/sample/Leaf"),
+                            JvmInternalName("kettle/sample/Leaf"),
                             NES("label"),
                             NES("Ljava/lang/String;"),
                         )
@@ -1079,10 +1079,15 @@ class RuntimeBackingPassTest {
                     noArgCtorCalling("java/lang/Object"),
                     MethodSpec(AccessFlag.PUBLIC, "getValue", "()Ljava/lang/Integer;") {
                         visitVarInsn(Opcode.ALOAD, 0)
-                        visitFieldInsn(Opcode.GETFIELD, NES("kettle/sample/IntCell"), NES("stored"), NES("I"))
+                        visitFieldInsn(
+                            Opcode.GETFIELD,
+                            JvmInternalName("kettle/sample/IntCell"),
+                            NES("stored"),
+                            NES("I"),
+                        )
                         visitMethodInsn(
                             Opcode.INVOKESTATIC,
-                            NES("java/lang/Integer"),
+                            JvmInternalName("java/lang/Integer"),
                             NES("valueOf"),
                             NES("(I)Ljava/lang/Integer;"),
                             false,
@@ -1092,7 +1097,12 @@ class RuntimeBackingPassTest {
                     MethodSpec(AccessFlag.PUBLIC, "setValue", "(I)V") {
                         visitVarInsn(Opcode.ALOAD, 0)
                         visitVarInsn(Opcode.ILOAD, 1)
-                        visitFieldInsn(Opcode.PUTFIELD, NES("kettle/sample/IntCell"), NES("stored"), NES("I"))
+                        visitFieldInsn(
+                            Opcode.PUTFIELD,
+                            JvmInternalName("kettle/sample/IntCell"),
+                            NES("stored"),
+                            NES("I"),
+                        )
                         visitInsn(Opcode.RETURN)
                     },
                 ],

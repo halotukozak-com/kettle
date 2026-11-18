@@ -10,6 +10,7 @@ import halotukozak.kettle.testkit.ConsumerJarOracle
 import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.ZipFile
@@ -507,7 +508,7 @@ class Http4kConsumerProofTest {
                 "org/http4k/lens/BiDiLensSpec (37-04's own pre-fix baseline recorded java/lang/Object -- " +
                 "see evidence/37-04-lens-rung3-scala-3.8.4.txt); measured: ${facts.superName}",
         ) {
-            facts.superName shouldEqual NES("org/http4k/lens/BiDiLensSpec")
+            facts.superName shouldEqual JvmInternalName("org/http4k/lens/BiDiLensSpec")
         }
         result.shouldCompile()
         val executedValue = executionOutcome?.getOrNull()

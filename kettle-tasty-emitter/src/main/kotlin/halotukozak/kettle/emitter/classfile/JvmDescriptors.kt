@@ -54,7 +54,7 @@ object JvmDescriptors {
         "D" to "unboxToDouble",
     ).associate { [key, value] -> NES(key) to NES(value) }
 
-    private val BOXED_INTERNAL_NAMES: Map<NonEmptyString, NonEmptyString> = listOf(
+    private val BOXED_INTERNAL_NAMES: Map<NonEmptyString, JvmInternalName> = listOf(
         "Z" to "java/lang/Boolean",
         "B" to "java/lang/Byte",
         "C" to "java/lang/Character",
@@ -63,7 +63,7 @@ object JvmDescriptors {
         "J" to "java/lang/Long",
         "F" to "java/lang/Float",
         "D" to "java/lang/Double",
-    ).associate { [key, value] -> NES(key) to NES(value) }
+    ).associate { [key, value] -> NES(key) to JvmInternalName(value) }
 
     /**
      * The JVM internal name of [ref], e.g. `kettle/sample/Point`. Never called for a type-param ref.
@@ -126,7 +126,7 @@ object JvmDescriptors {
     )
 
     /** `"I"` -> `"java/lang/Integer"`; null when [descriptor] is not primitive. */
-    fun boxedInternalName(descriptor: NonEmptyString): NonEmptyString? = BOXED_INTERNAL_NAMES[descriptor]
+    fun boxedInternalName(descriptor: NonEmptyString): JvmInternalName? = BOXED_INTERNAL_NAMES[descriptor]
 
     /** The `scala.runtime.BoxesRunTime` unbox method for a primitive [descriptor], or null. */
     fun boxesRunTimeUnboxMethod(descriptor: NonEmptyString): NonEmptyString? = UNBOX_METHODS[descriptor]

@@ -50,7 +50,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             insns += opcodeName(opcode.underlying)
         }
 
-        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
             insns += "${opcodeName(opcode.underlying)} $typeName"
         }
 
@@ -60,7 +60,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
 
         override fun visitMethodInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString,
             isInterface: Boolean,

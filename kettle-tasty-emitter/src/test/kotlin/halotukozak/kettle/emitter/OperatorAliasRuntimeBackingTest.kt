@@ -359,7 +359,7 @@ class OperatorAliasRuntimeBackingTest {
         // A hand-built moduleClass ("Point$") holding just the one alias method -- proves emitBody's own
         // GETSTATIC_COMPANION_FIELD branch, without needing the full case-class companion scaffolding
         // CaseClassRuntimeBacking's own apply() builds around it.
-        val aliasHolderBytes = ClassFileEditor.moduleClass(NES("kettle/sample/Point$"), interfaces = []) {
+        val aliasHolderBytes = ClassFileEditor.moduleClass(JvmInternalName("kettle/sample/Point$"), interfaces = []) {
             method(alias.name, alias.descriptor) {
                 OperatorAliasRuntimeBacking.emitBody(this, alias)
             }

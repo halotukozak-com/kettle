@@ -2,6 +2,7 @@ package halotukozak.kettle.testkit.testing
 
 import halotukozak.kettle.testkit.MemberRef
 import halotukozak.kettle.testkit.RefKind
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.equals.shouldEqual
@@ -10,8 +11,9 @@ import org.junit.jupiter.api.Test
 
 class PackageFacadeMatchersTest {
     private val facadeRef =
-        MemberRef(RefKind.METHOD, NES($$"arrow/core/raise/RaiseKt$package$"), NES("either"), NES("()V"))
-    private val bareRef = MemberRef(RefKind.METHOD, NES("arrow/core/raise/RaiseKt"), NES("ensure"), NES("()V"))
+        MemberRef(RefKind.METHOD, JvmInternalName($$"arrow/core/raise/RaiseKt$package$"), NES("either"), NES("()V"))
+    private val bareRef =
+        MemberRef(RefKind.METHOD, JvmInternalName("arrow/core/raise/RaiseKt"), NES("ensure"), NES("()V"))
 
     @Test
     fun `shouldAllResolveToPackageFacade returns the references when every owner is a facade`() {

@@ -81,8 +81,8 @@ class SuspendRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/SuspKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/SuspKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(
                 visitMethod(
@@ -235,8 +235,8 @@ class SuspendRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/SuspKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/SuspKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             visitEnd()
         }
@@ -267,8 +267,8 @@ class SuspendRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/SuspKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/SuspKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(
                 visitMethod(
@@ -416,7 +416,7 @@ class SuspendRuntimeBackingTest {
 
                             override fun visitMethodInsn(
                                 opcode: Opcode,
-                                owner: NonEmptyString,
+                                owner: JvmInternalName,
                                 name: NonEmptyString,
                                 descriptor: NonEmptyString,
                                 isInterface: Boolean,
@@ -439,7 +439,7 @@ class SuspendRuntimeBackingTest {
      *  synchronous fast-path ABI shape (`(<params>Lkotlin/coroutines/Continuation;)Ljava/lang/Object;`) --
      *  ignores its arguments and returns whatever [returned] pushes onto the stack. */
     private fun stubResultHostBytes(
-        internalName: NonEmptyString,
+        internalName: JvmInternalName,
         methodName: NonEmptyString,
         methodDescriptor: NonEmptyString,
         returned: MethodVisitor.() -> Unit,
@@ -447,8 +447,8 @@ class SuspendRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-            NES(internalName.toString()),
-            superName = NES("java/lang/Object"),
+            internalName,
+            superName = JvmInternalName("java/lang/Object"),
         )
         with(
             visitMethod(
@@ -562,14 +562,14 @@ class SuspendRuntimeBackingTest {
 
         val hostBytes =
             stubResultHostBytes(
-                forwarder.hostInternalName.toNonEmptyString(),
+                forwarder.hostInternalName,
                 forwarder.hostName,
                 forwarder.hostDescriptor,
             ) {
                 visitLdcInsn(42)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("java/lang/Integer"),
+                    JvmInternalName("java/lang/Integer"),
                     NES("valueOf"),
                     NES("(I)Ljava/lang/Integer;"),
                     false,
@@ -632,7 +632,7 @@ class SuspendRuntimeBackingTest {
         // is a plain, unmodified ARETURN.
         val hostBytes =
             stubResultHostBytes(
-                forwarder.hostInternalName.toNonEmptyString(),
+                forwarder.hostInternalName,
                 forwarder.hostName,
                 forwarder.hostDescriptor,
             ) {
@@ -717,14 +717,14 @@ class SuspendRuntimeBackingTest {
         // value (42) exactly like kotlinc's own real constructor-impl-encoded return for a Result success.
         val syncHostBytes =
             stubResultHostBytes(
-                forwarder.hostInternalName.toNonEmptyString(),
+                forwarder.hostInternalName,
                 forwarder.hostName,
                 forwarder.hostDescriptor,
             ) {
                 visitLdcInsn(42)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("java/lang/Integer"),
+                    JvmInternalName("java/lang/Integer"),
                     NES("valueOf"),
                     NES("(I)Ljava/lang/Integer;"),
                     false,
@@ -763,13 +763,13 @@ class SuspendRuntimeBackingTest {
         // value comparison, matching evidence/62.2-01's own measured invokeSuspend shape.
         val suspendedHostBytes =
             stubResultHostBytes(
-                forwarder.hostInternalName.toNonEmptyString(),
+                forwarder.hostInternalName,
                 forwarder.hostName,
                 forwarder.hostDescriptor,
             ) {
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("kotlin/coroutines/intrinsics/IntrinsicsKt"),
+                    JvmInternalName("kotlin/coroutines/intrinsics/IntrinsicsKt"),
                     NES("getCOROUTINE_SUSPENDED"),
                     NES("()Ljava/lang/Object;"),
                     false,

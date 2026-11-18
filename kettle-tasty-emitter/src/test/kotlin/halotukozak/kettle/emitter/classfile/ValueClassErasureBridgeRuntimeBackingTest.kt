@@ -146,11 +146,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         descriptor: String,
         hostName: String = name,
     ) = RuntimeBackingSpec
-        .ValueClassErasureForwarder(NES(name), NES(descriptor), JvmInternalName(ROOT.toString()), NES(hostName))
+        .ValueClassErasureForwarder(NES(name), NES(descriptor), ROOT, NES(hostName))
 
     private fun specFor(vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) =
         RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = JvmInternalName(ROOT.toString()),
+            rootInternalName = ROOT,
             moduleInternalName = null,
             simpleName = NES("Ruler"),
             valueClassErasureForwarders = forwarders.toList(),
@@ -199,7 +199,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
      *  own return type) -- just enough for [ClassMemberTable.read]/this file's own backing resolution to
      *  see the real declared shape a synthetic root would carry. */
     private fun buildRootBytes(
-        internalName: NonEmptyString,
+        internalName: JvmInternalName,
         fields: List<String> = [],
         methods: List<StubMethod> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
@@ -208,7 +208,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
             internalName,
             null,
-            NES("java/lang/Object"),
+            JvmInternalName("java/lang/Object"),
         )
 
         with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR).shouldNotBeNull()) {
@@ -216,7 +216,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 CONSTRUCTOR_NAME,
                 JvmNames.NO_ARG_VOID_DESCRIPTOR,
                 false,
@@ -356,7 +356,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     // ---- PlainAccessorRuntimeBacking: kotlinc's mangled getter/setter fallback (Task 3) ----
 
     private fun accessorSpec(name: String, descriptor: String) = RuntimeBackingSpec.PlainAccessors(
-        rootInternalName = JvmInternalName(ROOT.toString()),
+        rootInternalName = ROOT,
         moduleInternalName = null,
         simpleName = NES("Lazy"),
         accessors = [RuntimeBackingSpec.Accessor(NES(name), NES(descriptor))],
@@ -417,7 +417,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? = if (name.toString() == methodName && descriptor.toString() == methodDescriptor) {
                     object : MethodVisitor(APIVersion.ASM9) {
-                        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+                        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
                             if (opcode == Opcode.CHECKCAST) casts += typeName.toString()
                         }
                     }
@@ -510,7 +510,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_ERASURE_BRIDGE spec with only erasedCtorDescriptor round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = JvmInternalName(ROOT.toString()),
+            rootInternalName = ROOT,
             moduleInternalName = null,
             simpleName = NES("Box"),
             erasedCtorDescriptor = NES("(D)V"),
@@ -552,7 +552,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         erasedCtorDescriptor: String?,
         vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder,
     ) = RuntimeBackingSpec.ValueClassErasureBridge(
-        rootInternalName = JvmInternalName(ROOT.toString()),
+        rootInternalName = ROOT,
         moduleInternalName = null,
         simpleName = NES("Box"),
         valueClassErasureForwarders = forwarders.toList(),
@@ -656,7 +656,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
 
     companion {
         private val PKG = NES("kettle.sample")
-        private val ROOT = NES("kettle/sample/Ruler")
+        private val ROOT = JvmInternalName("kettle/sample/Ruler")
         private const val MARKER_DESC = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
     }
 }

@@ -6,6 +6,7 @@ import halotukozak.kettle.consumer.support.testing.shouldNotCarryTastyAttribute
 import halotukozak.kettle.emitter.classfile.CompanionClassWriter
 import halotukozak.kettle.emitter.classfile.KettleClassFileWriter
 import halotukozak.kettle.emitter.classfile.TastyAttributionPass
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
@@ -66,10 +67,10 @@ class MultiReleaseJarSupportTest {
         uuid: ByteArray,
         withBaseTasty: Boolean = true,
     ): Path {
-        write(root.resolve("foo/Bar.class"), KettleClassFileWriter.emptyClass(NES("foo/Bar")))
+        write(root.resolve("foo/Bar.class"), KettleClassFileWriter.emptyClass(JvmInternalName("foo/Bar")))
         if (withBaseTasty) write(root.resolve("foo/Bar.tasty"), fakeTasty(uuid))
         val versioned = root.resolve("META-INF/versions/9/foo/Bar.class")
-        write(versioned, KettleClassFileWriter.emptyClass(NES("foo/Bar")))
+        write(versioned, KettleClassFileWriter.emptyClass(JvmInternalName("foo/Bar")))
         return versioned
     }
 
@@ -105,7 +106,7 @@ class MultiReleaseJarSupportTest {
         Files.write(
             versioned,
             CompanionClassWriter.addTastyAttributes(
-                KettleClassFileWriter.emptyClass(NES("foo/Bar")),
+                KettleClassFileWriter.emptyClass(JvmInternalName("foo/Bar")),
                 otherUuid,
             ),
         )
@@ -141,7 +142,7 @@ class MultiReleaseJarSupportTest {
     fun `a work dir with no versioned entries is a pure no-op`(
         @TempDir tmp: Path,
     ) {
-        write(tmp.resolve("foo/Bar.class"), KettleClassFileWriter.emptyClass(NES("foo/Bar")))
+        write(tmp.resolve("foo/Bar.class"), KettleClassFileWriter.emptyClass(JvmInternalName("foo/Bar")))
         write(tmp.resolve("foo/Bar.tasty"), fakeTasty(uuidA))
 
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)

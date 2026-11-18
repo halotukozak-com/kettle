@@ -26,10 +26,10 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
     open fun visit(
         version: ClassFileVersion,
         access: AccessFlag,
-        name: NonEmptyString,
+        name: JvmInternalName,
         signature: String? = null,
-        superName: NonEmptyString? = null,
-        interfaces: List<NonEmptyString> = emptyList(),
+        superName: JvmInternalName? = null,
+        interfaces: List<JvmInternalName> = emptyList(),
     ) = underlying.visit(
         version.underlying,
         access.underlying,
@@ -37,23 +37,6 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
         signature,
         superName?.toString(),
         interfaces.takeIf { it.isNotEmpty() }?.map { it.toString() }?.toTypedArray(),
-    )
-
-    @JvmName("visitWithInternalNames")
-    fun visit(
-        version: ClassFileVersion,
-        access: AccessFlag,
-        name: JvmInternalName,
-        signature: String? = null,
-        superName: JvmInternalName? = null,
-        interfaces: List<JvmInternalName> = emptyList(),
-    ) = visit(
-        version,
-        access,
-        name.toNonEmptyString(),
-        signature,
-        superName?.toNonEmptyString(),
-        interfaces.map { it.toNonEmptyString() },
     )
 
     open fun visitModule(
@@ -146,10 +129,10 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
         ) = wrapper.visit(
             ClassFileVersion(version),
             AccessFlag(access),
-            NES(name),
+            JvmInternalName(name),
             signature,
-            superName?.toNonEmpty(),
-            interfaces?.map { NES(it) } ?: emptyList(),
+            superName?.let(::JvmInternalName),
+            interfaces?.map(::JvmInternalName) ?: emptyList(),
         )
 
         override fun visitModule(

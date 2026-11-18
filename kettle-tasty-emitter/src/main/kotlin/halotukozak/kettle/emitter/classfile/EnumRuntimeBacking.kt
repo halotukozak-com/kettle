@@ -28,11 +28,11 @@ import halotukozak.kettle.util.NonEmptyString
  * `""`, not the case name.
  */
 internal object EnumRuntimeBacking {
-    private val MIRROR_SUM_INTERNAL_NAME = NES($$"scala/deriving/Mirror$Sum")
-    private val SERIALIZABLE_INTERNAL_NAME = NES("java/io/Serializable")
-    private val PRODUCT_INTERNAL_NAME = NES("scala/Product")
-    private val SCALA_ENUM_INTERNAL_NAME = NES("scala/reflect/Enum")
-    private val JAVA_LANG_ENUM_INTERNAL_NAME = NES("java/lang/Enum")
+    private val MIRROR_SUM_INTERNAL_NAME = JvmInternalName($$"scala/deriving/Mirror$Sum")
+    private val SERIALIZABLE_INTERNAL_NAME = JvmInternalName("java/io/Serializable")
+    private val PRODUCT_INTERNAL_NAME = JvmInternalName("scala/Product")
+    private val SCALA_ENUM_INTERNAL_NAME = JvmInternalName("scala/reflect/Enum")
+    private val JAVA_LANG_ENUM_INTERNAL_NAME = JvmInternalName("java/lang/Enum")
 
     /** [apply]'s payload. [rootBytes] is the augmented root class; [moduleBytes] is the freshly built
      *  module class. */
@@ -56,7 +56,7 @@ internal object EnumRuntimeBacking {
      * [apply] computes it from kotlinc's REAL class, and both halves must agree byte for byte.
      */
     fun moduleClass(spec: RuntimeBackingSpec.EnumClass, rootDescriptor: NonEmptyString): ByteArray {
-        val root = JvmInternalName(Type.getType(rootDescriptor).internalName.toString())
+        val root = Type.getType(rootDescriptor).internalName
         val module =
             // the value is set by the preceding pass; a missing one is a bug that must fail loudly
             @Suppress("ForbiddenMethodCall")
@@ -65,7 +65,7 @@ internal object EnumRuntimeBacking {
         val arrayDescriptor = NES("[$rootDescriptor")
 
         return ClassFileEditor.moduleClass(
-            module.toNonEmptyString(),
+            module,
             [MIRROR_SUM_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             for (name in entryNames) {

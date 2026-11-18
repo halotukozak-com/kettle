@@ -45,9 +45,9 @@ import org.objectweb.asm.Type as AsmType
  * and executed on a real JVM, which also runs the bytecode verifier.
  */
 class ReifiedClassVariantRewriterTest {
-    private val rkt = NES("kettle/sample/RKt")
+    private val rkt = JvmInternalName("kettle/sample/RKt")
     private val marker = NES("reifiedOperationMarker")
-    private val intrinsics = NES("kotlin/jvm/internal/Intrinsics")
+    private val intrinsics = JvmInternalName("kotlin/jvm/internal/Intrinsics")
 
     private fun MethodVisitor.marker(kind: Int, name: String) {
         visitInsn(
@@ -69,14 +69,14 @@ class ReifiedClassVariantRewriterTest {
         classWith(rkt, *methods)
 
     private fun classWith(
-        className: NonEmptyString,
+        className: JvmInternalName,
         vararg methods: Triple<String, String, MethodVisitor.() -> Unit>,
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
             className,
-            superName = NES("java/lang/Object"),
+            superName = JvmInternalName("java/lang/Object"),
         )
         for ((name, descriptor, body) in methods) {
             with(
@@ -103,7 +103,7 @@ class ReifiedClassVariantRewriterTest {
             visitVarInsn(Opcode.ISTORE, 1)
             visitVarInsn(Opcode.ALOAD, 0)
             marker(3, "T")
-            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
             visitInsn(Opcode.IRETURN)
         }
 
@@ -114,10 +114,10 @@ class ReifiedClassVariantRewriterTest {
             visitVarInsn(Opcode.ISTORE, 0)
             marker(4, "T")
             visitLdcInsn(AsmType.getObjectType("java/lang/Object"))
-            visitTypeInsn(Opcode.CHECKCAST, NES("java/lang/Class"))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/lang/Class"))
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                NES("java/lang/Class"),
+                JvmInternalName("java/lang/Class"),
                 NES("getSimpleName"),
                 NES("()Ljava/lang/String;"),
                 false,
@@ -132,7 +132,7 @@ class ReifiedClassVariantRewriterTest {
             visitVarInsn(Opcode.ISTORE, 1)
             visitVarInsn(Opcode.ALOAD, 0)
             marker(1, "T")
-            visitTypeInsn(Opcode.CHECKCAST, NES("java/lang/Object"))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/lang/Object"))
             visitInsn(Opcode.ARETURN)
         }
 
@@ -144,11 +144,11 @@ class ReifiedClassVariantRewriterTest {
             visitVarInsn(Opcode.ISTORE, 3)
             visitVarInsn(Opcode.ALOAD, 2)
             marker(3, "T")
-            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
             visitJumpInsn(Opcode.IFNE, yes)
             visitVarInsn(Opcode.ALOAD, 2)
             marker(3, "U")
-            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
             visitInsn(Opcode.IRETURN)
             visitLabel(yes)
             visitInsn(Opcode.ICONST_1)
@@ -170,7 +170,7 @@ class ReifiedClassVariantRewriterTest {
             visitVarInsn(Opcode.ISTORE, 3)
             visitVarInsn(Opcode.ALOAD, 0)
             marker(3, "T")
-            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
             visitInsn(Opcode.IRETURN)
         }
 
@@ -187,11 +187,11 @@ class ReifiedClassVariantRewriterTest {
             visitLabel(supplied)
             visitVarInsn(Opcode.ALOAD, 0)
             marker(3, "T")
-            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
             visitInsn(Opcode.IRETURN)
         }
 
-    private val singleton = NES("kettle/sample/RKt\$block\$1")
+    private val singleton = JvmInternalName("kettle/sample/RKt\$block\$1")
 
     /**
      * `object : Predicate<Any?> { override fun test(x) = x is T }` as kotlinc compiles a stateless default lambda of
@@ -203,8 +203,8 @@ class ReifiedClassVariantRewriterTest {
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
             singleton,
-            superName = NES("java/lang/Object"),
-            interfaces = listOf(NES("java/util/function/Predicate")),
+            superName = JvmInternalName("java/lang/Object"),
+            interfaces = listOf(JvmInternalName("java/util/function/Predicate")),
         )
         visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
@@ -216,7 +216,7 @@ class ReifiedClassVariantRewriterTest {
         with(visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+            visitMethodInsn(Opcode.INVOKESPECIAL, JvmInternalName("java/lang/Object"), NES("<init>"), NES("()V"), false)
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -225,7 +225,7 @@ class ReifiedClassVariantRewriterTest {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 1)
             marker(3, "T")
-            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
             visitInsn(Opcode.IRETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -255,15 +255,15 @@ class ReifiedClassVariantRewriterTest {
             visitJumpInsn(Opcode.IFEQ, supplied)
             visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("needClassReification"), NES("()V"), false)
             visitFieldInsn(Opcode.GETSTATIC, singleton, NES("INSTANCE"), NES("L$singleton;"))
-            visitTypeInsn(Opcode.CHECKCAST, NES("java/util/function/Predicate"))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/util/function/Predicate"))
             visitVarInsn(Opcode.ASTORE, 0)
             visitLabel(supplied)
             visitVarInsn(Opcode.ALOAD, 0)
-            visitTypeInsn(Opcode.CHECKCAST, NES("java/util/function/Predicate"))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/util/function/Predicate"))
             visitLdcInsn("s")
             visitMethodInsn(
                 Opcode.INVOKEINTERFACE,
-                NES("java/util/function/Predicate"),
+                JvmInternalName("java/util/function/Predicate"),
                 NES("test"),
                 NES("(Ljava/lang/Object;)Z"),
                 true,
@@ -276,8 +276,8 @@ class ReifiedClassVariantRewriterTest {
         name: String,
         descriptor: String,
         vararg reified: String,
-        hostClassBytes: (halotukozak.kettle.util.NonEmptyString) -> ByteArray? = { null },
-        externalClassBytes: (halotukozak.kettle.util.NonEmptyString) -> ByteArray? = { null },
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
+        externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): ReifiedClassVariantRewriter.Result = ReifiedClassVariantRewriter.rewrite(
         hostBytes,
         NES(name),
@@ -291,8 +291,8 @@ class ReifiedClassVariantRewriterTest {
         visit(
             ClassFileVersion.V1_8,
             access or AccessFlag.SUPER,
-            NES("kettle/sample/Other"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/Other"),
+            superName = JvmInternalName("java/lang/Object"),
         )
         visitEnd()
         toByteArray()
@@ -303,13 +303,19 @@ class ReifiedClassVariantRewriterTest {
             visit(
                 ClassFileVersion.V1_8,
                 access or AccessFlag.SUPER,
-                NES("kettle/sample/Other"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/Other"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+                visitMethodInsn(
+                    Opcode.INVOKESPECIAL,
+                    JvmInternalName("java/lang/Object"),
+                    NES("<init>"),
+                    NES("()V"),
+                    false,
+                )
                 visitInsn(Opcode.RETURN)
                 visitMaxs(1, 1)
                 visitEnd()
@@ -322,16 +328,22 @@ class ReifiedClassVariantRewriterTest {
     private fun MethodVisitor.markedIsCheck() {
         visitInsn(Opcode.ACONST_NULL)
         marker(3, "T")
-        visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+        visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
         visitInsn(Opcode.POP)
     }
 
     private val newOther: Triple<String, String, MethodVisitor.() -> Unit> =
         Triple("newOther", "()Ljava/lang/Object;") {
             markedIsCheck()
-            visitTypeInsn(Opcode.NEW, NES("kettle/sample/Other"))
+            visitTypeInsn(Opcode.NEW, JvmInternalName("kettle/sample/Other"))
             visitInsn(Opcode.DUP)
-            visitMethodInsn(Opcode.INVOKESPECIAL, NES("kettle/sample/Other"), NES("<init>"), NES("()V"), false)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                JvmInternalName("kettle/sample/Other"),
+                NES("<init>"),
+                NES("()V"),
+                false,
+            )
             visitInsn(Opcode.ARETURN)
         }
 
@@ -339,7 +351,7 @@ class ReifiedClassVariantRewriterTest {
         Triple("isOther", "(Ljava/lang/Object;)Z") {
             markedIsCheck()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitTypeInsn(Opcode.INSTANCEOF, NES("kettle/sample/Other"))
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("kettle/sample/Other"))
             visitInsn(Opcode.IRETURN)
         }
 
@@ -349,20 +361,26 @@ class ReifiedClassVariantRewriterTest {
         descriptor: String,
         ops: List<(MethodVisitor) -> Unit>,
         returnOpcode: Opcode,
-        extraClasses: Map<NonEmptyString, ByteArray> = emptyMap(),
+        extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
     ): Any {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
         with(cw) {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/Facade"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/Facade"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+                visitMethodInsn(
+                    Opcode.INVOKESPECIAL,
+                    JvmInternalName("java/lang/Object"),
+                    NES("<init>"),
+                    NES("()V"),
+                    false,
+                )
                 visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
@@ -576,7 +594,7 @@ class ReifiedClassVariantRewriterTest {
         result.reason shouldContain "T"
     }
 
-    private val part = NES("kettle/sample/RKt__Part")
+    private val part = JvmInternalName("kettle/sample/RKt__Part")
 
     /** The multi-file facade stub kotlinc emits: loads the parameters and forwards to the part's method. */
     private val isAStub: Triple<String, String, MethodVisitor.() -> Unit> =
@@ -588,7 +606,7 @@ class ReifiedClassVariantRewriterTest {
 
     private val partBytes: ByteArray = classWith(part, Triple("isAReified", isA.second, isA.third))
 
-    private fun stubInput(owner: NonEmptyString): ByteArray? = if (owner == part) partBytes else null
+    private fun stubInput(owner: JvmInternalName): ByteArray? = if (owner == part) partBytes else null
 
     @Test
     fun `a multi-file facade stub is resolved to its part class and the part body is rewritten`() {
@@ -639,10 +657,10 @@ class ReifiedClassVariantRewriterTest {
             visitVarInsn(Opcode.ISTORE, 0)
             marker(4, "T")
             visitLdcInsn(comparable)
-            visitTypeInsn(Opcode.CHECKCAST, NES("java/lang/Class"))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/lang/Class"))
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                NES("java/lang/Class"),
+                JvmInternalName("java/lang/Class"),
                 NES("getSimpleName"),
                 NES("()Ljava/lang/String;"),
                 false,
@@ -657,7 +675,7 @@ class ReifiedClassVariantRewriterTest {
             visitVarInsn(Opcode.ISTORE, 1)
             visitVarInsn(Opcode.ALOAD, 0)
             marker(3, "T")
-            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Throwable"))
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Throwable"))
             visitInsn(Opcode.IRETURN)
         }
 
@@ -668,10 +686,10 @@ class ReifiedClassVariantRewriterTest {
             visitVarInsn(Opcode.ISTORE, 1)
             visitVarInsn(Opcode.ALOAD, 0)
             marker(1, "T")
-            visitTypeInsn(Opcode.CHECKCAST, NES("java/lang/Throwable"))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/lang/Throwable"))
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                NES("java/lang/Throwable"),
+                JvmInternalName("java/lang/Throwable"),
                 NES("getMessage"),
                 NES("()Ljava/lang/String;"),
                 false,
@@ -718,11 +736,16 @@ class ReifiedClassVariantRewriterTest {
         }.targetException.shouldBeInstanceOf<ClassCastException>()
     }
 
-    private val external = NES("kettle/ext/Target")
+    private val external = JvmInternalName("kettle/ext/Target")
 
     private fun externalClass(classAccess: AccessFlag, methodAccess: AccessFlag): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
-            visit(ClassFileVersion.V1_8, classAccess or AccessFlag.SUPER, external, superName = NES("java/lang/Object"))
+            visit(
+                ClassFileVersion.V1_8,
+                classAccess or AccessFlag.SUPER,
+                external,
+                superName = JvmInternalName("java/lang/Object"),
+            )
             with(visitMethod(methodAccess or AccessFlag.STATIC, NES("m"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitInsn(Opcode.RETURN)
@@ -741,8 +764,8 @@ class ReifiedClassVariantRewriterTest {
         }
 
     private fun callsExternal(
-        input: (NonEmptyString) -> ByteArray? = { null },
-        outside: (NonEmptyString) -> ByteArray? = { null },
+        input: (JvmInternalName) -> ByteArray? = { null },
+        outside: (JvmInternalName) -> ByteArray? = { null },
     ) = rewrite(
         hostWith(callsExternalHost),
         "callsExternal",
@@ -752,7 +775,7 @@ class ReifiedClassVariantRewriterTest {
         externalClassBytes = outside,
     )
 
-    private fun only(bytes: ByteArray): (NonEmptyString) -> ByteArray? = { name -> bytes.takeIf { name == external } }
+    private fun only(bytes: ByteArray): (JvmInternalName) -> ByteArray? = { name -> bytes.takeIf { name == external } }
 
     @Test
     fun `a public member of a public class outside the input is accepted through the external source`() {
@@ -885,13 +908,13 @@ class ReifiedClassVariantRewriterTest {
                 end,
                 handler,
                 halotukozak.kettle.emitter.asm.Type
-                    .getObjectType(NES(handlerType)),
+                    .getObjectType(JvmInternalName(handlerType)),
             )
             visitLabel(start)
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("toString"),
                 NES("()Ljava/lang/String;"),
                 false,
@@ -899,7 +922,7 @@ class ReifiedClassVariantRewriterTest {
             visitInsn(Opcode.POP)
             visitVarInsn(Opcode.ALOAD, 0)
             marker(3, "T")
-            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
             visitInsn(Opcode.IRETURN)
             visitLabel(end)
             visitLabel(handler)
@@ -920,13 +943,13 @@ class ReifiedClassVariantRewriterTest {
                 end,
                 handler,
                 halotukozak.kettle.emitter.asm.Type
-                    .getObjectType(NES("java/lang/Throwable")),
+                    .getObjectType(JvmInternalName("java/lang/Throwable")),
             )
             visitLabel(start)
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("toString"),
                 NES("()Ljava/lang/String;"),
                 false,
@@ -939,7 +962,7 @@ class ReifiedClassVariantRewriterTest {
             visitVarInsn(Opcode.ASTORE, 1)
             visitVarInsn(Opcode.ALOAD, 1)
             marker(3, "T")
-            visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
             visitJumpInsn(Opcode.IFEQ, rethrow)
             visitVarInsn(Opcode.ALOAD, 1)
             visitInsn(Opcode.ARETURN)
@@ -985,7 +1008,7 @@ class ReifiedClassVariantRewriterTest {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("guarded"),
             descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
-            hostInternalName = JvmInternalName(rkt.toString()),
+            hostInternalName = rkt,
             hostIsStatic = true,
             hostDescriptor = NES("(Ljava/lang/Object;)Z"),
             reifiedClassParams = [NES("T")],
@@ -1032,7 +1055,7 @@ class ReifiedClassVariantRewriterTest {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("isA"),
             descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
-            hostInternalName = JvmInternalName(rkt.toString()),
+            hostInternalName = rkt,
             hostIsStatic = true,
             hostDescriptor = NES("(Ljava/lang/Object;)Z"),
             reifiedClassParams = [NES("T")],
@@ -1077,7 +1100,7 @@ class ReifiedClassVariantRewriterTest {
         val full = RuntimeBackingSpec.Forwarder(
             name = NES("isA"),
             descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
-            hostInternalName = JvmInternalName(rkt.toString()),
+            hostInternalName = rkt,
             hostIsStatic = true,
             hostDescriptor = NES("(Ljava/lang/Object;)Z"),
             reifiedClassParams = [NES("T")],
@@ -1085,7 +1108,7 @@ class ReifiedClassVariantRewriterTest {
         val dropped = RuntimeBackingSpec.DefaultForwarder(
             name = NES("isA"),
             descriptor = NES("(Lscala/reflect/ClassTag;)Z"),
-            hostInternalName = JvmInternalName(rkt.toString()),
+            hostInternalName = rkt,
             defaultMethodDescriptor = NES("(Ljava/lang/Object;ILjava/lang/Object;)Z"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 1,
@@ -1178,8 +1201,8 @@ class ReifiedClassVariantRewriterTest {
         result.shouldBeInstanceOf<Skip>().reason shouldContain "singleton lambda"
     }
 
-    private val anonymous = NES("kettle/sample/RKt\$matcher\$1")
-    private val anonymousClone = NES("kettle/sample/RKt\$matcher\$1\$ct")
+    private val anonymous = JvmInternalName("kettle/sample/RKt\$matcher\$1")
+    private val anonymousClone = JvmInternalName("kettle/sample/RKt\$matcher\$1\$ct")
 
     private fun anonymousClass(
         superName: String = "java/lang/Object",
@@ -1191,13 +1214,13 @@ class ReifiedClassVariantRewriterTest {
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
             anonymous,
             signature,
-            NES(superName),
-            listOf(NES("java/util/function/Predicate")),
+            JvmInternalName(superName),
+            listOf(JvmInternalName("java/util/function/Predicate")),
         )
         with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, NES(superName), NES("<init>"), NES("()V"), false)
+            visitMethodInsn(Opcode.INVOKESPECIAL, JvmInternalName(superName), NES("<init>"), NES("()V"), false)
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -1216,7 +1239,7 @@ class ReifiedClassVariantRewriterTest {
     private val markerBearingMatcher: ByteArray = anonymousClass {
         visitVarInsn(Opcode.ALOAD, 1)
         marker(3, "T")
-        visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+        visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
         visitInsn(Opcode.IRETURN)
     }
 
@@ -1314,7 +1337,7 @@ class ReifiedClassVariantRewriterTest {
             anonymousClass(superName = "kotlin/coroutines/jvm/internal/SuspendLambda") {
                 visitVarInsn(Opcode.ALOAD, 1)
                 marker(3, "T")
-                visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+                visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
                 visitInsn(Opcode.IRETURN)
             },
         )
@@ -1328,7 +1351,7 @@ class ReifiedClassVariantRewriterTest {
             anonymousClass(signature = "Lkettle/sample/Base<TT;>;Ljava/util/function/Predicate<Ljava/lang/Object;>;") {
                 visitVarInsn(Opcode.ALOAD, 1)
                 marker(3, "T")
-                visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+                visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
                 visitInsn(Opcode.IRETURN)
             },
         )
@@ -1341,7 +1364,7 @@ class ReifiedClassVariantRewriterTest {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("matcher"),
             descriptor = NES("(Lscala/reflect/ClassTag;)Ljava/lang/Object;"),
-            hostInternalName = JvmInternalName(rkt.toString()),
+            hostInternalName = rkt,
             hostIsStatic = true,
             hostDescriptor = NES("()Ljava/lang/Object;"),
             reifiedClassParams = [NES("T")],
@@ -1374,7 +1397,7 @@ class ReifiedClassVariantRewriterTest {
                 visitVarInsn(Opcode.ISTORE, 1)
                 visitVarInsn(Opcode.ALOAD, 0)
                 marker(1, "T?")
-                visitTypeInsn(Opcode.CHECKCAST, NES("java/lang/Object"))
+                visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/lang/Object"))
                 visitInsn(Opcode.ARETURN)
             }
         val result = rewrite(hostWith(nullableCast), "castToNullable", "(Ljava/lang/Object;)Ljava/lang/Object;", "T")
@@ -1401,7 +1424,7 @@ class ReifiedClassVariantRewriterTest {
                 visitVarInsn(Opcode.ISTORE, 1)
                 visitVarInsn(Opcode.ALOAD, 0)
                 marker(3, "T?")
-                visitTypeInsn(Opcode.INSTANCEOF, NES("java/lang/Object"))
+                visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
                 visitInsn(Opcode.IRETURN)
             }
         val result = rewrite(hostWith(nullableIs), "isNullable", "(Ljava/lang/Object;)Z", "T")

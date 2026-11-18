@@ -12,6 +12,7 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
@@ -34,7 +35,7 @@ import halotukozak.kettle.util.plus
  */
 object ClassFileEditor {
     private val CLASS_VERSION = ClassFileVersion.V1_8
-    private val OBJECT_INTERNAL_NAME = NES("java/lang/Object")
+    private val OBJECT_INTERNAL_NAME = JvmInternalName("java/lang/Object")
 
     /** Builder handed to callers so no other file needs ASM types in its signature. */
     class Emitter internal constructor(private val cv: ClassVisitor, declared: Collection<NonEmptyString>) {
@@ -128,7 +129,7 @@ object ClassFileEditor {
      */
     fun augment(
         classBytes: ByteArray,
-        addInterfaces: List<NonEmptyString> = [],
+        addInterfaces: List<JvmInternalName> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
         val reader = ClassReader(classBytes)
@@ -140,10 +141,10 @@ object ClassFileEditor {
                 override fun visit(
                     version: ClassFileVersion,
                     access: AccessFlag,
-                    name: NonEmptyString,
+                    name: JvmInternalName,
                     signature: String?,
-                    superName: NonEmptyString?,
-                    interfaces: List<NonEmptyString>,
+                    superName: JvmInternalName?,
+                    interfaces: List<JvmInternalName>,
                 ) {
                     val merged = (interfaces + addInterfaces).distinct()
                     super.visit(version, access, name, signature, superName, merged)
@@ -231,7 +232,7 @@ object ClassFileEditor {
         /** `GETSTATIC host.INSTANCE Lhost;; INVOKEVIRTUAL host.getterName ()descriptor` — a real,
          *  accessible zero-arg getter on the real singleton, possibly inherited. */
         data class HostGetter(
-            val hostInternalName: NonEmptyString,
+            val hostInternalName: JvmInternalName,
             val getterName: NonEmptyString,
             override val descriptor: NonEmptyString,
         ) : SuperCtorArg
@@ -240,10 +241,10 @@ object ClassFileEditor {
          *  — Kotlin's own `access$get<X>$p` private-field bridge, declared on an ancestor and taking that
          *  ancestor's type. */
         data class HostStaticAccessor(
-            val hostInternalName: NonEmptyString,
-            val ownerInternalName: NonEmptyString,
+            val hostInternalName: JvmInternalName,
+            val ownerInternalName: JvmInternalName,
             val accessorName: NonEmptyString,
-            val paramInternalName: NonEmptyString,
+            val paramInternalName: JvmInternalName,
             override val descriptor: NonEmptyString,
         ) : SuperCtorArg
 
@@ -251,8 +252,8 @@ object ClassFileEditor {
          *  Field.get; CHECKCAST` — a real private instance field declared on an ancestor that has no
          *  accessible getter or bridge. */
         data class HostPrivateField(
-            val hostInternalName: NonEmptyString,
-            val ownerInternalName: NonEmptyString,
+            val hostInternalName: JvmInternalName,
+            val ownerInternalName: JvmInternalName,
             val fieldName: NonEmptyString,
             override val descriptor: NonEmptyString,
         ) : SuperCtorArg {
@@ -282,9 +283,9 @@ object ClassFileEditor {
      * degrading to plain `Object` whenever no accessible constructor shape can be confirmed.
      */
     fun moduleClass(
-        internalName: NonEmptyString,
-        interfaces: List<NonEmptyString>,
-        superInternalName: NonEmptyString = OBJECT_INTERNAL_NAME,
+        internalName: JvmInternalName,
+        interfaces: List<JvmInternalName>,
+        superInternalName: JvmInternalName = OBJECT_INTERNAL_NAME,
         superInitDescriptor: NonEmptyString = JvmNames.NO_ARG_VOID_DESCRIPTOR,
         superInitArgs: List<SuperCtorArg> = [],
         build: Emitter.() -> Unit,
@@ -314,9 +315,9 @@ object ClassFileEditor {
     }
 
     private fun ClassWriter.declareModuleShell(
-        internalName: NonEmptyString,
-        interfaces: List<NonEmptyString>,
-        superInternalName: NonEmptyString,
+        internalName: JvmInternalName,
+        interfaces: List<JvmInternalName>,
+        superInternalName: JvmInternalName,
         selfDescriptor: NonEmptyString,
     ) {
         visit(
@@ -338,7 +339,7 @@ object ClassFileEditor {
     }
 
     private fun ClassWriter.emitPrivateConstructor(
-        superInternalName: NonEmptyString,
+        superInternalName: JvmInternalName,
         superInitDescriptor: NonEmptyString,
         superInitArgs: List<SuperCtorArg>,
     ) {
@@ -356,7 +357,7 @@ object ClassFileEditor {
     }
 
     private fun ClassWriter.emitClinit(
-        internalName: NonEmptyString,
+        internalName: JvmInternalName,
         selfDescriptor: NonEmptyString,
         clinitAppends: List<MethodVisitor.() -> Unit>,
     ) {

@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import halotukozak.kettle.util.BreakContext
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.breakable
@@ -23,14 +24,14 @@ open class ClassReader(val underlying: ASMClassReader) {
     val access: AccessFlag
         get() = AccessFlag(underlying.access)
 
-    val className: NonEmptyString
-        get() = NES(underlying.className)
+    val className: JvmInternalName
+        get() = JvmInternalName(underlying.className)
 
-    val superName: NonEmptyString
-        get() = NES(underlying.superName)
+    val superName: JvmInternalName
+        get() = JvmInternalName(underlying.superName)
 
-    val interfaces: List<NonEmptyString>
-        get() = underlying.interfaces.map { it.toNonEmpty() }
+    val interfaces: List<JvmInternalName>
+        get() = underlying.interfaces.map(::JvmInternalName)
 
     fun accept(classVisitor: ClassVisitor, parsingOptions: ParsingOptions = ParsingOptions.NONE): Unit =
         underlying.accept(classVisitor.asInboundVisitor(), parsingOptions.underlying)

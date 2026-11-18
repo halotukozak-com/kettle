@@ -37,36 +37,29 @@ object KettleClassFileWriter {
     /**
      * @param internalName JVM internal name, slash-separated, e.g. `kettle/emitted/Solo$`.
      */
-    fun emptyClass(internalName: NonEmptyString): ByteArray {
-        require(!internalName.contains('.')) {
-            "internal name must be slash-separated, got '$internalName'"
-        }
-        return with(ByteArrayOutputStream(128)) {
-            writeInt(MAGIC)
-            writeShort(0) // minor version
-            writeShort(MAJOR_VERSION)
-            writeShort(5) // constant_pool_count = entries + 1
-            writeUtf8(internalName.toString()) // #1
-            writeClassRef(1) // #2
-            writeUtf8(OBJECT_INTERNAL_NAME) // #3
-            writeClassRef(3) // #4
-            writeShort(ACC_PUBLIC_SUPER)
-            writeShort(2) // this_class  -> #2
-            writeShort(4) // super_class -> #4
-            writeShort(0) // interfaces_count
-            writeShort(0) // fields_count
-            writeShort(0) // methods_count
-            writeShort(0) // attributes_count
-            toByteArray()
-        }
+    fun emptyClass(internalName: JvmInternalName): ByteArray = with(ByteArrayOutputStream(128)) {
+        writeInt(MAGIC)
+        writeShort(0) // minor version
+        writeShort(MAJOR_VERSION)
+        writeShort(5) // constant_pool_count = entries + 1
+        writeUtf8(internalName.toString()) // #1
+        writeClassRef(1) // #2
+        writeUtf8(OBJECT_INTERNAL_NAME) // #3
+        writeClassRef(3) // #4
+        writeShort(ACC_PUBLIC_SUPER)
+        writeShort(2) // this_class  -> #2
+        writeShort(4) // super_class -> #4
+        writeShort(0) // interfaces_count
+        writeShort(0) // fields_count
+        writeShort(0) // methods_count
+        writeShort(0) // attributes_count
+        toByteArray()
     }
 
     /** Convenience: `("kettle.emitted", "Solo$")` -> `kettle/emitted/Solo$`. */
-    fun internalName(packageName: NonEmptyString?, simpleName: NonEmptyString): NonEmptyString =
-        if (packageName == null) simpleName else packageName.replace('.', '/') + "/" + simpleName
-
-    fun jvmInternalName(packageName: NonEmptyString?, simpleName: NonEmptyString): JvmInternalName =
-        JvmInternalName(internalName(packageName, simpleName).toString())
+    fun internalName(packageName: NonEmptyString?, simpleName: NonEmptyString): JvmInternalName = JvmInternalName(
+        if (packageName == null) "$simpleName" else "${packageName.replace('.', '/')}/$simpleName",
+    )
 
     private fun ByteArrayOutputStream.writeUtf8(text: String) {
         val bytes = text.toByteArray(Charsets.UTF_8)

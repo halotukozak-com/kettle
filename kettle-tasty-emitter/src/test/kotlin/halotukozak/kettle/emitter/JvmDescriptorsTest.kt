@@ -187,14 +187,14 @@ class JvmDescriptorsTest {
 
     @Test
     fun `boxedInternalName maps every primitive to its box type and null for a reference descriptor`() {
-        JvmDescriptors.boxedInternalName(NES("Z")) shouldEqual NES("java/lang/Boolean")
-        JvmDescriptors.boxedInternalName(NES("B")) shouldEqual NES("java/lang/Byte")
-        JvmDescriptors.boxedInternalName(NES("C")) shouldEqual NES("java/lang/Character")
-        JvmDescriptors.boxedInternalName(NES("S")) shouldEqual NES("java/lang/Short")
-        JvmDescriptors.boxedInternalName(NES("I")) shouldEqual NES("java/lang/Integer")
-        JvmDescriptors.boxedInternalName(NES("J")) shouldEqual NES("java/lang/Long")
-        JvmDescriptors.boxedInternalName(NES("F")) shouldEqual NES("java/lang/Float")
-        JvmDescriptors.boxedInternalName(NES("D")) shouldEqual NES("java/lang/Double")
+        JvmDescriptors.boxedInternalName(NES("Z")) shouldEqual JvmInternalName("java/lang/Boolean")
+        JvmDescriptors.boxedInternalName(NES("B")) shouldEqual JvmInternalName("java/lang/Byte")
+        JvmDescriptors.boxedInternalName(NES("C")) shouldEqual JvmInternalName("java/lang/Character")
+        JvmDescriptors.boxedInternalName(NES("S")) shouldEqual JvmInternalName("java/lang/Short")
+        JvmDescriptors.boxedInternalName(NES("I")) shouldEqual JvmInternalName("java/lang/Integer")
+        JvmDescriptors.boxedInternalName(NES("J")) shouldEqual JvmInternalName("java/lang/Long")
+        JvmDescriptors.boxedInternalName(NES("F")) shouldEqual JvmInternalName("java/lang/Float")
+        JvmDescriptors.boxedInternalName(NES("D")) shouldEqual JvmInternalName("java/lang/Double")
         JvmDescriptors.boxedInternalName(NES("Ljava/lang/String;")).shouldBeNull()
     }
 
@@ -358,7 +358,7 @@ class JvmDescriptorsTest {
             .single { it.name == NES("sortedOf") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
         descriptors?.host shouldEqual NES("([Ljava/lang/Comparable;)Ljava/util/List;")
-        descriptors?.varargElementInternalName shouldEqual NES("java/lang/Comparable")
+        descriptors?.varargElementInternalName shouldEqual JvmInternalName("java/lang/Comparable")
     }
 
     // kotlinc javap ground truth for multi-bound method type parameters; JvmErasureTest pins the identical

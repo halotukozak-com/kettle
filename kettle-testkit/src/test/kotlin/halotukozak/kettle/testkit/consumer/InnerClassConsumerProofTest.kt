@@ -6,6 +6,7 @@ import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldContainClassEntry
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
@@ -89,7 +90,7 @@ class InnerClassConsumerProofTest {
             ) {
                 innerDiags.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
             }
-            reachFixtureJar shouldContainClassEntry "kettle/reach/Outer\$Inner"
+            reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/Outer\$Inner")
             println(
                 "[InnerClassConsumerProofTest] Outer.Inner LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: $innerDiags skips=$innerSkips",
             )

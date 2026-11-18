@@ -20,6 +20,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
@@ -83,7 +84,7 @@ class ValueClassRuntimeBackingSpecTest {
 
                             override fun visitMethodInsn(
                                 opcode: Opcode,
-                                owner: NonEmptyString,
+                                owner: JvmInternalName,
                                 name: NonEmptyString,
                                 descriptor: NonEmptyString,
                                 isInterface: Boolean,
@@ -135,7 +136,7 @@ class ValueClassRuntimeBackingSpecTest {
         // The base companion module -- MODULE_FACADE would already have written this before this kind's
         // own sidecar runs; built fresh here with zero members to isolate what THIS augmentation adds.
         val baseModuleBytes = ClassFileEditor
-            .moduleClass(spec.moduleInternalName.shouldNotBeNull().toNonEmptyString(), []) {}
+            .moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
 
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         result.shouldBeInstanceOf<BackingResult.Backed<ValueClassRuntimeBacking.Applied>>()
@@ -173,7 +174,7 @@ class ValueClassRuntimeBackingSpecTest {
             .single()
         spec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("i"), NES("I")))
         val baseModuleBytes = ClassFileEditor
-            .moduleClass(spec.moduleInternalName.shouldNotBeNull().toNonEmptyString(), []) {}
+            .moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         result.shouldBeInstanceOf<BackingResult.Backed<ValueClassRuntimeBacking.Applied>>()
         instructionsOf(result.value.moduleBytes, "apply", "(I)Lkettle/sample/Outer;") shouldEqual
@@ -190,7 +191,7 @@ class ValueClassRuntimeBackingSpecTest {
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         val bogus = spec.copy(accessors = [])
         val baseModuleBytes = ClassFileEditor
-            .moduleClass(spec.moduleInternalName.shouldNotBeNull().toNonEmptyString(), []) {}
+            .moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
 
         val result = ValueClassRuntimeBacking.apply(bogus, baseModuleBytes)
         result.shouldBeInstanceOf<BackingResult.Skipped>()
@@ -207,13 +208,13 @@ class ValueClassRuntimeBackingSpecTest {
             spec.rootInternalName shouldNotEqual spec.moduleInternalName
         }
         val moduleInternalName = spec.moduleInternalName.shouldNotBeNull()
-        val moduleBytes = ClassFileEditor.moduleClass(moduleInternalName.toNonEmptyString(), []) {}
+        val moduleBytes = ClassFileEditor.moduleClass(moduleInternalName, []) {}
         val moduleClassFile = tempDir.resolve("$moduleInternalName.class")
         Files.createDirectories(moduleClassFile.parent)
         Files.write(moduleClassFile, moduleBytes)
 
         // run() requires the root class file to exist even though this kind never reads it.
-        val rootBytes = ClassFileEditor.moduleClass(spec.rootInternalName.toNonEmptyString(), []) {}
+        val rootBytes = ClassFileEditor.moduleClass(spec.rootInternalName, []) {}
         val rootClassFile = tempDir.resolve("${spec.rootInternalName}.class")
         Files.createDirectories(rootClassFile.parent)
         Files.write(rootClassFile, rootBytes)

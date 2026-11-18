@@ -83,10 +83,10 @@ class JvmInternalNameBackingSpecTest {
                     visit(
                         ClassFileVersion.V1_8,
                         AccessFlag.PUBLIC or AccessFlag.SUPER,
-                        NES("kettle/sample/Twin"),
+                        JvmInternalName("kettle/sample/Twin"),
                         null,
-                        NES("java/lang/Object"),
-                        [NES("java/io/Serializable")],
+                        JvmInternalName("java/lang/Object"),
+                        [JvmInternalName("java/io/Serializable")],
                     )
                 }
                 with(visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES("run"), NES("()V")).shouldNotBeNull()) {
@@ -99,12 +99,18 @@ class JvmInternalNameBackingSpecTest {
                         visitInsn(Opcode.POP)
                         visitInsn(Opcode.POP)
                     } else {
-                        visitTypeInsn(Opcode.NEW, NES("java/lang/Object"))
+                        visitTypeInsn(Opcode.NEW, JvmInternalName("java/lang/Object"))
                         visitInsn(Opcode.DUP)
-                        visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+                        visitMethodInsn(
+                            Opcode.INVOKESPECIAL,
+                            JvmInternalName("java/lang/Object"),
+                            NES("<init>"),
+                            NES("()V"),
+                            false,
+                        )
                         visitFieldInsn(
                             Opcode.GETSTATIC,
-                            NES("kettle/sample/Twin"),
+                            JvmInternalName("kettle/sample/Twin"),
                             NES("INSTANCE"),
                             NES("Lkettle/sample/Twin;"),
                         )

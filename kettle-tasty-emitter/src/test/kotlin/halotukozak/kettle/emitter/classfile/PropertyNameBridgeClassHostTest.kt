@@ -4,6 +4,7 @@ import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.equals.shouldEqual
@@ -24,7 +25,7 @@ import org.objectweb.asm.tree.MethodInsnNode
  * (`getKindLike`) would.
  */
 class PropertyNameBridgeClassHostTest {
-    private val host = NES("kettle/sample/AbstractBody")
+    private val host = JvmInternalName("kettle/sample/AbstractBody")
     private val stringDescriptor = "()Ljava/lang/String;"
 
     private fun abstractHostBytes(): ByteArray =

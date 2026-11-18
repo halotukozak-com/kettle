@@ -23,6 +23,7 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Handle
@@ -52,26 +53,26 @@ import org.objectweb.asm.Type as AsmType
  */
 internal class AnonymousClassCloner(
     private val reified: List<NonEmptyString>,
-    private val inputBytes: (NonEmptyString) -> ByteArray?,
+    private val inputBytes: (JvmInternalName) -> ByteArray?,
     private val access: ClassAccess,
 ) {
-    private val built = linkedMapOf<NonEmptyString, ByteArray>()
-    private val singletons = mutableSetOf<NonEmptyString>()
-    private val factsByName = mutableMapOf<NonEmptyString, ClassFacts?>()
+    private val built = linkedMapOf<JvmInternalName, ByteArray>()
+    private val singletons = mutableSetOf<JvmInternalName>()
+    private val factsByName = mutableMapOf<JvmInternalName, ClassFacts?>()
 
     /** The first reason a class could not be cloned, or null. */
     var rejected: String? = null
         private set
 
     /** The cloned classes by clone name, in the order they were built. */
-    val clones: Map<NonEmptyString, ByteArray> get() = built
+    val clones: Map<JvmInternalName, ByteArray> get() = built
 
     /** The constructor parameters a clone adds: the raw classes, then the boxed ones. */
     val extraParameters: NonEmptyString = NES(CLASS_DESCRIPTOR.toString().repeat(2 * reified.size))
 
-    fun cloneName(name: NonEmptyString): NonEmptyString = NES("$name$CLONE_SUFFIX")
+    fun cloneName(name: JvmInternalName): JvmInternalName = JvmInternalName("$name$CLONE_SUFFIX")
 
-    fun isCloned(name: NonEmptyString): Boolean = cloneName(name) in built
+    fun isCloned(name: JvmInternalName): Boolean = cloneName(name) in built
 
     /** [descriptor] of a cloned class's constructor: its parameters renamed to the clones, then the extra parameters. */
     fun withExtraParameters(descriptor: NonEmptyString): NonEmptyString {
@@ -83,9 +84,9 @@ internal class AnonymousClassCloner(
     }
 
     /** Whether [name], a class of the input, holds or instantiates something only a real call site can resolve. */
-    fun needsClone(name: NonEmptyString): Boolean = needsClone(name, mutableSetOf())
+    fun needsClone(name: JvmInternalName): Boolean = needsClone(name, mutableSetOf())
 
-    private fun needsClone(name: NonEmptyString, visiting: MutableSet<NonEmptyString>): Boolean {
+    private fun needsClone(name: JvmInternalName, visiting: MutableSet<JvmInternalName>): Boolean {
         val facts = factsOf(name) ?: return false
         if (facts.markers > 0 || facts.reificationCalls > 0) return true
         if (!visiting.add(name)) return false
@@ -96,9 +97,9 @@ internal class AnonymousClassCloner(
      * Builds the clone of [name] and of every class it instantiates that needs one; false when one cannot be built.
      * [singleton] says [name] is a singleton lambda the host reads through its `INSTANCE` field.
      */
-    fun clone(name: NonEmptyString, singleton: Boolean = false): Boolean {
+    fun clone(name: JvmInternalName, singleton: Boolean = false): Boolean {
         if (isCloned(name)) return true
-        val closure = linkedSetOf<NonEmptyString>().also { collectClosure(name, it) }
+        val closure = linkedSetOf<JvmInternalName>().also { collectClosure(name, it) }
         val renaming = Renaming(closure)
         for (member in closure) {
             val reason = refusalFor(member, singleton && member == name)
@@ -120,14 +121,14 @@ internal class AnonymousClassCloner(
         if (rejected == null) rejected = reason
     }
 
-    private fun collectClosure(name: NonEmptyString, into: MutableSet<NonEmptyString>) {
+    private fun collectClosure(name: JvmInternalName, into: MutableSet<JvmInternalName>) {
         if (!into.add(name)) return
         for (nested in factsOf(name)?.instantiated.orEmpty()) {
             if (needsClone(nested)) collectClosure(nested, into)
         }
     }
 
-    private fun refusalFor(name: NonEmptyString, singleton: Boolean): String? {
+    private fun refusalFor(name: JvmInternalName, singleton: Boolean): String? {
         val facts = factsOf(name) ?: return "the class $name is not part of the input"
         return when {
             facts.superName.startsWith(
@@ -178,15 +179,15 @@ internal class AnonymousClassCloner(
     }
 
     private class ClassFacts(
-        val superName: NonEmptyString,
+        val superName: JvmInternalName,
         val signature: String?,
         val markers: Int,
         val reificationCalls: Int,
-        val instantiated: Set<NonEmptyString>,
+        val instantiated: Set<JvmInternalName>,
         val initializerReifies: Boolean,
     )
 
-    private fun factsOf(name: NonEmptyString): ClassFacts? = factsByName.getOrPut(name) {
+    private fun factsOf(name: JvmInternalName): ClassFacts? = factsByName.getOrPut(name) {
         inputBytes(name)?.let(::scan)
     }
 
@@ -196,23 +197,23 @@ internal class AnonymousClassCloner(
         var markers = 0
         var reificationCalls = 0
         var initializerReifies = false
-        val instantiated = linkedSetOf<NonEmptyString>()
+        val instantiated = linkedSetOf<JvmInternalName>()
         var siblingPrefix = ""
 
         fun siblings(descriptor: NonEmptyString) = CLASS_IN_DESCRIPTOR
             .findAll(descriptor)
             .map { it.groupValues[1] }
             .filter { it.startsWith(siblingPrefix) }
-            .map { NES(it) }
+            .map { JvmInternalName(it) }
         ClassReader(bytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visit(
                     version: ClassFileVersion,
                     access: AccessFlag,
-                    name: NonEmptyString,
+                    name: JvmInternalName,
                     signature: String?,
-                    superName: NonEmptyString?,
-                    interfaces: List<NonEmptyString>,
+                    superName: JvmInternalName?,
+                    interfaces: List<JvmInternalName>,
                 ) {
                     foundSuperName = superName ?: OBJECT
                     foundSignature = signature
@@ -242,7 +243,7 @@ internal class AnonymousClassCloner(
                     return object : MethodVisitor(APIVersion.ASM9) {
                         override fun visitMethodInsn(
                             opcode: Opcode,
-                            owner: NonEmptyString,
+                            owner: JvmInternalName,
                             name: NonEmptyString,
                             descriptor: NonEmptyString,
                             isInterface: Boolean,
@@ -255,7 +256,7 @@ internal class AnonymousClassCloner(
                             }
                         }
 
-                        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+                        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
                             if (opcode == Opcode.NEW) instantiated += typeName
                         }
                     }
@@ -266,7 +267,7 @@ internal class AnonymousClassCloner(
         return ClassFacts(foundSuperName, foundSignature, markers, reificationCalls, instantiated, initializerReifies)
     }
 
-    private fun transform(name: NonEmptyString, renaming: Renaming): ByteArray? {
+    private fun transform(name: JvmInternalName, renaming: Renaming): ByteArray? {
         val bytes = inputBytes(name) ?: return null
         val writer = ClassWriter(
             ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS,
@@ -280,11 +281,11 @@ internal class AnonymousClassCloner(
     }
 
     /** Renames every class of the clone set, in internal names and descriptors alike. */
-    private inner class Renaming(private val members: Set<NonEmptyString>) {
-        operator fun contains(name: NonEmptyString): Boolean = name in members
+    private inner class Renaming(private val members: Set<JvmInternalName>) {
+        operator fun contains(name: JvmInternalName): Boolean = name in members
 
-        fun internal(name: NonEmptyString): NonEmptyString = when {
-            name.startsWith("[") -> descriptor(name)
+        fun internal(name: JvmInternalName): JvmInternalName = when {
+            name.startsWith("[") -> JvmInternalName(descriptor(name.toNonEmptyString()).toString())
             name in members -> cloneName(name)
             else -> name
         }
@@ -301,21 +302,21 @@ internal class AnonymousClassCloner(
 
     private inner class CloneVisitor(
         writer: ClassWriter,
-        private val self: NonEmptyString,
+        private val self: JvmInternalName,
         private val renaming: Renaming,
     ) : ClassVisitor(APIVersion.ASM9, writer) {
-        private var superName: NonEmptyString = OBJECT
-        private var interfaces: List<NonEmptyString> = emptyList()
+        private var superName: JvmInternalName = OBJECT
+        private var interfaces: List<JvmInternalName> = emptyList()
         private val cloneSelf = cloneName(self)
         private val isSingleton = self in singletons
 
         override fun visit(
             version: ClassFileVersion,
             access: AccessFlag,
-            name: NonEmptyString,
+            name: JvmInternalName,
             signature: String?,
-            superName: NonEmptyString?,
-            interfaces: List<NonEmptyString>,
+            superName: JvmInternalName?,
+            interfaces: List<JvmInternalName>,
         ) {
             this.superName = superName ?: OBJECT
             this.interfaces = interfaces
@@ -416,10 +417,10 @@ internal class AnonymousClassCloner(
     }
 
     private class CloneMethod(
-        val self: NonEmptyString,
-        val cloneSelf: NonEmptyString,
-        val superName: NonEmptyString,
-        val interfaces: List<NonEmptyString>,
+        val self: JvmInternalName,
+        val cloneSelf: JvmInternalName,
+        val superName: JvmInternalName,
+        val interfaces: List<JvmInternalName>,
         val isStatic: Boolean,
         val isConstructor: Boolean,
         val parameterSlots: Int,
@@ -506,7 +507,7 @@ internal class AnonymousClassCloner(
             }
         }
 
-        private fun mayReach(owner: NonEmptyString): Boolean =
+        private fun mayReach(owner: JvmInternalName): Boolean =
             owner in renaming || access.isTrusted(owner) || access.isPublicClass(owner)
 
         override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
@@ -553,11 +554,11 @@ internal class AnonymousClassCloner(
             beforeInstruction()
             val renamed = (value as? AsmType)
                 ?.takeIf { it.sort == AsmType.OBJECT }
-                ?.let { AsmType.getObjectType(renaming.internal(NES(it.internalName)).toString()) }
+                ?.let { AsmType.getObjectType(renaming.internal(JvmInternalName(it.internalName)).toString()) }
             out.visitLdcInsn(renamed ?: value)
         }
 
-        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
             val kind = pendingKind
             when {
                 kind == IS_KIND && opcode == Opcode.INSTANCEOF -> {
@@ -591,7 +592,7 @@ internal class AnonymousClassCloner(
 
         override fun visitFieldInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString,
         ) {
@@ -606,7 +607,7 @@ internal class AnonymousClassCloner(
 
         override fun visitMethodInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString,
             isInterface: Boolean,
@@ -637,7 +638,7 @@ internal class AnonymousClassCloner(
 
         private fun checkMemberAccess(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString
         ) {
@@ -649,7 +650,7 @@ internal class AnonymousClassCloner(
         }
 
         private fun constructorCall(
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             descriptor: NonEmptyString,
             isInterface: Boolean
         ) {
@@ -692,7 +693,7 @@ internal class AnonymousClassCloner(
             }
         }
 
-        private fun checkConstructorTarget(owner: NonEmptyString) {
+        private fun checkConstructorTarget(owner: JvmInternalName) {
             if (!access.isTrusted(owner) && !access.isPublicClass(owner)) {
                 reject("invokespecial $owner.<init>")
             }

@@ -35,15 +35,15 @@ class InlineBodyTransplantRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/MathHelper"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/MathHelper"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Object"),
+                    JvmInternalName("java/lang/Object"),
                     NES("<init>"),
                     NES("()V"),
                     false,
@@ -80,7 +80,7 @@ class InlineBodyTransplantRuntimeBackingTest {
             visitVarInsn(Opcode.ILOAD, 1)
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
-                NES("kettle/sample/MathHelper"),
+                JvmInternalName("kettle/sample/MathHelper"),
                 NES("doubleIt"),
                 NES("(I)I"),
                 false,
@@ -91,15 +91,15 @@ class InlineBodyTransplantRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-            NES("kettle/sample/Companion"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/Companion"),
+            superName = JvmInternalName("java/lang/Object"),
         )
         with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
                 NES("()V"),
                 false,
@@ -160,15 +160,15 @@ class InlineBodyTransplantRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/Transplanted"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/Transplanted"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Object"),
+                    JvmInternalName("java/lang/Object"),
                     NES("<init>"),
                     NES("()V"),
                     false,
@@ -208,7 +208,7 @@ class InlineBodyTransplantRuntimeBackingTest {
                 visitVarInsn(Opcode.ILOAD, 1)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("kettle/sample/MathHelper"),
+                    JvmInternalName("kettle/sample/MathHelper"),
                     NES("doubleIt"),
                     NES("(I)I"),
                     false,
@@ -234,15 +234,15 @@ class InlineBodyTransplantRuntimeBackingTest {
                 visit(
                     ClassFileVersion.V1_8,
                     AccessFlag.PUBLIC or AccessFlag.SUPER,
-                    NES("kettle/sample/PrivateHelper"),
-                    superName = NES("java/lang/Object"),
+                    JvmInternalName("kettle/sample/PrivateHelper"),
+                    superName = JvmInternalName("java/lang/Object"),
                 )
                 with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
                     visitCode()
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitMethodInsn(
                         Opcode.INVOKESPECIAL,
-                        NES("java/lang/Object"),
+                        JvmInternalName("java/lang/Object"),
                         NES("<init>"),
                         NES("()V"),
                         false,
@@ -274,7 +274,7 @@ class InlineBodyTransplantRuntimeBackingTest {
                 visitVarInsn(Opcode.ILOAD, 1)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("kettle/sample/PrivateHelper"),
+                    JvmInternalName("kettle/sample/PrivateHelper"),
                     NES("secret"),
                     NES("(I)I"),
                     false,

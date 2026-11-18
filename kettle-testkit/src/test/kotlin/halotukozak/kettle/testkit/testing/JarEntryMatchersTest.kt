@@ -1,5 +1,6 @@
 package halotukozak.kettle.testkit.testing
 
+import halotukozak.kettle.util.JvmInternalName
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
@@ -28,7 +29,7 @@ class JarEntryMatchersTest {
     ) {
         val jar = jarWith(dir, "kettle/reach/IntRepo.class")
 
-        jar shouldContainClassEntry "kettle/reach/IntRepo" shouldEqual jar
+        jar shouldContainClassEntry JvmInternalName("kettle/reach/IntRepo") shouldEqual jar
     }
 
     @Test
@@ -37,7 +38,7 @@ class JarEntryMatchersTest {
     ) {
         val jar = jarWith(dir, "kettle/reach/Other.class")
 
-        val error = shouldThrow<AssertionError> { jar shouldContainClassEntry "kettle/reach/IntRepo" }
+        val error = shouldThrow<AssertionError> { jar shouldContainClassEntry JvmInternalName("kettle/reach/IntRepo") }
 
         error.message.orEmpty() shouldContain
             "jar $jar should contain the class entry kettle/reach/IntRepo.class but does not"

@@ -13,6 +13,7 @@ import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -56,7 +57,7 @@ fun instructionsOf(
 
                     override fun visitMethodInsn(
                         opcode: Opcode,
-                        owner: NonEmptyString,
+                        owner: JvmInternalName,
                         name: NonEmptyString,
                         descriptor: NonEmptyString,
                         isInterface: Boolean,
