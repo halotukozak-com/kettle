@@ -11,6 +11,7 @@ import halotukozak.kettle.metadata.MetadataDiagnostic
 import halotukozak.kettle.metadata.MetadataModuleExtractor
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.UnsupportedFeature
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.ZipFile
 import java.io.BufferedOutputStream
@@ -73,13 +74,14 @@ object DerivedJarAssembler {
         outJar: Path,
     ): DerivedJar {
         val extracted = MetadataModuleExtractor.extractFrom(plainJar, classpath)
+        val classpathIndex = ClasspathIndex.of(classpath)
         return assembleFromModule(
             plainJar,
             extracted.module,
             extracted.diagnostics,
             workRoot,
             outJar,
-            ClasspathIndex.of(classpath)::bytesOf,
+            { name -> classpathIndex.bytesOf(JvmInternalName(name.toString())) },
         )
     }
 
