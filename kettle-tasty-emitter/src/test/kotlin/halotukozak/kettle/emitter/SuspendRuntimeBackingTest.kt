@@ -31,8 +31,8 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -138,8 +138,8 @@ class SuspendRuntimeBackingTest {
         val forwarder = (spec.facade.forwarders + spec.facade.suspendForwarders).single {
             it.name == NES("answer")
         }
-        forwarder.descriptor shouldBe NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        forwarder.hostDescriptor shouldBe forwarder.descriptor
+        forwarder.descriptor shouldEqual NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.hostDescriptor shouldEqual forwarder.descriptor
 
         // Assertion 2: ModuleFacadeRuntimeBacking.apply's existing verify-then-emit loop, unmodified, accepts
         // this forwarder against a real (hand-built) host class and emits it with ZERO skips.
@@ -163,7 +163,7 @@ class SuspendRuntimeBackingTest {
         val returned = moduleClass
             .getMethod("answer", Int::class.javaPrimitiveType, continuationClass)
             .invoke(module, 1, null)
-        returned shouldBe "sentinel"
+        returned shouldEqual "sentinel"
 
         val verifyOutput = StringWriter()
         CheckClassAdapter.verify(
@@ -212,7 +212,7 @@ class SuspendRuntimeBackingTest {
         val returned = moduleClass
             .getMethod("answer", Int::class.javaPrimitiveType, continuationClass)
             .invoke(module, 1, null)
-        returned shouldBe "sentinel"
+        returned shouldEqual "sentinel"
     }
 
     @Test
@@ -323,11 +323,11 @@ class SuspendRuntimeBackingTest {
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
 
-        moduleClass.getMethod("greet", String::class.java).invoke(module, "hi") shouldBe "hi"
+        moduleClass.getMethod("greet", String::class.java).invoke(module, "hi") shouldEqual "hi"
         val continuationClass = loader.loadClass("kotlin.coroutines.Continuation")
         moduleClass
             .getMethod("answer", Int::class.javaPrimitiveType, continuationClass)
-            .invoke(module, 1, null) shouldBe "sentinel"
+            .invoke(module, 1, null) shouldEqual "sentinel"
     }
 
     @Test
@@ -365,8 +365,8 @@ class SuspendRuntimeBackingTest {
         val parsed = RuntimeBackingSpec
             .parse(RuntimeBackingSpec.render(spec))
             .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
-        parsed.facade.forwarders shouldBe spec.facade.forwarders
-        parsed.facade.suspendForwarders shouldBe spec.facade.suspendForwarders
+        parsed.facade.forwarders shouldEqual spec.facade.forwarders
+        parsed.facade.suspendForwarders shouldEqual spec.facade.suspendForwarders
     }
 
     // ---- Reuse the DIRECT_BOX_BRIDGE box/unbox bridge inside a suspend forwarder's own synchronous
@@ -492,8 +492,8 @@ class SuspendRuntimeBackingTest {
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == NES("resultOkSync") }
-        forwarder.descriptor shouldBe NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        forwarder.hostDescriptor shouldBe forwarder.descriptor
+        forwarder.descriptor shouldEqual NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.hostDescriptor shouldEqual forwarder.descriptor
         forwarder.directBridgeReturn.shouldBeTrue()
         forwarder.directBridgeParamIndices.shouldBeEmpty()
     }
@@ -528,10 +528,11 @@ class SuspendRuntimeBackingTest {
         // A suspend function's own facade/host return position is always the hardcoded Object shape
         // (VarargOverloadDisambiguation.descriptorsOf), regardless of the declared return type -- Boolean
         // never leaks through here even though the bridge only touches the PARAMETER position.
-        forwarder.descriptor shouldBe NES("(Lkotlin/Result;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        forwarder.hostDescriptor shouldBe NES("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.descriptor shouldEqual NES("(Lkotlin/Result;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.hostDescriptor shouldEqual
+            NES("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         forwarder.directBridgeReturn.shouldBeFalse()
-        forwarder.directBridgeParamIndices shouldBe setOf(0)
+        forwarder.directBridgeParamIndices shouldEqual setOf(0)
     }
 
     @Test
@@ -578,7 +579,7 @@ class SuspendRuntimeBackingTest {
         result.value.skippedMembers.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.moduleBytes, "resultOkSync", forwarder.descriptor.toString())
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ILOAD} 1",
                 "VAR_${Opcode.ALOAD} 2",
@@ -636,7 +637,7 @@ class SuspendRuntimeBackingTest {
         result.value.skippedMembers.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.moduleBytes, "resultParam", forwarder.descriptor.toString())
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL kotlin/Result.unbox-impl()Ljava/lang/Object;",
@@ -668,7 +669,7 @@ class SuspendRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val insns = instructionsOf(result.value.moduleBytes, "answer", forwarder.descriptor.toString())
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ILOAD} 1",
                 "VAR_${Opcode.ALOAD} 2",
@@ -732,8 +733,8 @@ class SuspendRuntimeBackingTest {
         val boxed = syncModuleClass
             .getMethod("resultOkSync", Int::class.javaPrimitiveType, continuationClass)
             .invoke(syncModule, 1, null)
-        boxed.javaClass.name shouldBe "kotlin.Result"
-        boxed.toString() shouldBe "Success(42)"
+        boxed.javaClass.name shouldEqual "kotlin.Result"
+        boxed.toString() shouldEqual "Success(42)"
 
         val verifyOutput = StringWriter()
         CheckClassAdapter.verify(

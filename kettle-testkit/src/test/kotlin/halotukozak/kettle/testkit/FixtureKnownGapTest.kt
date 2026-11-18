@@ -2,8 +2,8 @@ package halotukozak.kettle.testkit
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -24,7 +24,7 @@ class FixtureKnownGapTest {
     @Test
     fun `a reason with a flips-when condition parses`() {
         val reason = "block overload is ambiguous; flips when curried derivation ships"
-        FixtureKnownGap.parse(props("knownGapReason" to reason), setupFile) shouldBe reason
+        FixtureKnownGap.parse(props("knownGapReason" to reason), setupFile) shouldEqual reason
     }
 
     @Test
@@ -51,7 +51,7 @@ class FixtureKnownGapTest {
             dir.resolve("setup.properties"),
             "expect=compile-error\ndescription=gap -- something is not derived\n",
         )
-        FixtureKnownGap.unmarkedGapFixtures(root) shouldBe listOf("f-gap")
+        FixtureKnownGap.unmarkedGapFixtures(root) shouldEqual listOf("f-gap")
     }
 
     @Test

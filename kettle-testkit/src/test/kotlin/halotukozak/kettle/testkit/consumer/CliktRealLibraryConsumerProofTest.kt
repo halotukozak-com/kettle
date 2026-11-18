@@ -8,8 +8,8 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -149,6 +149,6 @@ class CliktRealLibraryConsumerProofTest {
             expected = "kettle|hi|smoke",
         )
         println("CLIKT-RESULT: $value")
-        value shouldBe "kettle|hi|smoke"
+        value shouldEqual "kettle|hi|smoke"
     }
 }

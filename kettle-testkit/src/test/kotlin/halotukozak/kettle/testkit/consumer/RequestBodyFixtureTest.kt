@@ -14,8 +14,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -181,7 +181,7 @@ class RequestBodyFixtureTest {
         withClue(
             "ByteBody\$Companion must carry exactly three `create` methods; actual create descriptors=$companionCreate",
         ) {
-            companion.methods.count { it.name == "create" } shouldBe 3
+            companion.methods.count { it.name == "create" } shouldEqual 3
         }
 
         val abstractMethodNames = abstractBody.methods
@@ -261,7 +261,7 @@ class RequestBodyFixtureTest {
             tmp.resolve("out-bytebody"),
             "kettle.consumer.requestbody.ByteBodyConsumer",
             "run",
-        ) shouldBe "s:hello|b:3|i:4"
+        ) shouldEqual "s:hello|b:3|i:4"
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -325,7 +325,7 @@ class RequestBodyFixtureTest {
             tmp.resolve("out-bytebody-clean"),
             "kettle.consumer.requestbody.ByteBodyCleanConsumer",
             "run",
-        ) shouldBe "s:hello"
+        ) shouldEqual "s:hello"
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -416,7 +416,7 @@ class RequestBodyFixtureTest {
             tmp.resolve("out-allarrays"),
             "kettle.consumer.requestbody.AllArraysConsumer",
             "run",
-        ) shouldBe "1|2|3|4|5|6|7|8"
+        ) shouldEqual "1|2|3|4|5|6|7|8"
         withClue(
             "after the fix, the derived AllArrays.tasty name table must carry `Array` and NONE of the eight " +
                 "kotlin `<X>Array` simple names; leaked=$leakedArrayNames runs=$nameRuns",
@@ -525,7 +525,7 @@ class RequestBodyFixtureTest {
             tmp.resolve("out-abstractbody"),
             "kettle.consumer.requestbody.AbstractBodyConsumer",
             "run",
-        ) shouldBe "text/plain|-1|false|false|sha256:t1|t1|label:t1|k"
+        ) shouldEqual "text/plain|-1|false|false|sha256:t1|t1|label:t1|k"
     }
 
     // ---------------------------------------------------------------------------------------------

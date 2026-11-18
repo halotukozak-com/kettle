@@ -18,7 +18,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -68,13 +68,13 @@ class ClassLevelFBoundShapeAcceptanceTest {
             "Kettle's Sorter class-level TYPEPARAM 'T' preorder tag sequence must match real dotc's own " +
                 "address-based shape:\n" + render(typeParamT),
         ) {
-            tags shouldBe NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS
+            tags shouldEqual NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS
         }
         withClue(
             "every TYPEREFsymbol inside Kettle's Sorter class-level TYPEPARAM must resolve to the same " +
                 "definition nodes real dotc's own does. Got: $targets\n" + render(typeParamT),
         ) {
-            targets shouldBe NATIVE_SORTER_SYMBOL_REF_TARGETS
+            targets shouldEqual NATIVE_SORTER_SYMBOL_REF_TARGETS
         }
     }
 
@@ -98,13 +98,13 @@ class ClassLevelFBoundShapeAcceptanceTest {
             "Kettle's Builder (CRTP) class-level TYPEPARAM 'T' preorder tag sequence must match real dotc's " +
                 "own address-based shape (fresh, not SHAREDtype-deduped):\n" + render(typeParamT),
         ) {
-            tags shouldBe KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS
+            tags shouldEqual KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS
         }
         withClue(
             "every TYPEREFsymbol inside Kettle's Builder class-level TYPEPARAM must resolve to the same " +
                 "definition nodes real dotc's own does. Got: $targets\n" + render(typeParamT),
         ) {
-            targets shouldBe KETTLE_CRTP_SYMBOL_REF_TARGETS
+            targets shouldEqual KETTLE_CRTP_SYMBOL_REF_TARGETS
         }
     }
 

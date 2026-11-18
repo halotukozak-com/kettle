@@ -16,8 +16,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -54,7 +54,7 @@ class ClassMemberVarargMappingTest {
             .params
             .single()
         param.isVararg.shouldBeFalse()
-        param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
+        param.type shouldEqual Scala3TypeRef.array(Scala3TypeRef.STRING)
     }
 
     @Test
@@ -67,7 +67,7 @@ class ClassMemberVarargMappingTest {
             .params
             .single()
         param.isVararg.shouldBeFalse()
-        param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
+        param.type shouldEqual Scala3TypeRef.array(Scala3TypeRef.STRING)
     }
 
     @Test
@@ -83,7 +83,7 @@ class ClassMemberVarargMappingTest {
             .params
             .single()
         param.isVararg.shouldBeFalse()
-        param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.INT)
+        param.type shouldEqual Scala3TypeRef.array(Scala3TypeRef.INT)
     }
 
     @Test

@@ -11,7 +11,6 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -35,7 +34,7 @@ class MetadataModuleExtractionTest {
 
         result.module.files
             .map { it.fileName }
-            .toSet() shouldBe
+            .toSet() shouldEqual
             setOf(
                 NES("Shapes.kt"),
                 NES("Variance.kt"),
@@ -50,7 +49,7 @@ class MetadataModuleExtractionTest {
         val result = extractCoreFixture()
 
         val shapes = result.module.files.single { it.fileName == NES("Shapes.kt") }
-        shapes.classes.map { it.simpleName.toString() }.toSet() shouldBe setOf("Greeter", "Point", "EnglishGreeter")
+        shapes.classes.map { it.simpleName.toString() }.toSet() shouldEqual setOf("Greeter", "Point", "EnglishGreeter")
     }
 
     @Test
@@ -81,10 +80,10 @@ class MetadataModuleExtractionTest {
         val result = extractCoreFixture()
 
         val utils = result.module.files.single { it.fileName == NES("Utils.kt") }
-        utils.topLevelFunctions.map { it.name.toString() }.sorted() shouldBe listOf("alpha", "beta")
-        utils.topLevelProperties.map { it.name.toString() }.sorted() shouldBe listOf("alphaTag", "betaTag")
+        utils.topLevelFunctions.map { it.name.toString() }.sorted() shouldEqual listOf("alpha", "beta")
+        utils.topLevelProperties.map { it.name.toString() }.sorted() shouldEqual listOf("alphaTag", "betaTag")
         utils.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/core/Utils")
-        utils.facadeBaseName shouldBe NES("Utils")
+        utils.facadeBaseName shouldEqual NES("Utils")
         utils.topLevelFunctions.forAll { it.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/core/Utils") }
         utils.topLevelProperties.forAll { it.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/core/Utils") }
 
@@ -92,8 +91,8 @@ class MetadataModuleExtractionTest {
         // location quality did not.
         val alpha = utils.topLevelFunctions.single { it.name == NES("alpha") }
         val beta = utils.topLevelFunctions.single { it.name == NES("beta") }
-        alpha.location.fileName shouldBe NES("UtilsA.kt")
-        beta.location.fileName shouldBe NES("UtilsB.kt")
+        alpha.location.fileName shouldEqual NES("UtilsA.kt")
+        beta.location.fileName shouldEqual NES("UtilsB.kt")
     }
 
     @Test
@@ -113,10 +112,10 @@ class MetadataModuleExtractionTest {
         val first = extractCoreFixture()
         val second = extractCoreFixture()
 
-        second.module shouldBe first.module
+        second.module shouldEqual first.module
         first.module.files
             .sortedWith(compareBy({ it.packageName }, { it.fileName.toString() }))
-            .map { it.fileName } shouldBe first.module.files.map { it.fileName }
+            .map { it.fileName } shouldEqual first.module.files.map { it.fileName }
     }
 
     @Test
@@ -135,7 +134,7 @@ class MetadataModuleExtractionTest {
         val dirIndex = ClasspathIndex.of([explodedDir, kotlinStdlibJar])
         val dirResult = MetadataModuleExtractor(dirIndex).extract(explodedDir)
 
-        dirResult.module shouldBe jarResult.module
+        dirResult.module shouldEqual jarResult.module
     }
 
     @Test
@@ -153,7 +152,7 @@ class MetadataModuleExtractionTest {
         val result = MetadataModuleExtractor(index).extract(tempDir)
 
         val shapes = result.module.files.single { it.fileName == NES("Shapes.kt") }
-        shapes.classes.map { it.simpleName.toString() }.toSet() shouldBe setOf("Greeter", "EnglishGreeter")
+        shapes.classes.map { it.simpleName.toString() }.toSet() shouldEqual setOf("Greeter", "EnglishGreeter")
         result.diagnostics.shouldExist { it.subject == NES("kettle/core/Point") }
         result.module.files
             .single { it.fileName == NES("Variance.kt") }

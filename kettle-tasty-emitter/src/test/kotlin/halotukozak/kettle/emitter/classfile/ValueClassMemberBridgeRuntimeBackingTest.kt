@@ -34,7 +34,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -114,7 +114,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ).filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>()
             .single()
         spec.shouldHaveRootAndModule("kettle/sample/Meters", null)
-        spec.valueClassMemberBridges shouldBe
+        spec.valueClassMemberBridges shouldEqual
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
@@ -190,11 +190,11 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
         val publicSpecs = RuntimeBackingSpec.allFor(publicUnit)
         val publicValueClassSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
-        publicValueClassSpec.moduleInternalName?.toString() shouldBe "kettle/sample/Meters\$"
-        publicValueClassSpec.accessors shouldBe listOf(RuntimeBackingSpec.Accessor(NES("v"), NES("D")))
+        publicValueClassSpec.moduleInternalName?.toString() shouldEqual "kettle/sample/Meters\$"
+        publicValueClassSpec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("v"), NES("D")))
 
         val bridgeSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>().single()
-        bridgeSpec.valueClassMemberBridges shouldBe
+        bridgeSpec.valueClassMemberBridges shouldEqual
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
@@ -236,7 +236,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 ),
             ],
         )
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     // ---- ValueClassMemberBridgeRuntimeBacking: synthetic real class files, real ASM resolution ----
@@ -405,7 +405,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe
+        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -425,7 +425,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("between", "(DD)D")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "between", "(DD)D") shouldBe
+        instructionsOf(result.value.rootBytes, "between", "(DD)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -445,7 +445,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("label", "()Ljava/lang/String;")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "label", "()Ljava/lang/String;") shouldBe
+        instructionsOf(result.value.rootBytes, "label", "()Ljava/lang/String;") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -463,7 +463,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("scaled", "(I)D")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "scaled", "(I)D") shouldBe
+        instructionsOf(result.value.rootBytes, "scaled", "(I)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -489,7 +489,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
-        instructionsOf(result.value.rootBytes, "times", "(I)D") shouldBe
+        instructionsOf(result.value.rootBytes, "times", "(I)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -497,7 +497,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 "INVOKESTATIC $ROOT.times-Uw1(DI)D",
                 "INSN_${Opcode.DRETURN}",
             )
-        instructionsOf(result.value.rootBytes, "times", "(D)D") shouldBe
+        instructionsOf(result.value.rootBytes, "times", "(D)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -520,7 +520,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         // Shape 2's exact instance-only body -- the real Duration `compareTo-LRDsOJo(J)I` shape this
         // whole kind is measured against, spelled out literally (not via the $ROOT template) so it is
         // grep-able verbatim: INVOKEVIRTUAL kettle/sample/Meters.compareTo-LRDsOJo(D)I
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
@@ -544,7 +544,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("compareTo", "(D)I")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         val insns = instructionsOf(result.value.rootBytes, "compareTo", "(D)I")
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
@@ -567,7 +567,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             root,
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "compareTo", "(D)I") shouldBe
+        instructionsOf(result.value.rootBytes, "compareTo", "(D)I") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
@@ -590,7 +590,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             root,
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "describe", "(Ljava/lang/String;)Ljava/lang/String;") shouldBe
+        instructionsOf(result.value.rootBytes, "describe", "(Ljava/lang/String;)Ljava/lang/String;") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.ALOAD} 1",
@@ -668,7 +668,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped shouldHaveSize 1
-        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe
+        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -694,7 +694,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
-        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe
+        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -702,7 +702,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 "INVOKESTATIC $ROOT.plus-A(DD)D",
                 "INSN_${Opcode.DRETURN}",
             )
-        instructionsOf(result.value.rootBytes, "compareTo", "(D)I") shouldBe
+        instructionsOf(result.value.rootBytes, "compareTo", "(D)I") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
@@ -730,7 +730,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
-        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe originalPlus
+        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldEqual originalPlus
     }
 
     @Test

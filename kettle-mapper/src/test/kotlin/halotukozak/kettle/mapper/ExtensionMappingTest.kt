@@ -17,9 +17,9 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Test
@@ -53,8 +53,8 @@ class ExtensionMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.receiverParam?.name?.toString() shouldBe "self"
-        method.receiverParam?.type shouldBe Scala3TypeRef(PKG, NES("Box"))
+        method.receiverParam?.name?.toString() shouldEqual "self"
+        method.receiverParam?.type shouldEqual Scala3TypeRef(PKG, NES("Box"))
         method.params.shouldBeEmpty()
         method.isExtension.shouldBeTrue()
     }
@@ -78,7 +78,7 @@ class ExtensionMappingTest {
             .methods
             .single()
         method.receiverParam.shouldNotBeNull()
-        method.params.map { it.name.toString() } shouldBe listOf("n")
+        method.params.map { it.name.toString() } shouldEqual listOf("n")
     }
 
     @Test
@@ -101,7 +101,7 @@ class ExtensionMappingTest {
             .single()
             .receiverParam
             ?.type
-            ?.dottedName shouldBe NES("kettle.sample.Box")
+            ?.dottedName shouldEqual NES("kettle.sample.Box")
     }
 
     @Test
@@ -127,7 +127,7 @@ class ExtensionMappingTest {
             .shouldNotBeNull()
         val method = classDef.methods.single()
         method.receiverParam.shouldNotBeNull()
-        method.receiverParam?.name?.toString() shouldBe "self"
+        method.receiverParam?.name?.toString() shouldEqual "self"
         method.params.shouldBeEmpty()
     }
 
@@ -154,7 +154,7 @@ class ExtensionMappingTest {
             .methods
         methods shouldHaveSize 2
         methods.filterNot { it.name == NES("describe") }.shouldBeEmpty()
-        methods.map { it.receiverParam?.type }.toSet() shouldBe
+        methods.map { it.receiverParam?.type }.toSet() shouldEqual
             setOf(Scala3TypeRef(PKG, NES("Box")), Scala3TypeRef(PKG, NES("Money")))
     }
 
@@ -241,7 +241,7 @@ class ExtensionMappingTest {
             .shouldNotBeNull()
             .values
             .single()
-        value.name.toString() shouldBe "size"
+        value.name.toString() shouldEqual "size"
         // Scala3ValDef has no receiverParam field at all -- there is nothing to assert null on, which is
         // itself the point: extension properties are simply not a construct this phase's model recognizes.
     }

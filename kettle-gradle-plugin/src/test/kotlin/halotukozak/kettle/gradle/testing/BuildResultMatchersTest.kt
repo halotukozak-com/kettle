@@ -1,7 +1,7 @@
 package halotukozak.kettle.gradle.testing
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.BuildTask
@@ -37,7 +37,7 @@ class BuildResultMatchersTest {
     fun `shouldHaveSucceeded returns the build when the task succeeded`() {
         val build = buildOf(":compileScala" to TaskOutcome.SUCCESS)
 
-        build shouldHaveSucceeded ":compileScala" shouldBe build
+        build shouldHaveSucceeded ":compileScala" shouldEqual build
     }
 
     @Test
@@ -64,7 +64,7 @@ class BuildResultMatchersTest {
     fun `shouldBeUpToDate accepts UP_TO_DATE and rejects SUCCESS`() {
         val build = buildOf(":a" to TaskOutcome.UP_TO_DATE, ":b" to TaskOutcome.SUCCESS)
 
-        build shouldBeUpToDate ":a" shouldBe build
+        build shouldBeUpToDate ":a" shouldEqual build
 
         val error = shouldThrow<AssertionError> { build shouldBeUpToDate ":b" }
 
@@ -75,7 +75,7 @@ class BuildResultMatchersTest {
     fun `shouldHaveFailedAt accepts FAILED and rejects SUCCESS`() {
         val build = buildOf(":a" to TaskOutcome.FAILED, ":b" to TaskOutcome.SUCCESS)
 
-        build shouldHaveFailedAt ":a" shouldBe build
+        build shouldHaveFailedAt ":a" shouldEqual build
 
         val error = shouldThrow<AssertionError> { build shouldHaveFailedAt ":b" }
 
@@ -86,6 +86,6 @@ class BuildResultMatchersTest {
     fun `shouldHaveTaskOutcome accepts any named outcome`() {
         val build = buildOf(":a" to TaskOutcome.FROM_CACHE)
 
-        build.shouldHaveTaskOutcome(":a", TaskOutcome.FROM_CACHE) shouldBe build
+        build.shouldHaveTaskOutcome(":a", TaskOutcome.FROM_CACHE) shouldEqual build
     }
 }

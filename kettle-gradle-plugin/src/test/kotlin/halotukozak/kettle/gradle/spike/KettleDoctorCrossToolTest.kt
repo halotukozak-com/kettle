@@ -9,8 +9,8 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
 import io.kotest.matchers.string.shouldNotContain
@@ -147,9 +147,9 @@ class KettleDoctorCrossToolTest {
                 "mill (after compile)" to millRun2.rowFor(scope, "kettle-dataenum-fixture"),
             )
             withClue("[$scope] fixture rows: $fixtureRows") {
-                fixtureRows.mapValues { (_, row) -> decisionOf(row) } shouldBe
+                fixtureRows.mapValues { (_, row) -> decisionOf(row) } shouldEqual
                     fixtureRows.mapValues { "WOULD_SUBSTITUTE" }
-                fixtureRows.mapValues { (_, row) -> cacheOf(row) } shouldBe
+                fixtureRows.mapValues { (_, row) -> cacheOf(row) } shouldEqual
                     mapOf(
                         "gradle" to "TOOL_MANAGED",
                         "sbt (before compile)" to "MISS",
@@ -165,9 +165,9 @@ class KettleDoctorCrossToolTest {
                 "mill" to millRun1.rowFor(scope, "kotlin-stdlib-"),
             )
             withClue("[$scope] stdlib rows: $stdlibRows") {
-                stdlibRows.mapValues { (_, row) -> decisionOf(row) } shouldBe
+                stdlibRows.mapValues { (_, row) -> decisionOf(row) } shouldEqual
                     stdlibRows.mapValues { "WOULD_SKIP_KOTLIN_RUNTIME" }
-                stdlibRows.mapValues { (_, row) -> cacheOf(row) } shouldBe
+                stdlibRows.mapValues { (_, row) -> cacheOf(row) } shouldEqual
                     stdlibRows.mapValues { "NOT_APPLICABLE" }
             }
         }
@@ -227,7 +227,7 @@ class KettleDoctorCrossToolTest {
     private fun assertHeaders(run: DoctorRun) {
         withClue("[${run.label}] headers in output:\n${run.output}") {
             run.headers shouldHaveSize 2
-            ["compile", "runtime"].forAll { scope -> run.headers.count { "scope=$scope" in it } shouldBe 1 }
+            ["compile", "runtime"].forAll { scope -> run.headers.count { "scope=$scope" in it } shouldEqual 1 }
             run.headers.forAll { it shouldContain "tool=${run.tool}" }
         }
     }

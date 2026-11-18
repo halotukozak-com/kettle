@@ -11,8 +11,8 @@ import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("halotukozak.kettle.mapper.reified")
@@ -41,7 +41,7 @@ class ReifiedUnusedParameterMappingTest {
             .methods
             .single { it.name == NES("plainInline") }
         method.typeParams shouldHaveSize 1
-        method.typeParams.single().name shouldBe NES("T")
+        method.typeParams.single().name shouldEqual NES("T")
     }
 
     @Test

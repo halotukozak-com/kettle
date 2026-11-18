@@ -11,8 +11,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Test
 
@@ -202,7 +202,7 @@ class ClassLevelFBoundNarrowingTest {
             .shouldNotBeNull()
             .typeParams
             .single { it.name == NES("T") }
-        typeParam.upperBound.simpleName shouldBe NES("Base")
+        typeParam.upperBound.simpleName shouldEqual NES("Base")
         typeParam.additionalUpperBounds
             .single()
             .isApplied

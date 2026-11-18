@@ -31,10 +31,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("com.x")
@@ -62,7 +62,7 @@ class KotlinToScala3MapperTest {
         val unit = mapOne(PKG, decl)
         val classDef = unit.classDef.shouldNotBeNull()
         classDef.isTrait.shouldBeFalse()
-        classDef.classParent.shouldNotBeNull().dottedName shouldBe NES("java.lang.Object")
+        classDef.classParent.shouldNotBeNull().dottedName shouldEqual NES("java.lang.Object")
         classDef.traitParents.shouldBeEmpty()
     }
 
@@ -78,8 +78,8 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(PKG, decl)
         val classDef = unit.classDef.shouldNotBeNull()
-        classDef.classParent.shouldNotBeNull().dottedName shouldBe NES("java.lang.Object")
-        classDef.traitParents shouldBe listOf(Scala3TypeRef(PKG, NES("Bar")))
+        classDef.classParent.shouldNotBeNull().dottedName shouldEqual NES("java.lang.Object")
+        classDef.traitParents shouldEqual listOf(Scala3TypeRef(PKG, NES("Bar")))
     }
 
     @Test
@@ -94,7 +94,7 @@ class KotlinToScala3MapperTest {
         val classDef = unit.classDef.shouldNotBeNull()
         classDef.isTrait.shouldBeTrue()
         classDef.classParent.shouldBeNull()
-        classDef.traitParents shouldBe listOf(Scala3TypeRef.OBJECT)
+        classDef.traitParents shouldEqual listOf(Scala3TypeRef.OBJECT)
     }
 
     @Test
@@ -110,7 +110,7 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(PKG, decl)
         val classDef = unit.classDef.shouldNotBeNull()
-        classDef.traitParents shouldBe listOf(Scala3TypeRef.OBJECT, Scala3TypeRef(PKG, NES("Shape")))
+        classDef.traitParents shouldEqual listOf(Scala3TypeRef.OBJECT, Scala3TypeRef(PKG, NES("Shape")))
     }
 
     // -- variance ---------------------------------------------------------------------------------
@@ -130,9 +130,9 @@ class KotlinToScala3MapperTest {
         )
         val unit = mapOne(PKG, decl)
         val params = unit.classDef.shouldNotBeNull().typeParams
-        params.single { it.name == NES("A") }.variance shouldBe Scala3Variance.COVARIANT
-        params.single { it.name == NES("B") }.variance shouldBe Scala3Variance.CONTRAVARIANT
-        params.single { it.name == NES("C") }.variance shouldBe Scala3Variance.INVARIANT
+        params.single { it.name == NES("A") }.variance shouldEqual Scala3Variance.COVARIANT
+        params.single { it.name == NES("B") }.variance shouldEqual Scala3Variance.CONTRAVARIANT
+        params.single { it.name == NES("C") }.variance shouldEqual Scala3Variance.INVARIANT
     }
 
     @Test
@@ -149,7 +149,7 @@ class KotlinToScala3MapperTest {
             .shouldNotBeNull()
             .typeParams
             .single()
-            .upperBound shouldBe Scala3TypeRef.ANY
+            .upperBound shouldEqual Scala3TypeRef.ANY
     }
 
     @Test
@@ -167,7 +167,7 @@ class KotlinToScala3MapperTest {
             .shouldNotBeNull()
             .typeParams
             .single()
-            .upperBound shouldBe Scala3TypeRef(PKG, NES("Bar"))
+            .upperBound shouldEqual Scala3TypeRef(PKG, NES("Bar"))
     }
 
     // A Kotlin `where A : Bar, A : Baz` clause becomes a Scala 3 intersection upper bound (`A <: Bar & Baz`)
@@ -193,8 +193,8 @@ class KotlinToScala3MapperTest {
             .shouldNotBeNull()
             .typeParams
             .single()
-        tp.upperBound shouldBe Scala3TypeRef(PKG, NES("Bar"))
-        tp.additionalUpperBounds shouldBe listOf(Scala3TypeRef(PKG, NES("Baz")))
+        tp.upperBound shouldEqual Scala3TypeRef(PKG, NES("Bar"))
+        tp.additionalUpperBounds shouldEqual listOf(Scala3TypeRef(PKG, NES("Baz")))
     }
 
     // kotlinc always reorders a multi-bound type parameter's erased bound list so a CLASS bound comes first,
@@ -224,8 +224,8 @@ class KotlinToScala3MapperTest {
             .shouldNotBeNull()
             .typeParams
             .single()
-        tp.upperBound shouldBe Scala3TypeRef(PKG, NES("Baz"))
-        tp.additionalUpperBounds shouldBe listOf(Scala3TypeRef(PKG, NES("Bar")))
+        tp.upperBound shouldEqual Scala3TypeRef(PKG, NES("Baz"))
+        tp.additionalUpperBounds shouldEqual listOf(Scala3TypeRef(PKG, NES("Bar")))
     }
 
     // A multi-bound where one bound is individually unrepresentable is still refused with the propagated
@@ -258,7 +258,7 @@ class KotlinToScala3MapperTest {
         val decl = KClassDecl(packageName = PKG, simpleName = NES("Solo"), shape = KObject())
         val unit = mapOne(PKG, decl)
         unit.classDef.shouldBeNull()
-        unit.objectDef.shouldNotBeNull().simpleName shouldBe NES("Solo")
+        unit.objectDef.shouldNotBeNull().simpleName shouldEqual NES("Solo")
         unit.objectDef
             .shouldNotBeNull()
             .isSynthetic
@@ -284,11 +284,11 @@ class KotlinToScala3MapperTest {
         val result = fileWith(PKG, decl).mapped()
         result.diagnostics.shouldBeEmpty()
         val unit = result.units.single().unit
-        unit.rootName shouldBe NES("Pair")
+        unit.rootName shouldEqual NES("Pair")
         unit.classDef.shouldNotBeNull()
         val objectDef = unit.objectDef.shouldNotBeNull()
-        objectDef.simpleName shouldBe NES("Pair")
-        objectDef.simpleName shouldNotBe NES("Companion")
+        objectDef.simpleName shouldEqual NES("Pair")
+        objectDef.simpleName shouldNotEqual NES("Companion")
         objectDef.methods shouldDeclareMethodNamed NES("make")
     }
 
@@ -389,7 +389,7 @@ class KotlinToScala3MapperTest {
         result.diagnostics.shouldBeEmpty()
         val mapped = result.units.single()
         val unit = mapped.unit
-        unit.rootName shouldBe NES($$"Tops$package")
+        unit.rootName shouldEqual NES($$"Tops$package")
         unit.classDef.shouldBeNull()
         unit.objectDef
             .shouldNotBeNull()
@@ -480,7 +480,7 @@ class KotlinToScala3MapperTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("render") }
-        method.typeParams.map { it.name } shouldBe listOf(NES("T"))
+        method.typeParams.map { it.name } shouldEqual listOf(NES("T"))
     }
 
     // An ordinary applied return type (List<Int>) is representable, mapped with its argument intact --
@@ -504,7 +504,7 @@ class KotlinToScala3MapperTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("things") }
-        method.returnType.typeArguments shouldBe listOf(Scala3TypeRef.INT)
+        method.returnType.typeArguments shouldEqual listOf(Scala3TypeRef.INT)
     }
 
     // An ordinary dotted nested-class reference (Outer.Inner) is representable -- a nested reference stays
@@ -556,7 +556,7 @@ class KotlinToScala3MapperTest {
             .unit.classDef
             .shouldNotBeNull()
             .methods
-            .map { it.name.toString() } shouldBe listOf("not a valid name")
+            .map { it.name.toString() } shouldEqual listOf("not a valid name")
     }
 
     // An applied superClass/superInterface (Base<Int>) and an ordinary dotted nested-class reference are
@@ -608,8 +608,8 @@ class KotlinToScala3MapperTest {
             .shouldNotBeNull()
             .values
             .single()
-        valDef.name.toString() shouldBe "count"
-        valDef.type shouldBe Scala3TypeRef.INT
+        valDef.name.toString() shouldEqual "count"
+        valDef.type shouldEqual Scala3TypeRef.INT
     }
 
     // -- isAbstract threading ---------------------------------

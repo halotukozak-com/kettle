@@ -30,7 +30,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -323,7 +323,7 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("greet", String::class.java).invoke(module, "world")
-        returned shouldBe "hi world"
+        returned shouldEqual "hi world"
     }
 
     /** A multifile-facade part holding `public static String greet(String)`, and an empty facade extending it. */
@@ -398,7 +398,7 @@ class ModuleFacadeRuntimeBackingTest {
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Tops$package$")
         val module = moduleClass.getField("MODULE$").get(null)
 
-        moduleClass.getMethod("greet", String::class.java).invoke(module, "world") shouldBe "world"
+        moduleClass.getMethod("greet", String::class.java).invoke(module, "world") shouldEqual "world"
     }
 
     @Test
@@ -437,7 +437,7 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("hi").invoke(module)
-        returned shouldBe "hi"
+        returned shouldEqual "hi"
     }
 
     @Test
@@ -480,7 +480,7 @@ class ModuleFacadeRuntimeBackingTest {
             .invoke(module, 7L, 2.5)
         // A naive slot++ (instead of slot += Type.size) would read the double's low half where the long's
         // second slot sits, producing garbage instead of 9.5.
-        returned shouldBe "9.5"
+        returned shouldEqual "9.5"
     }
 
     @Test
@@ -709,7 +709,7 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("origin").invoke(module)
-        returned shouldBe "origin"
+        returned shouldEqual "origin"
     }
 
     @Test
@@ -825,7 +825,7 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("stretch", Double::class.javaPrimitiveType).invoke(module, 3.0)
-        returned shouldBe 6.0
+        returned shouldEqual 6.0
     }
 
     @Test
@@ -950,7 +950,7 @@ class ModuleFacadeRuntimeBackingTest {
         write(tmp, exactSpec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Tops$package$")
         val module = moduleClass.getField("MODULE$").get(null)
-        moduleClass.getMethod("greet", String::class.java).invoke(module, "world") shouldBe "hi world"
+        moduleClass.getMethod("greet", String::class.java).invoke(module, "world") shouldEqual "hi world"
     }
 
     @Test
@@ -1054,11 +1054,11 @@ class ModuleFacadeRuntimeBackingTest {
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
         val echo = facts.methods.single { it.name == NES("echo") }
-        echo.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
+        echo.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
         echo shouldNotHaveAccessFlag AccessFlag.VARARGS.underlying
 
         val countArray = facts.methods.single { it.name == NES("countArray") }
-        countArray.descriptor shouldBe NES("([Ljava/lang/String;)I")
+        countArray.descriptor shouldEqual NES("([Ljava/lang/String;)I")
         countArray shouldNotHaveAccessFlag AccessFlag.VARARGS.underlying
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
@@ -1278,9 +1278,9 @@ class ModuleFacadeRuntimeBackingTest {
         val facts = ClassFileFacts.read(result.value.moduleBytes)
         facts.methods.filter { it.name == NES("merge") }.shouldBeEmpty()
         val mergeString = facts.methods.single { it.name == NES($$"merge$vararg$String") }
-        mergeString.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
+        mergeString.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
         val mergePair = facts.methods.single { it.name == NES($$"merge$vararg$Pair") }
-        mergePair.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
+        mergePair.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
@@ -1940,8 +1940,8 @@ class ModuleFacadeRuntimeBackingTest {
 
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        owner shouldBe "kettle/sample/SpecBase"
-        descriptor shouldBe "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
+        owner shouldEqual "kettle/sample/SpecBase"
+        descriptor shouldEqual "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
@@ -1974,8 +1974,8 @@ class ModuleFacadeRuntimeBackingTest {
 
         ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        owner shouldBe "kettle/sample/SpecBase"
-        descriptor shouldBe "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
+        owner shouldEqual "kettle/sample/SpecBase"
+        descriptor shouldEqual "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
@@ -1996,8 +1996,8 @@ class ModuleFacadeRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        owner shouldBe "kettle/sample/SpecBase"
-        descriptor shouldBe "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
+        owner shouldEqual "kettle/sample/SpecBase"
+        descriptor shouldEqual "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
     }
 
     @Test
@@ -2007,8 +2007,8 @@ class ModuleFacadeRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        owner shouldBe "kettle/sample/SpecBase"
-        descriptor shouldBe "()V"
+        owner shouldEqual "kettle/sample/SpecBase"
+        descriptor shouldEqual "()V"
     }
 
     /** `kettle/sample/AmbigParent` -- ONE accessible arguments-taking ctor, `(Ljava/lang/String;)V`. */

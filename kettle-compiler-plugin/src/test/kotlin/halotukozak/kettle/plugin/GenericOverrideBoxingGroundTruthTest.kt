@@ -3,7 +3,7 @@ package halotukozak.kettle.plugin
 import halotukozak.kettle.plugin.support.KettleCompilation
 import halotukozak.kettle.plugin.support.shouldCompile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -27,7 +27,7 @@ class GenericOverrideBoxingGroundTruthTest {
             .start()
         val output = process.inputStream.bufferedReader().readText()
         val exit = process.waitFor()
-        withClue({ "javap failed for $className:\n$output" }) { exit shouldBe 0 }
+        withClue({ "javap failed for $className:\n$output" }) { exit shouldEqual 0 }
         return output
     }
 

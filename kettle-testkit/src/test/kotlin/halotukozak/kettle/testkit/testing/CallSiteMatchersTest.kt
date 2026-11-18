@@ -4,7 +4,7 @@ import halotukozak.kettle.testkit.MemberRef
 import halotukozak.kettle.testkit.RefKind
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -25,7 +25,7 @@ class CallSiteMatchersTest {
             $$"kettle/vararg/EchoKt$package$",
             "echo",
             "(Lscala/collection/immutable/Seq;)I",
-        ) shouldBe listOf(bareRef, facadeRef)
+        ) shouldEqual listOf(bareRef, facadeRef)
     }
 
     @Test
@@ -46,12 +46,12 @@ class CallSiteMatchersTest {
 
     @Test
     fun `shouldNotReferenceOwner returns the references when no owner matches`() {
-        listOf(facadeRef) shouldNotReferenceOwner "kettle/vararg/EchoKt" shouldBe listOf(facadeRef)
+        listOf(facadeRef) shouldNotReferenceOwner "kettle/vararg/EchoKt" shouldEqual listOf(facadeRef)
     }
 
     @Test
     fun `shouldNotReferenceOwner passes on an empty collection`() {
-        emptyList<MemberRef>() shouldNotReferenceOwner "kettle/vararg/EchoKt" shouldBe emptyList()
+        emptyList<MemberRef>() shouldNotReferenceOwner "kettle/vararg/EchoKt" shouldEqual emptyList()
     }
 
     @Test

@@ -9,9 +9,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
@@ -79,7 +79,7 @@ class ExtContextFixtureHygieneTest {
             names shouldContainAll expected
             names shouldNotContain $$"kettle/extctx/Point$Companion.class"
             // Assert the EXACT set -- no unexpected extra class, per this test's own name.
-            names shouldBe expected
+            names shouldEqual expected
         }
     }
 }

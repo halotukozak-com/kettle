@@ -10,8 +10,8 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -119,7 +119,7 @@ class MockkRealLibraryConsumerProofTest {
         println("MOCKK-HEADLINE-VERIFY-REFUSAL-CONSTRUCTS: $headlineVerifyConstructs")
         // Only the default-omitting overloads whose JVM signature collides with another overload are refused;
         // the full-arity verify this test calls is still emitted.
-        headlineVerifyConstructs.forAll { it shouldBe UnsupportedConstruct.DEFAULT_ARGUMENT }
+        headlineVerifyConstructs.forAll { it shouldEqual UnsupportedConstruct.DEFAULT_ARGUMENT }
         val headlineConstruction = headline.mapperUnsupported
             .filter { it.declarationName.toString() in listOf("MockK.mockk", "MockK.mockkClass") }
             .map { "${it.declarationName}=${it.construct}" }
@@ -141,7 +141,7 @@ class MockkRealLibraryConsumerProofTest {
             .map { it.construct }
             .toSet()
         println("MOCKK-DSL-INTERNALVERIFY-REFUSAL-CONSTRUCTS: $internalVerifyConstructs")
-        internalVerifyConstructs.forAll { it shouldBe UnsupportedConstruct.DEFAULT_ARGUMENT }
+        internalVerifyConstructs.forAll { it shouldEqual UnsupportedConstruct.DEFAULT_ARGUMENT }
         dsl.skipped.filter { "io/mockk/MockKDsl." in it }.shouldBeEmpty()
 
         val internalMockkRefusal = dsl.mapperUnsupported.filter {
@@ -204,7 +204,7 @@ class MockkRealLibraryConsumerProofTest {
             expected = "stubbed-value|verifyFailed=false|wrongCountFailed=true",
         )
         println("MOCKK-DSL-RESULT: $value")
-        value shouldBe "stubbed-value|verifyFailed=false|wrongCountFailed=true"
+        value shouldEqual "stubbed-value|verifyFailed=false|wrongCountFailed=true"
     }
 
     @Test
@@ -256,6 +256,6 @@ class MockkRealLibraryConsumerProofTest {
             expected = "headline-stub,headline-stub|verifyFailed=false|wrongCountFailed=true",
         )
         println("MOCKK-HEADLINE-RESULT: $value")
-        value shouldBe "headline-stub,headline-stub|verifyFailed=false|wrongCountFailed=true"
+        value shouldEqual "headline-stub,headline-stub|verifyFailed=false|wrongCountFailed=true"
     }
 }

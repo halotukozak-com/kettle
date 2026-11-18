@@ -2,8 +2,8 @@ package halotukozak.kettle.testkit
 
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.should
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNot
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -59,14 +59,14 @@ class ClassFactsMatchersTest {
 
     @Test
     fun `the shouldHave wrappers return the receiver and the negations reject present members`() {
-        (facts shouldHaveMethod ("x" to "()I")) shouldBe facts
-        facts.shouldHaveMethod("copy", "(II)Lkettle/gt/Point;") shouldBe facts
-        (facts shouldHaveField ("x" to "I")) shouldBe facts
-        facts.shouldHaveField("x", "I") shouldBe facts
-        (facts shouldNotHaveMethod ("y" to "()I")) shouldBe facts
-        facts.shouldNotHaveMethod("y", "()I") shouldBe facts
-        (facts shouldNotHaveField ("y" to "I")) shouldBe facts
-        facts.shouldNotHaveField("y", "I") shouldBe facts
+        (facts shouldHaveMethod ("x" to "()I")) shouldEqual facts
+        facts.shouldHaveMethod("copy", "(II)Lkettle/gt/Point;") shouldEqual facts
+        (facts shouldHaveField ("x" to "I")) shouldEqual facts
+        facts.shouldHaveField("x", "I") shouldEqual facts
+        (facts shouldNotHaveMethod ("y" to "()I")) shouldEqual facts
+        facts.shouldNotHaveMethod("y", "()I") shouldEqual facts
+        (facts shouldNotHaveField ("y" to "I")) shouldEqual facts
+        facts.shouldNotHaveField("y", "I") shouldEqual facts
         shouldThrow<AssertionError> { facts shouldNotHaveMethod ("x" to "()I") }
         shouldThrow<AssertionError> { facts.shouldNotHaveField("x", "I") }
         shouldThrow<AssertionError> { facts.shouldHaveMethod("y", "()I") }
@@ -74,7 +74,7 @@ class ClassFactsMatchersTest {
 
     @Test
     fun `shouldHaveInternalName passes for the class name, returns the receiver and reports a mismatch`() {
-        (facts shouldHaveInternalName "kettle/gt/Point") shouldBe facts
+        (facts shouldHaveInternalName "kettle/gt/Point") shouldEqual facts
 
         shouldThrow<AssertionError> { facts shouldHaveInternalName "kettle/gt/Other" }
             .message
@@ -83,8 +83,8 @@ class ClassFactsMatchersTest {
 
     @Test
     fun `shouldHaveSuperName passes for the super class, accepts null and reports a mismatch`() {
-        (facts shouldHaveSuperName "java/lang/Object") shouldBe facts
-        (rootFacts shouldHaveSuperName null) shouldBe rootFacts
+        (facts shouldHaveSuperName "java/lang/Object") shouldEqual facts
+        (rootFacts shouldHaveSuperName null) shouldEqual rootFacts
 
         shouldThrow<AssertionError> { facts shouldHaveSuperName "kettle/gt/Base" }
             .message
@@ -102,8 +102,8 @@ class ClassFactsMatchersTest {
     fun `shouldHaveAccessFlag and shouldNotHaveAccessFlag check one flag and report the raw access`() {
         val publicFinal = DeclaredMember(NES("x"), NES("()I"), PUBLIC or FINAL)
 
-        (publicFinal shouldHaveAccessFlag PUBLIC) shouldBe publicFinal
-        (publicFinal shouldNotHaveAccessFlag STATIC) shouldBe publicFinal
+        (publicFinal shouldHaveAccessFlag PUBLIC) shouldEqual publicFinal
+        (publicFinal shouldNotHaveAccessFlag STATIC) shouldEqual publicFinal
 
         shouldThrow<AssertionError> { publicFinal shouldHaveAccessFlag STATIC }
             .message

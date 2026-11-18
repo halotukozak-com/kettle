@@ -11,8 +11,8 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -199,8 +199,8 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val value = run(d, tmp, "kettle.consumer.sqldelight.EnumColumnAdapterConsumer") as String
         println("SQLDELIGHT-RUNTIME-E2E-1: $value")
         val (encoded, decoded) = value.split("|")
-        encoded shouldBe "Hearts"
-        decoded shouldBe "Spades"
+        encoded shouldEqual "Hearts"
+        decoded shouldEqual "Spades"
     }
 
     // KNOWN-GAP: QueryResult.Value[T] cannot be constructed from Scala (no companion apply for class nested in companion); flips when companion apply exists for nested value classes
@@ -350,8 +350,8 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val value = run(d, tmp, "kettle.consumer.sqldelight.DriverStubProbe", [kettleRuntimeJar]) as String
         println("SQLDELIGHT-RUNTIME-E2E-3: $value")
         val (transaction, closed) = value.split("|")
-        transaction shouldBe "null"
-        closed shouldBe "true"
+        transaction shouldEqual "null"
+        closed shouldEqual "true"
     }
 
     @Test
@@ -393,10 +393,10 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         // notifyListeners(String[]) and the call site targets the method the real interface declares.
         val overrideShape = run(d, tmp, "kettle.consumer.sqldelight.NotifyOverrideShape", [kettleRuntimeJar])
         println("SQLDELIGHT-RUNTIME-E2E-5: override parameter types = $overrideShape")
-        overrideShape shouldBe "[Ljava.lang.String;"
+        overrideShape shouldEqual "[Ljava.lang.String;"
         val notified = run(d, tmp, "kettle.consumer.sqldelight.NotifyCallProbe", [kettleRuntimeJar])
         println("SQLDELIGHT-RUNTIME-E2E-6: notified = $notified")
-        notified shouldBe "a,b"
+        notified shouldEqual "a,b"
     }
 
     @Test
@@ -422,7 +422,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val value =
             run(d, tmp, "kettle.consumer.sqldelight.QueryStubProbe", [kettleRuntimeJar])
         println("SQLDELIGHT-RUNTIME-E2E-4: $value")
-        value shouldBe "hello"
+        value shouldEqual "hello"
     }
 
     @Test
@@ -456,6 +456,6 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         result.shouldCompile()
         val listened = run(d, tmp, "kettle.consumer.sqldelight.ListenerProbe", [kettleRuntimeJar])
         println("SQLDELIGHT-RUNTIME-E2E-7: listened = $listened")
-        listened shouldBe "k1,k2"
+        listened shouldEqual "k1,k2"
     }
 }

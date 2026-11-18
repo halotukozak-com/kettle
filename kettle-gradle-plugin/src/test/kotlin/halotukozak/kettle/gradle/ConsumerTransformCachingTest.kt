@@ -6,8 +6,8 @@ import halotukozak.kettle.gradle.testing.shouldBeUpToDate
 import halotukozak.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -72,7 +72,7 @@ class ConsumerTransformCachingTest {
         val second = runner(projectDir, gradleUserHome, "compileScala").build()
         second shouldBeUpToDate ":compileScala"
         withClue("the transform re-ran on an unchanged second build:\n${second.output}") {
-            markerCount(second.output) shouldBe 0
+            markerCount(second.output) shouldEqual 0
         }
     }
 
@@ -90,7 +90,7 @@ class ConsumerTransformCachingTest {
         val second = runner(projectDir, gradleUserHome, "compileScala").build()
         second shouldHaveSucceeded ":compileScala"
         withClue("an unrelated source touch re-ran the transform:\n${second.output}") {
-            markerCount(second.output) shouldBe 0
+            markerCount(second.output) shouldEqual 0
         }
     }
 

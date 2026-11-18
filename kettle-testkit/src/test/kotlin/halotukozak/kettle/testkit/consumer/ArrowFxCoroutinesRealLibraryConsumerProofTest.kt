@@ -11,8 +11,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -160,7 +160,7 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
             expected = EXIT_CASE_EXPECTED,
         )
         println("ARROWFX-EXITCASE: $value")
-        value shouldBe EXIT_CASE_EXPECTED
+        value shouldEqual EXIT_CASE_EXPECTED
     }
 
     @Test
@@ -201,7 +201,7 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
             expected = "3",
         )
         println("ARROWFX-PARZIP: $value")
-        value shouldBe "3"
+        value shouldEqual "3"
     }
 
     @Test
@@ -244,7 +244,7 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
             expected = "2|1|0",
         )
         println("ARROWFX-LATCH: $value")
-        value shouldBe "2|1|0"
+        value shouldEqual "2|1|0"
     }
 
     private companion object {

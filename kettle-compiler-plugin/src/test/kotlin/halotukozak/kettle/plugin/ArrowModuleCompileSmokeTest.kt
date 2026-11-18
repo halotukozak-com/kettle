@@ -13,7 +13,7 @@ import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -149,7 +149,7 @@ class ArrowModuleCompileSmokeTest {
 
         val knownLabels = UnsupportedConstruct.entries.map { it.label }.toSet()
         knownLabels shouldContainAll baseline.perConstructCounts.keys
-        baseline.perConstructCounts.values.sum() shouldBe baseline.unsupportedCount
+        baseline.perConstructCounts.values.sum() shouldEqual baseline.unsupportedCount
     }
 }
 

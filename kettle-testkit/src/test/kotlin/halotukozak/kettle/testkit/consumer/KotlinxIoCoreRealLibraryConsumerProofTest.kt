@@ -8,8 +8,8 @@ import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -159,7 +159,7 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLINX-IO-E2E-1: $value")
-        value shouldBe "65|true"
+        value shouldEqual "65|true"
     }
 
     @Test
@@ -204,7 +204,7 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLINX-IO-E2E-2: $value")
-        value shouldBe "10|2"
+        value shouldEqual "10|2"
     }
 
     @Test
@@ -243,6 +243,6 @@ class KotlinxIoCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLINX-IO-E2E-3: $value")
-        value shouldBe "hi"
+        value shouldEqual "hi"
     }
 }

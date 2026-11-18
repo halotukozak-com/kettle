@@ -17,10 +17,10 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -202,8 +202,8 @@ class OperatorAliasRuntimeBackingTest {
         val instance = boxClass.getDeclaredConstructor().newInstance()
 
         // Both the real, unchanged plain-named method AND the new alias must work -- additive, not a replacement.
-        boxClass.getMethod("get", Int::class.javaPrimitiveType).invoke(instance, 5) shouldBe 10
-        boxClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(instance, 5) shouldBe 10
+        boxClass.getMethod("get", Int::class.javaPrimitiveType).invoke(instance, 5) shouldEqual 10
+        boxClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(instance, 5) shouldEqual 10
     }
 
     @Test
@@ -250,7 +250,7 @@ class OperatorAliasRuntimeBackingTest {
         val loader = platformClassLoaderOf("kettle/sample/Box" to result.value.rootBytes)
         val boxClass = loader.loadClass("kettle.sample.Box")
         val instance = boxClass.getDeclaredConstructor().newInstance()
-        boxClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(instance, 5) shouldBe 10
+        boxClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(instance, 5) shouldEqual 10
         shouldThrow<NoSuchMethodException> {
             boxClass.getMethod("unary_-", Int::class.javaPrimitiveType)
         }
@@ -336,7 +336,7 @@ class OperatorAliasRuntimeBackingTest {
 
         val returned = moduleClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(module, 5)
         withClue("expected apply(5) to call through to the real invoke(5) = 5 + 100") {
-            returned shouldBe 105
+            returned shouldEqual 105
         }
     }
 
@@ -374,7 +374,7 @@ class OperatorAliasRuntimeBackingTest {
 
         val returned = holderClass.getMethod("apply", Int::class.javaPrimitiveType).invoke(holder, 5)
         withClue("expected apply(5) to call through Point.Companion.invoke(5) = 5 + 100") {
-            returned shouldBe 105
+            returned shouldEqual 105
         }
     }
 
@@ -449,8 +449,8 @@ class OperatorAliasRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tempDir)
         sidecar.shouldNotExist()
         report.verified.shouldBeEmpty()
-        report.backed shouldBe listOf(classFile)
-        report.skipped shouldBe expected.value.skipped
-        Files.readAllBytes(classFile) shouldBe expected.value.rootBytes
+        report.backed shouldEqual listOf(classFile)
+        report.skipped shouldEqual expected.value.skipped
+        Files.readAllBytes(classFile).toList() shouldEqual expected.value.rootBytes.toList()
     }
 }

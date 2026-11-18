@@ -23,9 +23,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 
@@ -142,8 +142,8 @@ class NestedClassMappingTest {
             .single { it.simpleName == NES("Left") }
         // The alias target must be owner-qualified, not a bare top-level `Left`, because the real class
         // is `Either$Left`.
-        companion.traitParents shouldBe listOf(Scala3TypeRef.MIRROR_PRODUCT)
-        companion.typeAliases shouldBe
+        companion.traitParents shouldEqual listOf(Scala3TypeRef.MIRROR_PRODUCT)
+        companion.typeAliases shouldEqual
             listOf(
                 Scala3TypeAlias(
                     NES("MirroredMonoType"),
@@ -169,14 +169,14 @@ class NestedClassMappingTest {
         result.diagnostics.shouldBeEmpty()
 
         val unit = result.units.single().unit
-        unit.objectDef.shouldNotBeNull().simpleName shouldBe NES("Widget")
+        unit.objectDef.shouldNotBeNull().simpleName shouldEqual NES("Widget")
         // The companion's own members (none here) stay on objectDef itself; nestedClasses carries only the
         // member-less type handle that lets `Widget.Companion` resolve as a type.
         val handle = unit.objectDef
             .shouldNotBeNull()
             .nestedClasses
             .single()
-        handle.simpleName shouldBe NES("Companion")
+        handle.simpleName shouldEqual NES("Companion")
         handle.methods.shouldBeEmpty()
         handle.values.shouldBeEmpty()
     }
@@ -203,11 +203,11 @@ class NestedClassMappingTest {
             .methods
             .single { it.name == NES("thing") }
         val ref = method.returnType
-        ref.simpleName shouldBe NES("Left")
+        ref.simpleName shouldEqual NES("Left")
         ref.packageName.shouldBeNull()
         val owner = ref.owner.shouldNotBeNull()
-        owner.simpleName shouldBe NES("Either")
-        owner.packageName shouldBe PKG
+        owner.simpleName shouldEqual NES("Either")
+        owner.packageName shouldEqual PKG
     }
 
     @Test
@@ -387,9 +387,9 @@ class NestedClassMappingTest {
                 node = node.typeArguments.single()
                 depth++
             }
-            depth shouldBe DEPTH
+            depth shouldEqual DEPTH
             node.isTypeParameterRef.shouldBeTrue()
-            node.simpleName.toString() shouldBe "TOuter"
+            node.simpleName.toString() shouldEqual "TOuter"
         }
     }
 }

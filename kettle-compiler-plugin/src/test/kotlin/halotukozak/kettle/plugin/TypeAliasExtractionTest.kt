@@ -8,8 +8,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.string.shouldContainIgnoringCase
 import org.junit.jupiter.api.Test
 
@@ -52,11 +52,11 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        alias.name shouldBe NES("Name")
-        alias.target.dottedName shouldBe NES("kettle.sample.Box")
+        alias.name shouldEqual NES("Name")
+        alias.target.dottedName shouldEqual NES("kettle.sample.Box")
         alias.typeParameterNames.shouldBeEmpty()
-        alias.location.fileName shouldBe NES("Aliases.kt")
-        alias.location.line shouldNotBe 0
+        alias.location.fileName shouldEqual NES("Aliases.kt")
+        alias.location.line shouldNotEqual 0
     }
 
     @Test
@@ -88,8 +88,8 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        alias.name shouldBe NES("Pair2")
-        alias.typeParameterNames shouldBe listOf("T")
+        alias.name shouldEqual NES("Pair2")
+        alias.typeParameterNames shouldEqual listOf("T")
     }
 
     @Test
@@ -124,10 +124,10 @@ class TypeAliasExtractionTest {
             """.trimIndent(),
         )
         val alias = file.topLevelTypeAliases.single()
-        alias.name shouldBe NES("Handler")
-        alias.target.packageName shouldBe NES("kotlin")
-        alias.target.simpleName shouldBe NES("Function1")
-        alias.target.typeArguments.map { it.dottedName } shouldBe listOf(NES("kotlin.Int"), NES("kotlin.String"))
+        alias.name shouldEqual NES("Handler")
+        alias.target.packageName shouldEqual NES("kotlin")
+        alias.target.simpleName shouldEqual NES("Function1")
+        alias.target.typeArguments.map { it.dottedName } shouldEqual listOf(NES("kotlin.Int"), NES("kotlin.String"))
     }
 
     @Test

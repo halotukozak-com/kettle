@@ -5,9 +5,9 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.jetbrains.kotlin.descriptors.ClassKind
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
@@ -161,7 +161,7 @@ class DataClassIrOriginTest {
 
         withClue("full declaration list:\n" + point.describeDeclarations()) {
             listOf("equals", "hashCode", "toString").forAll { name ->
-                point.member(name).origin.toString() shouldBe SYNTHESIZED_MEMBER_ORIGIN_NAME
+                point.member(name).origin.toString() shouldEqual SYNTHESIZED_MEMBER_ORIGIN_NAME
             }
         }
     }
@@ -185,9 +185,9 @@ class DataClassIrOriginTest {
             "user-overridden toString origin was '$toStringOrigin'; full declaration list:\n" +
                 named.describeDeclarations(),
         ) {
-            toStringOrigin shouldBe USER_DEFINED_MEMBER_ORIGIN_NAME
+            toStringOrigin shouldEqual USER_DEFINED_MEMBER_ORIGIN_NAME
         }
-        toStringOrigin shouldNotBe SYNTHESIZED_MEMBER_ORIGIN_NAME
+        toStringOrigin shouldNotEqual SYNTHESIZED_MEMBER_ORIGIN_NAME
     }
 
     @Test
@@ -216,7 +216,7 @@ class DataClassIrOriginTest {
         withClue(
             "Kotlin forbids overriding copy, so its origin must be stable across a toString override",
         ) {
-            namedCopyOrigin shouldBe pointCopyOrigin
+            namedCopyOrigin shouldEqual pointCopyOrigin
         }
 
         val pointComponent1Origin = point.member("component1").origin.toString()
@@ -224,7 +224,7 @@ class DataClassIrOriginTest {
         withClue(
             "Kotlin forbids overriding componentN, so its origin must be stable across a toString override",
         ) {
-            namedComponent1Origin shouldBe pointComponent1Origin
+            namedComponent1Origin shouldEqual pointComponent1Origin
         }
     }
 
@@ -238,7 +238,7 @@ class DataClassIrOriginTest {
             enum class Color(val rgb: Int) { RED(0xFF0000), GREEN(0x00FF00) }
             """.trimIndent(),
         )
-        module.findClass("Color").kind shouldBe ClassKind.ENUM_CLASS
+        module.findClass("Color").kind shouldEqual ClassKind.ENUM_CLASS
 
         val entries = captureEnumEntries(
             "Color.kt",
@@ -250,7 +250,7 @@ class DataClassIrOriginTest {
             "Color",
         )
         withClue("enum entries were not RED, GREEN in that order; captured entries were:\n$entries") {
-            entries.map { it.name } shouldBe listOf("RED", "GREEN")
+            entries.map { it.name } shouldEqual listOf("RED", "GREEN")
         }
         entries.forAll { entry ->
             entry.hasInitializer.shouldBeTrue()
@@ -270,7 +270,7 @@ class DataClassIrOriginTest {
             }
         """.trimIndent()
         val entries = captureEnumEntries("State.kt", source, "State")
-        entries.map { it.name } shouldBe listOf("WAITING", "TALKING")
+        entries.map { it.name } shouldEqual listOf("WAITING", "TALKING")
 
         entries.forAll { entry -> entry.hasCorrespondingClass.shouldBeTrue() }
     }

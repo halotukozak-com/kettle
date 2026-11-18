@@ -18,7 +18,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -258,31 +258,31 @@ class VarargFixtureTest {
         }) {
             countArrayMember.shouldNotBeNull()
         }
-        echo.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
-        echoPairs.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
-        countArray.descriptor shouldBe NES("([Ljava/lang/String;)I")
+        echo.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
+        echoPairs.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
+        countArray.descriptor shouldEqual NES("([Ljava/lang/String;)I")
         val leadingVararg = withClue({
             "expected the facade to declare leadingVararg; methods were: ${facts.methodSignatures}"
         }) {
             leadingVarargMember.shouldNotBeNull()
         }
-        leadingVararg.descriptor shouldBe NES("([Ljava/lang/String;I)I")
+        leadingVararg.descriptor shouldEqual NES("([Ljava/lang/String;I)I")
         varargsFlaggedMembers.shouldBeEmpty()
 
         directResult.shouldCompile()
-        directOutcome?.getOrThrow() shouldBe 3
+        directOutcome?.getOrThrow() shouldEqual 3
 
         spreadResult.shouldCompile()
-        spreadOutcome?.getOrThrow() shouldBe 2
+        spreadOutcome?.getOrThrow() shouldEqual 2
 
         pairResult.shouldCompile()
-        pairOutcome?.getOrThrow() shouldBe 2
+        pairOutcome?.getOrThrow() shouldEqual 2
 
         controlResult.shouldCompile()
-        controlOutcome?.getOrThrow() shouldBe 4
+        controlOutcome?.getOrThrow() shouldEqual 4
 
         leadingResult.shouldCompile()
-        leadingOutcome?.getOrThrow() shouldBe 7
+        leadingOutcome?.getOrThrow() shouldEqual 7
 
         directRefs.shouldReferenceMember(facadeInternalName, "echo", "(Lscala/collection/immutable/Seq;)I")
         directRefs shouldNotReferenceOwner "kettle/vararg/EchoKt"
@@ -442,18 +442,18 @@ class VarargFixtureTest {
         }) {
             mergePairMember.shouldNotBeNull()
         }
-        mergeString.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
-        mergePair.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
+        mergeString.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
+        mergePair.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
         bareMergeMembers.shouldBeEmpty()
 
         mergeStringResult.shouldCompile()
-        mergeStringOutcome?.getOrThrow() shouldBe 3
+        mergeStringOutcome?.getOrThrow() shouldEqual 3
 
         mergePairResult.shouldCompile()
-        mergePairOutcome?.getOrThrow() shouldBe 10
+        mergePairOutcome?.getOrThrow() shouldEqual 10
 
         mergeSpreadResult.shouldCompile()
-        mergeSpreadOutcome?.getOrThrow() shouldBe 3
+        mergeSpreadOutcome?.getOrThrow() shouldEqual 3
 
         mergeStringRefs.shouldReferenceMember(
             facadeInternalName,
@@ -486,9 +486,9 @@ class VarargFixtureTest {
         val sortedOfHost = plainFacts.methods.singleOrNull { it.name == NES("sortedOf") }
         val maxOfAllHost = plainFacts.methods.singleOrNull { it.name == NES("maxOfAll") }
         val totalLengthHost = plainFacts.methods.singleOrNull { it.name == NES("totalLength") }
-        sortedOfHost?.descriptor shouldBe NES("([Ljava/lang/Comparable;)Ljava/util/List;")
-        maxOfAllHost?.descriptor shouldBe NES("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;")
-        totalLengthHost?.descriptor shouldBe NES("([Ljava/lang/CharSequence;)I")
+        sortedOfHost?.descriptor shouldEqual NES("([Ljava/lang/Comparable;)Ljava/util/List;")
+        maxOfAllHost?.descriptor shouldEqual NES("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;")
+        totalLengthHost?.descriptor shouldEqual NES("([Ljava/lang/CharSequence;)I")
 
         val d = deriveRecording(tmp, "bounded-vararg")
 
@@ -663,16 +663,16 @@ class VarargFixtureTest {
         varargsFlaggedMembers.shouldBeEmpty()
 
         sortedResult.shouldCompile()
-        sortedOutcome?.getOrThrow() shouldBe "[a, b, c]"
+        sortedOutcome?.getOrThrow() shouldEqual "[a, b, c]"
 
         maxResult.shouldCompile()
-        maxOutcome?.getOrThrow() shouldBe "d"
+        maxOutcome?.getOrThrow() shouldEqual "d"
 
         maxSpreadResult.shouldCompile()
-        maxSpreadOutcome?.getOrThrow() shouldBe "z"
+        maxSpreadOutcome?.getOrThrow() shouldEqual "z"
 
         lengthResult.shouldCompile()
-        lengthOutcome?.getOrThrow() shouldBe 5
+        lengthOutcome?.getOrThrow() shouldEqual 5
 
         withClue(
             "expected the Sorted probe's own call site to reach $facadeInternalName.sortedOf with a Seq-shaped " +

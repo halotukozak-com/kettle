@@ -4,7 +4,7 @@ import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 
 class MetadataDiagnosticSubjectTest {
@@ -21,7 +21,7 @@ class MetadataDiagnosticSubjectTest {
 
         context(KSourceLocation.UNKNOWN) { subjects.forEach { diagnostics.skip(NES(it), "reason") } }
 
-        diagnostics.all.map { it.subject } shouldBe subjects.map(::NES)
+        diagnostics.all.map { it.subject } shouldEqual subjects.map(::NES)
     }
 
     @Test
@@ -30,7 +30,7 @@ class MetadataDiagnosticSubjectTest {
 
         val subject: NonEmptyString = diagnostic.subject
 
-        subject shouldBe NES("kettle/core/A")
-        subject.toString() shouldBe "kettle/core/A"
+        subject shouldEqual NES("kettle/core/A")
+        subject.toString() shouldEqual "kettle/core/A"
     }
 }

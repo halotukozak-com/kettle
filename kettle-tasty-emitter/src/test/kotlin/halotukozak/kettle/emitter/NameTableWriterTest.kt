@@ -7,8 +7,8 @@ import halotukozak.kettle.emitter.pickle.TastyVersionTarget
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThan
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
 
@@ -50,22 +50,22 @@ class NameTableWriterTest {
 
     @Test
     fun `the emitter target version is pinned to the LTS floor and drifts from the tasty-core artifact`() {
-        TastyVersionTarget.MAJOR shouldBe 28
-        TastyVersionTarget.MINOR shouldBe 3
-        TastyVersionTarget.EXPERIMENTAL shouldBe 0
-        TastyFormat.MajorVersion() shouldBe 28
+        TastyVersionTarget.MAJOR shouldEqual 28
+        TastyVersionTarget.MINOR shouldEqual 3
+        TastyVersionTarget.EXPERIMENTAL shouldEqual 0
+        TastyFormat.MajorVersion() shouldEqual 28
         withClue(
             "tasty-core's own minor version must differ from Kettle's target, otherwise this guard is vacuous",
         ) {
-            TastyFormat.MinorVersion() shouldNotBe TastyVersionTarget.MINOR
+            TastyFormat.MinorVersion() shouldNotEqual TastyVersionTarget.MINOR
         }
     }
 
     @Test
     fun `ASTs is interned at index 0 without being asked for`() {
         val names = NameTableWriter()
-        names.size shouldBe 1
-        names.utf8("ASTs") shouldBe 0
+        names.size shouldEqual 1
+        names.utf8("ASTs") shouldEqual 0
     }
 
     @Test
@@ -73,8 +73,8 @@ class NameTableWriterTest {
         val names = NameTableWriter()
         val first = names.utf8("Bar")
         val second = names.utf8("Bar")
-        second shouldBe first
-        names.size shouldBe 2
+        second shouldEqual first
+        names.size shouldEqual 2
     }
 
     @Test
@@ -82,7 +82,7 @@ class NameTableWriterTest {
         val names = NameTableWriter()
         names.qualified(NES("scala.annotation.internal.SourceFile"))
         val decoded = decode(names.toByteArray())
-        decoded shouldBe
+        decoded shouldEqual
             listOf(
                 "ASTs",
                 "scala",
@@ -105,8 +105,8 @@ class NameTableWriterTest {
         names.utf8("scala")
 
         val bytes = names.toByteArray()
-        bytes.size shouldBe 85
-        decode(bytes) shouldBe
+        bytes.size shouldEqual 85
+        decode(bytes) shouldEqual
             listOf(
                 "ASTs",
                 "kettle",
@@ -130,13 +130,13 @@ class NameTableWriterTest {
         val names = NameTableWriter()
         val base = names.utf8("Solo")
         val moduleClass = names.objectClass(base)
-        moduleClass shouldBe base + 1
-        names.objectClass(base) shouldBe moduleClass
+        moduleClass shouldEqual base + 1
+        names.objectClass(base) shouldEqual moduleClass
         val bytes = names.toByteArray()
         // last entry: tag 23, nat-encoded payload length 1 (continuation bit set: 0x80 | 1), payload = nat(base)
-        (bytes[bytes.size - 3].toInt() and 0xFF) shouldBe 23
-        (bytes[bytes.size - 2].toInt() and 0xFF) shouldBe (0x80 or 1)
-        (bytes[bytes.size - 1].toInt() and 0xFF) shouldBe (0x80 or base)
+        (bytes[bytes.size - 3].toInt() and 0xFF) shouldEqual 23
+        (bytes[bytes.size - 2].toInt() and 0xFF) shouldEqual (0x80 or 1)
+        (bytes[bytes.size - 1].toInt() and 0xFF) shouldEqual (0x80 or base)
     }
 
     @Test
@@ -152,7 +152,7 @@ class NameTableWriterTest {
         val original = refs.utf8("<init>")
         val result = refs.qualified(NES("java.lang.Object"))
         refs.signedRef(original, result)
-        refs.toByteArray() shouldBe viaStrings
+        refs.toByteArray().toList() shouldEqual viaStrings.toList()
     }
 
     @Test
@@ -163,6 +163,6 @@ class NameTableWriterTest {
         val fq = names.qualified(NES("kettle.emitted.Solo"))
         val ctor = names.signedRef(names.utf8("<init>"), names.objectClass(fq))
         ctor shouldBeGreaterThan 0
-        simple shouldNotBe pkg
+        simple shouldNotEqual pkg
     }
 }

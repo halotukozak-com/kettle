@@ -11,8 +11,8 @@ import halotukozak.kettle.emitter.support.platformClassLoaderOf
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -194,7 +194,7 @@ class InlineBodyTransplantRuntimeBackingTest {
         val instance = cls.getDeclaredConstructor().newInstance()
         val method = cls.getMethod("wrap", Int::class.javaPrimitiveType)
         Modifier.isPublic(method.modifiers).shouldBeTrue()
-        method.invoke(instance, 21) shouldBe 42
+        method.invoke(instance, 21) shouldEqual 42
     }
 
     @Test

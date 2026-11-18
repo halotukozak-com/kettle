@@ -7,7 +7,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -219,7 +219,7 @@ class NativeScalaRuntimeShapeTest {
             "expected:\n" + expected.sortedBy { it.toString() }.joinToString("\n") +
                 "\nactual:\n" + actual.sortedBy { it.toString() }.joinToString("\n"),
         ) {
-            actual.sortedBy { it.toString() } shouldBe expected.sortedBy { it.toString() }
+            actual.sortedBy { it.toString() } shouldEqual expected.sortedBy { it.toString() }
         }
     }
 

@@ -16,8 +16,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -50,8 +50,8 @@ class ContextParameterMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
-        method.contextParams.single().type shouldBe Scala3TypeRef(PKG, NES("Logger"))
+        method.contextParams.map { it.name.toString() } shouldEqual listOf("logger")
+        method.contextParams.single().type shouldEqual Scala3TypeRef(PKG, NES("Logger"))
         method.params.shouldBeEmpty()
     }
 
@@ -78,7 +78,7 @@ class ContextParameterMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.contextParams.map { it.name.toString() } shouldBe listOf("logger", "extra")
+        method.contextParams.map { it.name.toString() } shouldEqual listOf("logger", "extra")
     }
 
     @Test
@@ -102,7 +102,7 @@ class ContextParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("plain")
+        methods.map { it.name.toString() } shouldEqual listOf("plain")
     }
 
     @Test
@@ -122,8 +122,8 @@ class ContextParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("greet", "plain")
-        methods.first().contextParams.map { it.name.toString() } shouldBe listOf("my logger")
+        methods.map { it.name.toString() } shouldEqual listOf("greet", "plain")
+        methods.first().contextParams.map { it.name.toString() } shouldEqual listOf("my logger")
     }
 
     @Test
@@ -139,7 +139,7 @@ class ContextParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .map { it.name.toString() } shouldBe listOf("parses empty input", "größe")
+            .map { it.name.toString() } shouldEqual listOf("parses empty input", "größe")
     }
 
     @Test
@@ -155,7 +155,7 @@ class ContextParameterMappingTest {
             .unit.classDef
             .shouldNotBeNull()
             .methods
-            .map { it.name.toString() } shouldBe listOf("add one")
+            .map { it.name.toString() } shouldEqual listOf("add one")
     }
 
     @Test
@@ -178,7 +178,7 @@ class ContextParameterMappingTest {
             .unit.classDef
             .shouldNotBeNull()
             .methods
-            .map { it.name.toString() } shouldBe listOf("a\$u0020b")
+            .map { it.name.toString() } shouldEqual listOf("a\$u0020b")
     }
 
     /**
@@ -206,9 +206,9 @@ class ContextParameterMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
-        method.receiverParam?.name?.toString() shouldBe "self"
-        method.receiverParam?.type shouldBe Scala3TypeRef(PKG, NES("Box"))
+        method.contextParams.map { it.name.toString() } shouldEqual listOf("logger")
+        method.receiverParam?.name?.toString() shouldEqual "self"
+        method.receiverParam?.type shouldEqual Scala3TypeRef(PKG, NES("Box"))
         method.isExtension.shouldBeTrue()
     }
 
@@ -257,7 +257,7 @@ class ContextParameterMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
+        method.contextParams.map { it.name.toString() } shouldEqual listOf("logger")
     }
 
     @Test
@@ -279,7 +279,7 @@ class ContextParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("plus")
+        methods.map { it.name.toString() } shouldEqual listOf("plus")
         methods.single().params shouldHaveSize 1
     }
 

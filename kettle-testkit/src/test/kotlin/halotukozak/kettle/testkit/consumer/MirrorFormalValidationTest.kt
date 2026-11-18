@@ -8,10 +8,10 @@ import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldBeADirectory
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -148,7 +148,7 @@ class MirrorFormalValidationTest {
         withClue(
             "ordinal must genuinely discriminate cases, not degenerate to a constant, on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            square shouldNotBe circle
+            square shouldNotEqual circle
         }
     }
 
@@ -243,7 +243,7 @@ class MirrorFormalValidationTest {
                 "re-confirm Kettle still only emits the STANDARD companion surface (no hand-rolled derivation), " +
                 "then update this baseline",
         ) {
-            surfaceFiles shouldBe baseline
+            surfaceFiles shouldEqual baseline
         }
     }
 

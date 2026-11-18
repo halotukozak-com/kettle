@@ -3,8 +3,8 @@ package halotukozak.kettle.gradle
 import halotukozak.kettle.model.KettlePluginCoordinates
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.gradle.testfixtures.ProjectBuilder
 import org.junit.jupiter.api.Test
 import java.util.Properties
@@ -18,15 +18,15 @@ class KettleGradlePluginTest {
 
     @Test
     fun `the compiler plugin id is the shared constant, not a literal`() {
-        KettleGradlePlugin().getCompilerPluginId() shouldBe KettlePluginCoordinates.PLUGIN_ID
+        KettleGradlePlugin().getCompilerPluginId() shouldEqual KettlePluginCoordinates.PLUGIN_ID
     }
 
     @Test
     fun `the plugin artifact is the published compiler plugin coordinate at this build's version`() {
         val artifact = KettleGradlePlugin().getPluginArtifact()
-        artifact.groupId shouldBe "com.halotukozak"
-        artifact.artifactId shouldBe "kettle-compiler-plugin"
-        artifact.version shouldBe expectedVersion
+        artifact.groupId shouldEqual "com.halotukozak"
+        artifact.artifactId shouldEqual "kettle-compiler-plugin"
+        artifact.version shouldEqual expectedVersion
     }
 
     @Test
@@ -35,7 +35,7 @@ class KettleGradlePluginTest {
             .getResourceAsStream(KettleGradlePlugin.VERSION_RESOURCE)
         val resource = stream.shouldNotBeNull()
         val properties = Properties().also { p -> resource.use { p.load(it) } }
-        properties.getProperty("version") shouldBe expectedVersion
+        properties.getProperty("version") shouldEqual expectedVersion
     }
 
     @Test
@@ -50,7 +50,7 @@ class KettleGradlePluginTest {
             descriptor.shouldNotBeNull()
         }
         val properties = Properties().also { p -> descriptorUrl.openStream().use { p.load(it) } }
-        properties.getProperty("implementation-class") shouldBe "halotukozak.kettle.gradle.KettleGradlePlugin"
+        properties.getProperty("implementation-class") shouldEqual "halotukozak.kettle.gradle.KettleGradlePlugin"
     }
 
     @Test
@@ -60,7 +60,7 @@ class KettleGradlePluginTest {
         project.pluginManager.apply(KettleGradlePlugin::class.java)
         project.plugins.hasPlugin(KettleGradlePlugin::class.java).shouldBeTrue()
         withClue("all wiring must be per-compilation; apply() must not register tasks") {
-            project.tasks.names.toSet() shouldBe tasksBefore
+            project.tasks.names.toSet() shouldEqual tasksBefore
         }
     }
 }

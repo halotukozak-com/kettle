@@ -3,7 +3,7 @@ package halotukozak.kettle.plugin.support
 import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.SourceFile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -36,7 +36,7 @@ internal fun compilePlainFixtureJar(
     }
     val result = compilation.compile()
     withClue({ "plain fixture $fileName did not compile: ${result.messages}" }) {
-        result.exitCode shouldBe KotlinCompilation.ExitCode.OK
+        result.exitCode shouldEqual KotlinCompilation.ExitCode.OK
     }
     val classesDir = result.outputDirectory.toPath()
     val out = tmp.resolve(jarName)

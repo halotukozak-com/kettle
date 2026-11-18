@@ -11,8 +11,8 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -58,11 +58,11 @@ class DeterministicAssemblyTest {
 
         val bytesA = Files.readAllBytes(resultA.jar)
         val bytesB = Files.readAllBytes(resultB.jar)
-        bytesA shouldBe bytesB
+        bytesA.toList() shouldEqual bytesB.toList()
 
         val digestA = sha256(bytesA)
         val digestB = sha256(bytesB)
-        digestB shouldBe digestA
+        digestB shouldEqual digestA
 
         println("Kettle DJAR-03 evidence: derived jar SHA-256 (both assemblies) = $digestA")
     }
@@ -81,15 +81,15 @@ class DeterministicAssemblyTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        Files.exists(derived.jar) shouldBe true
+        Files.exists(derived.jar) shouldEqual true
 
         val afterBytes = Files.readAllBytes(dataEnumSealedFixtureJar)
         val afterDigest = sha256(afterBytes)
         val afterMtime = Files.getLastModifiedTime(dataEnumSealedFixtureJar)
 
-        beforeBytes shouldBe afterBytes
-        afterDigest shouldBe beforeDigest
-        afterMtime shouldBe beforeMtime
+        beforeBytes.toList() shouldEqual afterBytes.toList()
+        afterDigest shouldEqual beforeDigest
+        afterMtime shouldEqual beforeMtime
 
         println("Kettle criterion-1 evidence: input jar SHA-256 before = $beforeDigest, after = $afterDigest")
     }

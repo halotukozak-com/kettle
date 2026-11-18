@@ -12,9 +12,9 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -61,9 +61,9 @@ class FidelityReachDifferentialTest {
         // Monomorphic typealias + alias-to-nested-type: the sealed Tree hierarchy and both aliases.
         assertClassesEqual(oracle, metadata.module, "Tree")
         val nameAlias = topLevelTypeAliasNamed(oracle, "Name")
-        topLevelTypeAliasNamed(metadata.module, "Name").target.dottedName shouldBe nameAlias.target.dottedName
+        topLevelTypeAliasNamed(metadata.module, "Name").target.dottedName shouldEqual nameAlias.target.dottedName
         val leafAlias = topLevelTypeAliasNamed(oracle, "LeafAlias")
-        topLevelTypeAliasNamed(metadata.module, "LeafAlias").target.dottedName shouldBe leafAlias.target.dottedName
+        topLevelTypeAliasNamed(metadata.module, "LeafAlias").target.dottedName shouldEqual leafAlias.target.dottedName
         // Class-member operator.
         assertClassesEqual(oracle, metadata.module, "Vec")
         // Delegated + mutable properties.
@@ -82,7 +82,7 @@ class FidelityReachDifferentialTest {
 
     @Test
     fun `the metadata path reports only located, benign diagnostics on the clean reach fixture`() {
-        metadata.diagnostics.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+        metadata.diagnostics.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
         // Expected, benign, located diagnostics only: the `@JvmInline value class` DECLARATION skip
         // (`UserId` / `Slug` in `InnerAndValue.kt`) -- the front-end's out-of-scope guard, mirroring
         // `IrModuleExtractor`'s own value-class early-return (which emits nothing at all); the value-class

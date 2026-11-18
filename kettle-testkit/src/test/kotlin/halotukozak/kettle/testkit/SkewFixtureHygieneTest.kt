@@ -13,7 +13,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
@@ -215,14 +215,14 @@ class SkewFixtureHygieneTest {
         kt20Mv.shouldNotBeNull()
         kt19Mv.shouldNotBeNull()
         withClue("expected the pinned kotlinc build's mv to start with major 2, got $kt25Mv") {
-            kt25Mv.first() shouldBe 2
+            kt25Mv.first() shouldEqual 2
         }
-        kt24Mv shouldBe listOf(2, 4, 0)
-        kt23Mv shouldBe listOf(2, 3, 0)
-        kt22Mv shouldBe listOf(2, 2, 0)
-        kt21Mv shouldBe listOf(2, 1, 0)
-        kt20Mv shouldBe listOf(2, 0, 0)
-        kt19Mv shouldBe listOf(1, 9, 0)
+        kt24Mv shouldEqual listOf(2, 4, 0)
+        kt23Mv shouldEqual listOf(2, 3, 0)
+        kt22Mv shouldEqual listOf(2, 2, 0)
+        kt21Mv shouldEqual listOf(2, 1, 0)
+        kt20Mv shouldEqual listOf(2, 0, 0)
+        kt19Mv shouldEqual listOf(1, 9, 0)
         withClue(
             "expected all seven mv arrays to be pairwise different: kt25=$kt25Mv kt24=$kt24Mv kt23=$kt23Mv kt22=$kt22Mv kt21=$kt21Mv kt20=$kt20Mv kt19=$kt19Mv",
         ) {

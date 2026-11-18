@@ -10,7 +10,7 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyList
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -46,7 +46,7 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldHaveSignature returns the receiver when parameter and return types match`() {
-        (plain.shouldHaveSignature([Scala3TypeRef.INT, Scala3TypeRef.STRING], Scala3TypeRef.STRING)) shouldBe plain
+        (plain.shouldHaveSignature([Scala3TypeRef.INT, Scala3TypeRef.STRING], Scala3TypeRef.STRING)) shouldEqual plain
     }
 
     @Test
@@ -63,7 +63,7 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldHaveParamTypes returns the receiver when the types match`() {
-        (plain shouldHaveParamTypes [Scala3TypeRef.INT, Scala3TypeRef.STRING]) shouldBe plain
+        (plain shouldHaveParamTypes [Scala3TypeRef.INT, Scala3TypeRef.STRING]) shouldEqual plain
     }
 
     @Test
@@ -77,7 +77,7 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldHaveReturnType returns the receiver when the type matches`() {
-        (plain shouldHaveReturnType Scala3TypeRef.STRING) shouldBe plain
+        (plain shouldHaveReturnType Scala3TypeRef.STRING) shouldEqual plain
     }
 
     @Test
@@ -90,7 +90,7 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldBeDefaultForward returns the receiver for a matching forwarder`() {
-        (dropAc.shouldBeDefaultForward(5, ["a", "c"])) shouldBe dropAc
+        (dropAc.shouldBeDefaultForward(5, ["a", "c"])) shouldEqual dropAc
     }
 
     @Test
@@ -132,7 +132,7 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldBeDefaultForwardWithMask returns the receiver when the mask matches`() {
-        (dropB shouldBeDefaultForwardWithMask 2) shouldBe dropB
+        (dropB shouldBeDefaultForwardWithMask 2) shouldEqual dropB
     }
 
     @Test
@@ -159,7 +159,7 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldHaveJvmOwner returns the receiver when the owner matches`() {
-        (plain shouldHaveJvmOwner JvmInternalName("sample/GreetKt")) shouldBe plain
+        (plain shouldHaveJvmOwner JvmInternalName("sample/GreetKt")) shouldEqual plain
     }
 
     @Test
@@ -184,14 +184,14 @@ class Scala3MatchersTest {
             jvmOwnerInternalName = JvmInternalName("sample/HKt"),
         )
 
-        (value shouldHaveJvmOwner JvmInternalName("sample/HKt")) shouldBe value
+        (value shouldHaveJvmOwner JvmInternalName("sample/HKt")) shouldEqual value
         val error = shouldThrow<AssertionError> { value shouldHaveJvmOwner JvmInternalName("sample/OtherKt") }
         error.message.orEmpty() shouldContain "handle should have JVM owner sample/OtherKt but was sample/HKt"
     }
 
     @Test
     fun `shouldHaveSingleMethodNamed returns the one method with that name`() {
-        (listOf(plain, ordinary) shouldHaveSingleMethodNamed NES("greet")) shouldBe plain
+        (listOf(plain, ordinary) shouldHaveSingleMethodNamed NES("greet")) shouldEqual plain
     }
 
     @Test

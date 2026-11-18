@@ -11,8 +11,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -124,7 +124,7 @@ class ConsumerJarProofTest {
             )
         }
         withClue("expected 1 + 3 + 40 == 44 on Scala ${ScalaOracle.scalaVersion}") {
-            value shouldBe 44
+            value shouldEqual 44
         }
     }
 
@@ -162,7 +162,7 @@ class ConsumerJarProofTest {
             "run",
             7,
         )
-        value shouldBe 7
+        value shouldEqual 7
     }
 
     private val fieldShapeSrc = """
@@ -260,7 +260,7 @@ class ConsumerJarProofTest {
                 "on ${ScalaOracle.scalaVersion} (standalone-.tasty compile-time resolution exists from Scala 3.8) " +
                 "-- got:\n${fieldResult.output}",
         ) {
-            fieldResult.success shouldBe resolvesBareTasty
+            fieldResult.success shouldEqual resolvesBareTasty
         }
 
         // Regardless of the compile-time leg divergence above: if it compiled, RUNG-3 EXECUTION must still
@@ -316,7 +316,7 @@ class ConsumerJarProofTest {
                 "own Java-interop shape (ToyKModule's own TASTY never declared getX); before Scala 3.8 the " +
                 ".tasty is ignored and the .class shape stays visible -- got:\n${javaShapeResult.output}",
         ) {
-            javaShapeResult.success shouldBe !resolvesBareTasty
+            javaShapeResult.success shouldEqual !resolvesBareTasty
         }
 
         // A narrower question than the implicit default-resolution behaviour above: does the oracle advertise a

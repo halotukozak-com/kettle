@@ -14,8 +14,8 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -79,7 +79,7 @@ class VarargMappingTest {
             .params
             .single()
         param.isVararg.shouldBeTrue()
-        param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
+        param.type shouldEqual Scala3TypeRef.array(Scala3TypeRef.STRING)
     }
 
     @Test
@@ -102,7 +102,7 @@ class VarargMappingTest {
         param.isVararg.shouldBeTrue()
         param.type.typeArguments
             .single()
-            .simpleName shouldBe NES("Pair")
+            .simpleName shouldEqual NES("Pair")
     }
 
     @Test
@@ -120,7 +120,7 @@ class VarargMappingTest {
             .params
             .single()
         param.isVararg.shouldBeFalse()
-        param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
+        param.type shouldEqual Scala3TypeRef.array(Scala3TypeRef.STRING)
     }
 
     @Test
@@ -136,9 +136,9 @@ class VarargMappingTest {
         val result = mapHolder(fn)
         result.diagnostics.shouldBeEmpty()
         val params = result.methods().single { it.name == NES("leadingVararg") }.params
-        params.map { it.name } shouldBe [NES("parts"), NES("tail")]
+        params.map { it.name } shouldEqual [NES("parts"), NES("tail")]
         params.first().isVararg.shouldBeFalse()
-        params.first().type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
+        params.first().type shouldEqual Scala3TypeRef.array(Scala3TypeRef.STRING)
     }
 
     @Test
@@ -159,7 +159,7 @@ class VarargMappingTest {
             .params
             .single()
         param.isVararg.shouldBeFalse()
-        param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.STRING)
+        param.type shouldEqual Scala3TypeRef.array(Scala3TypeRef.STRING)
     }
 
     @Test
@@ -176,7 +176,7 @@ class VarargMappingTest {
         result.diagnostics.shouldBeEmpty()
         val params = result.methods().single { it.name == NES("leadingInts") }.params
         params.first().isVararg.shouldBeFalse()
-        params.first().type shouldBe Scala3TypeRef.array(Scala3TypeRef.INT)
+        params.first().type shouldEqual Scala3TypeRef.array(Scala3TypeRef.INT)
     }
 
     @Test
@@ -210,7 +210,7 @@ class VarargMappingTest {
         for ((arrayName, element) in primitives) {
             val param = methods.single { it.name == NES("sum$arrayName") }.params.single()
             param.isVararg.shouldBeTrue()
-            param.type shouldBe Scala3TypeRef.array(element)
+            param.type shouldEqual Scala3TypeRef.array(element)
         }
     }
 
@@ -229,7 +229,7 @@ class VarargMappingTest {
             .params
             .single()
         param.isVararg.shouldBeFalse()
-        param.type shouldBe Scala3TypeRef.array(Scala3TypeRef.INT)
+        param.type shouldEqual Scala3TypeRef.array(Scala3TypeRef.INT)
     }
 
     @Test

@@ -3,9 +3,9 @@ package halotukozak.kettle.consumer
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
@@ -57,8 +57,8 @@ class SignedJarHygieneTest {
         val out = SignedJarHygiene.stripSignature(input)
         val parsed = Manifest(ByteArrayInputStream(out))
 
-        parsed.mainAttributes.getValue("Manifest-Version") shouldBe "1.0"
-        parsed.mainAttributes.getValue("Multi-Release") shouldBe "true"
+        parsed.mainAttributes.getValue("Manifest-Version") shouldEqual "1.0"
+        parsed.mainAttributes.getValue("Multi-Release") shouldEqual "true"
         parsed.mainAttributes.keys
             .filter { it.toString().equals("Sealed", ignoreCase = true) }
             .shouldBeEmpty()
@@ -87,7 +87,7 @@ class SignedJarHygieneTest {
         val parsed = Manifest(ByteArrayInputStream(out))
 
         val kept = parsed.entries["kettle/signed/Ticket.class"].shouldNotBeNull()
-        kept.getValue("Content-Type") shouldBe "application/x-kettle"
+        kept.getValue("Content-Type") shouldEqual "application/x-kettle"
         kept.keys.filter { it.toString().endsWith("-Digest") }.shouldBeEmpty()
     }
 
@@ -101,7 +101,7 @@ class SignedJarHygieneTest {
         )
         val out = SignedJarHygiene.stripSignature(input)
         val parsed = Manifest(ByteArrayInputStream(out))
-        parsed.mainAttributes.getValue("Manifest-Version") shouldBe "1.0"
+        parsed.mainAttributes.getValue("Manifest-Version") shouldEqual "1.0"
     }
 
     @Test
@@ -115,6 +115,6 @@ class SignedJarHygieneTest {
         )
         val once = SignedJarHygiene.stripSignature(input)
         val twice = SignedJarHygiene.stripSignature(once)
-        once shouldBe twice
+        once.toList() shouldEqual twice.toList()
     }
 }

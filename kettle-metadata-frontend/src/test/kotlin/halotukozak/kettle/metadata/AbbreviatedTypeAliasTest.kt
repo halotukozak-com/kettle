@@ -6,8 +6,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -29,9 +29,9 @@ class AbbreviatedTypeAliasTest {
         val jvmFile = result.module.files.single { it.fileName == NES("AtomicsJvm.kt") }
         val jvmRef = jvmFile.topLevelFunctions.single { it.name == NES("jvmRef") }
 
-        jvmRef.returnType.packageName shouldBe NES("java.util.concurrent.atomic")
-        jvmRef.returnType.simpleName shouldBe NES("AtomicReference")
-        jvmRef.returnType.abbreviation shouldBe
+        jvmRef.returnType.packageName shouldEqual NES("java.util.concurrent.atomic")
+        jvmRef.returnType.simpleName shouldEqual NES("AtomicReference")
+        jvmRef.returnType.abbreviation shouldEqual
             KTypeAbbreviation(
                 NES("kettle.aliasfix"),
                 NES("AtomicRef"),
@@ -46,9 +46,9 @@ class AbbreviatedTypeAliasTest {
         val commonFile = result.module.files.single { it.fileName == NES("Atomics.kt") }
         val newRef = commonFile.topLevelFunctions.single { it.name == NES("newRef") }
 
-        newRef.returnType.packageName shouldBe NES("java.util.concurrent.atomic")
-        newRef.returnType.simpleName shouldBe NES("AtomicReference")
-        newRef.returnType.abbreviation shouldBe
+        newRef.returnType.packageName shouldEqual NES("java.util.concurrent.atomic")
+        newRef.returnType.simpleName shouldEqual NES("AtomicReference")
+        newRef.returnType.abbreviation shouldEqual
             KTypeAbbreviation(
                 packageName = NES("kettle.aliasfix"),
                 simpleName = NES("AtomicRef"),
@@ -64,9 +64,9 @@ class AbbreviatedTypeAliasTest {
         val readRef = commonFile.topLevelFunctions.single { it.name == NES("readRef") }
         val paramType = readRef.valueParameters.single().type
 
-        paramType.packageName shouldBe NES("java.util.concurrent.atomic")
-        paramType.simpleName shouldBe NES("AtomicReference")
-        paramType.abbreviation shouldBe
+        paramType.packageName shouldEqual NES("java.util.concurrent.atomic")
+        paramType.simpleName shouldEqual NES("AtomicReference")
+        paramType.abbreviation shouldEqual
             KTypeAbbreviation(
                 packageName = NES("kettle.aliasfix"),
                 simpleName = NES("AtomicRef"),
@@ -81,9 +81,9 @@ class AbbreviatedTypeAliasTest {
         val jvmFile = result.module.files.single { it.fileName == NES("AtomicsJvm.kt") }
         val newLock = jvmFile.topLevelFunctions.single { it.name == NES("newLock") }
 
-        newLock.returnType.packageName shouldBe NES("java.util.concurrent.locks")
-        newLock.returnType.simpleName shouldBe NES("ReentrantLock")
-        newLock.returnType.abbreviation shouldBe
+        newLock.returnType.packageName shouldEqual NES("java.util.concurrent.locks")
+        newLock.returnType.simpleName shouldEqual NES("ReentrantLock")
+        newLock.returnType.abbreviation shouldEqual
             KTypeAbbreviation(
                 packageName = NES("kettle.aliasfix"),
                 simpleName = NES("Lock"),
@@ -98,8 +98,8 @@ class AbbreviatedTypeAliasTest {
         val commonFile = result.module.files.single { it.fileName == NES("Atomics.kt") }
         val labelOf = commonFile.topLevelFunctions.single { it.name == NES("labelOf") }
 
-        labelOf.returnType.packageName shouldBe NES("kotlin")
-        labelOf.returnType.simpleName shouldBe NES("String")
+        labelOf.returnType.packageName shouldEqual NES("kotlin")
+        labelOf.returnType.simpleName shouldEqual NES("String")
         labelOf.returnType.abbreviation.shouldBeNull()
     }
 
@@ -112,8 +112,8 @@ class AbbreviatedTypeAliasTest {
         // Pre-change value, recorded here per this task's own behavior spec: `ArrayList<String>`'s expanded
         // identity is untouched by this plan either way -- only `abbreviation` is new, and it stays null for
         // a stdlib-declared alias.
-        names.returnType.packageName shouldBe NES("java.util")
-        names.returnType.simpleName shouldBe NES("ArrayList")
+        names.returnType.packageName shouldEqual NES("java.util")
+        names.returnType.simpleName shouldEqual NES("ArrayList")
         names.returnType.abbreviation.shouldBeNull()
     }
 
@@ -127,7 +127,7 @@ class AbbreviatedTypeAliasTest {
         val lock = jvmFile.topLevelTypeAliases.single { it.name == NES("Lock") }
         val label = commonFile.topLevelTypeAliases.single { it.name == NES("Label") }
 
-        atomicRef.typeParameterNames shouldBe listOf("T")
+        atomicRef.typeParameterNames shouldEqual listOf("T")
         atomicRef.expandsToPlatformClass.shouldBeTrue()
         lock.expandsToPlatformClass.shouldBeTrue()
         label.expandsToPlatformClass.shouldBeFalse()

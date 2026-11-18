@@ -8,7 +8,7 @@ import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -46,7 +46,7 @@ fun assertClassesEqual(
 ) {
     val expected = normalizeStandaloneClass(classIn(oracle, simpleName))
     val actual = normalizeStandaloneClass(classIn(metadataModule, simpleName))
-    withClue("class $simpleName diverges between the IR oracle and the metadata path") { actual shouldBe expected }
+    withClue("class $simpleName diverges between the IR oracle and the metadata path") { actual shouldEqual expected }
 }
 
 /** Depth-first search across every file's top-level classes AND their nested/companion classes. */

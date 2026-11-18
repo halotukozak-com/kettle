@@ -13,7 +13,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 
@@ -50,8 +50,8 @@ class NonIdentifierNameBackingSpecTest {
             .facade
         val forwarder = facade.forwarders.single()
 
-        forwarder.name shouldBe NES($$"list$u0020all")
-        forwarder.hostName shouldBe NES("list all")
+        forwarder.name shouldEqual NES($$"list$u0020all")
+        forwarder.hostName shouldEqual NES("list all")
     }
 
     @Test
@@ -74,9 +74,9 @@ class NonIdentifierNameBackingSpecTest {
             .operatorAliases
             .single()
 
-        alias.name shouldBe NES($$"add$u0020one")
-        alias.realMethodName shouldBe NES("add one")
-        alias.descriptor shouldBe NES("()I")
+        alias.name shouldEqual NES($$"add$u0020one")
+        alias.realMethodName shouldEqual NES("add one")
+        alias.descriptor shouldEqual NES("()I")
     }
 
     @Test
@@ -105,7 +105,7 @@ class NonIdentifierNameBackingSpecTest {
             .single()
             .operatorAliases
             .single()
-            .descriptor shouldBe NES("(Ljava/lang/String;I)I")
+            .descriptor shouldEqual NES("(Ljava/lang/String;I)I")
     }
 
     @Test
@@ -169,6 +169,6 @@ class NonIdentifierNameBackingSpecTest {
 
         parsed.facade.forwarders
             .single()
-            .hostName shouldBe NES("a b%20c")
+            .hostName shouldEqual NES("a b%20c")
     }
 }

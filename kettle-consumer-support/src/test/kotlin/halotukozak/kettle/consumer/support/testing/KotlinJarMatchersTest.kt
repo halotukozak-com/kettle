@@ -1,7 +1,7 @@
 package halotukozak.kettle.consumer.support.testing
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -22,7 +22,7 @@ class KotlinJarMatchersTest {
     ) {
         val jar = emptyJar(dir, "kotlin-stdlib-2.4.0.jar")
 
-        jar.shouldBeKotlinRuntimeJar() shouldBe jar
+        jar.shouldBeKotlinRuntimeJar() shouldEqual jar
     }
 
     @Test
@@ -43,7 +43,7 @@ class KotlinJarMatchersTest {
     ) {
         val jar = emptyJar(dir, "arrow-core-jvm-2.2.3.jar")
 
-        jar.shouldNotBeKotlinRuntimeJar() shouldBe jar
+        jar.shouldNotBeKotlinRuntimeJar() shouldEqual jar
     }
 
     @Test

@@ -8,9 +8,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -133,7 +133,7 @@ class DerivedJarAssemblerTest {
             outJar = tmp.resolve("derived-no-classpath.jar"),
         )
 
-        result.frontEndDiagnostics shouldBe expected
+        result.frontEndDiagnostics shouldEqual expected
     }
 
     @Test

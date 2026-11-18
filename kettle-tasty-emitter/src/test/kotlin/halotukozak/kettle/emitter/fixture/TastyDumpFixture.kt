@@ -13,7 +13,7 @@ import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.maps.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -204,7 +204,7 @@ object TastyDumpFixtureRunner {
                     scalaSources.keys.toList()
                 }
                 withClue("$dir's setup.properties 'sources' doesn't match its actual .scala files") {
-                    order.toSet() shouldBe scalaSources.keys
+                    order.toSet() shouldEqual scalaSources.keys
                 }
 
                 val stageOutDirs = mutableListOf<Path>()

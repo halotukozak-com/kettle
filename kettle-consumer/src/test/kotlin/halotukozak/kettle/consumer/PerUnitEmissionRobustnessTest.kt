@@ -11,9 +11,9 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
@@ -100,7 +100,7 @@ class PerUnitEmissionRobustnessTest {
         }
         val result = compilation.compile()
         withClue({ "robustness fixture did not compile: ${result.messages}" }) {
-            result.exitCode shouldBe KotlinCompilation.ExitCode.OK
+            result.exitCode shouldEqual KotlinCompilation.ExitCode.OK
         }
         val classesDir = result.outputDirectory.toPath()
         val out = tmp.resolve("robustness-fixture.jar")

@@ -1,7 +1,7 @@
 package halotukozak.kettle.util
 
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -29,10 +29,10 @@ class ZipFileTest {
         val jar = jarWith(dir, mapOf("a/Foo.class" to byteArrayOf(1, 2, 3), "b/Empty.class" to byteArrayOf()))
 
         ZipFile(jar.toFile()).use { zip ->
-            zip.getBytes("a/Foo.class")?.toList() shouldBe listOf<Byte>(1, 2, 3)
-            zip.getBytes("b/Empty.class")?.size shouldBe 0
+            zip.getBytes("a/Foo.class")?.toList() shouldEqual listOf<Byte>(1, 2, 3)
+            zip.getBytes("b/Empty.class")?.size shouldEqual 0
             val entry = zip.getEntry("a/Foo.class")!!
-            zip.getBytes(entry).toList() shouldBe listOf<Byte>(1, 2, 3)
+            zip.getBytes(entry).toList() shouldEqual listOf<Byte>(1, 2, 3)
         }
     }
 

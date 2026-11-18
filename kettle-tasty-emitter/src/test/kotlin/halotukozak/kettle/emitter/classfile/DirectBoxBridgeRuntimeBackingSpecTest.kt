@@ -22,8 +22,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -137,11 +137,11 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(f)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val bridge = spec.facade.directBoxBridges.single { it.name == NES("f") }
-        bridge.descriptor shouldBe NES("(I)Lkotlin/Result;")
-        bridge.hostDescriptor shouldBe NES("(I)Ljava/lang/Object;")
+        bridge.descriptor shouldEqual NES("(I)Lkotlin/Result;")
+        bridge.hostDescriptor shouldEqual NES("(I)Ljava/lang/Object;")
         bridge.returnBridged.shouldBeTrue()
         bridge.paramBridgedIndices.shouldBeEmpty()
-        bridge.receiverSource shouldBe DefaultReceiverSource.NONE
+        bridge.receiverSource shouldEqual DefaultReceiverSource.NONE
     }
 
     @Test
@@ -155,11 +155,11 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
         val spec = RuntimeBackingSpec.allFor(facadeUnit(g)).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val bridge = spec.facade.directBoxBridges.single { it.name == NES("g") }
-        bridge.descriptor shouldBe NES("(Lkotlin/Result;)Z")
-        bridge.hostDescriptor shouldBe NES("(Ljava/lang/Object;)Z")
+        bridge.descriptor shouldEqual NES("(Lkotlin/Result;)Z")
+        bridge.hostDescriptor shouldEqual NES("(Ljava/lang/Object;)Z")
         bridge.returnBridged.shouldBeFalse()
-        bridge.paramBridgedIndices shouldBe setOf(0)
-        bridge.receiverSource shouldBe DefaultReceiverSource.NONE
+        bridge.paramBridgedIndices shouldEqual setOf(0)
+        bridge.receiverSource shouldEqual DefaultReceiverSource.NONE
     }
 
     @Test
@@ -204,7 +204,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val insns = instructionsOf(result.value.moduleBytes, "f", bridge.descriptor.toString())
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ILOAD} 1",
                 "INVOKESTATIC ${bridge.hostInternalName}.f${bridge.hostDescriptor}",
@@ -237,7 +237,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val insns = instructionsOf(result.value.moduleBytes, "g", bridge.descriptor.toString())
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL kotlin/Result.unbox-impl()Ljava/lang/Object;",
@@ -271,7 +271,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         result.value.skipped.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.rootBytes, "f", bridge.descriptor.toString())
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.ILOAD} 1",
@@ -347,7 +347,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         result.value.skipped.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.rootBytes, bridge.hostName.toString(), bridge.hostDescriptor.toString())
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.LLOAD} 1",
@@ -401,11 +401,11 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         val bridge = spec.facade.directBoxBridges.single { it.name == NES("flatMapR") }
-        bridge.descriptor shouldBe
+        bridge.descriptor shouldEqual
             NES("(Lkotlin/Result;Lkotlin/jvm/functions/Function1;)Lkotlin/Result;")
-        bridge.hostDescriptor shouldBe
+        bridge.hostDescriptor shouldEqual
             NES("(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;")
-        bridge.paramBridgedIndices shouldBe setOf(0)
+        bridge.paramBridgedIndices shouldEqual setOf(0)
     }
 
     @Test
@@ -426,8 +426,8 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         val bridge = spec.facade.directBoxBridges.single { it.name == NES("toResult") }
-        bridge.descriptor shouldBe NES("(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;")
-        bridge.hostDescriptor shouldBe NES("(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;")
+        bridge.descriptor shouldEqual NES("(Lkotlin/jvm/functions/Function1;)Lkotlin/Result;")
+        bridge.hostDescriptor shouldEqual NES("(Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;")
         bridge.paramBridgedIndices.shouldBeEmpty()
     }
 
@@ -449,9 +449,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         val bridge = spec.facade.directBoxBridges.single { it.name == NES("bind") }
-        bridge.descriptor shouldBe NES("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)I")
-        bridge.hostDescriptor shouldBe NES("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)I")
-        bridge.paramBridgedIndices shouldBe setOf(1)
+        bridge.descriptor shouldEqual NES("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)I")
+        bridge.hostDescriptor shouldEqual NES("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)I")
+        bridge.paramBridgedIndices shouldEqual setOf(1)
     }
 
     @Test
@@ -470,9 +470,9 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
             ).filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         val bridge = spec.facade.directBoxBridges.single { it.name == NES("r") }
-        bridge.descriptor shouldBe NES("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Z")
-        bridge.hostDescriptor shouldBe NES("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)Z")
-        bridge.paramBridgedIndices shouldBe setOf(1)
+        bridge.descriptor shouldEqual NES("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Z")
+        bridge.hostDescriptor shouldEqual NES("(Larrow/core/raise/ResultRaise;Ljava/lang/Object;)Z")
+        bridge.paramBridgedIndices shouldEqual setOf(1)
     }
 
     @Test
@@ -505,7 +505,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val insns = instructionsOf(result.value.moduleBytes, "flatMapR", bridge.descriptor.toString())
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL kotlin/Result.unbox-impl()Ljava/lang/Object;",
@@ -533,7 +533,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         ) {
             spec.facade.forwarders shouldNotHaveForwarderNamed NES("f")
         }
-        spec.facade.directBoxBridges.count { it.name == NES("f") } shouldBe 1
+        spec.facade.directBoxBridges.count { it.name == NES("f") } shouldEqual 1
     }
 
     @Test
@@ -585,7 +585,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         ) {
             spec.facade.forwarders shouldHaveForwarderNamed NES("plain")
         }
-        spec.facade.directBoxBridges.count { it.name == NES("f") } shouldBe 1
+        spec.facade.directBoxBridges.count { it.name == NES("f") } shouldEqual 1
     }
 
     @Test
@@ -663,8 +663,8 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val report = RuntimeBackingPass.run(tempDir)
         sidecar.shouldBeConsumedByPass()
         report.verified.shouldBeEmpty()
-        report.backed shouldBe listOf(classFile)
-        report.skipped shouldBe expected.value.skipped
-        Files.readAllBytes(classFile) shouldBe expected.value.rootBytes
+        report.backed shouldEqual listOf(classFile)
+        report.skipped shouldEqual expected.value.skipped
+        Files.readAllBytes(classFile).toList() shouldEqual expected.value.rootBytes.toList()
     }
 }

@@ -16,7 +16,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -131,14 +131,14 @@ class DifferentialEquivalenceTest {
                 it.jvmFacadeInternalName == JvmInternalName("kettle/core/Utils")
             }.map { it.fileName }
             .toSet()
-        oracleUtilsFiles shouldBe setOf(NES("UtilsA.kt"), NES("UtilsB.kt"))
+        oracleUtilsFiles shouldEqual setOf(NES("UtilsA.kt"), NES("UtilsB.kt"))
 
         val metadataUtilsFiles = metadata.module.files
             .filter {
                 it.jvmFacadeInternalName == JvmInternalName("kettle/core/Utils")
             }.map { it.fileName }
             .toSet()
-        metadataUtilsFiles shouldBe setOf(NES("Utils.kt"))
+        metadataUtilsFiles shouldEqual setOf(NES("Utils.kt"))
     }
 
     @Test
@@ -158,7 +158,7 @@ class DifferentialEquivalenceTest {
     private fun assertFilesEqual(fileName: String) {
         val expected = fileIn(KModuleNormalizer.normalize(mergeMultifileFacades(oracle)), fileName)
         val actual = fileIn(KModuleNormalizer.normalize(metadata.module), fileName)
-        withClue("file $fileName diverges between the IR oracle and the metadata path") { actual shouldBe expected }
+        withClue("file $fileName diverges between the IR oracle and the metadata path") { actual shouldEqual expected }
     }
 
     private fun fileIn(module: KModule, fileName: String): KFileDecl = module.files.single {

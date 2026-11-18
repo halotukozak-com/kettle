@@ -1,8 +1,8 @@
 package halotukozak.kettle.testkit.testing
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.should
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNot
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -21,8 +21,8 @@ class AnnotationNodeMatchersTest {
 
     @Test
     fun `shouldHaveValue returns the value stored under the key`() {
-        metadata shouldHaveValue "mv" shouldBe listOf(2, 1, 0)
-        metadata shouldHaveValue "xi" shouldBe 48
+        metadata shouldHaveValue "mv" shouldEqual listOf(2, 1, 0)
+        metadata shouldHaveValue "xi" shouldEqual 48
     }
 
     @Test
@@ -54,7 +54,7 @@ class AnnotationNodeMatchersTest {
     fun `shouldHaveVisibleAnnotation returns the annotation node`() {
         val node = classWith(AnnotationNode("Lother/Marker;"), metadata)
 
-        (node shouldHaveVisibleAnnotation "Lkotlin/Metadata;") shouldBe metadata
+        (node shouldHaveVisibleAnnotation "Lkotlin/Metadata;") shouldEqual metadata
     }
 
     @Test
@@ -81,7 +81,7 @@ class AnnotationNodeMatchersTest {
 
     @Test
     fun `metadataVersion reads the mv array and fails when Metadata or mv is missing`() {
-        classWith(metadata).metadataVersion() shouldBe listOf(2, 1, 0)
+        classWith(metadata).metadataVersion() shouldEqual listOf(2, 1, 0)
 
         val noMv = AnnotationNode("Lkotlin/Metadata;").apply { values = mutableListOf<Any?>("k", 1) }
         shouldThrow<AssertionError> { classWith(noMv).metadataVersion() }.message.orEmpty() shouldContain "'mv'"

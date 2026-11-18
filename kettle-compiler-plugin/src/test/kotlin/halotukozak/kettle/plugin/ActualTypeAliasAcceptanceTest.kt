@@ -4,7 +4,7 @@ import halotukozak.kettle.plugin.support.KettleEmittedClasspath
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -88,6 +88,6 @@ class ActualTypeAliasAcceptanceTest {
         val kmpTasty = kmp.files.filter { it.endsWith(".tasty") }.sorted()
         val plainTasty = plain.files.filter { it.endsWith(".tasty") }.sorted()
         println("KMP-03-PLUGIN-PARITY: kmp=$kmpTasty plain=$plainTasty")
-        kmpTasty shouldBe plainTasty
+        kmpTasty shouldEqual plainTasty
     }
 }

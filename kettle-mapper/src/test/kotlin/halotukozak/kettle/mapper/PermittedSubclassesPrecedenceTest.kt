@@ -10,9 +10,9 @@ import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -109,7 +109,7 @@ class PermittedSubclassesPrecedenceTest {
             permittedSubclasses = ["kettle/sample/Phantom"],
         )
         val reason = SealedHierarchySynthesis.unrepresentableReason(decl)
-        reason shouldBe
+        reason shouldEqual
             "its subclass(es) kettle.sample.Nested.Inner are declared inside another class body, which " +
             "Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 " +
             "exhaustiveness checking will not apply to it"
@@ -131,7 +131,7 @@ class PermittedSubclassesPrecedenceTest {
         val result = module.mapped()
 
         val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
-        refusal.declarationName shouldBe NES("kettle.sample.Shape")
+        refusal.declarationName shouldEqual NES("kettle.sample.Shape")
 
         val shapeClassDef = result.units
             .first { it.unit.rootName == NES("Shape") }

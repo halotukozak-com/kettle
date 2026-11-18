@@ -21,8 +21,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.AfterAll
@@ -212,7 +212,7 @@ class Http4kConsumerProofTest {
                 "enclosing-bound lens types: $enclosingBoundLensTypes. Full mapperUnsupported: " +
                 "${d.mapperUnsupported.map { it.render() }}",
         ) {
-            actualEnclosingBoundRefusals shouldBe emptySet<NonEmptyString>()
+            actualEnclosingBoundRefusals shouldEqual emptySet<NonEmptyString>()
         }
 
         // Anti-vacuity: an empty refusal set could pass vacuously if these three types stopped being
@@ -507,7 +507,7 @@ class Http4kConsumerProofTest {
                 "org/http4k/lens/BiDiLensSpec (37-04's own pre-fix baseline recorded java/lang/Object -- " +
                 "see evidence/37-04-lens-rung3-scala-3.8.4.txt); measured: ${facts.superName}",
         ) {
-            facts.superName shouldBe NES("org/http4k/lens/BiDiLensSpec")
+            facts.superName shouldEqual NES("org/http4k/lens/BiDiLensSpec")
         }
         result.shouldCompile()
         val executedValue = executionOutcome?.getOrNull()
@@ -515,7 +515,7 @@ class Http4kConsumerProofTest {
             "expected real JVM execution of LensSpecKt.string(Query).required(...) to return the real, " +
                 "kotlinc-baked location \"query\"; outcome: $executionOutcome",
         ) {
-            executedValue shouldBe "query"
+            executedValue shouldEqual "query"
         }
 
         val executionFailureMessage =
@@ -701,9 +701,9 @@ class Http4kConsumerProofTest {
                 "'typeTree + typeTree') in RoutingHttpHandler.tasty's ASTs section to carry the semantic " +
                 "APPLIEDtype(161) tag; found $appliedTypeCount",
         ) {
-            appliedTypeCount shouldBe 2
+            appliedTypeCount shouldEqual 2
         }
-        appliedTptCount shouldBe 0
+        appliedTptCount shouldEqual 0
 
         // Separate, honest, recorded-not-asserted evidence: the literal DSL-import shape an earlier
         // first-attempt narrative names. Real measurement found this snippet's compile outcome is IDENTICAL

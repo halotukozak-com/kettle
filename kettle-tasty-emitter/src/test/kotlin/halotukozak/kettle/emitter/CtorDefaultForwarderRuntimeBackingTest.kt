@@ -18,7 +18,7 @@ import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -126,7 +126,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
     }
 
@@ -143,7 +143,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
         with(Recorder()) {
             emitApplyBody(forwarder, NES("kettle/sample/Point"))
             insns
-        } shouldBe
+        } shouldEqual
             listOf("NEW kettle/sample/Point", "DUP", "ILOAD 1", "ICONST_0", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "ARETURN")
     }
 
@@ -165,7 +165,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             ],
             ctorDefaultApplies = [forwarder],
         )
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     @Test
@@ -178,7 +178,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        emit(forwarder, rootInternalName = "kettle/sample/Middle") shouldBe
+        emit(forwarder, rootInternalName = "kettle/sample/Middle") shouldEqual
             listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "ILOAD 2", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
     }
 
@@ -192,7 +192,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("J")],
         )
-        emit(forwarder, rootInternalName = "kettle/sample/Wide") shouldBe
+        emit(forwarder, rootInternalName = "kettle/sample/Wide") shouldEqual
             listOf("ALOAD 0", "LLOAD 1", "LCONST_0", "LLOAD 3", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
     }
 
@@ -251,8 +251,8 @@ class CtorDefaultForwarderRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tempDir)
         sidecar.shouldNotExist()
         report.verified.shouldBeEmpty()
-        report.skipped shouldBe listOf(expected.reason)
+        report.skipped shouldEqual listOf(expected.reason)
         report.backed.shouldBeEmpty()
-        Files.readAllBytes(classFile) shouldBe rootBytes
+        Files.readAllBytes(classFile).toList() shouldEqual rootBytes.toList()
     }
 }

@@ -8,8 +8,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -100,7 +100,7 @@ class ActualTypeAliasFixtureHygieneTest {
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED Lock.expandedType=${lock.expandedType.render()}")
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED Label.expandedType=${label.expandedType.render()}")
 
-        atomicRef.expandedType.classifier shouldBe
+        atomicRef.expandedType.classifier shouldEqual
             KmClassifier.Class("java/util/concurrent/atomic/AtomicReference")
         atomicRef.typeParameters shouldHaveSize 1
     }
@@ -132,7 +132,7 @@ class ActualTypeAliasFixtureHygieneTest {
             "[ActualTypeAliasFixtureHygieneTest] FIX-COMMON-USE-SITE-ABBREVIATED candidate=$commonUseSiteAbbreviated",
         )
 
-        jvmRefReturn.abbreviatedType?.classifier shouldBe KmClassifier.TypeAlias("kettle/aliasfix/AtomicRef")
+        jvmRefReturn.abbreviatedType?.classifier shouldEqual KmClassifier.TypeAlias("kettle/aliasfix/AtomicRef")
     }
 
     @Test
@@ -154,14 +154,14 @@ class ActualTypeAliasFixtureHygieneTest {
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED labelOf.returnType=${labelOfReturn.render()}")
         println("[ActualTypeAliasFixtureHygieneTest] MEASURED names.returnType=${namesReturn.render()}")
 
-        newLockReturn.abbreviatedType?.classifier shouldBe KmClassifier.TypeAlias("kettle/aliasfix/Lock")
-        labelOfReturn.abbreviatedType?.classifier shouldBe KmClassifier.TypeAlias("kettle/aliasfix/Label")
-        labelOfReturn.classifier shouldBe KmClassifier.Class("kotlin/String")
+        newLockReturn.abbreviatedType?.classifier shouldEqual KmClassifier.TypeAlias("kettle/aliasfix/Lock")
+        labelOfReturn.abbreviatedType?.classifier shouldEqual KmClassifier.TypeAlias("kettle/aliasfix/Label")
+        labelOfReturn.classifier shouldEqual KmClassifier.Class("kotlin/String")
 
         println(
             "[ActualTypeAliasFixtureHygieneTest] FIX-STDLIB-ARRAYLIST candidate classifier=" +
                 "${namesReturn.classifier.render()} abbreviation=${namesReturn.abbreviatedType?.classifier?.render()}",
         )
-        namesReturn.abbreviatedType?.classifier shouldBe KmClassifier.TypeAlias("kotlin/collections/ArrayList")
+        namesReturn.abbreviatedType?.classifier shouldEqual KmClassifier.TypeAlias("kotlin/collections/ArrayList")
     }
 }

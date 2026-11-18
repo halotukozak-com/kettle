@@ -24,7 +24,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -159,7 +159,7 @@ class CompanionFieldRuntimeBackingTest {
     fun `emitBody emits exactly GETSTATIC owner-field-descriptor then ARETURN`() {
         val recorder = Recorder()
         recorder.emitBody(forwarder)
-        recorder.insns shouldBe
+        recorder.insns shouldEqual
             listOf(
                 "GETSTATIC $signalInternalName.READY $signalDescriptor",
                 "ARETURN",

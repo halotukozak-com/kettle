@@ -11,8 +11,8 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 class UnnamedPackageMappingTest {
@@ -54,6 +54,6 @@ class UnnamedPackageMappingTest {
         result.unsupported.shouldBeEmpty()
         result.units
             .single()
-            .unit.packageName shouldBe NES("com.x")
+            .unit.packageName shouldEqual NES("com.x")
     }
 }

@@ -18,7 +18,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
@@ -50,7 +50,7 @@ class JvmErasureBoundsTest {
         val typeParamBounds = bound?.let { mapOf(NES("T") to it) } ?: emptyMap()
         val actual = "(" + t.descriptor(typeParamBounds, emptyMap()) + ")" +
             t.descriptor(typeParamBounds, emptyMap())
-        withClue(name) { actual shouldBe expected }
+        withClue(name) { actual shouldEqual expected }
     }
 
     @ParameterizedTest
@@ -70,7 +70,7 @@ class JvmErasureBoundsTest {
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val actual = "(" + def.params.joinToString("") { it.type.descriptor(typeParamBounds, emptyMap()) } +
             ")" + def.returnType.descriptor(typeParamBounds, emptyMap())
-        withClue(shapeName) { actual shouldBe expected }
+        withClue(shapeName) { actual shouldEqual expected }
     }
 
     // JvmDescriptorsTest pins the same bounded-array-element cases for the kettle-tasty-emitter copy; this
@@ -80,7 +80,7 @@ class JvmErasureBoundsTest {
     fun `a bounded type parameter used as an array element erases to its bound's bracketed descriptor`() {
         val tRef = Scala3TypeRef.typeParam(NES("T"))
         val comparableOfT = Scala3TypeRef(NES("java.lang"), NES("Comparable"), typeArguments = listOf(tRef))
-        Scala3TypeRef.array(tRef).descriptor(mapOf(NES("T") to comparableOfT), emptyMap()) shouldBe
+        Scala3TypeRef.array(tRef).descriptor(mapOf(NES("T") to comparableOfT), emptyMap()) shouldEqual
             NES("[Ljava/lang/Comparable;")
     }
 
@@ -88,20 +88,20 @@ class JvmErasureBoundsTest {
     fun `an array element bounded by a non-self-referencing type erases to that bound`() {
         val tRef = Scala3TypeRef.typeParam(NES("T"))
         val bound = Scala3TypeRef.CHAR_SEQUENCE
-        Scala3TypeRef.array(tRef).descriptor(mapOf(NES("T") to bound), emptyMap()) shouldBe
+        Scala3TypeRef.array(tRef).descriptor(mapOf(NES("T") to bound), emptyMap()) shouldEqual
             NES("[Ljava/lang/CharSequence;")
     }
 
     @Test
     fun `an unbounded type parameter array element still erases to bracketed Object`() {
         val tRef = Scala3TypeRef.typeParam(NES("T"))
-        Scala3TypeRef.array(tRef).descriptor() shouldBe NES("[Ljava/lang/Object;")
+        Scala3TypeRef.array(tRef).descriptor() shouldEqual NES("[Ljava/lang/Object;")
     }
 
     @Test
     fun `an array element whose bound is itself a bare type parameter does not infinitely recurse`() {
         val uRef = Scala3TypeRef.typeParam(NES("U"))
-        Scala3TypeRef.array(uRef).descriptor(mapOf(NES("U") to uRef), emptyMap()) shouldBe NES("[Ljava/lang/Object;")
+        Scala3TypeRef.array(uRef).descriptor(mapOf(NES("U") to uRef), emptyMap()) shouldEqual NES("[Ljava/lang/Object;")
     }
 
     @Test
@@ -119,15 +119,15 @@ class JvmErasureBoundsTest {
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val actual = "(" + def.params.joinToString("") { it.type.descriptor(typeParamBounds, emptyMap()) } +
             ")" + def.returnType.descriptor(typeParamBounds, emptyMap())
-        actual shouldBe "(Lbounds/A;)Lbounds/A;"
+        actual shouldEqual "(Lbounds/A;)Lbounds/A;"
     }
 
     // scalac 3.9.0's own erasure (javap-measured on scala-library-3.9.0) -- this table models the facade's
     // own overload identity, which is always scalac-side, so it must never follow a kotlinc-host-only flip.
     @Test
     fun `scala Nothing and scala Null keep scalac's own erasure for the facade overload key`() {
-        Scala3TypeRef.NOTHING.descriptor() shouldBe NES("Lscala/runtime/Nothing$;")
-        Scala3TypeRef.NULL.descriptor() shouldBe NES("Lscala/runtime/Null$;")
+        Scala3TypeRef.NOTHING.descriptor() shouldEqual NES("Lscala/runtime/Nothing$;")
+        Scala3TypeRef.NULL.descriptor() shouldEqual NES("Lscala/runtime/Null$;")
     }
 
     // KNOWN-GAP: F-bound plus interface bound refused; flips when scala/scala3#27176 is fixed upstream

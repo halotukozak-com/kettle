@@ -16,8 +16,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -316,8 +316,8 @@ class EnumRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
         val red = colorClass.getField("RED").get(null)
 
-        moduleClass.getMethod("ordinal", colorClass).invoke(module, red) shouldBe 0
-        moduleClass.getMethod("ordinal", Any::class.java).invoke(module, red) shouldBe 0
+        moduleClass.getMethod("ordinal", colorClass).invoke(module, red) shouldEqual 0
+        moduleClass.getMethod("ordinal", Any::class.java).invoke(module, red) shouldEqual 0
     }
 
     // ---- Task 2: augmenting kotlinc's root class ----
@@ -361,11 +361,11 @@ class EnumRuntimeBackingTest {
         val colorClass = backedFixture().colorClass
         val red = colorClass.getField("RED").get(null)
 
-        colorClass.getMethod("canEqual", Any::class.java).invoke(red, red) shouldBe true
-        colorClass.getMethod("canEqual", Any::class.java).invoke(red, "s") shouldBe false
-        colorClass.getMethod("productArity").invoke(red) shouldBe 0
-        colorClass.getMethod("productPrefix").invoke(red) shouldBe "RED"
-        colorClass.getMethod("ordinal").invoke(red) shouldBe 0
+        colorClass.getMethod("canEqual", Any::class.java).invoke(red, red) shouldEqual true
+        colorClass.getMethod("canEqual", Any::class.java).invoke(red, "s") shouldEqual false
+        colorClass.getMethod("productArity").invoke(red) shouldEqual 0
+        colorClass.getMethod("productPrefix").invoke(red) shouldEqual "RED"
+        colorClass.getMethod("ordinal").invoke(red) shouldEqual 0
 
         val ex = shouldThrow<InvocationTargetException> {
             colorClass.getMethod("productElement", Int::class.javaPrimitiveType).invoke(red, 0)
@@ -381,7 +381,7 @@ class EnumRuntimeBackingTest {
         val second = EnumRuntimeBacking.apply(colorSpec, first.value.rootBytes)
         second.shouldBeInstanceOf<BackingResult.Backed<EnumRuntimeBacking.Applied>>()
 
-        ClassFileFacts.read(second.value.rootBytes).methodSignatures shouldBe
+        ClassFileFacts.read(second.value.rootBytes).methodSignatures shouldEqual
             ClassFileFacts.read(first.value.rootBytes).methodSignatures
     }
 
@@ -423,14 +423,14 @@ class EnumRuntimeBackingTest {
         val red = colorClass.getField("RED").get(null)
         colorClass.getDeclaredField("weight").apply { isAccessible = true }.setInt(red, 5)
 
-        colorClass.getMethod("weight").invoke(red) shouldBe 5
-        colorClass.getMethod("label").invoke(red) shouldBe "kotlin-label"
+        colorClass.getMethod("weight").invoke(red) shouldEqual 5
+        colorClass.getMethod("label").invoke(red) shouldEqual "kotlin-label"
     }
 
     @Test
     fun `an enum spec without accessors adds no property methods`() {
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes(withProperties = true))
         result.shouldBeInstanceOf<BackingResult.Backed<EnumRuntimeBacking.Applied>>()
-        ClassFileFacts.read(result.value.rootBytes).methodSignatures.none { it.startsWith("weight(") } shouldBe true
+        ClassFileFacts.read(result.value.rootBytes).methodSignatures.none { it.startsWith("weight(") } shouldEqual true
     }
 }

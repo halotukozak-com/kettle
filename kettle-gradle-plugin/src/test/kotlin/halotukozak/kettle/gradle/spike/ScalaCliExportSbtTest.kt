@@ -9,10 +9,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.exist
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNot
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotStartWith
@@ -236,7 +236,7 @@ class ScalaCliExportSbtTest {
             "kotlin-stdlib entries must be byte-identical to the probe jar -- " +
                 "KotlinJarClassifier.isKotlinRuntimeJar must pass them through unchanged",
         ) {
-            kotlinStdlibEntries.forAll { LocalMavenRepoFixture.sha256(Path.of(it)) shouldBe kotlinStdlibSha256 }
+            kotlinStdlibEntries.forAll { LocalMavenRepoFixture.sha256(Path.of(it)) shouldEqual kotlinStdlibSha256 }
         }
         TOOL_LEAK_DENYLIST.forAll { denied ->
             runtimeCp.filter { denied in it }.shouldNotLeakToolEntry(denied, "the Runtime classpath")
