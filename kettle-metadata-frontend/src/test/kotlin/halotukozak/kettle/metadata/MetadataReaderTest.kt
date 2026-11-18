@@ -25,7 +25,7 @@ class MetadataReaderTest {
     @Test
     fun `reads an ordinary class through the single call site`() {
         val file = MetadataReader.read(coreEntry("kettle/core/Point.class"))
-        file.internalName shouldBe "kettle/core/Point"
+        file.internalName shouldBe NES("kettle/core/Point")
         file.metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
     }
 

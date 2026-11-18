@@ -27,7 +27,7 @@ class AsmFactTest {
         val companion = MetadataReader.classNodeOf(coreEntry($$"kettle/core/Widget$Companion.class"))
         val nesting = AsmClassFacts.nestingOf(companion)
         nesting.shouldNotBeNull()
-        nesting.outerInternalName shouldBe "kettle/core/Widget"
+        nesting.outerInternalName shouldBe NES("kettle/core/Widget")
         nesting.innerSimpleName shouldBe "Companion"
         nesting.isStatic.shouldBeTrue()
 
