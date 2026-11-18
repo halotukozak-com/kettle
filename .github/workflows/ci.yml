@@ -256,6 +256,10 @@ jobs:
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
         run: ./gradlew detektMain detektTest detektTestFixtures detektRedPathCheck --console=plain
 
+      - name: Baseline ratchet
+        if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
+        run: python3 -I .github/scripts/check_detekt_ratchet.py
+
   build:
     name: build (Scala ${{ matrix.scala3-version }})
     needs: matrix

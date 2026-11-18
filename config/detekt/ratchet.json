@@ -1,0 +1,42 @@
+{
+  "kettle-compiler-plugin/test": {
+    "ForbiddenComment": 6,
+    "UnsafeCallOnNullableType": 6
+  },
+  "kettle-gradle-plugin/test": {
+    "ForbiddenComment": 6,
+    "ForbiddenImport": 1,
+    "ForbiddenMethodCall": 4,
+    "UnsafeCallOnNullableType": 6
+  },
+  "kettle-mapper/test": {
+    "ForbiddenComment": 14
+  },
+  "kettle-tasty-emitter/main": {
+    "UnsafeCallOnNullableType": 2
+  },
+  "kettle-tasty-emitter/test": {
+    "ForbiddenComment": 26,
+    "UnsafeCallOnNullableType": 5
+  },
+  "kettle-tasty-emitter/testFixtures": {
+    "ForbiddenComment": 1
+  },
+  "kettle-testkit/main": {
+    "ForbiddenComment": 1,
+    "UnsafeCallOnNullableType": 1
+  },
+  "kettle-testkit/test": {
+    "ForbiddenComment": 9,
+    "ForbiddenImport": 1,
+    "ForbiddenMethodCall": 1,
+    "UnsafeCallOnNullableType": 4
+  },
+  "kettle-testkit/testFixtures": {
+    "ForbiddenImport": 1,
+    "ForbiddenMethodCall": 1
+  },
+  "kettle-util/test": {
+    "UnsafeCallOnNullableType": 1
+  }
+}

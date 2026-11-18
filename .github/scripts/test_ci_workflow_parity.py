@@ -65,6 +65,11 @@ class DetektWiring(unittest.TestCase):
         self.assertEqual(block.count("./gradlew detektMain detektTest detektTestFixtures detektRedPathCheck"), 1)
         self.assertIn("primary-versions", block)
 
+    def test_detekt_job_runs_the_baseline_ratchet_after_detekt(self):
+        block = job_block(self.text, "detekt")
+        self.assertEqual(block.count("python3 -I .github/scripts/check_detekt_ratchet.py"), 1)
+        self.assertLess(block.index("./gradlew detektMain"), block.index("check_detekt_ratchet.py"))
+
     def test_detekt_is_not_a_lint_step(self):
         self.assertNotIn("detekt", job_block(self.text, "lint"))
 
