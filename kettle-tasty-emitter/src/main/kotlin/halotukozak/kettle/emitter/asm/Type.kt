@@ -1,7 +1,7 @@
 package halotukozak.kettle.emitter.asm
 
-import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method

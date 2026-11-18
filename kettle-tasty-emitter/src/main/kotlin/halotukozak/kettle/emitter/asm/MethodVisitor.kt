@@ -1,7 +1,7 @@
 package halotukozak.kettle.emitter.asm
 
-import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Attribute
 import org.objectweb.asm.Handle
@@ -67,8 +67,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
     open fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) =
         underlying.visitTypeInsn(opcode.underlying, typeName.toString())
 
-    fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) =
-        visitTypeInsn(opcode, typeName.toNonEmptyString())
+    fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) = visitTypeInsn(opcode, typeName.toNonEmptyString())
 
     fun visitTypeInsn(opcode: Opcode, type: Type) = visitTypeInsn(opcode, type.internalName)
 

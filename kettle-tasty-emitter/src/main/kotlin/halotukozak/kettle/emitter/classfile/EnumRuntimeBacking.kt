@@ -56,7 +56,9 @@ internal object EnumRuntimeBacking {
      */
     fun moduleClass(spec: RuntimeBackingSpec.EnumClass, rootDescriptor: NonEmptyString): ByteArray {
         val root = Type.getType(rootDescriptor).internalName
-        val module = requireNotNull(spec.moduleInternalName) { "$root: an EnumClass spec always has a module" }.toNonEmptyString()
+        val module = requireNotNull(spec.moduleInternalName) {
+            "$root: an EnumClass spec always has a module"
+        }.toNonEmptyString()
         val entryNames = spec.entryNames
         val arrayDescriptor = NES("[$rootDescriptor")
 
