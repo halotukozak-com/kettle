@@ -833,7 +833,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 220: RUNTIME-AUDIT-01** (v0.34) — audit of Scala-Kotlin interop friction with real Scala code, gap list with consumer evidence.
 - [x] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
 - [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — Flow helpers, collection converters and the narrowed Unit given, each test first against a derived real jar.
-- [ ] **Phase 224: IDIOM-07** (v0.30) — split `Scala3SourceUnit` into sealed variants so `RuntimeBackingSpec` needs no `requireNotNull` (user decision 2026-11-17: own phase; about 2750 constructions in tests, not behaviour-neutral; NOT planned yet, check conflicts with Phase 151 first).
+- [ ] **Phase 224: IDIOM-07** (v0.30) — split `Scala3SourceUnit` into sealed variants so `RuntimeBackingSpec` needs no `requireNotNull` (user decision 2026-11-17: own phase; about 218 test constructions plus 4 production (measured 2026-11-18; the earlier figure of about 2750 was wrong), not behaviour-neutral; NOT planned yet, check conflicts with Phase 151 first).
   Plans: 5 plans, start only after Phase 203 plans 03, 03b, 03c, 04a, 04 and 05 are merged
   - [ ] 224-01-PLAN.md — sealed `Scala3SourceUnit` with three variants, transitional factory, mapper builds variants (wave 1)
   - [ ] 224-02-PLAN.md — `RuntimeBackingSpecBuilders`, `Scala3TastyEmitter` and `Scala3TreePickler` read variants, unwraps removed (wave 2)

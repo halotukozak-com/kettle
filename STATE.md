@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.29
 milestone_name: CI Speed-Up
 status: planning
-last_updated: "2026-11-17T12:51:00.000Z"
-last_activity: 2026-11-17
+last_updated: "2026-11-18T22:00:00.000Z"
+last_activity: 2026-11-18
 progress:
   total_phases: 0
   completed_phases: 0
@@ -30,6 +30,10 @@ from v0.23 (closed PARTIAL 2026-11-17, Phase 151: all 70 plans have a SUMMARY, U
 `.planning/milestones/v0.22-ROADMAP.md` and ROADMAP Phase Details.
 
 ## Current Position
+
+Updated 2026-11-18 (evening). Merged since 2026-11-17: ktlint 2.0 bump and mass format (#200), ktlint docs and list cleanup (#204), detekt rule sets and baseline ratchet (#202), shouldEqual migration (#201), source-unit factory removal (#203, last IDIOM-07 plan), detekt LongMethod fix (#205). Plan summaries written 2026-11-18: 226-02, 226-03, 227-03, 224-04, 224-05, 216-02, 203-04a, 189-03, 190-02 (no change needed), 169-01 (scan, report only). Open: PR #206 (203-04, JvmInternalName as CharSequence, CI running), old drafts #137 and #87. Closed unmerged by the user: #207 and #208 (checkers with no consumer yet; branches `ci/publication-coordinates` and `runner-safety-secret-scope` kept; plans 170-01 and 197-01 wait for a publishing workflow). The main CI run after #205 had not finished at the time of writing, so KTLINT-02, DETEKT-01 and IDIOM-07 are NOT ticked. Milestones added: v0.35 Suppress Removal (228-230) and v0.36 Repository Tidy-Up (231-234), both scope not approved and not planned. Waiting on the user: 204-03, 206-04, 206-05, 162-04, 170-04. Public-readiness scan (169-01): no real secrets; the pushed `origin/planning` branch, the personal author e-mail, runner names in ci docs and process wording in main commit messages go to the history purge.
+
+(Older position, 2026-11-17, kept below.)
 
 Updated 2026-11-17. v0.23 is closed (Phase 151: all 70 plans have a SUMMARY; CLOSED PARTIAL 2026-11-17 by user decision, UNSUP-ZERO-01 pending). Milestones in progress in parallel on main (all still listed PLANNED in ROADMAP): v0.26 (185, 186, 187, 192 done; 188 partly), v0.29 (160, 161, 163 done;
 152, 162, 164 open), v0.30 (199 and 200 done, 201 half), v0.32 (205 done, 206 not started) and v0.34 (220 and 221 done; 222 has
@@ -66,7 +70,7 @@ rename, single force-push, needs explicit user consent); real ktlint wiring; IDE
 
 ## Session Continuity
 
-Last session: 2026-11-17. Resume with `/gsd:progress`; next: write VERIFICATION.md for the fully summarised phases, then close milestones whose phases are all verified.
+Last session: 2026-11-18. Resume with `/gsd:progress`; next: write VERIFICATION.md for the fully summarised phases, then close milestones whose phases are all verified.
 
 ### Roadmap Evolution
 
