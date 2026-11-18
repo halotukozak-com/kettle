@@ -26,6 +26,7 @@ import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.PropertyExtraction
 import halotukozak.kettle.model.intermediate.extensionPropertyAccessors
 import halotukozak.kettle.util.DeepRecursiveFunction3
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.OUTER_BASE_NAME
@@ -204,7 +205,7 @@ class IrModuleExtractor {
         // alias is a pure TASTY-level declaration with no JVM member behind it, so a typealias-only file
         // still has no facade name -- kotlinc emits no facade class for it to target.
         val facadeInternalName = ifOrNull(functions.isNotEmpty() || properties.isNotEmpty()) {
-            file.jvmFacadeInternalName().toNonEmpty()
+            file.jvmFacadeInternalName()
         }
         return KFileDecl(
             packageName = pkg.toNonEmptyOrNull(),
@@ -228,12 +229,12 @@ class IrModuleExtractor {
      * (not `getFileClassFqName`) because a `@file:JvmMultifileClass` facade — not either part class —
      * carries the public static forwarders a runtime-backing forwarder must target.
      */
-    private fun IrFile.jvmFacadeInternalName(): String =
-        getFileClassInfo().facadeClassFqName.asString().replace('.', '/')
+    private fun IrFile.jvmFacadeInternalName(): JvmInternalName =
+        JvmInternalName(getFileClassInfo().facadeClassFqName.asString().replace('.', '/'))
 
     private class ExtractionSite(val pkg: String, val file: IrFile)
 
-    private val extractClassFunction: DeepRecursiveFunction3<IrClass, ExtractionSite, NonEmptyString?, KClassDecl?> =
+    private val extractClassFunction: DeepRecursiveFunction3<IrClass, ExtractionSite, JvmInternalName?, KClassDecl?> =
         DeepRecursiveFunction { [irClass, site, ownerInternalName] ->
             val pkg = site.pkg
             val file = site.file
@@ -378,7 +379,7 @@ class IrModuleExtractor {
          * `$`-join is needed: a class nested more than one level down is out of scope elsewhere in this
          * pipeline.
          */
-        ownerInternalName: NonEmptyString? = null,
+        ownerInternalName: JvmInternalName? = null,
     ): KClassDecl? = extractClassFunction(irClass, ExtractionSite(pkg, file), ownerInternalName)
 
     private fun extractPrimaryConstructorParams(irClass: IrClass): List<KValueParam> {
@@ -429,18 +430,16 @@ class IrModuleExtractor {
             }.toList()
     }
 
-    private fun jvmInternalNameOf(pkg: String, irClass: IrClass, ownerInternalName: NonEmptyString?): NonEmptyString {
+    private fun jvmInternalNameOf(pkg: String, irClass: IrClass, ownerInternalName: JvmInternalName?): JvmInternalName {
         // The owning class/object's own JVM class -- `<pkg>/<ClassName>` for a top-level declaration (e.g.
         // `kettle/sample/Solo`), or `<ownerInternalName>$<ClassName>` for one nested one level down (e.g. a
         // companion object) -- matching kotlinc's own `$`-joined nested-class naming. Still only a single
         // `$`-join: a class nested more than one level down is out of scope here.
-        return NES(
-            when {
-                ownerInternalName != null -> $$"$$ownerInternalName$$${irClass.name.asString()}"
-                pkg.isEmpty() -> irClass.name.asString()
-                else -> "${pkg.replace('.', '/')}/${irClass.name.asString()}"
-            },
-        )
+        return when {
+            ownerInternalName != null -> ownerInternalName.child(irClass.name.asString())
+            pkg.isEmpty() -> JvmInternalName(irClass.name.asString())
+            else -> JvmInternalName("${pkg.replace('.', '/')}/${irClass.name.asString()}")
+        }
     }
 
     private fun extractFunction(
