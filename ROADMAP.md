@@ -1222,11 +1222,11 @@ Plans:
 **Plans:** 6 plans
 
 Plans:
-- [ ] 188-01-PLAN.md — Scala3TreePickler split with TASTY hash proof
+- [x] 188-01-PLAN.md — Scala3TreePickler split with TASTY hash proof
 - [x] 188-02-PLAN.md — runtime-backing files no open PR touches (CaseClassRuntimeBacking, ClassFileEditor, PlainAccessorRuntimeBacking, EnumRuntimeBacking; startable now)
-- [ ] 188-03-PLAN.md — mapper, IR extractor and metadata-frontend files (FunctionMapping, ModuleMapping, ClassDefMapping, CompanionSynthesis, IrModuleExtractor, MetadataClassExtractor, MetadataModuleExtractor)
+- [x] 188-03-PLAN.md — mapper, IR extractor and metadata-frontend files (FunctionMapping, ModuleMapping, ClassDefMapping, CompanionSynthesis, IrModuleExtractor, MetadataClassExtractor, MetadataModuleExtractor)
 - [ ] 188-04-PLAN.md — RuntimeBackingPass.kt decomposition (blocked on classfile/asm)
-- [ ] 188-05-PLAN.md — model files Scala3Tree.kt and KotlinDecls.kt: split by sealed family or accept; adds `KTypeRef.NOTHING` (the :210 Nothing literal)
+- [x] 188-05-PLAN.md — model files Scala3Tree.kt and KotlinDecls.kt: split by sealed family or accept; adds `KTypeRef.NOTHING` (the :210 Nothing literal)
 - [ ] 188-06-PLAN.md — runtime-backing files that waited for PRs #40/#42, now merged (RuntimeBackingSpecBuilders, ModuleFacadeRuntimeBacking, RuntimeBackingSpecCodec, RuntimeBackingSpec)
 
 ### Phase 192: REFAC3-SUPPRESS-01 — Remove or Justify Every Suppress
