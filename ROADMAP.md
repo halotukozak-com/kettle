@@ -1434,21 +1434,21 @@ Plans:
 
 ### Phase 203: IDIOM-05 — Value-Class and Name Batches
 
-**Goal:** Approved candidates V2, V3 and V4 migrated in batches of at most about 600 sites.
+**Goal:** Approved candidates V2, V3 and V7 migrated in batches of at most about 600 sites (V4 is the 202 pilot).
 **Requirements**: IDIOM-05
 **Depends on:** Phase 202.
 **Success criteria:**
-1. Batches A-E (typed names in the visitor APIs, typed names in the testkit facts APIs, `JvmInternalName` in the model and forwarder cluster, the remaining internal-name strings, `MetadataDiagnostic.subject`) each compile and pass on CI before the next starts; V3 runs after V2.
+1. Plans 01-05 (typed names in testkit and class facts, the `JvmInternalName` spike, `JvmInternalName` in the model and spec cluster, the remaining internal-name declarations, `Descriptor`) each compile and pass on CI before the next starts; V3 runs after V2.
 2. No raw-string comparison of a migrated field remains in tests; the sidecar text is byte-identical.
 3. Counts versus estimates recorded; P1 differences limited to predicted signatures.
 **Plans:** 5 plans
 
 Plans:
-- [ ] 203-01-PLAN.md — batch A (V2a): visitor API name parameters
-- [ ] 203-02-PLAN.md — batch B (V2b): testkit facts name parameters and fields
-- [ ] 203-03-PLAN.md — batch C (V3a): `JvmInternalName` in the model and forwarder cluster
-- [ ] 203-04-PLAN.md — batch D (V3b): remaining internal-name strings
-- [ ] 203-05-PLAN.md — batch E (V4): `MetadataDiagnostic.subject`
+- [ ] 203-01-PLAN.md — V2: typed names in the testkit facts and class facts (about 49 sites; ASM Bridge overrides stay)
+- [ ] 203-02-PLAN.md — V3 spike: nullable `JvmInternalName?` stays unboxed (javap), invariant, owner module, sidecar conversion point
+- [ ] 203-03-PLAN.md — V3a: `JvmInternalName` in the model, mapper readers and the RuntimeBackingSpec family and codec
+- [ ] 203-04-PLAN.md — V3b: remaining internal-name declarations (emitter, metadata-frontend, compiler-plugin, testkit)
+- [ ] 203-05-PLAN.md — V7: `Descriptor` type (about 38 sites); V4 moved to the 202 pilot
 
 ### Phase 204: IDIOM-06 — Guard and Closure
 
@@ -1988,7 +1988,7 @@ Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3
 - [ ] **IDIOM-02** (Phase 200): The approved idiom rows are applied module by module, each slice behaviour-preserving under proof P1-P4.
 - [ ] **IDIOM-03** (Phase 201): Every `inline fun` and higher-order function is judged by a written rule; each added or removed `inline` is backed by a bytecode-size or allocation measurement.
 - [ ] **IDIOM-04** (Phase 202): The existing value classes are audited, domain-concept String and primitive candidates are ranked with boxing, mangling, Java and reflection cost, and one pilot is migrated test-first.
-- [ ] **IDIOM-05** (Phase 203): The approved candidates V2 (typed names in visitor and facts APIs), V3 (`JvmInternalName`) and V4 (`MetadataDiagnostic.subject`) are migrated in batches of at most about 600 sites, each proven before the next.
+- [ ] **IDIOM-05** (Phase 203): The approved candidates V2 (typed names in testkit and class facts), V3 (`JvmInternalName`) and V7 (`Descriptor`) are migrated in batches of at most about 600 sites, each proven before the next.
 - [ ] **IDIOM-06** (Phase 204): A guard keeps the fixed idioms fixed, explicit API mode with deliberate `internal` is on for the published modules, and a closing census shows before and after.
 
 ## Ad-hoc merged work
