@@ -8,6 +8,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Ok
 import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Skip
 import halotukozak.kettle.emitter.support.platformClassLoaderOf
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -131,8 +132,8 @@ class InlineBodyTransplantRuntimeBackingTest {
         toByteArray()
     }
 
-    private fun hostBytesOf(vararg entries: Pair<String, ByteArray>): (NonEmptyString) -> ByteArray? {
-        val map = entries.associate { (name, bytes) -> NES(name) to bytes }
+    private fun hostBytesOf(vararg entries: Pair<String, ByteArray>): (JvmInternalName) -> ByteArray? {
+        val map = entries.associate { (name, bytes) -> JvmInternalName(name) to bytes }
         return { internalName -> map[internalName] }
     }
 
@@ -143,7 +144,7 @@ class InlineBodyTransplantRuntimeBackingTest {
             "kettle/sample/Companion" to stubCompanionBytes(),
         )
         val result = InlineBodyTransplantRuntimeBacking.capture(
-            NES("kettle/sample/Companion"),
+            JvmInternalName("kettle/sample/Companion"),
             NES("wrap"),
             NES("(I)I"),
             hostBytes,
@@ -187,7 +188,7 @@ class InlineBodyTransplantRuntimeBackingTest {
         }
 
         val loader = platformClassLoaderOf(
-            "kettle/sample/MathHelper" to hostBytes(NES("kettle/sample/MathHelper")).shouldNotBeNull(),
+            "kettle/sample/MathHelper" to hostBytes(JvmInternalName("kettle/sample/MathHelper")).shouldNotBeNull(),
             "kettle/sample/Transplanted" to cw.toByteArray(),
         )
         val cls = Class.forName("kettle.sample.Transplanted", true, loader)
@@ -216,7 +217,7 @@ class InlineBodyTransplantRuntimeBackingTest {
             }),
         )
         val result = InlineBodyTransplantRuntimeBacking.capture(
-            NES("kettle/sample/Companion"),
+            JvmInternalName("kettle/sample/Companion"),
             NES("wrap"),
             NES("(I)I"),
             hostBytes,
@@ -282,7 +283,7 @@ class InlineBodyTransplantRuntimeBackingTest {
             }),
         )
         val result = InlineBodyTransplantRuntimeBacking.capture(
-            NES("kettle/sample/Companion"),
+            JvmInternalName("kettle/sample/Companion"),
             NES("wrap"),
             NES("(I)I"),
             hostBytes,
@@ -295,7 +296,7 @@ class InlineBodyTransplantRuntimeBackingTest {
     fun `no matching private instance method on the host is a located skip`() {
         val hostBytes = hostBytesOf("kettle/sample/MathHelper" to stubMathHelperBytes())
         val result = InlineBodyTransplantRuntimeBacking.capture(
-            NES("kettle/sample/MathHelper"),
+            JvmInternalName("kettle/sample/MathHelper"),
             NES("doubleIt"),
             NES("(I)I"),
             hostBytes,

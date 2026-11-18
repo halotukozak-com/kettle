@@ -3,8 +3,10 @@ package halotukozak.kettle.emitter.pickle
 import halotukozak.kettle.emitter.support.AstDecoder
 import halotukozak.kettle.emitter.support.flatTags
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -48,7 +50,7 @@ class DeepTreePicklerTest {
         values = values,
     )
 
-    private fun unitOf(classDef: Scala3ClassDef) = Scala3SourceUnit(pkg, className, classDef = classDef)
+    private fun unitOf(classDef: Scala3ClassDef) = Scala3ClassUnit(pkg, className, classDef = classDef)
 
     private fun pickleOnSmallStack(unit: Scala3SourceUnit) {
         onSmallStack(STACK_BYTES) {
@@ -88,7 +90,7 @@ class DeepTreePicklerTest {
         var chain = Scala3ObjectDef(pkg, NES("Nested"))
         repeat(depth - 1) { chain = Scala3ObjectDef(pkg, NES("Nested"), nestedObjects = [chain]) }
         val root = Scala3ObjectDef(pkg, className, nestedObjects = [chain])
-        return Scala3SourceUnit(pkg, className, objectDef = root)
+        return Scala3ObjectUnit(pkg, className, objectDef = root)
     }
 
     @Test

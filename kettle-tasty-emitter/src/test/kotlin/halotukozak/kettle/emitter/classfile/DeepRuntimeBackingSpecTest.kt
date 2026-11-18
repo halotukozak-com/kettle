@@ -3,8 +3,8 @@ package halotukozak.kettle.emitter.classfile
 import halotukozak.kettle.model.scala3.Scala3CaseClass
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.util.NES
@@ -21,7 +21,7 @@ class DeepRuntimeBackingSpecTest {
     private val rootName = NES("Root")
     private val nestedName = NES("Nested")
 
-    private fun unitOf(objectDef: Scala3ObjectDef) = Scala3SourceUnit(pkg, rootName, objectDef = objectDef)
+    private fun unitOf(objectDef: Scala3ObjectDef) = Scala3ObjectUnit(pkg, rootName, objectDef = objectDef)
 
     private fun standaloneObjectChain(depth: Int): Scala3ObjectDef {
         var chain = Scala3ObjectDef(pkg, nestedName)

@@ -8,8 +8,10 @@ import halotukozak.kettle.emitter.asm.ClassWriter
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.support.instructionsOf
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -76,7 +78,7 @@ class GenericValueClassBridgeTest {
             toByteArray()
         }
 
-    private fun facadeUnit(vararg methods: Scala3DefDef): Scala3SourceUnit = Scala3SourceUnit(
+    private fun facadeUnit(vararg methods: Scala3DefDef): Scala3SourceUnit = Scala3ObjectUnit(
         pkg,
         NES($$"Box$package"),
         objectDef = Scala3ObjectDef(
@@ -358,7 +360,7 @@ class GenericValueClassBridgeTest {
             valueClassMangledHost = true,
             directBridgeParamIndices = [0],
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ClassUnit(
             pkg,
             NES("Holder"),
             classDef = Scala3ClassDef(
@@ -399,7 +401,7 @@ class GenericValueClassBridgeTest {
             jvmOwnerIsStatic = false,
             directBridgeGetter = true,
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ClassUnit(
             pkg,
             NES("Holder"),
             classDef = Scala3ClassDef(

@@ -1,11 +1,11 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.RefKind
@@ -74,7 +74,7 @@ class TargetNameAcceptanceTest {
     companion {
         val PKG = NES("kettle.emitted")
 
-        val MERGE = Scala3SourceUnit(
+        val MERGE = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES($$"Merge$package"),
             objectDef = Scala3ObjectDef(

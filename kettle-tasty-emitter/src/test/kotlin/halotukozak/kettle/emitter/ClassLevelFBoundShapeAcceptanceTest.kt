@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.support.AstAddress
 import halotukozak.kettle.emitter.support.AstDecoder
@@ -212,7 +213,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
             ),
         )
 
-        val SORTER_UNIT = Scala3SourceUnit(
+        val SORTER_UNIT = Scala3ClassUnit(
             PKG,
             NES("Sorter"),
             classDef = Scala3ClassDef(
@@ -233,7 +234,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
 
         // class Builder<T : Builder<T>>(count: Int) { def total(other: T): Int } -- CRTP: the bound's own
         // HEAD, not just its argument, self-references the enclosing class.
-        val BUILDER_UNIT = Scala3SourceUnit(
+        val BUILDER_UNIT = Scala3ClassUnit(
             PKG,
             NES("Builder"),
             classDef = Scala3ClassDef(
@@ -263,7 +264,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
 
         // class Labeled<T : java.lang.Comparable<String>>(value: T) { def rank(other: T): Int } -- a
         // scoping control: an applied class-level bound that does NOT self-reference T.
-        val LABELED_UNIT = Scala3SourceUnit(
+        val LABELED_UNIT = Scala3ClassUnit(
             PKG,
             NES("Labeled"),
             classDef = Scala3ClassDef(

@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.pickle.NameTableWriter
 import halotukozak.kettle.emitter.pickle.Scala3TreePickler
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeParam
@@ -394,7 +395,7 @@ class VarargOverloadDisambiguationTest {
             methods = methods,
             jvmFacadeInternalName = JvmInternalName("kettle/sample/TargetKt"),
         )
-        return Scala3SourceUnit(pkg, NES($$"Target$package"), objectDef = objectDef)
+        return Scala3ObjectUnit(pkg, NES($$"Target$package"), objectDef = objectDef)
     }
 
     /** Byte occurrences of [tag] in [bytes] -- a coarse structural signal, not a full TASTY decode; the

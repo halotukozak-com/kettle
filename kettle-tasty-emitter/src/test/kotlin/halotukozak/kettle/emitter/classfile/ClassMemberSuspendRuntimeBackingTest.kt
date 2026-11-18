@@ -2,9 +2,9 @@ package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.emitter.support.shouldHaveRootAndModule
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3Trait
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
@@ -103,7 +103,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = [answerDef(), plainDef],
         )
-        val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Counter"), classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val spec = specs
@@ -147,7 +147,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             kind = Scala3Trait,
             methods = listOf(countDef, greetDef),
         )
-        val unit = Scala3SourceUnit(pkg, NES("UserDao"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("UserDao"), classDef)
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
         spec.suspendForwarders.map { it.name.toString() } shouldEqual listOf("count", "greet")
@@ -170,7 +170,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(plainDef),
         )
-        val unit = Scala3SourceUnit(pkg, NES("Widget"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Widget"), classDef)
 
         RuntimeBackingSpec.allFor(unit).filter { it is RuntimeBackingSpec.SuspendForward }.shouldBeEmpty()
     }
@@ -185,7 +185,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(answerDef()),
         )
-        val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val classBytes = counterBytes()
@@ -212,7 +212,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(answerDef()),
         )
-        val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
@@ -259,7 +259,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(answerDef()),
         )
-        val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
@@ -319,7 +319,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             kind = Scala3Trait,
             methods = listOf(countDef),
         )
-        val unit = Scala3SourceUnit(pkg, NES("UserDao"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("UserDao"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
@@ -361,7 +361,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(answerDef()),
         )
-        val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val parsed = RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec))

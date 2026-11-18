@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
@@ -29,7 +30,7 @@ internal object InterfaceStaticForwarderRuntimeBacking {
     ): ByteArray? {
         val reader = ClassReader(rootClassBytes)
         if (!reader.access.isInterface) return null
-        val defaultImplsOwner = NES(spec.rootInternalName.toString() + "\$DefaultImpls")
+        val defaultImplsOwner = spec.rootInternalName.child("DefaultImpls")
         val defaultImplsStatics = defaultImplsClassBytes?.let(::staticMethods).orEmpty()
         val members = forwardableMembers(reader, defaultImplsStatics).ifEmpty { return null }
         return ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
@@ -39,7 +40,7 @@ internal object InterfaceStaticForwarderRuntimeBacking {
                     if (viaDefaultImpls) {
                         emitBody(Opcode.INVOKESTATIC, defaultImplsOwner, name, staticDescriptor, false)
                     } else {
-                        emitBody(Opcode.INVOKESPECIAL, spec.rootInternalName.toNonEmptyString(), name, descriptor, true)
+                        emitBody(Opcode.INVOKESPECIAL, spec.rootInternalName, name, descriptor, true)
                     }
                 }
             }
@@ -80,7 +81,7 @@ internal object InterfaceStaticForwarderRuntimeBacking {
 
     private fun MethodVisitor.emitBody(
         opcode: Opcode,
-        owner: NonEmptyString,
+        owner: JvmInternalName,
         name: NonEmptyString,
         descriptor: NonEmptyString,
         isInterface: Boolean,

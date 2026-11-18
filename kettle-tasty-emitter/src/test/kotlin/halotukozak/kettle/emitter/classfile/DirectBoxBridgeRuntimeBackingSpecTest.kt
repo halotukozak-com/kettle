@@ -12,6 +12,7 @@ import halotukozak.kettle.emitter.testing.shouldHaveForwarderNamed
 import halotukozak.kettle.emitter.testing.shouldNotHaveForwarderNamed
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -112,7 +113,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         toByteArray()
     }
 
-    private fun facadeUnit(vararg methods: Scala3DefDef): Scala3SourceUnit = Scala3SourceUnit(
+    private fun facadeUnit(vararg methods: Scala3DefDef): Scala3SourceUnit = Scala3ObjectUnit(
         pkg,
         NES($$"Bridge$package"),
         objectDef = Scala3ObjectDef(

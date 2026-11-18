@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.emitter.support.writeUnit
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
@@ -230,6 +231,6 @@ class EnumShapeAcceptanceTest {
             typeAliases = [Scala3TypeAlias(NES("MirroredMonoType"), COLOR)],
         )
 
-        val UNIT = Scala3SourceUnit(NES("kettle.emitted"), NES("Color"), CLASS_DEF, OBJECT_DEF)
+        val UNIT = Scala3ClassAndObjectUnit(NES("kettle.emitted"), NES("Color"), CLASS_DEF, OBJECT_DEF)
     }
 }

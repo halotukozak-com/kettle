@@ -2,7 +2,9 @@ package halotukozak.kettle.emitter.pickle
 
 import halotukozak.kettle.model.scala3.Scala3CaseClass
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -29,7 +31,7 @@ class OwnerChainPickleStabilityTest {
     private fun standaloneChain(depth: Int): Scala3SourceUnit {
         var chain = Scala3ObjectDef(pkg, nestedName)
         repeat(depth - 1) { chain = Scala3ObjectDef(pkg, nestedName, nestedObjects = [chain]) }
-        return Scala3SourceUnit(pkg, rootName, objectDef = Scala3ObjectDef(pkg, rootName, nestedObjects = [chain]))
+        return Scala3ObjectUnit(pkg, rootName, objectDef = Scala3ObjectDef(pkg, rootName, nestedObjects = [chain]))
     }
 
     private fun caseClassChain(depth: Int): Scala3SourceUnit {
@@ -47,7 +49,7 @@ class OwnerChainPickleStabilityTest {
             chain = Scala3ObjectDef(pkg, nestedName, nestedClasses = [nestedClass], nestedObjects = [chain])
         }
         val root = Scala3ObjectDef(pkg, rootName, nestedClasses = [nestedClass], nestedObjects = [chain])
-        return Scala3SourceUnit(pkg, rootName, objectDef = root)
+        return Scala3ObjectUnit(pkg, rootName, objectDef = root)
     }
 
     private fun nestedTypeValue(depth: Int): Scala3SourceUnit {
@@ -59,7 +61,7 @@ class OwnerChainPickleStabilityTest {
             classParent = Scala3TypeRef.OBJECT,
             values = [Scala3ValDef(NES("x"), ref)],
         )
-        return Scala3SourceUnit(pkg, NES("Holder"), classDef = holder)
+        return Scala3ClassUnit(pkg, NES("Holder"), classDef = holder)
     }
 
     @Test

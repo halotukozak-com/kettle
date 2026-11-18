@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.model.scala3.Scala3DefDef
@@ -171,6 +172,6 @@ class RepeatedParamShapeAcceptanceTest {
                 ),
             ],
         )
-        val ECHO_UNIT = Scala3SourceUnit(PKG, NES("Echo"), objectDef = ECHO_OBJECT)
+        val ECHO_UNIT = Scala3ObjectUnit(PKG, NES("Echo"), objectDef = ECHO_OBJECT)
     }
 }
