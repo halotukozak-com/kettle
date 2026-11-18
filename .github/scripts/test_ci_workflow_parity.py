@@ -55,5 +55,26 @@ class DraftPullRequestSkip(unittest.TestCase):
         self.assertIn("needs.matrix.result == 'success'", job_block(self.text, "collect-reports"))
 
 
+class DetektWiring(unittest.TestCase):
+    def setUp(self):
+        self.text = WORKFLOW.read_text(encoding="utf-8")
+        self.root = WORKFLOW.parents[2]
+
+    def test_detekt_runs_in_its_own_job(self):
+        block = job_block(self.text, "detekt")
+        self.assertEqual(block.count("./gradlew detektMain detektTest detektTestFixtures detektRedPathCheck"), 1)
+        self.assertIn("primary-versions", block)
+
+    def test_detekt_is_not_a_lint_step(self):
+        self.assertNotIn("detekt", job_block(self.text, "lint"))
+
+    def test_detekt_config_exists(self):
+        self.assertTrue((self.root / "config" / "detekt" / "detekt.yml").is_file())
+
+    def test_red_path_fixture_is_outside_the_real_source_sets(self):
+        fixture = self.root / "config" / "detekt" / "fixtures" / "RedPath.kt"
+        self.assertIn("!!", fixture.read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
