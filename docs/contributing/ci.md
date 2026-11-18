@@ -154,7 +154,7 @@ A Gradle task that runs tests belongs in exactly one job: either `test-rest` (th
 Scope: tracked `.kt` files under module and `buildSrc` sources and `examples`. Excluded:
 
 - `src/test/resources` fixture sources: they are compiler input, tests compare against `expected.*` files beside them.
-- the vendored arrow trees and `*.gradle.kts`, disabled in `.editorconfig`.
+- `*.gradle.kts`, disabled in `.editorconfig`.
 - the files in `config/ktlint/unparseable.txt`: ktlint cannot parse them because of Kotlin 2.5 experimental syntax (name-based destructuring, collection-literal destructuring, `companion { }` blocks). `ktlintCheck` prints the count on every run and fails when a listed file starts parsing or an unlisted file stops parsing; refresh the list with `./gradlew ktlintUnparseableList`.
 
 Scala sources: `./gradlew scalafmtCheck` checks and `./gradlew scalafmtFormat` rewrites the hand-written `.scala` files against `.scalafmt.conf`, which also pins the scalafmt version (the CLI is resolved from Maven Central; task classes in `buildSrc/src/main/kotlin/KettleScalafmt.kt`). `src/test/resources` fixtures and expected outputs, tool directories and build output are excluded. The `lint` job runs `scalafmtCheck` once, beside ktlint.

@@ -1,19 +1,20 @@
-emittedTastyCount: 34
-unsupportedCount: 116
+pin: 2.2.3:5b3db44c73ff1cda844e02828427b6b5b000fee4
+emittedTastyCount: 39
+unsupportedCount: 50
 
 | UnsupportedConstruct                                               | count |
 |--------------------------------------------------------------------|-------|
 | nested-class type reference                                        | 0     |
 | inner class                                                        | 0     |
 | reified type parameter                                             | 9     |
-| @JvmInline value class                                             | 105   |
+| @JvmInline value class                                             | 40    |
 | default argument                                                   | 0     |
 | sealed hierarchy with an unemittable child                         | 1     |
-| member name collision with a synthesized member                    | 1     |
+| member name collision with a synthesized member                    | 0     |
 | class-level applied type-parameter bound                           | 0     |
 | f-bounded method type parameter                                    | 0     |
 
-Measured (not estimated) on 2026-08-28 against the real vendored arrow-core 2.2.3 subset (`ArrowSourceFixture`, 28 `.kt` files), through the real Kettle pipeline, on `-PscalaTestVersion=3.3.8`, AFTER
+Measured (not estimated) on 2026-08-28 against the real pinned arrow-core 2.2.3 subset (`ArrowSourceFixture`, 28 `.kt` files), through the real Kettle pipeline, on `-PscalaTestVersion=3.3.8`, AFTER
 The function-type mapping bug was fixed the same day: `ArrowEmittedClasspath.output.files.count { it.endsWith(".tasty") }` is
 36 (up from 29) and `ArrowEmittedClasspath.output.kettleWarnings.size` is 2 (down from 241).
 
@@ -162,3 +163,10 @@ generic aliases `Nel`, `EitherNel` and `IorNel` are now refused for their `NonEm
 unchanged, so no Arrow value class was un-refused. `member name collision with a synthesized member` is the single `arrow.core.raise.merge` duplicate
 across `Raise.kt` files, present before the lifts too. The per-construct rows list exactly the 15 current `UnsupportedConstruct` labels and sum to
 `unsupportedCount` (9 + 105 + 1 + 1 = 116).
+
+**Re-measured 2026-11-18 on the raw upstream sources fetched at the pin (emittedTastyCount 34 -> 39, unsupportedCount 116 -> 50)**: the sources are
+no longer a vendored copy but the unmodified upstream files at commit `5b3db44c73ff1cda844e02828427b6b5b000fee4`, so the `pin:` line above ties these numbers to that commit and
+`ArrowModuleCompileSmokeTest` fails when it differs from `kettleArrowPin`. The same pipeline run over the previously vendored (reformatted) copy gives the identical
+39 emitted and 50 refusals, so the change comes from earlier mapper fixes (for example, generic value classes are derivable now) that had not been written into this file, not from the
+switch to raw upstream. Per-construct rows: reified type parameter 9, `@JvmInline value class` 40, sealed hierarchy with an unemittable child 1, member name
+collision 0, every other row 0; they sum to `unsupportedCount` (9 + 40 + 1 = 50).

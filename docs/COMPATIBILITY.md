@@ -127,9 +127,11 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
 
 Kettle is validated against real Arrow on both delivery paths:
 
-- **Author-side**: a pinned subset of real `arrow-core` source (Arrow 2.2.3), vendored at
-  `kettle-compiler-plugin/src/test/resources/arrow/` with full provenance in that directory's
-  [`ARROW-PIN.md`](../kettle-compiler-plugin/src/test/resources/arrow/ARROW-PIN.md).
+- **Author-side**: a pinned subset of real `arrow-core` source (Arrow 2.2.3, commit `5b3db44`), fetched at
+  test time by `:kettle-compiler-plugin:prepareArrowSources`. The pin is `kettleArrowPin` in `gradle.properties`;
+  the 28 files used are listed in
+  [`arrow-sources.manifest`](../kettle-compiler-plugin/arrow-sources.manifest). The tests fetch Apache-2.0 `arrow-core`
+  sources and nothing is redistributed.
   [`examples/feature-showcase/`](../examples/feature-showcase/README.md) demonstrates every shipped Kotlin construct
   end to end (real kotlinc, real Kettle plugin, real `scalac`, real JVM execution).
 - **Consumer-side**: real `io.arrow-kt:arrow-core:2.2.3` from Maven Central, with no Kettle anywhere in Arrow's own
@@ -146,8 +148,8 @@ per-construct tables are in [`guide/supported.md`](guide/supported.md) and
 [`guide/feature-parity.md`](guide/feature-parity.md).
 
 What it cannot do yet is listed in [`guide/feature-parity.md`](guide/feature-parity.md).
-[`ARROW-COVERAGE-BASELINE.md`](../kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md) is the
-measured, per-construct list for the vendored Arrow subset (a ratcheted regression test, not only documentation).
+[`ARROW-COVERAGE-BASELINE.md`](../kettle-compiler-plugin/src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md) is the
+measured, per-construct list for the pinned Arrow subset (a ratcheted regression test, not only documentation).
 
 Run it yourself:
 

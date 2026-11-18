@@ -81,9 +81,6 @@ max_line_length = unset
 # VENDORED THIRD-PARTY SOURCE (byte-identical copies -- never reformat)
 ################################################################
 
-[kettle-compiler-plugin/src/test/resources/arrow/arrow/**]
-ktlint = disabled
-
 [examples/arrow-showcase/kotlin-lib/src/main/kotlin/arrow/**]
 ktlint = disabled
 
