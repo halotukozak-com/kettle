@@ -1,7 +1,7 @@
 package halotukozak.kettle.plugin.fixture
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 
 class PluginDeriveFixtureMatchersTest {
@@ -19,6 +19,6 @@ class PluginDeriveFixtureMatchersTest {
                 diagnostics = "",
             ).shouldHavePassed()
         }
-        failure.message shouldBe "fixture run failed:\nscalac exit 1"
+        failure.message shouldEqual "fixture run failed:\nscalac exit 1"
     }
 }

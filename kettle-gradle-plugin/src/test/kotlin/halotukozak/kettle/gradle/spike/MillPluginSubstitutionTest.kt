@@ -8,8 +8,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -100,7 +100,7 @@ class MillPluginSubstitutionTest {
         withClue(
             "kotlin-stdlib on compileClasspath ($compileStdlib) and runClasspath ($runStdlib) are not byte-identical",
         ) {
-            runStdlibSha shouldBe compileStdlibSha
+            runStdlibSha shouldEqual compileStdlibSha
         }
 
         val allOutputs = [compileCpResult.output, runCpResult.output, compileResult.output, runResult.output]

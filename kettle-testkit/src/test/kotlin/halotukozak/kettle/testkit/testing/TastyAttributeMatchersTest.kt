@@ -1,7 +1,7 @@
 package halotukozak.kettle.testkit.testing
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -13,7 +13,7 @@ class TastyAttributeMatchersTest {
 
     @Test
     fun `shouldCarryTastyAttribute returns the bytes when TASTY is present`() {
-        withTasty shouldCarryTastyAttribute "Point.class" shouldBe withTasty
+        (withTasty shouldCarryTastyAttribute "Point.class").toList() shouldEqual withTasty.toList()
     }
 
     @Test
@@ -25,7 +25,7 @@ class TastyAttributeMatchersTest {
 
     @Test
     fun `shouldCarryTastyUuid returns the bytes when the uuid occurs verbatim`() {
-        withUuid.shouldCarryTastyUuid(uuid, "Point.class") shouldBe withUuid
+        withUuid.shouldCarryTastyUuid(uuid, "Point.class").toList() shouldEqual withUuid.toList()
     }
 
     @Test

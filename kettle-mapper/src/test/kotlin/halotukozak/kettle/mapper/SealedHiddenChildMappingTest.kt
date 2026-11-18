@@ -26,8 +26,8 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -88,9 +88,9 @@ class SealedHiddenChildMappingTest {
             .shouldNotBeNull()
             .nestedClasses
             .single()
-        hidden.simpleName shouldBe NES("Hidden")
+        hidden.simpleName shouldEqual NES("Hidden")
         hidden.isPrivate.shouldBeTrue()
-        hidden.owner shouldBe Scala3TypeRef(PKG, NES("Shape"))
+        hidden.owner shouldEqual Scala3TypeRef(PKG, NES("Shape"))
         hidden.traitParents shouldContain Scala3TypeRef(PKG, NES("Shape"))
         hidden.methods.shouldBeEmpty()
         hidden.values.shouldBeEmpty()
@@ -224,7 +224,7 @@ class SealedHiddenChildMappingTest {
         val companion = unit.objectDef.shouldNotBeNull()
         companion.nestedClasses.shouldBeEmpty()
         val hidden = companion.nestedObjects.single()
-        hidden.simpleName shouldBe NES("Hidden")
+        hidden.simpleName shouldEqual NES("Hidden")
         hidden.isPrivate.shouldBeTrue()
         hidden.traitParents shouldContain shapeOwner
         hidden.methods.shouldBeEmpty()
@@ -298,7 +298,7 @@ class SealedHiddenChildMappingTest {
         val root = companion.nestedClasses.single()
         root.isEnum.shouldBeTrue()
         root.isPrivate.shouldBeTrue()
-        root.owner shouldBe shapeOwner
+        root.owner shouldEqual shapeOwner
         val enumCompanion = companion.nestedObjects.single { it.simpleName == NES("Hidden") }
         enumCompanion.isPrivate.shouldBeTrue()
         enumCompanion.enumCases.map { it.name } shouldContainExactly [NES("A"), NES("B")]
@@ -341,7 +341,7 @@ class SealedHiddenChildMappingTest {
         midCompanion.nestedClasses.map { it.simpleName } shouldContainExactly [NES("SubA"), NES("SubB")]
         val subA = midCompanion.nestedClasses.first()
         subA.isPrivate.shouldBeTrue()
-        subA.classParent shouldBe midHosted
+        subA.classParent shouldEqual midHosted
         val subOwner = Scala3TypeRef(null, NES("Mid"), owner = shapeOwner)
         hostedMid.annotations shouldContain
             Scala3Annotation(argument = TypeArg(Scala3TypeRef(null, NES("SubA"), owner = subOwner)))

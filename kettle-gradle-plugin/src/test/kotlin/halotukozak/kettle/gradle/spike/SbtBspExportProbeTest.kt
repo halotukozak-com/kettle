@@ -4,8 +4,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -66,7 +66,7 @@ class SbtBspExportProbeTest {
         val controlCp = extractClasspathLine(controlResult.output)
         val controlVisibility = classifyKettleSubstitution(controlCp)
         withClue("positive control (export Compile / fullClasspath) was not VISIBLE -- full classpath: $controlCp") {
-            controlVisibility shouldBe SubstitutionVisibility.VISIBLE
+            controlVisibility shouldEqual SubstitutionVisibility.VISIBLE
         }
 
         // (b) sbt native BSP.
@@ -89,7 +89,7 @@ class SbtBspExportProbeTest {
             "sbt native BSP layer: neither the original nor the derived jar appeared anywhere -- the measurement " +
                 "itself is broken, not a NO-GO finding",
         ) {
-            nativeVisibility shouldNotBe SubstitutionVisibility.ABSENT
+            nativeVisibility shouldNotEqual SubstitutionVisibility.ABSENT
         }
 
         // (c) sbt-bloop.
@@ -111,7 +111,7 @@ class SbtBspExportProbeTest {
             "sbt-bloop layer: neither the original nor the derived jar appeared anywhere -- the measurement " +
                 "itself is broken, not a NO-GO finding",
         ) {
-            bloopVisibility shouldNotBe SubstitutionVisibility.ABSENT
+            bloopVisibility shouldNotEqual SubstitutionVisibility.ABSENT
         }
 
         val nativeTreeReaches = treeReachesManagedClasspath(nativeTreeResult)

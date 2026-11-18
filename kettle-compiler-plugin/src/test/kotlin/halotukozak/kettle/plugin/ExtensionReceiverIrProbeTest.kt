@@ -8,7 +8,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeLessThan
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.types.IrType
@@ -82,9 +82,9 @@ class ExtensionReceiverIrProbeTest {
     fun `a top-level extension function carries exactly one ExtensionReceiver parameter and no DispatchReceiver`() {
         val module = captureIrModule("Ext.kt", EXT_SOURCE)
         val double = module.allFunctions().named("double")
-        double.parameters.count { it.kind == IrParameterKind.ExtensionReceiver } shouldBe 1
+        double.parameters.count { it.kind == IrParameterKind.ExtensionReceiver } shouldEqual 1
         double.parameters.filter { it.kind == IrParameterKind.DispatchReceiver }.shouldBeEmpty()
-        double.parameters.count { it.kind == IrParameterKind.Regular } shouldBe 0
+        double.parameters.count { it.kind == IrParameterKind.Regular } shouldEqual 0
     }
 
     @Test
@@ -92,12 +92,12 @@ class ExtensionReceiverIrProbeTest {
         val module = captureIrModule("Ext.kt", EXT_SOURCE)
         val double = module.allFunctions().named("double")
         val receiver = double.parameters.single { it.kind == IrParameterKind.ExtensionReceiver }
-        receiver.name.asString() shouldBe MEASURED_EXTENSION_RECEIVER_IR_NAME
+        receiver.name.asString() shouldEqual MEASURED_EXTENSION_RECEIVER_IR_NAME
     }
 
     @Test
     fun `the measured receiver name is or is not a plain Scala identifier, pinned either way`() {
-        Regex("^[A-Za-z_][A-Za-z0-9_]*$").matches(MEASURED_EXTENSION_RECEIVER_IR_NAME) shouldBe
+        Regex("^[A-Za-z_][A-Za-z0-9_]*$").matches(MEASURED_EXTENSION_RECEIVER_IR_NAME) shouldEqual
             MEASURED_RECEIVER_NAME_IS_PLAIN_IDENTIFIER
     }
 
@@ -112,9 +112,9 @@ class ExtensionReceiverIrProbeTest {
             .single { it.kind == IrParameterKind.ExtensionReceiver }
             .type
 
-        receiverTypeOf(double).qualifiedName() shouldBe "kettle.sample.Box"
-        receiverTypeOf(tripled).qualifiedName() shouldBe "kettle.sample.Box"
-        receiverTypeOf(isZero).qualifiedName() shouldBe "kettle.sample.Money"
+        receiverTypeOf(double).qualifiedName() shouldEqual "kettle.sample.Box"
+        receiverTypeOf(tripled).qualifiedName() shouldEqual "kettle.sample.Box"
+        receiverTypeOf(isZero).qualifiedName() shouldEqual "kettle.sample.Money"
     }
 
     @Test
@@ -122,14 +122,14 @@ class ExtensionReceiverIrProbeTest {
         val module = captureIrModule("Ext.kt", EXT_SOURCE)
         val plus = module.allFunctions().named("plus")
 
-        plus.parameters.count { it.kind == IrParameterKind.ExtensionReceiver } shouldBe 1
+        plus.parameters.count { it.kind == IrParameterKind.ExtensionReceiver } shouldEqual 1
         val regular = plus.parameters.filter { it.kind == IrParameterKind.Regular }
         regular shouldHaveSize 1
-        regular.single().name.asString() shouldBe "n"
+        regular.single().name.asString() shouldEqual "n"
 
         val receiverIndex = plus.parameters.indexOfFirst { it.kind == IrParameterKind.ExtensionReceiver }
         val regularIndex = plus.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
-        receiverIndex shouldBe MEASURED_RECEIVER_PARAMETER_INDEX
+        receiverIndex shouldEqual MEASURED_RECEIVER_PARAMETER_INDEX
         receiverIndex shouldBeLessThan regularIndex
     }
 
@@ -139,13 +139,13 @@ class ExtensionReceiverIrProbeTest {
         val tripled = module.allFunctions().named("tripled")
         val described = module.allFunctions().named("described")
 
-        tripled.parameters.count { it.kind == IrParameterKind.ExtensionReceiver } shouldBe 1
-        described.parameters.count { it.kind == IrParameterKind.ExtensionReceiver } shouldBe 1
+        tripled.parameters.count { it.kind == IrParameterKind.ExtensionReceiver } shouldEqual 1
+        described.parameters.count { it.kind == IrParameterKind.ExtensionReceiver } shouldEqual 1
 
-        described.parameters.count { it.kind == IrParameterKind.DispatchReceiver } shouldBe 1
+        described.parameters.count { it.kind == IrParameterKind.DispatchReceiver } shouldEqual 1
         val objectMemberDispatchCount = tripled.parameters.count { it.kind == IrParameterKind.DispatchReceiver }
         objectMemberDispatchCount shouldBeIn listOf(0, 1)
-        (objectMemberDispatchCount == 1) shouldBe MEASURED_OBJECT_MEMBER_HAS_DISPATCH_RECEIVER
+        (objectMemberDispatchCount == 1) shouldEqual MEASURED_OBJECT_MEMBER_HAS_DISPATCH_RECEIVER
         // IrModuleExtractor.extractFunction already ignores IrParameterKind.DispatchReceiver
         // unconditionally (see its own KDoc) -- no extra handling is needed for either shape.
     }

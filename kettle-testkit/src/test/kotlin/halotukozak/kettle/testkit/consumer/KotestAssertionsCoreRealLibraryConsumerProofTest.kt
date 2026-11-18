@@ -13,7 +13,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -162,10 +162,10 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-1: $value")
         val parts = (value as String).split("|")
-        parts[0] shouldBe "alpha"
-        parts[1] shouldBe "alpha"
-        parts[2] shouldBe ""
-        parts[3] shouldBe "   "
+        parts[0] shouldEqual "alpha"
+        parts[1] shouldEqual "alpha"
+        parts[2] shouldEqual ""
+        parts[3] shouldEqual "   "
     }
 
     @Test
@@ -210,7 +210,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-2: $value")
-        value shouldBe "1,2,3"
+        value shouldEqual "1,2,3"
     }
 
     @Test
@@ -252,7 +252,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-3: $value")
-        value shouldBe "alpha"
+        value shouldEqual "alpha"
     }
 
     @Test
@@ -340,8 +340,8 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-SUBTYPE: $value")
         val [passing, failing, failure] = value.toString().split("|")
-        passing shouldBe "true"
-        failing shouldBe "false"
+        passing shouldEqual "true"
+        failing shouldEqual "false"
         failure shouldContain "Number"
     }
 
@@ -438,7 +438,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-THROW: $value")
         val [caught, none, other] = value.toString().split("|")
-        caught shouldBe "boom"
+        caught shouldEqual "boom"
         none shouldContain "IllegalStateException"
         other shouldContain "IllegalArgumentException"
     }
@@ -491,8 +491,8 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-INSTANCE: $value")
         val [plain, seen, failure] = value.toString().split("|")
-        plain shouldBe "alpha"
-        seen shouldBe "alpha"
+        plain shouldEqual "alpha"
+        seen shouldEqual "alpha"
         failure shouldContain "is of type kotlin.String"
     }
 
@@ -551,7 +551,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-DEFAULT-BLOCK: $value")
         val [seen, failure] = value.toString().split("|")
-        seen shouldBe "Deprecated"
+        seen shouldEqual "Deprecated"
         failure shouldContain "Bare"
     }
 }

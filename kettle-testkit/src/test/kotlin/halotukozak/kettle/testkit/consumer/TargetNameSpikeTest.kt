@@ -12,11 +12,11 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.or
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.should
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.containIgnoringCase
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Test
@@ -219,14 +219,14 @@ class TargetNameSpikeTest {
         arm0.output should (containIgnoringCase("erasure") or containIgnoringCase("double definition"))
 
         arm1.shouldCompile()
-        arm1.errorCount shouldBe 0
+        arm1.errorCount shouldEqual 0
         val libFacts = withClue({ $$"Lib$.class not found at $$libFacadeFile" }) { arm1Facts.shouldNotBeNull() }
         libFacts.shouldHaveMethod($$"pick$vararg$String", "(Lscala/collection/immutable/Seq;)I")
         libFacts.shouldHaveMethod($$"pick$vararg$Integer", "(Lscala/collection/immutable/Seq;)I")
         libFacts.methods.filter { it.name == NES("pick") }.shouldBeEmpty()
 
         arm2.shouldCompile()
-        arm2.errorCount shouldBe 0
+        arm2.errorCount shouldEqual 0
         withClue($$"expected the consumer to reference pick$vararg$String: $$arm2Refs") {
             arm2Refs shouldExist { it.name == NES($$"pick$vararg$String") }
         }
@@ -236,7 +236,7 @@ class TargetNameSpikeTest {
         arm2Refs.filter { it.name == NES("pick") }.shouldBeEmpty()
 
         withClue("expected correct per-overload dispatch (2 from String* + 10 from Integer*)") {
-            arm3Outcome.getOrThrow() shouldBe 12
+            arm3Outcome.getOrThrow() shouldEqual 12
         }
     }
 
@@ -248,7 +248,7 @@ class TargetNameSpikeTest {
         val stage1Dir = tmp.resolve("stage1")
         val arm1 = compileStage1(stage1Dir)
         arm1.shouldCompile()
-        arm1.errorCount shouldBe 0
+        arm1.errorCount shouldEqual 0
 
         val tastyFile = stage1Dir.resolve("kettle/spike/Lib.tasty")
         tastyFile.shouldExist()

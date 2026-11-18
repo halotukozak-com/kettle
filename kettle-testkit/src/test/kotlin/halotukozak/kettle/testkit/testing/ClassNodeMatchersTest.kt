@@ -1,7 +1,7 @@
 package halotukozak.kettle.testkit.testing
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.Opcodes
@@ -23,7 +23,7 @@ class ClassNodeMatchersTest {
 
     @Test
     fun `shouldBeAbstract returns the node when ACC_ABSTRACT is set`() {
-        abstractShape.shouldBeAbstract() shouldBe abstractShape
+        abstractShape.shouldBeAbstract() shouldEqual abstractShape
     }
 
     @Test
@@ -35,7 +35,7 @@ class ClassNodeMatchersTest {
 
     @Test
     fun `shouldNotBeAbstract returns the node when ACC_ABSTRACT is clear`() {
-        concreteCircle.shouldNotBeAbstract() shouldBe concreteCircle
+        concreteCircle.shouldNotBeAbstract() shouldEqual concreteCircle
     }
 
     @Test
@@ -47,7 +47,7 @@ class ClassNodeMatchersTest {
 
     @Test
     fun `shouldHaveSourceFile returns the node when the attribute matches`() {
-        concreteCircle shouldHaveSourceFile "Shape.kt" shouldBe concreteCircle
+        concreteCircle shouldHaveSourceFile "Shape.kt" shouldEqual concreteCircle
     }
 
     @Test

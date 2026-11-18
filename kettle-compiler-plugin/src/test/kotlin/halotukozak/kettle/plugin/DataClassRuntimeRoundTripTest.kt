@@ -6,7 +6,7 @@ import halotukozak.kettle.plugin.support.RuntimeContract
 import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -78,11 +78,11 @@ class DataClassRuntimeRoundTripTest {
         val [classesDir1, output1] = compileAndRun(tmp1)
         val [classesDir2, output2] = compileAndRun(tmp2)
 
-        output2 shouldBe output1
+        output2 shouldEqual output1
 
         val consumerClass1 = tmp1.resolve("consumer").resolve("kettle/consumer/roundtrip/Consumer$.class")
         val consumerClass2 = tmp2.resolve("consumer").resolve("kettle/consumer/roundtrip/Consumer$.class")
-        Files.readAllBytes(consumerClass2) shouldBe Files.readAllBytes(consumerClass1)
+        Files.readAllBytes(consumerClass2).toList() shouldEqual Files.readAllBytes(consumerClass1).toList()
         // Sanity: both runs really did compile against a real, non-empty Kettle-emitted classesDir.
         classesDir1.resolve("kettle/sample/Point$.class").shouldExist()
         classesDir2.resolve("kettle/sample/Point$.class").shouldExist()

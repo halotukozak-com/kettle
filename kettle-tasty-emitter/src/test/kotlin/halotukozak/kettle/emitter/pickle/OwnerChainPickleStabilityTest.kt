@@ -8,7 +8,7 @@ import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.util.NES
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import java.security.MessageDigest
 
@@ -74,7 +74,7 @@ class OwnerChainPickleStabilityTest {
             "nestedType4" to sha256(nestedTypeValue(4)),
             "nestedType40" to sha256(nestedTypeValue(40)),
         )
-        actual shouldBe EXPECTED
+        actual shouldEqual EXPECTED
     }
 
     private companion object {

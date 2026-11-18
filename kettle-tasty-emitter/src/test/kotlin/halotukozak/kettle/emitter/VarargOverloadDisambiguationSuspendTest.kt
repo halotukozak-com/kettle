@@ -6,9 +6,9 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -38,8 +38,8 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
-        descriptors.host shouldBe NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        descriptors.host shouldBe descriptors.facade
+        descriptors.host shouldEqual NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        descriptors.host shouldEqual descriptors.facade
         descriptors.varargElementInternalName.shouldBeNull()
     }
 
@@ -56,8 +56,8 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
-        descriptors.host shouldBe NES("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        descriptors.host shouldBe descriptors.facade
+        descriptors.host shouldEqual NES("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        descriptors.host shouldEqual descriptors.facade
     }
 
     @Test
@@ -77,11 +77,11 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
-        descriptors.host shouldBe
+        descriptors.host shouldEqual
             NES(
                 "(Lkettle/sample/Logger;Lkettle/sample/Box;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             )
-        descriptors.host shouldBe descriptors.facade
+        descriptors.host shouldEqual descriptors.facade
     }
 
     @Test
@@ -94,7 +94,7 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
-        descriptors.host shouldBe NES("(I)I")
-        descriptors.host shouldBe descriptors.facade
+        descriptors.host shouldEqual NES("(I)I")
+        descriptors.host shouldEqual descriptors.facade
     }
 }

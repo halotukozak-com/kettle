@@ -1,7 +1,7 @@
 package halotukozak.kettle.util
 
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -16,7 +16,7 @@ class ClassLoadingTest {
         val a = tmp.resolve("a")
         val b = tmp.resolve("b")
         urlClassLoaderOf([a, b], ClassLoader.getPlatformClassLoader()).use { loader ->
-            loader.urLs.toList() shouldBe [a.toUri().toURL(), b.toUri().toURL()]
+            loader.urLs.toList() shouldEqual [a.toUri().toURL(), b.toUri().toURL()]
         }
     }
 
@@ -44,7 +44,7 @@ class ClassLoadingTest {
     ) {
         tmp.resolve("marker.txt").writeText("x")
         urlClassLoaderOf([tmp], ClassLoader.getPlatformClassLoader()).use { loader ->
-            loader.getResource("marker.txt")?.readText() shouldBe "x"
+            loader.getResource("marker.txt")?.readText() shouldEqual "x"
         }
     }
 
@@ -59,8 +59,8 @@ class ClassLoadingTest {
             .use { it.readBytes() }
         val name = ClassLoadingTest::class.java.name.replace('.', '/')
         urlClassLoaderOfClasses(tmp, mapOf(name to bytes), ClassLoader.getPlatformClassLoader()).use { loader ->
-            tmp.resolve("$name.class").toFile().exists() shouldBe true
-            loader.urLs.toList() shouldBe [tmp.toUri().toURL()]
+            tmp.resolve("$name.class").toFile().exists() shouldEqual true
+            loader.urLs.toList() shouldEqual [tmp.toUri().toURL()]
         }
     }
 }

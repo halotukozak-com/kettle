@@ -13,7 +13,7 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 
 /**
@@ -69,7 +69,7 @@ class ValueClassGroundTruthTest {
         ) {
             KETTLE_EMITS_OPAQUE.shouldBeFalse()
         }
-        OPAQUE_FLAG_TAG shouldBe 35
+        OPAQUE_FLAG_TAG shouldEqual 35
     }
 
     @Test
@@ -89,6 +89,6 @@ class ValueClassGroundTruthTest {
         val accessor = spec.accessors.single()
         val builtDescriptor = "(${accessor.descriptor})L${spec.rootInternalName};"
 
-        builtDescriptor shouldBe MEASURED_BOX_IMPL_DESCRIPTOR
+        builtDescriptor shouldEqual MEASURED_BOX_IMPL_DESCRIPTOR
     }
 }

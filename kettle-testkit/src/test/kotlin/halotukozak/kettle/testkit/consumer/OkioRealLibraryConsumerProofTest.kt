@@ -10,8 +10,8 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -161,8 +161,8 @@ class OkioRealLibraryConsumerProofTest {
         )
         println("OKIO-E2E-1: $value")
         val parts = (value as String).split("|")
-        parts[0] shouldBe "5"
-        parts[1] shouldBe "hello"
+        parts[0] shouldEqual "5"
+        parts[1] shouldEqual "hello"
     }
 
     @Test
@@ -202,7 +202,7 @@ class OkioRealLibraryConsumerProofTest {
             "run",
         )
         println("OKIO-E2E-2: $value")
-        value shouldBe "65"
+        value shouldEqual "65"
     }
 
     @Test
@@ -240,7 +240,7 @@ class OkioRealLibraryConsumerProofTest {
             "run",
         )
         println("OKIO-E2E-3: $value")
-        value shouldBe "HI|2"
+        value shouldEqual "HI|2"
     }
 
     @Test
@@ -279,8 +279,8 @@ class OkioRealLibraryConsumerProofTest {
         )
         println("OKIO-E2E-4: $value")
         val parts = (value as String).split("|")
-        parts[0] shouldBe "test"
-        parts[1] shouldBe "4"
+        parts[0] shouldEqual "test"
+        parts[1] shouldEqual "4"
     }
 
     @Test
@@ -320,6 +320,6 @@ class OkioRealLibraryConsumerProofTest {
             "run",
         )
         println("OKIO-E2E-5: $value")
-        value shouldBe "done"
+        value shouldEqual "done"
     }
 }

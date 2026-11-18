@@ -4,7 +4,7 @@ import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.support.AstDecoder
 import halotukozak.kettle.emitter.support.AstNode
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -39,7 +39,7 @@ class AstMatchersTest {
     fun `shouldBeAstBytes passes on equal bytes and returns the receiver`() {
         val actual = bytes(abstractFlag, finalFlag)
 
-        (actual shouldBeAstBytes bytes(abstractFlag, finalFlag)) shouldBe actual
+        (actual shouldBeAstBytes bytes(abstractFlag, finalFlag)).toList() shouldEqual actual.toList()
     }
 
     @Test

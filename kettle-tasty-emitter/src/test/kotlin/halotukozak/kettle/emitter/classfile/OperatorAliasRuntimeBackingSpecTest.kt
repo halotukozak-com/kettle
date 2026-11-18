@@ -30,7 +30,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -151,7 +151,7 @@ class OperatorAliasRuntimeBackingSpecTest {
     fun `allFor produces a Forwarder -- not an OperatorAlias -- for the extension operator, with the real receiver-inclusive descriptor`() {
         val realDescriptor = realPlusDescriptor()
         withClue("sanity: the real host method takes the receiver as an ordinary leading static parameter") {
-            realDescriptor shouldBe "(Lkettle/extctx/Point;Lkettle/extctx/Point;)Lkettle/extctx/Point;"
+            realDescriptor shouldEqual "(Lkettle/extctx/Point;Lkettle/extctx/Point;)Lkettle/extctx/Point;"
         }
 
         val spec = RuntimeBackingSpec
@@ -160,16 +160,16 @@ class OperatorAliasRuntimeBackingSpecTest {
             .single()
         spec.facade.operatorAliases.filter { it.name == NES("\$plus") }.shouldBeEmpty()
         val forwarder = spec.facade.forwarders.single { it.name == NES("\$plus") }
-        forwarder.descriptor.toString() shouldBe realDescriptor
-        forwarder.hostName.toString() shouldBe "plus"
-        forwarder.hostInternalName.toString() shouldBe "kettle/extctx/PointKt"
+        forwarder.descriptor.toString() shouldEqual realDescriptor
+        forwarder.hostName.toString() shouldEqual "plus"
+        forwarder.hostInternalName.toString() shouldEqual "kettle/extctx/PointKt"
         forwarder.hostIsStatic.shouldBeTrue()
 
         // The ordinary, ALREADY-PROVEN-WORKING dot-syntax forwarder for the SAME function is unaffected --
         // both forwarders target the identical real host method with the identical descriptor.
         val dotSyntax = spec.facade.forwarders.single { it.name == NES("plus") }
-        dotSyntax.descriptor.toString() shouldBe realDescriptor
-        dotSyntax.hostInternalName shouldBe forwarder.hostInternalName
+        dotSyntax.descriptor.toString() shouldEqual realDescriptor
+        dotSyntax.hostInternalName shouldEqual forwarder.hostInternalName
     }
 
     @Test
@@ -194,9 +194,9 @@ class OperatorAliasRuntimeBackingSpecTest {
         val realDescriptor = realPlusDescriptor()
         val aliasInsns = instructionsOf(result.value.moduleBytes, "\$plus", realDescriptor)
         val dotSyntaxInsns = instructionsOf(result.value.moduleBytes, "plus", realDescriptor)
-        aliasInsns shouldBe
+        aliasInsns shouldEqual
             listOf("ALOAD 1", "ALOAD 2", "INVOKESTATIC kettle/extctx/PointKt.plus$realDescriptor", "ARETURN")
-        aliasInsns shouldBe dotSyntaxInsns
+        aliasInsns shouldEqual dotSyntaxInsns
     }
 
     @Test
@@ -259,11 +259,11 @@ class OperatorAliasRuntimeBackingSpecTest {
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         spec.facade.forwarders shouldNotHaveForwarderNamed NES("\$plus")
         val alias = spec.facade.operatorAliases.single()
-        alias.name.toString() shouldBe "\$plus"
-        alias.realMethodName.toString() shouldBe "plus"
-        alias.receiverSource shouldBe DefaultReceiverSource.GETSTATIC_INSTANCE
+        alias.name.toString() shouldEqual "\$plus"
+        alias.realMethodName.toString() shouldEqual "plus"
+        alias.receiverSource shouldEqual DefaultReceiverSource.GETSTATIC_INSTANCE
         withClue("receiverless: descriptor is params-only, exactly as before this plan") {
-            alias.descriptor.toString() shouldBe "(I)I"
+            alias.descriptor.toString() shouldEqual "(I)I"
         }
     }
 

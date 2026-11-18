@@ -3,8 +3,8 @@ package halotukozak.kettle.testkit.consumer
 import halotukozak.kettle.consumer.DerivedJarAssembler
 import halotukozak.kettle.testkit.DerivedSurfaceScalac
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeBlank
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -62,7 +62,7 @@ class DerivedSurfaceArrowCoreTest {
         }
         report.unreferenced.forEach { println("[DerivedSurfaceArrowCoreTest] UNREFERENCED ${it.member}: ${it.reason}") }
 
-        (report.ok.size + report.unreferenced.size + report.failed.size) shouldBe members.size
+        (report.ok.size + report.unreferenced.size + report.failed.size) shouldEqual members.size
         report.failed.forEach { it.cause.shouldNotBeBlank() }
     }
 }

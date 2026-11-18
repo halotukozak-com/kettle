@@ -7,8 +7,8 @@ import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -90,7 +90,7 @@ class TooNewMetadataVersionDiagnosticTest {
         val patched = extract(patchEveryClass(tmp.resolve("all-too-new.jar")))
         val baseline = extract(coreFixtureJar)
 
-        patched.module shouldBe baseline.module
+        patched.module shouldEqual baseline.module
     }
 
     @Test
@@ -105,7 +105,7 @@ class TooNewMetadataVersionDiagnosticTest {
         withClue(
             "the flag is global to the extract() call, not conditioned on how many classes trip it: ${result.diagnostics}",
         ) {
-            result.diagnostics.count { it.subject == moduleSubject } shouldBe 1
+            result.diagnostics.count { it.subject == moduleSubject } shouldEqual 1
         }
     }
 
@@ -132,7 +132,7 @@ class TooNewMetadataVersionDiagnosticTest {
             strippedDiagnostics shouldHaveSize 1
         }
         strippedDiagnostics.single().reason shouldContain "no @kotlin.Metadata"
-        moduleDiagnostics.single().subject shouldNotBe strippedDiagnostics.single().subject
+        moduleDiagnostics.single().subject shouldNotEqual strippedDiagnostics.single().subject
     }
 
     @Test

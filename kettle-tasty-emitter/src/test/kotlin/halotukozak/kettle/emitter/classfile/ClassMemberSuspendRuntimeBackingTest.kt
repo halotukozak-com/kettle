@@ -12,8 +12,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -111,13 +111,13 @@ class ClassMemberSuspendRuntimeBackingTest {
             .shouldHaveRootAndModule("kettle/sample/Counter", null)
 
         val forwarder = spec.suspendForwarders.single()
-        forwarder.name.toString() shouldBe "answer"
-        forwarder.hostName.toString() shouldBe "answer"
-        forwarder.descriptor.toString() shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
-        forwarder.hostDescriptor shouldBe forwarder.descriptor
-        forwarder.hostInternalName.toString() shouldBe "kettle/sample/Counter"
+        forwarder.name.toString() shouldEqual "answer"
+        forwarder.hostName.toString() shouldEqual "answer"
+        forwarder.descriptor.toString() shouldEqual "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        forwarder.hostDescriptor shouldEqual forwarder.descriptor
+        forwarder.hostInternalName.toString() shouldEqual "kettle/sample/Counter"
         forwarder.hostIsStatic.shouldBeFalse()
-        forwarder.hostNameResolution shouldBe RuntimeBackingSpec.HostNameResolution.EXACT
+        forwarder.hostNameResolution shouldEqual RuntimeBackingSpec.HostNameResolution.EXACT
     }
 
     @Test
@@ -149,15 +149,15 @@ class ClassMemberSuspendRuntimeBackingTest {
         val unit = Scala3SourceUnit(pkg, NES("UserDao"), classDef)
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
-        spec.suspendForwarders.map { it.name.toString() } shouldBe listOf("count", "greet")
+        spec.suspendForwarders.map { it.name.toString() } shouldEqual listOf("count", "greet")
         spec.suspendForwarders
             .single { it.name == NES("count") }
             .descriptor
-            .toString() shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+            .toString() shouldEqual "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
         spec.suspendForwarders
             .single { it.name == NES("greet") }
             .descriptor
-            .toString() shouldBe "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+            .toString() shouldEqual "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
     }
 
     @Test
@@ -195,9 +195,9 @@ class ClassMemberSuspendRuntimeBackingTest {
 
         report.skipped.shouldBeEmpty()
         report.backed.shouldBeEmpty()
-        report.verified shouldBe
+        report.verified shouldEqual
             listOf("kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        Files.readAllBytes(classFile) shouldBe classBytes
+        Files.readAllBytes(classFile).toList() shouldEqual classBytes.toList()
         sidecar.shouldNotExist()
     }
 
@@ -245,7 +245,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         reason shouldContain "suspend forwarder"
         reason shouldContain "kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
         report.verified.shouldBeEmpty()
-        Files.readAllBytes(classFile) shouldBe classBytes
+        Files.readAllBytes(classFile).toList() shouldEqual classBytes.toList()
     }
 
     @Test
@@ -348,7 +348,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tmp)
 
         report.skipped.shouldBeEmpty()
-        report.verified shouldBe
+        report.verified shouldEqual
             listOf("kettle/sample/UserDao.count(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
     }
 
@@ -364,6 +364,6 @@ class ClassMemberSuspendRuntimeBackingTest {
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val parsed = RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec))
-        parsed shouldBe spec
+        parsed shouldEqual spec
     }
 }

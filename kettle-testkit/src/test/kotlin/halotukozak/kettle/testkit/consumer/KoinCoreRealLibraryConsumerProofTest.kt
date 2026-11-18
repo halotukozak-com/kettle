@@ -7,8 +7,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -162,7 +162,7 @@ class KoinCoreRealLibraryConsumerProofTest {
         val koinJavaComponentSkips = d.skipped.count { "KoinJavaComponent" in it }
         println("KOIN-CORE-KOINJAVACOMPONENT-SKIPPED (fixed, expected 0): $koinJavaComponentSkips")
         withClue("expected zero KoinJavaComponent skip entries now the fix lands: ${d.skipped}") {
-            koinJavaComponentSkips shouldBe 0
+            koinJavaComponentSkips shouldEqual 0
         }
     }
 }

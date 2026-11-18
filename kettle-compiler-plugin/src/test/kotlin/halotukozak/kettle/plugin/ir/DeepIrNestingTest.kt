@@ -4,8 +4,8 @@ import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.plugin.support.captureIrModule
 import halotukozak.kettle.util.onSmallStack
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.jetbrains.kotlin.ir.builders.declarations.buildClass
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
@@ -67,8 +67,8 @@ class DeepIrNestingTest {
                 type = type.typeArguments.single()
                 depth++
             }
-            depth shouldBe TYPE_DEPTH
-            type.simpleName.toString() shouldBe "Int"
+            depth shouldEqual TYPE_DEPTH
+            type.simpleName.toString() shouldEqual "Int"
         }
     }
 
@@ -93,7 +93,7 @@ class DeepIrNestingTest {
                 current = current.nested.single()
                 depth++
             }
-            depth shouldBe NESTED_DEPTH
+            depth shouldEqual NESTED_DEPTH
         }
     }
 }

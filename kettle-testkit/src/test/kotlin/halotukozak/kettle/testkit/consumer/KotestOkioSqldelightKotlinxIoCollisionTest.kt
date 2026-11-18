@@ -5,7 +5,7 @@ import halotukozak.kettle.testkit.ConsumerJarOracle
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -183,6 +183,6 @@ class KotestOkioSqldelightKotlinxIoCollisionTest {
             "run",
         )
         println("WAVE2IO-COMBINED-E2E: $value")
-        value shouldBe "alpha,alpha|5,hello|Hearts,Spades|65,true"
+        value shouldEqual "alpha,alpha|5,hello|Hearts,Spades|65,true"
     }
 }

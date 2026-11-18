@@ -15,7 +15,7 @@ import halotukozak.kettle.testkit.TastyInspector
 import halotukozak.kettle.testkit.toKotlinList
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -117,9 +117,9 @@ class GenericTypeAliasShapeAcceptanceTest {
 
     @Test
     fun `an alias reference erases through its expansion, never its own name`() {
-        JvmDescriptors.descriptorOf(GENERIC_ALIAS_REF) shouldBe
+        JvmDescriptors.descriptorOf(GENERIC_ALIAS_REF) shouldEqual
             NES("Ljava/util/concurrent/atomic/AtomicReference;")
-        JvmDescriptors.methodDescriptor([Scala3TypeRef.typeParam(NES("T"))], GENERIC_ALIAS_REF) shouldBe
+        JvmDescriptors.methodDescriptor([Scala3TypeRef.typeParam(NES("T"))], GENERIC_ALIAS_REF) shouldEqual
             NES("(Ljava/lang/Object;)Ljava/util/concurrent/atomic/AtomicReference;")
     }
 

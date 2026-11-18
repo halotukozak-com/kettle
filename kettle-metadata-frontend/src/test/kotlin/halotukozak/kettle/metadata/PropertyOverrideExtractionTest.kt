@@ -6,9 +6,9 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -44,12 +44,12 @@ class PropertyOverrideExtractionTest {
 
     @Test
     fun `fresh abstract and concrete properties of a root class are not overrides`() {
-        overrideFlags("kettle/overridefixture/FreshRoot") shouldBe mapOf("label" to false, "note" to false)
+        overrideFlags("kettle/overridefixture/FreshRoot") shouldEqual mapOf("label" to false, "note" to false)
     }
 
     @Test
     fun `an inherited still-abstract property is an override, a fresh sibling is not`() {
-        overrideFlags("kettle/overridefixture/StillAbstract") shouldBe
+        overrideFlags("kettle/overridefixture/StillAbstract") shouldEqual
             mapOf("label" to true, "extra" to false, "note" to false)
     }
 
@@ -72,12 +72,12 @@ class PropertyOverrideExtractionTest {
 
     @Test
     fun `an abstract property re-declaring an interface member is an override`() {
-        overrideFlags("kettle/overridefixture/FromInterface") shouldBe mapOf("tagLine" to true)
+        overrideFlags("kettle/overridefixture/FromInterface") shouldEqual mapOf("tagLine" to true)
     }
 
     @Test
     fun `abstract override val size over the stdlib AbstractList is an override`() {
-        overrideFlags("kettle/overridefixture/SizedList") shouldBe mapOf("size" to true, "own" to false)
+        overrideFlags("kettle/overridefixture/SizedList") shouldEqual mapOf("size" to true, "own" to false)
     }
 
     @Test
@@ -85,13 +85,13 @@ class PropertyOverrideExtractionTest {
         val size = extract("kotlin/collections/AbstractList", listOf(kotlinStdlibJar)).properties.single {
             it.name == NES("size")
         }
-        (size.isAbstract to size.isOverride) shouldBe (true to true)
+        (size.isAbstract to size.isOverride) shouldEqual (true to true)
     }
 
     @Test
     fun `a property overriding a Java supertype's accessor is an override`() {
-        overrideFlags("kettle/overridefixture/SizedJavaCollection") shouldBe mapOf("size" to true)
-        overrideFlags("kettle/overridefixture/EntriesMap") shouldBe mapOf("entries" to true)
+        overrideFlags("kettle/overridefixture/SizedJavaCollection") shouldEqual mapOf("size" to true)
+        overrideFlags("kettle/overridefixture/EntriesMap") shouldEqual mapOf("entries" to true)
     }
 
     @Test
@@ -105,6 +105,7 @@ class PropertyOverrideExtractionTest {
         inherited.overrides(NES("size"), NES("getSize")).shouldBeNull()
         inherited.overrides(NES("own"), NES("getOwn")).shouldBeNull()
 
-        overrideFlags("kettle/overridefixture/SizedList", withoutStdlib) shouldBe mapOf("size" to true, "own" to false)
+        overrideFlags("kettle/overridefixture/SizedList", withoutStdlib) shouldEqual
+            mapOf("size" to true, "own" to false)
     }
 }

@@ -8,9 +8,9 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
@@ -36,7 +36,7 @@ class MetadataTypeMappingTest {
 
         val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { x.type.toKotlin() } }
 
-        ref shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))
+        ref shouldEqual KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))
         ref.isNullable.shouldBeFalse()
         ref.isTypeParameterRef.shouldBeFalse()
     }
@@ -53,10 +53,10 @@ class MetadataTypeMappingTest {
             mapper.run { sink.typeParameters.single().toKotlin() }
         }
 
-        crateT.name shouldBe NES("T")
-        crateT.variance shouldBe KVariance.OUT
-        sinkT.name shouldBe NES("T")
-        sinkT.variance shouldBe KVariance.IN
+        crateT.name shouldEqual NES("T")
+        crateT.variance shouldEqual KVariance.OUT
+        sinkT.name shouldEqual NES("T")
+        sinkT.variance shouldEqual KVariance.IN
     }
 
     @Test
@@ -68,7 +68,7 @@ class MetadataTypeMappingTest {
 
         val ref = context(KSourceLocation.UNKNOWN, scope) { mapper.run { item.type.toKotlin() } }
 
-        ref shouldBe KTypeRef.typeParameter(NES("T"))
+        ref shouldEqual KTypeRef.typeParameter(NES("T"))
         ref.isTypeParameterRef.shouldBeTrue()
     }
 
@@ -77,12 +77,12 @@ class MetadataTypeMappingTest {
         val classScope = TypeParameterScope.EMPTY.push([KmTypeParameter("T", 0, KmVariance.INVARIANT)])
         val methodScope = classScope.push([KmTypeParameter("R", 1, KmVariance.INVARIANT)])
 
-        methodScope.nameOf(0) shouldBe "T"
-        methodScope.nameOf(1) shouldBe "R"
+        methodScope.nameOf(0) shouldEqual "T"
+        methodScope.nameOf(1) shouldEqual "R"
 
         // "Popping" the method scope means going back to the pre-push scope value - R's id is then
         // unresolvable (a diagnostic-bearing fallback at the toK layer, never a crash here).
-        classScope.nameOf(0) shouldBe "T"
+        classScope.nameOf(0) shouldEqual "T"
         classScope.nameOf(1).shouldBeNull()
     }
 
@@ -94,19 +94,19 @@ class MetadataTypeMappingTest {
 
         val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toKotlin() } }
 
-        ref.packageName shouldBe NES("kettle.core")
-        ref.simpleName shouldBe NES("Widget.Companion")
+        ref.packageName shouldEqual NES("kettle.core")
+        ref.simpleName shouldEqual NES("Widget.Companion")
     }
 
     @Test
     fun `visibility maps 1-to-1, PRIVATE_TO_THIS to PRIVATE, and an unmapped case defaults to PUBLIC`() {
         mapper.run {
-            Visibility.PUBLIC.toKotlin() shouldBe KVisibility.PUBLIC
-            Visibility.PROTECTED.toKotlin() shouldBe KVisibility.PROTECTED
-            Visibility.INTERNAL.toKotlin() shouldBe KVisibility.INTERNAL
-            Visibility.PRIVATE.toKotlin() shouldBe KVisibility.PRIVATE
-            Visibility.PRIVATE_TO_THIS.toKotlin() shouldBe KVisibility.PRIVATE
-            Visibility.LOCAL.toKotlin() shouldBe KVisibility.PUBLIC
+            Visibility.PUBLIC.toKotlin() shouldEqual KVisibility.PUBLIC
+            Visibility.PROTECTED.toKotlin() shouldEqual KVisibility.PROTECTED
+            Visibility.INTERNAL.toKotlin() shouldEqual KVisibility.INTERNAL
+            Visibility.PRIVATE.toKotlin() shouldEqual KVisibility.PRIVATE
+            Visibility.PRIVATE_TO_THIS.toKotlin() shouldEqual KVisibility.PRIVATE
+            Visibility.LOCAL.toKotlin() shouldEqual KVisibility.PUBLIC
         }
     }
 
@@ -123,37 +123,37 @@ class MetadataTypeMappingTest {
     fun `a star projection against an unbounded covariant parameter keeps its slot as kotlin Any`() {
         val ref = starProbeParamType("crate")
 
-        ref.simpleName shouldBe NES("Crate")
-        ref.typeArguments shouldBe listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")))
+        ref.simpleName shouldEqual NES("Crate")
+        ref.typeArguments shouldEqual listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")))
     }
 
     @Test
     fun `a star projection against a contravariant parameter keeps its slot as kotlin Nothing`() {
         val ref = starProbeParamType("sink")
 
-        ref.simpleName shouldBe NES("Sink")
-        ref.typeArguments shouldBe listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Nothing")))
+        ref.simpleName shouldEqual NES("Sink")
+        ref.typeArguments shouldEqual listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Nothing")))
     }
 
     @Test
     fun `a star projection against an invariant parameter is still dropped, no single type is sound for it`() {
         val ref = starProbeParamType("shelf")
 
-        ref.typeArguments shouldBe emptyList<KTypeRef>()
+        ref.typeArguments shouldEqual emptyList<KTypeRef>()
     }
 
     @Test
     fun `a star projection against an explicitly bounded covariant parameter is still dropped`() {
         val ref = starProbeParamType("labelled")
 
-        ref.typeArguments shouldBe emptyList<KTypeRef>()
+        ref.typeArguments shouldEqual emptyList<KTypeRef>()
     }
 
     @Test
     fun `a star projection on a kotlin stdlib type is still dropped`() {
         val ref = starProbeParamType("list")
 
-        ref.typeArguments shouldBe emptyList<KTypeRef>()
+        ref.typeArguments shouldEqual emptyList<KTypeRef>()
     }
 
     private fun classType(name: String) = KmType().apply { classifier = KmClassifier.Class(name) }
@@ -195,6 +195,6 @@ class MetadataTypeMappingTest {
 
         val mapped = context(KSourceLocation.UNKNOWN, scope) { mapper.run { tp.toKotlin() } }
 
-        mapped.upperBounds.map { it.isInterface } shouldBe listOf(true, false)
+        mapped.upperBounds.map { it.isInterface } shouldEqual listOf(true, false)
     }
 }

@@ -3,7 +3,7 @@ package halotukozak.kettle.gradle
 import halotukozak.kettle.gradle.support.KettleConsumerSampleProject
 import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.gradle.testing.shouldHaveSucceeded
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test

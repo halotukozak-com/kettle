@@ -9,7 +9,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -123,7 +123,7 @@ class SbtPluginArrowValidationTest {
                 .substringBefore(File.pathSeparatorChar),
         )
         withClue("the probe jar must be the stdlib version the sbt fixture pins") {
-            kotlinStdlibProbeJar.fileName.toString() shouldBe
+            kotlinStdlibProbeJar.fileName.toString() shouldEqual
                 "kotlin-stdlib-${KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE.substringAfterLast(':')}.jar"
         }
         val kotlinStdlibSha256 = LocalMavenRepoFixture.sha256(kotlinStdlibProbeJar)
@@ -319,7 +319,7 @@ private fun assertArrowClasspath(
             "[$scopeName] kotlin-stdlib entry $entry is not byte-identical to the probe jar -- " +
                 "KotlinJarClassifier.isKotlinRuntimeJar did not pass it through unchanged",
         ) {
-            sha shouldBe kotlinStdlibSha256
+            sha shouldEqual kotlinStdlibSha256
         }
     }
 

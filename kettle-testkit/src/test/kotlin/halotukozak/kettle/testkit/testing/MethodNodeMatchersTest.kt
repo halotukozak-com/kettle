@@ -1,7 +1,7 @@
 package halotukozak.kettle.testkit.testing
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.Opcodes
@@ -21,7 +21,7 @@ class MethodNodeMatchersTest {
 
     @Test
     fun `shouldBeAbstract returns the method when ACC_ABSTRACT is set`() {
-        abstractMethod.shouldBeAbstract() shouldBe abstractMethod
+        abstractMethod.shouldBeAbstract() shouldEqual abstractMethod
     }
 
     @Test
@@ -41,12 +41,12 @@ class MethodNodeMatchersTest {
 
     @Test
     fun `shouldNotBeAbstract returns the method when ACC_ABSTRACT is clear`() {
-        finalMethod.shouldNotBeAbstract() shouldBe finalMethod
+        finalMethod.shouldNotBeAbstract() shouldEqual finalMethod
     }
 
     @Test
     fun `shouldBeFinal returns the method when ACC_FINAL is set`() {
-        finalMethod.shouldBeFinal() shouldBe finalMethod
+        finalMethod.shouldBeFinal() shouldEqual finalMethod
     }
 
     @Test
@@ -66,6 +66,6 @@ class MethodNodeMatchersTest {
 
     @Test
     fun `shouldNotBeFinal returns the method when ACC_FINAL is clear`() {
-        openMethod.shouldNotBeFinal() shouldBe openMethod
+        openMethod.shouldNotBeFinal() shouldEqual openMethod
     }
 }

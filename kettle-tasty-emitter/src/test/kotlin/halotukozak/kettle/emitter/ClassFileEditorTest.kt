@@ -28,7 +28,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
@@ -83,7 +83,7 @@ class ClassFileEditorTest {
         }
 
         withClue("re-augmenting with the same member must not emit it again") { secondCallEmittedNew.shouldBeFalse() }
-        ClassFileFacts.read(twice).methodSignatures shouldBe ClassFileFacts.read(once).methodSignatures
+        ClassFileFacts.read(twice).methodSignatures shouldEqual ClassFileFacts.read(once).methodSignatures
     }
 
     @Test
@@ -422,9 +422,9 @@ class ClassFileEditorTest {
 
         val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
         val describeOnModule = loaded.getMethod("describe").invoke(module)
-        describeOnHost shouldBe "real-tag/7"
+        describeOnHost shouldEqual "real-tag/7"
         withClue("the facade's inherited state must be a real copy of the host's, not a fabricated value") {
-            describeOnModule shouldBe describeOnHost
+            describeOnModule shouldEqual describeOnHost
         }
     }
 
@@ -752,9 +752,9 @@ class ClassFileEditorTest {
 
         val describeOnHost = hostClass.getMethod("describe").invoke(hostInstance)
         val describeOnModule = loaded.getMethod("describe").invoke(module)
-        describeOnHost shouldBe "real-tag/[real-sink]"
+        describeOnHost shouldEqual "real-tag/[real-sink]"
         withClue("the facade's inherited state must be a real copy of the host's, not a fabricated value") {
-            describeOnModule shouldBe describeOnHost
+            describeOnModule shouldEqual describeOnHost
         }
 
         val sinkField = Class
@@ -817,8 +817,8 @@ class ClassFileEditorTest {
         val loaded = load(tmp, "kettle/fixture/Picker", augmented)
         val pick = loaded.getMethod("pick", Int::class.javaPrimitiveType)
 
-        pick.invoke(null, 0) shouldBe "a"
-        pick.invoke(null, 1) shouldBe "b"
+        pick.invoke(null, 0) shouldEqual "a"
+        pick.invoke(null, 1) shouldEqual "b"
         val ex = shouldThrow<InvocationTargetException> { pick.invoke(null, 7) }
         ex.cause.shouldBeInstanceOf<IndexOutOfBoundsException>()
     }
@@ -871,7 +871,7 @@ class ClassFileEditorTest {
         val patch = ClassFileEditor.addPermittedSubclass(parent, NES("kettle/fixture/Off$"))
 
         val patched = patch.shouldBeInstanceOf<ClassFileEditor.PermittedSubclassPatch.Patched>().classBytes
-        permittedSubclassesOf(patched) shouldBe listOf("kettle/fixture/On", "kettle/fixture/Off$")
+        permittedSubclassesOf(patched) shouldEqual listOf("kettle/fixture/On", "kettle/fixture/Off$")
     }
 
     @Test
@@ -880,7 +880,7 @@ class ClassFileEditorTest {
 
         val patch = ClassFileEditor.addPermittedSubclass(parent, NES("kettle/fixture/Off$"))
 
-        patch shouldBe ClassFileEditor.PermittedSubclassPatch.AlreadyListed
+        patch shouldEqual ClassFileEditor.PermittedSubclassPatch.AlreadyListed
     }
 
     @Test
@@ -889,6 +889,6 @@ class ClassFileEditorTest {
 
         val patch = ClassFileEditor.addPermittedSubclass(plain, NES("kettle/fixture/Off$"))
 
-        patch shouldBe ClassFileEditor.PermittedSubclassPatch.NoAttribute
+        patch shouldEqual ClassFileEditor.PermittedSubclassPatch.NoAttribute
     }
 }

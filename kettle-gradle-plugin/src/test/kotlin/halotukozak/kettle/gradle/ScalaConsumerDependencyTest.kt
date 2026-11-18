@@ -10,7 +10,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -187,7 +187,7 @@ class ScalaConsumerDependencyTest {
                 e,
             )
         }
-        result shouldBe "3/-4|7|point"
+        result shouldEqual "3/-4|7|point"
     }
 
     @Test

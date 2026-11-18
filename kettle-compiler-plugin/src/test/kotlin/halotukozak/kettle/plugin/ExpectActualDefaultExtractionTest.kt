@@ -13,7 +13,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -223,7 +223,7 @@ class ExpectActualDefaultExtractionTest {
         println("name | mpp flags | plain flags")
         shapes.forEach { [name, pair] -> println("$name | ${pair.first} | ${pair.second}") }
 
-        shapes.forAll { (_, pair) -> pair.first shouldBe pair.second }
+        shapes.forAll { (_, pair) -> pair.first shouldEqual pair.second }
     }
 
     @Test
@@ -306,7 +306,7 @@ class ExpectActualDefaultExtractionTest {
         val mppConnRefused = mppLines.any { "Conn" in it && connReason in it }
         val plainConnRefused = plainLines.any { "Conn" in it && connReason in it }
         withClue("mpp Kettle lines: $mppLines\nplain Kettle lines: $plainLines") {
-            mppConnRefused shouldBe plainConnRefused
+            mppConnRefused shouldEqual plainConnRefused
         }
         withClue("expected a Kettle refusal for Conn containing '$connReason'; mpp lines: $mppLines") {
             mppConnRefused.shouldBeTrue()

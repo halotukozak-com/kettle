@@ -1,8 +1,8 @@
 package halotukozak.kettle.plugin
 
 import io.kotest.assertions.withClue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -29,7 +29,7 @@ class ValueClassAcceptanceTest {
                 "members plus the Nel, EitherNel and IorNel aliases of NonEmptyList); a lower count means an Arrow " +
                 "value class stopped being refused",
         ) {
-            row?.groupValues?.get(1) shouldBe "105"
+            row?.groupValues?.get(1) shouldEqual "105"
         }
     }
 }

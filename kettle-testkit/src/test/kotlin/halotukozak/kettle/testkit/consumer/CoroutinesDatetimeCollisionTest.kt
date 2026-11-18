@@ -5,7 +5,7 @@ import halotukozak.kettle.testkit.ConsumerJarOracle
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -153,7 +153,7 @@ class CoroutinesDatetimeCollisionTest {
             "run",
         )
         println("WAVE3-COMBINED-E2E: $value")
-        value shouldBe
+        value shouldEqual
             "2024-01-01" + "|" + "2024-01-01" + "|" +
             "true" + "|" + "done"
     }

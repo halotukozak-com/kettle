@@ -7,8 +7,8 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.metadata.ClassKind
@@ -46,7 +46,7 @@ class MetadataDataObjectExtractionTest {
 
             kmClass.isData.shouldBeTrue()
             withClue("expected $entry to read kmClass.kind == ClassKind.OBJECT, got ${kmClass.kind}") {
-                kmClass.kind shouldBe ClassKind.OBJECT
+                kmClass.kind shouldEqual ClassKind.OBJECT
             }
             // A `data object` has NO copy/componentN by Kotlin's own design (unlike `data class`) --
             // confirm the metadata itself carries neither.
@@ -73,7 +73,7 @@ class MetadataDataObjectExtractionTest {
 
         listOf(bareSingleton, dot, mem, str).forAll { decl ->
             decl.isData.shouldBeTrue()
-            decl.kind shouldBe KDeclKind.OBJECT
+            decl.kind shouldEqual KDeclKind.OBJECT
         }
     }
 }

@@ -2,7 +2,7 @@ package halotukozak.kettle.emitter.pickle
 
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 
 class DeepNameTableTest {
@@ -12,7 +12,7 @@ class DeepNameTableTest {
         onSmallStack(STACK_BYTES) {
             val writer = NameTableWriter()
             writer.qualified(dottedName)
-            writer.size shouldBe DEPTH + 1
+            writer.size shouldEqual DEPTH + 1
         }
     }
 

@@ -1,7 +1,7 @@
 package halotukozak.kettle.testkit
 
 import halotukozak.kettle.testkit.testing.shouldNotCompile
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -39,7 +39,7 @@ class ConsumerJarOracleSmokeTest {
             "run",
             4,
         )
-        value shouldBe 4
+        value shouldEqual 4
     }
 
     @Test

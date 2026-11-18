@@ -8,7 +8,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import java.io.File
 import java.net.URI
 import java.net.http.HttpClient
@@ -78,7 +78,7 @@ object MillPluginFixture {
             )
         }
         withClue({ "failed to download mill-dist $MILL_VERSION launcher from $url: HTTP ${response.statusCode()}" }) {
-            response.statusCode() shouldBe 200
+            response.statusCode() shouldEqual 200
             response.body().shouldNotBeEmpty()
         }
         Files.createDirectories(dest.parent)

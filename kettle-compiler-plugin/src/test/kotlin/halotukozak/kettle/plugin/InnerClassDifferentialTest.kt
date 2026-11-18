@@ -16,9 +16,9 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -82,7 +82,7 @@ class InnerClassDifferentialTest {
         // GenericOuter's own non-inner shape still matches.
         val oracleGO = classIn(oracle, "GenericOuter")
         val metadataGO = classIn(metadata.module, "GenericOuter")
-        metadataGO.typeParameters.map { it.name } shouldBe oracleGO.typeParameters.map { it.name }
+        metadataGO.typeParameters.map { it.name } shouldEqual oracleGO.typeParameters.map { it.name }
 
         // The NOW-ACCEPTED shape: map both trees through the shared mapper and compare the promoted
         // `View` byte-for-byte. The two front-ends' RAW pre-promotion outer-ctor-param type arguments
@@ -90,9 +90,10 @@ class InnerClassDifferentialTest {
         // `owner.typeParameters`, so the divergence must not survive mapping.
         val oracleMapped = mappedNestedClass(oracle, "GenericOuter", "View")
         val metadataMapped = mappedNestedClass(metadata.module, "GenericOuter", "View")
-        oracleMapped.typeParams.map { it.name } shouldBe listOf(NES("T"))
-        metadataMapped.typeParams.map { it.name } shouldBe oracleMapped.typeParams.map { it.name }
-        metadataMapped.ctorParams.map { it.name to it.type } shouldBe oracleMapped.ctorParams.map { it.name to it.type }
+        oracleMapped.typeParams.map { it.name } shouldEqual listOf(NES("T"))
+        metadataMapped.typeParams.map { it.name } shouldEqual oracleMapped.typeParams.map { it.name }
+        metadataMapped.ctorParams.map { it.name to it.type } shouldEqual
+            oracleMapped.ctorParams.map { it.name to it.type }
     }
 
     @Test
@@ -100,7 +101,7 @@ class InnerClassDifferentialTest {
         val innerRelated = metadata.diagnostics.filter {
             "Inner" in it.subject || "Outer" in it.subject || "View" in it.subject
         }
-        innerRelated.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+        innerRelated.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
     }
 
     @Test

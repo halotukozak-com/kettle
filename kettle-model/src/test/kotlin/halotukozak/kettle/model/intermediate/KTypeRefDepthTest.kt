@@ -2,7 +2,7 @@ package halotukozak.kettle.model.intermediate
 
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 
 class KTypeRefDepthTest {
@@ -11,7 +11,7 @@ class KTypeRefDepthTest {
         val leaf = KTypeRef(NES("p"), NES("Leaf"))
         val ref = (1..DEPTH).fold(leaf) { argument, _ -> KTypeRef(NES("p"), NES("A"), typeArguments = [argument]) }
         onSmallStack(STACK_BYTES) {
-            ref.toString() shouldBe "p.A<".repeat(DEPTH) + "p.Leaf" + ">".repeat(DEPTH)
+            ref.toString() shouldEqual "p.A<".repeat(DEPTH) + "p.Leaf" + ">".repeat(DEPTH)
         }
     }
 }

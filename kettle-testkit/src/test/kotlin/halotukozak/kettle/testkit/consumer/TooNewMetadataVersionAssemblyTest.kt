@@ -12,8 +12,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -164,7 +164,7 @@ class TooNewMetadataVersionAssemblyTest {
                 e,
             )
         }
-        withClue("expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion}") { value shouldBe 8 }
+        withClue("expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion}") { value shouldEqual 8 }
         println(
             "[TooNewMetadataVersionAssemblyTest] Scala ${ScalaOracle.scalaVersion} -- Test 2 executed value: $value",
         )

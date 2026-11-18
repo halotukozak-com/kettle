@@ -4,7 +4,7 @@ import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldNotCompile
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -41,7 +41,7 @@ class RealCompilerRoundTripTest {
             objectFqn = ConsumerFixtures.CONSUMER_OBJECT,
             methodName = ConsumerFixtures.CONSUMER_METHOD,
         )
-        value shouldBe ConsumerFixtures.EXPECTED_RESULT
+        value shouldEqual ConsumerFixtures.EXPECTED_RESULT
     }
 
     @Test

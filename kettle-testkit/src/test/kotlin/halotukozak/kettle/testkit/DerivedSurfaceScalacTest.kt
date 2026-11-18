@@ -11,8 +11,8 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -51,9 +51,9 @@ class DerivedSurfaceScalacTest {
 
         errors.map { it.line } shouldContainExactly [3, 7]
         errors.map { it.cause } shouldContainExactly ["E008 Not Found Error", "E178 Type Error"]
-        errors[0].file shouldBe "/tmp/src/Surface0.scala"
-        errors[0].message shouldBe "value nothing is not a member of kettle.surface"
-        errors[1].message shouldBe "missing argument list for method shout in package kettle.surface"
+        errors[0].file shouldEqual "/tmp/src/Surface0.scala"
+        errors[0].message shouldEqual "value nothing is not a member of kettle.surface"
+        errors[1].message shouldEqual "missing argument list for method shout in package kettle.surface"
     }
 
     @Test
@@ -91,7 +91,7 @@ class DerivedSurfaceScalacTest {
         val attribution = DerivedSurfaceScalac.attribute(errors, mapOf(2 to "m1", 3 to "m2"))
 
         attribution.failed.keys shouldContainExactly ["m2"]
-        attribution.failed.getValue("m2").cause shouldBe "E008 Not Found Error"
+        attribution.failed.getValue("m2").cause shouldEqual "E008 Not Found Error"
         attribution.unattributed shouldHaveSize 1
     }
 
@@ -110,7 +110,7 @@ class DerivedSurfaceScalacTest {
         report.unreferenced.forEach { println("UNREF ${it.member}: ${it.reason}") }
         withClue({ "failures: ${report.failed}" }) { report.failed.shouldBeEmpty() }
         report.results shouldHaveSize members.size
-        (report.ok.size + report.unreferenced.size + report.failed.size) shouldBe members.size
+        (report.ok.size + report.unreferenced.size + report.failed.size) shouldEqual members.size
         report.ok.map { it.member } shouldContain "kettle.surface.Box"
         report.ok.map { it.member } shouldContain "kettle.surface.Box.get"
         report.ok.map { it.member } shouldContain "kettle.surface.Registry.size"
@@ -151,7 +151,7 @@ class DerivedSurfaceScalacTest {
 
         report.failed.map { it.member } shouldContainExactly ["kettle.surface.doesNotExist"]
         val failure: MemberResult.Failed = report.failed.single()
-        failure.cause shouldBe "E008 Not Found Error"
+        failure.cause shouldEqual "E008 Not Found Error"
         failure.detail shouldContain "doesNotExist"
         report.ok shouldHaveSize real.size - report.unreferenced.size
     }

@@ -6,8 +6,8 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -270,7 +270,7 @@ class Wave1CollisionTest {
             "run",
         )
         println("WAVE1-COMBINED-E2E: $value")
-        value shouldBe
+        value shouldEqual
             "admin|hello, kettle||stubbed-value|verifyFailed=false|wrongCountFailed=true||kettle|hi|smoke||" +
             $$"ExitCase$Completed$,Cancelled,Failure,Failure|" +
             "Cancelled(exception=java.util.concurrent.CancellationException: c)|2,1,0"

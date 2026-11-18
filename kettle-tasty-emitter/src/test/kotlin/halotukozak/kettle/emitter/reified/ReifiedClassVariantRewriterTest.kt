@@ -22,9 +22,9 @@ import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -400,9 +400,9 @@ class ReifiedClassVariantRewriterTest {
         result.shouldBeInstanceOf<Ok>()
         val facade = loadFacade("isA", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
 
-        facade.call("isA", "s", tag(String::class.java)) shouldBe true
-        facade.call("isA", 1, tag(String::class.java)) shouldBe false
-        facade.call("isA", null, tag(String::class.java)) shouldBe false
+        facade.call("isA", "s", tag(String::class.java)) shouldEqual true
+        facade.call("isA", 1, tag(String::class.java)) shouldEqual false
+        facade.call("isA", null, tag(String::class.java)) shouldEqual false
     }
 
     @Test
@@ -416,10 +416,10 @@ class ReifiedClassVariantRewriterTest {
             Opcode.IRETURN,
         )
 
-        facade.call("isA\$default", "s", tag(String::class.java), 0, null) shouldBe true
-        facade.call("isA\$default", 1, tag(String::class.java), 0, null) shouldBe false
-        facade.call("isA\$default", "s", tag(String::class.java), 1, null) shouldBe false
-        facade.call("isA\$default", 5, tag(Int::class.javaPrimitiveType!!), 0, null) shouldBe true
+        facade.call("isA\$default", "s", tag(String::class.java), 0, null) shouldEqual true
+        facade.call("isA\$default", 1, tag(String::class.java), 0, null) shouldEqual false
+        facade.call("isA\$default", "s", tag(String::class.java), 1, null) shouldEqual false
+        facade.call("isA\$default", 5, tag(Int::class.javaPrimitiveType!!), 0, null) shouldEqual true
     }
 
     @Test
@@ -428,11 +428,11 @@ class ReifiedClassVariantRewriterTest {
         result.shouldBeInstanceOf<Ok>()
         val facade = loadFacade("isA", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
 
-        facade.call("isA", 5, tag(Int::class.javaPrimitiveType!!)) shouldBe true
-        facade.call("isA", 5L, tag(Int::class.javaPrimitiveType!!)) shouldBe false
-        facade.call("isA", 5L, tag(Long::class.javaPrimitiveType!!)) shouldBe true
-        facade.call("isA", true, tag(Boolean::class.javaPrimitiveType!!)) shouldBe true
-        facade.call("isA", "s", tag(Boolean::class.javaPrimitiveType!!)) shouldBe false
+        facade.call("isA", 5, tag(Int::class.javaPrimitiveType!!)) shouldEqual true
+        facade.call("isA", 5L, tag(Int::class.javaPrimitiveType!!)) shouldEqual false
+        facade.call("isA", 5L, tag(Long::class.javaPrimitiveType!!)) shouldEqual true
+        facade.call("isA", true, tag(Boolean::class.javaPrimitiveType!!)) shouldEqual true
+        facade.call("isA", "s", tag(Boolean::class.javaPrimitiveType!!)) shouldEqual false
     }
 
     @Test
@@ -446,8 +446,8 @@ class ReifiedClassVariantRewriterTest {
             Opcode.ARETURN,
         )
 
-        facade.call("castTo", 3, tag(Int::class.javaPrimitiveType!!)) shouldBe 3
-        facade.call("castTo", 3L, tag(Long::class.javaPrimitiveType!!)) shouldBe 3L
+        facade.call("castTo", 3, tag(Int::class.javaPrimitiveType!!)) shouldEqual 3
+        facade.call("castTo", 3L, tag(Long::class.javaPrimitiveType!!)) shouldEqual 3L
         shouldThrow<InvocationTargetException> { facade.call("castTo", 3L, tag(Int::class.javaPrimitiveType!!)) }
             .targetException
             .shouldBeInstanceOf<ClassCastException>()
@@ -460,8 +460,8 @@ class ReifiedClassVariantRewriterTest {
         val facade =
             loadFacade("classNameOfT", "(Lscala/reflect/ClassTag;)Ljava/lang/String;", result.ops, Opcode.ARETURN)
 
-        facade.call("classNameOfT", tag(String::class.java)) shouldBe "String"
-        facade.call("classNameOfT", tag(Int::class.javaPrimitiveType!!)) shouldBe "int"
+        facade.call("classNameOfT", tag(String::class.java)) shouldEqual "String"
+        facade.call("classNameOfT", tag(Int::class.javaPrimitiveType!!)) shouldEqual "int"
     }
 
     @Test
@@ -475,7 +475,7 @@ class ReifiedClassVariantRewriterTest {
             Opcode.ARETURN,
         )
 
-        facade.call("castTo", "s", tag(String::class.java)) shouldBe "s"
+        facade.call("castTo", "s", tag(String::class.java)) shouldEqual "s"
         shouldThrow<InvocationTargetException> { facade.call("castTo", 1, tag(String::class.java)) }
             .targetException
             .shouldBeInstanceOf<ClassCastException>()
@@ -492,9 +492,9 @@ class ReifiedClassVariantRewriterTest {
             Opcode.IRETURN,
         )
 
-        facade.call("either", 7L, "s", tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldBe true
-        facade.call("either", 7L, 5, tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldBe true
-        facade.call("either", 7L, 2.0, tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldBe false
+        facade.call("either", 7L, "s", tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldEqual true
+        facade.call("either", 7L, 5, tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldEqual true
+        facade.call("either", 7L, 2.0, tag(String::class.java), tag(Int::class.javaPrimitiveType!!)) shouldEqual false
     }
 
     @Test
@@ -601,8 +601,8 @@ class ReifiedClassVariantRewriterTest {
         result.shouldBeInstanceOf<Ok>()
         val facade = loadFacade("isA", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
 
-        facade.call("isA", "s", tag(String::class.java)) shouldBe true
-        facade.call("isA", 1, tag(String::class.java)) shouldBe false
+        facade.call("isA", "s", tag(String::class.java)) shouldEqual true
+        facade.call("isA", 1, tag(String::class.java)) shouldEqual false
     }
 
     @Test
@@ -685,7 +685,7 @@ class ReifiedClassVariantRewriterTest {
         val facade =
             loadFacade("boundName", "(Lscala/reflect/ClassTag;)Ljava/lang/String;", result.ops, Opcode.ARETURN)
 
-        facade.call("boundName", tag(String::class.java)) shouldBe "String"
+        facade.call("boundName", tag(String::class.java)) shouldEqual "String"
     }
 
     @Test
@@ -695,8 +695,8 @@ class ReifiedClassVariantRewriterTest {
         val facade =
             loadFacade("isThrowable", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
 
-        facade.call("isThrowable", IllegalStateException("x"), tag(IllegalStateException::class.java)) shouldBe true
-        facade.call("isThrowable", "s", tag(IllegalStateException::class.java)) shouldBe false
+        facade.call("isThrowable", IllegalStateException("x"), tag(IllegalStateException::class.java)) shouldEqual true
+        facade.call("isThrowable", "s", tag(IllegalStateException::class.java)) shouldEqual false
     }
 
     @Test
@@ -710,7 +710,8 @@ class ReifiedClassVariantRewriterTest {
             Opcode.ARETURN,
         )
 
-        facade.call("messageOf", IllegalStateException("boom"), tag(IllegalStateException::class.java)) shouldBe "boom"
+        facade.call("messageOf", IllegalStateException("boom"), tag(IllegalStateException::class.java)) shouldEqual
+            "boom"
         shouldThrow<InvocationTargetException> {
             facade.call("messageOf", "s", tag(IllegalStateException::class.java))
         }.targetException.shouldBeInstanceOf<ClassCastException>()
@@ -862,7 +863,7 @@ class ReifiedClassVariantRewriterTest {
             Opcode.ARETURN,
         )
 
-        facade.call("describe", 42, tag(String::class.java)) shouldBe "got 42!"
+        facade.call("describe", 42, tag(String::class.java)) shouldEqual "got 42!"
     }
 
     @Test
@@ -953,9 +954,9 @@ class ReifiedClassVariantRewriterTest {
         result.shouldBeInstanceOf<Ok>()
         val facade = loadFacade("guarded", "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z", result.ops, Opcode.IRETURN)
 
-        facade.call("guarded", "s", tag(String::class.java)) shouldBe true
-        facade.call("guarded", 1, tag(String::class.java)) shouldBe false
-        facade.call("guarded", null, tag(String::class.java)) shouldBe false
+        facade.call("guarded", "s", tag(String::class.java)) shouldEqual true
+        facade.call("guarded", 1, tag(String::class.java)) shouldEqual false
+        facade.call("guarded", null, tag(String::class.java)) shouldEqual false
     }
 
     @Test
@@ -969,7 +970,7 @@ class ReifiedClassVariantRewriterTest {
             Opcode.ARETURN,
         )
 
-        facade.call("catching", "s", tag(NullPointerException::class.java)) shouldBe "ok"
+        facade.call("catching", "s", tag(NullPointerException::class.java)) shouldEqual "ok"
         facade
             .call("catching", null, tag(NullPointerException::class.java))
             .shouldBeInstanceOf<NullPointerException>()
@@ -1031,7 +1032,8 @@ class ReifiedClassVariantRewriterTest {
             hostDescriptor = NES("(Ljava/lang/Object;)Z"),
             reifiedClassParams = [NES("T")],
         )
-        parseForwarder("forwarder", forwarderLine("forwarder", forwarder).removePrefix("forwarder ")) shouldBe forwarder
+        parseForwarder("forwarder", forwarderLine("forwarder", forwarder).removePrefix("forwarder ")) shouldEqual
+            forwarder
 
         val spec = RuntimeBackingSpec.ModuleFacade(
             rootInternalName = NES("kettle/sample/Tops\$package"),
@@ -1057,8 +1059,8 @@ class ReifiedClassVariantRewriterTest {
             parent = javaClass.classLoader,
         )
         val module = Class.forName("kettle.sample.Tops\$package\$", true, loader).getField("MODULE\$").get(null)
-        module.call("isA", "s", tag(String::class.java)) shouldBe true
-        module.call("isA", 1, tag(String::class.java)) shouldBe false
+        module.call("isA", "s", tag(String::class.java)) shouldEqual true
+        module.call("isA", 1, tag(String::class.java)) shouldEqual false
     }
 
     @Test
@@ -1087,7 +1089,7 @@ class ReifiedClassVariantRewriterTest {
             simpleName = NES("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [full], defaultForwarders = [dropped]),
         )
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
 
         val hostBytes = hostWith(isA, isAStringDefault)
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> ifOrNull(host == rkt) { hostBytes } }
@@ -1110,12 +1112,12 @@ class ReifiedClassVariantRewriterTest {
         module.javaClass.methods
             .single { it.name == "isA" && it.parameterCount == 1 }
             .let { method ->
-                method.invoke(module, tag(String::class.java)) shouldBe true
-                method.invoke(module, tag(Int::class.javaPrimitiveType!!)) shouldBe false
+                method.invoke(module, tag(String::class.java)) shouldEqual true
+                method.invoke(module, tag(Int::class.javaPrimitiveType!!)) shouldEqual false
             }
         module.javaClass.methods
             .single { it.name == "isA" && it.parameterCount == 2 }
-            .invoke(module, "s", tag(String::class.java)) shouldBe true
+            .invoke(module, "s", tag(String::class.java)) shouldEqual true
     }
 
     @Test
@@ -1136,10 +1138,10 @@ class ReifiedClassVariantRewriterTest {
             result.extraClasses,
         )
 
-        facade.call("matches\$default", null, tag(String::class.java), 1, null) shouldBe true
-        facade.call("matches\$default", null, tag(Int::class.javaPrimitiveType!!), 1, null) shouldBe false
+        facade.call("matches\$default", null, tag(String::class.java), 1, null) shouldEqual true
+        facade.call("matches\$default", null, tag(Int::class.javaPrimitiveType!!), 1, null) shouldEqual false
         val never = java.util.function.Predicate<Any?> { false }
-        facade.call("matches\$default", never, tag(String::class.java), 0, null) shouldBe false
+        facade.call("matches\$default", never, tag(String::class.java), 0, null) shouldEqual false
     }
 
     @Test
@@ -1255,7 +1257,7 @@ class ReifiedClassVariantRewriterTest {
     fun `a host spawning a marker-bearing anonymous class yields a variant and a clone that carries the tag`() {
         val result = rewriteMatcher(markerBearingMatcher)
         result.shouldBeInstanceOf<Ok>()
-        result.extraClasses.keys.toList() shouldBe listOf(anonymousClone)
+        result.extraClasses.keys.toList() shouldEqual listOf(anonymousClone)
 
         val facade = loadFacade(
             "matcher",
@@ -1266,11 +1268,11 @@ class ReifiedClassVariantRewriterTest {
         )
 
         val strings = facade.call("matcher", tag(String::class.java))!!
-        strings.test("s") shouldBe true
-        strings.test(1) shouldBe false
+        strings.test("s") shouldEqual true
+        strings.test(1) shouldEqual false
         val ints = facade.call("matcher", tag(Int::class.javaPrimitiveType!!))!!
-        ints.test(5) shouldBe true
-        ints.test("s") shouldBe false
+        ints.test(5) shouldEqual true
+        ints.test("s") shouldEqual false
     }
 
     @Test
@@ -1348,7 +1350,7 @@ class ReifiedClassVariantRewriterTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
         result.value.extraClasses.keys
-            .toList() shouldBe listOf(anonymousClone)
+            .toList() shouldEqual listOf(anonymousClone)
     }
 
     @Test
@@ -1371,8 +1373,8 @@ class ReifiedClassVariantRewriterTest {
             Opcode.ARETURN,
         )
 
-        facade.call("castToNullable", "s", tag(String::class.java)) shouldBe "s"
-        facade.call("castToNullable", null, tag(String::class.java)) shouldBe null
+        facade.call("castToNullable", "s", tag(String::class.java)) shouldEqual "s"
+        facade.call("castToNullable", null, tag(String::class.java)) shouldEqual null
         shouldThrow<InvocationTargetException> { facade.call("castToNullable", 1, tag(String::class.java)) }
             .targetException
             .shouldBeInstanceOf<ClassCastException>()

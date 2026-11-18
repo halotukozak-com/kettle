@@ -25,7 +25,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -132,7 +132,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        emit(forwarder) shouldBe TRAILING_DROP_INSTRUCTIONS
+        emit(forwarder) shouldEqual TRAILING_DROP_INSTRUCTIONS
     }
 
     @Test
@@ -148,7 +148,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = listOf(NES("I")),
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "ILOAD 1",
                 "ICONST_0",
@@ -173,7 +173,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = listOf(NES("I")),
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "ALOAD 1",
                 "INVOKESTATIC kotlin/Result.unbox-impl()Ljava/lang/Object;",
@@ -199,7 +199,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = listOf(NES("J")),
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "LLOAD 1",
                 "LCONST_0",
@@ -225,7 +225,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "ALOAD 0",
                 "ILOAD 1",
@@ -252,7 +252,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "ALOAD 1",
                 "ILOAD 2",
@@ -277,7 +277,7 @@ class DefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "ALOAD 1",
                 "ILOAD 2",
@@ -401,7 +401,7 @@ class DefaultForwarderRuntimeBackingTest {
         bar shouldNotHaveAccessFlag AccessFlag.ABSTRACT.underlying
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
-        itf shouldBe true
+        itf shouldEqual true
     }
 
     @Test
@@ -413,7 +413,7 @@ class DefaultForwarderRuntimeBackingTest {
         val backed = result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
-        itf shouldBe false
+        itf shouldEqual false
     }
 
     /** owner+name of the single INVOKESTATIC inside [inMethod], or null when [inMethod] has none. */
@@ -521,7 +521,7 @@ class DefaultForwarderRuntimeBackingTest {
         applyMethod shouldHaveAccessFlag AccessFlag.PUBLIC.underlying
 
         val target = singleInvokestaticTarget(backed.value.rootBytes, "apply", "(I)Lkettle/sample/Cfg;")
-        target shouldBe (root.toString() to $$"Cfg$default")
+        target shouldEqual (root.toString() to $$"Cfg$default")
     }
 
     @Test
@@ -575,8 +575,8 @@ class DefaultForwarderRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tempDir)
         sidecar.shouldNotExist()
         report.verified.shouldBeEmpty()
-        report.backed shouldBe listOf(classFile)
-        report.skipped shouldBe expected.value.skipped
-        Files.readAllBytes(classFile) shouldBe expected.value.rootBytes
+        report.backed shouldEqual listOf(classFile)
+        report.skipped shouldEqual expected.value.skipped
+        Files.readAllBytes(classFile).toList() shouldEqual expected.value.rootBytes.toList()
     }
 }

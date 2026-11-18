@@ -17,8 +17,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -411,8 +411,8 @@ class ArrowConsumerProofTest {
         }
 
         val tag = tagOf(IllegalStateException::class.java)
-        catchMethod.invoke(receiver, action(null), handler, tag) shouldBe "fine"
-        catchMethod.invoke(receiver, action(IllegalStateException("boom")), handler, tag) shouldBe "handled: boom"
+        catchMethod.invoke(receiver, action(null), handler, tag) shouldEqual "fine"
+        catchMethod.invoke(receiver, action(IllegalStateException("boom")), handler, tag) shouldEqual "handled: boom"
         shouldThrow<InvocationTargetException> {
             catchMethod.invoke(receiver, action(IllegalArgumentException("nope")), handler, tag)
         }.targetException.shouldBeInstanceOf<IllegalArgumentException>()
@@ -458,7 +458,7 @@ class ArrowConsumerProofTest {
             "expected the real context raise to throw IllegalStateException(\"raised: boom\") on Scala " +
                 ScalaOracle.scalaVersion,
         ) {
-            value shouldBe "raised: boom"
+            value shouldEqual "raised: boom"
         }
 
         // The compiled call resolves to the package-facade raise, never to the Raise interface's own
@@ -522,7 +522,7 @@ class ArrowConsumerProofTest {
             "expected positive(5)/positive(-5)/positive(13) to produce Right/Left/Left on Scala " +
                 ScalaOracle.scalaVersion,
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
         val eitherRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-either"), NES("arrow/core/raise/")).filter {
@@ -583,7 +583,7 @@ class ArrowConsumerProofTest {
             "expected the raised error's length to recover to 4 and the untouched block to return 7 on " +
                 "Scala ${ScalaOracle.scalaVersion}",
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
         val recoverRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-recover"), NES("arrow/core/raise/")).filter {
@@ -642,7 +642,7 @@ class ArrowConsumerProofTest {
                 "kotlin.Result, and a thrown exception inside the block to surface as Failure, on Scala " +
                 ScalaOracle.scalaVersion,
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
         val resultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-result"), NES("arrow/core/raise/")).filter {
@@ -727,7 +727,7 @@ class ArrowConsumerProofTest {
             "expected toResult() to wrap 5 as Success(5) and toResult(recover) to apply the recover lambda " +
                 "to the raised error's length (3) on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
         val toResultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-toresult"), NES("arrow/core/raise/")).filter {
@@ -799,7 +799,7 @@ class ArrowConsumerProofTest {
             "expected the context bind to add 20's unwrapped value (20) plus 1 and rewrap to Success(21) " +
                 "on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
         val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-bind"), NES("arrow/core/raise/")).filter {
@@ -857,7 +857,7 @@ class ArrowConsumerProofTest {
             "expected the ResultRaise member bind to add 20's unwrapped value (20) plus 2 and rewrap to " +
                 "Success(22) on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
         val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-member-bind"), NES("arrow/core/raise/")).filter {
@@ -958,6 +958,6 @@ class ArrowConsumerProofTest {
         withClue("ClassTag variants that call an unrewritten reified body: $throwing") {
             throwing.shouldBeEmpty()
         }
-        variants.count { (_, method) -> method.name == "filterIsInstance" } shouldBe 2
+        variants.count { (_, method) -> method.name == "filterIsInstance" } shouldEqual 2
     }
 }

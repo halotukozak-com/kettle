@@ -6,7 +6,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldBeEmpty
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -275,7 +275,7 @@ class SbtPluginPurityTest {
         // The consumer's own build.sbt has NO Kettle-plugin-specific setting. The only
         // case-insensitive "kettle" line is the plain-Kotlin fixture coordinate kettle-dataenum-fixture.
         val kettleLines = buildSbtOnDisk.lines().withIndex().filter { (_, l) -> "kettle" in l.lowercase() }
-        kettleLines.map { (_, l) -> l.trim() } shouldBe
+        kettleLines.map { (_, l) -> l.trim() } shouldEqual
             listOf("""libraryDependencies += "com.example" % "kettle-dataenum-fixture" % "1.0"""")
         kettlePluginSettingTokens.forAll { buildSbtOnDisk.lowercase() shouldNotContain it }
 

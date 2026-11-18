@@ -18,7 +18,7 @@ import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.asExtension
 import halotukozak.kettle.util.dot
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 
 /**
@@ -278,7 +278,7 @@ class KModuleNormalizerTest {
     @Test
     fun `normalizing the same KModule twice yields equal results`() {
         val module = moduleOf(point())
-        KModuleNormalizer.normalize(module) shouldBe KModuleNormalizer.normalize(module)
+        KModuleNormalizer.normalize(module) shouldEqual KModuleNormalizer.normalize(module)
     }
 
     @Test
@@ -286,14 +286,14 @@ class KModuleNormalizerTest {
         val greeter = KClassDecl(packageName = NES("kettle.core"), simpleName = NES("Greeter"), shape = KInterface())
         val a = moduleOf(point(), greeter)
         val b = moduleOf(greeter, point().copy(properties = point().properties.reversed()))
-        KModuleNormalizer.normalize(b) shouldBe KModuleNormalizer.normalize(a)
+        KModuleNormalizer.normalize(b) shouldEqual KModuleNormalizer.normalize(a)
     }
 
     @Test
     fun `two KModules differing only in KSourceLocation-line normalize to equal values with no reported divergence`() {
         val a = moduleOf(point(line = 1))
         val b = moduleOf(point(line = 42))
-        KModuleNormalizer.normalize(b) shouldBe KModuleNormalizer.normalize(a)
+        KModuleNormalizer.normalize(b) shouldEqual KModuleNormalizer.normalize(a)
         val diff = KModuleNormalizer.describe(a, b)
         diff.shouldBeEmpty()
     }

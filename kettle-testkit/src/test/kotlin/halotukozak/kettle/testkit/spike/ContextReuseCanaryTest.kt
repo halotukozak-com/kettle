@@ -7,7 +7,7 @@ import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Test
@@ -57,7 +57,7 @@ class ContextReuseCanaryTest {
             val outDir = tmp.resolve("smoke-isolated")
             val ok = isolated.compile(mapOf("Smoke.scala" to smokeSource("c0smoke")), outDir)
             ok.shouldCompile()
-            withClue("[isolated] smoke compile must report no errors:\n${ok.output}") { ok.errorCount shouldBe 0 }
+            withClue("[isolated] smoke compile must report no errors:\n${ok.output}") { ok.errorCount shouldEqual 0 }
             outDir shouldContainPath "c0smoke/Smoke.tasty"
 
             val broken = isolated.compile(mapOf("Broken.scala" to BROKEN_SOURCE), tmp.resolve("smoke-isolated-broken"))

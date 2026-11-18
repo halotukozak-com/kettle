@@ -6,8 +6,8 @@ import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -76,7 +76,7 @@ class CorruptedClassfileFixtureTest {
                 "(0x09 == dotty.tools.tasty.TastyFormat.ABSTRACT); any other value means the synthetic " +
                 "fixture no longer reproduces the root-caused shape and the whole regression bar is void",
         ) {
-            DerivedTastyInspector.astsLastByte(tasty) shouldBe 0x09
+            DerivedTastyInspector.astsLastByte(tasty) shouldEqual 0x09
         }
     }
 
@@ -89,9 +89,9 @@ class CorruptedClassfileFixtureTest {
         val frames = DerivedTastyInspector.sections(tasty)
         val sectionNames = frames.map { it.name }
 
-        sectionNames shouldBe listOf("ASTs", "KettlePadding")
+        sectionNames shouldEqual listOf("ASTs", "KettlePadding")
         withClue("the trailing KettlePadding section must be zero-length (section list: $sectionNames)") {
-            frames.last().byteLength shouldBe 0
+            frames.last().byteLength shouldEqual 0
         }
         sectionNames.drop(1).filter { it in ["ASTs", "Positions", "Comments", "Attributes"] }.shouldBeEmpty()
     }
@@ -110,7 +110,7 @@ class CorruptedClassfileFixtureTest {
                 "physical-EOF condition dotc's TreeUnpickler.readModifiers ABSTRACT-case one-byte lookahead " +
                 "reads past (last byte was 0x%02x)".format(lastByte),
         ) {
-            lastByte shouldBe 0x80
+            lastByte shouldEqual 0x80
         }
     }
 
@@ -185,7 +185,7 @@ class CorruptedClassfileFixtureTest {
             "expected the derived ABSTRACT-terminated fixture to load and execute to \"concrete-impl\" on " +
                 "Scala ${ScalaOracle.scalaVersion}",
         ) {
-            value shouldBe "concrete-impl"
+            value shouldEqual "concrete-impl"
         }
     }
 }

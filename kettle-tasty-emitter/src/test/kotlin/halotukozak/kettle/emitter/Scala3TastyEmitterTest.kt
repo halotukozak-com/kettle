@@ -12,7 +12,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -30,12 +30,12 @@ class Scala3TastyEmitterTest {
     fun `emit produces bytes with the tasty magic header and the matching uuid`() {
         val emitted = Scala3TastyEmitter().emit(CLASS_UNIT)
 
-        emitted.tastyBytes.copyOf(4) shouldBe byteArrayOf(0x5C, 0xA1.toByte(), 0xAB.toByte(), 0x1F)
+        emitted.tastyBytes.copyOf(4).toList() shouldEqual byteArrayOf(0x5C, 0xA1.toByte(), 0xAB.toByte(), 0x1F).toList()
         emitted.uuid shouldHaveSize 16
 
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(CLASS_UNIT)
-        emitted.uuid shouldBe TastyFileWriter.uuidBytes(names, asts)
+        emitted.uuid.toList() shouldEqual TastyFileWriter.uuidBytes(names, asts).toList()
     }
 
     @Test
@@ -47,8 +47,8 @@ class Scala3TastyEmitterTest {
         val expectedTasty = TastyFileWriter.assemble(names, asts)
         val expectedUuid = TastyFileWriter.uuidBytes(names, asts)
 
-        emitted.tastyBytes shouldBe expectedTasty
-        emitted.uuid shouldBe expectedUuid
+        emitted.tastyBytes.toList() shouldEqual expectedTasty.toList()
+        emitted.uuid.toList() shouldEqual expectedUuid.toList()
     }
 
     @Test
@@ -60,8 +60,8 @@ class Scala3TastyEmitterTest {
         val expectedTasty = TastyFileWriter.assemble(names, asts)
         val expectedUuid = TastyFileWriter.uuidBytes(names, asts)
 
-        emitted.tastyBytes shouldBe expectedTasty
-        emitted.uuid shouldBe expectedUuid
+        emitted.tastyBytes.toList() shouldEqual expectedTasty.toList()
+        emitted.uuid.toList() shouldEqual expectedUuid.toList()
     }
 
     @Test
@@ -72,7 +72,7 @@ class Scala3TastyEmitterTest {
 
         tmp.resolve("kettle/emitted/Widget.tasty").shouldExist()
         tmp.resolve("kettle/emitted/Widget.class").shouldNotExist()
-        written shouldBe listOf(tmp.resolve("kettle/emitted/Widget.tasty"))
+        written shouldEqual listOf(tmp.resolve("kettle/emitted/Widget.tasty"))
     }
 
     @Test
@@ -89,7 +89,7 @@ class Scala3TastyEmitterTest {
         // sidecar RuntimeBackingPass later consumes to build a real MODULE$ is now also written here.
         val sidecarPath = tmp.resolve("kettle/emitted/Solo.module_facade.kettle-backing")
         sidecarPath.shouldExist()
-        written shouldBe listOf(tmp.resolve("kettle/emitted/Solo.tasty"), moduleClassPath, sidecarPath)
+        written shouldEqual listOf(tmp.resolve("kettle/emitted/Solo.tasty"), moduleClassPath, sidecarPath)
     }
 
     @Test
@@ -113,7 +113,7 @@ class Scala3TastyEmitterTest {
         // for it), which RuntimeBackingPass consumes post-compile to build a real MODULE$ + forwarders.
         val sidecarPath = tmp.resolve($$"kettle/emitted/Tops$package.module_facade.kettle-backing")
         sidecarPath.shouldExist()
-        written shouldBe listOf(tastyPath, classPath, moduleClassPath, sidecarPath)
+        written shouldEqual listOf(tastyPath, classPath, moduleClassPath, sidecarPath)
     }
 
     @Test

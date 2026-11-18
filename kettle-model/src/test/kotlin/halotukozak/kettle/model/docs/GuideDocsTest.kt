@@ -4,8 +4,8 @@ import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeGreaterThan
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -92,8 +92,8 @@ class GuideDocsTest {
         val rows = summary.lines().filter { it.startsWith("| Refused") || it.startsWith("| Partly refused") }
         val category = Regex("`([A-Z_]+)`")
         val listed = rows.flatMap { row -> category.findAll(row).map { it.groupValues[1] }.toList() }
-        listed.sorted() shouldBe UnsupportedConstruct.entries.map { it.name }.sorted()
-        rows.forAll { row -> row.split("|")[2].trim().toInt() shouldBe category.findAll(row).count() }
+        listed.sorted() shouldEqual UnsupportedConstruct.entries.map { it.name }.sorted()
+        rows.forAll { row -> row.split("|")[2].trim().toInt() shouldEqual category.findAll(row).count() }
     }
 
     @Test
@@ -115,7 +115,7 @@ class GuideDocsTest {
         )
         statedOnFixtures.forEach { (claim, fixture) ->
             section shouldContain claim
-            withClue(fixture) { fixtures.resolve(fixture).resolve("expected.check").exists() shouldBe true }
+            withClue(fixture) { fixtures.resolve(fixture).resolve("expected.check").exists() shouldEqual true }
         }
     }
 
@@ -133,7 +133,7 @@ class GuideDocsTest {
     fun `the multiplatform sections name the JVM actual target and no fixture is gated off Kotlin 1_9`() {
         listOf(page("supported.md"), page("feature-parity.md")).forAll { it shouldContain "JVM `actual` target only" }
         fixtureNames { it["skipKotlinLines"] == "19" }
-            .filter { it.startsWith("actual") || it.startsWith("expectactual") } shouldBe emptyList()
+            .filter { it.startsWith("actual") || it.startsWith("expectactual") } shouldEqual emptyList()
     }
 
     @Test
@@ -154,7 +154,7 @@ class GuideDocsTest {
                 ?.groupValues
                 ?.get(1)
                 ?.toInt()
-            withClue(version) { count shouldBe ledgerCount(kt, "API-ABSENT") }
+            withClue(version) { count shouldEqual ledgerCount(kt, "API-ABSENT") }
         }
     }
 

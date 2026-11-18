@@ -3,7 +3,7 @@ package halotukozak.kettle.emitter
 import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path

@@ -2,7 +2,7 @@ package halotukozak.kettle.testkit.testing
 
 import halotukozak.kettle.testkit.ScalaCompileResult
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -15,7 +15,7 @@ class ScalaCompileMatchersTest {
 
     @Test
     fun `shouldCompile returns the result when the compilation succeeded`() {
-        succeeded.shouldCompile() shouldBe succeeded
+        succeeded.shouldCompile() shouldEqual succeeded
     }
 
     @Test
@@ -28,7 +28,7 @@ class ScalaCompileMatchersTest {
 
     @Test
     fun `shouldNotCompile returns the result when the compilation was rejected`() {
-        failed.shouldNotCompile() shouldBe failed
+        failed.shouldNotCompile() shouldEqual failed
     }
 
     @Test

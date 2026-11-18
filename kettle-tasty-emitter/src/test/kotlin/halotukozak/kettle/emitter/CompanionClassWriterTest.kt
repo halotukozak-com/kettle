@@ -8,8 +8,8 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -37,7 +37,7 @@ class CompanionClassWriterTest {
         findAttribute(patched, "TASTY") shouldBeGreaterThanOrEqualTo 0
         findAttribute(patched, "Scala") shouldBeGreaterThanOrEqualTo 0
         // The 16 attribute bytes are the last-but-6 bytes: TASTY(2+4+16) then Scala(2+4).
-        patched.copyOfRange(patched.size - 22, patched.size - 6) shouldBe uuid
+        patched.copyOfRange(patched.size - 22, patched.size - 6).toList() shouldEqual uuid.toList()
     }
 
     @Test

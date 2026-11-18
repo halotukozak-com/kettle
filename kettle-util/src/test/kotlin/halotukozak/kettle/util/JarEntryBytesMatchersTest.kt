@@ -1,8 +1,8 @@
 package halotukozak.kettle.util
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.should
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNot
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -31,8 +31,8 @@ class JarEntryBytesMatchersTest {
     ) {
         val jar = jarWith(dir, mapOf("a/Foo.class" to byteArrayOf(1, 2, 3), "b/Bar.class" to byteArrayOf()))
 
-        (jar shouldContainEntry "a/Foo.class").toList() shouldBe listOf<Byte>(1, 2, 3)
-        (jar shouldContainEntry "b/Bar.class").size shouldBe 0
+        (jar shouldContainEntry "a/Foo.class").toList() shouldEqual listOf<Byte>(1, 2, 3)
+        (jar shouldContainEntry "b/Bar.class").size shouldEqual 0
     }
 
     @Test
@@ -57,7 +57,7 @@ class JarEntryBytesMatchersTest {
         val message = shouldThrow<AssertionError> { jar shouldContainEntry "nope" }.message.orEmpty()
 
         message shouldContain "e10"
-        (message.contains("e11")) shouldBe false
+        (message.contains("e11")) shouldEqual false
     }
 
     @Test

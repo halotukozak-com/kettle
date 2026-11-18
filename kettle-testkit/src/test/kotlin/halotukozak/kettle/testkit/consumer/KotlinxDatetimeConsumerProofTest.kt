@@ -21,7 +21,7 @@ import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -380,7 +380,7 @@ class KotlinxDatetimeConsumerProofTest {
             $$"no other UtcOffset$package.UtcOffset overload and no UtcOffsetJvm$package entry may be skipped" +
                 "\n\n$content",
         ) {
-            utcOffsetEntries.filter { $$"UtcOffset$package.UtcOffset:" in it } shouldBe occupiedApplyRefusals
+            utcOffsetEntries.filter { $$"UtcOffset$package.UtcOffset:" in it } shouldEqual occupiedApplyRefusals
         }
     }
 
@@ -476,7 +476,7 @@ class KotlinxDatetimeConsumerProofTest {
                 tmp.resolve("out-dow"),
                 "kettle.consumer.datetime.DayOfWeekConsumer",
                 "run",
-            ) shouldBe "MONDAY"
+            ) shouldEqual "MONDAY"
         }
     }
 
@@ -593,13 +593,13 @@ class KotlinxDatetimeConsumerProofTest {
             "expected real JVM execution of LocalDate(2024,1,1).atStartOfDayIn(TimeZone.of(\"UTC\")) to return " +
                 "2024-01-01T00:00:00Z on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            zonedOutcome?.getOrThrow() shouldBe "2024-01-01T00:00:00Z"
+            zonedOutcome?.getOrThrow() shouldEqual "2024-01-01T00:00:00Z"
         }
         withClue(
             "expected real JVM execution of LocalDateTime(2024,1,1,12,0,0,0).toInstant(TimeZone.of(\"UTC\")) to " +
                 "return 2024-01-01T12:00:00Z on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            instantOutcome?.getOrThrow() shouldBe "2024-01-01T12:00:00Z"
+            instantOutcome?.getOrThrow() shouldEqual "2024-01-01T12:00:00Z"
         }
 
         // Anti-vacuity: the compiled source really references both targets, and no runtime-backing skip
@@ -709,7 +709,7 @@ class KotlinxDatetimeConsumerProofTest {
             "expected real JVM execution of Instant.Companion.fromEpochSeconds(1704110400L, 0) to return " +
                 "2024-01-01T12:00:00Z on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            fixedOutcome?.getOrThrow() shouldBe "2024-01-01T12:00:00Z"
+            fixedOutcome?.getOrThrow() shouldEqual "2024-01-01T12:00:00Z"
         }
     }
 
@@ -814,13 +814,13 @@ class KotlinxDatetimeConsumerProofTest {
                     "expected the measured reflective-invoke wrapper exception, got " +
                         "${runtimeException::class.qualifiedName}\n\n$content",
                 ) {
-                    runtimeException::class.qualifiedName shouldBe "java.lang.reflect.InvocationTargetException"
+                    runtimeException::class.qualifiedName shouldEqual "java.lang.reflect.InvocationTargetException"
                 }
                 withClue(
                     "expected the measured NoSuchMethodError root cause, got ${rootCause?.javaClass?.name}: " +
                         "${rootCause?.message}\n\n$content",
                 ) {
-                    rootCause?.javaClass?.name shouldBe "java.lang.NoSuchMethodError"
+                    rootCause?.javaClass?.name shouldEqual "java.lang.NoSuchMethodError"
                 }
                 withClue(
                     "expected the measured mangled-name NoSuchMethodError message fragment " +
@@ -834,7 +834,7 @@ class KotlinxDatetimeConsumerProofTest {
 
             else -> {
                 withClue("expected the measured real value if plus/minus turns out reachable\n\n$content") {
-                    outcome?.getOrNull() shouldBe "2024-01-01T12:00:05Z|2024-01-01T11:59:55Z"
+                    outcome?.getOrNull() shouldEqual "2024-01-01T12:00:05Z|2024-01-01T11:59:55Z"
                 }
             }
         }

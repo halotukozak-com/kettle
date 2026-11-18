@@ -16,9 +16,9 @@ import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -136,12 +136,12 @@ class SuspendBoxedReturnRuntimeBackingTest {
 
     @Test
     fun `a bare underlying result of the immediate path is boxed with the value class box-impl`() {
-        call("bare") shouldBe StubUserId("raw")
+        call("bare") shouldEqual StubUserId("raw")
     }
 
     @Test
     fun `an already boxed result is returned unchanged`() {
-        call("alreadyBoxed") shouldBe StubUserId("raw")
+        call("alreadyBoxed") shouldEqual StubUserId("raw")
     }
 
     @Test
@@ -161,7 +161,7 @@ class SuspendBoxedReturnRuntimeBackingTest {
 
     @Test
     fun `a forwarder without a boxed return keeps the bare result`() {
-        call("bareUnmarked") shouldBe "raw"
+        call("bareUnmarked") shouldEqual "raw"
     }
 
     @Test
@@ -170,7 +170,7 @@ class SuspendBoxedReturnRuntimeBackingTest {
         val rendered = RuntimeBackingSpec.render(spec)
         rendered shouldContain "boxreturn $boxInternalName Ljava/lang/String; 1"
         val parsed = RuntimeBackingSpec.parse(rendered).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
-        parsed.facade.suspendForwarders shouldBe spec.facade.suspendForwarders
+        parsed.facade.suspendForwarders shouldEqual spec.facade.suspendForwarders
     }
 
     @Test
@@ -192,7 +192,7 @@ class SuspendBoxedReturnRuntimeBackingTest {
         RuntimeBackingSpec
             .parse(RuntimeBackingSpec.render(erasure))
             .shouldBeInstanceOf<RuntimeBackingSpec.ValueClassErasureBridge>()
-            .valueClassErasureForwarders shouldBe erasure.valueClassErasureForwarders
+            .valueClassErasureForwarders shouldEqual erasure.valueClassErasureForwarders
 
         val defaults = RuntimeBackingSpec.DefaultForward(
             rootInternalName = NES("kettle/sample/Registry"),
@@ -218,6 +218,6 @@ class SuspendBoxedReturnRuntimeBackingTest {
         RuntimeBackingSpec
             .parse(RuntimeBackingSpec.render(defaults))
             .shouldBeInstanceOf<RuntimeBackingSpec.DefaultForward>()
-            .defaultForwarders shouldBe defaults.defaultForwarders
+            .defaultForwarders shouldEqual defaults.defaultForwarders
     }
 }

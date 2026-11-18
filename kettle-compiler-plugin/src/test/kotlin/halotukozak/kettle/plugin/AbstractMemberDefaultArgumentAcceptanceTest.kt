@@ -9,7 +9,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -107,10 +107,10 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
             ).shouldNotBeNull()
         }
         val hostIsInterface = !barDefaultRef.ownerInternalName.endsWith($$"$DefaultImpls")
-        barDefaultRef.kind shouldBe (if (hostIsInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD)
+        barDefaultRef.kind shouldEqual (if (hostIsInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD)
 
         val bazDefaultRef = refs.single { it.name == NES($$"baz$default") }
-        bazDefaultRef.kind shouldBe RefKind.METHOD
+        bazDefaultRef.kind shouldEqual RefKind.METHOD
 
         val destDir = Path.of("build/ground-truth/abstract-default-patched", legName)
         if (Files.exists(destDir)) destDir.toFile().deleteRecursively()

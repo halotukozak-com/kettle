@@ -7,8 +7,8 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -50,7 +50,7 @@ class PluginDeriveEmitChecksTest {
     fun `a setup without emit keys has no emit checks`(
         @TempDir dir: Path
     ) {
-        PluginDeriveFixtureSpec.parse(setup(dir)).emitChecks shouldBe EmitChecks.NONE
+        PluginDeriveFixtureSpec.parse(setup(dir)).emitChecks shouldEqual EmitChecks.NONE
     }
 
     @Test
@@ -68,7 +68,7 @@ class PluginDeriveEmitChecksTest {
         }
         PluginDeriveFixtureSpec
             .parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=not-supported"))
-            .skipReason shouldBe "why"
+            .skipReason shouldEqual "why"
         PluginDeriveFixtureSpec.parse(setup(dir)).skipReason.shouldBeNull()
     }
 
@@ -89,18 +89,18 @@ class PluginDeriveEmitChecksTest {
         }.message!! shouldContain "gateKind"
         PluginDeriveFixtureSpec
             .parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=not-applicable"))
-            .gateKind shouldBe PluginDeriveGateKind.NOT_APPLICABLE
+            .gateKind shouldEqual PluginDeriveGateKind.NOT_APPLICABLE
         PluginDeriveFixtureSpec
             .parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=not-supported"))
-            .gateKind shouldBe PluginDeriveGateKind.NOT_SUPPORTED
+            .gateKind shouldEqual PluginDeriveGateKind.NOT_SUPPORTED
         PluginDeriveFixtureSpec.parse(setup(dir)).gateKind.shouldBeNull()
     }
 
     @Test
     fun `the skip message tells a not-applicable gate from a not-supported one`() {
-        gateSkipMessage(PluginDeriveGateKind.NOT_APPLICABLE, "Kotlin line 19", "no context parameters") shouldBe
+        gateSkipMessage(PluginDeriveGateKind.NOT_APPLICABLE, "Kotlin line 19", "no context parameters") shouldEqual
             "not applicable (construct absent on this line) on Kotlin line 19: no context parameters"
-        gateSkipMessage(PluginDeriveGateKind.NOT_SUPPORTED, "Kotlin line 19", "K1 merges differently") shouldBe
+        gateSkipMessage(PluginDeriveGateKind.NOT_SUPPORTED, "Kotlin line 19", "K1 merges differently") shouldEqual
             "not supported (K1 behavioural) on Kotlin line 19: K1 merges differently"
     }
 
@@ -285,7 +285,7 @@ class PluginDeriveEmitChecksTest {
         @TempDir dir: Path
     ) {
         val spec = PluginDeriveFixtureSpec.parse(rawSetup(dir, "expect=compile-success"))
-        spec.expect shouldBe PluginDeriveExpect.COMPILE_SUCCESS
+        spec.expect shouldEqual PluginDeriveExpect.COMPILE_SUCCESS
         spec.entryPointFqn.shouldBeNull()
     }
 
@@ -328,8 +328,8 @@ class PluginDeriveEmitChecksTest {
         @TempDir dir: Path
     ) {
         val spec = PluginDeriveFixtureSpec.parse(setup(dir, "kotlincArgs=-Xfoo @context-parameters", "jvmTarget=1.8"))
-        spec.kotlincArgs shouldBe ["-Xfoo"] + contextParametersFlagArgs()
-        spec.jvmTarget shouldBe "1.8"
+        spec.kotlincArgs shouldEqual ["-Xfoo"] + contextParametersFlagArgs()
+        spec.jvmTarget shouldEqual "1.8"
         PluginDeriveFixtureSpec.parse(setup(dir)).kotlincArgs.shouldBeEmpty()
         PluginDeriveFixtureSpec.parse(setup(dir)).jvmTarget.shouldBeNull()
     }
@@ -354,7 +354,7 @@ class PluginDeriveEmitChecksTest {
         val spec = PluginDeriveFixtureSpec.parse(
             setup(dir, "mode=new-plugin-derive(derived-jar-mode)", "kotlincArgs=-Xfoo"),
         )
-        spec.kotlincArgs shouldBe ["-Xfoo"]
+        spec.kotlincArgs shouldEqual ["-Xfoo"]
     }
 
     @Test
@@ -398,8 +398,8 @@ class PluginDeriveEmitChecksTest {
                 "invokeClasspath=kotlin-reflect",
             ),
         )
-        spec.consumerClasspath shouldBe ["kettle-runtime", "kettle-runtime-derived-stdlib"]
-        spec.invokeClasspath shouldBe ["kotlin-reflect"]
+        spec.consumerClasspath shouldEqual ["kettle-runtime", "kettle-runtime-derived-stdlib"]
+        spec.invokeClasspath shouldEqual ["kotlin-reflect"]
     }
 
     @Test

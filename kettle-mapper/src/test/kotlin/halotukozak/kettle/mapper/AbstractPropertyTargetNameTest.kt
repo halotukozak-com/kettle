@@ -11,9 +11,9 @@ import halotukozak.kettle.model.intermediate.KTypeRef.STRING
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -71,7 +71,7 @@ class AbstractPropertyTargetNameTest {
             .shouldNotBeNull()
             .values
             .single()
-            .targetName shouldBe NES("getSize")
+            .targetName shouldEqual NES("getSize")
     }
 
     @Test
@@ -88,7 +88,7 @@ class AbstractPropertyTargetNameTest {
             .shouldNotBeNull()
             .values
             .single()
-            .targetName shouldBe NES("getContext")
+            .targetName shouldEqual NES("getContext")
     }
 
     @Test
@@ -111,6 +111,6 @@ class AbstractPropertyTargetNameTest {
                     "Inner",
                 )
             }.values
-        nestedValues.single().targetName shouldBe NES("getLabel")
+        nestedValues.single().targetName shouldEqual NES("getLabel")
     }
 }

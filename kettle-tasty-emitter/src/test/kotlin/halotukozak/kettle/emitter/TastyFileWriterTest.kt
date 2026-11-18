@@ -13,7 +13,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -38,22 +38,22 @@ class TastyFileWriterTest {
         val names = NameTableWriter()
         val layout = TastyDump.parse(TastyFileWriter.assemble(names, asts))
 
-        layout.majorVersion shouldBe TastyVersionTarget.MAJOR
-        layout.minorVersion shouldBe TastyVersionTarget.MINOR
-        layout.experimentalVersion shouldBe TastyVersionTarget.EXPERIMENTAL
-        layout.toolingVersion shouldBe TastyVersionTarget.TOOLING
-        layout.sectionNames shouldBe listOf("ASTs", "KettlePadding")
-        layout.section("KettlePadding").shouldNotBeNull().byteLength shouldBe 0
+        layout.majorVersion shouldEqual TastyVersionTarget.MAJOR
+        layout.minorVersion shouldEqual TastyVersionTarget.MINOR
+        layout.experimentalVersion shouldEqual TastyVersionTarget.EXPERIMENTAL
+        layout.toolingVersion shouldEqual TastyVersionTarget.TOOLING
+        layout.sectionNames shouldEqual listOf("ASTs", "KettlePadding")
+        layout.section("KettlePadding").shouldNotBeNull().byteLength shouldEqual 0
         // `names` is mutated by assemble (the padding name is interned into it), so the name table
         // embedded in the file is the POST-assembly one — compare against names.toByteArray() taken now.
-        layout.nameTableBytes shouldBe names.toByteArray()
-        layout.section("ASTs").shouldNotBeNull().bytes shouldBe asts
+        layout.nameTableBytes.toList() shouldEqual names.toByteArray().toList()
+        layout.section("ASTs").shouldNotBeNull().bytes.toList() shouldEqual asts.toList()
     }
 
     @Test
     fun `the file starts with the TASTY magic`() {
         val file = TastyFileWriter.assemble(NameTableWriter(), asts)
-        file.take(4).map { it.toInt() and 0xFF } shouldBe listOf(0x5C, 0xA1, 0xAB, 0x1F)
+        file.take(4).map { it.toInt() and 0xFF } shouldEqual listOf(0x5C, 0xA1, 0xAB, 0x1F)
     }
 
     @Test
@@ -66,13 +66,13 @@ class TastyFileWriterTest {
         val layout = TastyDump.parse(file)
         // name table is mutated by uuidBytes/assemble alike (padding name interned); read it after.
         val expectedHigh = TastyHash.pjwHash64(names.toByteArray()) xor TastyHash.pjwHash64(asts)
-        layout.uuid.mostSignificantBits shouldBe expectedHigh
+        layout.uuid.mostSignificantBits shouldEqual expectedHigh
         withClue("the low half is the xor over the single zero-length padding section") {
-            layout.uuid.leastSignificantBits shouldBe TastyHash.pjwHash64(ByteArray(0))
+            layout.uuid.leastSignificantBits shouldEqual TastyHash.pjwHash64(ByteArray(0))
         }
 
         val headerEnd = TastyDump.headerByteLength(file)
-        file.copyOfRange(headerEnd - 16, headerEnd) shouldBe uuid
+        file.copyOfRange(headerEnd - 16, headerEnd).toList() shouldEqual uuid.toList()
     }
 
     @Test
@@ -85,8 +85,8 @@ class TastyFileWriterTest {
         var low = 0L
         others.forEach { low = low xor TastyHash.pjwHash64(it) }
 
-        high shouldBe layout.uuid.mostSignificantBits
-        low shouldBe layout.uuid.leastSignificantBits
+        high shouldEqual layout.uuid.mostSignificantBits
+        low shouldEqual layout.uuid.leastSignificantBits
     }
 
     /**
@@ -102,11 +102,11 @@ class TastyFileWriterTest {
         val astsEndingOnAbstract = byteArrayOf(1, 2, 3, 0x09)
         val file = TastyFileWriter.assemble(NameTableWriter(), astsEndingOnAbstract)
 
-        withClue("the file must end on writeNat(0)'s single 0x80 byte") { (file.last().toInt() and 0xFF) shouldBe 0x80 }
+        withClue("the file must end on writeNat(0)'s single 0x80 byte") { (file.last().toInt() and 0xFF) shouldEqual 0x80 }
 
         val layout = TastyDump.parse(file)
         withClue("framing changed, ASTs content did not — the ABSTRACT tag is still the ASTs section's last byte") {
-            (layout.section("ASTs").shouldNotBeNull().bytes.last().toInt() and 0xFF) shouldBe 0x09
+            (layout.section("ASTs").shouldNotBeNull().bytes.last().toInt() and 0xFF) shouldEqual 0x09
         }
     }
 
@@ -135,9 +135,9 @@ class TastyFileWriterTest {
 
         TastyFileWriter.assemble(names, asts).size shouldBeGreaterThan 0
 
-        names.utf8("com.example.Foo") shouldBe foo
-        names.qualified(NES("com.example.Bar")) shouldBe bar
-        names.signed("doThing", NES("java.lang.String")) shouldBe method
+        names.utf8("com.example.Foo") shouldEqual foo
+        names.qualified(NES("com.example.Bar")) shouldEqual bar
+        names.signed("doThing", NES("java.lang.String")) shouldEqual method
 
         val padding = names.utf8(NameTableWriter.PADDING_SECTION_NAME)
         padding shouldBeGreaterThan foo

@@ -11,7 +11,7 @@ import halotukozak.kettle.plugin.support.shouldCompile
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.jetbrains.kotlin.ir.types.IrType
 import org.junit.jupiter.api.Test
 
@@ -49,8 +49,8 @@ class VarargIrProbeTest {
             .single { it.name.asString() == "parts" }
         val elementType = param.varargElementType.shouldNotBeNull()
         // MEASURED against the pinned kotlin-compiler:2.4.0.
-        elementType.qualifiedName() shouldBe "kotlin.String"
-        param.type.qualifiedName() shouldBe "kotlin.Array"
+        elementType.qualifiedName() shouldEqual "kotlin.String"
+        param.type.qualifiedName() shouldEqual "kotlin.Array"
     }
 
     @Test
@@ -65,8 +65,8 @@ class VarargIrProbeTest {
         // MEASURED: kotlin.Pair, not kotlin.Pair<String, Int> -- IrType itself still carries the generic
         // arguments (unread here), matching KmValueParameter's own documented "Type of the vararg value
         // parameter" contract.
-        elementType.qualifiedName() shouldBe "kotlin.Pair"
-        param.type.qualifiedName() shouldBe "kotlin.Array"
+        elementType.qualifiedName() shouldEqual "kotlin.Pair"
+        param.type.qualifiedName() shouldEqual "kotlin.Array"
     }
 
     @Test
@@ -81,8 +81,8 @@ class VarargIrProbeTest {
         // MEASURED: the element type IR reports is kotlin.Int -- the parameter's own `type` is the
         // primitive-specialized kotlin.IntArray (not kotlin.Array<Int>), a JVM-ABI concern of `type`
         // alone, orthogonal to `varargElementType`.
-        elementType.qualifiedName() shouldBe "kotlin.Int"
-        param.type.qualifiedName() shouldBe "kotlin.IntArray"
+        elementType.qualifiedName() shouldEqual "kotlin.Int"
+        param.type.qualifiedName() shouldEqual "kotlin.IntArray"
     }
 
     @Test
@@ -117,7 +117,7 @@ class VarargIrProbeTest {
             .single { it.fileName == NES("Vararg.kt") }
 
         val echo = file.topLevelFunctions.single { it.name == NES("echo") }
-        echo.valueParameters.single().varargElementType shouldBe KTypeRef.STRING
+        echo.valueParameters.single().varargElementType shouldEqual KTypeRef.STRING
 
         val countArray = file.topLevelFunctions.single { it.name == NES("countArray") }
         countArray.valueParameters.single().varargElementType.shouldBeNull()

@@ -4,9 +4,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -43,7 +43,7 @@ class ShadowMavenRepoProbeTest {
         withClue(
             "a probe over accidentally-identical bytes proves nothing -- the two marker jars must be byte-divergent",
         ) {
-            shadowSha256 shouldNotBe originalSha256
+            shadowSha256 shouldNotEqual originalSha256
         }
 
         LocalMavenRepoFixture.publishJar(repoRoot = originalRepo, artifact = "foo", version = "1.0", jar = originalJar)
@@ -263,7 +263,7 @@ class ShadowMavenRepoProbeTest {
         }
 
         val hashBefore = LocalMavenRepoFixture.sha256(resolvedFooJar(coldRunResult.output))
-        hashBefore shouldBe originalSha256
+        hashBefore shouldEqual originalSha256
 
         // --- Warm run (shadow prepended) -- SAME projectDir, SAME warmCache, SAME isolation root. ---
         SbtScratchProject.writeShadowRepoProbe(

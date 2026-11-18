@@ -10,7 +10,7 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -157,7 +157,7 @@ class JsonCompletionConsumerProofTest {
         val [result, outcome] = probe(tmp, "ControlProbe", src)
         result.shouldCompile()
         withClue("control probe outcome: $outcome") {
-            outcome?.getOrNull() shouldBe
+            outcome?.getOrNull() shouldEqual
                 "control:POST|ContentType(value=application/json, directives=[(charset, utf-8)])"
         }
         src shouldContain "ContentNegotiation.None"
@@ -181,7 +181,7 @@ class JsonCompletionConsumerProofTest {
         """.trimIndent()
         val [result, outcome] = probe(tmp, "WsJsonProbe", src)
         result.shouldCompile()
-        withClue("WsJsonProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "ws={\"a\":1}" }
+        withClue("WsJsonProbe outcome: $outcome") { outcome?.getOrNull() shouldEqual "ws={\"a\":1}" }
         result.output shouldNotContain "Cannot resolve reference to type"
         src shouldContain "WsMessage.Companion"
     }
@@ -206,7 +206,7 @@ class JsonCompletionConsumerProofTest {
         """.trimIndent()
         val [result, outcome] = probe(tmp, "BodyJsonProbe", src)
         result.shouldCompile()
-        withClue("BodyJsonProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "body={\"a\":1}" }
+        withClue("BodyJsonProbe outcome: $outcome") { outcome?.getOrNull() shouldEqual "body={\"a\":1}" }
         src shouldContain "Body.Companion"
     }
 
@@ -228,7 +228,7 @@ class JsonCompletionConsumerProofTest {
         """.trimIndent()
         val [result, outcome] = probe(tmp, "CompanionValueProbe", src)
         result.shouldCompile()
-        withClue("CompanionValueProbe outcome: $outcome") { outcome?.getOrNull() shouldBe "ws=true|body=true" }
+        withClue("CompanionValueProbe outcome: $outcome") { outcome?.getOrNull() shouldEqual "ws=true|body=true" }
         src shouldContain "WsMessage.Companion"
         src shouldContain "Body.Companion"
     }

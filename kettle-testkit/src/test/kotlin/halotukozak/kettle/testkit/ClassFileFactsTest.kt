@@ -6,7 +6,7 @@ import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -42,8 +42,8 @@ class ClassFileFactsTest {
         val outDir = compileFixture(tmp)
         val facts = ClassFileFacts.read(outDir.resolve("kettle/factsfixture/Point.class"))
 
-        facts.internalName shouldBe NES("kettle/factsfixture/Point")
-        facts.superName shouldBe NES("java/lang/Object")
+        facts.internalName shouldEqual NES("kettle/factsfixture/Point")
+        facts.superName shouldEqual NES("java/lang/Object")
         facts.interfaces shouldContain NES("scala/Product")
     }
 

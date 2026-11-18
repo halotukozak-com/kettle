@@ -7,8 +7,8 @@ import halotukozak.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
@@ -60,7 +60,7 @@ class KettleGradlePluginFunctionalTest {
             .resolve(KettleSampleProject.PACKAGE_DIR)
 
         val tasty = Files.readAllBytes(classesDir.resolve("Widget.tasty"))
-        tasty.copyOfRange(0, 4) shouldBe tastyMagic
+        tasty.copyOfRange(0, 4).toList() shouldEqual tastyMagic.toList()
 
         val widgetClass = Files.readAllBytes(classesDir.resolve("Widget.class")).toString(StandardCharsets.ISO_8859_1)
         withClue("kotlinc's own Widget.class was never attributed, so scalac would silently ignore Widget.tasty") {
@@ -97,12 +97,12 @@ class KettleGradlePluginFunctionalTest {
 
         second shouldBeUpToDate ":compileKotlin"
         second shouldHaveSucceeded ":kettleAttachTastyMain"
-        Files.readAllBytes(classesDir.resolve("Widget.tasty")) shouldBe tastyAfterFirst
+        Files.readAllBytes(classesDir.resolve("Widget.tasty")).toList() shouldEqual tastyAfterFirst.toList()
         withClue(
             "the TASTY attributes were appended a second time — TastyAttributionPass is not idempotent " +
                 "across builds",
         ) {
-            Files.readAllBytes(classesDir.resolve("Widget.class")) shouldBe classAfterFirst
+            Files.readAllBytes(classesDir.resolve("Widget.class")).toList() shouldEqual classAfterFirst.toList()
         }
     }
 

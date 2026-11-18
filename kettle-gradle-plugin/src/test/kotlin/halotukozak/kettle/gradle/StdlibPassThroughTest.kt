@@ -12,7 +12,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldBeAFile
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldStartWith
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
@@ -239,7 +239,7 @@ class StdlibPassThroughTest {
             "the transform-output kotlin-stdlib jar on the resolved runtimeClasspath must be byte-identical " +
                 "(SHA-256) to the original -- outputs.file(input), never javaexec'd",
         ) {
-            sha256(resolvedStdlibJar) shouldBe sha256(realKotlinStdlibJar)
+            sha256(resolvedStdlibJar) shouldEqual sha256(realKotlinStdlibJar)
         }
     }
 }

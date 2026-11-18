@@ -37,10 +37,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotContain
@@ -177,7 +177,7 @@ class RuntimeBackingSpecTest {
     fun `of returns a CASE spec listing accessors in constructor order`() {
         val spec = RuntimeBackingSpec.of(caseUnit).shouldBeInstanceOf<RuntimeBackingSpec.CaseClass>()
         spec.shouldHaveNames("kettle/sample/Point", "kettle/sample/Point$", "Point")
-        spec.accessors shouldBe
+        spec.accessors shouldEqual
             listOf(
                 RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
                 RuntimeBackingSpec.Accessor(NES("y"), NES("I")),
@@ -188,7 +188,7 @@ class RuntimeBackingSpecTest {
     fun `of returns an ENUM spec listing entries in ordinal order`() {
         val spec = RuntimeBackingSpec.of(enumUnit).shouldBeInstanceOf<RuntimeBackingSpec.EnumClass>()
         spec.shouldHaveNames("kettle/sample/Color", "kettle/sample/Color$", "Color")
-        spec.entryNames shouldBe listOf(NES("RED"), NES("GREEN"), NES("BLUE"))
+        spec.entryNames shouldEqual listOf(NES("RED"), NES("GREEN"), NES("BLUE"))
     }
 
     @Test
@@ -222,31 +222,31 @@ class RuntimeBackingSpecTest {
     @Test
     fun `render produces the exact case-class sidecar text`() {
         val spec = RuntimeBackingSpec.of(caseUnit).shouldNotBeNull()
-        RuntimeBackingSpec.render(spec) shouldBe expectedCaseText
+        RuntimeBackingSpec.render(spec) shouldEqual expectedCaseText
     }
 
     @Test
     fun `render produces the exact enum sidecar text`() {
         val spec = RuntimeBackingSpec.of(enumUnit).shouldNotBeNull()
-        RuntimeBackingSpec.render(spec) shouldBe expectedEnumText
+        RuntimeBackingSpec.render(spec) shouldEqual expectedEnumText
     }
 
     @Test
     fun `parse of a rendered case-class spec round-trips`() {
         val spec = RuntimeBackingSpec.of(caseUnit).shouldNotBeNull()
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     @Test
     fun `parse of a rendered enum spec round-trips`() {
         val spec = RuntimeBackingSpec.of(enumUnit).shouldNotBeNull()
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     @Test
     fun `render produces one forwarder line per member, static and instance both readable, and parse round-trips it`() {
         val rendered = RuntimeBackingSpec.render(twoForwarderFacadeSpec)
-        rendered shouldBe
+        rendered shouldEqual
             listOf(
                 "kettle-backing 1",
                 "kind facade",
@@ -256,7 +256,7 @@ class RuntimeBackingSpecTest {
                 "forwarder greet greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/TopsKt static",
                 "forwarder hi hi ()Ljava/lang/String; kettle/sample/Solo instance",
             ).joinToString("\n", postfix = "\n")
-        RuntimeBackingSpec.parse(rendered) shouldBe twoForwarderFacadeSpec
+        RuntimeBackingSpec.parse(rendered) shouldEqual twoForwarderFacadeSpec
     }
 
     @Test
@@ -284,7 +284,7 @@ class RuntimeBackingSpecTest {
         val rendered = RuntimeBackingSpec.render(propertyForwarderSpec)
         rendered shouldContain
             "forwarder defaultOrigin getDefaultOrigin ()Lkettle/sample/Point; kettle/sample/TopsKt static"
-        RuntimeBackingSpec.parse(rendered) shouldBe propertyForwarderSpec
+        RuntimeBackingSpec.parse(rendered) shouldEqual propertyForwarderSpec
     }
 
     @Test
@@ -308,7 +308,7 @@ class RuntimeBackingSpecTest {
         )
         val rendered = RuntimeBackingSpec.render(mangledForwarderSpec)
         rendered shouldContain "forwarder stretch stretch (D)D kettle/sample/MetersKt static mangled"
-        RuntimeBackingSpec.parse(rendered) shouldBe mangledForwarderSpec
+        RuntimeBackingSpec.parse(rendered) shouldEqual mangledForwarderSpec
         // A pre-17-02 line with no trailing token still parses as EXACT.
         val legacy =
             RuntimeBackingSpec
@@ -316,7 +316,7 @@ class RuntimeBackingSpecTest {
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         legacy.facade.forwarders
             .single()
-            .hostNameResolution shouldBe RuntimeBackingSpec.HostNameResolution.EXACT
+            .hostNameResolution shouldEqual RuntimeBackingSpec.HostNameResolution.EXACT
     }
 
     @Test
@@ -344,7 +344,7 @@ class RuntimeBackingSpecTest {
         rendered shouldContain
             $$"forwarder origin origin ()Lkettle/sample/Point; kettle/sample/Point$Companion instance " +
             "companion kettle/sample/Point Companion"
-        RuntimeBackingSpec.parse(rendered) shouldBe companionForwarderSpec
+        RuntimeBackingSpec.parse(rendered) shouldEqual companionForwarderSpec
     }
 
     @Test
@@ -378,16 +378,16 @@ class RuntimeBackingSpecTest {
         val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
 
         val defaultForwarder = spec.facade.defaultForwarders.single()
-        defaultForwarder.name shouldBe NES("apply")
-        defaultForwarder.hostName shouldBe NES("Cfg")
-        defaultForwarder.hostInternalName shouldBe NES("kettle/sample/CfgFactoryKt")
-        defaultForwarder.receiverSource shouldBe DefaultReceiverSource.NONE
-        defaultForwarder.defaultMethodDescriptor shouldBe
+        defaultForwarder.name shouldEqual NES("apply")
+        defaultForwarder.hostName shouldEqual NES("Cfg")
+        defaultForwarder.hostInternalName shouldEqual NES("kettle/sample/CfgFactoryKt")
+        defaultForwarder.receiverSource shouldEqual DefaultReceiverSource.NONE
+        defaultForwarder.defaultMethodDescriptor shouldEqual
             NES("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;")
 
         // Pins the already-working full-arity path as the reference this new field must match.
         val fullArityForwarder = spec.facade.forwarders.single { it.name == NES("apply") }
-        fullArityForwarder.hostName shouldBe NES("Cfg")
+        fullArityForwarder.hostName shouldEqual NES("Cfg")
         fullArityForwarder.hostIsStatic.shouldBeTrue()
     }
 
@@ -416,10 +416,10 @@ class RuntimeBackingSpecTest {
         )
         val rendered = RuntimeBackingSpec.render(spec)
         val line = rendered.lines().single { it.startsWith("defaultforward ") }
-        line shouldBe
+        line shouldEqual
             "defaultforward greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/GreetKt " +
             "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String; 1 none Ljava/lang/String;"
-        RuntimeBackingSpec.parse(rendered) shouldBe spec
+        RuntimeBackingSpec.parse(rendered) shouldEqual spec
     }
 
     @Test
@@ -465,7 +465,7 @@ class RuntimeBackingSpecTest {
         lines shouldHaveSize 2
         lines[0] shouldEndWith " host Cfg"
         lines[1] shouldEndWith " host make"
-        RuntimeBackingSpec.parse(rendered) shouldBe spec
+        RuntimeBackingSpec.parse(rendered) shouldEqual spec
     }
 
     @Test
@@ -483,8 +483,8 @@ class RuntimeBackingSpecTest {
         ].joinToString("\n", postfix = "\n")
         val parsed = RuntimeBackingSpec.parse(legacyText).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = parsed.facade.defaultForwarders.single()
-        forwarder.name shouldBe NES("greet")
-        forwarder.hostName shouldBe NES("greet")
+        forwarder.name shouldEqual NES("greet")
+        forwarder.hostName shouldEqual NES("greet")
     }
 
     @Test
@@ -515,8 +515,8 @@ class RuntimeBackingSpecTest {
         val spec =
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val defaultForwarder = spec.facade.defaultForwarders.single()
-        defaultForwarder.name shouldBe NES("apply")
-        defaultForwarder.hostName shouldBe NES("apply")
+        defaultForwarder.name shouldEqual NES("apply")
+        defaultForwarder.hostName shouldEqual NES("apply")
     }
 
     @Test
@@ -542,10 +542,10 @@ class RuntimeBackingSpecTest {
         val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         spec.facade.defaultForwarders
             .single()
-            .hostName shouldBe NES("Cfg")
+            .hostName shouldEqual NES("Cfg")
         spec.facade.forwarders
             .single { it.name == NES("apply") }
-            .hostName shouldBe NES("Cfg")
+            .hostName shouldEqual NES("Cfg")
     }
 
     @Test
@@ -571,8 +571,8 @@ class RuntimeBackingSpecTest {
         val spec =
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val defaultForwarder = spec.facade.defaultForwarders.single()
-        defaultForwarder.name shouldBe NES("greet")
-        defaultForwarder.hostName shouldBe NES("hello")
+        defaultForwarder.name shouldEqual NES("greet")
+        defaultForwarder.hostName shouldEqual NES("hello")
     }
 
     @Test
@@ -594,7 +594,7 @@ class RuntimeBackingSpecTest {
             hostIsStatic = true,
             hostDescriptor = NES("(Ljava/lang/String;)Ljava/lang/Void;"),
         )
-        forwarder.hostDescriptor shouldBe NES("(Ljava/lang/String;)Ljava/lang/Void;")
+        forwarder.hostDescriptor shouldEqual NES("(Ljava/lang/String;)Ljava/lang/Void;")
     }
 
     @Test
@@ -619,7 +619,7 @@ class RuntimeBackingSpecTest {
         val sidecarPath = tmp.resolve("kettle/sample/Point.case_class.kettle-backing")
         sidecarPath.shouldExist()
         written shouldContain sidecarPath
-        Files.readString(sidecarPath) shouldBe expectedCaseText
+        Files.readString(sidecarPath) shouldEqual expectedCaseText
     }
 
     @Test
@@ -631,7 +631,7 @@ class RuntimeBackingSpecTest {
         val sidecarPath = tmp.resolve("kettle/sample/Color.enum.kettle-backing")
         sidecarPath.shouldExist()
         written shouldContain sidecarPath
-        Files.readString(sidecarPath) shouldBe expectedEnumText
+        Files.readString(sidecarPath) shouldEqual expectedEnumText
     }
 
     @Test
@@ -696,10 +696,10 @@ class RuntimeBackingSpecTest {
         specs shouldHaveSize 2
         val nestedSpec = specs.filterIsInstance<RuntimeBackingSpec.CaseClass>().single()
         nestedSpec.shouldHaveNames($$"kettle/sample/Either$Left", $$"kettle/sample/Either$Left$", "Left")
-        nestedSpec.accessors shouldBe listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I")))
+        nestedSpec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I")))
 
         val companionSpec = specs.filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
-        companionSpec.rootInternalName.toString() shouldBe "kettle/sample/Either"
+        companionSpec.rootInternalName.toString() shouldEqual "kettle/sample/Either"
     }
 
     @Test
@@ -710,7 +710,7 @@ class RuntimeBackingSpecTest {
         // THAT -- matching its own documented contract ("for unit's OWN root/companion pair only -- never
         // a nested one"), a genuine improvement, not a regression to explain away.
         val spec = RuntimeBackingSpec.of(eitherUnit).shouldNotBeNull()
-        spec.simpleName.toString() shouldBe "Either"
+        spec.simpleName.toString() shouldEqual "Either"
         spec.shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
     }
 
@@ -759,7 +759,7 @@ class RuntimeBackingSpecTest {
         val specs = RuntimeBackingSpec.allFor(outerUnit)
         val nestedSpec = specs.filterIsInstance<RuntimeBackingSpec.PlainAccessors>().single()
         nestedSpec.shouldHaveNames($$"kettle/sample/Outer$Inner", null, "Inner")
-        nestedSpec.accessors shouldBe
+        nestedSpec.accessors shouldEqual
             listOf(
                 RuntimeBackingSpec.Accessor(NES("count"), NES("I")),
                 RuntimeBackingSpec.Accessor(
@@ -802,7 +802,7 @@ class RuntimeBackingSpecTest {
         val specs = RuntimeBackingSpec.allFor(eitherUnit)
         val nestedSpec = specs.filterIsInstance<RuntimeBackingSpec.CaseClass>().single()
         nestedSpec.shouldHaveNames($$"kettle/sample/Either$Left", $$"kettle/sample/Either$Left$", "Left")
-        nestedSpec.accessors shouldBe listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I")))
+        nestedSpec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I")))
     }
 
     // ---- forwarders/accessors this project's own example project surfaced as missing ----
@@ -830,10 +830,10 @@ class RuntimeBackingSpecTest {
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         spec.facade.forwarders shouldHaveSize 1
         val forwarder = spec.facade.forwarders.single()
-        forwarder.name shouldBe NES("defaultOrigin")
-        forwarder.hostName shouldBe NES("getDefaultOrigin")
-        forwarder.descriptor shouldBe NES("()Lkettle/sample/Point;")
-        forwarder.hostInternalName shouldBe NES("kettle/sample/TopsKt")
+        forwarder.name shouldEqual NES("defaultOrigin")
+        forwarder.hostName shouldEqual NES("getDefaultOrigin")
+        forwarder.descriptor shouldEqual NES("()Lkettle/sample/Point;")
+        forwarder.hostInternalName shouldEqual NES("kettle/sample/TopsKt")
         forwarder.hostIsStatic.shouldBeTrue()
     }
 
@@ -858,7 +858,7 @@ class RuntimeBackingSpecTest {
 
         val spec =
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.CaseClass>()
-        spec.accessors shouldBe
+        spec.accessors shouldEqual
             listOf(
                 RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
                 RuntimeBackingSpec.Accessor(NES("y"), NES("I")),
@@ -868,18 +868,18 @@ class RuntimeBackingSpecTest {
             ?.forwarders
             .orEmpty()
             .single()
-        forwarder.name shouldBe NES("origin")
+        forwarder.name shouldEqual NES("origin")
         withClue("a Kotlin fun's host name equals its own name, unlike a val's") {
-            forwarder.hostName shouldBe NES("origin")
+            forwarder.hostName shouldEqual NES("origin")
         }
-        forwarder.hostInternalName shouldBe NES($$"kettle/sample/Point$Companion")
+        forwarder.hostInternalName shouldEqual NES($$"kettle/sample/Point$Companion")
         withClue("a companion method is reached through an instance, not statically") {
             forwarder.hostIsStatic.shouldBeFalse()
         }
         // A companion's singleton is NOT an INSTANCE field on itself -- it's a named static field
         // ("Companion", Kotlin's own measured convention) on the OUTER class.
-        forwarder.companionOuterInternalName shouldBe NES("kettle/sample/Point")
-        forwarder.companionFieldName shouldBe NES("Companion")
+        forwarder.companionOuterInternalName shouldEqual NES("kettle/sample/Point")
+        forwarder.companionFieldName shouldEqual NES("Companion")
     }
 
     @Test
@@ -906,8 +906,8 @@ class RuntimeBackingSpecTest {
         val unit = Scala3SourceUnit(pkg, NES("Box"), boxClassDef, objectDef = null)
 
         val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.PlainAccessors>()
-        spec.rootInternalName.toString() shouldBe "kettle/sample/Box"
-        spec.accessors shouldBe listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I")))
+        spec.rootInternalName.toString() shouldEqual "kettle/sample/Box"
+        spec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I")))
     }
 
     @Test
@@ -953,7 +953,7 @@ class RuntimeBackingSpecTest {
         val unit = Scala3SourceUnit(pkg, NES("Mixed"), classDef, objectDef = null)
         val spec =
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.PlainAccessors>()
-        spec.accessors shouldBe listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I")))
+        spec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("value"), NES("I")))
     }
 
     @Test
@@ -980,8 +980,8 @@ class RuntimeBackingSpecTest {
         val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.DirectBoxBridgeRoot>()
         spec.directBoxBridges shouldHaveSize 1
         val bridge = spec.directBoxBridges.single()
-        bridge.name shouldBe NES("context")
-        bridge.hostName shouldBe NES("getContext")
+        bridge.name shouldEqual NES("context")
+        bridge.hostName shouldEqual NES("getContext")
     }
 
     @Test
@@ -1033,9 +1033,9 @@ class RuntimeBackingSpecTest {
         val unit = Scala3SourceUnit(pkg, NES("AbstractBody"), abstractBodyLike, objectDef = null)
         val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.DirectBoxBridgeRoot>()
         val bridge = spec.directBoxBridges.single()
-        (bridge.name to bridge.hostName) shouldBe (NES("kindLike") to NES("getKindLike"))
-        bridge.descriptor shouldBe NES("()Ljava/lang/String;")
-        bridge.hostDescriptor shouldBe bridge.descriptor
+        (bridge.name to bridge.hostName) shouldEqual (NES("kindLike") to NES("getKindLike"))
+        bridge.descriptor shouldEqual NES("()Ljava/lang/String;")
+        bridge.hostDescriptor shouldEqual bridge.descriptor
     }
 
     @Test
@@ -1049,7 +1049,7 @@ class RuntimeBackingSpecTest {
         val rendered = RuntimeBackingSpec.render(spec)
         rendered shouldContain "kind plain"
         rendered shouldContain "accessor value I"
-        RuntimeBackingSpec.parse(rendered) shouldBe spec
+        RuntimeBackingSpec.parse(rendered) shouldEqual spec
     }
 
     // ---- facadeForwarders builds the descriptor with context parameters leading -- tested by actually
@@ -1079,8 +1079,8 @@ class RuntimeBackingSpecTest {
         )
         val spec = RuntimeBackingSpec.of(facadeUnitFor(method)).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.forwarders.single()
-        forwarder.name shouldBe NES("greet")
-        forwarder.descriptor shouldBe NES("(Lkettle/sample/Logger;Ljava/lang/String;)Ljava/lang/String;")
+        forwarder.name shouldEqual NES("greet")
+        forwarder.descriptor shouldEqual NES("(Lkettle/sample/Logger;Ljava/lang/String;)Ljava/lang/String;")
     }
 
     @Test
@@ -1099,7 +1099,7 @@ class RuntimeBackingSpecTest {
         )
         val spec = RuntimeBackingSpec.of(facadeUnitFor(method)).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.forwarders.single()
-        forwarder.descriptor shouldBe
+        forwarder.descriptor shouldEqual
             NES("(Lkettle/sample/Logger;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;")
     }
 
@@ -1114,7 +1114,7 @@ class RuntimeBackingSpecTest {
         )
         val spec = RuntimeBackingSpec.of(facadeUnitFor(method)).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.forwarders.single()
-        forwarder.descriptor shouldBe
+        forwarder.descriptor shouldEqual
             NES("(Lkettle/sample/Logger;Lkettle/sample/Box;Ljava/lang/String;)Ljava/lang/String;")
     }
 
@@ -1127,7 +1127,7 @@ class RuntimeBackingSpecTest {
         )
         val spec = RuntimeBackingSpec.of(facadeUnitFor(method)).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.forwarders.single()
-        forwarder.descriptor shouldBe NES("(Ljava/lang/String;)Ljava/lang/String;")
+        forwarder.descriptor shouldEqual NES("(Ljava/lang/String;)Ljava/lang/String;")
     }
 
     @Test
@@ -1181,14 +1181,14 @@ class RuntimeBackingSpecTest {
         val spec =
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.defaultForwarders.single()
-        forwarder.name shouldBe NES("greet")
-        forwarder.descriptor shouldBe NES("(Ljava/lang/String;)Ljava/lang/String;")
-        forwarder.hostInternalName shouldBe NES("kettle/sample/TopsKt")
-        forwarder.defaultMethodDescriptor shouldBe
+        forwarder.name shouldEqual NES("greet")
+        forwarder.descriptor shouldEqual NES("(Ljava/lang/String;)Ljava/lang/String;")
+        forwarder.hostInternalName shouldEqual NES("kettle/sample/TopsKt")
+        forwarder.defaultMethodDescriptor shouldEqual
             NES("(Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;")
-        forwarder.receiverSource shouldBe DefaultReceiverSource.NONE
-        forwarder.mask shouldBe 2
-        forwarder.droppedParamDescriptors shouldBe listOf(NES("Ljava/lang/String;"))
+        forwarder.receiverSource shouldEqual DefaultReceiverSource.NONE
+        forwarder.mask shouldEqual 2
+        forwarder.droppedParamDescriptors shouldEqual listOf(NES("Ljava/lang/String;"))
     }
 
     private fun suspendDefaultFacadeSpec(): RuntimeBackingSpec.ModuleFacade {
@@ -1228,12 +1228,12 @@ class RuntimeBackingSpecTest {
 
         val forwarder = spec.facade.defaultForwarders.single()
         forwarder.isSuspend.shouldBeTrue()
-        forwarder.descriptor shouldBe NES("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        forwarder.defaultMethodDescriptor shouldBe NES(
+        forwarder.descriptor shouldEqual NES("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.defaultMethodDescriptor shouldEqual NES(
             "(Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;",
         )
-        forwarder.mask shouldBe 2
-        forwarder.droppedParamDescriptors shouldBe listOf(NES("Ljava/lang/String;"))
+        forwarder.mask shouldEqual 2
+        forwarder.droppedParamDescriptors shouldEqual listOf(NES("Ljava/lang/String;"))
     }
 
     @Test
@@ -1242,7 +1242,7 @@ class RuntimeBackingSpecTest {
 
         spec.facade.suspendForwarders
             .single()
-            .descriptor shouldBe
+            .descriptor shouldEqual
             NES("(Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
     }
 
@@ -1252,7 +1252,7 @@ class RuntimeBackingSpecTest {
 
         val rendered = RuntimeBackingSpec.render(spec)
         rendered.lines().single { it.startsWith("defaultforward ") } shouldEndWith " suspend"
-        RuntimeBackingSpec.parse(rendered) shouldBe spec
+        RuntimeBackingSpec.parse(rendered) shouldEqual spec
     }
 
     private val tagConsumer = Scala3TypeRef(pkg, NES("TagConsumer"))
@@ -1308,14 +1308,15 @@ class RuntimeBackingSpecTest {
         val dropBlockForwarder = spec.facade.defaultForwarders.single { it.mask == 2 }
         val dropBothForwarder = spec.facade.defaultForwarders.single { it.mask == 3 }
         listOf(dropBlockForwarder, dropBothForwarder).forAll { forwarder ->
-            forwarder.defaultMethodDescriptor shouldBe
+            forwarder.defaultMethodDescriptor shouldEqual
                 NES(
                     "(Lkettle/sample/TagConsumer;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;",
                 )
-            forwarder.receiverSource shouldBe DefaultReceiverSource.LOAD_LEADING_PARAM
+            forwarder.receiverSource shouldEqual DefaultReceiverSource.LOAD_LEADING_PARAM
         }
-        dropBlockForwarder.descriptor shouldBe NES("(Lkettle/sample/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;")
-        dropBothForwarder.descriptor shouldBe NES("(Lkettle/sample/TagConsumer;)Ljava/lang/Object;")
+        dropBlockForwarder.descriptor shouldEqual
+            NES("(Lkettle/sample/TagConsumer;Ljava/lang/String;)Ljava/lang/Object;")
+        dropBothForwarder.descriptor shouldEqual NES("(Lkettle/sample/TagConsumer;)Ljava/lang/Object;")
     }
 
     @Test
@@ -1351,11 +1352,11 @@ class RuntimeBackingSpecTest {
         val spec =
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.defaultForwarders.single()
-        forwarder.defaultMethodDescriptor shouldBe
+        forwarder.defaultMethodDescriptor shouldEqual
             NES("(Lkettle/sample/Point;Ljava/lang/String;ILjava/lang/Object;)Lkettle/sample/Point;")
-        forwarder.descriptor shouldBe NES("(Ljava/lang/String;)Lkettle/sample/Point;")
-        forwarder.droppedParamDescriptors shouldBe listOf(NES("Lkettle/sample/Point;"))
-        forwarder.receiverSource shouldBe DefaultReceiverSource.NONE
+        forwarder.descriptor shouldEqual NES("(Ljava/lang/String;)Lkettle/sample/Point;")
+        forwarder.droppedParamDescriptors shouldEqual listOf(NES("Lkettle/sample/Point;"))
+        forwarder.receiverSource shouldEqual DefaultReceiverSource.NONE
     }
 
     @Test
@@ -1392,7 +1393,7 @@ class RuntimeBackingSpecTest {
         val spec =
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.defaultForwarders.single()
-        forwarder.defaultMethodDescriptor shouldBe
+        forwarder.defaultMethodDescriptor shouldEqual
             NES("(Ljava/lang/Object;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;")
     }
 
@@ -1424,8 +1425,8 @@ class RuntimeBackingSpecTest {
         val spec =
             RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.defaultForwarders.single()
-        forwarder.receiverSource shouldBe DefaultReceiverSource.GETSTATIC_INSTANCE
-        forwarder.defaultMethodDescriptor shouldBe NES("(Lkettle/sample/Foo;IIILjava/lang/Object;)I")
+        forwarder.receiverSource shouldEqual DefaultReceiverSource.GETSTATIC_INSTANCE
+        forwarder.defaultMethodDescriptor shouldEqual NES("(Lkettle/sample/Foo;IIILjava/lang/Object;)I")
         forwarder.companionOuterInternalName.shouldBeNull()
     }
 
@@ -1458,14 +1459,14 @@ class RuntimeBackingSpecTest {
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val defaultSpec = specs.filterIsInstance<RuntimeBackingSpec.DefaultForward>().single()
-        defaultSpec.rootInternalName.toString() shouldBe "kettle/sample/Box"
+        defaultSpec.rootInternalName.toString() shouldEqual "kettle/sample/Box"
         val forwarder = defaultSpec.defaultForwarders.single()
-        forwarder.name shouldBe NES("resize")
-        forwarder.descriptor shouldBe NES("(I)I")
-        forwarder.hostInternalName shouldBe NES("kettle/sample/Box")
-        forwarder.defaultMethodDescriptor shouldBe NES("(Lkettle/sample/Box;IIILjava/lang/Object;)I")
-        forwarder.receiverSource shouldBe DefaultReceiverSource.ALOAD_THIS
-        forwarder.mask shouldBe 2
+        forwarder.name shouldEqual NES("resize")
+        forwarder.descriptor shouldEqual NES("(I)I")
+        forwarder.hostInternalName shouldEqual NES("kettle/sample/Box")
+        forwarder.defaultMethodDescriptor shouldEqual NES("(Lkettle/sample/Box;IIILjava/lang/Object;)I")
+        forwarder.receiverSource shouldEqual DefaultReceiverSource.ALOAD_THIS
+        forwarder.mask shouldEqual 2
     }
 
     @Test
@@ -1539,13 +1540,13 @@ class RuntimeBackingSpecTest {
             ),
         )
         val forwarder = facadeDefaultForwarderFor(primary, overload)
-        forwarder.descriptor shouldBe NES("(Lkotlin/jvm/functions/Function3;)Ljava/lang/String;")
-        forwarder.defaultMethodDescriptor shouldBe
+        forwarder.descriptor shouldEqual NES("(Lkotlin/jvm/functions/Function3;)Ljava/lang/String;")
+        forwarder.defaultMethodDescriptor shouldEqual
             NES(
                 "(Lkettle/sample/Cache;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)Ljava/lang/String;",
             )
-        forwarder.droppedParamDescriptors shouldBe listOf(NES("Lkettle/sample/Cache;"))
-        forwarder.mask shouldBe 1
+        forwarder.droppedParamDescriptors shouldEqual listOf(NES("Lkettle/sample/Cache;"))
+        forwarder.mask shouldEqual 1
     }
 
     @Test
@@ -1567,9 +1568,9 @@ class RuntimeBackingSpecTest {
             ),
         )
         val forwarder = facadeDefaultForwarderFor(primary, overload)
-        forwarder.defaultMethodDescriptor shouldBe NES("(Lkotlin/jvm/functions/Function1;IILjava/lang/Object;)I")
-        forwarder.droppedParamDescriptors shouldBe listOf(NES("Lkotlin/jvm/functions/Function1;"))
-        forwarder.mask shouldBe 1
+        forwarder.defaultMethodDescriptor shouldEqual NES("(Lkotlin/jvm/functions/Function1;IILjava/lang/Object;)I")
+        forwarder.droppedParamDescriptors shouldEqual listOf(NES("Lkotlin/jvm/functions/Function1;"))
+        forwarder.mask shouldEqual 1
     }
 
     @Test
@@ -1605,12 +1606,12 @@ class RuntimeBackingSpecTest {
 
         val defaultSpec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.DefaultForward>().single()
         val forwarder = defaultSpec.defaultForwarders.single()
-        forwarder.defaultMethodDescriptor shouldBe
+        forwarder.defaultMethodDescriptor shouldEqual
             NES(
                 "(Lkettle/sample/Box;ILjava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;",
             )
-        forwarder.receiverSource shouldBe DefaultReceiverSource.ALOAD_THIS
-        forwarder.mask shouldBe 2
+        forwarder.receiverSource shouldEqual DefaultReceiverSource.ALOAD_THIS
+        forwarder.mask shouldEqual 2
     }
 
     @Test
@@ -1636,9 +1637,9 @@ class RuntimeBackingSpecTest {
             ),
         )
         val forwarder = facadeDefaultForwarderFor(primary, overload)
-        forwarder.defaultMethodDescriptor shouldBe
+        forwarder.defaultMethodDescriptor shouldEqual
             NES("(Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Ljava/lang/String;")
-        forwarder.mask shouldBe 6
+        forwarder.mask shouldEqual 6
     }
 
     @Test
@@ -1663,7 +1664,7 @@ class RuntimeBackingSpecTest {
             simpleName = NES("Box"),
             defaultForwarders = listOf(plain, withCompanion),
         )
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     @Test
@@ -1688,7 +1689,7 @@ class RuntimeBackingSpecTest {
                 defaultForwarders = listOf(leadingParam),
             ),
         )
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     @Test
@@ -1742,7 +1743,7 @@ class RuntimeBackingSpecTest {
         )
         val rendered = RuntimeBackingSpec.render(spec)
         rendered shouldNotContain "leading_param"
-        RuntimeBackingSpec.parse(rendered) shouldBe spec
+        RuntimeBackingSpec.parse(rendered) shouldEqual spec
     }
 
     @Test
@@ -1763,7 +1764,7 @@ class RuntimeBackingSpecTest {
         val rendered = RuntimeBackingSpec.render(spec)
         rendered shouldContain "\ncopyoverload 0\n"
         rendered shouldContain "\ncopyoverload -\n"
-        RuntimeBackingSpec.parse(rendered) shouldBe spec
+        RuntimeBackingSpec.parse(rendered) shouldEqual spec
     }
 
     // ---- Operator-alias forwarder runtime backing ----
@@ -1787,11 +1788,11 @@ class RuntimeBackingSpecTest {
         val opAlias = spec.facade.operatorAliases.single()
         // NameTransformer-encoded, ground-truth measured against real scalac: the consumer's own compiled
         // `a + b` call site emits `INVOKEVIRTUAL Vec.$plus(...)`, never the bare TASTY name `+`.
-        opAlias.name shouldBe NES($$"$plus")
-        opAlias.descriptor shouldBe NES("(Lkettle/sample/Vec;)Lkettle/sample/Vec;")
-        opAlias.hostInternalName shouldBe NES("kettle/sample/Origin")
-        opAlias.realMethodName shouldBe NES("plus")
-        opAlias.receiverSource shouldBe DefaultReceiverSource.GETSTATIC_INSTANCE
+        opAlias.name shouldEqual NES($$"$plus")
+        opAlias.descriptor shouldEqual NES("(Lkettle/sample/Vec;)Lkettle/sample/Vec;")
+        opAlias.hostInternalName shouldEqual NES("kettle/sample/Origin")
+        opAlias.realMethodName shouldEqual NES("plus")
+        opAlias.receiverSource shouldEqual DefaultReceiverSource.GETSTATIC_INSTANCE
         opAlias.companionOuterInternalName.shouldBeNull()
     }
 
@@ -1819,12 +1820,12 @@ class RuntimeBackingSpecTest {
         opSpec.shouldHaveRootAndModule("kettle/sample/Vec", null)
         val opAlias = opSpec.operatorAliases.single()
         withClue("NameTransformer-encoded -- see the sibling MODULE_FACADE test's own comment") {
-            opAlias.name shouldBe NES($$"$plus")
+            opAlias.name shouldEqual NES($$"$plus")
         }
-        opAlias.descriptor shouldBe NES("(Lkettle/sample/Vec;)Lkettle/sample/Vec;")
-        opAlias.hostInternalName shouldBe NES("kettle/sample/Vec")
-        opAlias.realMethodName shouldBe NES("plus")
-        opAlias.receiverSource shouldBe DefaultReceiverSource.ALOAD_THIS
+        opAlias.descriptor shouldEqual NES("(Lkettle/sample/Vec;)Lkettle/sample/Vec;")
+        opAlias.hostInternalName shouldEqual NES("kettle/sample/Vec")
+        opAlias.realMethodName shouldEqual NES("plus")
+        opAlias.receiverSource shouldEqual DefaultReceiverSource.ALOAD_THIS
     }
 
     @Test
@@ -1857,12 +1858,12 @@ class RuntimeBackingSpecTest {
             ?.operatorAliases
             .orEmpty()
             .single()
-        opAlias.name shouldBe NES("apply")
-        opAlias.realMethodName shouldBe NES("invoke")
-        opAlias.hostInternalName shouldBe NES($$"kettle/sample/Point$Companion")
-        opAlias.receiverSource shouldBe DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
-        opAlias.companionOuterInternalName shouldBe NES("kettle/sample/Point")
-        opAlias.companionFieldName shouldBe NES("Companion")
+        opAlias.name shouldEqual NES("apply")
+        opAlias.realMethodName shouldEqual NES("invoke")
+        opAlias.hostInternalName shouldEqual NES($$"kettle/sample/Point$Companion")
+        opAlias.receiverSource shouldEqual DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+        opAlias.companionOuterInternalName shouldEqual NES("kettle/sample/Point")
+        opAlias.companionFieldName shouldEqual NES("Companion")
     }
 
     @Test
@@ -1890,7 +1891,7 @@ class RuntimeBackingSpecTest {
         val unit = Scala3SourceUnit(pkg, NES("Vec"), classDef)
 
         val opSpec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.OperatorAliasRoot>().single()
-        opSpec.operatorAliases.single().name shouldBe NES($$"unary_$minus")
+        opSpec.operatorAliases.single().name shouldEqual NES($$"unary_$minus")
     }
 
     @Test
@@ -1917,7 +1918,7 @@ class RuntimeBackingSpecTest {
             simpleName = NES("Vec"),
             operatorAliases = [plain, withCompanion],
         )
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     // ---- Sidecar-collision bug: two DIFFERENT specs for the
@@ -1988,7 +1989,7 @@ class RuntimeBackingSpecTest {
             RuntimeBackingSpec
                 .parse(Files.readString(accessorsSidecar))
                 .shouldBeInstanceOf<RuntimeBackingSpec.PlainAccessors>()
-        accessorsSpec.accessors shouldBe
+        accessorsSpec.accessors shouldEqual
             listOf(
                 RuntimeBackingSpec.Accessor(NES("width"), NES("I")),
                 RuntimeBackingSpec.Accessor(NES("height"), NES("I")),
@@ -1998,7 +1999,7 @@ class RuntimeBackingSpecTest {
             RuntimeBackingSpec
                 .parse(Files.readString(defaultForwardSidecar))
                 .shouldBeInstanceOf<RuntimeBackingSpec.DefaultForward>()
-        defaultForwardSpecParsed.defaultForwarders.single().name shouldBe NES("handle")
+        defaultForwardSpecParsed.defaultForwarders.single().name shouldEqual NES("handle")
     }
 
     // ---- fieldForwarders (a getter-less, @JvmField-hoisted companion val) ----
@@ -2023,7 +2024,7 @@ class RuntimeBackingSpecTest {
             ),
         )
         val rendered = RuntimeBackingSpec.render(spec)
-        RuntimeBackingSpec.parse(rendered) shouldBe spec
+        RuntimeBackingSpec.parse(rendered) shouldEqual spec
     }
 
     @Test
@@ -2063,9 +2064,9 @@ class RuntimeBackingSpecTest {
         val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         spec.facade.fieldForwarders shouldHaveSize 1
         val field = spec.facade.fieldForwarders.single()
-        field.name shouldBe NES("READY")
-        field.fieldOwnerInternalName shouldBe NES("kettle/companion/Signal")
-        field.fieldName shouldBe NES("READY")
+        field.name shouldEqual NES("READY")
+        field.fieldOwnerInternalName shouldEqual NES("kettle/companion/Signal")
+        field.fieldName shouldEqual NES("READY")
         spec.facade.forwarders
             .filter { it.name == NES("READY") }
             .shouldBeEmpty()
@@ -2093,9 +2094,9 @@ class RuntimeBackingSpecTest {
 
         val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val field = spec.facade.fieldForwarders.single()
-        field.name shouldBe NES("getTag")
-        field.fieldName shouldBe NES("tag")
-        field.fieldOwnerInternalName shouldBe NES("kettle/sample/AlphaKt")
+        field.name shouldEqual NES("getTag")
+        field.fieldName shouldEqual NES("tag")
+        field.fieldOwnerInternalName shouldEqual NES("kettle/sample/AlphaKt")
     }
 
     @Test
@@ -2128,8 +2129,8 @@ class RuntimeBackingSpecTest {
         spec.facade.fieldForwarders.shouldBeEmpty()
         spec.facade.forwarders shouldHaveSize 1
         val forwarder = spec.facade.forwarders.single()
-        forwarder.name shouldBe NES("PLAIN")
-        forwarder.hostName shouldBe NES("getPLAIN")
+        forwarder.name shouldEqual NES("PLAIN")
+        forwarder.hostName shouldEqual NES("getPLAIN")
     }
 
     // An `@JvmName`-renamed companion factory's forwarders must target the real compiled
@@ -2158,7 +2159,7 @@ class RuntimeBackingSpecTest {
             ?.forwarders
             .orEmpty()
             .single { it.name == NES("invoke") }
-        forwarder.hostName shouldBe NES("create")
+        forwarder.hostName shouldEqual NES("create")
     }
 
     @Test
@@ -2184,7 +2185,7 @@ class RuntimeBackingSpecTest {
             ?.forwarders
             .orEmpty()
             .single { it.name == NES("create") }
-        forwarder.hostName shouldBe NES("create")
+        forwarder.hostName shouldEqual NES("create")
     }
 
     @Test
@@ -2215,7 +2216,7 @@ class RuntimeBackingSpecTest {
             ?.operatorAliases
             .orEmpty()
             .single()
-        opAlias.realMethodName shouldBe NES("create")
+        opAlias.realMethodName shouldEqual NES("create")
     }
 
     @Test
@@ -2240,7 +2241,7 @@ class RuntimeBackingSpecTest {
             ?.forwarders
             .orEmpty()
             .single { it.name == NES("plainFactory") }
-        forwarder.hostName shouldBe NES("plainFactory")
+        forwarder.hostName shouldEqual NES("plainFactory")
     }
 
     // ---- The Seq-shaped facade descriptor vs. the real array-shaped host descriptor ----
@@ -2269,10 +2270,10 @@ class RuntimeBackingSpecTest {
         val spec = RuntimeBackingSpec.of(facadeUnitForAll([echo])).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.forwarders.single()
         withClue("the FACADE must declare the Seq shape dotc's own erasure calls with") {
-            forwarder.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
+            forwarder.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
         }
-        forwarder.hostDescriptor shouldBe NES("([Ljava/lang/String;)I")
-        forwarder.varargElementInternalName shouldBe NES("java/lang/String")
+        forwarder.hostDescriptor shouldEqual NES("([Ljava/lang/String;)I")
+        forwarder.varargElementInternalName shouldEqual NES("java/lang/String")
         spec.facade.varargCollisionDiagnostics.shouldBeEmpty()
     }
 
@@ -2294,7 +2295,7 @@ class RuntimeBackingSpecTest {
                 .of(facadeUnitForAll([noParams, nonVararg]))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         spec.facade.forwarders.forAll { forwarder ->
-            forwarder.hostDescriptor shouldBe forwarder.descriptor
+            forwarder.hostDescriptor shouldEqual forwarder.descriptor
             forwarder.shouldHaveNoVarargElement()
         }
     }
@@ -2314,9 +2315,9 @@ class RuntimeBackingSpecTest {
                 .of(facadeUnitForAll([primitiveVararg]))
                 .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.forwarders.single()
-        forwarder.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
-        forwarder.hostDescriptor shouldBe NES("([I)I")
-        forwarder.varargElementInternalName shouldBe NES("[I")
+        forwarder.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
+        forwarder.hostDescriptor shouldEqual NES("([I)I")
+        forwarder.varargElementInternalName shouldEqual NES("[I")
     }
 
     @Test
@@ -2346,18 +2347,18 @@ class RuntimeBackingSpecTest {
         spec.facade.forwarders shouldHaveSize 2
         spec.facade.forwarders
             .map { it.name }
-            .toSet() shouldBe
+            .toSet() shouldEqual
             setOf(NES($$"routes$vararg$RoutingHttpHandler"), NES($$"routes$vararg$Pair"))
         spec.facade.forwarders.forAll { forwarder ->
             withClue("a disambiguated overload keeps its Seq-shaped facade descriptor") {
-                forwarder.descriptor shouldBe
+                forwarder.descriptor shouldEqual
                     NES("(Lscala/collection/immutable/Seq;)Lkettle/sample/RoutingHttpHandler;")
             }
             forwarder.shouldHaveVarargElement()
         }
         spec.facade.forwarders
             .map { it.hostDescriptor }
-            .toSet() shouldBe
+            .toSet() shouldEqual
             setOf(
                 NES("([Lkettle/sample/RoutingHttpHandler;)Lkettle/sample/RoutingHttpHandler;"),
                 NES("([Lkotlin/Pair;)Lkettle/sample/RoutingHttpHandler;"),
@@ -2393,16 +2394,16 @@ class RuntimeBackingSpecTest {
         spec.facade.forwarders shouldHaveSize 2
         spec.facade.forwarders.forAll { forwarder ->
             withClue("disambiguation declined -- the facade-visible name must stay unchanged") {
-                forwarder.name shouldBe NES("routes")
+                forwarder.name shouldEqual NES("routes")
             }
             withClue("both must revert to their own array descriptor") {
-                forwarder.descriptor shouldBe forwarder.hostDescriptor
+                forwarder.descriptor shouldEqual forwarder.hostDescriptor
             }
             forwarder.shouldHaveNoVarargElement()
         }
         spec.facade.forwarders
             .map { it.hostDescriptor }
-            .toSet() shouldBe
+            .toSet() shouldEqual
             setOf(
                 NES("([La/Box;)Lkettle/sample/RoutingHttpHandler;"),
                 NES("([Lb/Box;)Lkettle/sample/RoutingHttpHandler;"),
@@ -2435,11 +2436,11 @@ class RuntimeBackingSpecTest {
         spec.facade.forwarders shouldHaveSize 2
         spec.facade.forwarders
             .map { it.name }
-            .toSet() shouldBe
+            .toSet() shouldEqual
             setOf(NES($$"merge$vararg$String"), NES($$"merge$vararg$Pair"))
         spec.facade.forwarders.forAll { forwarder ->
             withClue("disambiguation renames only the facade-visible name, never hostName") {
-                forwarder.hostName shouldBe NES("mergeImpl")
+                forwarder.hostName shouldEqual NES("mergeImpl")
             }
         }
         spec.facade.varargCollisionDiagnostics.shouldBeEmpty()
@@ -2465,7 +2466,7 @@ class RuntimeBackingSpecTest {
         spec.facade.operatorAliases shouldHaveSize 2
         spec.facade.operatorAliases.forAll { alias ->
             withClue("an operator alias's own name is never rewritten by vararg disambiguation") {
-                alias.name shouldBe NES($$"$plus")
+                alias.name shouldEqual NES($$"$plus")
             }
         }
     }
@@ -2495,10 +2496,10 @@ class RuntimeBackingSpecTest {
         rendered shouldContain "vararg ([Ljava/lang/String;)I java/lang/String"
         rendered shouldContain "collision kettle: Vararg.routes"
         val parsed = RuntimeBackingSpec.parse(rendered).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
-        parsed shouldBe spec
+        parsed shouldEqual spec
         val parsedForwarder = parsed.facade.forwarders.single()
-        parsedForwarder.hostDescriptor shouldBe NES("([Ljava/lang/String;)I")
-        parsedForwarder.varargElementInternalName shouldBe NES("java/lang/String")
+        parsedForwarder.hostDescriptor shouldEqual NES("([Ljava/lang/String;)I")
+        parsedForwarder.varargElementInternalName shouldEqual NES("java/lang/String")
     }
 
     // A forwarder whose hostDescriptor diverges from its facade descriptor ONLY on a Nothing/Void erasure
@@ -2526,10 +2527,10 @@ class RuntimeBackingSpecTest {
         val rendered = RuntimeBackingSpec.render(spec)
         rendered shouldContain "hostdesc (Ljava/lang/String;)Ljava/lang/Void;"
         val parsed = RuntimeBackingSpec.parse(rendered).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
-        parsed shouldBe spec
+        parsed shouldEqual spec
         parsed.facade.forwarders
             .single()
-            .hostDescriptor shouldBe NES("(Ljava/lang/String;)Ljava/lang/Void;")
+            .hostDescriptor shouldEqual NES("(Ljava/lang/String;)Ljava/lang/Void;")
     }
 
     @Test
@@ -2547,14 +2548,14 @@ class RuntimeBackingSpecTest {
         ).joinToString("\n", postfix = "\n")
         val parsed = RuntimeBackingSpec.parse(text).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = parsed.facade.forwarders.single()
-        forwarder.name shouldBe NES("scale")
-        forwarder.hostName shouldBe NES("scale-abc123")
-        forwarder.descriptor shouldBe NES("(D)D")
-        forwarder.hostDescriptor shouldBe NES("(D)D")
+        forwarder.name shouldEqual NES("scale")
+        forwarder.hostName shouldEqual NES("scale-abc123")
+        forwarder.descriptor shouldEqual NES("(D)D")
+        forwarder.hostDescriptor shouldEqual NES("(D)D")
         forwarder.shouldHaveNoVarargElement()
-        forwarder.hostNameResolution shouldBe RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
-        forwarder.companionOuterInternalName shouldBe NES("kettle/sample/Money")
-        forwarder.companionFieldName shouldBe NES("Companion")
+        forwarder.hostNameResolution shouldEqual RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
+        forwarder.companionOuterInternalName shouldEqual NES("kettle/sample/Money")
+        forwarder.companionFieldName shouldEqual NES("Companion")
     }
 
     @Test
@@ -2578,7 +2579,7 @@ class RuntimeBackingSpecTest {
             .single()
 
         val forwarder = spec.valueClassErasureForwarders.single()
-        forwarder.name shouldBe NES("lookup")
-        forwarder.descriptor shouldBe NES("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.name shouldEqual NES("lookup")
+        forwarder.descriptor shouldEqual NES("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
     }
 }

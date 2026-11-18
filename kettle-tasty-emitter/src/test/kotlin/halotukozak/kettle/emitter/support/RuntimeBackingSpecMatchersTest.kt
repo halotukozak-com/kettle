@@ -3,7 +3,7 @@ package halotukozak.kettle.emitter.support
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -21,8 +21,8 @@ class RuntimeBackingSpecMatchersTest {
 
     @Test
     fun `shouldHaveNames passes for matching names and returns the spec`() {
-        withModule.shouldHaveNames("kettle/sample/Point", "kettle/sample/Point$", "Point") shouldBe withModule
-        withoutModule.shouldHaveNames("kettle/sample/Widget", null, "Widget") shouldBe withoutModule
+        withModule.shouldHaveNames("kettle/sample/Point", "kettle/sample/Point$", "Point") shouldEqual withModule
+        withoutModule.shouldHaveNames("kettle/sample/Widget", null, "Widget") shouldEqual withoutModule
     }
 
     @Test
@@ -41,8 +41,8 @@ class RuntimeBackingSpecMatchersTest {
 
     @Test
     fun `shouldHaveRootAndModule passes for matching names and returns the spec`() {
-        withModule.shouldHaveRootAndModule("kettle/sample/Point", "kettle/sample/Point$") shouldBe withModule
-        withoutModule.shouldHaveRootAndModule("kettle/sample/Widget", null) shouldBe withoutModule
+        withModule.shouldHaveRootAndModule("kettle/sample/Point", "kettle/sample/Point$") shouldEqual withModule
+        withoutModule.shouldHaveRootAndModule("kettle/sample/Widget", null) shouldEqual withoutModule
     }
 
     @Test
