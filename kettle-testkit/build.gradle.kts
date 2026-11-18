@@ -995,6 +995,24 @@ val a1FixtureElements = configurations.create("a1FixtureElements") {
 }
 artifacts.add(a1FixtureElements.name, a1FixtureJar)
 
+// A plain-kotlinc fixture (package kettle.surface) covering one member of each public-surface kind
+// (generic class, object, interface with a default method, enum, property, top-level and extension
+// functions, overloads) for the whole-surface scalac helper.
+val surfaceFixture: SourceSet = sourceSets.create("surfaceFixture")
+
+val surfaceFixtureJar = tasks.register<Jar>("surfaceFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc public-surface fixture (kettle.surface.*)."
+    archiveClassifier.set("surface-fixture")
+    from(surfaceFixture.output)
+}
+
+val surfaceFixtureElements = configurations.create("surfaceFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
+artifacts.add(surfaceFixtureElements.name, surfaceFixtureJar)
+
 // A resolvable, non-consumable configuration exposing the REAL published
 // org.http4k:http4k-core:6.58.0.0 plus kotlin-stdlib (http4k-core's ONLY compile-scope POM dependency;
 // dev.forkhandles:result4k/values4k are `provided`, NOT transitive).
@@ -1122,6 +1140,7 @@ dependencies {
     "trailingBlockFixtureImplementation"(kotlin("stdlib"))
     "annotationFixtureImplementation"(kotlin("stdlib"))
     "a1FixtureImplementation"(kotlin("stdlib"))
+    "surfaceFixtureImplementation"(kotlin("stdlib"))
     "reflectiveTargetFixtureImplementation"(kotlin("stdlib"))
     "plainOnlyFixtureImplementation"(kotlin("stdlib"))
 
@@ -1282,6 +1301,7 @@ tasks.test {
     inputs.files(trailingBlockFixtureJar).withPropertyName("trailingBlockFixtureJar")
     inputs.files(annotationFixtureJar).withPropertyName("annotationFixtureJar")
     inputs.files(a1FixtureJar).withPropertyName("a1FixtureJar")
+    inputs.files(surfaceFixtureJar).withPropertyName("surfaceFixtureJar")
     inputs.files(actualTypeAliasFixtureJar).withPropertyName("actualTypeAliasFixtureJar")
     inputs.files(actualMonoAliasFixtureJar).withPropertyName("actualMonoAliasFixtureJar")
     inputs.files(atomicfuProbe).withPropertyName("atomicfuProbeFiles")
@@ -1349,6 +1369,7 @@ tasks.test {
     val trailingBlockFixtureJarFile = trailingBlockFixtureJar.flatMap { it.archiveFile }
     val annotationFixtureJarFile = annotationFixtureJar.flatMap { it.archiveFile }
     val a1FixtureJarFile = a1FixtureJar.flatMap { it.archiveFile }
+    val surfaceFixtureJarFile = surfaceFixtureJar.flatMap { it.archiveFile }
     val companionFixtureJarFile = companionFixtureJar.flatMap { it.archiveFile }
     val defaultBridgeFixtureJarFile = defaultBridgeFixtureJar.flatMap { it.archiveFile }
     val varargFixtureJarFile = varargFixtureJar.flatMap { it.archiveFile }
@@ -1465,6 +1486,8 @@ tasks.test {
                 "-Dkettle.a1Fixture.jar=" +
                     a1FixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.a1Evidence.dir=$a1EvidencePath",
+                "-Dkettle.surfaceFixture.jar=" +
+                    surfaceFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.companionFixture.jar=" +
                     companionFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.companionEvidence.dir=$companionEvidencePath",

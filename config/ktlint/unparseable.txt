@@ -171,6 +171,7 @@ kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/fixture/ScalaExe
 kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/fixture/TastyDumpFixture.kt
 kettle-tasty-emitter/src/test/kotlin/halotukozak/kettle/emitter/stdlib/StdlibSymbolsTest.kt
 kettle-tasty-emitter/src/testFixtures/kotlin/halotukozak/kettle/emitter/support/AstDecoder.kt
+kettle-testkit/src/main/kotlin/halotukozak/kettle/testkit/DerivedSurfaceScalac.kt
 kettle-testkit/src/main/kotlin/halotukozak/kettle/testkit/ScalaOracle.kt
 kettle-testkit/src/main/kotlin/halotukozak/kettle/testkit/ScalaVersions.kt
 kettle-testkit/src/main/kotlin/halotukozak/kettle/testkit/TastyInspector.kt
