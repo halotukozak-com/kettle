@@ -26,8 +26,7 @@ import org.junit.jupiter.params.provider.MethodSource
 /**
  * Pins [JvmErasure]'s bound-aware erasure to kotlinc's real javap descriptors for multi-bound method type
  * parameters. `JvmDescriptorsTest` pins the same strings; the two tables must stay in sync.
- */
-/*
+ *
  * kotlinc javap ground truth, default package (quoted verbatim):
  *   MethodAB -> (LA;)LA;                        MethodBA -> (LB;)LB;
  *   MethodMixedInterfaceFirst -> (LBase;)LBase; MethodMixedClassFirst -> (LBase;)LBase;

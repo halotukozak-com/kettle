@@ -116,13 +116,11 @@ class DifferentialEquivalenceTest {
         assertFilesEqual("Utils.kt")
     }
 
-    /**
-     * MEASURED, PRE-EXISTING-IR-behaviour divergence created by the metadata-front-end fix:
-     * `kettle-compiler-plugin/src/main` stays frozen, so the IR path keeps its per-source-file
-     * grouping. The practical consequence is that the LIBRARY-SIDE plugin path still emits two `$package`
-     * objects for a multifile facade while the CONSUMER-SIDE metadata path now emits one. If this test ever fails because the oracle side merged too, the IR path was fixed and this test
-     * -- not the divergence -- should be removed.
-     */
+    // MEASURED, PRE-EXISTING-IR-behaviour divergence created by the metadata-front-end fix:
+    // `kettle-compiler-plugin/src/main` stays frozen, so the IR path keeps its per-source-file
+    // grouping. The practical consequence is that the LIBRARY-SIDE plugin path still emits two `$package`
+    // objects for a multifile facade while the CONSUMER-SIDE metadata path now emits one. If this test ever fails because the oracle side merged too, the IR path was fixed and this test
+    // -- not the divergence -- should be removed.
     // KNOWN-GAP: IR path still emits two $package objects for a multifile facade while metadata path emits one; flips when the IR path groups multifile parts like the metadata path
     @Test
     fun `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`() {

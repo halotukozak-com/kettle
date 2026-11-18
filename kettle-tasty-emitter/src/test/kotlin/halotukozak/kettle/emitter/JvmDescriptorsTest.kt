@@ -363,6 +363,7 @@ class JvmDescriptorsTest {
 
     // kotlinc javap ground truth for multi-bound method type parameters; JvmErasureTest pins the identical
     // strings.
+
     /*
      * kotlinc javap ground truth, default package (quoted verbatim):
      *   MethodAB -> (LA;)LA;                        MethodBA -> (LB;)LB;

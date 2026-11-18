@@ -22,7 +22,7 @@ import halotukozak.kettle.util.plus
  * never guessed.
  */
 internal object ValueClassErasureBridgeRuntimeBacking {
-    /** [apply]'s payload. `rootBytes` is the augmented root class. */
+    // [apply]'s payload. `rootBytes` is the augmented root class.
 
     /**
      * Resolves [forwarder] against [table]: a non-static scan for its own descriptor, prefixed by

@@ -39,7 +39,7 @@ data class Scala3Param(
     val isVararg: Boolean = false,
 )
 
-/**
+/*
  * A method: `DEFDEF <name> <typeParams> (<params> | EMPTYCLAUSE | nothing) <returnType>`.
  *
  * `hasParamClause` is separate because the two zero-param shapes pickle differently: `def greet(): String`
@@ -428,7 +428,7 @@ data class Scala3EnumCase(
     }
 }
 
-/**
+/*
  * A [Scala3Annotation]'s single argument, because dotc's own `Annotations.Child` builds it as
  * `sym.owner.thisType.select(sym.name, sym)` — which is a `TermRef` for a term symbol and a `TypeRef` for
  * a type symbol. Exactly one of these three shapes — a property of the type, not of require()

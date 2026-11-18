@@ -2,6 +2,7 @@ package halotukozak.kettle.util
 
 import java.util.stream.IntStream
 
+@Suppress("ktlint:standard:function-naming")
 fun NES(value: String): NonEmptyString = value.toNonEmpty()
 
 /**

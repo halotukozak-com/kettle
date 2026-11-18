@@ -89,7 +89,7 @@ class MirrorAcceptanceTest {
         nested.kettleWarnings.shouldBeEmpty()
     }
 
-    /**
+    /*
      * A Mirror-driven typeclass derivation for a Kettle-emitted PRODUCT type, executed. The SECOND half of the
      * asserted output is the load-bearing CONTROL: `NativePoint derives Show` is genuinely `derives`-clause-
      * native Scala 3, compiled in the SAME run as the Kettle-emitted `Point`'s `given Show[Point] =

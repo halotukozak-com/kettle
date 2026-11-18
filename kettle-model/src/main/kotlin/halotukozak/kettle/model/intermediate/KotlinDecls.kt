@@ -7,7 +7,7 @@ import halotukozak.kettle.util.dot
 import halotukozak.kettle.util.freshName
 import halotukozak.kettle.util.plus
 
-/**
+/*
  * Language-neutral description of the Kotlin declarations Kettle read out of one compilation module.
  *
  * This is the seam the pipeline is built around: `kettle-compiler-plugin` fills it in from Kotlin IR,

@@ -39,7 +39,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/**
+/*
  * Real-pipeline inspection of a same-named suspend/non-suspend pair derived through the real
  * kotlinc -> Kettle compiler-plugin pipeline: kotlinc host descriptors, TASTY signed names of the derived
  * facade, front-end agreement, and the consumer call-site bytecode. The real JVM execution of both members

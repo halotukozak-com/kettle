@@ -28,7 +28,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/**
+/*
  * Ground truth for class/interface-body suspend members: measures kotlinc's own real compiled
  * descriptors and access flags for every fixture shape (concrete class member, abstract interface member,
  * generic interface member, interface default member, open/override pair), then measures what call-site

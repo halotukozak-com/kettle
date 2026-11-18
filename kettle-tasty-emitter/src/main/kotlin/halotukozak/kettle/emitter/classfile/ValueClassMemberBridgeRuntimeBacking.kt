@@ -23,7 +23,7 @@ import halotukozak.kettle.util.plus
  * written, never guessed.
  */
 internal object ValueClassMemberBridgeRuntimeBacking {
-    /** [apply]'s payload. `rootBytes` is the augmented root class. */
+    // [apply]'s payload. `rootBytes` is the augmented root class.
 
     /** One resolved bridge target. [fieldDescriptor] null means the non-static instance form (shape 2);
      *  non-null is the real underlying field's own descriptor, read only for the shape-1 GETFIELD. */

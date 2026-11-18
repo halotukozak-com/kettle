@@ -229,7 +229,7 @@ class ValueClassIrProbeTest {
             fun shortU(a: UShort): UShort = a
             """
 
-        /** Fact 1's exact shape: a real declared interface override (compareTo) alongside an ordinary member (plus) with no dispatchable twin. */
+        // Fact 1's exact shape: a real declared interface override (compareTo) alongside an ordinary member (plus) with no dispatchable twin.
         //language=kotlin
         const val DISPATCH_VC_FIXTURE = """
             package kettle.sample
@@ -240,7 +240,7 @@ class ValueClassIrProbeTest {
             }
             """
 
-        /** A public, an `internal`, and a `private` primary constructor -- the three Kotlin-level visibilities Kettle's construction-refuse boundary must decide between. */
+        // A public, an `internal`, and a `private` primary constructor -- the three Kotlin-level visibilities Kettle's construction-refuse boundary must decide between.
         //language=kotlin
         const val CTOR_VISIBILITY_FIXTURE = """
             package kettle.sample
