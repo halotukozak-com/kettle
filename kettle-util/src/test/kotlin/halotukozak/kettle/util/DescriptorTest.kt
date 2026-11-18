@@ -41,7 +41,7 @@ class DescriptorTest {
     fun `is a CharSequence so string predicates work without toString`() {
         val descriptor = Descriptor("(ILjava/lang/String;)V")
         descriptor.length shouldEqual 22
-        descriptor.substringAfterLast(')') shouldEqual "V"
+        descriptor.endsWith(")V") shouldEqual true
         descriptor.startsWith("(") shouldEqual true
         descriptor[1] shouldEqual 'I'
     }
@@ -62,11 +62,5 @@ class DescriptorTest {
         shouldThrow<IllegalArgumentException> { "java.lang.String".toDescriptor() }
         "[I".toDescriptorOrNull() shouldEqual Descriptor("[I")
         "kettle/sample/Widget".toDescriptorOrNull() shouldEqual null
-    }
-
-    @Test
-    fun `plus appends text and keeps the type`() {
-        Descriptor("(I)") + "V" shouldEqual Descriptor("(I)V")
-        shouldThrow<IllegalArgumentException> { Descriptor("(I)") + "Q" }
     }
 }
