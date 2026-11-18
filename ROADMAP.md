@@ -816,7 +816,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 210: ARROW-ANNOT-01** (v0.32) — Kotlin annotation classes (no plan yet, design first).
 - [ ] **Phase 211: ARROW-CTOR-01** (v0.32) — non-public value-class constructor (151-63, decided 2026-11-15: `private[pkg]`; depends on 207).
 - [ ] **Phase 212: ARROW-SEALED-01** (v0.32) — sealed child declared inside another class.
-- [ ] **Phase 213: ARROW-EXTPROP-01** (v0.32) — extension properties in general (getter `def value`, setter `def value_=`, generic receivers such as `Atomic<T>.value`, plus `errorOrNull`), measured first, then derived and callable from Scala.
+- [x] **Phase 213: ARROW-EXTPROP-01** (v0.32) — extension properties in general (getter `def value`, setter `def value_=`, generic receivers such as `Atomic<T>.value`, plus `errorOrNull`), measured first, then derived and callable from Scala.
 - [ ] **Phase 214: ARROW-NEW-01** (v0.32) — PLACEHOLDER: causes the extended census finds (plans after Phases 205-206).
 - [ ] **Phase 215: ARROW-CLOSE-01** (v0.32) — zero refusals on every lane, ratchet guard, docs.
 - [ ] **Phase 216: PERF-CENSUS-01** (v0.33) — census of recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, with measurements.
@@ -1223,7 +1223,7 @@ Plans:
 
 Plans:
 - [ ] 188-01-PLAN.md — Scala3TreePickler split with TASTY hash proof
-- [ ] 188-02-PLAN.md — runtime-backing files no open PR touches (CaseClassRuntimeBacking, ClassFileEditor, PlainAccessorRuntimeBacking, EnumRuntimeBacking; startable now)
+- [x] 188-02-PLAN.md — runtime-backing files no open PR touches (CaseClassRuntimeBacking, ClassFileEditor, PlainAccessorRuntimeBacking, EnumRuntimeBacking; startable now)
 - [ ] 188-03-PLAN.md — mapper, IR extractor and metadata-frontend files (FunctionMapping, ModuleMapping, ClassDefMapping, CompanionSynthesis, IrModuleExtractor, MetadataClassExtractor, MetadataModuleExtractor)
 - [ ] 188-04-PLAN.md — RuntimeBackingPass.kt decomposition (blocked on classfile/asm)
 - [ ] 188-05-PLAN.md — model files Scala3Tree.kt and KotlinDecls.kt: split by sealed family or accept; adds `KTypeRef.NOTHING` (the :210 Nothing literal)
@@ -1611,11 +1611,11 @@ Plans:
 **Plans:** 5 plans
 
 Plans:
-- [ ] 213-01-PLAN.md — wave 1: measure hand-written Scala extension getter/setter on the real derived arrow-atomic-jvm jar, three Scala versions, classify shapes (213-SHAPES.md)
-- [ ] 213-02-PLAN.md — wave 2: test-first model and extraction of extension properties in jar mode and IR mode
-- [ ] 213-03-PLAN.md — wave 3: test-first mapper/emitter change, plugin-derive fixtures in IR and jar mode plus refusal controls
-- [ ] 213-04-PLAN.md — wave 4: Scala consumer fixtures against real derived Arrow jars (`x.value`, `x.value = v`, `x.errorOrNull`)
-- [ ] 213-05-PLAN.md — wave 5: docs row and stale-text sweep, dashboard census regeneration
+- [x] 213-01-PLAN.md — wave 1: measure hand-written Scala extension getter/setter on the real derived arrow-atomic-jvm jar, three Scala versions, classify shapes (213-SHAPES.md)
+- [x] 213-02-PLAN.md — wave 2: test-first model and extraction of extension properties in jar mode and IR mode
+- [x] 213-03-PLAN.md — wave 3: test-first mapper/emitter change, plugin-derive fixtures in IR and jar mode plus refusal controls
+- [x] 213-04-PLAN.md — wave 4: Scala consumer fixtures against real derived Arrow jars (`x.value`, `x.value = v`, `x.errorOrNull`)
+- [x] 213-05-PLAN.md — wave 5: docs row and stale-text sweep, dashboard census regeneration
 
 
 ### Phase 225: REIFIED-TYPEOF-01 — Support typeOf and Marker-Bearing Reified Functions
