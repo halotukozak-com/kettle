@@ -3,6 +3,8 @@ package halotukozak.kettle.model.intermediate
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
+import halotukozak.kettle.util.freshName
+import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.replace
 import halotukozak.kettle.util.replaceFirstChar
 import halotukozak.kettle.util.substringAfterLast
@@ -340,6 +342,12 @@ data class KFunctionDecl(
      * Only meaningful together with [hostHoldsReifiedMarker]; false when unknown.
      */
     val reifiedMarkersAreSimple: Boolean = false,
+    /**
+     * True for the getter or setter an extension property lowers to ([extensionPropertyAccessors]). Its
+     * [jvmMethodName] is the accessor's compiled name (`getValue`), which is not an author-chosen alternate
+     * name, so the mapper emits no second member under it.
+     */
+    val isPropertyAccessor: Boolean = false,
 ) {
     init {
         require(extensionReceiver == null || valueParameters.none { it.name == extensionReceiver.name }) {
@@ -366,8 +374,12 @@ data class KFunctionDecl(
 /**
  * A property declaration — type only, no initialiser.
  *
- * Kotlin extension PROPERTIES are a distinct construct with no supported TASTY shape and remain
- * unrepresented and out of scope. Do not conflate them with [KFunctionDecl.extensionReceiver].
+ * Only a property without a receiver is a [KPropertyDecl]. A Kotlin extension property has no property shape
+ * on the Scala side: it is lowered to the accessor [KFunctionDecl]s it compiles to (see [PropertyExtraction]),
+ * a getter named after the property and, for a `var`, a setter named `<name>_=`. Each carries the receiver in
+ * [KFunctionDecl.extensionReceiver], the property's own type parameters in [KFunctionDecl.typeParameters] and
+ * the real compiled accessor name in [KFunctionDecl.jvmMethodName]. A property that declares context
+ * parameters is not representable at all.
  */
 data class KPropertyDecl(
     val name: NonEmptyString,
@@ -660,6 +672,58 @@ data class KTypeAliasDecl(
     /** True when [target] expands to a Java/metadataless platform class -- the jar-locality precondition
      * for preserving this alias's name at its own use sites (see [KTypeAbbreviation]). */
     val expandsToPlatformClass: Boolean = false,
+)
+
+/**
+ * The accessor functions an extension property lowers to: a getter named [name] and, when [setterJvmName] is
+ * given (a `var`), a setter named `<name>_=` taking the property's value. Both carry [receiver], [typeParameters]
+ * and the real compiled accessor name in [KFunctionDecl.jvmMethodName]; only the getter is parameterless.
+ */
+fun extensionPropertyAccessors(
+    name: NonEmptyString,
+    receiver: KValueParam,
+    typeParameters: List<KTypeParam>,
+    type: KTypeRef,
+    getterJvmName: NonEmptyString,
+    setterJvmName: NonEmptyString?,
+    isAbstract: Boolean,
+    visibility: KVisibility,
+    location: KSourceLocation,
+    jvmOwnerInternalName: NonEmptyString?,
+): List<KFunctionDecl> {
+    val getter = KFunctionDecl(
+        name = name,
+        returnType = type,
+        typeParameters = typeParameters,
+        extensionReceiver = receiver,
+        hasParameterClause = false,
+        isPropertyAccessor = true,
+        isAbstract = isAbstract,
+        visibility = visibility,
+        location = location,
+        jvmOwnerInternalName = jvmOwnerInternalName,
+        jvmMethodName = getterJvmName,
+    )
+    val setter = setterJvmName?.let {
+        getter.copy(
+            name = name + "_=",
+            returnType = KTypeRef.UNIT,
+            valueParameters = [KValueParam(name = freshName(NES("value"), [receiver.name]), type = type)],
+            hasParameterClause = true,
+            jvmMethodName = it,
+        )
+    }
+    return listOfNotNull(getter, setter)
+}
+
+/**
+ * What one extracted Kotlin property contributes to the model: an ordinary property is a [KPropertyDecl]; an
+ * extension property is the accessor [KFunctionDecl]s it lowers to. Both lists are empty when the property
+ * was skipped.
+ */
+data class PropertyExtraction(
+    val properties: List<KPropertyDecl> = [],
+    val functions: List<KFunctionDecl> = [],
 )
 
 /** Everything Kettle read out of one Kotlin source file. */

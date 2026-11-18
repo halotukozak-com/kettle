@@ -112,7 +112,8 @@ to derive from.
 | Dotted common source-file names (`X.common.kt`) | ✅ | |
 | Real published multiplatform jars | ✅ | `kotlinx-atomicfu`, `kotlinx-serialization-core`, `ktor-client-core` |
 | Two files/facades declaring the same top-level FUNCTION name | ⚠️ | co-located into one package object; real Scala calls through the merged facade are proven for `kotlinx-datetime`'s `UtcOffset` (`kotlinx-datetime-utcoffset-factory-arities`) and `ktor-client-core`'s `HttpClient(engineFactory) { ... }`, while its two `HttpClientConfig<*>`-block overloads hit the invariant star-projection limit, not the merge; a top-level property and a same-named function across files are merged too, except a zero-argument function overload of the property's name, which is skipped and reported |
-| Extension property with a receiver type | ❌ | refused by the metadata front-end |
+| Extension property with a receiver type (top-level, or a member extension of a class or interface) | ✅ | Scala spelling: an `extension` getter `def value` and, for a `var`, a setter `def value_=`, so `atomic.value` and `atomic.value = 7` work; proven on the published `arrow-atomic` (`AtomicReference<T>.value`, receiver spelled as the expanded `AtomicReference[T]`, not the `Atomic` alias) and `arrow-fx-stm` (the member extension `STM.value`) jars, plus generic, nullable, bounded and primitive receivers on fixtures; a JVM-renamed accessor (`@JvmName`) is derived from a jar but skipped in compiler-plugin (IR) mode |
+| Extension property that declares context parameters | ❌ | skipped with the diagnostic `contextual property (has context parameters) is not representable here`; the Scala caller sees `value tagged is not a member of Int` |
 | Secondary `actual constructor` behind an `internal` primary | ❌ | only the primary constructor is exposed |
 
 ## Real-world engine fixes

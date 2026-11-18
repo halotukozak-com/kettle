@@ -506,12 +506,13 @@ private fun KFunctionDecl.buildPrimaryDefDef(
         receiverParam = signature.receiverParam,
         contextParams = signature.contextParams,
         params = signature.params,
-        hasParamClause = true,
+        hasParamClause = hasParameterClause,
         jvmOwnerInternalName = jvmOwnerInternalName,
         jvmOwnerIsStatic = jvmOwnerIsStatic,
         valueClassMangledHost = signature.realHostNameMangled,
         isAbstract = isAbstract,
         jvmMethodName = jvmMethodName,
+        targetName = ifOrNull(isPropertyAccessor && !jvmOwnerIsStatic) { jvmMethodName },
         suspendClause = trailingUsingParam?.let { SuspendClause(it, suspendBoxedReturn()) },
         directBridgeReturn = bridges.directBridgeReturn,
         directBridgeParamIndices = bridges.directBridgeParamIndices,
@@ -678,7 +679,7 @@ private fun KFunctionDecl.synthesizeOperatorAlias(
 // skips a redundant, nonexistent alias while the primary, plain-named `render` forwarder
 // itself already resolves and executes correctly.
 private fun KFunctionDecl.synthesizeJvmNameAlias(primary: Scala3DefDef, realHostNameMangled: Boolean): Scala3DefDef? =
-    ifOrNull(!isAbstract && !primary.valueClassMemberBridge && !realHostNameMangled) {
+    ifOrNull(!isAbstract && !isPropertyAccessor && !primary.valueClassMemberBridge && !realHostNameMangled) {
         jvmMethodName?.let { realJvmName -> primary.copy(name = realJvmName) }
     }
 

@@ -33,8 +33,13 @@ class PluginDeriveFixtureFactoryTest {
                 ?.let { Path.of(it.toURI()) }
                 .shouldNotBeNull()
         }
-        val fixtures = discoverFixtureDirs(root)
-        withClue("no fixture folders found under $root") { fixtures.shouldNotBeEmpty() }
+        val allFixtures = discoverFixtureDirs(root)
+        withClue("no fixture folders found under $root") { allFixtures.shouldNotBeEmpty() }
+        val filter = System.getProperty(FIXTURE_FILTER_PROPERTY)
+        val fixtures = allFixtures.filter { matchesFixtureFilter(it.name, filter) }
+        withClue("$FIXTURE_FILTER_PROPERTY='$filter' matched no fixture folder under $root") {
+            fixtures.shouldNotBeEmpty()
+        }
         val kotlinLine = System.getProperty("kettle.kotlinLine")
         return fixtures
             .map { dir -> dir to PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties")) }
@@ -83,3 +88,10 @@ class PluginDeriveFixtureFactoryTest {
         return ScalaVersions.atLeast(ScalaOracle.scalaVersion, major, minor)
     }
 }
+
+/** System property naming a case-sensitive substring that selects fixture folders; unset or blank selects all. */
+const val FIXTURE_FILTER_PROPERTY = "kettle.fixtureFilter"
+
+/** True when [folderName] contains [filter], or when [filter] is null or blank. */
+fun matchesFixtureFilter(folderName: String, filter: String?): Boolean =
+    filter.isNullOrBlank() || filter in folderName

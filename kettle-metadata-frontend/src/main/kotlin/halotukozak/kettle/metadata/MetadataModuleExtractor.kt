@@ -146,9 +146,11 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                                 classBytes = { name -> index.bytesOf(NES(name)) },
                             )
                         }
-                        group.properties += metadata.kmPackage.properties.mapNotNull {
+                        val extractedProperties = metadata.kmPackage.properties.map {
                             members.extractProperty(it, internalName, owner = OwnerFacts.NONE)
                         }
+                        group.properties += extractedProperties.flatMap { it.properties }
+                        group.functions += extractedProperties.flatMap { it.functions }
                         group.typeAliases += types.publicTypeAliases(metadata.kmPackage.typeAliases)
                     }
                 }
@@ -200,9 +202,11 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                                 classBytes = { name -> index.bytesOf(NES(name)) },
                             )
                         }
-                        group.properties += metadata.kmPackage.properties.mapNotNull {
+                        val extractedProperties = metadata.kmPackage.properties.map {
                             members.extractProperty(it, requireNotNull(facadeInternalName), owner = OwnerFacts.NONE)
                         }
+                        group.properties += extractedProperties.flatMap { it.properties }
+                        group.functions += extractedProperties.flatMap { it.functions }
                         group.typeAliases += types.publicTypeAliases(metadata.kmPackage.typeAliases)
                     }
                 }

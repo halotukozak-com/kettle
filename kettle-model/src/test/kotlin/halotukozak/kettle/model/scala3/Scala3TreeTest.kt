@@ -480,15 +480,15 @@ class Scala3TreeTest {
     }
 
     @Test
-    fun `a receiverParam with hasParamClause false is rejected -- extension functions are always fully parenthesized`() {
-        shouldThrow<IllegalArgumentException> {
-            Scala3DefDef(
-                name = NES("bad"),
-                returnType = Scala3TypeRef.INT,
-                receiverParam = Scala3Param(NES("self"), colorRef),
-                hasParamClause = false,
-            )
-        }
+    fun `a receiverParam with hasParamClause false is the extension property getter shape`() {
+        val getter = Scala3DefDef(
+            name = NES("size"),
+            returnType = Scala3TypeRef.INT,
+            receiverParam = Scala3Param(NES("self"), colorRef),
+            hasParamClause = false,
+        )
+
+        getter.params.isEmpty() shouldBe true
     }
 
     @Test

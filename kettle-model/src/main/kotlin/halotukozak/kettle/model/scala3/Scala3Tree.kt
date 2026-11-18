@@ -566,6 +566,12 @@ data class Scala3DefDef(
      *  name when `@JvmName` made it diverge from the Kotlin source name, else null. */
     val jvmMethodName: NonEmptyString? = null,
     /**
+     * The real JVM name of a class or interface member whose Scala name differs from it (an extension property's
+     * `value` over `getValue`), pickled as `@targetName` so a call site links to the compiled method directly. Null
+     * for every other member, and for a facade member, whose forwarder is generated under the Scala name.
+     */
+    val targetName: NonEmptyString? = null,
+    /**
      * Non-null ONLY on a suspend-derived DEFDEF; `suspendClause != null` IS the suspend signal. Read by:
      *  - `Scala3TreePickler.defDef()`: pickles [returnType] wrapped as `ORtype(<returnType>,
      *    CoroutineSuspended)` instead of the bare type.
@@ -658,10 +664,6 @@ data class Scala3DefDef(
         require(synthesis !is Scala3CopyOverload || synthesis.suppliedIndices.size == params.size) {
             "$name: copyOverload supplies ${(synthesis as? Scala3CopyOverload)?.suppliedIndices?.size} indices " +
                 "but the DefDef declares ${params.size} parameters"
-        }
-        require(receiverParam == null || hasParamClause) {
-            "$name declares an extension receiver but hasParamClause=false; a Kotlin-derived extension " +
-                "function is always fully parenthesized and needs EMPTYCLAUSE after the receiver"
         }
         require(receiverParam == null || params.none { it.name == receiverParam.name }) {
             "$name's receiver is named '${receiverParam?.name}', which collides with one of its own parameters"
