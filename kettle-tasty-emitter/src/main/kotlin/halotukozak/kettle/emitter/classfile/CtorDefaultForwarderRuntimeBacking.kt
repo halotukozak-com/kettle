@@ -6,6 +6,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.isConstructor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume
@@ -81,7 +82,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
      * structurally, only the final invoke differs: `INVOKESPECIAL` into a real second `<init>`, never
      * `INVOKESTATIC` into a static `$default` — no such method ever exists for a constructor).
      */
-    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: NonEmptyString) {
+    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.CtorDefaultForwarder, rootInternalName: JvmInternalName) {
         visitVarInsn(Opcode.ALOAD, 0)
         invokeMarkerMaskConstructor(forwarder, rootInternalName)
         visitInsn(Opcode.RETURN)
@@ -94,7 +95,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
      */
     fun MethodVisitor.emitApplyBody(
         forwarder: RuntimeBackingSpec.CtorDefaultForwarder,
-        rootInternalName: NonEmptyString,
+        rootInternalName: JvmInternalName,
     ) {
         visitTypeInsn(Opcode.NEW, rootInternalName)
         visitInsn(Opcode.DUP)
@@ -104,7 +105,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
 
     private fun MethodVisitor.invokeMarkerMaskConstructor(
         forwarder: RuntimeBackingSpec.CtorDefaultForwarder,
-        rootInternalName: NonEmptyString,
+        rootInternalName: JvmInternalName,
     ) {
         val originalArgTypes = Type.getArgumentTypes(forwarder.defaultCtorDescriptor)
         // The real marker+mask <init>'s trailing two arguments are always (int mask, DefaultConstructorMarker).
@@ -167,7 +168,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
                 val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
                     for (forwarder in ok) {
                         method(CONSTRUCTOR_NAME, forwarder.descriptor) {
-                            emitBody(forwarder, spec.rootInternalName.toNonEmptyString())
+                            emitBody(forwarder, spec.rootInternalName)
                         }
                     }
                 }

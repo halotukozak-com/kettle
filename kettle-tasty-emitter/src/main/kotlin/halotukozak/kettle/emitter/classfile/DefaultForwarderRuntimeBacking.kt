@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
@@ -120,7 +121,7 @@ internal object DefaultForwarderRuntimeBacking {
     fun MethodVisitor.emitBody(
         forwarder: RuntimeBackingSpec.DefaultForwarder,
         hostIsInterface: Boolean = false,
-        reifiedBridgeOwner: NonEmptyString? = null,
+        reifiedBridgeOwner: JvmInternalName? = null,
     ) {
         val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
         val reified = forwarder.reifiedClassParams.isNotEmpty()
@@ -156,7 +157,7 @@ internal object DefaultForwarderRuntimeBacking {
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                 visitCompanionFieldGetStatic(
                     forwarder.name,
-                    forwarder.companionOuterInternalName?.toNonEmptyString(),
+                    forwarder.companionOuterInternalName,
                     forwarder.companionFieldName,
                     NES("L${forwarder.hostInternalName};"),
                 )
@@ -263,7 +264,7 @@ internal object DefaultForwarderRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.DefaultForward,
         rootClassBytes: ByteArray,
-        hostClassBytes: (String) -> ByteArray? = { null },
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): BackingResult<RootBytesWithSkips> {
         val rootIsInterface = ClassReader(rootClassBytes).access.isInterface
         val skipped = mutableListOf<String>()
@@ -274,7 +275,7 @@ internal object DefaultForwarderRuntimeBacking {
                 onRoot to (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName)
             } else {
                 val defaultImplsHost = spec.rootInternalName.child("DefaultImpls")
-                val defaultImplsBytes = hostClassBytes(defaultImplsHost.toString())
+                val defaultImplsBytes = hostClassBytes(defaultImplsHost)
                 val fallback = resolve(forwarder.copy(hostInternalName = defaultImplsHost), defaultImplsBytes)
                 val fallbackReason = verify(fallback, defaultImplsBytes)
                 if (fallbackReason == null) {

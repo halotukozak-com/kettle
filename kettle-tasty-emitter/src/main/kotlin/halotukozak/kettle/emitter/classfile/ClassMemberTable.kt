@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.classfile
 import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.removeSuffix
@@ -68,7 +69,7 @@ internal class ClassMemberTable(
  */
 internal fun MethodVisitor.visitCompanionFieldGetStatic(
     name: NonEmptyString,
-    companionOuterInternalName: NonEmptyString?,
+    companionOuterInternalName: JvmInternalName?,
     companionFieldName: NonEmptyString?,
     descriptor: NonEmptyString,
 ) = visitFieldInsn(
