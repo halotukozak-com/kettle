@@ -812,7 +812,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 199: IDIOM-01** (v0.30) — census script, baseline and ranked list; both plans done, ranked list approved by the user 2026-11-14.
 - [x] **Phase 200: IDIOM-02** (v0.30) — idiom slices per module group; all six plans done, PRs #139, #140 and #142 merged 2026-11-17.
 - [x] **Phase 201: IDIOM-03** (v0.30) — inline audit with measurements; both plans done, PR #155 merged, main green at 96d9eb1d 2026-11-17.
-- [ ] **Phase 202: IDIOM-04** (v0.30) — value-class audit, ranked candidates, pilot.
+- [x] **Phase 202: IDIOM-04** (v0.30) — value-class audit, ranked candidates, pilot; both plans done, pilot PR #177 merged 2026-11-18.
 - [ ] **Phase 203: IDIOM-05** (v0.30) — value-class and Name batches.
 - [ ] **Phase 204: IDIOM-06** (v0.30) — idiom guard, explicit API mode, closing census.
 - [x] **Phase 205: ARROW-MEASURE-01** (v0.32) — extend the census to every `io.arrow-kt` module from Maven metadata.
