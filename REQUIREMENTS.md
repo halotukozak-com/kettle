@@ -22,6 +22,14 @@ v0.22 is archived in `milestones/v0.22-REQUIREMENTS.md`. Research behind this mi
 | CI-SPEED-01 | 162 | Pending |
 | TEST-ENABLE-01 | 163 | Partial (163-VERIFICATION.md) |
 
+## v0.24 Requirements
+
+- [ ] **DETEKT-01** (Phase 227): detekt runs in CI in its own job, with type resolution over every Kotlin module, and fails on a new `!!`, ZipFile import, planning-identifier or KNOWN-GAP comment, `requireNotNull` call or `shouldBe`/`shouldNotBe` import; baselines hold only pre-existing violations (`requireNotNull` boundary sites carry a justified `@Suppress` instead), and the built-in rule sets are measured and the useful ones enabled.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| DETEKT-01 | 227 | Pending |
+
 ## Carried over (not part of v0.29)
 
 SCALA-NIGHTLY-01 (145), LINT-01 (148), WARN-ZERO-01 (153) stay with v0.24; UNSUP-ZERO-01 (151) has no owning milestone since v0.23 closed PARTIAL on 2026-11-17 (see below). They are re-listed when their milestones start.
