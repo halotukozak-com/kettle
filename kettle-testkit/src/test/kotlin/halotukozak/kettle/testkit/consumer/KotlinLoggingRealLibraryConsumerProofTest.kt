@@ -117,7 +117,7 @@ class KotlinLoggingRealLibraryConsumerProofTest {
             // `Slf4jMarker.getName`), so the location field tells them apart.
             d.frontEndDiagnostics
                 .filter { diag ->
-                    diag.subject == term &&
+                    diag.subject.toString() == term &&
                         "Slf4j" !in diag.location.toString() &&
                         "Logback" !in diag.location.toString() &&
                         "Jul" !in diag.location.toString()

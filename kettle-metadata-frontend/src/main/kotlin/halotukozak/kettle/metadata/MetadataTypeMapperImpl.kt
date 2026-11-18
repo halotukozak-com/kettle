@@ -273,7 +273,7 @@ class MetadataTypeMapperImpl(
                         // was seen at the top level. Record it and fall back to the same name-only shape an
                         // unresolved classifier gets below.
                         diagnostics.skip(
-                            classifier.name,
+                            NES(classifier.name),
                             "unexpected top-level TypeAlias classifier (metadata should already have expanded it)",
                         )
                         callRecursive(classifierRefFunction, classifier.name, type, bundle)
@@ -285,7 +285,7 @@ class MetadataTypeMapperImpl(
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun typeParameterRef(id: Int): KTypeRef =
         scope.nameOf(id)?.let { KTypeRef.typeParameter(NES(it)) } ?: run {
-            diagnostics.skip("type-parameter id $id", "no enclosing scope frame declares this id")
+            diagnostics.skip(NES("type-parameter id $id"), "no enclosing scope frame declares this id")
             KTypeRef.typeParameter(NES("T$id"))
         }
 
@@ -348,7 +348,7 @@ class MetadataTypeMapperImpl(
                     if (resolved == null && !name.isKnownUnbackedBuiltin()) {
                         // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
                         // alone (packageName/simpleName are always available from the ClassName itself).
-                        diagnostics.skip(name, "unresolved classifier on the classpath")
+                        diagnostics.skip(NES(name), "unresolved classifier on the classpath")
                     }
                     val isValueClass = kmClass?.isValue == true
                     // Mirrors the IR front end's `ClassKind.INTERFACE` check. An annotation carries ASM's

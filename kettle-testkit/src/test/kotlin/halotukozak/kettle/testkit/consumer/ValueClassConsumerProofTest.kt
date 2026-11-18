@@ -212,7 +212,7 @@ class ValueClassConsumerProofTest {
                 .filter { "AppliedIntRepo" in it.declarationName.toString() }
                 .map {
                     MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )
@@ -279,7 +279,7 @@ class ValueClassConsumerProofTest {
                 .filter { "IntComparator" in it.declarationName }
                 .map {
                     MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )
@@ -330,7 +330,7 @@ class ValueClassConsumerProofTest {
                 .filter { "IntBox" in it.declarationName.toString() }
                 .map {
                     MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )

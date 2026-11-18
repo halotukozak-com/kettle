@@ -122,7 +122,7 @@ class MetadataClassExtractor(
                 // declaration's own SourceFile, never silent/unlocated. A `value class` is no longer excluded
                 // here -- see isValueClass below.
                 if (kmClass.kind == ClassKind.ANNOTATION_CLASS || kmClass.kind == ClassKind.ENUM_ENTRY) {
-                    diagnostics.skip(kmClass.name, "out of scope: ANNOTATION_CLASS/ENUM_ENTRY")
+                    diagnostics.skip(NES(kmClass.name), "out of scope: ANNOTATION_CLASS/ENUM_ENTRY")
                 }
                 // A declaration carries its bare simple name; type references keep the dot-qualified one.
                 val [packageName, qualifiedSimpleName] = splitClassName(kmClass.name)
@@ -140,7 +140,7 @@ class MetadataClassExtractor(
                         // Defensive backstop only -- the guard above already returns null for every ClassKind
                         // this branch could otherwise reach (ANNOTATION_CLASS/ENUM_ENTRY).
                         else -> return@DeepRecursiveFunction diagnostics.skip(
-                        kmClass.name,
+                        NES(kmClass.name),
                         "unhandled ClassKind ${kmClass.kind}",
                     )
                     }
@@ -149,7 +149,7 @@ class MetadataClassExtractor(
                         when (val name = (supertype.classifier as? KmClassifier.Class)?.name) {
                             null -> {
                                 diagnostics.skip(
-                                    "supertype of ${kmClass.name}",
+                                    NES("supertype of ${kmClass.name}"),
                                     "classifier is not a resolvable Class reference (${supertype.classifier})",
                                 )
                             }
@@ -174,7 +174,7 @@ class MetadataClassExtractor(
 
                             else -> {
                                 when (val resolved = index.resolve(name.toAsmInternalName())) {
-                                    null -> diagnostics.skip(name, "unresolved supertype classifier on the classpath")
+                                    null -> diagnostics.skip(NES(name), "unresolved supertype classifier on the classpath")
 
                                     else -> SupertypeCandidate(supertype, isInterface = resolved.isInterface, isAny = false)
                                 }
@@ -276,7 +276,7 @@ class MetadataClassExtractor(
                         val nestedKmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
                         if (resolved == null || nestedKmClass == null) {
                             diagnostics.skip(
-                                nestedInternalName,
+                                NES(nestedInternalName),
                                 "unresolved nested class on the classpath",
                             )
                         } else {
@@ -460,7 +460,7 @@ class MetadataClassExtractor(
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun ClassName.toKSealedSubclass(): KSealedSubclass {
         val resolved = index.resolve(toAsmInternalName()) ?: diagnostics.skip(
-            this@toKSealedSubclass,
+            NES(this@toKSealedSubclass),
             "unresolved sealed subclass on the classpath",
         )
         val kmSub = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass

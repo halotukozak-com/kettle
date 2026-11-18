@@ -2,6 +2,7 @@
 
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -32,7 +33,7 @@ import kotlin.metadata.jvm.JvmMetadataVersion
  */
 class TooNewMetadataVersionDiagnosticTest {
     private val tooNewMv = [99, 0, 0]
-    private val moduleSubject = "<module>"
+    private val moduleSubject = NES("<module>")
 
     private fun hasMetadata(classBytes: ByteArray): Boolean = classNodeOf(classBytes).metadataAnnotation() != null
 
@@ -124,7 +125,7 @@ class TooNewMetadataVersionDiagnosticTest {
         val moduleDiagnostics = result.diagnostics.filter { it.subject == moduleSubject }
         moduleDiagnostics shouldHaveSize 1
 
-        val strippedDiagnostics = result.diagnostics.filter { it.subject == "kettle/core/Point" }
+        val strippedDiagnostics = result.diagnostics.filter { it.subject == NES("kettle/core/Point") }
         withClue(
             "expected the shipped per-class stripped-@Metadata refusal (MetadataModuleExtractor.kt:132), got: ${result.diagnostics}",
         ) {

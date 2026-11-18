@@ -82,7 +82,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         hostBytes: () -> ByteArray? = { null },
         classBytes: (String) -> ByteArray? = { null },
     ): KFunctionDecl? = when (fn.kind) {
-        MemberKind.FAKE_OVERRIDE -> diagnostics.skip(fn.name, "MemberKind.${fn.kind} function, not a declared member")
+        MemberKind.FAKE_OVERRIDE -> diagnostics.skip(NES(fn.name), "MemberKind.${fn.kind} function, not a declared member")
 
         else if (isSynthesizedMember(fn.kind, owner)) -> {
             // Kotlin's own synthesized data-class member (copy/componentN/equals/hashCode/toString) --
@@ -189,7 +189,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
             else -> null
         }
         if (refusal != null) {
-            diagnostics.skip(property.name, refusal)
+            diagnostics.skip(NES(property.name), refusal)
             return false
         }
         // A data class's own properties are plain declared vals, and an enum's `entries` never surfaces in
@@ -207,10 +207,10 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         ownerInternalName: NonEmptyString,
     ): List<KFunctionDecl>? {
         val getterName = property.getterName
-            ?: return diagnostics.skip(property.name, "extension property has no getter signature in its metadata")
+            ?: return diagnostics.skip(NES(property.name), "extension property has no getter signature in its metadata")
         val setterName = property.setterName.takeIf { property.isVar }
         if (property.isVar && setterName == null) {
-            return diagnostics.skip(property.name, "extension property has no setter signature in its metadata")
+            return diagnostics.skip(NES(property.name), "extension property has no setter signature in its metadata")
         }
         return context(scope.push(property.typeParameters)) {
             extensionPropertyAccessors(

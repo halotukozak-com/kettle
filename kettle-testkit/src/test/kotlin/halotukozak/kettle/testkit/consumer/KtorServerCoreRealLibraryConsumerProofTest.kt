@@ -132,7 +132,7 @@ class KtorServerCoreRealLibraryConsumerProofTest {
         d.frontEndDiagnostics
             .filter {
                 it.location.fileName.toString() == "RoutingBuilder.kt" ||
-                    (it.location.fileName.toString() == "RoutingRoot.kt" && it.subject == "routing")
+                    (it.location.fileName.toString() == "RoutingRoot.kt" && it.subject.toString() == "routing")
             }.shouldBeEmpty()
     }
 

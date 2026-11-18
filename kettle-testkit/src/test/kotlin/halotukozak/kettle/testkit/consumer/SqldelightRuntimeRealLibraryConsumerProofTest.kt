@@ -110,7 +110,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             "app.cash.sqldelight.db.Companion.Unit",
         ]
         val mapperUnsupportedNames = d.mapperUnsupported.map { it.declarationName.toString() }
-        val frontEndSubjects = d.frontEndDiagnostics.map { it.subject }
+        val frontEndSubjects = d.frontEndDiagnostics.map { it.subject.toString() }
         println("SQLDELIGHT-RUNTIME-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }
         println("SQLDELIGHT-RUNTIME-UNSUPPORTED: ${d.mapperUnsupported.size}")

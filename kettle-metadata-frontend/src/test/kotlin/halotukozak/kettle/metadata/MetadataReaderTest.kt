@@ -54,15 +54,15 @@ class MetadataReaderTest {
     @Test
     fun `MetadataDiagnostics accumulates skips with subject, reason and location, in declaration order`() {
         val diagnostics = MetadataDiagnostics()
-        context(KSourceLocation.UNKNOWN) { diagnostics.skip("kettle/core/A", "first reason") }
-        context(KSourceLocation(NES("Shapes.kt"), 3)) { diagnostics.skip("kettle/core/B", "second reason") }
+        context(KSourceLocation.UNKNOWN) { diagnostics.skip(NES("kettle/core/A"), "first reason") }
+        context(KSourceLocation(NES("Shapes.kt"), 3)) { diagnostics.skip(NES("kettle/core/B"), "second reason") }
 
         val all = diagnostics.all
         all shouldHaveSize 2
-        all[0].subject shouldBe "kettle/core/A"
+        all[0].subject shouldBe NES("kettle/core/A")
         all[0].reason shouldBe "first reason"
         all[0].location shouldBe KSourceLocation.UNKNOWN
-        all[1].subject shouldBe "kettle/core/B"
+        all[1].subject shouldBe NES("kettle/core/B")
         all[1].reason shouldBe "second reason"
         all[1].location shouldBe KSourceLocation(NES("Shapes.kt"), 3)
     }

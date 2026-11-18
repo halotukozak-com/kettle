@@ -118,7 +118,7 @@ class OkioRealLibraryConsumerProofTest {
         // frontEndDiagnostics entries are matched by their own `subject` field, a bare member name.
         val forbiddenMemberNames = forbiddenMapperNames.map { it.substringAfterLast('.') }.distinct()
         forbiddenMemberNames.forAll { name ->
-            d.frontEndDiagnostics.filter { diag -> diag.subject == name }.shouldBeEmpty()
+            d.frontEndDiagnostics.filter { diag -> diag.subject.toString() == name }.shouldBeEmpty()
         }
     }
 

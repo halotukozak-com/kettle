@@ -110,7 +110,7 @@ class ClassifierRefNormalizationTest {
         ref.isValueClass.shouldBeFalse()
 
         val diagnostic = diagnostics.all.shouldHaveSingleDiagnostic()
-        diagnostic.subject shouldBe "kettle/nested/DoesNotExist"
+        diagnostic.subject shouldBe NES("kettle/nested/DoesNotExist")
         diagnostic.reason shouldBe "unresolved classifier on the classpath"
     }
 

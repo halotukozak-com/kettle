@@ -167,8 +167,8 @@ class VersionSkewConsumerProofTest {
             workRoot = tmp.resolve("$label-work"),
             outJar = tmp.resolve("$label-derived.jar"),
         )
-        val moduleDiagnostics = d.frontEndDiagnostics.filter { it.subject == "<module>" }
-        val otherDiagnostics = d.frontEndDiagnostics.filterNot { it.subject == "<module>" }
+        val moduleDiagnostics = d.frontEndDiagnostics.filter { it.subject.toString() == "<module>" }
+        val otherDiagnostics = d.frontEndDiagnostics.filterNot { it.subject.toString() == "<module>" }
 
         // Recorded verbatim for the SUMMARY, per leg.
         println("[VersionSkewConsumerProofTest] $label (mv=$mv) on Scala ${ScalaOracle.scalaVersion}:")
