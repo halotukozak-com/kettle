@@ -441,16 +441,17 @@ private class MemberLister(private val context: Contexts.Context) {
                 .any { it.isGivenOrUsing() }
         }
 
-    private fun quote(name: String): String =
-        if (IDENTIFIER.matches(name) && name !in KEYWORDS) name else "`$name`"
-
-    private companion object {
-        val IDENTIFIER = Regex("[A-Za-z_$][A-Za-z0-9_$]*")
-        val KEYWORDS = setOf(
-            "abstract", "case", "catch", "class", "def", "do", "else", "enum", "export", "extends", "false",
-            "final", "finally", "for", "given", "if", "implicit", "import", "lazy", "match", "new", "null",
-            "object", "override", "package", "private", "protected", "return", "sealed", "super", "then",
-            "this", "throw", "trait", "true", "try", "type", "val", "var", "while", "with", "yield",
-        )
-    }
+    private fun quote(name: String): String = quoteScalaName(name)
 }
+
+private val SCALA_IDENTIFIER = Regex("[A-Za-z_$][A-Za-z0-9_$]*")
+private val SCALA_KEYWORDS = setOf(
+    "abstract", "case", "catch", "class", "def", "do", "else", "enum", "export", "extends", "false",
+    "final", "finally", "for", "given", "if", "implicit", "import", "lazy", "match", "new", "null",
+    "object", "override", "package", "private", "protected", "return", "sealed", "super", "then",
+    "this", "throw", "trait", "true", "try", "type", "val", "var", "while", "with", "yield",
+)
+
+/** [name] as a Scala identifier, in backticks when it is a keyword or not a plain identifier. */
+internal fun quoteScalaName(name: String): String =
+    if (SCALA_IDENTIFIER.matches(name) && name !in SCALA_KEYWORDS) name else "`$name`"

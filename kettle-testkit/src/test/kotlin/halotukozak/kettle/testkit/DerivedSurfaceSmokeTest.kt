@@ -49,7 +49,8 @@ class DerivedSurfaceSmokeTest {
         ) shouldBe "(_, _) => false"
         DerivedSurfaceSmoke.synthesize(named("kettle.surface.Counter")).shouldBeNull()
         DerivedSurfaceSmoke.synthesize(ParamType.Other).shouldBeNull()
-        DerivedSurfaceSmoke.synthesize(named("scala.Function1", named("scala.Int"), named("kettle.surface.Counter")))
+        DerivedSurfaceSmoke
+            .synthesize(named("scala.Function1", named("scala.Int"), named("kettle.surface.Counter")))
             .shouldBeNull()
     }
 
@@ -164,13 +165,20 @@ class DerivedSurfaceSmokeTest {
         @TempDir tmp: Path,
     ) {
         val derived = derive(tmp)
-        val broken = Candidate("kettle.smoke.facade", Tier.FACADE_FUNCTION, "kettle.smoke.facade.nothing", "kettle.smoke.facade.doesNotExist(0)")
+        val broken =
+            Candidate(
+                "kettle.smoke.facade",
+                Tier.FACADE_FUNCTION,
+                "kettle.smoke.facade.nothing",
+                "kettle.smoke.facade.doesNotExist(0)",
+            )
 
         val report = DerivedSurfaceSmoke.run(
             derivedJar = derived,
             classpath = classpath,
             workDir = tmp.resolve("smoke"),
-            representatives = DerivedSurfaceSmoke.representatives(derived, classpath) + ("kettle.smoke.facade" to broken),
+            representatives =
+                DerivedSurfaceSmoke.representatives(derived, classpath) + ("kettle.smoke.facade" to broken),
         )
 
         val facade = report.results.single { it.pkg == "kettle.smoke.facade" }.outcome
@@ -185,7 +193,11 @@ class DerivedSurfaceSmokeTest {
         ]
     }
 
-    private fun copyJarWithout(source: Path, target: Path, exclude: (String) -> Boolean) {
+    private fun copyJarWithout(
+        source: Path,
+        target: Path,
+        exclude: (String) -> Boolean
+    ) {
         JarFile(source.toFile()).use { jar ->
             JarOutputStream(target.toFile().outputStream()).use { out ->
                 for (entry in jar.entries()) {
