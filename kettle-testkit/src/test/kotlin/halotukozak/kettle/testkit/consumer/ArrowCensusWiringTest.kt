@@ -3,8 +3,8 @@ package halotukozak.kettle.testkit.consumer
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeEmpty
 import io.kotest.matchers.string.shouldNotBeBlank
 import org.junit.jupiter.api.DynamicTest
@@ -58,17 +58,17 @@ class ArrowCensusWiringTest {
             withClue("kettle.arrowCensus.$module.files is not set") { files.shouldNotBeNull() }
             val jars = files.split(File.pathSeparatorChar).filter { it.isNotBlank() }.map(::File)
             withClue("$module resolved no files") { jars.shouldNotBeEmpty() }
-            jars.forEach { jar -> withClue("missing file $jar") { jar.isFile shouldBe true } }
+            jars.forEach { jar -> withClue("missing file $jar") { jar.isFile shouldEqual true } }
             val names = jars.map { it.name }
             names
                 .filter { it.startsWith("arrow-") || it.startsWith("suspendapp") }
                 .forEach { name ->
                     withClue("$module resolved $name, expected a jar at release $release") {
-                        name.endsWith("-$release.jar") shouldBe true
+                        name.endsWith("-$release.jar") shouldEqual true
                     }
                 }
             withClue("$module class path has no kotlin-stdlib: $names") {
-                names.any { it.startsWith("kotlin-stdlib-") } shouldBe true
+                names.any { it.startsWith("kotlin-stdlib-") } shouldEqual true
             }
         }
     }

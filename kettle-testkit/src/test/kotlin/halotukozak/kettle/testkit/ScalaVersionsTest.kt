@@ -4,7 +4,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -63,7 +63,7 @@ class ScalaVersionsTest {
 
     @Test
     fun `parse returns the major minor pair for a well-formed version`() {
-        ScalaVersions.parse("3.3.8") shouldBe ScalaVersions.Version(3, 3)
+        ScalaVersions.parse("3.3.8") shouldEqual ScalaVersions.Version(3, 3)
     }
 
     @Test

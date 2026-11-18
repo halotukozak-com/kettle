@@ -7,8 +7,8 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -31,7 +31,7 @@ class ValueClassMetadataExtractionTest {
             extractor.extractClass(resolved.classFile, resolved.kmClass).shouldNotBeNull()
         }
         decl.isValueClass.shouldBeTrue()
-        decl.primaryConstructorVisibility shouldBe KVisibility.INTERNAL
+        decl.primaryConstructorVisibility shouldEqual KVisibility.INTERNAL
 
         val compareTo = decl.functions.single { it.name == NES("compareTo") }
         compareTo.shouldHaveDispatchableTwin()

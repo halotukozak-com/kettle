@@ -18,8 +18,8 @@ import halotukozak.kettle.model.testing.shouldHaveConstruct
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldStartWith
@@ -125,7 +125,7 @@ class UnsupportedFeatureRegistryTest {
             .single()
             .unit.objectDef
             .shouldNotBeNull()
-        objectDef.methods.map { it.name.toString() } shouldBe listOf("ok")
+        objectDef.methods.map { it.name.toString() } shouldEqual listOf("ok")
 
         result.unsupported shouldHaveSize 1
         result.unsupported

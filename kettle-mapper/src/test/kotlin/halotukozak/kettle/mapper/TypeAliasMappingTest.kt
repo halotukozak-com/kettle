@@ -12,8 +12,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -49,11 +49,11 @@ class TypeAliasMappingTest {
             .single()
             .unit.objectDef
             .shouldNotBeNull()
-        objectDef.simpleName shouldBe NES($$"Tops$package")
+        objectDef.simpleName shouldEqual NES($$"Tops$package")
         objectDef.isSynthetic.shouldBeTrue()
         val alias = objectDef.typeAliases.single()
-        alias.name shouldBe NES("Name")
-        alias.target.dottedName shouldBe NES("kettle.sample.Box")
+        alias.name shouldEqual NES("Name")
+        alias.target.dottedName shouldEqual NES("kettle.sample.Box")
     }
 
     @Test
@@ -72,7 +72,7 @@ class TypeAliasMappingTest {
             .shouldNotBeNull()
         objectDef.methods.shouldBeEmpty()
         objectDef.values.shouldBeEmpty()
-        objectDef.typeAliases.map { it.name } shouldBe listOf(NES("Only"))
+        objectDef.typeAliases.map { it.name } shouldEqual listOf(NES("Only"))
     }
 
     @Test
@@ -87,9 +87,9 @@ class TypeAliasMappingTest {
             .shouldNotBeNull()
             .typeAliases
             .single()
-        alias.name shouldBe NES("Handler")
-        alias.typeParams shouldBe listOf("T")
-        alias.target.simpleName shouldBe NES("Function1")
+        alias.name shouldEqual NES("Handler")
+        alias.typeParams shouldEqual listOf("T")
+        alias.target.simpleName shouldEqual NES("Function1")
     }
 
     @Test
@@ -112,8 +112,8 @@ class TypeAliasMappingTest {
             .shouldNotBeNull()
             .typeAliases
             .single()
-        alias.name shouldBe NES("Table")
-        alias.typeParams shouldBe listOf("K", "V")
+        alias.name shouldEqual NES("Table")
+        alias.typeParams shouldEqual listOf("K", "V")
     }
 
     @Test
@@ -122,7 +122,7 @@ class TypeAliasMappingTest {
         val result = mapAlias(KTypeAliasDecl(NES("Id"), target, typeParameterNames = ["T"], location = loc))
         result.units.shouldBeEmpty()
         val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NESTED_TYPE_REFERENCE
-        refusal.reason.toString() shouldBe Scala3TypeMapping.unrepresentableReason(target)
+        refusal.reason.toString() shouldEqual Scala3TypeMapping.unrepresentableReason(target)
         refusal shouldBeLocatedAt loc
     }
 
@@ -143,7 +143,7 @@ class TypeAliasMappingTest {
             .shouldNotBeNull()
             .typeAliases
             .single()
-        alias.name shouldBe NES("Id")
+        alias.name shouldEqual NES("Id")
     }
 
     @Test
@@ -152,7 +152,7 @@ class TypeAliasMappingTest {
         val result = mapAlias(KTypeAliasDecl(NES("Bad"), target, location = loc))
         result.units.shouldBeEmpty()
         val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NESTED_TYPE_REFERENCE
-        refusal.reason.toString() shouldBe Scala3TypeMapping.unrepresentableReason(target)
+        refusal.reason.toString() shouldEqual Scala3TypeMapping.unrepresentableReason(target)
     }
 
     @Test
@@ -170,9 +170,9 @@ class TypeAliasMappingTest {
             .shouldNotBeNull()
             .typeAliases
             .single()
-        alias.name shouldBe NES("Handler")
-        alias.target.packageName shouldBe NES("kotlin.jvm.functions")
-        alias.target.simpleName shouldBe NES("Function1")
+        alias.name shouldEqual NES("Handler")
+        alias.target.packageName shouldEqual NES("kotlin.jvm.functions")
+        alias.target.simpleName shouldEqual NES("Function1")
     }
 
     @Test

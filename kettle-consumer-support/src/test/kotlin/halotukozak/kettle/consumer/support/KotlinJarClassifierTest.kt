@@ -2,7 +2,7 @@ package halotukozak.kettle.consumer.support
 
 import halotukozak.kettle.consumer.support.testing.shouldBeKotlinRuntimeJar
 import halotukozak.kettle.consumer.support.testing.shouldNotBeKotlinRuntimeJar
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -130,7 +130,7 @@ class KotlinJarClassifierTest {
             "widget-lib-1.0.jar",
             mapOf("pkg/Widget.class" to metadataCarryingClassBytes()),
         )
-        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldBe true
+        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldEqual true
     }
 
     @Test
@@ -142,7 +142,7 @@ class KotlinJarClassifierTest {
             "plain-java-1.0.jar",
             mapOf("pkg/Plain.class" to "no marker here, just plain bytes".toByteArray(Charsets.UTF_8)),
         )
-        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldBe false
+        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldEqual false
     }
 
     @Test
@@ -154,12 +154,12 @@ class KotlinJarClassifierTest {
             "docs-only-1.0.jar",
             mapOf("README.txt" to "kotlin/Metadata mentioned only in prose".toByteArray(Charsets.UTF_8)),
         )
-        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldBe false
+        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldEqual false
     }
 
     @Test
     fun `carriesKotlinMetadata false for a non-existent file`() {
-        KotlinJarClassifier.carriesKotlinMetadata(File("/no/such.jar")) shouldBe false
+        KotlinJarClassifier.carriesKotlinMetadata(File("/no/such.jar")) shouldEqual false
     }
 
     @Test
@@ -174,7 +174,7 @@ class KotlinJarClassifierTest {
                 "pkg/Plain.class" to "plain non-Kotlin class bytes".toByteArray(Charsets.UTF_8),
             ),
         )
-        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldBe false
+        KotlinJarClassifier.carriesKotlinMetadata(jar) shouldEqual false
     }
 
     // --- helpers ----------------------------------------------------------------------------------

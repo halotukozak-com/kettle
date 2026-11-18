@@ -14,7 +14,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
@@ -101,11 +101,11 @@ class ContextParameterIrProbeTest {
         val module = captureIrModule("Context.kt", CONTEXT_SOURCE, extraArgs = [])
         MEASURED_REQUIRES_NO_COMPILER_FLAG.shouldBeTrue()
         val greet = module.allFunctions().named("greet")
-        greet.parameters.count { it.kind == IrParameterKind.Context } shouldBe 1
+        greet.parameters.count { it.kind == IrParameterKind.Context } shouldEqual 1
 
         val noOwnParams = module.allFunctions().named("noOwnParams")
-        noOwnParams.parameters.count { it.kind == IrParameterKind.Context } shouldBe 1
-        noOwnParams.parameters.count { it.kind == IrParameterKind.Regular } shouldBe 0
+        noOwnParams.parameters.count { it.kind == IrParameterKind.Context } shouldEqual 1
+        noOwnParams.parameters.count { it.kind == IrParameterKind.Regular } shouldEqual 0
     }
 
     @Test
@@ -113,10 +113,10 @@ class ContextParameterIrProbeTest {
         val module = captureIrModule("Context.kt", CONTEXT_SOURCE)
         val greet = module.allFunctions().named("greet")
         val context = greet.parameters.single { it.kind == IrParameterKind.Context }
-        context.name.asString() shouldBe MEASURED_CONTEXT_PARAMETER_IR_NAME
-        Regex("^[A-Za-z_][A-Za-z0-9_]*$").matches(MEASURED_CONTEXT_PARAMETER_IR_NAME) shouldBe
+        context.name.asString() shouldEqual MEASURED_CONTEXT_PARAMETER_IR_NAME
+        Regex("^[A-Za-z_][A-Za-z0-9_]*$").matches(MEASURED_CONTEXT_PARAMETER_IR_NAME) shouldEqual
             MEASURED_CONTEXT_NAME_IS_PLAIN_IDENTIFIER
-        context.type.qualifiedName() shouldBe "kettle.sample.Logger"
+        context.type.qualifiedName() shouldEqual "kettle.sample.Logger"
     }
 
     @Test
@@ -126,7 +126,7 @@ class ContextParameterIrProbeTest {
         val greet = module.allFunctions().named("greet")
         val contextIndex = greet.parameters.indexOfFirst { it.kind == IrParameterKind.Context }
         val regularIndex = greet.parameters.indexOfFirst { it.kind == IrParameterKind.Regular }
-        contextIndex shouldBe MEASURED_CONTEXT_PARAMETER_INDEX
+        contextIndex shouldEqual MEASURED_CONTEXT_PARAMETER_INDEX
         contextIndex shouldBeLessThan regularIndex
 
         val greetTwo = module.allFunctions().named("greetTwo")
@@ -149,15 +149,15 @@ class ContextParameterIrProbeTest {
         val greetTwo = module.allFunctions().named("greetTwo")
         val contextParams = greetTwo.parameters.filter { it.kind == IrParameterKind.Context }
         contextParams shouldHaveSize 2
-        contextParams.map { it.name.asString() } shouldBe listOf("logger", "extra")
+        contextParams.map { it.name.asString() } shouldEqual listOf("logger", "extra")
     }
 
     @Test
     fun `a function with both a context parameter and an extension receiver carries exactly one of each`() {
         val module = captureIrModule("Context.kt", CONTEXT_SOURCE)
         val described = module.allFunctions().named("described")
-        described.parameters.count { it.kind == IrParameterKind.Context } shouldBe 1
-        described.parameters.count { it.kind == IrParameterKind.ExtensionReceiver } shouldBe 1
+        described.parameters.count { it.kind == IrParameterKind.Context } shouldEqual 1
+        described.parameters.count { it.kind == IrParameterKind.ExtensionReceiver } shouldEqual 1
         val contextIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.Context }
         val receiverIndex = described.parameters.indexOfFirst { it.kind == IrParameterKind.ExtensionReceiver }
         contextIndex shouldBeLessThan receiverIndex
@@ -167,7 +167,7 @@ class ContextParameterIrProbeTest {
     fun `a plain function with the same first parameter type carries zero Context parameters -- negative control`() {
         val module = captureIrModule("Context.kt", CONTEXT_SOURCE)
         val plain = module.allFunctions().named("plain")
-        plain.parameters.count { it.kind == IrParameterKind.Context } shouldBe 0
-        plain.parameters.count { it.kind == IrParameterKind.Regular } shouldBe 2
+        plain.parameters.count { it.kind == IrParameterKind.Context } shouldEqual 0
+        plain.parameters.count { it.kind == IrParameterKind.Regular } shouldEqual 2
     }
 }

@@ -8,8 +8,8 @@ import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -186,7 +186,7 @@ class KotlinLoggingRealLibraryConsumerProofTest {
                 "KLoggerFactory is assigned instead), and the read-back value must be reference-identical " +
                 "to the real custom factory object assigned",
         ) {
-            value shouldBe "false|true"
+            value shouldEqual "false|true"
         }
     }
 }

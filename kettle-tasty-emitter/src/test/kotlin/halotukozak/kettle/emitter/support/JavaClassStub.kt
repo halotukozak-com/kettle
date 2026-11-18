@@ -1,8 +1,8 @@
 package halotukozak.kettle.emitter.support
 
 import io.kotest.assertions.withClue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import java.nio.file.Files
 import java.nio.file.Path
 import javax.tools.ToolProvider
@@ -47,7 +47,7 @@ object JavaClassStub {
             srcFile.toAbsolutePath().toString(),
         )
         srcDir.toFile().deleteRecursively()
-        withClue("javac failed for $packageName.$simpleName") { exit shouldBe 0 }
+        withClue("javac failed for $packageName.$simpleName") { exit shouldEqual 0 }
         return outDir.resolve(packageName.replace('.', '/')).resolve("$simpleName.class")
     }
 }

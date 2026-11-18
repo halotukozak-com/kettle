@@ -1,7 +1,7 @@
 package halotukozak.kettle.testkit.testing
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -10,7 +10,7 @@ class JarHygieneMatchersTest {
 
     @Test
     fun `shouldBeUnsignedJar returns the names when no signature entry is present`() {
-        plainNames.shouldBeUnsignedJar() shouldBe plainNames
+        plainNames.shouldBeUnsignedJar() shouldEqual plainNames
     }
 
     @Test
@@ -25,7 +25,7 @@ class JarHygieneMatchersTest {
 
     @Test
     fun `shouldBeSingleReleaseJar returns the names when no versioned entry is present`() {
-        plainNames.shouldBeSingleReleaseJar() shouldBe plainNames
+        plainNames.shouldBeSingleReleaseJar() shouldEqual plainNames
     }
 
     @Test
@@ -41,7 +41,8 @@ class JarHygieneMatchersTest {
 
     @Test
     fun `shouldBeFreeOfKettleMarkers returns the text when neither marker is present`() {
-        "CAFEBABE plain bytes" shouldBeFreeOfKettleMarkers "kettle/sample/Point.class" shouldBe "CAFEBABE plain bytes"
+        "CAFEBABE plain bytes" shouldBeFreeOfKettleMarkers "kettle/sample/Point.class" shouldEqual
+            "CAFEBABE plain bytes"
     }
 
     @Test

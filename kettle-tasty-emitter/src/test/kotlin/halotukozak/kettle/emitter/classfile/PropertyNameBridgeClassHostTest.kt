@@ -6,7 +6,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
@@ -132,12 +132,12 @@ class PropertyNameBridgeClassHostTest {
                         "${it.opcode} ${it.owner}.${it.name} itf=${it.itf}"
                     }
             }
-        calls shouldBe
+        calls shouldEqual
             mapOf(
                 "kindLike" to ["${Opcodes.INVOKEVIRTUAL} $host.getKindLike itf=false"],
                 "getKindLike" to ["${Opcodes.INVOKEVIRTUAL} $host.kindLike itf=false"],
             )
-        node.methods.single { it.name == "getKindLike" }.access and Opcodes.ACC_ABSTRACT shouldBe 0
+        node.methods.single { it.name == "getKindLike" }.access and Opcodes.ACC_ABSTRACT shouldEqual 0
     }
 
     @Test
@@ -152,7 +152,7 @@ class PropertyNameBridgeClassHostTest {
         val scalaStyle = loader.loadClass("kettle.sample.ScalaStyle").getConstructor().newInstance()
         val kotlinStyle = loader.loadClass("kettle.sample.KotlinStyle").getConstructor().newInstance()
 
-        listOf(call(scalaStyle, "kindLike"), call(scalaStyle, "getKindLike")) shouldBe listOf("scala", "scala")
-        listOf(call(kotlinStyle, "kindLike"), call(kotlinStyle, "getKindLike")) shouldBe listOf("kotlin", "kotlin")
+        listOf(call(scalaStyle, "kindLike"), call(scalaStyle, "getKindLike")) shouldEqual listOf("scala", "scala")
+        listOf(call(kotlinStyle, "kindLike"), call(kotlinStyle, "getKindLike")) shouldEqual listOf("kotlin", "kotlin")
     }
 }

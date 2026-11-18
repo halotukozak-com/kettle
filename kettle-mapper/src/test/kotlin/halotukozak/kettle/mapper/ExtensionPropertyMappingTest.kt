@@ -17,7 +17,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -58,28 +57,28 @@ class ExtensionPropertyMappingTest {
         val getter = methods.single { it.name == NES("value") }
         val setter = methods.single { it.name == NES("value_=") }
         for (method in methods) {
-            method.isExtension shouldBe true
-            method.receiverParam?.name shouldBe NES("self")
-            method.typeParams.map { it.name } shouldBe listOf(NES("T"))
+            method.isExtension shouldEqual true
+            method.receiverParam?.name shouldEqual NES("self")
+            method.typeParams.map { it.name } shouldEqual listOf(NES("T"))
         }
         getter.params.shouldBeEmpty()
-        getter.hasParamClause shouldBe false
-        setter.params.map { it.name } shouldBe listOf(NES("value"))
-        setter.returnType.dottedName shouldBe NES("scala.Unit")
+        getter.hasParamClause shouldEqual false
+        setter.params.map { it.name } shouldEqual listOf(NES("value"))
+        setter.returnType.dottedName shouldEqual NES("scala.Unit")
     }
 
     @Test
     fun `a val extension property maps to the getter only`() {
         val methods = mapMethods(isVar = false)
 
-        methods.map { it.name } shouldBe listOf(NES("value"))
+        methods.map { it.name } shouldEqual listOf(NES("value"))
     }
 
     @Test
     fun `each accessor forwards to the real Kotlin accessor name under the facade owner`() {
         val methods = mapMethods(isVar = true)
 
-        methods.associate { it.name.toString() to it.jvmOwnerInternalName.toString() } shouldBe
+        methods.associate { it.name.toString() to it.jvmOwnerInternalName.toString() } shouldEqual
             mapOf("value" to "kettle/sample/ExtKt", "value_=" to "kettle/sample/ExtKt")
     }
 
@@ -99,8 +98,8 @@ class ExtensionPropertyMappingTest {
             .shouldNotBeNull()
             .methods
 
-        classMethods.associate { it.name.toString() to it.targetName?.toString() } shouldBe
+        classMethods.associate { it.name.toString() to it.targetName?.toString() } shouldEqual
             mapOf("value" to "getValue", "value_=" to "setValue")
-        mapMethods(isVar = true).map { it.targetName }.distinct() shouldBe listOf(null)
+        mapMethods(isVar = true).map { it.targetName }.distinct() shouldEqual listOf(null)
     }
 }

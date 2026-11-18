@@ -1,7 +1,7 @@
 package halotukozak.kettle.consumer.support.testing
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -11,7 +11,7 @@ class TastyAttributeMatchersTest {
 
     @Test
     fun `shouldCarryTastyAttribute accepts bytes holding the marker and returns them`() {
-        withTasty.shouldCarryTastyAttribute() shouldBe withTasty
+        withTasty.shouldCarryTastyAttribute().toList() shouldEqual withTasty.toList()
     }
 
     @Test
@@ -23,7 +23,7 @@ class TastyAttributeMatchersTest {
 
     @Test
     fun `shouldNotCarryTastyAttribute accepts bytes without the marker`() {
-        withoutTasty.shouldNotCarryTastyAttribute() shouldBe withoutTasty
+        withoutTasty.shouldNotCarryTastyAttribute().toList() shouldEqual withoutTasty.toList()
     }
 
     @Test
@@ -37,7 +37,8 @@ class TastyAttributeMatchersTest {
     fun `shouldContainTastyUuid accepts a contiguous run`() {
         val uuid = byteArrayOf(1, 2, 3)
 
-        byteArrayOf(9, 1, 2, 3, 9) shouldContainTastyUuid uuid shouldBe byteArrayOf(9, 1, 2, 3, 9)
+        (byteArrayOf(9, 1, 2, 3, 9) shouldContainTastyUuid uuid).toList() shouldEqual
+            byteArrayOf(9, 1, 2, 3, 9).toList()
     }
 
     @Test

@@ -3,9 +3,9 @@ package halotukozak.kettle.mapper
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.util.NES
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -20,20 +20,20 @@ class NonIdentifierNestedClassPathTest {
     @Test
     fun `a nested class reference with a space in its own name is refused as NESTED_TYPE_REFERENCE`() {
         val info = Scala3TypeMapping.unrepresentableInfo(KTypeRef(pkg, NES("Outer.Weird name"))).shouldNotBeNull()
-        info.construct shouldBe UnsupportedConstruct.NESTED_TYPE_REFERENCE
+        info.construct shouldEqual UnsupportedConstruct.NESTED_TYPE_REFERENCE
         info.reason shouldContain "has a non-identifier path segment"
     }
 
     @Test
     fun `a nested class reference whose outer segment is not an identifier is refused`() {
         val info = Scala3TypeMapping.unrepresentableInfo(KTypeRef(pkg, NES("Weird outer.Inner"))).shouldNotBeNull()
-        info.construct shouldBe UnsupportedConstruct.NESTED_TYPE_REFERENCE
+        info.construct shouldEqual UnsupportedConstruct.NESTED_TYPE_REFERENCE
     }
 
     @Test
     fun `a hyphenated or digit-leading nested segment is refused`() {
         listOf("Outer.plus-one", "Outer.9Inner").forEach { name ->
-            Scala3TypeMapping.unrepresentableInfo(KTypeRef(pkg, NES(name))).shouldNotBeNull().construct shouldBe
+            Scala3TypeMapping.unrepresentableInfo(KTypeRef(pkg, NES(name))).shouldNotBeNull().construct shouldEqual
                 UnsupportedConstruct.NESTED_TYPE_REFERENCE
         }
     }
@@ -47,7 +47,7 @@ class NonIdentifierNestedClassPathTest {
     fun `a type argument naming a non-identifier nested class is refused through the argument`() {
         val list =
             KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef(pkg, NES("Outer.Weird name"))])
-        Scala3TypeMapping.unrepresentableInfo(list).shouldNotBeNull().construct shouldBe
+        Scala3TypeMapping.unrepresentableInfo(list).shouldNotBeNull().construct shouldEqual
             UnsupportedConstruct.NESTED_TYPE_REFERENCE
     }
 }

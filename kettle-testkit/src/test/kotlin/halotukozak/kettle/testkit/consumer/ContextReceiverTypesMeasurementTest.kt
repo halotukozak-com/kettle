@@ -6,8 +6,8 @@ import halotukozak.kettle.metadata.toKotlinMetadata
 import halotukozak.kettle.util.classBytesFromJar
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldContainIgnoringCase
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -98,7 +98,7 @@ class ContextReceiverTypesMeasurementTest {
             "[ContextReceiverTypesMeasurementTest] MEASURED weight.contextReceiverTypes=${weight.contextReceiverTypes}",
         )
 
-        contextParamNames shouldBe listOf("logger")
+        contextParamNames shouldEqual listOf("logger")
         weight.contextReceiverTypes.shouldBeEmpty()
     }
 }

@@ -11,7 +11,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Test
@@ -154,7 +154,7 @@ class ConstructorDefaultGroundTruthTest {
     ) {
         val [_, members] = compileFour(tmp)
         val sized = members.getValue("kettle/sample/Sized")
-        sized.initDescriptors shouldBe SIZED_INIT_DESCRIPTORS
+        sized.initDescriptors shouldEqual SIZED_INIT_DESCRIPTORS
         val markerOverload = sized.initDescriptors.single { "DefaultConstructorMarker" in it }
         markerOverload shouldEndWith "L$MARKER_INTERNAL_NAME;)V"
         markerOverload shouldContain "II"
@@ -209,7 +209,7 @@ class ConstructorDefaultGroundTruthTest {
                 "MEASURED: expected 3 * REAL-default 5 = 15 (the garbage dummy 999 must be ignored because " +
                     "mask bit 1 is set)",
             ) {
-                area shouldBe 15
+                area shouldEqual 15
             }
         }
     }
@@ -220,7 +220,7 @@ class ConstructorDefaultGroundTruthTest {
     ) {
         val [_, members] = compileFour(tmp)
         val labeled = members.getValue("kettle/sample/Labeled")
-        labeled.initDescriptors shouldBe LABELED_INIT_DESCRIPTORS
+        labeled.initDescriptors shouldEqual LABELED_INIT_DESCRIPTORS
     }
 
     @Test
@@ -229,7 +229,7 @@ class ConstructorDefaultGroundTruthTest {
     ) {
         val [_, members] = compileFour(tmp)
         val point = members.getValue("kettle/sample/Point")
-        point.initDescriptors shouldBe POINT_INIT_DESCRIPTORS
+        point.initDescriptors shouldEqual POINT_INIT_DESCRIPTORS
         // kotlinc-side counterpart of the partial-copy question — informational, NOT a target (Kettle never
         // forwards copy() to kotlinc's own copy).
         point.staticMethods shouldContain POINT_COPY_DEFAULT_MEMBER
@@ -241,9 +241,9 @@ class ConstructorDefaultGroundTruthTest {
     ) {
         val [_, members] = compileFour(tmp)
         val middle = members.getValue("kettle/sample/Middle")
-        middle.initDescriptors shouldBe MIDDLE_INIT_DESCRIPTORS
+        middle.initDescriptors shouldEqual MIDDLE_INIT_DESCRIPTORS
         // b is value-parameter index 1, so its mask bit is 1 shl 1 == 2 — same convention as a function's.
-        maskFor(1) shouldBe 2
+        maskFor(1) shouldEqual 2
     }
 
     // ---------------------------------------------------------------------------------------------------
@@ -259,7 +259,7 @@ class ConstructorDefaultGroundTruthTest {
             .flatMap { it.files }
             .flatMap { it.classes }
             .first { it.fullName == NES("kettle.sample.Sized") }
-        sized.primaryConstructorParams.map { it.name to it.hasDefault } shouldBe
+        sized.primaryConstructorParams.map { it.name to it.hasDefault } shouldEqual
             listOf(NES("w") to false, NES("h") to true)
     }
 
@@ -276,7 +276,7 @@ class ConstructorDefaultGroundTruthTest {
             .flatMap { it.files }
             .flatMap { it.classes }
             .first { it.fullName == NES("kettle.sample.Labeled") }
-        labeled.primaryConstructorParams.map { it.name } shouldBe listOf(NES("tag"), NES("count"))
+        labeled.primaryConstructorParams.map { it.name } shouldEqual listOf(NES("tag"), NES("count"))
         labeled.functions.filter { it.name == NES("<init>") || it.name == NES("constructor") }.shouldBeEmpty()
     }
 

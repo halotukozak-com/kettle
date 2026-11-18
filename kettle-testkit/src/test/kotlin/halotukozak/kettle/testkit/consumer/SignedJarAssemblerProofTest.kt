@@ -7,8 +7,8 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -102,7 +102,7 @@ class SignedJarAssemblerProofTest {
             )
         }
         withClue("expected Ticket(1, \"gold\").label.length == 4 on Scala ${ScalaOracle.scalaVersion}") {
-            value shouldBe 4
+            value shouldEqual 4
         }
     }
 

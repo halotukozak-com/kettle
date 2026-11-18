@@ -2,7 +2,7 @@ package halotukozak.kettle.consumer.support
 
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Test
@@ -37,8 +37,8 @@ class KettleDoctorReportTest {
 
         entries shouldHaveSize 1
         val entry = entries[0]
-        entry.decision shouldBe DoctorDecision.WOULD_SUBSTITUTE
-        entry.cacheStatus shouldBe DoctorCacheStatus.MISS
+        entry.decision shouldEqual DoctorDecision.WOULD_SUBSTITUTE
+        entry.cacheStatus shouldEqual DoctorCacheStatus.MISS
         entry.reason shouldContain "$hash-$kettleVersion-$scalaVersion"
     }
 
@@ -57,8 +57,8 @@ class KettleDoctorReportTest {
         val entries = KettleDoctorReport.of([jar], kettleVersion, scalaVersion, cache)
 
         val entry = entries[0]
-        entry.decision shouldBe DoctorDecision.WOULD_SUBSTITUTE
-        entry.cacheStatus shouldBe DoctorCacheStatus.HIT
+        entry.decision shouldEqual DoctorDecision.WOULD_SUBSTITUTE
+        entry.cacheStatus shouldEqual DoctorCacheStatus.HIT
         entry.reason shouldContain stored.name
     }
 
@@ -73,8 +73,8 @@ class KettleDoctorReportTest {
         val entries = KettleDoctorReport.of([jar], kettleVersion, scalaVersion, cache = null)
 
         val entry = entries[0]
-        entry.decision shouldBe DoctorDecision.WOULD_SUBSTITUTE
-        entry.cacheStatus shouldBe DoctorCacheStatus.TOOL_MANAGED
+        entry.decision shouldEqual DoctorDecision.WOULD_SUBSTITUTE
+        entry.cacheStatus shouldEqual DoctorCacheStatus.TOOL_MANAGED
     }
 
     // --- WOULD_SKIP_KOTLIN_RUNTIME -----------------------------------------------------------------
@@ -88,8 +88,8 @@ class KettleDoctorReportTest {
         val entries = KettleDoctorReport.of([jar], kettleVersion, scalaVersion, cache = null)
 
         val entry = entries[0]
-        entry.decision shouldBe DoctorDecision.WOULD_SKIP_KOTLIN_RUNTIME
-        entry.cacheStatus shouldBe DoctorCacheStatus.NOT_APPLICABLE
+        entry.decision shouldEqual DoctorDecision.WOULD_SKIP_KOTLIN_RUNTIME
+        entry.cacheStatus shouldEqual DoctorCacheStatus.NOT_APPLICABLE
     }
 
     // --- WOULD_SKIP_NO_KOTLIN_METADATA -------------------------------------------------------------
@@ -107,8 +107,8 @@ class KettleDoctorReportTest {
         val entries = KettleDoctorReport.of([jar], kettleVersion, scalaVersion, cache = null)
 
         val entry = entries[0]
-        entry.decision shouldBe DoctorDecision.WOULD_SKIP_NO_KOTLIN_METADATA
-        entry.cacheStatus shouldBe DoctorCacheStatus.NOT_APPLICABLE
+        entry.decision shouldEqual DoctorDecision.WOULD_SKIP_NO_KOTLIN_METADATA
+        entry.cacheStatus shouldEqual DoctorCacheStatus.NOT_APPLICABLE
     }
 
     // --- WOULD_SKIP_NOT_A_JAR ------------------------------------------------------------------------
@@ -123,8 +123,8 @@ class KettleDoctorReportTest {
         val entries = KettleDoctorReport.of([directory, textFile], kettleVersion, scalaVersion, cache = null)
 
         entries.forAll { entry ->
-            entry.decision shouldBe DoctorDecision.WOULD_SKIP_NOT_A_JAR
-            entry.cacheStatus shouldBe DoctorCacheStatus.NOT_APPLICABLE
+            entry.decision shouldEqual DoctorDecision.WOULD_SKIP_NOT_A_JAR
+            entry.cacheStatus shouldEqual DoctorCacheStatus.NOT_APPLICABLE
         }
     }
 
@@ -136,7 +136,7 @@ class KettleDoctorReportTest {
         @TempDir parent: File,
     ) {
         val cacheRoot = File(parent, "never-created")
-        cacheRoot.exists() shouldBe false
+        cacheRoot.exists() shouldEqual false
         val cache = DerivedJarCache(cacheRoot)
 
         val stdlibJar = writeJar(dir, "kotlin-stdlib-2.4.0.jar", emptyMap())
@@ -145,9 +145,9 @@ class KettleDoctorReportTest {
 
         val entries = KettleDoctorReport.of([stdlibJar, metadataJar, plainJar], kettleVersion, scalaVersion, cache)
 
-        entries.map { it.fileName } shouldBe
+        entries.map { it.fileName } shouldEqual
             listOf("kotlin-stdlib-2.4.0.jar", "widget-lib-1.0.jar", "plain-java-1.0.jar")
-        cacheRoot.exists() shouldBe false
+        cacheRoot.exists() shouldEqual false
     }
 
     // --- render: fixed line format -------------------------------------------------------------------
@@ -169,14 +169,14 @@ class KettleDoctorReportTest {
         )
         val rowPattern = Regex(KettleDoctorReport.ROW_PATTERN)
         lines.drop(1).forAll { it shouldMatch rowPattern }
-        lines[0] shouldBe "kettle-doctor: tool=sbt scope=compile entries=2 substitute=1 skip=1"
+        lines[0] shouldEqual "kettle-doctor: tool=sbt scope=compile entries=2 substitute=1 skip=1"
     }
 
     // --- ROW_PATTERN is the public constant every other module parses with --------------------------
 
     @Test
     fun `ROW_PATTERN is exposed as a public constant equal to the documented regex`() {
-        KettleDoctorReport.ROW_PATTERN shouldBe
+        KettleDoctorReport.ROW_PATTERN shouldEqual
             "^kettle-doctor \\| scope=(compile|runtime) \\| ([^|]+) \\| (WOULD_[A-Z_]+) \\| cache=(HIT|MISS|TOOL_MANAGED|NOT_APPLICABLE) \\| (.+)$"
     }
 

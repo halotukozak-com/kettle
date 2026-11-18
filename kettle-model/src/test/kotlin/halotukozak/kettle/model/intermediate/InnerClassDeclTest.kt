@@ -4,7 +4,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -44,6 +44,6 @@ class InnerClassDeclTest {
             ),
         )
         feature.render() shouldContain "[inner class]"
-        UnsupportedConstruct.INNER_CLASS.label shouldBe "inner class"
+        UnsupportedConstruct.INNER_CLASS.label shouldEqual "inner class"
     }
 }

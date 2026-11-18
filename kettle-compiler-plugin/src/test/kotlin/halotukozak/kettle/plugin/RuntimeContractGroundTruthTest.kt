@@ -12,7 +12,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContainAnyOf
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -68,7 +68,7 @@ class RuntimeContractGroundTruthTest {
         ok.shouldCompile()
 
         val actual = ClassFileFacts.referencesFrom(consumerOut, NES(RuntimeContract.PACKAGE_PREFIX)) - UNSTABLE_REFS
-        actual.sortedBy { it.toString() } shouldBe requiredConsumerRefs().sortedBy { it.toString() }
+        actual.sortedBy { it.toString() } shouldEqual requiredConsumerRefs().sortedBy { it.toString() }
     }
 
     /**

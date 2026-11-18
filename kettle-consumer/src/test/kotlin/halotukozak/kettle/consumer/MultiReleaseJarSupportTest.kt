@@ -14,9 +14,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -85,7 +85,7 @@ class MultiReleaseJarSupportTest {
 
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
-        report.patched shouldBe listOf(versioned)
+        report.patched shouldEqual listOf(versioned)
         val patchedBytes = Files.readAllBytes(versioned)
         patchedBytes.shouldCarryTastyAttribute()
 
@@ -113,9 +113,9 @@ class MultiReleaseJarSupportTest {
 
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
-        report.alreadyAttributed shouldBe listOf(versioned)
+        report.alreadyAttributed shouldEqual listOf(versioned)
         report.patched.shouldBeEmpty()
-        Files.readAllBytes(versioned) shouldBe before
+        Files.readAllBytes(versioned).toList() shouldEqual before.toList()
     }
 
     // ---- behaviour 3: no base .tasty -> versioned copy left alone ---------------------------------
@@ -130,8 +130,8 @@ class MultiReleaseJarSupportTest {
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
         report.patched.shouldBeEmpty()
-        report.skippedNoBaseTasty shouldBe listOf(versioned)
-        Files.readAllBytes(versioned) shouldBe before
+        report.skippedNoBaseTasty shouldEqual listOf(versioned)
+        Files.readAllBytes(versioned).toList() shouldEqual before.toList()
         Files.readAllBytes(versioned).shouldNotCarryTastyAttribute()
     }
 
@@ -146,7 +146,7 @@ class MultiReleaseJarSupportTest {
 
         val report = MultiReleaseJarSupport.patchVersionedCopies(tmp)
 
-        report.total shouldBe 0
+        report.total shouldEqual 0
     }
 
     // ---- behaviour 5: end-to-end through the REAL assembler over the toy MRJAR fixture ------------

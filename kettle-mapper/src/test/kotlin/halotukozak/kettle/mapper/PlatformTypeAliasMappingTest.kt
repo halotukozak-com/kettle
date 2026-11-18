@@ -10,9 +10,9 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -50,7 +50,7 @@ class PlatformTypeAliasMappingTest {
             ),
             aliasModule = $$"AtomicsJvm$package",
         )
-        mapped shouldBe expected
+        mapped shouldEqual expected
     }
 
     @Test
@@ -66,7 +66,7 @@ class PlatformTypeAliasMappingTest {
             NES("AtomicReference"),
             typeArguments = [Scala3TypeRef.typeParam(NES("T"))],
         )
-        mapped shouldBe expected
+        mapped shouldEqual expected
         mapped.aliasExpansion.shouldBeNull()
         mapped.aliasModule.shouldBeNull()
     }
@@ -92,11 +92,11 @@ class PlatformTypeAliasMappingTest {
             .single()
             .unit.objectDef
             .shouldNotBeNull()
-        objectDef.simpleName shouldBe NES($$"Tops$package")
+        objectDef.simpleName shouldEqual NES($$"Tops$package")
         val alias = objectDef.typeAliases.single()
-        alias.name shouldBe NES("AtomicRef")
-        alias.typeParams shouldBe listOf("T")
-        alias.target.dottedName shouldBe NES("java.util.concurrent.atomic.AtomicReference")
+        alias.name shouldEqual NES("AtomicRef")
+        alias.typeParams shouldEqual listOf("T")
+        alias.target.dottedName shouldEqual NES("java.util.concurrent.atomic.AtomicReference")
     }
 
     @Test
@@ -117,8 +117,8 @@ class PlatformTypeAliasMappingTest {
             .shouldNotBeNull()
             .typeAliases
             .single()
-        alias.name shouldBe NES("Pair2")
-        alias.typeParams shouldBe listOf("T")
+        alias.name shouldEqual NES("Pair2")
+        alias.typeParams shouldEqual listOf("T")
     }
 
     @Test

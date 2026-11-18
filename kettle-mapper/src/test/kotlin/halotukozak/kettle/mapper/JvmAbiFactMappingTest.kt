@@ -10,9 +10,9 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.companion")
@@ -49,7 +49,7 @@ class JvmAbiFactMappingTest {
             .values
             .single { it.name == NES("READY") }
         valDef.jvmGetterName.shouldBeNull()
-        valDef.jvmFieldName shouldBe NES("READY")
+        valDef.jvmFieldName shouldEqual NES("READY")
     }
 
     @Test
@@ -76,8 +76,8 @@ class JvmAbiFactMappingTest {
             .shouldNotBeNull()
             .values
             .single { it.name == NES("plain") }
-        valDef.jvmGetterName shouldBe NES("getPlain")
-        valDef.jvmFieldName shouldBe NES("plain")
+        valDef.jvmGetterName shouldEqual NES("getPlain")
+        valDef.jvmFieldName shouldEqual NES("plain")
     }
 
     @Test
@@ -105,9 +105,9 @@ class JvmAbiFactMappingTest {
             .methods
         val primary = methods.single { it.name == NES("invoke") }
         val alias = methods.single { it.name == NES("apply") }
-        primary.jvmMethodName shouldBe NES("create")
-        alias.jvmMethodName shouldBe NES("create")
-        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("invoke")
+        primary.jvmMethodName shouldEqual NES("create")
+        alias.jvmMethodName shouldEqual NES("create")
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldEqual NES("invoke")
     }
 
     @Test

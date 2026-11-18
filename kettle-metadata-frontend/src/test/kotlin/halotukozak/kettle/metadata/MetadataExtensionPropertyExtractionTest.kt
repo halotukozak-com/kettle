@@ -15,7 +15,6 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmProperty
@@ -77,11 +76,11 @@ class MetadataExtensionPropertyExtractionTest {
         extraction.functions shouldHaveSize 2
         val (getter, setter) = extraction.functions
 
-        getter.name shouldBe NES("value")
-        getter.jvmMethodName shouldBe NES("getValue")
+        getter.name shouldEqual NES("value")
+        getter.jvmMethodName shouldEqual NES("getValue")
         getter.hasParameterClause.shouldBeFalse()
         getter.valueParameters.shouldBeEmpty()
-        getter.typeParameters.map { it.name } shouldBe listOf(NES("T"))
+        getter.typeParameters.map { it.name } shouldEqual listOf(NES("T"))
         getter.extensionReceiver
             .shouldNotBeNull()
             .type.typeArguments
@@ -91,15 +90,15 @@ class MetadataExtensionPropertyExtractionTest {
         getter.returnType.isTypeParameterRef.shouldBeTrue()
         getter.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/TopsKt")
 
-        setter.name shouldBe NES("value_=")
-        setter.jvmMethodName shouldBe NES("setValue")
-        setter.typeParameters.map { it.name } shouldBe listOf(NES("T"))
+        setter.name shouldEqual NES("value_=")
+        setter.jvmMethodName shouldEqual NES("setValue")
+        setter.typeParameters.map { it.name } shouldEqual listOf(NES("T"))
         setter.extensionReceiver.shouldNotBeNull()
         setter.valueParameters
             .single()
             .type.isTypeParameterRef
             .shouldBeTrue()
-        setter.returnType shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("Unit"))
+        setter.returnType shouldEqual KTypeRef(packageName = NES("kotlin"), simpleName = NES("Unit"))
         setter.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/TopsKt")
     }
 
@@ -115,9 +114,9 @@ class MetadataExtensionPropertyExtractionTest {
 
         extraction.properties.shouldBeEmpty()
         val getter = extraction.functions.single()
-        getter.name shouldBe NES("shout")
-        getter.jvmMethodName shouldBe NES("getShout")
-        getter.extensionReceiver.shouldNotBeNull().type shouldBe KTypeRef(NES("kotlin"), NES("String"))
+        getter.name shouldEqual NES("shout")
+        getter.jvmMethodName shouldEqual NES("getShout")
+        getter.extensionReceiver.shouldNotBeNull().type shouldEqual KTypeRef(NES("kotlin"), NES("String"))
         getter.typeParameters.shouldBeEmpty()
     }
 
@@ -155,7 +154,7 @@ class MetadataExtensionPropertyExtractionTest {
         getter.typeParameters
             .single()
             .upperBounds
-            .map { it.simpleName } shouldBe listOf(NES("CharSequence"))
+            .map { it.simpleName } shouldEqual listOf(NES("CharSequence"))
     }
 
     @Test
@@ -168,8 +167,8 @@ class MetadataExtensionPropertyExtractionTest {
 
         val getter = extract(twice).functions.single()
 
-        getter.extensionReceiver.shouldNotBeNull().type shouldBe KTypeRef(NES("kotlin"), NES("Int"))
-        getter.jvmMethodName shouldBe NES("getTwice")
+        getter.extensionReceiver.shouldNotBeNull().type shouldEqual KTypeRef(NES("kotlin"), NES("Int"))
+        getter.jvmMethodName shouldEqual NES("getTwice")
     }
 
     @Test
@@ -180,7 +179,7 @@ class MetadataExtensionPropertyExtractionTest {
             getterSignature = JvmMethodSignature("fetchThrice", "(I)I")
         }
 
-        extract(renamed).functions.single().jvmMethodName shouldBe NES("fetchThrice")
+        extract(renamed).functions.single().jvmMethodName shouldEqual NES("fetchThrice")
     }
 
     @Test
@@ -195,7 +194,7 @@ class MetadataExtensionPropertyExtractionTest {
 
         val extraction = extract(qux, owner = "kettle/sample/Host")
 
-        extraction.functions.map { it.name } shouldBe listOf(NES("qux"), NES("qux_="))
+        extraction.functions.map { it.name } shouldEqual listOf(NES("qux"), NES("qux_="))
         extraction.functions.map { it.jvmOwnerInternalName }.distinct() shouldEqual
             listOf(JvmInternalName("kettle/sample/Host"))
     }
@@ -213,7 +212,7 @@ class MetadataExtensionPropertyExtractionTest {
         val getter = extract(stmValue, owner = "kettle/sample/Stm").functions.single()
 
         getter.isAbstract.shouldBeTrue()
-        getter.visibility shouldBe KVisibility.PUBLIC
+        getter.visibility shouldEqual KVisibility.PUBLIC
     }
 
     @Test
@@ -283,7 +282,7 @@ class MetadataExtensionPropertyExtractionTest {
 
         val extraction = extract(plain)
 
-        extraction.properties.single().jvmGetterName shouldBe NES("getPlain")
+        extraction.properties.single().jvmGetterName shouldEqual NES("getPlain")
         extraction.functions.shouldBeEmpty()
         extraction.properties
             .single()

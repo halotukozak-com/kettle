@@ -18,8 +18,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -66,8 +66,8 @@ class InnerClassMappingTest {
             .nestedClasses
             .single { it.simpleName == NES("Inner") }
         val outerParam = nestedInner.ctorParams.first()
-        outerParam.name.toString() shouldBe "outer"
-        outerParam.type.simpleName shouldBe NES("Outer")
+        outerParam.name.toString() shouldEqual "outer"
+        outerParam.type.simpleName shouldEqual NES("Outer")
     }
 
     @Test
@@ -102,11 +102,11 @@ class InnerClassMappingTest {
             .nestedClasses
             .single { it.simpleName == NES("GInner") }
 
-        mappedInner.typeParams.map { it.name.toString() } shouldBe listOf("P", "Q")
+        mappedInner.typeParams.map { it.name.toString() } shouldEqual listOf("P", "Q")
         val outerCtorParam = mappedInner.ctorParams.first()
-        outerCtorParam.name.toString() shouldBe "outer"
-        outerCtorParam.type.simpleName shouldBe NES("GOuter")
-        outerCtorParam.type.typeArguments.map { it.simpleName } shouldBe [NES("P")]
+        outerCtorParam.name.toString() shouldEqual "outer"
+        outerCtorParam.type.simpleName shouldEqual NES("GOuter")
+        outerCtorParam.type.typeArguments.map { it.simpleName } shouldEqual [NES("P")]
     }
 
     @Test
@@ -149,16 +149,16 @@ class InnerClassMappingTest {
         val typeParamNames = mappedInner.typeParams.map { it.name }
         typeParamNames shouldHaveSize 2
         withClue("no duplicate type parameter names: $typeParamNames") {
-            typeParamNames.toSet().size shouldBe typeParamNames.size
+            typeParamNames.toSet().size shouldEqual typeParamNames.size
         }
         typeParamNames shouldContain NES("P")
         val promotedName = typeParamNames.first { it != NES("P") }
 
         val outerCtorParam = mappedInner.ctorParams.first()
-        outerCtorParam.type.typeArguments.map { it.simpleName } shouldBe listOf(promotedName)
+        outerCtorParam.type.typeArguments.map { it.simpleName } shouldEqual listOf(promotedName)
         // The inner's own `extra: P` parameter must keep referring to SInner's own P, not the renamed outer one.
         val extraCtorParam = mappedInner.ctorParams[1]
-        extraCtorParam.type.simpleName shouldBe NES("P")
+        extraCtorParam.type.simpleName shouldEqual NES("P")
     }
 
     @Test
@@ -183,7 +183,7 @@ class InnerClassMappingTest {
 
         val result = fileWith(PKG, outer).mapped()
         val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.INNER_CLASS
-        refusal.declarationName shouldBe NES("kettle.sample.InnerData")
+        refusal.declarationName shouldEqual NES("kettle.sample.InnerData")
         (refusal.reason.contains("copy") || refusal.reason.contains("component")).shouldBeTrue()
         val objectDef = result.units
             .single()
@@ -227,14 +227,14 @@ class InnerClassMappingTest {
             .single()
             .unit.objectDef
             .shouldNotBeNull()
-        outerCompanion.nestedClasses.single().simpleName shouldBe NES("Middle")
+        outerCompanion.nestedClasses.single().simpleName shouldEqual NES("Middle")
         val middleCompanion = outerCompanion.nestedObjects.single { it.simpleName == NES("Middle") }
         val mappedLeaf = middleCompanion.nestedClasses.single()
-        mappedLeaf.simpleName shouldBe NES("Leaf")
-        mappedLeaf.owner.shouldNotBeNull().dottedName shouldBe NES("kettle.sample.Outer.Middle")
+        mappedLeaf.simpleName shouldEqual NES("Leaf")
+        mappedLeaf.owner.shouldNotBeNull().dottedName shouldEqual NES("kettle.sample.Outer.Middle")
         mappedLeaf.ctorParams
             .first()
-            .type.dottedName shouldBe NES("kettle.sample.Outer.Middle")
+            .type.dottedName shouldEqual NES("kettle.sample.Outer.Middle")
     }
 
     @Test
@@ -270,7 +270,7 @@ class InnerClassMappingTest {
             .single { it.simpleName == NES("Middle") }
             .nestedClasses
             .single()
-            .simpleName shouldBe NES("Leaf")
+            .simpleName shouldEqual NES("Leaf")
     }
 
     @Test

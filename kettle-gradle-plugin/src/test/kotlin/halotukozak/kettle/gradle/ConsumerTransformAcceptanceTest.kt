@@ -10,7 +10,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldBeADirectory
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -112,7 +112,7 @@ class ConsumerTransformAcceptanceTest {
                 "not return 8 (Money(5,\"USD\").copy(amount = 8) pattern-matched back to 8); got " +
                 "$executed (${executed?.javaClass?.name})",
         ) {
-            executed shouldBe 8
+            executed shouldEqual 8
         }
     }
 }

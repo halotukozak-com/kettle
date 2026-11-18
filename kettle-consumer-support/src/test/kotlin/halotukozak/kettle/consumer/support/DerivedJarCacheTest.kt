@@ -1,9 +1,9 @@
 package halotukozak.kettle.consumer.support
 
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -34,8 +34,8 @@ class DerivedJarCacheTest {
         val found = cache.lookup(hash, kettleVersion, scalaVersion)
 
         val hit = found.shouldNotBeNull()
-        hit.absolutePath shouldBe stored.absolutePath
-        hit.readBytes() shouldBe bytes
+        hit.absolutePath shouldEqual stored.absolutePath
+        hit.readBytes().toList() shouldEqual bytes.toList()
     }
 
     // --- 2: miss before any store -------------------------------------------------------------------
@@ -96,17 +96,17 @@ class DerivedJarCacheTest {
 
         val found = cache.lookup(hash, kettleVersion, scalaVersion)
         val hit = found.shouldNotBeNull()
-        hit.readBytes() shouldBe second
+        hit.readBytes().toList() shouldEqual second.toList()
 
         val jarCount = Files.list(cacheRoot.toPath()).use { stream ->
             stream.filter { it.fileName.toString().endsWith(".jar") }.count()
         }
-        jarCount shouldBe 1L
+        jarCount shouldEqual 1L
 
         val tmpCount = Files.list(cacheRoot.toPath()).use { stream ->
             stream.filter { it.fileName.toString().endsWith(".tmp") }.count()
         }
-        tmpCount shouldBe 0L
+        tmpCount shouldEqual 0L
     }
 
     // --- 7: contentHash is a stable 64-char lowercase hex ------------------------------------
@@ -120,9 +120,9 @@ class DerivedJarCacheTest {
         val flipped = File(cacheRoot, "c.jar").apply { writeBytes("identical payloae".toByteArray()) }
 
         val hashA = DerivedJarCache.contentHash(a)
-        DerivedJarCache.contentHash(b) shouldBe hashA
+        DerivedJarCache.contentHash(b) shouldEqual hashA
         hashA shouldMatch Regex("[0-9a-f]{64}")
-        DerivedJarCache.contentHash(flipped) shouldNotBe hashA
+        DerivedJarCache.contentHash(flipped) shouldNotEqual hashA
     }
 
     @Test
@@ -131,10 +131,10 @@ class DerivedJarCacheTest {
     ) {
         fun hashOf(bytes: ByteArray) = DerivedJarCache.contentHash(File(cacheRoot, "x.jar").apply { writeBytes(bytes) })
 
-        hashOf(ByteArray(0)) shouldBe "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        hashOf(ByteArray(256) { it.toByte() }) shouldBe
+        hashOf(ByteArray(0)) shouldEqual "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        hashOf(ByteArray(256) { it.toByte() }) shouldEqual
             "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
-        hashOf(ByteArray(20_000) { (it % 251).toByte() }) shouldBe
+        hashOf(ByteArray(20_000) { (it % 251).toByte() }) shouldEqual
             "93a6015a3874a774dd59fdd5db19414b301525381eb5ddcc265cdcc68bb9d350"
     }
 
@@ -143,6 +143,6 @@ class DerivedJarCacheTest {
     @Test
     fun `defaultCacheRoot is under user home and not a Gradle location`() {
         val root = DerivedJarCache.defaultCacheRoot()
-        root.absolutePath shouldBe File(System.getProperty("user.home"), ".kettle/consumer-cache").absolutePath
+        root.absolutePath shouldEqual File(System.getProperty("user.home"), ".kettle/consumer-cache").absolutePath
     }
 }

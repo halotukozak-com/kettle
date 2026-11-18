@@ -6,8 +6,8 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -196,7 +196,7 @@ class CollectionsLoggingHtmlKoinCollisionTest {
             "run",
         )
         println("WAVE2-COMBINED-E2E: $value")
-        value shouldBe
+        value shouldEqual
             "[1, 2, 3]" + "|" + "[1, 2, 3, 4]" + "|" +
             "kettle.wave2.named" + "|" + "true" + "|" + "true" + "|" +
             "true" + "|" +

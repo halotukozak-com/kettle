@@ -10,8 +10,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -90,7 +90,7 @@ class NestedClassifierDifferentialTest {
         // whole-module normalized equality above rather than a standalone per-class helper.
         val aliasOracle = topLevelTypeAliasNamed(oracle, "Alias")
         val aliasMetadata = topLevelTypeAliasNamed(metadata.module, "Alias")
-        aliasMetadata.target.dottedName shouldBe aliasOracle.target.dottedName
+        aliasMetadata.target.dottedName shouldEqual aliasOracle.target.dottedName
     }
 
     @Test

@@ -5,7 +5,7 @@ import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.intermediate.UnsupportedFeature
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -25,7 +25,7 @@ class UnsupportedFeatureMatchersTest {
 
     @Test
     fun `shouldHaveSingleRefusal returns the one matching feature`() {
-        (all shouldHaveSingleRefusal UnsupportedConstruct.VALUE_CLASS) shouldBe nested
+        (all shouldHaveSingleRefusal UnsupportedConstruct.VALUE_CLASS) shouldEqual nested
     }
 
     @Test
@@ -85,7 +85,7 @@ class UnsupportedFeatureMatchersTest {
 
     @Test
     fun `shouldHaveConstruct returns the receiver when the construct matches`() {
-        (collision shouldHaveConstruct UnsupportedConstruct.MEMBER_NAME_COLLISION) shouldBe collision
+        (collision shouldHaveConstruct UnsupportedConstruct.MEMBER_NAME_COLLISION) shouldEqual collision
     }
 
     @Test
@@ -98,7 +98,7 @@ class UnsupportedFeatureMatchersTest {
 
     @Test
     fun `shouldBeLocatedAt returns the receiver when the location matches`() {
-        (collision shouldBeLocatedAt location) shouldBe collision
+        (collision shouldBeLocatedAt location) shouldEqual collision
     }
 
     @Test

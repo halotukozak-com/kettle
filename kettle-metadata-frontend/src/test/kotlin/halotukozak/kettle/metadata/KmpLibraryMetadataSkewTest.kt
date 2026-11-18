@@ -5,7 +5,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -162,7 +162,7 @@ class KmpLibraryMetadataSkewTest {
             "measured null-read set for $label (${summary.coordinate}) diverged from the pinned expectation " +
                 "-- re-measure before loosening this assertion",
         ) {
-            summary.lenientNullClasses.sorted() shouldBe expectedNulls.sorted()
+            summary.lenientNullClasses.sorted() shouldEqual expectedNulls.sorted()
         }
     }
 

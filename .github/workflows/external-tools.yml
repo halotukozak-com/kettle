@@ -99,5 +99,6 @@ jobs:
           path: |
             **/build/reports/tests/**
             **/build/test-results/**/*.xml
+            **/build/arrow-build-tools/*.tsv
           if-no-files-found: ignore
           retention-days: 3

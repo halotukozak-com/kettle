@@ -8,8 +8,8 @@ import halotukozak.kettle.util.replace
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -37,14 +37,14 @@ class PermittedSubclassesExtractionTest {
             dataEnumEntry("kettle/dataenum/Polygon.class"),
         ).permittedSubclasses.orEmpty().toSet()
 
-        shape.permittedSubclasses.toSet() shouldBe rawShape
-        polygon.permittedSubclasses.toSet() shouldBe rawPolygon
+        shape.permittedSubclasses.toSet() shouldEqual rawShape
+        polygon.permittedSubclasses.toSet() shouldEqual rawPolygon
 
         val metadataShape = shape.sealedSubclasses.map { it.type.internalName() }.toSet()
         val metadataPolygon = polygon.sealedSubclasses.map { it.type.internalName() }.toSet()
 
-        shape.permittedSubclasses.toSet() shouldBe metadataShape
-        polygon.permittedSubclasses.toSet() shouldBe metadataPolygon
+        shape.permittedSubclasses.toSet() shouldEqual metadataShape
+        polygon.permittedSubclasses.toSet() shouldEqual metadataPolygon
     }
 
     @Test
@@ -60,7 +60,7 @@ class PermittedSubclassesExtractionTest {
         val result = MetadataModuleExtractor.extractFrom(nestedClassifierFixtureJar, [kotlinStdlibJar])
         val tree = classNamed(result, "Tree")
 
-        tree.permittedSubclasses.toSet() shouldBe setOf($$"kettle/nested/Tree$Leaf", $$"kettle/nested/Tree$Branch")
+        tree.permittedSubclasses.toSet() shouldEqual setOf($$"kettle/nested/Tree$Leaf", $$"kettle/nested/Tree$Branch")
     }
 
     @Test

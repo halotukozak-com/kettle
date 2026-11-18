@@ -16,7 +16,7 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContainAnyOf
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -272,7 +272,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         val expected = "8,2,15,2,1,2,-5|" + (5.seconds / 3.seconds).toString()
         val greenClasspath = [consumerOut, helperOut.classesDir, derived.jar, kotlinStdlibJar]
         val result = ScalaOracle.invokeObjectMethod(greenClasspath, "kettle.consumer.vc621duration.Consumer", "run")
-        result shouldBe expected
+        result shouldEqual expected
     }
 
     @Test
@@ -313,6 +313,6 @@ class ValueClassMemberBridgeAcceptanceTest {
             "kettle.consumer.vc621duration.CompareConsumer",
             "run",
         )
-        result shouldBe expected
+        result shouldEqual expected
     }
 }

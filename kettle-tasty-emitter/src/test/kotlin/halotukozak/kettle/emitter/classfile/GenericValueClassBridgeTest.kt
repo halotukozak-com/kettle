@@ -18,8 +18,8 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -131,7 +131,7 @@ class GenericValueClassBridgeTest {
         )
         val bytes = moduleBytes(applyFacade(facadeUnit(describe), host))
 
-        instructionsOf(bytes, "describe", "(Lkettle/sample/Box;)Ljava/lang/String;") shouldBe
+        instructionsOf(bytes, "describe", "(Lkettle/sample/Box;)Ljava/lang/String;") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL $boxInternalName.unbox-impl()Ljava/lang/Object;",
@@ -148,7 +148,7 @@ class GenericValueClassBridgeTest {
         )
         val bytes = moduleBytes(applyFacade(facadeUnit(describe), host, roundTrip = true))
 
-        instructionsOf(bytes, "describe", "(Lkettle/sample/Box;)Ljava/lang/String;") shouldBe
+        instructionsOf(bytes, "describe", "(Lkettle/sample/Box;)Ljava/lang/String;") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL $boxInternalName.unbox-impl()Ljava/lang/Object;",
@@ -174,7 +174,7 @@ class GenericValueClassBridgeTest {
             )
             val bytes = moduleBytes(applyFacade(facadeUnit(make), host))
 
-            instructionsOf(bytes, "make", "(Ljava/lang/String;)Lkettle/sample/Box;") shouldBe
+            instructionsOf(bytes, "make", "(Ljava/lang/String;)Lkettle/sample/Box;") shouldEqual
                 listOf(
                     "VAR_${Opcode.ALOAD} 1",
                     "INVOKESTATIC kettle/sample/BoxKt.$hostName(Ljava/lang/String;)Ljava/lang/Object;",
@@ -200,7 +200,7 @@ class GenericValueClassBridgeTest {
         )
         val bytes = moduleBytes(applyFacade(facadeUnit(bounded), host))
 
-        instructionsOf(bytes, "bounded", "(Lkettle/sample/Box;)I") shouldBe
+        instructionsOf(bytes, "bounded", "(Lkettle/sample/Box;)I") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL $boxInternalName.unbox-impl()Ljava/lang/CharSequence;",
@@ -225,7 +225,7 @@ class GenericValueClassBridgeTest {
         )
         val bytes = moduleBytes(applyFacade(facadeUnit(shout), host))
 
-        instructionsOf(bytes, "shout", "(Lkettle/sample/Box;)Ljava/lang/String;") shouldBe
+        instructionsOf(bytes, "shout", "(Lkettle/sample/Box;)Ljava/lang/String;") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL $boxInternalName.unbox-impl()Ljava/lang/Object;",
@@ -250,7 +250,7 @@ class GenericValueClassBridgeTest {
         )
         val bytes = moduleBytes(applyFacade(facadeUnit(least), host))
 
-        instructionsOf(bytes, "least", "(Lkettle/sample/Box;)Ljava/lang/Object;") shouldBe
+        instructionsOf(bytes, "least", "(Lkettle/sample/Box;)Ljava/lang/Object;") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL $boxInternalName.unbox-impl()Ljava/util/List;",
@@ -325,7 +325,7 @@ class GenericValueClassBridgeTest {
         )
         val bytes = moduleBytes(applyFacade(facadeUnit(describe, describeTwo), host))
 
-        instructionsOf(bytes, "describe", "(Lkettle/sample/Box;I)Ljava/lang/String;") shouldBe
+        instructionsOf(bytes, "describe", "(Lkettle/sample/Box;I)Ljava/lang/String;") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL $boxInternalName.unbox-impl()Ljava/lang/Object;",
@@ -380,7 +380,7 @@ class GenericValueClassBridgeTest {
 
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
-        instructionsOf(result.value.rootBytes, "take", "(Lkettle/sample/Box;)Ljava/lang/String;") shouldBe
+        instructionsOf(result.value.rootBytes, "take", "(Lkettle/sample/Box;)Ljava/lang/String;") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.ALOAD} 1",
@@ -421,7 +421,7 @@ class GenericValueClassBridgeTest {
 
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
-        instructionsOf(result.value.rootBytes, "prop", "()Lkettle/sample/Box;") shouldBe
+        instructionsOf(result.value.rootBytes, "prop", "()Lkettle/sample/Box;") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "INVOKEVIRTUAL kettle/sample/Holder.getProp--5rKJa8()Ljava/lang/Object;",

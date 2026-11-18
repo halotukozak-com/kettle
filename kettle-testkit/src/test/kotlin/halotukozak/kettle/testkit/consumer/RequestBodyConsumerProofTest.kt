@@ -17,9 +17,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -293,7 +293,7 @@ class RequestBodyConsumerProofTest {
             "expected EXACTLY these 6 methods on RequestBody (non-synthetic, non-<init>, instance); " +
                 "MEASURED ${rbMethods.map { "${it.name}${it.desc}" }.sorted()}",
         ) {
-            rbMethods.map { it.name }.toSet() shouldBe
+            rbMethods.map { it.name }.toSet() shouldEqual
                 setOf("contentType", "contentLength", "writeTo", "isDuplex", "isOneShot", "sha256")
         }
         rbMethods.single { it.name == "contentType" }.shouldBeAbstract()
@@ -432,7 +432,7 @@ class RequestBodyConsumerProofTest {
                 tmp.resolve("out-create"),
                 "kettle.consumer.requestbody.RequestBodyCreateConsumer",
                 "run",
-            ) shouldBe "5|5|5|5|5"
+            ) shouldEqual "5|5|5|5|5"
         }
     }
 
@@ -500,7 +500,7 @@ class RequestBodyConsumerProofTest {
             tmp.resolve("out-ref"),
             "kettle.consumer.requestbody.RequestBodyRefConsumer",
             "run",
-        ) shouldBe "okhttp3.RequestBody"
+        ) shouldEqual "okhttp3.RequestBody"
     }
 
     // ---------------------------------------------------------------------------------------------------

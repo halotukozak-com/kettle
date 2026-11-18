@@ -15,7 +15,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -27,8 +27,8 @@ class TastyAttributionPassTest {
     fun `uuidOf recovers exactly the uuid TastyFileWriter wrote into the header`() {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(SOLO)
-        TastyAttributionPass.uuidOf(TastyFileWriter.assemble(names, asts)) shouldBe
-            TastyFileWriter.uuidBytes(names, asts)
+        TastyAttributionPass.uuidOf(TastyFileWriter.assemble(names, asts)).toList() shouldEqual
+            TastyFileWriter.uuidBytes(names, asts).toList()
     }
 
     @Test
@@ -46,11 +46,11 @@ class TastyAttributionPassTest {
 
         val report = TastyAttributionPass.run(tmp)
 
-        report.patched shouldBe listOf(classPath)
+        report.patched shouldEqual listOf(classPath)
         val patchedBytes = Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1)
         patchedBytes shouldContain "TASTY"
         patchedBytes shouldContain "Scala"
-        TastyAttributionPass.uuidOf(tastyBytes) shouldBe uuid
+        TastyAttributionPass.uuidOf(tastyBytes).toList() shouldEqual uuid.toList()
     }
 
     @Test
@@ -66,7 +66,7 @@ class TastyAttributionPassTest {
         val report = TastyAttributionPass.run(tmp)
 
         val classPath = tmp.resolve("kettle/emitted/Foo.class")
-        report.created shouldBe listOf(classPath)
+        report.created shouldEqual listOf(classPath)
         classPath.shouldExist()
         Files.readAllBytes(classPath).toString(Charsets.ISO_8859_1) shouldContain "TASTY"
     }
@@ -88,7 +88,7 @@ class TastyAttributionPassTest {
 
         val second = TastyAttributionPass.run(tmp)
         second.alreadyAttributed shouldHaveSize 1
-        Files.readAllBytes(classPath) shouldBe afterFirst
+        Files.readAllBytes(classPath).toList() shouldEqual afterFirst.toList()
     }
 
     @Test
@@ -104,7 +104,7 @@ class TastyAttributionPassTest {
 
         val report = TastyAttributionPass.run(tmp)
 
-        report.created shouldBe listOf(nested.resolve("Foo.class"))
+        report.created shouldEqual listOf(nested.resolve("Foo.class"))
     }
 
     @Test
@@ -112,7 +112,7 @@ class TastyAttributionPassTest {
         @TempDir tmp: Path,
     ) {
         val report = TastyAttributionPass.run(tmp.resolve("does/not/exist"))
-        report.total shouldBe 0
+        report.total shouldEqual 0
     }
 
     @Test
@@ -139,7 +139,7 @@ class TastyAttributionPassTest {
 
         report.skipped shouldHaveSize 1
         report.skipped.single() shouldContain "CompletionHandler.common\$package"
-        report.created shouldBe listOf(tmp.resolve("kettle/emitted/Foo.class"))
+        report.created shouldEqual listOf(tmp.resolve("kettle/emitted/Foo.class"))
     }
 
     @Test

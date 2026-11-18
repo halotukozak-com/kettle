@@ -34,7 +34,7 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -79,8 +79,8 @@ class ValueClassMappingTest {
             .unit.objectDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("stretch") }
-        method.params.map { it.type } shouldBe listOf(Scala3TypeRef.DOUBLE)
-        method.returnType shouldBe Scala3TypeRef.DOUBLE
+        method.params.map { it.type } shouldEqual listOf(Scala3TypeRef.DOUBLE)
+        method.returnType shouldEqual Scala3TypeRef.DOUBLE
         method.valueClassMangledHost.shouldBeTrue()
     }
 
@@ -98,8 +98,8 @@ class ValueClassMappingTest {
             .unit.objectDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("raw") }
-        method.params.map { it.type } shouldBe listOf(Scala3TypeRef.DOUBLE)
-        method.returnType shouldBe Scala3TypeRef.DOUBLE
+        method.params.map { it.type } shouldEqual listOf(Scala3TypeRef.DOUBLE)
+        method.returnType shouldEqual Scala3TypeRef.DOUBLE
         method.valueClassMangledHost.shouldBeTrue()
     }
 
@@ -114,8 +114,8 @@ class ValueClassMappingTest {
             .methods
             .single { it.name == NES("greet") }
         val stringRef = KTypeRef.STRING.toScala3()
-        method.params.map { it.type } shouldBe listOf(stringRef)
-        method.returnType shouldBe stringRef
+        method.params.map { it.type } shouldEqual listOf(stringRef)
+        method.returnType shouldEqual stringRef
         method.valueClassMangledHost.shouldBeTrue()
     }
 
@@ -189,8 +189,8 @@ class ValueClassMappingTest {
             .methods
             .single { it.name == NES("wrap") }
         val intRef = KTypeRef.INT.toScala3()
-        method.params.map { it.type } shouldBe listOf(intRef)
-        method.returnType shouldBe intRef
+        method.params.map { it.type } shouldEqual listOf(intRef)
+        method.returnType shouldEqual intRef
         method.valueClassMangledHost.shouldBeTrue()
     }
 
@@ -206,8 +206,8 @@ class ValueClassMappingTest {
             .methods
             .single { it.name == NES("wrap2") }
         val intRef = KTypeRef.INT.toScala3()
-        method.params.map { it.type } shouldBe listOf(intRef)
-        method.returnType shouldBe intRef
+        method.params.map { it.type } shouldEqual listOf(intRef)
+        method.returnType shouldEqual intRef
         method.valueClassMangledHost.shouldBeTrue()
     }
 
@@ -234,8 +234,8 @@ class ValueClassMappingTest {
             .methods
             .single { it.name == NES("wrapIface") }
         val intRef = KTypeRef.INT.toScala3()
-        method.params.map { it.type } shouldBe listOf(intRef)
-        method.returnType shouldBe intRef
+        method.params.map { it.type } shouldEqual listOf(intRef)
+        method.returnType shouldEqual intRef
         method.valueClassMangledHost.shouldBeTrue()
     }
 
@@ -256,7 +256,7 @@ class ValueClassMappingTest {
                 .unit.objectDef.shouldNotBeNull()
                 .methods
                 .single { it.name == NES("apply") }
-            applyMember.params.map { it.type } shouldBe listOf(intRef)
+            applyMember.params.map { it.type } shouldEqual listOf(intRef)
         }
     }
 
@@ -280,8 +280,8 @@ class ValueClassMappingTest {
             .filter { it.name == NES("scaled") }
         scaled shouldHaveSize 2
         val reduced = scaled.single { it.synthesis is Scala3DefaultForward }
-        reduced.params.map { it.type } shouldBe listOf(Scala3TypeRef.DOUBLE)
-        reduced.returnType shouldBe Scala3TypeRef.DOUBLE
+        reduced.params.map { it.type } shouldEqual listOf(Scala3TypeRef.DOUBLE)
+        reduced.returnType shouldEqual Scala3TypeRef.DOUBLE
         reduced.valueClassMangledHost.shouldBeTrue()
     }
 
@@ -304,7 +304,7 @@ class ValueClassMappingTest {
             .unit.objectDef.shouldNotBeNull()
             .methods
             .filter { it.name == NES("mix") && it.synthesis is Scala3DefaultForward }
-        forwarders.map { (it.synthesis as Scala3DefaultForward).mask }.sorted() shouldBe listOf(1, 2, 3)
+        forwarders.map { (it.synthesis as Scala3DefaultForward).mask }.sorted() shouldEqual listOf(1, 2, 3)
         forwarders.forAll { it.valueClassMangledHost.shouldBeTrue() }
     }
 
@@ -368,8 +368,8 @@ class ValueClassMappingTest {
             .unit.objectDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("asAny") }
-        method.params.map { it.type } shouldBe listOf(KTypeRef.DOUBLE.toScala3())
-        method.returnType shouldBe anyRef.toScala3()
+        method.params.map { it.type } shouldEqual listOf(KTypeRef.DOUBLE.toScala3())
+        method.returnType shouldEqual anyRef.toScala3()
         method.valueClassMangledHost.shouldBeTrue()
     }
 
@@ -390,8 +390,8 @@ class ValueClassMappingTest {
             .unit.objectDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("asT") }
-        method.params.map { it.type } shouldBe listOf(KTypeRef.DOUBLE.toScala3())
-        method.returnType shouldBe tRef.toScala3()
+        method.params.map { it.type } shouldEqual listOf(KTypeRef.DOUBLE.toScala3())
+        method.returnType shouldEqual tRef.toScala3()
         method.valueClassMangledHost.shouldBeTrue()
     }
 
@@ -412,8 +412,8 @@ class ValueClassMappingTest {
             .unit.objectDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("boundT") }
-        method.params.map { it.type } shouldBe listOf(KTypeRef.DOUBLE.toScala3())
-        method.returnType shouldBe KTypeRef.DOUBLE.toScala3()
+        method.params.map { it.type } shouldEqual listOf(KTypeRef.DOUBLE.toScala3())
+        method.returnType shouldEqual KTypeRef.DOUBLE.toScala3()
     }
 
     @Test
@@ -458,8 +458,8 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef.shouldNotBeNull()
-        classDef.ctorParams.single().type shouldBe doubleRef
-        classDef.values.map { it.type } shouldBe listOf(doubleRef, doubleRef)
+        classDef.ctorParams.single().type shouldEqual doubleRef
+        classDef.values.map { it.type } shouldEqual listOf(doubleRef, doubleRef)
     }
 
     @Test
@@ -477,8 +477,8 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef.shouldNotBeNull()
-        classDef.ctorParams.single().type shouldBe doubleRef
-        classDef.values.map { it.type } shouldBe listOf(doubleRef)
+        classDef.ctorParams.single().type shouldEqual doubleRef
+        classDef.values.map { it.type } shouldEqual listOf(doubleRef)
     }
 
     @Test
@@ -495,8 +495,8 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef.shouldNotBeNull()
-        classDef.ctorParams.single().type shouldBe innerRef.toScala3()
-        classDef.values.single().type shouldBe innerRef.toScala3()
+        classDef.ctorParams.single().type shouldEqual innerRef.toScala3()
+        classDef.values.single().type shouldEqual innerRef.toScala3()
     }
 
     // valueClassErasedCtor: the marker ClassFileEditor/ValueClassErasureBridgeRuntimeBacking reads
@@ -586,7 +586,7 @@ class ValueClassMappingTest {
         val classDef = result.units
             .single()
             .unit.classDef.shouldNotBeNull()
-        classDef.values.single().type shouldBe metersRef.toScala3()
+        classDef.values.single().type shouldEqual metersRef.toScala3()
     }
 
     // Class-level derivation: a KClassDecl with isValueClass=true now derives as a real Scala3ClassDef
@@ -634,14 +634,14 @@ class ValueClassMappingTest {
         val intRef = KTypeRef.INT.toScala3()
         val plus = classDef.methods.single { it.name == NES("plus") }
         plus.valueClassMemberBridge.shouldBeTrue()
-        plus.params.map { it.type } shouldBe listOf(doubleRef)
-        plus.returnType shouldBe doubleRef
+        plus.params.map { it.type } shouldEqual listOf(doubleRef)
+        plus.returnType shouldEqual doubleRef
         val compareTo = classDef.methods.single { it.name == NES("compareTo") }
         compareTo.valueClassMemberBridge.shouldBeTrue()
-        compareTo.params.map { it.type } shouldBe listOf(doubleRef)
-        compareTo.returnType shouldBe intRef
+        compareTo.params.map { it.type } shouldEqual listOf(doubleRef)
+        compareTo.returnType shouldEqual intRef
         classDef.traitParents shouldHaveSize 1
-        classDef.traitParents.single().simpleName shouldBe NES("Comparable")
+        classDef.traitParents.single().simpleName shouldEqual NES("Comparable")
     }
 
     @Test
@@ -669,8 +669,8 @@ class ValueClassMappingTest {
         between.valueClassMemberBridge.shouldBeTrue()
         val doubleRef = KTypeRef.DOUBLE.toScala3()
         val stringRef = KTypeRef.STRING.toScala3()
-        between.params.map { it.type } shouldBe listOf(doubleRef, doubleRef)
-        between.returnType shouldBe stringRef
+        between.params.map { it.type } shouldEqual listOf(doubleRef, doubleRef)
+        between.returnType shouldEqual stringRef
     }
 
     @Test
@@ -696,8 +696,8 @@ class ValueClassMappingTest {
             .unit.classDef.shouldNotBeNull()
         val scaled = classDef.methods.single { it.name == NES("scaled") }
         scaled.valueClassMemberBridge.shouldBeTrue()
-        scaled.params.map { it.type } shouldBe listOf(KTypeRef.INT.toScala3())
-        scaled.returnType shouldBe KTypeRef.DOUBLE.toScala3()
+        scaled.params.map { it.type } shouldEqual listOf(KTypeRef.INT.toScala3())
+        scaled.returnType shouldEqual KTypeRef.DOUBLE.toScala3()
     }
 
     @Test
@@ -849,7 +849,7 @@ class ValueClassMappingTest {
                 .valueClassMemberBridge.shouldBeTrue()
         }
         classDef.methods.single { it.name == NES("scaleBy") }.receiverParam.shouldNotBeNull()
-        classDef.methods.single { it.name == NES("withContext") }.contextParams.size shouldBe 1
+        classDef.methods.single { it.name == NES("withContext") }.contextParams.size shouldEqual 1
         classDef.methods.single { it.name == NES("ping") }.suspendClause.shouldNotBeNull()
     }
 
@@ -1019,8 +1019,8 @@ class ValueClassMappingTest {
             .unit.classDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("apply") }
-        apply.jvmMethodName shouldBe null
-        apply.synthesis.shouldBeInstanceOf<Scala3OperatorAlias>().realMethodName shouldBe NES("get")
+        apply.jvmMethodName shouldEqual null
+        apply.synthesis.shouldBeInstanceOf<Scala3OperatorAlias>().realMethodName shouldEqual NES("get")
     }
 
     @Test
@@ -1054,16 +1054,16 @@ class ValueClassMappingTest {
         val unit = result.units.single().unit
         val classDef = unit.classDef.shouldNotBeNull()
         classDef.isAbstract.shouldBeTrue()
-        classDef.typeParams.map { it.name } shouldBe listOf(NES("T"))
+        classDef.typeParams.map { it.name } shouldEqual listOf(NES("T"))
         val apply = unit.objectDef
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("apply") }
         apply.synthesis.shouldBeInstanceOf<Scala3ValueClassConstructor>()
-        apply.typeParams.map { it.name } shouldBe listOf(NES("T"))
-        apply.params.single().type shouldBe Scala3TypeRef.typeParam(NES("T"))
-        apply.returnType.simpleName shouldBe NES("Box")
-        apply.returnType.typeArguments shouldBe listOf(Scala3TypeRef.typeParam(NES("T")))
+        apply.typeParams.map { it.name } shouldEqual listOf(NES("T"))
+        apply.params.single().type shouldEqual Scala3TypeRef.typeParam(NES("T"))
+        apply.returnType.simpleName shouldEqual NES("Box")
+        apply.returnType.typeArguments shouldEqual listOf(Scala3TypeRef.typeParam(NES("T")))
     }
 
     private val boxOfStringRef = KTypeRef(
@@ -1084,8 +1084,8 @@ class ValueClassMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val take = topLevelMethod(result, "take")
-        take.params.single().type shouldBe boxOfStringRef.toScala3()
-        take.directBridgeParamIndices shouldBe setOf(0)
+        take.params.single().type shouldEqual boxOfStringRef.toScala3()
+        take.directBridgeParamIndices shouldEqual setOf(0)
         take.valueClassMangledHost.shouldBeTrue()
     }
 
@@ -1100,7 +1100,7 @@ class ValueClassMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val make = topLevelMethod(result, "make")
-        make.returnType shouldBe boxOfStringRef.toScala3()
+        make.returnType shouldEqual boxOfStringRef.toScala3()
         make.directBridgeReturn.shouldBeTrue()
     }
 
@@ -1115,7 +1115,7 @@ class ValueClassMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val shout = topLevelMethod(result, "shout")
-        shout.receiverParam.shouldNotBeNull().type shouldBe boxOfStringRef.toScala3()
+        shout.receiverParam.shouldNotBeNull().type shouldEqual boxOfStringRef.toScala3()
         shout.directBridgeReceiver.shouldBeTrue()
     }
 
@@ -1194,7 +1194,7 @@ class ValueClassMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val fn = topLevelMethod(result, "maybe")
-        fn.returnType shouldBe boxOfStringRef.toScala3()
+        fn.returnType shouldEqual boxOfStringRef.toScala3()
         fn.directBridgeReturn.shouldBeFalse()
     }
 
@@ -1219,7 +1219,7 @@ class ValueClassMappingTest {
             .unit.classDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("give") }
-        give.returnType shouldBe boxOfStringRef.toScala3()
+        give.returnType shouldEqual boxOfStringRef.toScala3()
         give.directBridgeReturn.shouldBeFalse()
         give.valueClassMangledHost.shouldBeTrue()
     }
@@ -1235,7 +1235,7 @@ class ValueClassMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val fn = topLevelMethod(result, "shoutMaybe")
-        fn.receiverParam.shouldNotBeNull().type shouldBe boxOfStringRef.toScala3()
+        fn.receiverParam.shouldNotBeNull().type shouldEqual boxOfStringRef.toScala3()
         fn.directBridgeReceiver.shouldBeFalse()
         fn.valueClassMangledHost.shouldBeTrue()
     }
@@ -1255,7 +1255,7 @@ class ValueClassMappingTest {
             .unit.classDef.shouldNotBeNull()
             .values
             .single { it.name == NES("maybe") }
-        property.type shouldBe boxOfStringRef.toScala3()
+        property.type shouldEqual boxOfStringRef.toScala3()
         property.directBridgeGetter.shouldBeFalse()
     }
 
@@ -1343,7 +1343,7 @@ class ValueClassMappingTest {
         val applyMember = objectDef.methods.singleOrNull { it.name == NES("apply") }.shouldNotBeNull()
         applyMember.synthesis.shouldBeInstanceOf<Scala3ValueClassConstructor>()
         applyMember.params shouldHaveSize 1
-        applyMember.returnType.simpleName shouldBe NES("UserId")
+        applyMember.returnType.simpleName shouldEqual NES("UserId")
     }
 
     @Test
@@ -1363,7 +1363,7 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("apply") }
-        apply.privateWithin shouldBe PKG
+        apply.privateWithin shouldEqual PKG
     }
 
     @Test
@@ -1486,9 +1486,9 @@ class ValueClassMappingTest {
         val applyMember = objectDef.methods.single { it.name == NES("apply") }
         (applyMember.synthesis is Scala3ValueClassConstructor).shouldBeFalse()
         val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-        collision.declarationKind shouldBe NES("value class")
-        collision.declarationName shouldBe NES("${PKG}.UserId")
-        collision.reason shouldBe
+        collision.declarationKind shouldEqual NES("value class")
+        collision.declarationName shouldEqual NES("${PKG}.UserId")
+        collision.reason shouldEqual
             NES(
                 "its companion already declares 'apply' with the same erased signature; Kettle's synthesized " +
                     "value-class construction entry point was not emitted",
@@ -1506,7 +1506,7 @@ class ValueClassMappingTest {
             .methods
             .filter { it.name == NES("apply") }
         applies shouldHaveSize 2
-        applies.single { it.synthesis is Scala3ValueClassConstructor }.params.map { it.type } shouldBe
+        applies.single { it.synthesis is Scala3ValueClassConstructor }.params.map { it.type } shouldEqual
             listOf(KTypeRef.STRING.toScala3())
     }
 
@@ -1550,7 +1550,7 @@ class ValueClassMappingTest {
             .unit.objectDef.shouldNotBeNull()
             .methods
             .single { it.name == NES("g") }
-        method.directBridgeParamIndices shouldBe setOf(0)
+        method.directBridgeParamIndices shouldEqual setOf(0)
         method.directBridgeReturn.shouldBeFalse()
     }
 
@@ -1756,9 +1756,9 @@ class ValueClassMappingTest {
             .filter { it.name != NES("sanity") }
         // The alias is withheld because the signature touches a value class at all, even though the
         // real host name is not mangled -- the two facts are deliberately different.
-        methods.map { it.name.toString() } shouldBe listOf("plus")
+        methods.map { it.name.toString() } shouldEqual listOf("plus")
         val primary = methods.single { it.name == NES("plus") }
-        primary.returnType shouldBe Scala3TypeRef.DOUBLE
+        primary.returnType shouldEqual Scala3TypeRef.DOUBLE
         primary.valueClassMangledHost.shouldBeFalse()
     }
 
@@ -1778,7 +1778,7 @@ class ValueClassMappingTest {
             .unit.objectDef.shouldNotBeNull()
             .methods
             .filter { it.name != NES("sanity") }
-        methods.map { it.name.toString() } shouldBe listOf("mint", "mintMeters")
+        methods.map { it.name.toString() } shouldEqual listOf("mint", "mintMeters")
         val primary = methods.single { it.name == NES("mint") }
         primary.valueClassMangledHost.shouldBeFalse()
     }

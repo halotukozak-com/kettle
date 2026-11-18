@@ -6,8 +6,8 @@ import halotukozak.kettle.model.testing.shouldNotHaveDispatchableTwin
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -74,7 +74,7 @@ class StaticOnlyObjectExtractionTest {
         val decl = extract("kettle/staticonly/JvmNameDivergentCompanionHost\$Companion")
         val apiName = decl.functions.single { it.name == NES("apiName") }
 
-        apiName.jvmMethodName shouldBe NES("realCompiledName")
+        apiName.jvmMethodName shouldEqual NES("realCompiledName")
         withClue(
             "expected apiName to keep hasDispatchableTwin == true -- the real compiled method is named " +
                 "\"realCompiledName\" (an @JvmName divergence), and a real instance twin exists under that " +

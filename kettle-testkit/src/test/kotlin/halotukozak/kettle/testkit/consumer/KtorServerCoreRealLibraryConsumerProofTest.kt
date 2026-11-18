@@ -7,8 +7,8 @@ import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -180,7 +180,7 @@ class KtorServerCoreRealLibraryConsumerProofTest {
             expected = "admin",
         )
         println("KTOR-SERVER-CORE-DIRECT-CALL-RESULT: $value")
-        value shouldBe "admin"
+        value shouldEqual "admin"
     }
 
     @Test
@@ -214,6 +214,6 @@ class KtorServerCoreRealLibraryConsumerProofTest {
             expected = "hello, kettle",
         )
         println("KTOR-SERVER-CORE-GLUE-ROUND-TRIP-RESULT: $value")
-        value shouldBe "hello, kettle"
+        value shouldEqual "hello, kettle"
     }
 }

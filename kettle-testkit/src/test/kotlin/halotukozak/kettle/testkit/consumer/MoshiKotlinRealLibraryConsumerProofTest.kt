@@ -9,8 +9,8 @@ import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -107,6 +107,6 @@ class MoshiKotlinRealLibraryConsumerProofTest {
         val mapped = extracted.module.mapped()
         val expectedSidecarCount = mapped.units.sumOf { RuntimeBackingSpec.allFor(it.unit).size }
         println("MOSHI-KOTLIN-EXPECTED-SIDECAR-COUNT: $expectedSidecarCount")
-        expectedSidecarCount shouldBe 0
+        expectedSidecarCount shouldEqual 0
     }
 }

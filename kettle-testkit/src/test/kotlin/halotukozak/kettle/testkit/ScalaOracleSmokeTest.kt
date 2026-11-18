@@ -2,9 +2,9 @@ package halotukozak.kettle.testkit
 
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldNotCompile
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -14,9 +14,9 @@ class ScalaOracleSmokeTest {
     @Test
     fun `oracle jars match the requested scala 3 version`() {
         val version = ScalaOracle.scalaVersion
-        ScalaVersions.parse(version).major shouldBe 3
-        ScalaOracle.scala3CompilerJar.fileName.toString() shouldBe "scala3-compiler_3-$version.jar"
-        ScalaOracle.scala3LibraryJar.fileName.toString() shouldBe "scala3-library_3-$version.jar"
+        ScalaVersions.parse(version).major shouldEqual 3
+        ScalaOracle.scala3CompilerJar.fileName.toString() shouldEqual "scala3-compiler_3-$version.jar"
+        ScalaOracle.scala3LibraryJar.fileName.toString() shouldEqual "scala3-library_3-$version.jar"
     }
 
     @Test
@@ -27,7 +27,7 @@ class ScalaOracleSmokeTest {
         val result = ScalaOracle.compile(ScalaFixtures.placeholderSources(), outDir)
 
         result.shouldCompile()
-        result.errorCount shouldBe 0
+        result.errorCount shouldEqual 0
         outDir.resolve(ScalaFixtures.PLACEHOLDER_TASTY_PATH).shouldExist()
         outDir.resolve(ScalaFixtures.PLACEHOLDER_CLASS_PATH).shouldExist()
     }

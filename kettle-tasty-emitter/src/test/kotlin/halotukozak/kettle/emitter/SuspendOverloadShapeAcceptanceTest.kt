@@ -25,8 +25,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -81,7 +81,7 @@ class SuspendOverloadShapeAcceptanceTest {
 
             suspendNode shouldContainTag TastyFormat.ORtype()
             plainNode shouldNotContainTag TastyFormat.ORtype()
-            suspendNode.clauseTags() shouldNotBe plainNode.clauseTags()
+            suspendNode.clauseTags() shouldNotEqual plainNode.clauseTags()
         }
     }
 
@@ -94,12 +94,12 @@ class SuspendOverloadShapeAcceptanceTest {
             return VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull().host.toString()
         }
 
-        hostOf("load", false) shouldBe "(I)Ljava/lang/String;"
-        hostOf("load", true) shouldBe "(ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
-        hostOf("edge", false) shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/String;"
-        hostOf("edge", true) shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
-        hostOf("tally", false) shouldBe "(Ljava/util/List;)I"
-        hostOf("tally", true) shouldBe "(Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        hostOf("load", false) shouldEqual "(I)Ljava/lang/String;"
+        hostOf("load", true) shouldEqual "(ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        hostOf("edge", false) shouldEqual "(Lkotlin/coroutines/Continuation;)Ljava/lang/String;"
+        hostOf("edge", true) shouldEqual "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        hostOf("tally", false) shouldEqual "(Ljava/util/List;)I"
+        hostOf("tally", true) shouldEqual "(Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
 
         val keys = methods.map { VarargOverloadDisambiguation.keyOf(it) }
         keys.toSet() shouldHaveSize 6
@@ -107,8 +107,8 @@ class SuspendOverloadShapeAcceptanceTest {
 
         val edgePlainHost = hostOf("edge", false)
         val edgeSuspendHost = hostOf("edge", true)
-        edgeSuspendHost.substringBefore(')') shouldBe edgePlainHost.substringBefore(')')
-        edgePlainHost shouldNotBe edgeSuspendHost
+        edgeSuspendHost.substringBefore(')') shouldEqual edgePlainHost.substringBefore(')')
+        edgePlainHost shouldNotEqual edgeSuspendHost
     }
 
     @Test

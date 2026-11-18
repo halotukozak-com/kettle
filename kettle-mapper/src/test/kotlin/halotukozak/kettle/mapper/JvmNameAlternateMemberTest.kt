@@ -14,7 +14,6 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.companion")
@@ -60,24 +59,24 @@ class JvmNameAlternateMemberTest {
         )
         val methods = mapSingle(invoke)
 
-        methods.map { it.name.toString() } shouldBe listOf("invoke", "apply", "create")
+        methods.map { it.name.toString() } shouldEqual listOf("invoke", "apply", "create")
         val primary = methods.single { it.name == NES("invoke") }
         val alias = methods.single { it.name == NES("apply") }
         val realName = methods.single { it.name == NES("create") }
 
         (primary.synthesis is Scala3OperatorAlias).shouldBeFalse()
-        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("invoke")
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldEqual NES("invoke")
         (realName.synthesis is Scala3OperatorAlias).shouldBeFalse()
 
-        primary.jvmMethodName shouldBe NES("create")
-        alias.jvmMethodName shouldBe NES("create")
-        realName.jvmMethodName shouldBe NES("create")
+        primary.jvmMethodName shouldEqual NES("create")
+        alias.jvmMethodName shouldEqual NES("create")
+        realName.jvmMethodName shouldEqual NES("create")
 
-        realName.params shouldBe primary.params
-        realName.returnType shouldBe primary.returnType
-        realName.typeParams shouldBe primary.typeParams
+        realName.params shouldEqual primary.params
+        realName.returnType shouldEqual primary.returnType
+        realName.typeParams shouldEqual primary.typeParams
         realName.jvmOwnerInternalName shouldEqual primary.jvmOwnerInternalName
-        realName.jvmOwnerIsStatic shouldBe primary.jvmOwnerIsStatic
+        realName.jvmOwnerIsStatic shouldEqual primary.jvmOwnerIsStatic
     }
 
     @Test
@@ -96,14 +95,14 @@ class JvmNameAlternateMemberTest {
             jvmMethodName = null,
         )
         val methods = mapSingle(invoke)
-        methods.map { it.name.toString() } shouldBe listOf("invoke", "apply")
+        methods.map { it.name.toString() } shouldEqual listOf("invoke", "apply")
     }
 
     @Test
     fun `NEGATIVE CONTROL B -- a non-operator function with no divergence produces exactly ONE member`() {
         val plainFactory = KFunctionDecl(NES("plainFactory"), ENVELOPE_REF, jvmMethodName = null)
         val methods = mapSingle(plainFactory)
-        methods.map { it.name.toString() } shouldBe listOf("plainFactory")
+        methods.map { it.name.toString() } shouldEqual listOf("plainFactory")
     }
 
     @Test
@@ -117,7 +116,7 @@ class JvmNameAlternateMemberTest {
             jvmMethodName = NES("realName"),
         )
         val methods = mapSingle(sourceName)
-        methods.map { it.name.toString() } shouldBe listOf("sourceName", "realName")
+        methods.map { it.name.toString() } shouldEqual listOf("sourceName", "realName")
         (methods.single { it.name == NES("sourceName") }.synthesis is Scala3OperatorAlias).shouldBeFalse()
         (methods.single { it.name == NES("realName") }.synthesis is Scala3OperatorAlias).shouldBeFalse()
     }

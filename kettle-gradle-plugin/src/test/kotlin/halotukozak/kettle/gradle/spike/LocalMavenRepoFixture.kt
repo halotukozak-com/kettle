@@ -2,8 +2,8 @@ package halotukozak.kettle.gradle.spike
 
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -120,7 +120,7 @@ object LocalMavenRepoFixture {
             javaSource.toString(),
         )
         withClue({ "javac failed compiling $javaSource (exit=$exit)" }) {
-            exit shouldBe 0
+            exit shouldEqual 0
         }
 
         val classFile = classesDir.resolve("com/example/Foo.class")

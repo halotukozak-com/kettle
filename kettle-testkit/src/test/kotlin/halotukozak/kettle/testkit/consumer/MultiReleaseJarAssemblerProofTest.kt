@@ -11,8 +11,8 @@ import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -110,7 +110,7 @@ class MultiReleaseJarAssemblerProofTest {
             )
         }
         withClue("expected Coupon(\"SAVE10\").codeLength() == 6 on Scala ${ScalaOracle.scalaVersion}") {
-            value shouldBe 6
+            value shouldEqual 6
         }
     }
 

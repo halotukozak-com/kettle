@@ -4,7 +4,7 @@ import halotukozak.kettle.testkit.MemberRef
 import halotukozak.kettle.testkit.RefKind
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -15,12 +15,12 @@ class PackageFacadeMatchersTest {
 
     @Test
     fun `shouldAllResolveToPackageFacade returns the references when every owner is a facade`() {
-        listOf(facadeRef).shouldAllResolveToPackageFacade() shouldBe listOf(facadeRef)
+        listOf(facadeRef).shouldAllResolveToPackageFacade() shouldEqual listOf(facadeRef)
     }
 
     @Test
     fun `shouldAllResolveToPackageFacade passes on an empty collection`() {
-        emptyList<MemberRef>().shouldAllResolveToPackageFacade() shouldBe emptyList()
+        emptyList<MemberRef>().shouldAllResolveToPackageFacade() shouldEqual emptyList()
     }
 
     @Test

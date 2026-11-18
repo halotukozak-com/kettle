@@ -13,7 +13,6 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -67,25 +66,25 @@ class IrExtensionPropertyExtractionTest {
         val getter = file.topLevelFunctions.single { it.name == NES("value") }
         val setter = file.topLevelFunctions.single { it.name == NES("value_=") }
 
-        getter.jvmMethodName shouldBe NES("getValue")
+        getter.jvmMethodName shouldEqual NES("getValue")
         getter.hasParameterClause.shouldBeFalse()
         getter.valueParameters.shouldBeEmpty()
-        getter.typeParameters.map { it.name } shouldBe listOf(NES("T"))
+        getter.typeParameters.map { it.name } shouldEqual listOf(NES("T"))
         getter.extensionReceiver
             .shouldNotBeNull()
-            .type.dottedName shouldBe NES("kettle.sample.Box")
+            .type.dottedName shouldEqual NES("kettle.sample.Box")
         getter.returnType.isTypeParameterRef.shouldBeTrue()
 
-        setter.jvmMethodName shouldBe NES("setValue")
-        setter.typeParameters.map { it.name } shouldBe listOf(NES("T"))
+        setter.jvmMethodName shouldEqual NES("setValue")
+        setter.typeParameters.map { it.name } shouldEqual listOf(NES("T"))
         setter.extensionReceiver
             .shouldNotBeNull()
-            .type.dottedName shouldBe NES("kettle.sample.Box")
+            .type.dottedName shouldEqual NES("kettle.sample.Box")
         setter.valueParameters
             .single()
             .type.isTypeParameterRef
             .shouldBeTrue()
-        setter.returnType.dottedName shouldBe NES("kotlin.Unit")
+        setter.returnType.dottedName shouldEqual NES("kotlin.Unit")
         file.topLevelProperties.map { it.name } shouldNotContain NES("value")
     }
 
@@ -93,7 +92,7 @@ class IrExtensionPropertyExtractionTest {
     fun `a val extension property extracts a getter only`() {
         val file = extract(source)
 
-        file.topLevelFunctions.single { it.name == NES("shout") }.jvmMethodName shouldBe NES("getShout")
+        file.topLevelFunctions.single { it.name == NES("shout") }.jvmMethodName shouldEqual NES("getShout")
         file.topLevelFunctions.map { it.name } shouldNotContain NES("shout_=")
     }
 
@@ -117,7 +116,7 @@ class IrExtensionPropertyExtractionTest {
         firstChar.typeParameters
             .single()
             .upperBounds
-            .map { it.dottedName } shouldBe listOf(NES("kotlin.CharSequence"))
+            .map { it.dottedName } shouldEqual listOf(NES("kotlin.CharSequence"))
     }
 
     @Test
@@ -128,7 +127,7 @@ class IrExtensionPropertyExtractionTest {
             .single { it.name == NES("twice") }
             .extensionReceiver
             .shouldNotBeNull()
-            .type.dottedName shouldBe NES("kotlin.Int")
+            .type.dottedName shouldEqual NES("kotlin.Int")
     }
 
     @Test

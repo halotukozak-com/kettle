@@ -8,7 +8,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import java.io.File
 import java.net.URI
 import java.net.http.HttpClient
@@ -78,7 +78,7 @@ object MillPluginFixture {
             )
         }
         withClue({ "failed to download mill-dist $MILL_VERSION launcher from $url: HTTP ${response.statusCode()}" }) {
-            response.statusCode() shouldBe 200
+            response.statusCode() shouldEqual 200
             response.body().shouldNotBeEmpty()
         }
         Files.createDirectories(dest.parent)
@@ -471,9 +471,12 @@ object MillPluginFixture {
         projectDir: Path,
         pluginRepo: Path,
         publishedCoordinate: String,
-        glueRepo: Path,
+        glueRepo: Path?,
         scalaVersion: String,
         arrowCoreCoordinate: String = KettleConsumerSampleProject.ARROW_CORE_JVM_COORDINATE,
+        additionalArrowCoordinates: List<String> = [],
+        consumerSource: String = KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE,
+        consumerObject: String = "ArrowTransformConsumer",
     ): Path {
         val kotlinVersion = withClue("system property kettle.kotlinVersion is not set") {
             System.getProperty("kettle.kotlinVersion").shouldNotBeNull()
@@ -483,7 +486,7 @@ object MillPluginFixture {
 
             object ArrowMillMain {
               def main(args: Array[String]): Unit = {
-                println("KETTLE-MILL-ARROW=" + ArrowTransformConsumer.run())
+                println("KETTLE-MILL-ARROW=" + $consumerObject.run())
               }
             }
         """.trimIndent()
@@ -491,7 +494,9 @@ object MillPluginFixture {
         val moduleBody = buildString {
             appendLine("object probe extends ScalaModule, KettleModule {")
             appendLine("""  def scalaVersion = "$scalaVersion"""")
-            appendLine("""  override def repositories = super.repositories() ++ Seq("${glueRepo.toUri()}")""")
+            if (glueRepo != null) {
+                appendLine("""  override def repositories = super.repositories() ++ Seq("${glueRepo.toUri()}")""")
+            }
             appendLine(
                 "  // Real published Arrow, straight from Maven Central. coursier (Mill's own resolver) has no Gradle",
             )
@@ -500,10 +505,14 @@ object MillPluginFixture {
             )
             appendLine("  // SAME published artifact, zero Kettle involvement in Arrow's own build.")
             appendLine("  def mvnDeps = Seq(")
-            appendLine("""    mvn"$arrowCoreCoordinate",""")
-            appendLine(
-                """    mvn"${KettleConsumerSampleProject.FIXTURE_GROUP}:${KettleConsumerSampleProject.ARROW_GLUE_NAME}:${KettleConsumerSampleProject.ARROW_GLUE_VERSION}",""",
-            )
+            for (coordinate in [arrowCoreCoordinate] + additionalArrowCoordinates) {
+                appendLine("""    mvn"$coordinate",""")
+            }
+            if (glueRepo != null) {
+                appendLine(
+                    """    mvn"${KettleConsumerSampleProject.FIXTURE_GROUP}:${KettleConsumerSampleProject.ARROW_GLUE_NAME}:${KettleConsumerSampleProject.ARROW_GLUE_VERSION}",""",
+                )
+            }
             appendLine(
                 "    // Arrow declares kotlin-stdlib as a runtime-only dependency, so it may be absent from Mill's",
             )
@@ -526,8 +535,7 @@ object MillPluginFixture {
             publishedCoordinate = publishedCoordinate,
             moduleBody = moduleBody,
             extraSourceFiles = mapOf(
-                "probe/src/kettle/consumer/arrow/ArrowTransformConsumer.scala" to
-                    KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE,
+                "probe/src/kettle/consumer/arrow/$consumerObject.scala" to consumerSource,
                 "probe/src/kettle/consumer/arrow/ArrowMillMain.scala" to arrowMillMainSource,
             ),
         )

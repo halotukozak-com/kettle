@@ -13,8 +13,8 @@ import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 
@@ -49,11 +49,11 @@ class ReifiedTypeParameterMappingTest {
             .methods
             .single { it.name == NES("isA") }
         method.typeParams shouldHaveSize 1
-        method.params.map { it.name } shouldBe [NES("x")]
-        method.reifiedTagParams.map { it.name } shouldBe [NES("evidence\$1")]
-        method.reifiedTagParams.single().type shouldBe
+        method.params.map { it.name } shouldEqual [NES("x")]
+        method.reifiedTagParams.map { it.name } shouldEqual [NES("evidence\$1")]
+        method.reifiedTagParams.single().type shouldEqual
             Scala3TypeRef(NES("scala.reflect"), NES("ClassTag"), [Scala3TypeRef.TypeParam(NES("T"))])
-        method.reifiedClassParams shouldBe [NES("T")]
+        method.reifiedClassParams shouldEqual [NES("T")]
     }
 
     @Test
@@ -74,8 +74,8 @@ class ReifiedTypeParameterMappingTest {
             .shouldNotBeNull()
             .methods
             .filter { it.name == NES("isA") }
-        methods.map { it.params.size }.sorted() shouldBe [0, 1]
-        methods.map { it.reifiedClassParams }.distinct() shouldBe [[NES("T")]]
+        methods.map { it.params.size }.sorted() shouldEqual [0, 1]
+        methods.map { it.reifiedClassParams }.distinct() shouldEqual [[NES("T")]]
         methods.single { it.params.isEmpty() }.synthesis.shouldBeInstanceOf<Scala3DefaultForward>()
     }
 

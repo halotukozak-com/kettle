@@ -12,7 +12,7 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldBeADirectory
 import io.kotest.matchers.paths.shouldBeAFile
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -131,7 +131,7 @@ class ArrowTransformAcceptanceTest {
                 "runtimeClasspath but did not return the expected Either/Option/Ior/variance/extension " +
                 "surface output on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            executed shouldBe KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT
+            executed shouldEqual KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT
         }
 
         // touch derivedGlue so the unused-var lint stays quiet and the assertion above is load-bearing

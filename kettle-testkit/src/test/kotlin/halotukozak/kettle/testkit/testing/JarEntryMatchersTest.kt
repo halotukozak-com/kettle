@@ -1,7 +1,7 @@
 package halotukozak.kettle.testkit.testing
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -28,7 +28,7 @@ class JarEntryMatchersTest {
     ) {
         val jar = jarWith(dir, "kettle/reach/IntRepo.class")
 
-        jar shouldContainClassEntry "kettle/reach/IntRepo" shouldBe jar
+        jar shouldContainClassEntry "kettle/reach/IntRepo" shouldEqual jar
     }
 
     @Test

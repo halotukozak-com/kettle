@@ -8,7 +8,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.maps.shouldContainKey
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -120,12 +120,12 @@ class DefaultArgumentGroundTruthTest {
             // bit 1 (greeting, value-parameter index 1) set -> greeting arg is DROPPED; garbage there must
             // not affect the result, which must use the REAL Kotlin default "hello".
             val withGarbage = default.invoke(null, "bob", "TOTALLY_WRONG_GARBAGE", maskFor(1), null)
-            withClue("measured: dropped-parameter dummy value must be ignored") { withGarbage shouldBe "hello, bob" }
+            withClue("measured: dropped-parameter dummy value must be ignored") { withGarbage shouldEqual "hello, bob" }
 
             // mask = 0 (nothing dropped) -> the explicitly supplied value is honoured, unchanged.
             val noneDropped = default.invoke(null, "bob", "hi", maskFor(), null)
             withClue("measured: an explicitly supplied value with mask=0 must be honoured") {
-                noneDropped shouldBe "hi, bob"
+                noneDropped shouldEqual "hi, bob"
             }
         }
     }
@@ -152,7 +152,7 @@ class DefaultArgumentGroundTruthTest {
             )
             // bit 1 (newH, value-parameter index 1) dropped -> real default (5) is used, garbage 9999 ignored.
             val result = default.invoke(null, box, 7, 9999, maskFor(1), null)
-            withClue("measured: 7 + real default 5 = 12, garbage newH must be ignored") { result shouldBe 12 }
+            withClue("measured: 7 + real default 5 = 12, garbage newH must be ignored") { result shouldEqual 12 }
         }
     }
 
@@ -174,9 +174,9 @@ class DefaultArgumentGroundTruthTest {
                 Any::class.java,
             )
             // b (index 1) and c (index 2) both dropped -> mask = (1 shl 1) + (1 shl 2) = 6.
-            maskFor(1, 2) shouldBe 6
+            maskFor(1, 2) shouldEqual 6
             val result = default.invoke(null, 1, -777, -777, maskFor(1, 2), null)
-            withClue("measured: 1 + real default 10 + real default 100 = 111") { result shouldBe 111 }
+            withClue("measured: 1 + real default 10 + real default 100 = 111") { result shouldEqual 111 }
         }
     }
 }

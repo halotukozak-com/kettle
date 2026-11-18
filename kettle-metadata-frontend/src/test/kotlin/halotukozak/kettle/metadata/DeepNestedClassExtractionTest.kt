@@ -4,8 +4,8 @@ import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
@@ -92,7 +92,7 @@ class DeepNestedClassExtractionTest {
         val root = index.resolve(JvmInternalName(topLevel)) as ResolvedClassifier.KotlinAuthored
         onSmallStack(stackBytes) {
             val decl = extractor.extractClass(root.classFile, root.kmClass).shouldNotBeNull()
-            chainDepthOf(decl) shouldBe depth
+            chainDepthOf(decl) shouldEqual depth
         }
     }
 }

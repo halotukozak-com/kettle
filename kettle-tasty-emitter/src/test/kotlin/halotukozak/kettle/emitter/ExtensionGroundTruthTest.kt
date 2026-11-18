@@ -5,7 +5,7 @@ import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -147,7 +147,7 @@ class ExtensionGroundTruthTest {
 
     @Test
     fun `TastyFormat EXTENSION is the measured modifier byte 36`() {
-        EXTENSION_MODIFIER_TAG shouldBe MEASURED_EXTENSION_MODIFIER_BYTE
+        EXTENSION_MODIFIER_TAG shouldEqual MEASURED_EXTENSION_MODIFIER_BYTE
     }
 
     // ---- Extension-ambiguity ground truth
@@ -196,7 +196,7 @@ class ExtensionGroundTruthTest {
                 "kettle.extref.Usage",
                 "run",
             )
-            value shouldBe "12"
+            value shouldEqual "12"
         } else {
             withClue(
                 "expected pre-SIP-54 Scala ${ScalaOracle.scalaVersion} to still reject multi-source " +

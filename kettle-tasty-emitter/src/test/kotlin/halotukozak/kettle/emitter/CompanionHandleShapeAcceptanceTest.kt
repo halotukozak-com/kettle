@@ -13,7 +13,7 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -118,7 +118,7 @@ class CompanionHandleShapeAcceptanceTest {
         ClassReader(Files.readAllBytes(outDir.resolve("kettle/consumer/B.class"))).accept(node, 0)
         val take = node.methods.first { it.name == "take" }
         println("CompanionHandleShapeAcceptanceTest candidate-B erasure: ${take.desc}")
-        take.desc shouldBe "(Lkettle/consumer/W$;)Ljava/lang/String;"
+        take.desc shouldEqual "(Lkettle/consumer/W$;)Ljava/lang/String;"
     }
 
     private fun methodInsns(classFile: Path): Set<String> = buildSet {

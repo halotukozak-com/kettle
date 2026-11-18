@@ -8,8 +8,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -43,7 +43,7 @@ class CollectionSupertypeClassifierExtractionTest {
     fun `BareListSupertype's List supertype is admitted as a superInterface with zero unresolved-classifier diagnostic`() {
         val (decl, diagnostics) = extract("kettle/collectionsupertype/BareListSupertype")
 
-        decl.superInterfaces shouldBe
+        decl.superInterfaces shouldEqual
             listOf(
                 KTypeRef(
                     packageName = NES("kotlin.collections"),
@@ -59,7 +59,7 @@ class CollectionSupertypeClassifierExtractionTest {
     fun `BareSetSupertype's Set supertype is admitted as a superInterface with zero unresolved-classifier diagnostic`() {
         val (decl, diagnostics) = extract("kettle/collectionsupertype/BareSetSupertype")
 
-        decl.superInterfaces shouldBe
+        decl.superInterfaces shouldEqual
             listOf(
                 KTypeRef(
                     packageName = NES("kotlin.collections"),

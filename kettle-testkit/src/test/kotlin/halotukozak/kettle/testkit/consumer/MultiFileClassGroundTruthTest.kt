@@ -21,7 +21,6 @@ import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeEmpty
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -221,7 +220,7 @@ class MultiFileClassGroundTruthTest {
         }
         val ldtDecoded = ldt.decoded as KotlinClassMetadata.MultiFileClassFacade
         val ldtParts = partsByFacade[ldt.internalName]?.map { it.internalName }?.toSet() ?: emptySet()
-        ldtParts shouldBe ldtDecoded.partClassNames.toSet()
+        ldtParts shouldEqual ldtDecoded.partClassNames.toSet()
         parts.forAll {
             (it.decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName.shouldNotBeEmpty()
         }

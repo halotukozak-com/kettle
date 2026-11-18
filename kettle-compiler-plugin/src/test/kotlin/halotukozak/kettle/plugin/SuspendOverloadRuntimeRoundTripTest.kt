@@ -26,7 +26,7 @@ import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Test
@@ -229,14 +229,14 @@ class SuspendOverloadRuntimeRoundTripTest {
         /** Asserts exactly one suspend/one non-suspend [KFunctionDecl] named [name], returns them. */
         fun assertIrPair(decls: List<KFunctionDecl>, name: String) {
             decls shouldHaveSize 2
-            decls.map { it.isSuspend }.toSet() shouldBe setOf(true, false)
+            decls.map { it.isSuspend }.toSet() shouldEqual setOf(true, false)
         }
 
         /** Asserts exactly one suspend/one non-suspend [Scala3DefDef] named [name] survived mapping. */
         fun assertMappedPair(methods: List<Scala3DefDef>, name: String) {
             val matches = methods.filter { it.name == NES(name) }
             matches shouldHaveSize 2
-            matches.count { it.suspendClause != null } shouldBe 1
+            matches.count { it.suspendClause != null } shouldEqual 1
         }
 
         fun topLevelFunctionsNamed(module: KModule, name: String): List<KFunctionDecl> =

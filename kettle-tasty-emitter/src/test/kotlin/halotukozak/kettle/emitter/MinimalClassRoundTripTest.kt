@@ -10,7 +10,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -96,7 +96,7 @@ class MinimalClassRoundTripTest {
         )
 
         compiled.shouldCompile()
-        compiled.errorCount shouldBe 0
+        compiled.errorCount shouldEqual 0
     }
 
     @Test
@@ -119,7 +119,7 @@ class MinimalClassRoundTripTest {
             objectFqn = CONSUMER_OBJECT,
             methodName = CONSUMER_METHOD,
         )
-        value shouldBe EXPECTED_RESULT
+        value shouldEqual EXPECTED_RESULT
     }
 
     @Test

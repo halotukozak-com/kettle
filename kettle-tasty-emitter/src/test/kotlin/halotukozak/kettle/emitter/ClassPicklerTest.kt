@@ -16,7 +16,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -153,17 +153,17 @@ class ClassPicklerTest {
         val names = NameTableWriter()
         val asts = ClassPickler(names).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)])
 
-        asts shouldBe GOLDEN_ASTS
-        names.toByteArray().size shouldBe 85
-        names.size shouldBe 14
+        asts.toList() shouldEqual GOLDEN_ASTS.toList()
+        names.toByteArray().size shouldEqual 85
+        names.size shouldEqual 14
     }
 
     @Test
     fun `the section is a single PACKAGE node whose declared length covers the rest`() {
         val asts = ClassPickler(NameTableWriter()).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)])
-        (asts[0].toInt() and 0xFF) shouldBe TastyFormat.PACKAGE()
+        (asts[0].toInt() and 0xFF) shouldEqual TastyFormat.PACKAGE()
         val declared = asts[1].toInt() and 0x7F
-        declared shouldBe asts.size - 2
+        declared shouldEqual asts.size - 2
     }
 
     @Test
@@ -172,7 +172,7 @@ class ClassPicklerTest {
         val objectAsts = ClassPickler(objectNames).pickle(BAR, [stdlib.resolve(QualifiedRef.OBJECT)])
         val anyNames = NameTableWriter()
         val anyAsts = ClassPickler(anyNames).pickle(BAR, [stdlib.resolve(QualifiedRef.ANY)])
-        coreTagSequence(anyAsts) shouldBe coreTagSequence(objectAsts)
+        coreTagSequence(anyAsts) shouldEqual coreTagSequence(objectAsts)
         anyNames.toByteArray().size shouldBeLessThan objectNames.toByteArray().size
     }
 
@@ -217,6 +217,6 @@ class ClassPicklerTest {
         // coreTagSequence already normalises away the owner-type node (Kettle's duplicated
         // TYPEREF/TERMREFpkg pair vs. scalac's SHAREDtype back-reference) and any trailing content after
         // the constructor DEFDEF (scalac's @SourceFile ANNOTATION); no further filtering is needed.
-        kettleTags shouldBe referenceTags
+        kettleTags shouldEqual referenceTags
     }
 }

@@ -4,7 +4,7 @@ import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
@@ -36,7 +36,7 @@ class DeepTypeNestingExtractionTest {
             current = current.typeArguments.single()
             levels++
         }
-        current.simpleName shouldBe NES("Int")
+        current.simpleName shouldEqual NES("Int")
         return levels
     }
 
@@ -45,7 +45,7 @@ class DeepTypeNestingExtractionTest {
         val type = nestedList(depth)
         onSmallStack(stackBytes) {
             val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toKotlin() } }
-            depthOf(ref) shouldBe depth
+            depthOf(ref) shouldEqual depth
         }
     }
 }

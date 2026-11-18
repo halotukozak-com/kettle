@@ -9,7 +9,7 @@ import halotukozak.kettle.testkit.ScalaVersions
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.comparables.shouldBeLessThan
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -51,10 +51,10 @@ class TastyGroundTruthTest {
     @Test
     fun `scalac stamps its own tasty minor version, which is why the emitter must hardcode its target`() {
         val layout = TastyDump.parse(referenceTasty)
-        layout.majorVersion shouldBe 28
+        layout.majorVersion shouldEqual 28
         val expectedMinor = ScalaVersions.parse(ScalaOracle.scalaVersion).minor
-        withClue("tooling was " + layout.toolingVersion) { layout.minorVersion shouldBe expectedMinor }
-        layout.experimentalVersion shouldBe 0
+        withClue("tooling was " + layout.toolingVersion) { layout.minorVersion shouldEqual expectedMinor }
+        layout.experimentalVersion shouldEqual 0
         layout.toolingVersion shouldStartWith "Scala "
     }
 
@@ -63,9 +63,9 @@ class TastyGroundTruthTest {
         val layout = TastyDump.parse(referenceTasty)
         // scalac writes a trailing "Attributes" section after ASTs/Positions/Comments from Scala 3.4 on.
         val hasAttributes = ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 4)
-        layout.sectionNames shouldBe listOf("ASTs", "Positions", "Comments") + if (hasAttributes) listOf("Attributes") else []
-        layout.names[0] shouldBe "ASTs"
-        layout.sections[0].nameRef shouldBe 0
+        layout.sectionNames shouldEqual listOf("ASTs", "Positions", "Comments") + if (hasAttributes) listOf("Attributes") else []
+        layout.names[0] shouldEqual "ASTs"
+        layout.sections[0].nameRef shouldEqual 0
     }
 
     @Test
@@ -85,7 +85,7 @@ class TastyGroundTruthTest {
             options = ["-Werror"],
         )
         result.shouldCompile()
-        result.errorCount shouldBe 0
+        result.errorCount shouldEqual 0
     }
 
     @Test
@@ -107,7 +107,7 @@ class TastyGroundTruthTest {
         // .class file backs it, so it never even attempts to read the .tasty.
         if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 8)) {
             result.shouldCompile()
-            result.errorCount shouldBe 0
+            result.errorCount shouldEqual 0
         } else {
             result.shouldNotCompile()
         }

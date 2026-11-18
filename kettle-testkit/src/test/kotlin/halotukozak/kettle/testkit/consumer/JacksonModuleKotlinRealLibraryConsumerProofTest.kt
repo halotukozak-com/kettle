@@ -10,9 +10,9 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -156,8 +156,8 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
         val variants = ClassTagVariantScan.variants(d.jar)
         println("JACKSON-MODULE-KOTLIN-CLASSTAG-VARIANTS: ${variants.size} $variants")
         withClue("skips: ${d.skipped}") {
-            variants.count { it.endsWith(".addMixIn") } shouldBe 3
-            variants.count { it.endsWith(".configOverride") } shouldBe 2
+            variants.count { it.endsWith(".addMixIn") } shouldEqual 3
+            variants.count { it.endsWith(".configOverride") } shouldEqual 2
             variants shouldHaveSize 5
         }
     }
@@ -202,6 +202,6 @@ class JacksonModuleKotlinRealLibraryConsumerProofTest {
             "run",
         )
         println("JACKSON-MODULE-KOTLIN-E2E-MIXIN: $value")
-        value shouldBe "kettle.consumer.jackson.MixSource"
+        value shouldEqual "kettle.consumer.jackson.MixSource"
     }
 }

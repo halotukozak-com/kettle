@@ -39,9 +39,9 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -163,8 +163,8 @@ class RuntimeBackingPassTest {
         val second = TastyAttributionPass.run(tmp)
 
         second.runtimeBacking shouldHaveBackedCount 0
-        Files.readAllBytes(tmp.resolve("kettle/sample/Point.class")) shouldBe rootAfterFirst
-        Files.readAllBytes(tmp.resolve($$"kettle/sample/Point$.class")) shouldBe moduleAfterFirst
+        Files.readAllBytes(tmp.resolve("kettle/sample/Point.class")).toList() shouldEqual rootAfterFirst.toList()
+        Files.readAllBytes(tmp.resolve($$"kettle/sample/Point$.class")).toList() shouldEqual moduleAfterFirst.toList()
     }
 
     private val colorSpec = RuntimeBackingSpec.EnumClass(
@@ -558,7 +558,7 @@ class RuntimeBackingPassTest {
         val report = RuntimeBackingPass.run(tmp)
 
         report.skipped.shouldBeEmpty()
-        permittedSubclassesOf(shapeClassFile) shouldBe
+        permittedSubclassesOf(shapeClassFile) shouldEqual
             listOf("kettle/sample/Dot", "kettle/sample/Line", $$"kettle/sample/Dot$")
         report.backed shouldContain shapeClassFile
 
@@ -763,7 +763,7 @@ class RuntimeBackingPassTest {
 
         report.skipped.shouldBeEmpty()
         ClassFileFacts.read(tmp.resolve("kettle/sample/Leaf.class")).shouldNotHaveMethod("size", "()I")
-        loadLeafAndInvokeSize(tmp, 7) shouldBe 7
+        loadLeafAndInvokeSize(tmp, 7) shouldEqual 7
     }
 
     @Test
@@ -813,7 +813,7 @@ class RuntimeBackingPassTest {
 
         report.skipped.shouldBeEmpty()
         ClassFileFacts.read(tmp.resolve("kettle/sample/Leaf.class")).shouldNotHaveMethod("size", "()I")
-        loadLeafAndInvokeSize(tmp, 7) shouldBe 7
+        loadLeafAndInvokeSize(tmp, 7) shouldEqual 7
     }
 
     @Test
@@ -1117,7 +1117,7 @@ class RuntimeBackingPassTest {
             val cell = Class.forName("kettle.sample.IntCell", true, loader)
             val instance = cell.getConstructor().newInstance()
             cell.getMethod($$"value_$eq", Class.forName("java.lang.Integer")).invoke(instance, 9)
-            cell.getMethod("getValue").invoke(instance) shouldBe 9
+            cell.getMethod("getValue").invoke(instance) shouldEqual 9
         }
     }
 
@@ -1159,7 +1159,7 @@ class RuntimeBackingPassTest {
                 .newProxyInstance(loader, arrayOf(greeter)) { _, _, _ -> null }
             greeter
                 .getMethod($$"hello$", greeter, Int::class.javaPrimitiveType, Long::class.javaPrimitiveType)
-                .invoke(null, proxy, 1, 2L) shouldBe "hi"
+                .invoke(null, proxy, 1, 2L) shouldEqual "hi"
         }
     }
 
@@ -1268,13 +1268,13 @@ class RuntimeBackingPassTest {
             val greeter = Class.forName("kettle.sample.Greeter", true, loader)
             val proxy = java.lang.reflect.Proxy
                 .newProxyInstance(loader, arrayOf(greeter)) { _, _, _ -> null }
-            greeter.getMethod($$"hello$", greeter).invoke(null, proxy) shouldBe "hi"
+            greeter.getMethod($$"hello$", greeter).invoke(null, proxy) shouldEqual "hi"
         }
     }
 
     @Test
     fun `an interface static forwarders sidecar round-trips`() {
         val spec = interfaceStaticForwardersSpec()
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 }
