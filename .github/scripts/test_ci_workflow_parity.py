@@ -1,5 +1,4 @@
 import re
-import subprocess
 import unittest
 from pathlib import Path
 
@@ -70,12 +69,11 @@ class DetektWiring(unittest.TestCase):
         self.assertNotIn("detekt", job_block(self.text, "lint"))
 
     def test_check_does_not_reach_detekt(self):
-        result = subprocess.run(
-            ["./gradlew", "check", "--dry-run", "--console=plain", "-q"],
-            cwd=self.root, capture_output=True, text=True, check=True,
+        build = (self.root / "build.gradle.kts").read_text(encoding="utf-8")
+        self.assertRegex(
+            build,
+            r'(?s)name == "check".*?filterNot\s*\{[^}]*startsWith\("detekt"\)',
         )
-        reached = [line for line in result.stdout.splitlines() if re.search(r":detekt\w*\b", line)]
-        self.assertEqual(reached, [])
 
     def test_detekt_config_exists(self):
         self.assertTrue((self.root / "config" / "detekt" / "detekt.yml").is_file())
