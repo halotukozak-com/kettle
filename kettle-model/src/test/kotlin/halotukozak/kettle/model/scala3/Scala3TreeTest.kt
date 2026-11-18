@@ -105,8 +105,8 @@ class Scala3TreeTest {
     fun `a variant exposes its owned part without an unwrap`() {
         val root: Scala3ClassDef = Scala3ClassUnit(pkg, NES("Foo"), classDef("Foo")).classDef
         val facade: Scala3ObjectDef = Scala3ObjectUnit(pkg, NES("Foo"), objectDef("Foo")).objectDef
-        root.simpleName shouldBe NES("Foo")
-        facade.simpleName shouldBe NES("Foo")
+        root.simpleName shouldEqual NES("Foo")
+        facade.simpleName shouldEqual NES("Foo")
     }
 
     // --- Scala3TypeParam defaults ---
