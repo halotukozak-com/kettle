@@ -49,13 +49,6 @@ class Scala3TreeTest {
     }
 
     @Test
-    fun `unit with neither classDef nor objectDef is rejected`() {
-        shouldThrow<IllegalArgumentException> {
-            Scala3SourceUnit(pkg, NES("Empty"), null, null)
-        }
-    }
-
-    @Test
     fun `unit whose classDef rootName disagrees is rejected`() {
         shouldThrow<IllegalArgumentException> {
             Scala3ClassUnit(pkg, NES("Foo"), classDef("Bar"))
@@ -90,14 +83,6 @@ class Scala3TreeTest {
                 objectDef("Foo"),
             )
         }
-    }
-
-    @Test
-    fun `the factory returns the variant matching the parts it is given`() {
-        Scala3SourceUnit(pkg, NES("Foo"), classDef("Foo"), null).shouldBeInstanceOf<Scala3ClassUnit>()
-        Scala3SourceUnit(pkg, NES("Foo"), null, objectDef("Foo")).shouldBeInstanceOf<Scala3ObjectUnit>()
-        Scala3SourceUnit(pkg, NES("Foo"), classDef("Foo"), objectDef("Foo"))
-            .shouldBeInstanceOf<Scala3ClassAndObjectUnit>()
     }
 
     @Test

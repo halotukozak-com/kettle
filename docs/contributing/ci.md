@@ -149,13 +149,14 @@ A Gradle task that runs tests belongs in exactly one job: either `test-rest` (th
 
 ## Kotlin style (ktlint)
 
-`./gradlew ktlintCheck` checks Kotlin style and `./gradlew ktlintFormat` rewrites sources in place. Neither is part of `check` (that would run ktlint in every Scala leg of `test-rest`); the `lint` job is the only CI caller. Both need only the pinned ktlint jar from Maven Central (version in `gradle/libs.versions.toml`, task classes in `buildSrc/src/main/kotlin/KettleKtlint.kt`). `.editorconfig` is the single rule source.
+`./gradlew ktlintCheck` checks Kotlin style and `./gradlew ktlintFormat` rewrites sources in place. Neither is part of `check` (that would run ktlint in every Scala leg of `test-rest`); the `lint` job is the only CI caller. Both need only the pinned ktlint CLI, currently `2.0.0-ALPHA-4` (version in `gradle/libs.versions.toml`, task classes in `buildSrc/src/main/kotlin/KettleKtlint.kt`). It is a pre-release because 2.0 is the first line that parses the newest Kotlin syntax the sources use. The CLI comes from the GitHub release asset, not Maven Central: Central rate-limits the shared CI runner IP and lags behind pre-releases. `.editorconfig` is the single rule source.
 
 Scope: tracked `.kt` files under module and `buildSrc` sources and `examples`. Excluded:
 
 - `src/test/resources` fixture sources: they are compiler input, tests compare against `expected.*` files beside them.
 - `*.gradle.kts`, disabled in `.editorconfig`.
-- the files in `config/ktlint/unparseable.txt`: ktlint cannot parse them because of Kotlin 2.5 experimental syntax (name-based destructuring, collection-literal destructuring, `companion { }` blocks). `ktlintCheck` prints the count on every run and fails when a listed file starts parsing or an unlisted file stops parsing; refresh the list with `./gradlew ktlintUnparseableList`.
+
+A file ktlint cannot parse fails `ktlintCheck` with ktlint's own parser error naming the file.
 
 Scala sources: `./gradlew scalafmtCheck` checks and `./gradlew scalafmtFormat` rewrites the hand-written `.scala` files against `.scalafmt.conf`, which also pins the scalafmt version (the CLI is resolved from Maven Central; task classes in `buildSrc/src/main/kotlin/KettleScalafmt.kt`). `src/test/resources` fixtures and expected outputs, tool directories and build output are excluded. The `lint` job runs `scalafmtCheck` once, beside ktlint.
 
@@ -165,7 +166,7 @@ Every `@Suppress`, `@file:Suppress` and `@nowarn` needs a comment with the reaso
 
 ### Baseline
 
-There is no baseline: `config/ktlint/baseline.xml` is absent and every file ktlint can parse is clean. `./gradlew ktlintBaseline` regenerates a baseline if one is ever needed again.
+There is no baseline: `config/ktlint/baseline.xml` is absent and every file is clean. `./gradlew ktlintBaseline` regenerates a baseline if one is ever needed again.
 
 ### IDE
 

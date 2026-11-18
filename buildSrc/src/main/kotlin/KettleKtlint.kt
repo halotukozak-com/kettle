@@ -19,7 +19,6 @@ import org.gradle.api.tasks.UntrackedTask
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
 import org.gradle.process.ExecOperations
-import org.gradle.work.DisableCachingByDefault
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.FileSystems
@@ -27,12 +26,10 @@ import java.nio.file.Path
 import javax.inject.Inject
 import kotlin.io.path.invariantSeparatorsPathString
 
-private const val UNPARSEABLE_LIST_PATH = "config/ktlint/unparseable.txt"
 private const val BASELINE_PATH = "config/ktlint/baseline.xml"
 private const val MAX_ARGUMENT_CHARACTERS = 60_000
 private val findingLine = Regex("""^(.+?):\d+:\d+: (.*)$""")
 private val baselineFileElement = Regex("""(?s)[ \t]*<file name=.*?</file>""")
-private val unparseableFinding = Regex("""^(.+?):\d+:\d+: Not a valid Kotlin file""")
 
 /** One ktlint invocation's combined result over every chunk of the file list. */
 class KtlintRun(
@@ -40,9 +37,7 @@ class KtlintRun(
     val stderr: String,
     val crashed: Boolean
 ) {
-    val findings: List<String> = stdout.lines().filter { findingLine.matches(it) }
-    val unparseable: List<String> = findings.mapNotNull { unparseableFinding.find(it)?.groupValues?.get(1) }
-    val violations: List<String> = findings.filterNot { unparseableFinding.containsMatchIn(it) }
+    val violations: List<String> = stdout.lines().filter { findingLine.matches(it) }
 }
 
 abstract class KtlintTask : DefaultTask() {
@@ -59,10 +54,6 @@ abstract class KtlintTask : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val editorConfig: ConfigurableFileCollection
-
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val unparseableList: ConfigurableFileCollection
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -83,14 +74,6 @@ abstract class KtlintTask : DefaultTask() {
         rootFile().toPath().relativize(file.toPath()).invariantSeparatorsPathString
 
     protected fun allSourcePaths(): List<String> = sources.files.map(::relativePath).sorted()
-
-    protected fun listedUnparseable(): List<String> = unparseableList.files
-        .singleOrNull()
-        ?.takeIf { it.isFile }
-        ?.readLines()
-        ?.map(String::trim)
-        ?.filter { it.isNotEmpty() }
-        .orEmpty()
 
     /** Source paths selected by the optional path filter; the whole source set when none is given. */
     protected fun selectedSourcePaths(): List<String> {
@@ -157,46 +140,29 @@ abstract class KtlintCheckTask : KtlintTask() {
 
     @TaskAction
     fun check() {
-        val listed = listedUnparseable()
-        val checked = selectedSourcePaths().filterNot { it in listed }
+        val checked = selectedSourcePaths()
         requireNonEmpty(checked)
 
         val lint = runKtlint(checked, *baselineOption())
         failIfCrashed(lint)
 
-        val problems = mutableListOf<String>()
-        lint.unparseable.forEach { problems += "Not a valid Kotlin file, not in $UNPARSEABLE_LIST_PATH: $it" }
-        problems += staleListEntries(listed)
-
-        val summary = "ktlint: checked ${checked.size} files, excluded ${listed.size} unparseable files " +
-            "($UNPARSEABLE_LIST_PATH)"
+        val summary = "ktlint: checked ${checked.size} files"
         report.get().asFile.apply {
             parentFile.mkdirs()
-            writeText(lint.stdout + problems.joinToString("\n", postfix = "\n") + summary + "\n")
+            writeText(lint.stdout + summary + "\n")
         }
 
         if (lint.violations.isNotEmpty()) logger.lifecycle(lint.violations.joinToString("\n"))
-        problems.forEach { logger.lifecycle(it) }
         logger.lifecycle(summary)
-        if (lint.violations.isNotEmpty() || problems.isNotEmpty()) {
+        if (lint.violations.isNotEmpty()) {
             val files = lint.violations
                 .mapNotNull { findingLine.find(it)?.groupValues?.get(1) }
                 .toSet()
                 .size
             throw GradleException(
-                "ktlint: ${lint.violations.size} violations in $files files, ${problems.size} unparseable-list " +
-                    "problems. Fix style with ./gradlew ktlintFormat; refresh $UNPARSEABLE_LIST_PATH with " +
-                    "./gradlew ktlintUnparseableList.",
+                "ktlint: ${lint.violations.size} violations in $files files. Fix style with ./gradlew ktlintFormat.",
             )
         }
-    }
-
-    private fun staleListEntries(listed: List<String>): List<String> {
-        if (listed.isEmpty()) return emptyList()
-        val existing = listed.filter { File(rootFile(), it).isFile }
-        val stale = (listed - existing.toSet()).map { "missing: $it (listed in $UNPARSEABLE_LIST_PATH)" }
-        val unparseableNow = runKtlint(existing).also(::failIfCrashed).unparseable.toSet()
-        return stale + existing.filterNot { it in unparseableNow }.map { "now parses: $it" }
     }
 
     private fun baselineOption(): Array<String> =
@@ -207,8 +173,7 @@ abstract class KtlintCheckTask : KtlintTask() {
 abstract class KtlintFormatTask : KtlintTask() {
     @TaskAction
     fun format() {
-        val listed = listedUnparseable()
-        val checked = selectedSourcePaths().filterNot { it in listed }
+        val checked = selectedSourcePaths()
         requireNonEmpty(checked)
         val run = runKtlint(checked, "--format")
         if (run.violations.isNotEmpty()) logger.lifecycle(run.violations.joinToString("\n"))
@@ -222,8 +187,7 @@ abstract class KtlintFormatTask : KtlintTask() {
 abstract class KtlintBaselineTask : KtlintTask() {
     @TaskAction
     fun writeBaseline() {
-        val listed = listedUnparseable()
-        val checked = selectedSourcePaths().filterNot { it in listed }
+        val checked = selectedSourcePaths()
         requireNonEmpty(checked)
         val baselineFile = File(rootFile(), BASELINE_PATH)
         val partFiles = chunked(checked).mapIndexed { index, chunk ->
@@ -242,22 +206,6 @@ abstract class KtlintBaselineTask : KtlintTask() {
             ),
         )
         logger.lifecycle("ktlint: baseline for ${checked.size} files written to $BASELINE_PATH")
-    }
-}
-
-@DisableCachingByDefault(because = "rewrites a committed file")
-abstract class KtlintUnparseableListTask : KtlintTask() {
-    @get:OutputFile
-    abstract val unparseableOutput: RegularFileProperty
-
-    @TaskAction
-    fun regenerate() {
-        val all = allSourcePaths()
-        requireNonEmpty(all)
-        val run = runKtlint(all).also(::failIfCrashed)
-        val paths = run.unparseable.distinct().sorted()
-        unparseableOutput.get().asFile.writeText(paths.joinToString("") { "$it\n" })
-        logger.lifecycle("ktlint: ${paths.size} unparseable files of ${all.size} written to $UNPARSEABLE_LIST_PATH")
     }
 }
 
@@ -306,9 +254,6 @@ fun registerKtlintTasks(project: Project, version: String) = with(project) {
         mainClass.set(mainClassName)
         sources.from(kotlinSources)
         editorConfig.from(layout.projectDirectory.file(".editorconfig"))
-        if (this !is KtlintUnparseableListTask) {
-            unparseableList.from(layout.projectDirectory.file(UNPARSEABLE_LIST_PATH))
-        }
         baseline.from(layout.projectDirectory.file(BASELINE_PATH))
         onlyPaths.set(pathFilter)
         rootDirectory.set(layout.projectDirectory)
@@ -323,9 +268,5 @@ fun registerKtlintTasks(project: Project, version: String) = with(project) {
     }
     tasks.register<KtlintBaselineTask>("ktlintBaseline") {
         description = "Regenerates $BASELINE_PATH from the current findings."
-    }
-    tasks.register<KtlintUnparseableListTask>("ktlintUnparseableList") {
-        description = "Regenerates $UNPARSEABLE_LIST_PATH from the files ktlint cannot parse."
-        unparseableOutput.set(layout.projectDirectory.file(UNPARSEABLE_LIST_PATH))
     }
 }

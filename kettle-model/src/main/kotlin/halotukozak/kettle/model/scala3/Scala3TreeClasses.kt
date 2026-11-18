@@ -314,28 +314,6 @@ sealed interface Scala3SourceUnit {
     val moduleClassPath: String? get() = objectDef?.let { "$dir${it.moduleClassName}.class" }
 
     val fullName: NonEmptyString get() = packageName dot rootName
-
-    companion object {
-        operator fun invoke(
-            packageName: NonEmptyString?,
-            rootName: NonEmptyString,
-            classDef: Scala3ClassDef? = null,
-            objectDef: Scala3ObjectDef? = null,
-        ): Scala3SourceUnit = when {
-            classDef != null && objectDef != null -> Scala3ClassAndObjectUnit(
-                packageName,
-                rootName,
-                classDef,
-                objectDef,
-            )
-
-            classDef != null -> Scala3ClassUnit(packageName, rootName, classDef)
-
-            objectDef != null -> Scala3ObjectUnit(packageName, rootName, objectDef)
-
-            else -> throw IllegalArgumentException("$packageName.$rootName has neither a class nor an object to emit")
-        }
-    }
 }
 
 private fun Scala3SourceUnit.requirePartsMatchRoot() {
