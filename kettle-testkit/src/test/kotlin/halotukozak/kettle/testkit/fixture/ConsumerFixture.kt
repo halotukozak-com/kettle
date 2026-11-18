@@ -148,6 +148,23 @@ class ConsumerFixtureResult(
     val diagnostics: String,
 )
 
+private const val KETTLE_RUNTIME_CLASSPATH = "kettle.runtime.files"
+
+private fun kettleRuntimeClasspath(): List<Path> {
+    val runtimeJar = Path.of(
+        Class
+            .forName("halotukozak.kettle.runtime.FutureContinuation")
+            .protectionDomain.codeSource.location
+            .toURI(),
+    )
+    val derivedStdlibJar = System
+        .getProperty("java.class.path")
+        .split(File.pathSeparator)
+        .map(Path::of)
+        .single { it.name == "kotlin-stdlib-derived.jar" }
+    return [runtimeJar, derivedStdlibJar]
+}
+
 object ConsumerFixtureRunner {
     /**
      * Runs the fixture folder at [dir] (must contain exactly one `setup.properties`, one or more
@@ -197,6 +214,7 @@ object ConsumerFixtureRunner {
                 jar to resolvedFiles
             }
         val extraJars = spec.extraJarProperties.flatMap { propName ->
+            if (propName == KETTLE_RUNTIME_CLASSPATH) return@flatMap kettleRuntimeClasspath()
             val value = withClue({ "$propName is not set -- the test task must inject it" }) {
                 System.getProperty(propName).shouldNotBeNull()
             }
