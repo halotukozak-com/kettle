@@ -8,7 +8,6 @@ import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.removeSuffix
 
-
 /**
  * A one-pass ASM read of a class's own declared methods (name+descriptor -> static), instance fields
  * (name -> descriptor), and final instance methods, shared by [ValueClassMemberBridgeRuntimeBacking]'s two scans (non-static then

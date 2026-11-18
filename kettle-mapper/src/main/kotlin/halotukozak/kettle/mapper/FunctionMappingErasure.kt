@@ -110,7 +110,13 @@ internal fun KFunctionDecl.erasePrimarySignature(
         // Same direct-position erase as the return type above.
         val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)
         if (erased == null) {
-            mapper.refuseAndAbortIfUnrepresentable(vp.type, "function", fullName, genericValueClassBridged = representsGenericValueClass(vp.type, ownerIsValueClass))
+            mapper
+                .refuseAndAbortIfUnrepresentable(
+                    vp.type,
+                    "function",
+                    fullName,
+                    genericValueClassBridged = representsGenericValueClass(vp.type, ownerIsValueClass),
+                )
         } else {
             valueClassInSignature = true
             realHostNameMangled = true
@@ -266,8 +272,13 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
     return Scala3DefDef(
         name = name,
         returnType = signature.erasedReturn
-            ?: (if (isAbstract && returnType.isDirectResult)
-                Scala3TypeRef.OBJECT else returnType.toScala3()),
+            ?: (
+                if (isAbstract && returnType.isDirectResult) {
+                    Scala3TypeRef.OBJECT
+                } else {
+                    returnType.toScala3()
+                }
+            ),
         typeParams = mappedTypeParams,
         receiverParam = signature.receiverParam,
         contextParams = signature.contextParams,

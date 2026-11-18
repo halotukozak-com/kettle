@@ -23,8 +23,8 @@ import kotlin.metadata.KmType
 import kotlin.metadata.MemberKind
 import kotlin.metadata.Modality
 import kotlin.metadata.isNullable
-import kotlin.metadata.isReified
 import kotlin.metadata.isOperator
+import kotlin.metadata.isReified
 import kotlin.metadata.isSuspend
 import kotlin.metadata.isVar
 import kotlin.metadata.jvm.getterSignature
@@ -83,7 +83,9 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         hostBytes: () -> ByteArray? = { null },
         classBytes: (JvmInternalName) -> ByteArray? = { null },
     ): KFunctionDecl? = when (fn.kind) {
-        MemberKind.FAKE_OVERRIDE -> diagnostics.skip(NES(fn.name), "MemberKind.${fn.kind} function, not a declared member")
+        MemberKind.FAKE_OVERRIDE ->
+            diagnostics
+                .skip(NES(fn.name), "MemberKind.${fn.kind} function, not a declared member")
 
         else if (isSynthesizedMember(fn.kind, owner)) -> {
             // Kotlin's own synthesized data-class member (copy/componentN/equals/hashCode/toString) --
@@ -176,7 +178,9 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         if (!isDeclaredAndRepresentable(property, owner)) return PropertyExtraction()
         val receiver = property.receiverParameterType
             ?: return PropertyExtraction(properties = [extractOrdinaryProperty(property, ownerInternalName)])
-        return PropertyExtraction(functions = extractExtensionAccessors(property, receiver, ownerInternalName).orEmpty())
+        return PropertyExtraction(
+            functions = extractExtensionAccessors(property, receiver, ownerInternalName).orEmpty(),
+        )
     }
 
     /** False, with a diagnostic when it is a refusal, for a property that is not a declared member or declares
@@ -185,8 +189,11 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
     context(location: KSourceLocation)
     private fun isDeclaredAndRepresentable(property: KmProperty, owner: OwnerFacts): Boolean {
         val refusal = when {
-            property.contextParameters.isNotEmpty() -> "contextual property (has context parameters) is not representable here"
+            property.contextParameters.isNotEmpty() ->
+                "contextual property (has context parameters) is not representable here"
+
             property.kind == MemberKind.FAKE_OVERRIDE -> "MemberKind.${property.kind} property, not a declared member"
+
             else -> null
         }
         if (refusal != null) {

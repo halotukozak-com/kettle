@@ -166,7 +166,9 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         return processEntries(rest)
                     }
                     context(KSourceLocation(fileName, 0), TypeParameterScope.EMPTY) {
-                        val facadeInternalName = metadata.facadeClassName.takeIf { it.isNotBlank() }?.let(::JvmInternalName)
+                        val facadeInternalName = metadata.facadeClassName
+                            .takeIf { it.isNotBlank() }
+                            ?.let(::JvmInternalName)
                         // Real Kotlin merges every `@file:JvmMultifileClass` part sharing one `@file:JvmName`
                         // facade into ONE logical file at compile time; the parts' own `SourceFile`s
                         // deliberately DIFFER (one per multiplatform source set, e.g. `LocalDateTime.kt` vs
@@ -206,8 +208,11 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                             )
                         }
                         val extractedProperties = metadata.kmPackage.properties.map {
-                            // the facade name is always read from a multi-file class part before this call
-                            members.extractProperty(it, @Suppress("ForbiddenMethodCall") requireNotNull(facadeInternalName), owner = OwnerFacts.NONE)
+                            val facade =
+                                // the facade name is always read from a multi-file class part before this call
+                                @Suppress("ForbiddenMethodCall")
+                                requireNotNull(facadeInternalName)
+                            members.extractProperty(it, facade, owner = OwnerFacts.NONE)
                         }
                         group.properties += extractedProperties.flatMap { it.properties }
                         group.functions += extractedProperties.flatMap { it.functions }
@@ -225,7 +230,12 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // Lambdas, $DefaultImpls, etc. -- not a declaration, skipped silently.
                 }
 
-                is KotlinClassMetadata.Unknown -> diagnostics.skip(internalName.toNonEmptyString(), "unrecognized @kotlin.Metadata kind (Blocker B clause 4)")
+                is KotlinClassMetadata.Unknown ->
+                    diagnostics
+                        .skip(
+                            internalName.toNonEmptyString(),
+                            "unrecognized @kotlin.Metadata kind (Blocker B clause 4)",
+                        )
 
                 null -> {
                     // No jar-level Java-vs-stripped heuristic is attempted here -- that is a separate job.
@@ -261,8 +271,11 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         return MetadataExtractionResult(KModule(files = files), diagnostics.all)
     }
 
-    private fun packageNameOf(internalName: JvmInternalName?): NonEmptyString? =
-        internalName?.packagePath?.takeIf { it.isNotEmpty() }?.replace('/', '.')?.toNonEmpty()
+    private fun packageNameOf(internalName: JvmInternalName?): NonEmptyString? = internalName
+        ?.packagePath
+        ?.takeIf { it.isNotEmpty() }
+        ?.replace('/', '.')
+        ?.toNonEmpty()
 
     /** The multi-file-facade merge key for a `MultiFileClassPart`'s own shared facade -- `@Metadata`'s own
      * `facadeClassName`, reduced to its simple name + `".kt"` (falling back to this part's own `SourceFile`
@@ -271,8 +284,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
     private fun multiFileClassPartGroupKey(
         facadeInternalName: JvmInternalName?,
         fallbackFileName: NonEmptyString,
-    ): NonEmptyString =
-        if (facadeInternalName == null) fallbackFileName else NES(facadeInternalName.simpleName + ".kt")
+    ): NonEmptyString = if (facadeInternalName == null) fallbackFileName else NES(facadeInternalName.simpleName + ".kt")
 
     /**
      * The jar-locality pre-pass: every PUBLIC, emittable top-level `typealias` [target] itself declares,
@@ -301,7 +313,10 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 val packageSlash = internalName?.packagePath.orEmpty()
                 for (alias in aliases) {
                     val emittable = alias.visibility == kotlin.metadata.Visibility.PUBLIC &&
-                        (alias.typeParameters.isEmpty() || with(throwaway) { alias.expandedType.expandsToPlatformClass() })
+                        (
+                            alias.typeParameters.isEmpty() ||
+                                with(throwaway) { alias.expandedType.expandsToPlatformClass() }
+                        )
                     if (emittable) {
                         val key = if (packageSlash.isEmpty()) alias.name else "$packageSlash/${alias.name}"
                         this[key] = facadeBaseName

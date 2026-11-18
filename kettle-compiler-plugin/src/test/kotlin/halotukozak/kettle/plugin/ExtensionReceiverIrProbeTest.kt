@@ -7,8 +7,8 @@ import halotukozak.kettle.plugin.support.qualifiedName
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.ints.shouldBeLessThan
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.types.IrType

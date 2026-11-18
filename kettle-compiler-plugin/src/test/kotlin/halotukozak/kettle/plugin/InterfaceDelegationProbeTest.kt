@@ -14,8 +14,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -204,7 +204,9 @@ class InterfaceDelegationProbeTest {
         withClue("forwarders disagree on ACC_SYNTHETIC — the single boolean is ambiguous") {
             allSynthetic shouldEqual anySynthetic
         }
-        withClue("forwarders disagree on ACC_BRIDGE — the single boolean is ambiguous") { allBridge shouldEqual anyBridge }
+        withClue("forwarders disagree on ACC_BRIDGE — the single boolean is ambiguous") {
+            allBridge shouldEqual anyBridge
+        }
         withClue(
             "forwarder ACC_SYNTHETIC finding drifted; per-forwarder access: " +
                 forwarders.joinToString { "${it.name}=0x${Integer.toHexString(it.access)}" },
@@ -256,7 +258,8 @@ class InterfaceDelegationProbeTest {
         }
 
         out.kettleWarnings.shouldBeEmpty()
-        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
     }
 
     @Test
@@ -266,7 +269,11 @@ class InterfaceDelegationProbeTest {
         val [classes, modules] = compileFixtures(tmp)
 
         val gstore = classes.getValue("kettle/sample/GStore")
-        gstore.methods.filter { it.name == "pick" }.map { it.nameDescriptor }.sorted() shouldEqual GSTORE_PICK_DESCRIPTORS
+        gstore.methods
+            .filter { it.name == "pick" }
+            .map { it.nameDescriptor }
+            .sorted() shouldEqual
+            GSTORE_PICK_DESCRIPTORS
 
         val extractedGStore = allClasses(modules).first { it.fullName == NES("kettle.sample.GStore") }
         val pick = extractedGStore.functions.first { it.name == NES("pick") }

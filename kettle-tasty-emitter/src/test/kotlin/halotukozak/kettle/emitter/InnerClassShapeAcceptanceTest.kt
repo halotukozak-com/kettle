@@ -1,9 +1,9 @@
 package halotukozak.kettle.emitter
 
-import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param

@@ -219,7 +219,11 @@ interface MetadataTypeMapper {
 
 private class TypeMappingContext(val location: KSourceLocation, val scope: TypeParameterScope)
 
-private class ResolvedTarget(val packageName: NonEmptyString?, val simpleName: NonEmptyString, val kmClass: KmClass?)
+private class ResolvedTarget(
+    val packageName: NonEmptyString?,
+    val simpleName: NonEmptyString,
+    val kmClass: KmClass?
+)
 
 /**
  * Maps the leaf level of the metadata tree — types, type parameters, value parameters and visibility — onto
@@ -283,11 +287,10 @@ class MetadataTypeMapperImpl(
         }
 
     context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun typeParameterRef(id: Int): KTypeRef =
-        scope.nameOf(id)?.let { KTypeRef.typeParameter(NES(it)) } ?: run {
-            diagnostics.skip(NES("type-parameter id $id"), "no enclosing scope frame declares this id")
-            KTypeRef.typeParameter(NES("T$id"))
-        }
+    private fun typeParameterRef(id: Int): KTypeRef = scope.nameOf(id)?.let { KTypeRef.typeParameter(NES(it)) } ?: run {
+        diagnostics.skip(NES("type-parameter id $id"), "no enclosing scope frame declares this id")
+        KTypeRef.typeParameter(NES("T$id"))
+    }
 
     /**
      * A type's own argument list, with every star projection (`KmTypeProjection.STAR`, a null `.type`)
@@ -333,54 +336,61 @@ class MetadataTypeMapperImpl(
     private val classifierRefFunction: DeepRecursiveFunction3<ClassName, KmType, TypeMappingContext, KTypeRef> =
         DeepRecursiveFunction { (name, type, bundle) ->
             context(bundle.location, bundle.scope) {
-                    val (packageName, simpleName) = splitClassName(name)
-                    // Kotlin's own built-in/"magic" types (below) can never resolve -- skip both the resolve call and
-                    // the diagnostic for them (see KOTLIN_BUILTIN_CLASSIFIERS' own KDoc). A genuinely unresolved
-                    // classifier (missing from an incomplete classpath) is still diagnosed below, after typeArguments.
-                    // `name` is the raw, dot-joined metadata ClassName (e.g. "arrow/core/Either.Left" for a nested
-                    // sealed subclass) but ClasspathIndex.resolve is always keyed by the $-joined ASM internal name --
-                    // toAsmInternalName() normalizes the lookup key only; `name` itself (and packageName/simpleName
-                    // below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
-                    val resolved = ifOrNull(!name.isKnownUnbackedBuiltin()) { index.resolve(name.toAsmInternalName()) }
-                    val kmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
-                    val typeArguments =
-                        callRecursive(typeArgumentsOfFunction, type, ResolvedTarget(packageName, simpleName, kmClass), bundle)
-                    if (resolved == null && !name.isKnownUnbackedBuiltin()) {
-                        // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
-                        // alone (packageName/simpleName are always available from the ClassName itself).
-                        diagnostics.skip(NES(name), "unresolved classifier on the classpath")
-                    }
-                    val isValueClass = kmClass?.isValue == true
-                    // Mirrors the IR front end's `ClassKind.INTERFACE` check. An annotation carries ASM's
-                    // ACC_INTERFACE but is not an interface here, matching IR's own ANNOTATION_CLASS kind.
-                    val isInterface = when (resolved) {
-                        is ResolvedClassifier.KotlinAuthored -> resolved.isInterface
-
-                        is ResolvedClassifier.JavaOrMetadataless -> resolved.isInterface && !resolved.classFile.node.isAnnotationClass
-
-                        null -> {
-                            name in KOTLIN_BUILTIN_INTERFACES || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name) ||
-                                KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(name)
-                        }
-                    }
-                    KTypeRef(
-                        packageName = packageName,
-                        simpleName = simpleName,
-                        typeArguments = typeArguments,
-                        isTypeParameterRef = false,
-                        inEmptyPackage = packageName == null,
-                        isNullable = type.isNullable,
-                        isInterface = isInterface,
-                        isValueClass = isValueClass,
-                        // `KmClass.inlineClassUnderlyingType`/`.inlineClassUnderlyingPropertyName` is a more direct
-                        // candidate for this read, but this reads the primary constructor's single parameter instead,
-                        // mirroring `IrModuleExtractor.toKTypeRef`'s own
-                        // `primaryConstructor?.parameters?.singleOrNull{...}` shape exactly.
-                        valueClassUnderlying = ifOrNull(isValueClass) {
-                            callRecursive(valueClassUnderlyingOfFunction, kmClass, bundle.location)
-                        },
-                        valueClassHasExtraSupertype = isValueClass && kmClass.supertypes.any { !it.isKotlinAny() },
+                val (packageName, simpleName) = splitClassName(name)
+                // Kotlin's own built-in/"magic" types (below) can never resolve -- skip both the resolve call and
+                // the diagnostic for them (see KOTLIN_BUILTIN_CLASSIFIERS' own KDoc). A genuinely unresolved
+                // classifier (missing from an incomplete classpath) is still diagnosed below, after typeArguments.
+                // `name` is the raw, dot-joined metadata ClassName (e.g. "arrow/core/Either.Left" for a nested
+                // sealed subclass) but ClasspathIndex.resolve is always keyed by the $-joined ASM internal name --
+                // toAsmInternalName() normalizes the lookup key only; `name` itself (and packageName/simpleName
+                // below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
+                val resolved = ifOrNull(!name.isKnownUnbackedBuiltin()) { index.resolve(name.toAsmInternalName()) }
+                val kmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
+                val typeArguments =
+                    callRecursive(
+                        typeArgumentsOfFunction,
+                        type,
+                        ResolvedTarget(packageName, simpleName, kmClass),
+                        bundle,
                     )
+                if (resolved == null && !name.isKnownUnbackedBuiltin()) {
+                    // Never a crash: an unresolved classifier still yields a legal KTypeRef built from the name
+                    // alone (packageName/simpleName are always available from the ClassName itself).
+                    diagnostics.skip(NES(name), "unresolved classifier on the classpath")
+                }
+                val isValueClass = kmClass?.isValue == true
+                // Mirrors the IR front end's `ClassKind.INTERFACE` check. An annotation carries ASM's
+                // ACC_INTERFACE but is not an interface here, matching IR's own ANNOTATION_CLASS kind.
+                val isInterface = when (resolved) {
+                    is ResolvedClassifier.KotlinAuthored -> resolved.isInterface
+
+                    is ResolvedClassifier.JavaOrMetadataless ->
+                        resolved.isInterface &&
+                            !resolved.classFile.node.isAnnotationClass
+
+                    null -> {
+                        name in KOTLIN_BUILTIN_INTERFACES || KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name) ||
+                            KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(name)
+                    }
+                }
+                KTypeRef(
+                    packageName = packageName,
+                    simpleName = simpleName,
+                    typeArguments = typeArguments,
+                    isTypeParameterRef = false,
+                    inEmptyPackage = packageName == null,
+                    isNullable = type.isNullable,
+                    isInterface = isInterface,
+                    isValueClass = isValueClass,
+                    // `KmClass.inlineClassUnderlyingType`/`.inlineClassUnderlyingPropertyName` is a more direct
+                    // candidate for this read, but this reads the primary constructor's single parameter instead,
+                    // mirroring `IrModuleExtractor.toKTypeRef`'s own
+                    // `primaryConstructor?.parameters?.singleOrNull{...}` shape exactly.
+                    valueClassUnderlying = ifOrNull(isValueClass) {
+                        callRecursive(valueClassUnderlyingOfFunction, kmClass, bundle.location)
+                    },
+                    valueClassHasExtraSupertype = isValueClass && kmClass.supertypes.any { !it.isKotlinAny() },
+                )
             }
         }
 
@@ -465,9 +475,9 @@ class MetadataTypeMapperImpl(
         name = NES(name),
         variance = variance.toKotlin(),
         upperBounds = upperBounds.takeIf { it.isNotEmpty() }?.map { it.toKotlin() }
-        // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
-        // per the language spec -- confirmed here by direct equality against the IR oracle's own
-        // synthesized bound.
+            // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
+            // per the language spec -- confirmed here by direct equality against the IR oracle's own
+            // synthesized bound.
             ?: [KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any"), isNullable = true)],
         isReified = isReified,
     )

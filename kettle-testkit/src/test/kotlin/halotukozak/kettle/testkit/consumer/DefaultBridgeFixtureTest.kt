@@ -10,9 +10,9 @@ import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -45,15 +45,14 @@ class DefaultBridgeFixtureTest {
         outJar = tmp.resolve("default-bridge-fixture-derived.jar"),
     )
 
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
-        deriveWithEvidence(
-            baseName = baseName,
-            record = DefaultBridgeEvidence::record,
-            header = {
-                appendLine("fixture jar: $defaultBridgeFixtureJar")
-                appendLine()
-            },
-        ) { derive(tmp) }
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar = deriveWithEvidence(
+        baseName = baseName,
+        record = DefaultBridgeEvidence::record,
+        header = {
+            appendLine("fixture jar: $defaultBridgeFixtureJar")
+            appendLine()
+        },
+    ) { derive(tmp) }
 
     @Test
     fun `RED BASELINE - the defaultBridgeFixture's extension-function default overload does not exist yet`(

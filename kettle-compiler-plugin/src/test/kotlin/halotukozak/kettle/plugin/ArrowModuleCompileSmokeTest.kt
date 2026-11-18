@@ -13,8 +13,8 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -179,8 +179,7 @@ private class ArrowCoverageBaseline(
                 ArrowModuleCompileSmokeTest::class.java
                     .getResourceAsStream("/arrow-baseline/ARROW-COVERAGE-BASELINE.md")
                     .shouldNotBeNull()
-            }
-                .bufferedReader()
+            }.bufferedReader()
                 .readText()
 
             val pin = withClue("ARROW-COVERAGE-BASELINE.md is missing 'pin: <tag>:<commit>'") {

@@ -133,7 +133,11 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
             // A value-class-erased `fun` forwards to kotlinc's name-mangled method.
-            hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+            hostNameResolution = if (def.valueClassMangledHost) {
+                HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
+            } else {
+                HostNameResolution.EXACT
+            },
             reifiedClassParams = def.reifiedClassParams,
         )
     }
@@ -175,7 +179,11 @@ companion fun RuntimeBackingSpec.facadeForwarders(
             hostName = if (def.valueClassMangledHost) def.hostSourceName ?: def.name else def.jvmMethodName ?: def.name,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
-            hostNameResolution = if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+            hostNameResolution = if (def.valueClassMangledHost) {
+                HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
+            } else {
+                HostNameResolution.EXACT
+            },
             directBridgeReturn = def.directBridgeReturn,
             directBridgeParamIndices = bridgedParamIndices,
             boxedReturn = def.boxedReturn(),

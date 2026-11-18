@@ -5,8 +5,8 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldBeEmpty
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -145,16 +145,16 @@ class SbtPluginPurityTest {
 
         // Assertions AFTER the evidence write, so a REFUTED measurement is still recorded verbatim.
         withClue(
-            "TOOL_LEAK_DENYLIST entries leaked onto kettle-sbt-plugin's own Compile / dependencyClasspath; full classpath:\n${
-                cp.joinToString("\n")
-            }",
+            "TOOL_LEAK_DENYLIST entries leaked onto kettle-sbt-plugin's own Compile / dependencyClasspath; full " +
+                "classpath:\n" +
+                cp.joinToString("\n"),
         ) {
             leakFindings.toString().shouldBeEmpty()
         }
         withClue(
-            "kettle-consumer-support is NOT on kettle-sbt-plugin's own Compile / dependencyClasspath -- 0 denylist hits would be vacuous:\n${
-                cp.joinToString("\n")
-            }",
+            "kettle-consumer-support is NOT on kettle-sbt-plugin's own Compile / dependencyClasspath -- 0 denylist " +
+                "hits would be vacuous:\n" +
+                cp.joinToString("\n"),
         ) {
             supportOnCp.shouldBeTrue()
         }

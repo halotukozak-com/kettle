@@ -1,11 +1,11 @@
 package halotukozak.kettle.emitter
 
-import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.classfile.JvmDescriptors
 import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
@@ -132,7 +132,9 @@ class GenericTypeAliasShapeAcceptanceTest {
         val module = inspector.moduleClass($$"kettle.emitted.Use$package")
         inspector.declaredNames(module) shouldContain "newRef"
 
-        val newRef = module.declarations(inspector.context).toKotlinList()
+        val newRef = module
+            .declarations(inspector.context)
+            .toKotlinList()
             .filterIsInstance<Symbols.TermSymbol>()
             .first { it.name().toString() == "newRef" }
         val declaredType = newRef.declaredType().toString()

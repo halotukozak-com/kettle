@@ -4,8 +4,8 @@ import halotukozak.kettle.emitter.classfile.JvmDescriptors.KOTLINC_HOST_ALIASES
 import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.JvmErasure.descriptor
 import halotukozak.kettle.model.scala3.Scala3TypeRef
-import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
 /**

@@ -1,7 +1,5 @@
 package halotukozak.kettle.emitter
 
-import halotukozak.kettle.model.scala3.Scala3ClassUnit
-import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.support.AstDecoder
 import halotukozak.kettle.emitter.support.AstNode
@@ -12,8 +10,10 @@ import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldContainTag
 import halotukozak.kettle.emitter.testing.shouldNotContainTag
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3Trait
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -24,10 +24,10 @@ import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.maps.shouldBeEmpty
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.equals.shouldNotEqual
+import io.kotest.matchers.maps.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -92,7 +92,11 @@ class SuspendOverloadShapeAcceptanceTest {
 
         fun hostOf(name: String, suspend: Boolean): String {
             val def = methods.single { it.name == NES(name) && (it.suspendClause != null) == suspend }
-            return VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull().host.toString()
+            return VarargOverloadDisambiguation
+                .descriptorsOf(def)
+                .shouldNotBeNull()
+                .host
+                .toString()
         }
 
         hostOf("load", false) shouldEqual "(I)Ljava/lang/String;"

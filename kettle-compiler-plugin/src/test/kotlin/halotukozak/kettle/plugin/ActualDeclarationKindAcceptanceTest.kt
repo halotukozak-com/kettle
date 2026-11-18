@@ -86,7 +86,8 @@ class ActualDeclarationKindAcceptanceTest {
 
         val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
         out.kettleWarnings.shouldBeEmpty()
-        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
         return out
     }
 

@@ -24,10 +24,10 @@ import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.equals.shouldNotEqual
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -120,7 +120,11 @@ class ValueClassRuntimeBackingSpecTest {
     @Test
     fun `a non-public-constructor value class gets no VALUE_CLASS spec at all`() {
         val unit = mapMeters(KVisibility.PRIVATE)
-        RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().firstOrNull().shouldBeNull()
+        RuntimeBackingSpec
+            .allFor(unit)
+            .filterIsInstance<RuntimeBackingSpec.ValueClass>()
+            .firstOrNull()
+            .shouldBeNull()
     }
 
     @Test
@@ -130,7 +134,8 @@ class ValueClassRuntimeBackingSpecTest {
 
         // The base companion module -- MODULE_FACADE would already have written this before this kind's
         // own sidecar runs; built fresh here with zero members to isolate what THIS augmentation adds.
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName.shouldNotBeNull().toNonEmptyString(), []) {}
+        val baseModuleBytes = ClassFileEditor
+            .moduleClass(spec.moduleInternalName.shouldNotBeNull().toNonEmptyString(), []) {}
 
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         result.shouldBeInstanceOf<BackingResult.Backed<ValueClassRuntimeBacking.Applied>>()
@@ -167,7 +172,8 @@ class ValueClassRuntimeBackingSpecTest {
             ).filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .single()
         spec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("i"), NES("I")))
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName.shouldNotBeNull().toNonEmptyString(), []) {}
+        val baseModuleBytes = ClassFileEditor
+            .moduleClass(spec.moduleInternalName.shouldNotBeNull().toNonEmptyString(), []) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         result.shouldBeInstanceOf<BackingResult.Backed<ValueClassRuntimeBacking.Applied>>()
         instructionsOf(result.value.moduleBytes, "apply", "(I)Lkettle/sample/Outer;") shouldEqual
@@ -183,7 +189,8 @@ class ValueClassRuntimeBackingSpecTest {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         val bogus = spec.copy(accessors = [])
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName.shouldNotBeNull().toNonEmptyString(), []) {}
+        val baseModuleBytes = ClassFileEditor
+            .moduleClass(spec.moduleInternalName.shouldNotBeNull().toNonEmptyString(), []) {}
 
         val result = ValueClassRuntimeBacking.apply(bogus, baseModuleBytes)
         result.shouldBeInstanceOf<BackingResult.Skipped>()

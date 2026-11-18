@@ -181,7 +181,11 @@ internal object ReifiedClassVariantRewriter {
         return Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones)
     }
 
-    private data class MethodRef(val owner: NonEmptyString, val name: NonEmptyString, val descriptor: NonEmptyString)
+    private data class MethodRef(
+        val owner: NonEmptyString,
+        val name: NonEmptyString,
+        val descriptor: NonEmptyString
+    )
 
     private class Capture(
         private val reified: List<NonEmptyString>,
@@ -386,7 +390,9 @@ internal object ReifiedClassVariantRewriter {
                 }
 
                 !access.isTrusted(typeName) && !access.isPublicClass(typeName) -> {
-                    reject("a type instruction on $typeName, which is neither a platform or stdlib class nor a public class")
+                    reject(
+                        "a type instruction on $typeName, which is neither a platform or stdlib class nor a public class",
+                    )
                     add { it.visitTypeInsn(opcode, typeName) }
                 }
 
@@ -414,6 +420,7 @@ internal object ReifiedClassVariantRewriter {
             val staticAccess = opcode == Opcode.GETSTATIC || opcode == Opcode.PUTSTATIC
             when {
                 !staticAccess -> reject("accesses instance field $owner.$name")
+
                 !access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = true) ->
                     reject("reads or writes non-public field $owner.$name:$descriptor")
             }
@@ -439,7 +446,8 @@ internal object ReifiedClassVariantRewriter {
                 return
             }
             when {
-                opcode == Opcode.INVOKESPECIAL && !(name == INIT && (access.isTrusted(owner) || access.isPublicClass(owner))) ->
+                opcode == Opcode.INVOKESPECIAL &&
+                    !(name == INIT && (access.isTrusted(owner) || access.isPublicClass(owner))) ->
                     reject("invokespecial $owner.$name$descriptor")
 
                 !access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = false) ->
@@ -506,10 +514,17 @@ internal object ReifiedClassVariantRewriter {
             labelIndices += ops.lastIndex
         }
 
-        override fun visitTryCatchBlock(start: Label, end: Label, handler: Label, type: Type) {
+        override fun visitTryCatchBlock(
+            start: Label,
+            end: Label,
+            handler: Label,
+            type: Type
+        ) {
             val handlerType = type.internalName
             if (!access.isTrusted(handlerType) && !access.isPublicClass(handlerType)) {
-                reject("a try/catch handler type $handlerType, which is neither a platform or stdlib class nor a public class")
+                reject(
+                    "a try/catch handler type $handlerType, which is neither a platform or stdlib class nor a public class",
+                )
             }
             tryCatchOps += { it.visitTryCatchBlock(start, end, handler, type) }
         }
@@ -532,15 +547,28 @@ internal object ReifiedClassVariantRewriter {
         override fun visitMultiANewArrayInsn(descriptor: NonEmptyString, numDimensions: Int) =
             reject("multianewarray $descriptor")
 
-        override fun visitTableSwitchInsn(min: Int, max: Int, dflt: Label, vararg labels: Label) =
-            reject("tableswitch")
+        override fun visitTableSwitchInsn(
+            min: Int,
+            max: Int,
+            dflt: Label,
+            vararg labels: Label
+        ) = reject("tableswitch")
 
-        override fun visitLookupSwitchInsn(dflt: Label, keys: IntArray?, labels: Array<Label>?) =
-            reject("lookupswitch")
+        override fun visitLookupSwitchInsn(
+            dflt: Label,
+            keys: IntArray?,
+            labels: Array<Label>?
+        ) = reject("lookupswitch")
 
         override fun visitLineNumber(line: Int, start: Label) {}
 
-        override fun visitFrame(type: FrameType, numLocal: Int, local: Array<Any?>?, numStack: Int, stack: Array<Any?>?) {}
+        override fun visitFrame(
+            type: FrameType,
+            numLocal: Int,
+            local: Array<Any?>?,
+            numStack: Int,
+            stack: Array<Any?>?
+        ) {}
 
         override fun visitLocalVariable(
             name: NonEmptyString,

@@ -15,12 +15,12 @@ import halotukozak.kettle.emitter.testing.shouldNotHaveChildTag
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3CaseClass
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3EnumCase
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
-import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3ObjectUnit
+import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3TypeRef.INT
@@ -201,7 +201,8 @@ class AbstractFlagGroundTruthTest {
         )
         val unit = Scala3ClassUnit(PKG, NES("Point"), cls)
         val (asts, names) = pickled(unit)
-        val ctor = templateOf(asts, names).childrenWith(TastyFormat.DEFDEF())
+        val ctor = templateOf(asts, names)
+            .childrenWith(TastyFormat.DEFDEF())
             .single { it.name == CONSTRUCTOR_NAME.toString() }
         ctor shouldNotHaveChildTag TastyFormat.UNITconst()
         ctor shouldNotHaveChildTag TastyFormat.ABSTRACT()

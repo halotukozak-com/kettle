@@ -60,8 +60,8 @@ import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
-import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classFqName
+import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.classIdOrFail
@@ -123,7 +123,11 @@ class IrModuleExtractor {
      * name, its regular parameter types and its own name -- everything an `actual` counterpart repeats
      * verbatim, since Kotlin requires the two signatures to match.
      */
-    private data class ParameterKey(val owner: String, val parameterTypes: List<KTypeRef>, val name: String)
+    private data class ParameterKey(
+        val owner: String,
+        val parameterTypes: List<KTypeRef>,
+        val name: String
+    )
 
     /**
      * The parameters that carry a default value on their `expect` declaration. A K1 front end (Kotlin 1.9)
@@ -146,9 +150,11 @@ class IrModuleExtractor {
             when (val declaration = pending.removeLast()) {
                 is IrClass -> pending.addAll(declaration.declarations)
 
-                is IrFunction if declaration.isExpect -> declaration.regularParameters()
-                    .filter { it.defaultValue != null }
-                    .mapTo(keys) { it.parameterKey(declaration) }
+                is IrFunction if declaration.isExpect ->
+                    declaration
+                        .regularParameters()
+                        .filter { it.defaultValue != null }
+                        .mapTo(keys) { it.parameterKey(declaration) }
 
                 else -> {}
             }
@@ -175,7 +181,9 @@ class IrModuleExtractor {
             when (decl) {
                 is IrClass if !decl.isExpect -> extractClass(pkg, decl, file)?.let(classes::add)
 
-                is IrSimpleFunction if !decl.isExpect && decl.isEligibleMember() -> functions += extractFunction(decl, file)
+                is IrSimpleFunction if !decl.isExpect && decl.isEligibleMember() ->
+                    functions +=
+                        extractFunction(decl, file)
 
                 is IrProperty if !decl.isExpect && !decl.hasContextParameters() -> {
                     val extracted = extractProperty(decl, file)
@@ -344,7 +352,8 @@ class IrModuleExtractor {
                         extraction.properties.map {
                             it.copy(
                                 jvmOwnerInternalName = classInternalName,
-                                jvmGetterIsStatic = irClass.kind == ClassKind.OBJECT && !irClass.isCompanion && property.isJvmStatic(),
+                                jvmGetterIsStatic =
+                                    irClass.kind == ClassKind.OBJECT && !irClass.isCompanion && property.isJvmStatic(),
                             )
                         }
                     },
@@ -430,7 +439,11 @@ class IrModuleExtractor {
             }.toList()
     }
 
-    private fun jvmInternalNameOf(pkg: String, irClass: IrClass, ownerInternalName: JvmInternalName?): JvmInternalName {
+    private fun jvmInternalNameOf(
+        pkg: String,
+        irClass: IrClass,
+        ownerInternalName: JvmInternalName?
+    ): JvmInternalName {
         // The owning class/object's own JVM class -- `<pkg>/<ClassName>` for a top-level declaration (e.g.
         // `kettle/sample/Solo`), or `<ownerInternalName>$<ClassName>` for one nested one level down (e.g. a
         // companion object) -- matching kotlinc's own `$`-joined nested-class naming. Still only a single
@@ -581,7 +594,10 @@ class IrModuleExtractor {
             // Pre-JVM-lowering IR names a getter `<get-x>`; the real compiled name follows kotlinc's
             // own getX/isX convention (JvmAbi.getterName), not the IR symbol's raw name.
             jvmGetterName = property.getter?.let { JvmAbi.getterName(property.name.asString()) }?.toNonEmpty(),
-            isOverride = property.getter?.overriddenSymbols.orEmpty().isNotEmpty(),
+            isOverride = property.getter
+                ?.overriddenSymbols
+                .orEmpty()
+                .isNotEmpty(),
         )
     }
 
@@ -692,66 +708,69 @@ class IrModuleExtractor {
 
     private val toKotlin: IrType.() -> KTypeRef = DeepRecursiveFunction<IrType, KTypeRef> { ref ->
         with(ref) {
-                val classifier = classifierOrNull
-                if (classifier is IrTypeParameterSymbol) {
-                    return@DeepRecursiveFunction KTypeRef.typeParameter(NES(classifier.owner.name.asString()))
+            val classifier = classifierOrNull
+            if (classifier is IrTypeParameterSymbol) {
+                return@DeepRecursiveFunction KTypeRef.typeParameter(NES(classifier.owner.name.asString()))
+            }
+            val classSymbol = classOrNull
+                ?: error("$this: type has neither a type-parameter nor a class classifier")
+            val classId = classSymbol.owner.classIdOrFail
+            val packageName = classId.packageFqName.asString()
+            val ownPackage = packageName.toNonEmptyOrNull()
+            // A star projection (`typeOrNull == null`) is replaced by its sound substitute, the same rule the
+            // metadata front end applies, so both producer paths agree on the same reference's arity.
+            val arguments = (this as? IrSimpleType)?.arguments.orEmpty()
+            val ownParameters = classSymbol.owner.typeParameters
+            val substitutes = arguments.mapIndexed { index, argument ->
+                ifOrNull(argument.typeOrNull == null && ownPackage != null) {
+                    KTypeRef.arrayStarProjection(ownPackage, NES(classId.relativeClassName.asString()))
+                        ?: ownParameters.getOrNull(index)?.let { parameter ->
+                            KTypeRef.starProjectionSubstitute(
+                                ownPackage,
+                                parameter.variance.toKotlin(),
+                                boundedOnlyByAny = parameter.superTypes.all { it.isKotlinAnyClassifier() },
+                            )
+                        }
                 }
-                val classSymbol = classOrNull
-                    ?: error("$this: type has neither a type-parameter nor a class classifier")
-                val classId = classSymbol.owner.classIdOrFail
-                val packageName = classId.packageFqName.asString()
-                val ownPackage = packageName.toNonEmptyOrNull()
-                // A star projection (`typeOrNull == null`) is replaced by its sound substitute, the same rule the
-                // metadata front end applies, so both producer paths agree on the same reference's arity.
-                val arguments = (this as? IrSimpleType)?.arguments.orEmpty()
-                val ownParameters = classSymbol.owner.typeParameters
-                val substitutes = arguments.mapIndexed { index, argument ->
-                    ifOrNull(argument.typeOrNull == null && ownPackage != null) {
-                        KTypeRef.arrayStarProjection(ownPackage, NES(classId.relativeClassName.asString()))
-                            ?: ownParameters.getOrNull(index)?.let { parameter ->
-                                KTypeRef.starProjectionSubstitute(
-                                    ownPackage,
-                                    parameter.variance.toKotlin(),
-                                    boundedOnlyByAny = parameter.superTypes.all { it.isKotlinAnyClassifier() },
-                                )
-                            }
-                    }
+            }
+            val everyStarSubstituted = arguments.indices.all {
+                arguments[it].typeOrNull != null || substitutes[it] != null
+            }
+            val typeArguments = if (everyStarSubstituted) {
+                arguments.mapIndexed { index, argument ->
+                    argument.typeOrNull?.let { callRecursive(it) } ?: checkNotNull(substitutes[index])
                 }
-                val everyStarSubstituted = arguments.indices.all { arguments[it].typeOrNull != null || substitutes[it] != null }
-                val typeArguments = if (everyStarSubstituted) {
-                    arguments.mapIndexed { index, argument ->
-                        argument.typeOrNull?.let { callRecursive(it) } ?: checkNotNull(substitutes[index])
-                    }
-                } else {
-                    arguments.mapNotNull { argument -> argument.typeOrNull?.let { callRecursive(it) } }
-                }
-                return@DeepRecursiveFunction KTypeRef(
-                    packageName = ownPackage,
-                    simpleName = NES(classId.relativeClassName.asString()),
-                    typeArguments = typeArguments,
-                    isTypeParameterRef = false,
-                    inEmptyPackage = ownPackage == null,
-                    isNullable = isNullable(),
-                    isInterface = classSymbol.owner.kind == ClassKind.INTERFACE,
-                    isValueClass = classSymbol.owner.isValue,
-                    // A source `@JvmInline value class` (and `kotlin.UInt`/`ULong`/`UByte`/`UShort`, which expose
-                    // an IR-identical shape) carries its single underlying field as its primary constructor's one
-                    // regular parameter. Reading it here lets `Scala3TypeMapping.tableStakesValueClassUnderlying`
-                    // erase a table-stakes value class to that underlying at a direct non-nullable param/return
-                    // position. A primitive underlying is not itself a value class, so this terminates; a nested
-                    // value class recurses once and is then rejected by the mapper's allowlist.
-                    valueClassUnderlying = ifOrNull(classSymbol.owner.isValue) {
-                        classSymbol.owner.primaryConstructor
-                            ?.regularParameters()
-                            ?.singleOrNull()
-                            ?.type
-                            ?.let { callRecursive(it) }
-                    },
-                    // A value class implementing an interface (`Ordinal : Comparable<Ordinal>`) is kept refused.
-                    // `classSymbol.owner.superTypes` is an ordinary, always-populated IrClass property already read
-                    // on the same owner by `extractClass` -- no not-yet-run phase, no lowering dependency.
-                    valueClassHasExtraSupertype = classSymbol.owner.isValue && classSymbol.owner.superTypes.any { !it.isKotlinAny() },
-                )
+            } else {
+                arguments.mapNotNull { argument -> argument.typeOrNull?.let { callRecursive(it) } }
+            }
+            return@DeepRecursiveFunction KTypeRef(
+                packageName = ownPackage,
+                simpleName = NES(classId.relativeClassName.asString()),
+                typeArguments = typeArguments,
+                isTypeParameterRef = false,
+                inEmptyPackage = ownPackage == null,
+                isNullable = isNullable(),
+                isInterface = classSymbol.owner.kind == ClassKind.INTERFACE,
+                isValueClass = classSymbol.owner.isValue,
+                // A source `@JvmInline value class` (and `kotlin.UInt`/`ULong`/`UByte`/`UShort`, which expose
+                // an IR-identical shape) carries its single underlying field as its primary constructor's one
+                // regular parameter. Reading it here lets `Scala3TypeMapping.tableStakesValueClassUnderlying`
+                // erase a table-stakes value class to that underlying at a direct non-nullable param/return
+                // position. A primitive underlying is not itself a value class, so this terminates; a nested
+                // value class recurses once and is then rejected by the mapper's allowlist.
+                valueClassUnderlying = ifOrNull(classSymbol.owner.isValue) {
+                    classSymbol.owner.primaryConstructor
+                        ?.regularParameters()
+                        ?.singleOrNull()
+                        ?.type
+                        ?.let { callRecursive(it) }
+                },
+                // A value class implementing an interface (`Ordinal : Comparable<Ordinal>`) is kept refused.
+                // `classSymbol.owner.superTypes` is an ordinary, always-populated IrClass property already read
+                // on the same owner by `extractClass` -- no not-yet-run phase, no lowering dependency.
+                valueClassHasExtraSupertype =
+                    classSymbol.owner.isValue && classSymbol.owner.superTypes.any { !it.isKotlinAny() },
+            )
         }
     }.asExtension()
 

@@ -17,8 +17,8 @@ import halotukozak.kettle.model.testing.shouldHaveRefusals
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
@@ -26,8 +26,7 @@ import org.junit.jupiter.params.provider.MethodSource
 /**
  * Pins [JvmErasure]'s bound-aware erasure to kotlinc's real javap descriptors for multi-bound method type
  * parameters. `JvmDescriptorsTest` pins the same strings; the two tables must stay in sync.
- */
-/*
+ *
  * kotlinc javap ground truth, default package (quoted verbatim):
  *   MethodAB -> (LA;)LA;                        MethodBA -> (LB;)LB;
  *   MethodMixedInterfaceFirst -> (LBase;)LBase; MethodMixedClassFirst -> (LBase;)LBase;
@@ -64,7 +63,8 @@ class JvmErasureBoundsTest {
         result.unsupported.shouldBeEmpty()
         val def = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .single { it.name == NES("pick") }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
@@ -113,7 +113,8 @@ class JvmErasureBoundsTest {
         result.unsupported.shouldBeEmpty()
         val def = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .single { it.name == NES("pick") }
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
@@ -144,7 +145,8 @@ class JvmErasureBoundsTest {
         result.unsupported.shouldHaveRefusals(UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER, 1)
         result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods shouldHaveNoMethodNamed NES("pick")
     }
 

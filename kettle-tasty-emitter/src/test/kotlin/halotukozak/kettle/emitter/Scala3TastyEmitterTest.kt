@@ -1,19 +1,19 @@
 package halotukozak.kettle.emitter
 
-import halotukozak.kettle.model.scala3.Scala3ClassUnit
-import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.pickle.NameTableWriter
 import halotukozak.kettle.emitter.pickle.Scala3TreePickler
 import halotukozak.kettle.emitter.pickle.TastyFileWriter
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test

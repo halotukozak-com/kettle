@@ -1,8 +1,8 @@
 package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.emitter.asm.Type
-import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.replace
 
@@ -565,7 +565,8 @@ sealed interface RuntimeBackingSpec {
                 descriptor.replace("Lscala/runtime/Nothing$;", "Ljava/lang/Void;") == hostDescriptor
             require(
                 hostDescriptor == descriptor || varargElementInternalName != null || directBridged ||
-                    reifiedClassParams.isNotEmpty() || nothingVoidDivergence || differsOnlyInReferenceClasses(descriptor, hostDescriptor),
+                    reifiedClassParams.isNotEmpty() || nothingVoidDivergence ||
+                    differsOnlyInReferenceClasses(descriptor, hostDescriptor),
             ) {
                 "Forwarder $name: hostDescriptor/descriptor divergence must be explained by a vararg, a " +
                     "suspend direct-bridge marker, a Nothing/Void erasure divergence, or a different bound " +

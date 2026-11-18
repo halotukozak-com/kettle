@@ -227,7 +227,9 @@ class MultiFileFacadeFixtureTest {
         withClue("$failureContext\n\n$content") {
             merged.topLevelProperties.map { it.name.toString() }.sorted() shouldEqual listOf("commonTag", "jvmTag")
         }
-        withClue("$failureContext\n\n$content") { merged.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/multifile/Merged") }
+        withClue("$failureContext\n\n$content") {
+            merged.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/multifile/Merged")
+        }
         merged.topLevelFunctions.forAll {
             withClue("function ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext") {
                 it.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/multifile/Merged")

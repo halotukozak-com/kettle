@@ -12,8 +12,8 @@ import halotukozak.kettle.util.shouldContainEntry
 import halotukozak.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -73,13 +73,9 @@ class NothingErasureAcceptanceTest {
         zip.names
     }
 
-    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray =
-        jar shouldContainEntry entryName
+    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray = jar shouldContainEntry entryName
 
-    data class NothingErasureFixture(
-        val plainJar: Path,
-        val derived: DerivedJarAssembler.DerivedJar,
-    )
+    data class NothingErasureFixture(val plainJar: Path, val derived: DerivedJarAssembler.DerivedJar,)
 
     /** Derives [fileName]/[fixture] through the real metadata (derived-jar) path and asserts every
      *  skip/diagnostic channel is empty BEFORE returning -- the evidence must be recorded even on a red run,
@@ -132,9 +128,10 @@ class NothingErasureAcceptanceTest {
         val facadeEntry = withClue({
             "no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}"
         }) {
-            jarEntryNames(derived.jar).singleOrNull {
-                it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
-            }.shouldNotBeNull()
+            jarEntryNames(derived.jar)
+                .singleOrNull {
+                    it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
+                }.shouldNotBeNull()
         }
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
         facadeFacts.shouldHaveMethod("boom", "(Ljava/lang/String;)Lscala/runtime/Nothing$;")
@@ -157,9 +154,10 @@ class NothingErasureAcceptanceTest {
         val facadeEntry = withClue({
             "no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}"
         }) {
-            jarEntryNames(derived.jar).singleOrNull {
-                it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
-            }.shouldNotBeNull()
+            jarEntryNames(derived.jar)
+                .singleOrNull {
+                    it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
+                }.shouldNotBeNull()
         }
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
         facadeFacts.shouldHaveMethod("pick", "(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;")

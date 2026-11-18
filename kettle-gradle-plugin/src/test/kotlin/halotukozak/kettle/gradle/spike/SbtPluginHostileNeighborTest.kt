@@ -5,8 +5,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -311,7 +311,8 @@ class SbtPluginHostileNeighborTest {
             // If consumerMain=present, the isolation is genuinely broken -- record it (below) and let this
             // assertion FAIL; never downgrade to a recording.
             fail(
-                "MANDATORY: 'consumerMain=absent' not found in '$forkProofLine' -- halotukozak.kettle.consumer.ConsumerMain " +
+                "MANDATORY: 'consumerMain=absent' not found in '$forkProofLine' -- " +
+                    "halotukozak.kettle.consumer.ConsumerMain " +
                     "is loadable from sbt's own classloader, meaning the plugin is leaking the tool coordinate " +
                     "onto the meta-build classpath.",
             )

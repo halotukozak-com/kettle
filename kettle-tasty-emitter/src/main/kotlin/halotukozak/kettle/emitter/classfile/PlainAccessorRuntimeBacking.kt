@@ -82,7 +82,8 @@ internal object PlainAccessorRuntimeBacking {
         hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): Set<NonEmptyString> {
         val firstHostBytes = superclassBytes(rootClassBytes, hostClassBytes)
-        return generateSequence(firstHostBytes) { bytes -> superclassBytes(bytes, hostClassBytes) }.take(MAX_SUPERCLASS_CHAIN_HOPS)
+        return generateSequence(firstHostBytes) { bytes -> superclassBytes(bytes, hostClassBytes) }
+            .take(MAX_SUPERCLASS_CHAIN_HOPS)
             .flatMap { ClassMemberTable.read(it).finalInstanceMethods }
             .toSet()
     }

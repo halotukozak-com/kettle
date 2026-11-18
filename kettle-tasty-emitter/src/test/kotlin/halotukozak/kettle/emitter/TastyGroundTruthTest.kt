@@ -63,7 +63,8 @@ class TastyGroundTruthTest {
         val layout = TastyDump.parse(referenceTasty)
         // scalac writes a trailing "Attributes" section after ASTs/Positions/Comments from Scala 3.4 on.
         val hasAttributes = ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 4)
-        layout.sectionNames shouldEqual listOf("ASTs", "Positions", "Comments") + if (hasAttributes) listOf("Attributes") else []
+        layout.sectionNames shouldEqual
+            listOf("ASTs", "Positions", "Comments") + if (hasAttributes) listOf("Attributes") else []
         layout.names[0] shouldEqual "ASTs"
         layout.sections[0].nameRef shouldEqual 0
     }

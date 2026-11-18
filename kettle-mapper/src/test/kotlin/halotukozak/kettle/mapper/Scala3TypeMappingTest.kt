@@ -661,9 +661,7 @@ class Scala3TypeMappingTest {
 
     @ParameterizedTest
     @MethodSource("primitiveArrayTable")
-    fun `no primitive-array type gains a new unrepresentableReason refusal`(
-        kotlinSimpleName: String,
-    ) {
+    fun `no primitive-array type gains a new unrepresentableReason refusal`(kotlinSimpleName: String,) {
         Scala3TypeMapping.unrepresentableReason(KTypeRef(NES("kotlin"), NES(kotlinSimpleName))).shouldBeNull()
     }
 
@@ -812,10 +810,9 @@ class Scala3TypeMappingTest {
         }
     }
 
-    private fun deepList(depth: Int, leaf: KTypeRef): KTypeRef =
-        (1..depth).fold(leaf) { argument, _ ->
-            KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [argument])
-        }
+    private fun deepList(depth: Int, leaf: KTypeRef): KTypeRef = (1..depth).fold(leaf) { argument, _ ->
+        KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [argument])
+    }
 
     companion {
         fun primitiveArrayDescriptorTable(): List<Array<Any>> =

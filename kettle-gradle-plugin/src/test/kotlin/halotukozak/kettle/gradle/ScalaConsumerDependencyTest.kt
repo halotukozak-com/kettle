@@ -46,17 +46,15 @@ class ScalaConsumerDependencyTest {
     companion {
         private const val CONSUMER_FQN = "kettle.consumer.dep.DepConsumer"
 
-        /**
-         * Exercises, in one consumer, the three TASTY-only shapes plus the plain top-level function's own
-         * facade forwarding:
-         *  - `Point(3, -4)` -- a case-class `apply`.
-         *  - `case Point(x, y) =>` -- a case-class pattern match WITH BINDING, which needs a real
-         *    `unapply` in TASTY. A Scala 3 consumer reading a plain Kotlin jar through Java
-         *    classfile interop could compile a *type test* (`p.isInstanceOf[Point]`) but never this.
-         *  - `p.manhattan()` -- an extension method called with dot-syntax, needing the TASTY `EXTENSION`
-         *    flag; Java interop has no notion of a Kotlin extension function at all.
-         *  - `describe(p)` -- a plain top-level function, needing the `MODULE$` facade forwarder.
-         */
+        // Exercises, in one consumer, the three TASTY-only shapes plus the plain top-level function's own
+        // facade forwarding:
+        // - `Point(3, -4)` -- a case-class `apply`.
+        // - `case Point(x, y) =>` -- a case-class pattern match WITH BINDING, which needs a real
+        // `unapply` in TASTY. A Scala 3 consumer reading a plain Kotlin jar through Java
+        // classfile interop could compile a *type test* (`p.isInstanceOf[Point]`) but never this.
+        // - `p.manhattan()` -- an extension method called with dot-syntax, needing the TASTY `EXTENSION`
+        // flag; Java interop has no notion of a Kotlin extension function at all.
+        // - `describe(p)` -- a plain top-level function, needing the `MODULE$` facade forwarder.
         //language=Scala
         private val CONSUMER_SOURCE = """
             package kettle.consumer.dep

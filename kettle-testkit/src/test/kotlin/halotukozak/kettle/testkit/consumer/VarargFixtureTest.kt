@@ -17,8 +17,8 @@ import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -66,9 +66,11 @@ class VarargFixtureTest {
      */
     private fun facadeClassBytes(jar: Path): Pair<String, ByteArray> = ZipFile(jar.toFile()).use { zip ->
         val entry = withClue({ $$"no kettle/vararg/*$package$.class entry found in $$jar" }) {
-            zip.classFiles().firstOrNull {
-                it.name.startsWith("kettle/vararg/") && it.name.endsWith($$"$package$.class")
-            }.shouldNotBeNull()
+            zip
+                .classFiles()
+                .firstOrNull {
+                    it.name.startsWith("kettle/vararg/") && it.name.endsWith($$"$package$.class")
+                }.shouldNotBeNull()
         }
         entry.name.removeSuffix(".class") to zip.getBytes(entry).shouldNotBeNull()
     }
@@ -487,7 +489,8 @@ class VarargFixtureTest {
         val maxOfAllHost = plainFacts.methods.singleOrNull { it.name == NES("maxOfAll") }
         val totalLengthHost = plainFacts.methods.singleOrNull { it.name == NES("totalLength") }
         sortedOfHost?.descriptor shouldEqual NES("([Ljava/lang/Comparable;)Ljava/util/List;")
-        maxOfAllHost?.descriptor shouldEqual NES("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;")
+        maxOfAllHost?.descriptor shouldEqual
+            NES("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;")
         totalLengthHost?.descriptor shouldEqual NES("([Ljava/lang/CharSequence;)I")
 
         val d = deriveRecording(tmp, "bounded-vararg")

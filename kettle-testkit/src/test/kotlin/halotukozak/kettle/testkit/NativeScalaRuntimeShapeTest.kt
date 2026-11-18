@@ -70,13 +70,19 @@ class NativeScalaRuntimeShapeTest {
         """.trimIndent() + "\n"
 
         /** Scala 3.10 compiles the last case of an exhaustive enum match without touching that case's field. */
-        private val LAST_ENUM_CASE_REF = MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Blue"), NES("Lkettle/gt/Color;"))
+        private val LAST_ENUM_CASE_REF =
+            MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Blue"), NES("Lkettle/gt/Color;"))
 
         /** 24 rows, Red/Green/Blue expanded to 3 refs. */
         private val FROZEN_CONSUMER_REFS: Set<MemberRef> = [
             MemberRef(RefKind.FIELD, NES("kettle/gt/Point$"), NES("MODULE$"), NES("Lkettle/gt/Point$;")),
             MemberRef(RefKind.METHOD, NES("kettle/gt/Point$"), NES("apply"), NES("(II)Lkettle/gt/Point;")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Point$"), NES("unapply"), NES("(Lkettle/gt/Point;)Lkettle/gt/Point;")),
+            MemberRef(
+                RefKind.METHOD,
+                NES("kettle/gt/Point$"),
+                NES("unapply"),
+                NES("(Lkettle/gt/Point;)Lkettle/gt/Point;"),
+            ),
             MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("_1"), NES("()I")),
             MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("_2"), NES("()I")),
             MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("x"), NES("()I")),
@@ -95,7 +101,12 @@ class NativeScalaRuntimeShapeTest {
             MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Green"), NES("Lkettle/gt/Color;")),
             MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Blue"), NES("Lkettle/gt/Color;")),
             MemberRef(RefKind.METHOD, NES("kettle/gt/Color$"), NES("values"), NES("()[Lkettle/gt/Color;")),
-            MemberRef(RefKind.METHOD, NES("kettle/gt/Color$"), NES("valueOf"), NES("(Ljava/lang/String;)Lkettle/gt/Color;")),
+            MemberRef(
+                RefKind.METHOD,
+                NES("kettle/gt/Color$"),
+                NES("valueOf"),
+                NES("(Ljava/lang/String;)Lkettle/gt/Color;"),
+            ),
             MemberRef(RefKind.METHOD, NES("kettle/gt/Color$"), NES("fromOrdinal"), NES("(I)Lkettle/gt/Color;")),
             MemberRef(RefKind.METHOD, NES("kettle/gt/Color"), NES("ordinal"), NES("()I")),
             MemberRef(RefKind.METHOD, NES("kettle/gt/Color"), NES("toString"), NES("()Ljava/lang/String;")),

@@ -27,8 +27,8 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
@@ -127,11 +127,12 @@ class ClassFileEditorTest {
         writer.visitField(AccessFlag.FINAL, NES("tag"), NES("Ljava/lang/String;"), null, null)
         writer.visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("n"), NES("I"), null, null)
 
-        val init = writer.visitMethod(
-            AccessFlag.PUBLIC,
-            NES("<init>"),
-            NES("(Ljava/lang/String;I)V"),
-        ).shouldNotBeNull()
+        val init = writer
+            .visitMethod(
+                AccessFlag.PUBLIC,
+                NES("<init>"),
+                NES("(Ljava/lang/String;I)V"),
+            ).shouldNotBeNull()
         init.visitCode()
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitMethodInsn(
@@ -161,11 +162,12 @@ class ClassFileEditorTest {
         init.visitMaxs(0, 0)
         init.visitEnd()
 
-        val describe = writer.visitMethod(
-            AccessFlag.PUBLIC or AccessFlag.FINAL,
-            NES("describe"),
-            NES("()Ljava/lang/String;"),
-        ).shouldNotBeNull()
+        val describe = writer
+            .visitMethod(
+                AccessFlag.PUBLIC or AccessFlag.FINAL,
+                NES("describe"),
+                NES("()Ljava/lang/String;"),
+            ).shouldNotBeNull()
         describe.visitCode()
         describe.visitTypeInsn(Opcode.NEW, NES("java/lang/StringBuilder"))
         describe.visitInsn(Opcode.DUP)
@@ -223,11 +225,12 @@ class ClassFileEditorTest {
         describe.visitMaxs(0, 0)
         describe.visitEnd()
 
-        val accessor = writer.visitMethod(
-            AccessFlag.PUBLIC or AccessFlag.STATIC,
-            NES($$"access$getN$p"),
-            NES("(Lkettle/fixture/Base;)I"),
-        ).shouldNotBeNull()
+        val accessor = writer
+            .visitMethod(
+                AccessFlag.PUBLIC or AccessFlag.STATIC,
+                NES($$"access$getN$p"),
+                NES("(Lkettle/fixture/Base;)I"),
+            ).shouldNotBeNull()
         accessor.visitCode()
         accessor.visitVarInsn(Opcode.ALOAD, 0)
         accessor.visitFieldInsn(
@@ -280,11 +283,12 @@ class ClassFileEditorTest {
         init.visitMaxs(0, 0)
         init.visitEnd()
 
-        val getTag = writer.visitMethod(
-            AccessFlag.PUBLIC or AccessFlag.FINAL,
-            NES("getTag"),
-            NES("()Ljava/lang/String;"),
-        ).shouldNotBeNull()
+        val getTag = writer
+            .visitMethod(
+                AccessFlag.PUBLIC or AccessFlag.FINAL,
+                NES("getTag"),
+                NES("()Ljava/lang/String;"),
+            ).shouldNotBeNull()
         getTag.visitCode()
         getTag.visitVarInsn(Opcode.ALOAD, 0)
         getTag.visitFieldInsn(
@@ -357,11 +361,12 @@ class ClassFileEditorTest {
             null,
             NES("java/lang/Object"),
         )
-        val baseInit = baseWriter.visitMethod(
-            AccessFlag.PUBLIC,
-            NES("<init>"),
-            NES("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"),
-        ).shouldNotBeNull()
+        val baseInit = baseWriter
+            .visitMethod(
+                AccessFlag.PUBLIC,
+                NES("<init>"),
+                NES("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            ).shouldNotBeNull()
         baseInit.visitCode()
         baseInit.visitVarInsn(Opcode.ALOAD, 0)
         baseInit.visitMethodInsn(
@@ -523,11 +528,12 @@ class ClassFileEditorTest {
             null,
         )
 
-        val init = writer.visitMethod(
-            AccessFlag.PUBLIC,
-            NES("<init>"),
-            NES("(Ljava/lang/String;Ljava/util/List;)V"),
-        ).shouldNotBeNull()
+        val init = writer
+            .visitMethod(
+                AccessFlag.PUBLIC,
+                NES("<init>"),
+                NES("(Ljava/lang/String;Ljava/util/List;)V"),
+            ).shouldNotBeNull()
         init.visitCode()
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitMethodInsn(
@@ -557,11 +563,12 @@ class ClassFileEditorTest {
         init.visitMaxs(0, 0)
         init.visitEnd()
 
-        val describe = writer.visitMethod(
-            AccessFlag.PUBLIC or AccessFlag.FINAL,
-            NES("describe"),
-            NES("()Ljava/lang/String;"),
-        ).shouldNotBeNull()
+        val describe = writer
+            .visitMethod(
+                AccessFlag.PUBLIC or AccessFlag.FINAL,
+                NES("describe"),
+                NES("()Ljava/lang/String;"),
+            ).shouldNotBeNull()
         describe.visitCode()
         describe.visitTypeInsn(Opcode.NEW, NES("java/lang/StringBuilder"))
         describe.visitInsn(Opcode.DUP)
@@ -668,11 +675,12 @@ class ClassFileEditorTest {
         init.visitMaxs(0, 0)
         init.visitEnd()
 
-        val getTag = writer.visitMethod(
-            AccessFlag.PUBLIC or AccessFlag.FINAL,
-            NES("getTag"),
-            NES("()Ljava/lang/String;"),
-        ).shouldNotBeNull()
+        val getTag = writer
+            .visitMethod(
+                AccessFlag.PUBLIC or AccessFlag.FINAL,
+                NES("getTag"),
+                NES("()Ljava/lang/String;"),
+            ).shouldNotBeNull()
         getTag.visitCode()
         getTag.visitVarInsn(Opcode.ALOAD, 0)
         getTag.visitFieldInsn(

@@ -1,12 +1,12 @@
 package halotukozak.kettle.emitter
 
-import halotukozak.kettle.model.scala3.Scala3ClassUnit
-import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -175,7 +175,8 @@ class ExtensionShapeAcceptanceTest {
         } else {
             withClue(
                 "expected pre-SIP-54 Scala ${ScalaOracle.scalaVersion} to still reject multi-source extension " +
-                    "resolution (architecturally absent below 3.4.0, per ExtensionGroundTruthTest), but it compiled:\n" +
+                    "resolution (architecturally absent below 3.4.0, per ExtensionGroundTruthTest), but it " +
+                    "compiled:\n" +
                     ok.output,
             ) {
                 ok.shouldNotCompile()

@@ -11,8 +11,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
@@ -76,7 +76,10 @@ class KettleKmpGroundTruthTest {
 
     private fun attributionTaskPath(result: BuildResult): String =
         withClue({ "no kettleAttachTasty* task ran -- tasks: ${result.tasks.map { it.path }}\n${result.output}" }) {
-            result.tasks.map { it.path }.firstOrNull { "kettleAttachTasty" in it }.shouldNotBeNull()
+            result.tasks
+                .map { it.path }
+                .firstOrNull { "kettleAttachTasty" in it }
+                .shouldNotBeNull()
         }
 
     @Test

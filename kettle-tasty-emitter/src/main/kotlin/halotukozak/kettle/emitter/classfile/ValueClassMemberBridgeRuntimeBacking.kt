@@ -23,7 +23,7 @@ import halotukozak.kettle.util.plus
  * written, never guessed.
  */
 internal object ValueClassMemberBridgeRuntimeBacking {
-    /** [apply]'s payload. `rootBytes` is the augmented root class. */
+    // [apply]'s payload. `rootBytes` is the augmented root class.
 
     /** One resolved bridge target. [fieldDescriptor] null means the non-static instance form (shape 2);
      *  non-null is the real underlying field's own descriptor, read only for the shape-1 GETFIELD. */
@@ -115,10 +115,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      *  [target] is a static twin (shape 1, [Target.fieldDescriptor] non-null); load every declared
      *  parameter from local slots; `INVOKEVIRTUAL`/`INVOKESTATIC` [target]; return [bridge]'s own return
      *  type (never [target]'s, which is always identical here by construction). */
-    fun MethodVisitor.emitBody(
-        bridge: RuntimeBackingSpec.ValueClassMemberBridge,
-        target: Target,
-    ) {
+    fun MethodVisitor.emitBody(bridge: RuntimeBackingSpec.ValueClassMemberBridge, target: Target,) {
         visitVarInsn(Opcode.ALOAD, 0)
         if (target.fieldDescriptor != null) {
             visitFieldInsn(

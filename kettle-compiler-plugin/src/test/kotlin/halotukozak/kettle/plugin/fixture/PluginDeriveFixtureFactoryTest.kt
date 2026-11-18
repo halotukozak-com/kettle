@@ -65,14 +65,17 @@ class PluginDeriveFixtureFactoryTest {
                 kind = spec.gateKind ?: error("fixture with skipKotlinLines has no gateKind")
                 "Kotlin line $kotlinLine"
             }
+
             spec.minScalaVersion?.let { !appliesToOracle(it) } == true -> {
                 kind = PluginDeriveGateKind.NOT_APPLICABLE
                 "Scala ${ScalaOracle.scalaVersion} (needs >= ${spec.minScalaVersion})"
             }
+
             spec.maxScalaVersion?.let { exceedsOracle(it) } == true -> {
                 kind = PluginDeriveGateKind.NOT_APPLICABLE
                 "Scala ${ScalaOracle.scalaVersion} (applies up to ${spec.maxScalaVersion})"
             }
+
             else -> return null
         }
         return gateSkipMessage(kind, gate, spec.skipReason)
@@ -93,5 +96,4 @@ class PluginDeriveFixtureFactoryTest {
 const val FIXTURE_FILTER_PROPERTY = "kettle.fixtureFilter"
 
 /** True when [folderName] contains [filter], or when [filter] is null or blank. */
-fun matchesFixtureFilter(folderName: String, filter: String?): Boolean =
-    filter.isNullOrBlank() || filter in folderName
+fun matchesFixtureFilter(folderName: String, filter: String?): Boolean = filter.isNullOrBlank() || filter in folderName

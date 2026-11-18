@@ -1,6 +1,5 @@
 package halotukozak.kettle.emitter
 
-import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.support.AstAddress
 import halotukozak.kettle.emitter.support.AstDecoder
@@ -9,6 +8,7 @@ import halotukozak.kettle.emitter.support.TastyDump
 import halotukozak.kettle.emitter.support.flatTags
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
@@ -18,8 +18,8 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotContain
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -192,13 +192,13 @@ class ClassLevelFBoundShapeAcceptanceTest {
     companion {
         val PKG = NES("kettle.fbound")
 
-        /** Real scalac's native class-level `TYPEPARAM T` preorder tag sequence for
-         *  `class Sorter[T <: Comparable[T]]`. */
+        // Real scalac's native class-level `TYPEPARAM T` preorder tag sequence for
+        // `class Sorter[T <: Comparable[T]]`.
         // MEASURED (both legs, 2026-09-28)
         val NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS: List<Int> =
             listOf(133, 163, 117, 64, 161, 117, 64, 116, 90, 116, 64, 6, 22)
 
-        /** Definition-node targets inside Sorter's native class-level `TYPEPARAM T`. */
+        // Definition-node targets inside Sorter's native class-level `TYPEPARAM T`.
         // MEASURED (both legs, 2026-09-28)
         val NATIVE_SORTER_SYMBOL_REF_TARGETS: List<String> = listOf("TYPEPARAM T", "TYPEDEF Sorter")
 

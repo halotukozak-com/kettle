@@ -16,7 +16,6 @@ import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.reason
 import org.objectweb.asm.Label
 
-
 /**
  * Shared body-emission + real-host verification for [RuntimeBackingSpec.DirectBoxBridge]: a
  * direct-position `kotlin.Result<T>` box/unbox bridge is the IDENTICAL bytecode shape whether it lands on
@@ -155,8 +154,11 @@ internal object DirectBoxBridgeRuntimeBacking {
                     erasedShapeMatches(wanted, Type.getMethodType(descriptor), bridge),
             ) { name to descriptor.toString() }
         }
-        val preferred = candidates.filter { it.first.contains('-') }.takeIf { bridge.paramBridgedIndices.isNotEmpty() && it.isNotEmpty() }
-            ?: candidates
+        val preferred =
+            candidates.filter { it.first.contains('-') }.takeIf {
+                bridge.paramBridgedIndices.isNotEmpty() && it.isNotEmpty()
+            }
+                ?: candidates
         return when (preferred.size) {
             1 -> BackingResult.Backed(
                 bridge.copy(hostName = NES(preferred.single().first), hostDescriptor = NES(preferred.single().second)),
@@ -248,7 +250,6 @@ internal object DirectBoxBridgeRuntimeBacking {
                     found = true
                     abort()
                 }
-
             },
         )
         return found
@@ -315,7 +316,9 @@ internal object DirectBoxBridgeRuntimeBacking {
             // trailing list), loaded by the parameter loop below exactly like any other position, never a
             // separate receiver clause here. This branch exists only so the shared DefaultReceiverSource
             // `when` stays exhaustive.
-            DefaultReceiverSource.LOAD_LEADING_PARAM -> error("${bridge.name}: DirectBoxBridge never carries LOAD_LEADING_PARAM")
+            DefaultReceiverSource.LOAD_LEADING_PARAM -> error(
+                "${bridge.name}: DirectBoxBridge never carries LOAD_LEADING_PARAM",
+            )
         }
 
         var slot = 1

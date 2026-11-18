@@ -17,9 +17,9 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -145,7 +145,16 @@ class CtorDefaultForwarderRuntimeBackingTest {
             emitApplyBody(forwarder, JvmInternalName("kettle/sample/Point"))
             insns
         } shouldEqual
-            listOf("NEW kettle/sample/Point", "DUP", "ILOAD 1", "ICONST_0", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "ARETURN")
+            listOf(
+                "NEW kettle/sample/Point",
+                "DUP",
+                "ILOAD 1",
+                "ICONST_0",
+                "LDC 2",
+                "ACONST_NULL",
+                "INVOKESPECIAL",
+                "ARETURN",
+            )
     }
 
     @Test

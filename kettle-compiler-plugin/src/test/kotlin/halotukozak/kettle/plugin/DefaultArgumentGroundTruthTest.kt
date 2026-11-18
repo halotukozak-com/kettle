@@ -7,8 +7,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.maps.shouldContainKey
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -87,7 +87,8 @@ class DefaultArgumentGroundTruthTest {
         members shouldContainKey BOX_CLASS_NAME
         val boxStatics = members.getValue(BOX_CLASS_NAME).staticMethods
         withClue(
-            "expected '$RESIZE_DEFAULT_MEMBER' on $BOX_CLASS_NAME (Box as leading receiver param, INVOKESTATIC-callable " +
+            "expected '$RESIZE_DEFAULT_MEMBER' on $BOX_CLASS_NAME (Box as leading receiver param, " +
+                "INVOKESTATIC-callable " +
                 "even though resize() itself is an instance method)",
         ) {
             boxStatics shouldContain RESIZE_DEFAULT_MEMBER

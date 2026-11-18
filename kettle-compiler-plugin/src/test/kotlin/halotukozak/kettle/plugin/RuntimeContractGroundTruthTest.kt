@@ -41,7 +41,8 @@ class RuntimeContractGroundTruthTest {
         ]
 
         /** Scala 3.10 compiles the last case of an exhaustive enum match without touching that case's field. */
-        private val LAST_ENUM_CASE_REF = MemberRef(RefKind.FIELD, NES("kettle/sample/Color$"), NES("BLUE"), NES("Lkettle/sample/Color;"))
+        private val LAST_ENUM_CASE_REF =
+            MemberRef(RefKind.FIELD, NES("kettle/sample/Color$"), NES("BLUE"), NES("Lkettle/sample/Color;"))
 
         private fun requiredConsumerRefs(): Set<MemberRef> =
             if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 10)) {
@@ -106,7 +107,10 @@ class RuntimeContractGroundTruthTest {
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
         val provided = RuntimeContract.REQUIRED.filter { ref ->
-            (ref.ownerInternalName == NES("kettle/sample/Point") || ref.ownerInternalName == NES("kettle/sample/Color")) &&
+            (
+                ref.ownerInternalName == NES("kettle/sample/Point") ||
+                    ref.ownerInternalName == NES("kettle/sample/Color")
+            ) &&
                 ref.name in [NES("equals"), NES("hashCode"), NES("toString")]
         }
         missing shouldNotContainAnyOf provided

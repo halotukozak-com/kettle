@@ -84,9 +84,11 @@ class ArrowShapeGroundTruthTest {
         withClue("reference compile failed:\n" + result.output) {
             result.success.shouldBeTrue()
         }
-        val actualLayout = Files.walk(out).use { paths ->
-            paths.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.toList()
-        }.sorted()
+        val actualLayout = Files
+            .walk(out)
+            .use { paths ->
+                paths.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.toList()
+            }.sorted()
 
         actualLayout shouldEqual NESTED_CLASS_TASTY_FILE_LAYOUT.sorted()
         withClue(

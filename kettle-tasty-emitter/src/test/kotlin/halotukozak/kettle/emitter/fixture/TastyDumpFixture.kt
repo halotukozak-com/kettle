@@ -11,9 +11,9 @@ import halotukozak.kettle.testkit.discoverFixtureDirs
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.maps.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.equals.shouldEqual
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -196,7 +196,8 @@ object TastyDumpFixtureRunner {
                 }
                 val order = spec.sources ?: run {
                     withClue(
-                        "$dir has ${scalaSources.size} .scala files (${scalaSources.keys}); add 'sources=A.scala,B.scala' " +
+                        "$dir has ${scalaSources.size} .scala files (${scalaSources.keys}); add " +
+                            "'sources=A.scala,B.scala' " +
                             "to setup.properties to fix their compile order",
                     ) {
                         scalaSources shouldHaveSize 1

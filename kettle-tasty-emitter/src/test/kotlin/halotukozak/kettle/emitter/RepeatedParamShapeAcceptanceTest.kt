@@ -1,10 +1,10 @@
 package halotukozak.kettle.emitter
 
-import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -128,8 +128,10 @@ class RepeatedParamShapeAcceptanceTest {
             tmp.resolve("out4"),
             extraClasspath = [dep],
         )
-        withClue("expected countArray(\"a\", \"b\") to be rejected -- countArray's parts param is NOT " +
-                "repeated -- but it compiled:\n" + ok.output) {
+        withClue(
+            "expected countArray(\"a\", \"b\") to be rejected -- countArray's parts param is NOT " +
+                "repeated -- but it compiled:\n" + ok.output,
+        ) {
             ok.shouldNotCompile()
         }
     }

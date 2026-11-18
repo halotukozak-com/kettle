@@ -135,11 +135,13 @@ class ClasspathIndex private constructor(
 
         private fun tocOf(root: Path): List<TocEntry> = if (Files.isDirectory(root)) {
             Files.walk(root).use { stream ->
-                stream.asSequence()
+                stream
+                    .asSequence()
                     .filter { !Files.isDirectory(it) && it.toString().endsWith(".class") }
                     .map { path -> NES(root.relativize(path).toString().replace(File.separatorChar, '/')) }
-                    .map { entryName -> TocEntry(JvmInternalName(entryName.removeSuffix(".class").toString()), entryName) }
-                    .toList()
+                    .map { entryName ->
+                        TocEntry(JvmInternalName(entryName.removeSuffix(".class").toString()), entryName)
+                    }.toList()
             }
         } else {
             ZipFile(root.toFile()).use { zip ->

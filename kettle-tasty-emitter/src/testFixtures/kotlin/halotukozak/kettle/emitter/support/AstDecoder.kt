@@ -198,7 +198,14 @@ object AstDecoder {
                     AstNode(tag, tagName, null, nameRef, names.getOrNull(nameRef), [callRecursive(reader, names)])
                 }
 
-                tag >= TastyFormat.firstASTTreeTag() -> AstNode(tag, tagName, null, null, null, [callRecursive(reader, names)])
+                tag >= TastyFormat.firstASTTreeTag() -> AstNode(
+                    tag,
+                    tagName,
+                    null,
+                    null,
+                    null,
+                    [callRecursive(reader, names)],
+                )
 
                 tag in LITERAL_CONST_TAGS -> {
                     // Consumes the correct number of bytes for a signed 2's-complement literal; not a

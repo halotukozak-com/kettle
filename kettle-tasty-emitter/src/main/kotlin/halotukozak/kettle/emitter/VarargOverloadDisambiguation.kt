@@ -135,10 +135,7 @@ internal object VarargOverloadDisambiguation {
         }
     }
 
-    private fun varargNames(
-        group: List<DescribedDef>,
-        existingNames: Set<String>,
-    ): Map<String, String> {
+    private fun varargNames(group: List<DescribedDef>, existingNames: Set<String>,): Map<String, String> {
         val varargs = group.mapNotNull { [def, d] -> d.varargElementInternalName?.let { def to it } }
         val proposed = varargs.associate { [def, elementName] ->
             keyOf(def) to $$"$${def.name}$vararg$$${simpleElementName(elementName)}"
@@ -156,10 +153,7 @@ internal object VarargOverloadDisambiguation {
      * its forwarder still targets that facade's own method. Declines when an owner is unknown or repeats,
      * or when a proposed name is already taken.
      */
-    private fun ownerNames(
-        group: List<DescribedDef>,
-        existingNames: Set<String>,
-    ): Map<String, String> {
+    private fun ownerNames(group: List<DescribedDef>, existingNames: Set<String>,): Map<String, String> {
         val owners = group.map { [def, _] -> def.jvmOwnerInternalName }
         val known = owners.filterNotNull()
         if (known.size != owners.size || known.toSet().size != known.size) return emptyMap()
@@ -172,8 +166,14 @@ internal object VarargOverloadDisambiguation {
     }
 
     private val PRIMITIVE_ELEMENT_NAMES = mapOf(
-        'Z' to "Boolean", 'B' to "Byte", 'C' to "Char", 'S' to "Short",
-        'I' to "Int", 'J' to "Long", 'F' to "Float", 'D' to "Double",
+        'Z' to "Boolean",
+        'B' to "Byte",
+        'C' to "Char",
+        'S' to "Short",
+        'I' to "Int",
+        'J' to "Long",
+        'F' to "Float",
+        'D' to "Double",
     )
 
     private fun simpleElementName(internalName: NonEmptyString): NonEmptyString =
