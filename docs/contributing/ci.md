@@ -28,7 +28,7 @@ Two things stop work early. First, the `lint` and `build` gate above: a red `lin
 | `test-gradle-plugin` | `./gradlew :kettle-gradle-plugin:test --continue`: the sbt/Mill spike tests, runs only the primary Scala leg on pull requests and every leg on every other event; the longest single task on a cold run (about 13 minutes of summed test time). Uploads `reports-test-gradle-plugin-scala-<ver>`. | writer on `main` (hosted runners only) |
 | `test-launchers` | `./gradlew :kettle-gradle-plugin:test --continue -PexternalLaunchers=only` with the launcher paths below: only the `external-launcher` classes (about half an hour), primary Scala leg, on `vars.CI_LONG_RUNNER`. Pull requests that change `kettle-sbt-plugin` or `kettle-mill-plugin` select it; nothing else does. Uploads `launcher-reports-scala-<ver>`, a name `collect-reports` does not merge because the paths overlap with `test-gradle-plugin`. | read-only |
 | `showcase` | publishes the plugin modules to the job-local test repository (`build/kettle-test-repo`), then builds `examples/feature-showcase/kotlin-lib` and runs the Scala consumer with `scala-cli`. Uploads nothing. | read-only |
-| `collect-reports` | waits for `test-plugin`, `test-rest`, `test-gradle-plugin` and `test-kt` (runs even if they failed), merges all `reports-*-scala-<ver>` artifacts and re-uploads them as `test-reports-scala-<ver>`. | none |
+| `collect-reports` | waits for `test-plugin`, `test-rest`, `test-gradle-plugin` and `test-kt` (runs even if they failed), merges all `reports-*-scala-<ver>` artifacts (the JUnit XML results) and re-uploads them as `test-reports-scala-<ver>`. | none |
 
 Every Gradle test invocation passes `--continue` (one failing module does not hide the others) and `-PscalaTestVersion=<ver>`.
 
@@ -174,3 +174,7 @@ There is no baseline: `config/ktlint/baseline.xml` is absent and every file ktli
 ## Draft pull requests
 
 Draft pull requests run no CI: the `matrix` and `lint` jobs skip them and every other job depends on `matrix`. Marking the pull request ready for review starts the run. Push, schedule and manual runs are unaffected.
+
+## Test report artifacts
+
+Each suite job uploads only its JUnit XML results (`reports-...`), which `collect-reports` merges and `skipped_tests.py` reads. The HTML report is the bulk of the data and is uploaded only when the job fails, under the name `html-reports-...` (or `html-launcher-reports-...`), which `collect-reports` does not merge. Artifacts live for three days. The repository is on a plan with a small artifact quota; when it is exhausted every upload fails with `Artifact storage quota has been hit`, so keep new uploads small and failure-only.

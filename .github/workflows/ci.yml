@@ -304,14 +304,22 @@ jobs:
       - name: Test Kotlin line ${{ matrix.kt }}
         run: ./gradlew :kettle-compiler-plugin:testKt${{ matrix.kt }} --continue -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test reports
+      - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-kt${{ matrix.kt }}-scala-${{ matrix.scala3-version }}
-          path: |
-            **/build/reports/tests/**
-            **/build/test-results/**/*.xml
+          path: "**/build/test-results/**/*.xml"
+          if-no-files-found: ignore
+          retention-days: 3
+
+      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
+      - name: Upload HTML test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: html-reports-test-kt${{ matrix.kt }}-scala-${{ matrix.scala3-version }}
+          path: "**/build/reports/tests/**"
           if-no-files-found: ignore
           retention-days: 3
 
@@ -352,14 +360,22 @@ jobs:
       - name: Test compiler plugin
         run: ./gradlew :kettle-compiler-plugin:test --continue -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test reports
+      - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-plugin-scala-${{ matrix.scala3-version }}
-          path: |
-            **/build/reports/tests/**
-            **/build/test-results/**/*.xml
+          path: "**/build/test-results/**/*.xml"
+          if-no-files-found: ignore
+          retention-days: 3
+
+      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
+      - name: Upload HTML test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: html-reports-test-plugin-scala-${{ matrix.scala3-version }}
+          path: "**/build/reports/tests/**"
           if-no-files-found: ignore
           retention-days: 3
 
@@ -398,14 +414,22 @@ jobs:
       - name: Build and test everything else
         run: ./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test reports
+      - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-rest-scala-${{ matrix.scala3-version }}
-          path: |
-            **/build/reports/tests/**
-            **/build/test-results/**/*.xml
+          path: "**/build/test-results/**/*.xml"
+          if-no-files-found: ignore
+          retention-days: 3
+
+      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
+      - name: Upload HTML test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: html-reports-test-rest-scala-${{ matrix.scala3-version }}
+          path: "**/build/reports/tests/**"
           if-no-files-found: ignore
           retention-days: 3
 
@@ -452,14 +476,22 @@ jobs:
           ./gradlew :kettle-gradle-plugin:test --continue
           -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test reports
+      - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-gradle-plugin-scala-${{ matrix.scala3-version }}
-          path: |
-            **/build/reports/tests/**
-            **/build/test-results/**/*.xml
+          path: "**/build/test-results/**/*.xml"
+          if-no-files-found: ignore
+          retention-days: 3
+
+      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
+      - name: Upload HTML test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: html-reports-test-gradle-plugin-scala-${{ matrix.scala3-version }}
+          path: "**/build/reports/tests/**"
           if-no-files-found: ignore
           retention-days: 3
 
@@ -507,14 +539,22 @@ jobs:
           -PscalaCliLauncher=/usr/local/bin/scala-cli
           -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test reports
+      - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: launcher-reports-scala-${{ matrix.scala3-version }}
-          path: |
-            **/build/reports/tests/**
-            **/build/test-results/**/*.xml
+          path: "**/build/test-results/**/*.xml"
+          if-no-files-found: ignore
+          retention-days: 3
+
+      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
+      - name: Upload HTML test report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: html-launcher-reports-scala-${{ matrix.scala3-version }}
+          path: "**/build/reports/tests/**"
           if-no-files-found: ignore
           retention-days: 3
 
@@ -600,7 +640,7 @@ jobs:
         scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
     steps:
       # Re-publishes the per-job reports under the canonical artifact name the gate scripts download
-      # (test-reports-scala-<ver>, layout <module>/build/reports/tests/<task>/...).
+      # (test-reports-scala-<ver>, layout <module>/build/test-results/<task>/*.xml).
       - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
@@ -613,13 +653,13 @@ jobs:
 
       - name: Assert the module layout survived the merge
         run: |
-          ls collected/kettle-compiler-plugin/build/reports/tests/test >/dev/null
-          ls collected/kettle-testkit/build/reports/tests/test >/dev/null
+          ls collected/kettle-compiler-plugin/build/test-results/test >/dev/null
+          ls collected/kettle-testkit/build/test-results/test >/dev/null
 
       # test-gradle-plugin runs only the primary leg on pull requests.
       - name: Assert the gradle-plugin report layout
         if: ${{ github.event_name != 'pull_request' || contains(fromJson(needs.matrix.outputs.primary-versions), matrix.scala3-version) }}
-        run: ls collected/kettle-gradle-plugin/build/reports/tests/test >/dev/null
+        run: ls collected/kettle-gradle-plugin/build/test-results/test >/dev/null
 
       - name: Count skipped tests
         run: python3 -I .github/scripts/skipped_tests.py collected --json skipped-tests-scala-${{ matrix.scala3-version }}.json --summary "$GITHUB_STEP_SUMMARY"
