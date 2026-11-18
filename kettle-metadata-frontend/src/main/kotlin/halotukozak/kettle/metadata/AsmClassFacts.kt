@@ -1,5 +1,6 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.nn
@@ -30,7 +31,7 @@ object AsmClassFacts {
     /** [outerInternalName] the enclosing class's own JVM internal name; [innerSimpleName] the nested
      * class's simple name (`null` for a local/anonymous entry); [isStatic] whether the nesting is static. */
     data class Nesting(
-        val outerInternalName: NonEmptyString,
+        val outerInternalName: JvmInternalName,
         val innerSimpleName: String?,
         val isStatic: Boolean,
     )
@@ -41,7 +42,7 @@ object AsmClassFacts {
     fun nestingOf(node: ClassNode): Nesting? = nullable {
         val entry = node.innerClasses?.firstOrNull { it.name == node.name }.nn()
         val outerName = entry.outerName.nn()
-        Nesting(NES(outerName), entry.innerName, entry.isStatic)
+        Nesting(JvmInternalName(outerName), entry.innerName, entry.isStatic)
     }
 
     /** Every nested/inner class's own internal name found in this class's `InnerClasses` table — the fallback
@@ -71,7 +72,7 @@ object AsmClassFacts {
             node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
                 ?: return null
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
-        return (listOf(host) + variants).any { it.callsReifiedMarker(node.name) }
+        return (listOf(host) + variants).any { it.callsReifiedMarker(JvmInternalName(node.name)) }
     }
 
     /**
@@ -88,7 +89,7 @@ object AsmClassFacts {
         bytes: ByteArray,
         jvmName: NonEmptyString,
         descriptor: NonEmptyString,
-        classBytes: (String) -> ByteArray? = { null },
+        classBytes: (JvmInternalName) -> ByteArray? = { null },
     ): Boolean {
         val node = readNode(bytes)
         val host =
@@ -96,7 +97,7 @@ object AsmClassFacts {
                 ?: return false
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
         return (listOf(host) + variants).all { method ->
-            method.instructions.all { insn -> insn.isSimpleForClassVariant(node.name, classBytes) }
+            method.instructions.all { insn -> insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes) }
         }
     }
 
@@ -105,8 +106,8 @@ object AsmClassFacts {
     }
 
     private fun AbstractInsnNode.isSimpleForClassVariant(
-        ownerInternalName: String,
-        classBytes: (String) -> ByteArray?,
+        ownerInternalName: JvmInternalName,
+        classBytes: (JvmInternalName) -> ByteArray?,
     ): Boolean = when (this) {
         is InvokeDynamicInsnNode -> {
             isStringConcat()
@@ -114,7 +115,7 @@ object AsmClassFacts {
 
         is TypeInsnNode -> {
             opcode != Opcodes.NEW || !desc.startsWith("$ownerInternalName\$") ||
-                isCloneableClass(desc, ownerInternalName, classBytes, mutableSetOf())
+                isCloneableClass(JvmInternalName(desc), ownerInternalName, classBytes, mutableSetOf())
         }
 
         is MethodInsnNode -> {
@@ -124,7 +125,7 @@ object AsmClassFacts {
         is FieldInsnNode -> {
             opcode != Opcodes.GETSTATIC || name != INSTANCE_FIELD ||
                 !owner.startsWith("$ownerInternalName\$") ||
-                isCloneableClass(owner, ownerInternalName, classBytes, mutableSetOf(), singleton = true)
+                isCloneableClass(JvmInternalName(owner), ownerInternalName, classBytes, mutableSetOf(), singleton = true)
         }
 
         else -> {
@@ -133,10 +134,10 @@ object AsmClassFacts {
     }
 
     private fun isCloneableClass(
-        name: String,
-        ownerInternalName: String,
-        classBytes: (String) -> ByteArray?,
-        visiting: MutableSet<String>,
+        name: JvmInternalName,
+        ownerInternalName: JvmInternalName,
+        classBytes: (JvmInternalName) -> ByteArray?,
+        visiting: MutableSet<JvmInternalName>,
         singleton: Boolean = false,
     ): Boolean {
         if (!visiting.add(name)) return true
@@ -150,7 +151,7 @@ object AsmClassFacts {
                     when {
                         insn is TypeInsnNode && insn.opcode == Opcodes.NEW &&
                             insn.desc.startsWith("$ownerInternalName\$") -> {
-                            isCloneableClass(insn.desc, ownerInternalName, classBytes, visiting)
+                            isCloneableClass(JvmInternalName(insn.desc), ownerInternalName, classBytes, visiting)
                         }
 
                         else -> {
@@ -209,7 +210,7 @@ object AsmClassFacts {
         return previous
     }
 
-    private fun MethodNode.callsReifiedMarker(ownerInternalName: String): Boolean = instructions.any { insn ->
+    private fun MethodNode.callsReifiedMarker(ownerInternalName: JvmInternalName): Boolean = instructions.any { insn ->
         when (insn) {
             is MethodInsnNode -> insn.owner == INTRINSICS && insn.name == REIFIED_MARKER
             is TypeInsnNode -> insn.opcode == Opcodes.NEW && insn.desc.startsWith("$ownerInternalName\$")
