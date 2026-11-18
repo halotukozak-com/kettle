@@ -1451,9 +1451,9 @@ Plans:
 **Plans:** 8 plans
 
 Plans:
-- [ ] 203-01-PLAN.md — V2: typed names in the testkit facts and class facts (about 49 sites; ASM Bridge overrides stay)
+- [x] 203-01-PLAN.md — V2: typed names in the testkit facts and class facts (about 49 sites; ASM Bridge overrides stay)
 - [x] 203-02-PLAN.md — V3 spike: nullable `JvmInternalName?` stays unboxed (javap), invariant, owner module, sidecar conversion point
-- [ ] 203-03-PLAN.md — V3 slice A: `JvmInternalName` in `kettle-util`, model, mapper, metadata-frontend, IR extractor (about 403 sites)
+- [x] 203-03-PLAN.md — V3 slice A: `JvmInternalName` in `kettle-util`, model, mapper, metadata-frontend, IR extractor (about 403 sites)
 - [ ] 203-03b-PLAN.md — V3 slice B: RuntimeBackingSpec family, codec, sidecar format, ASM overloads (about 582 sites)
 - [ ] 203-03c-PLAN.md — V3 slice C: module facade, case-class forwarders and backing, pass driver (about 368 sites)
 - [ ] 203-04a-PLAN.md — V3 slice D: the other 14 RuntimeBacking passes and ClassMemberTable (about 412 sites)
