@@ -23,6 +23,7 @@ import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -76,7 +77,7 @@ class OperatorAliasRuntimeBackingSpecTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
@@ -111,7 +112,7 @@ class OperatorAliasRuntimeBackingSpecTest {
             opcode: Opcode,
             owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             isInterface: Boolean,
         ) {
             insns += "${opcodeName(opcode)} $owner.$name$descriptor"
@@ -138,7 +139,7 @@ class OperatorAliasRuntimeBackingSpecTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? =
@@ -217,8 +218,8 @@ class OperatorAliasRuntimeBackingSpecTest {
         // the exact negative control the DESCRIPTOR SAFETY RULE (OperatorAliasRuntimeBacking's own KDoc,
         // restated for every runtime-backing kind in this file set) requires.
         val bogus = realForwarder.copy(
-            descriptor = NES("(Lkettle/extctx/Point;)Lkettle/extctx/Point;"),
-            hostDescriptor = NES("(Lkettle/extctx/Point;)Lkettle/extctx/Point;"),
+            descriptor = Descriptor("(Lkettle/extctx/Point;)Lkettle/extctx/Point;"),
+            hostDescriptor = Descriptor("(Lkettle/extctx/Point;)Lkettle/extctx/Point;"),
         )
         val bogusSpec = realSpec.copy(facade = realSpec.facade.copy(forwarders = [bogus]))
 

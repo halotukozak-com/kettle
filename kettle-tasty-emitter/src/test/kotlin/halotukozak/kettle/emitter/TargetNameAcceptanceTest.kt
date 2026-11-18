@@ -10,6 +10,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.RefKind
 import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
@@ -62,11 +63,11 @@ class TargetNameAcceptanceTest {
         val seqDescriptor = "(Lscala/collection/immutable/Seq;)I"
         refs.shouldExist {
             it.kind == RefKind.METHOD && it.name == NES($$"merge$vararg$String") &&
-                it.descriptor == NES(seqDescriptor)
+                it.descriptor == Descriptor(seqDescriptor)
         }
         refs.shouldExist {
             it.kind == RefKind.METHOD && it.name == NES($$"merge$vararg$Integer") &&
-                it.descriptor == NES(seqDescriptor)
+                it.descriptor == Descriptor(seqDescriptor)
         }
         refs.filter { it.name == NES("merge") }.shouldBeEmpty()
     }

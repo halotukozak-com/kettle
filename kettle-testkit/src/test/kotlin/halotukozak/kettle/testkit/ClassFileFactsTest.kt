@@ -3,6 +3,7 @@ package halotukozak.kettle.testkit
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldCompile
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContain
@@ -80,7 +81,7 @@ class ClassFileFactsTest {
             RefKind.METHOD,
             JvmInternalName("kettle/factsfixture/Point$"),
             NES("apply"),
-            NES("(II)Lkettle/factsfixture/Point;"),
+            Descriptor("(II)Lkettle/factsfixture/Point;"),
         )
     }
 

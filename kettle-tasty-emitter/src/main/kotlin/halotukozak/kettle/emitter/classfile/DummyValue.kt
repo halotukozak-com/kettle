@@ -2,6 +2,7 @@ package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NonEmptyString
 
 /**
@@ -11,7 +12,7 @@ import halotukozak.kettle.util.NonEmptyString
  * push. Shared by [DefaultForwarderRuntimeBacking] and [CtorDefaultForwarderRuntimeBacking], which
  * previously each carried their own byte-identical private copy.
  */
-internal fun MethodVisitor.pushDummy(descriptor: NonEmptyString) {
+internal fun MethodVisitor.pushDummy(descriptor: Descriptor) {
     when (descriptor.toString()) {
         "J" -> visitInsn(Opcode.LCONST_0)
         "F" -> visitInsn(Opcode.FCONST_0)

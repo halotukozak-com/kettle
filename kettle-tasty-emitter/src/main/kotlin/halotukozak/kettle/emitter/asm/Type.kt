@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.asm
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -24,8 +25,8 @@ value class Type private constructor(val underlying: ASMType) {
     val internalName: JvmInternalName
         get() = JvmInternalName(underlying.internalName)
 
-    val descriptor: NonEmptyString
-        get() = NES(underlying.descriptor)
+    val descriptor: Descriptor
+        get() = Descriptor(underlying.descriptor)
 
     val sort: Sort
         get() = Sort(underlying.sort)
@@ -65,7 +66,7 @@ value class Type private constructor(val underlying: ASMType) {
 
         val DOUBLE: Type = Type(ASMType.DOUBLE_TYPE)
 
-        fun getType(typeDescriptor: NonEmptyString): Type = Type(ASMType.getType(typeDescriptor.toString()))
+        fun getType(typeDescriptor: Descriptor): Type = Type(ASMType.getType(typeDescriptor.toString()))
 
         /**
          * Returns the [Type] corresponding to the given class.
@@ -81,8 +82,7 @@ value class Type private constructor(val underlying: ASMType) {
 
         fun getObjectType(internalName: JvmInternalName): Type = Type(ASMType.getObjectType(internalName.toString()))
 
-        fun getMethodType(methodDescriptor: NonEmptyString): Type =
-            Type(ASMType.getMethodType(methodDescriptor.toString()))
+        fun getMethodType(methodDescriptor: Descriptor): Type = Type(ASMType.getMethodType(methodDescriptor.toString()))
 
         fun getMethodType(returnType: Type, argumentTypes: List<Type>): Type = Type(
             ASMType.getMethodType(
@@ -91,38 +91,36 @@ value class Type private constructor(val underlying: ASMType) {
             ),
         )
 
-        fun getArgumentTypes(methodDescriptor: NonEmptyString): List<Type> =
+        fun getArgumentTypes(methodDescriptor: Descriptor): List<Type> =
             ASMType.getArgumentTypes(methodDescriptor.toString()).map {
                 Type(it)
             }
 
         fun getArgumentTypes(method: Method): List<Type> = ASMType.getArgumentTypes(method).map { Type(it) }
 
-        fun getReturnType(methodDescriptor: NonEmptyString): Type =
-            Type(ASMType.getReturnType(methodDescriptor.toString()))
+        fun getReturnType(methodDescriptor: Descriptor): Type = Type(ASMType.getReturnType(methodDescriptor.toString()))
 
         fun getReturnType(method: Method): Type = Type(ASMType.getReturnType(method))
 
         fun getInternalName(clazz: Class<*>): JvmInternalName = JvmInternalName(ASMType.getInternalName(clazz))
 
-        fun getDescriptor(clazz: Class<*>): NonEmptyString = NES(ASMType.getDescriptor(clazz))
+        fun getDescriptor(clazz: Class<*>): Descriptor = Descriptor(ASMType.getDescriptor(clazz))
 
-        fun getConstructorDescriptor(constructor: Constructor<*>): NonEmptyString =
-            NES(ASMType.getConstructorDescriptor(constructor))
+        fun getConstructorDescriptor(constructor: Constructor<*>): Descriptor =
+            Descriptor(ASMType.getConstructorDescriptor(constructor))
 
-        fun getMethodDescriptor(returnType: Type, argumentTypes: List<Type>): NonEmptyString = NES(
+        fun getMethodDescriptor(returnType: Type, argumentTypes: List<Type>): Descriptor = Descriptor(
             ASMType.getMethodDescriptor(
                 returnType.underlying,
                 *argumentTypes.map { it.underlying }.toTypedArray(),
             ),
         )
 
-        fun getMethodDescriptor(method: Method): String = ASMType.getMethodDescriptor(method)
+        fun getMethodDescriptor(method: Method): Descriptor = Descriptor(ASMType.getMethodDescriptor(method))
 
-        fun getArgumentCount(methodDescriptor: NonEmptyString): Int =
-            ASMType.getArgumentCount(methodDescriptor.toString())
+        fun getArgumentCount(methodDescriptor: Descriptor): Int = ASMType.getArgumentCount(methodDescriptor.toString())
 
-        fun getArgumentsAndReturnSizes(methodDescriptor: NonEmptyString): Int =
+        fun getArgumentsAndReturnSizes(methodDescriptor: Descriptor): Int =
             ASMType.getArgumentsAndReturnSizes(methodDescriptor.toString())
     }
 

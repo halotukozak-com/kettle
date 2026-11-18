@@ -23,6 +23,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.model.scala3.scalaJvmName
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -32,9 +33,10 @@ import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.replaceFirstChar
+import halotukozak.kettle.util.toDescriptor
 
 /** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (javap-measured). */
-private val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = NES("Lkotlin/jvm/internal/DefaultConstructorMarker;")
+private val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = Descriptor("Lkotlin/jvm/internal/DefaultConstructorMarker;")
 
 /**
  * Builds one [DefaultForwarder] for [def] (a default-argument overload (a trailing run, or one
@@ -135,7 +137,7 @@ internal fun buildDefaultForwarder(
             name = scalaJvmName(def.name),
             descriptor = descriptor,
             hostInternalName = host,
-            defaultMethodDescriptor = NES(defaultMethodDescriptor),
+            defaultMethodDescriptor = defaultMethodDescriptor.toDescriptor(),
             receiverSource = receiverSource,
             mask = forward.mask,
             droppedParamDescriptors = forward.droppedParams.map {
@@ -201,7 +203,7 @@ internal fun buildOperatorAlias(
  * name is mangled, and for a name kotlinc itself mangled with the value-class `-impl` suffix: that name
  * belongs to a static helper with a different descriptor, not to a user-declared member.
  */
-private fun encodedNameForwardDescriptor(def: Scala3DefDef): NonEmptyString? = nullable {
+private fun encodedNameForwardDescriptor(def: Scala3DefDef): Descriptor? = nullable {
     assume(def.synthesis == null && def.name != CONSTRUCTOR_NAME && scalaJvmName(def.name) != def.name)
     assume(!def.valueClassMangledHost && !def.valueClassMemberBridge)
     assume(def.jvmMethodName?.endsWith("-impl") != true)
@@ -301,7 +303,7 @@ internal fun buildGetterBridge(
             descriptor = JvmDescriptors.methodDescriptor([], value.type),
             hostInternalName = host,
             hostName = value.jvmGetterName ?: kotlinGetterName(value.name),
-            hostDescriptor = NES("()Ljava/lang/Object;"),
+            hostDescriptor = Descriptor("()Ljava/lang/Object;"),
             returnBridged = true,
             receiverSource = receiverSource,
             companionOuterInternalName = companionOuterInternalName,
@@ -366,7 +368,7 @@ internal fun buildDirectBoxBridge(
             } else {
                 def.jvmMethodName ?: def.name
             },
-            hostDescriptor = NES(hostDescriptor),
+            hostDescriptor = hostDescriptor.toDescriptor(),
             returnBridged = def.directBridgeReturn,
             paramBridgedIndices = bridged,
             receiverSource = receiverSource,
@@ -453,7 +455,7 @@ internal fun buildCtorDefaultForwarder(
     val defaultCtorDescriptor = "($fullParamDescriptors" + "I$DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)V"
     CtorDefaultForwarder(
         descriptor = descriptor,
-        defaultCtorDescriptor = NES(defaultCtorDescriptor),
+        defaultCtorDescriptor = defaultCtorDescriptor.toDescriptor(),
         mask = forward.mask,
         droppedParamDescriptors = forward.droppedParams.map {
             JvmDescriptors.descriptorOf(it.type)

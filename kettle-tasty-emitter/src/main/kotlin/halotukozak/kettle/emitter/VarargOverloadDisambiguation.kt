@@ -7,6 +7,7 @@ import halotukozak.kettle.emitter.classfile.isObjectArrayDescriptor
 import halotukozak.kettle.emitter.classfile.isPrimitiveArrayDescriptor
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -29,8 +30,8 @@ internal object VarargOverloadDisambiguation {
      *  diverge on a `Nothing` component (facade keeps `scala.runtime.Nothing$`, host erases to
      *  `java.lang.Void`), and are identical for every other ordinary, non-vararg, Nothing-free def. */
     data class ForwarderDescriptors(
-        val facade: NonEmptyString,
-        val host: NonEmptyString,
+        val facade: Descriptor,
+        val host: Descriptor,
         /** The element's internal name for a reference array, or the whole array descriptor (`[B`) for a
          *  primitive array; null when the last parameter is not a repeated one. */
         val varargElementInternalName: JvmInternalName?,
@@ -179,7 +180,7 @@ internal object VarargOverloadDisambiguation {
 
     private fun simpleElementName(internalName: JvmInternalName): String {
         val name = internalName.toString()
-        return if (internalName.toNonEmptyString().isPrimitiveArrayDescriptor) {
+        return if (internalName.isPrimitiveArrayDescriptor) {
             PRIMITIVE_ELEMENT_NAMES.getValue(name[1])
         } else {
             name.substringAfterLast('/').substringAfterLast('$')

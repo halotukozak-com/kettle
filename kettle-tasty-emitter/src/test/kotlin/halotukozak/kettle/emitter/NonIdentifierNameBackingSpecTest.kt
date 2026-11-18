@@ -11,6 +11,7 @@ import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldHaveSize
@@ -77,7 +78,7 @@ class NonIdentifierNameBackingSpecTest {
 
         alias.name shouldEqual NES($$"add$u0020one")
         alias.realMethodName shouldEqual NES("add one")
-        alias.descriptor shouldEqual NES("()I")
+        alias.descriptor shouldEqual Descriptor("()I")
     }
 
     @Test
@@ -106,7 +107,7 @@ class NonIdentifierNameBackingSpecTest {
             .single()
             .operatorAliases
             .single()
-            .descriptor shouldEqual NES("(Ljava/lang/String;I)I")
+            .descriptor shouldEqual Descriptor("(Ljava/lang/String;I)I")
     }
 
     @Test
@@ -152,7 +153,7 @@ class NonIdentifierNameBackingSpecTest {
     fun `names containing spaces and percent signs survive the sidecar text`() {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES($$"a$u0020b"),
-            descriptor = NES("()I"),
+            descriptor = Descriptor("()I"),
             hostInternalName = JvmInternalName("kettle/sample/Registry"),
             hostIsStatic = true,
             hostName = NES("a b%20c"),

@@ -1,5 +1,6 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -63,7 +64,7 @@ object AsmClassFacts {
     fun hostHoldsReifiedMarker(
         bytes: ByteArray,
         jvmName: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
     ): Boolean? {
         val node = ClassNode().also {
             ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
@@ -88,7 +89,7 @@ object AsmClassFacts {
     fun reifiedMarkersAreSimple(
         bytes: ByteArray,
         jvmName: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         classBytes: (JvmInternalName) -> ByteArray? = { null },
     ): Boolean {
         val node = readNode(bytes)

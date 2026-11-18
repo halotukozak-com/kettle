@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.classfile
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
@@ -16,7 +17,7 @@ object JvmNames {
     val MODULE_FIELD: NonEmptyString = NES("MODULE$")
 
     /** A no-argument, `void`-returning method descriptor, e.g. a default constructor's. */
-    val NO_ARG_VOID_DESCRIPTOR: NonEmptyString = NES("()V")
+    val NO_ARG_VOID_DESCRIPTOR: Descriptor = Descriptor("()V")
 
     /** kotlinc's own static factory for a boxed value class / `kotlin.Result`, e.g. `Result.box-impl`. */
     val BOX_IMPL: NonEmptyString = NES("box-impl")

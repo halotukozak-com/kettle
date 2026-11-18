@@ -13,6 +13,7 @@ import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
@@ -42,7 +43,7 @@ fun instructionsOf(
             override fun visitMethod(
                 access: AccessFlag,
                 name: NonEmptyString,
-                descriptor: NonEmptyString,
+                descriptor: Descriptor,
                 signature: String?,
                 exceptions: List<NonEmptyString>,
             ): MethodVisitor? = ifOrNull(name.toString() == methodName && descriptor.toString() == methodDescriptor) {
@@ -59,7 +60,7 @@ fun instructionsOf(
                         opcode: Opcode,
                         owner: JvmInternalName,
                         name: NonEmptyString,
-                        descriptor: NonEmptyString,
+                        descriptor: Descriptor,
                         isInterface: Boolean,
                     ) {
                         val op = when (opcode) {
@@ -88,7 +89,7 @@ fun isStaticMethod(
             override fun visitMethod(
                 access: AccessFlag,
                 name: NonEmptyString,
-                descriptor: NonEmptyString,
+                descriptor: Descriptor,
                 signature: String?,
                 exceptions: List<NonEmptyString>,
             ): MethodVisitor? {

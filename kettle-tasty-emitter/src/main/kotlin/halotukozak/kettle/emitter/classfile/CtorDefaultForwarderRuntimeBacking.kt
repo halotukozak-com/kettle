@@ -6,6 +6,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.isConstructor
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
@@ -32,7 +33,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
     /** `<init>` descriptor -> true when declared NON-static (an `<init>` is never static; kept for symmetry
      *  with `DefaultForwarderRuntimeBacking.readStaticMembers`'s own shape), built via the shared
      *  `readDeclaredMembers` walker. */
-    private fun readInstanceInitDescriptors(classBytes: ByteArray): Map<NonEmptyString, Boolean> = buildMap {
+    private fun readInstanceInitDescriptors(classBytes: ByteArray): Map<Descriptor, Boolean> = buildMap {
         ClassReader(classBytes).visit(
             onMethod = { access, name, descriptor ->
                 if (name.isConstructor) this[descriptor] = !access.isStatic

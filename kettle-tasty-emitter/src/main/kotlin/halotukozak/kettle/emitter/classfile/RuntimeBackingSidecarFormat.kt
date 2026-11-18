@@ -8,6 +8,7 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.replace
+import halotukozak.kettle.util.toDescriptor
 import halotukozak.kettle.util.toNonEmpty
 
 /**
@@ -85,7 +86,11 @@ internal fun splitBoxedReturn(parts: List<NonEmptyString>): SplitBoxedReturn {
     return if (present) {
         SplitBoxedReturn(
             RuntimeBackingSpec
-                .BoxedReturn(parts[parts.size - 3].toInternalName(), parts[parts.size - 2], parts.last() == NES("1")),
+                .BoxedReturn(
+                    parts[parts.size - 3].toInternalName(),
+                    parts[parts.size - 2].toDescriptor(),
+                    parts.last() == NES("1"),
+                ),
             parts.dropLast(4),
         )
     } else {
@@ -235,7 +240,7 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     // token, then an optional trailing " vararg <hostDescriptor> <element>" triple, so an existing
     // 5-or-8-part line still parses identically.
     val hasDirectBridge = rawParts.size >= 4 && rawParts[rawParts.size - 4] == FORWARDER_DIRECT_BRIDGE
-    val directBridgeHostDescriptor = ifOrNull(hasDirectBridge) { rawParts[rawParts.size - 3] }
+    val directBridgeHostDescriptor = ifOrNull(hasDirectBridge) { rawParts[rawParts.size - 3].toDescriptor() }
     val directBridgeReturn = hasDirectBridge && rawParts[rawParts.size - 2] == NES("1")
     val directBridgeParamIndices = if (hasDirectBridge) {
         rawParts[rawParts.size - 1].let { text ->
@@ -252,12 +257,12 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     // carrying suffixes). Stripped before the vararg check so an existing vararg-only sidecar line still
     // parses unchanged.
     val hasHostDesc = afterMangled.size >= 2 && afterMangled[afterMangled.size - 2] == FORWARDER_HOST_DESC
-    val hostDescOnly = ifOrNull(hasHostDesc) { afterMangled[afterMangled.size - 1] }
+    val hostDescOnly = ifOrNull(hasHostDesc) { afterMangled[afterMangled.size - 1].toDescriptor() }
     val afterHostDesc = if (hasHostDesc) afterMangled.dropLast(2) else afterMangled
     val hasVararg = afterHostDesc.size >= 3 &&
         afterHostDesc[afterHostDesc.size - 3] == FORWARDER_VARARG
     val parts = if (hasVararg) afterHostDesc.dropLast(3) else afterHostDesc
-    val varargHostDescriptor = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 2] }
+    val varargHostDescriptor = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 2].toDescriptor() }
     val varargElement = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 1] }
     require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$originalLine'" }
     val hostIsStatic = when (parts[4]) {
@@ -276,14 +281,14 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     }
     return Forwarder(
         parts[0].unescapeSidecarName(),
-        parts[2],
+        parts[2].toDescriptor(),
         parts[3].toInternalName(),
         hostIsStatic,
         hostName = parts[1].unescapeSidecarName(),
         companionOuterInternalName = companionOuter?.toInternalName(),
         companionFieldName = companionField,
         hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
-        hostDescriptor = directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2],
+        hostDescriptor = directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2].toDescriptor(),
         varargElementInternalName = varargElement?.toInternalName(),
         directBridgeReturn = directBridgeReturn,
         directBridgeParamIndices = directBridgeParamIndices,

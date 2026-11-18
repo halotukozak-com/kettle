@@ -1,5 +1,6 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -158,7 +159,7 @@ private fun nestedClass(
 class ReifiedMarkerScanTest {
     private fun nestedIsSimple(nested: ByteArray?): Boolean {
         val bytes = hostClass { staticMethod("viaObject") { instantiateNestedClassThenReturnArgument() } }
-        return AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("viaObject"), NES(ID_DESC)) { name ->
+        return AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("viaObject"), Descriptor(ID_DESC)) { name ->
             nested.takeIf { name.toString() == NESTED }
         }
     }
@@ -202,14 +203,17 @@ class ReifiedMarkerScanTest {
     fun `a host method without a marker call is marker free`() {
         val bytes = hostClass { staticMethod("plainInline") { returnArgument() } }
 
-        AsmClassFacts.hostHoldsReifiedMarker(bytes, NES("plainInline"), NES(ID_DESC)).shouldNotBeNull().shouldBeFalse()
+        AsmClassFacts
+            .hostHoldsReifiedMarker(bytes, NES("plainInline"), Descriptor(ID_DESC))
+            .shouldNotBeNull()
+            .shouldBeFalse()
     }
 
     @Test
     fun `a host method that calls reifiedOperationMarker holds a marker`() {
         val bytes = hostClass { staticMethod("isA") { callMarkerThenReturnArgument() } }
 
-        AsmClassFacts.hostHoldsReifiedMarker(bytes, NES("isA"), NES(ID_DESC)).shouldNotBeNull().shouldBeTrue()
+        AsmClassFacts.hostHoldsReifiedMarker(bytes, NES("isA"), Descriptor(ID_DESC)).shouldNotBeNull().shouldBeTrue()
     }
 
     @Test
@@ -219,50 +223,56 @@ class ReifiedMarkerScanTest {
             staticMethod("withDefault\$default") { callMarkerThenReturnArgument() }
         }
 
-        AsmClassFacts.hostHoldsReifiedMarker(bytes, NES("withDefault"), NES(ID_DESC)).shouldNotBeNull().shouldBeTrue()
+        AsmClassFacts
+            .hostHoldsReifiedMarker(bytes, NES("withDefault"), Descriptor(ID_DESC))
+            .shouldNotBeNull()
+            .shouldBeTrue()
     }
 
     @Test
     fun `a host that instantiates one of its own nested classes is treated as marker bearing`() {
         val bytes = hostClass { staticMethod("viaObject") { instantiateNestedClassThenReturnArgument() } }
 
-        AsmClassFacts.hostHoldsReifiedMarker(bytes, NES("viaObject"), NES(ID_DESC)).shouldNotBeNull().shouldBeTrue()
+        AsmClassFacts
+            .hostHoldsReifiedMarker(bytes, NES("viaObject"), Descriptor(ID_DESC))
+            .shouldNotBeNull()
+            .shouldBeTrue()
     }
 
     @Test
     fun `a missing host method is unknown`() {
         val bytes = hostClass { staticMethod("plainInline") { returnArgument() } }
 
-        AsmClassFacts.hostHoldsReifiedMarker(bytes, NES("absent"), NES(ID_DESC)).shouldBeNull()
-        AsmClassFacts.hostHoldsReifiedMarker(bytes, NES("plainInline"), NES("()V")).shouldBeNull()
+        AsmClassFacts.hostHoldsReifiedMarker(bytes, NES("absent"), Descriptor(ID_DESC)).shouldBeNull()
+        AsmClassFacts.hostHoldsReifiedMarker(bytes, NES("plainInline"), Descriptor("()V")).shouldBeNull()
     }
 
     @Test
     fun `is, as and class-literal markers are simple`() {
         val bytes = hostClass { staticMethod("isA") { markerOfKindThenReturnArgument(3, 1, 4) } }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("isA"), NES(ID_DESC)).shouldBeTrue()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("isA"), Descriptor(ID_DESC)).shouldBeTrue()
     }
 
     @Test
     fun `a typeOf marker is not simple`() {
         val bytes = hostClass { staticMethod("kindOf") { markerOfKindThenReturnArgument(3, 6) } }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("kindOf"), NES(ID_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("kindOf"), Descriptor(ID_DESC)).shouldBeFalse()
     }
 
     @Test
     fun `a safe-cast marker is not simple`() {
         val bytes = hostClass { staticMethod("safe") { markerOfKindThenReturnArgument(2) } }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("safe"), NES(ID_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("safe"), Descriptor(ID_DESC)).shouldBeFalse()
     }
 
     @Test
     fun `a host that instantiates one of its own nested classes is not simple`() {
         val bytes = hostClass { staticMethod("viaObject") { instantiateNestedClassThenReturnArgument() } }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("viaObject"), NES(ID_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("viaObject"), Descriptor(ID_DESC)).shouldBeFalse()
     }
 
     @Test
@@ -272,7 +282,7 @@ class ReifiedMarkerScanTest {
             staticMethod("withDefault\$default") { markerOfKindThenReturnArgument(3, 1) }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("withDefault"), NES(ID_DESC)).shouldBeTrue()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("withDefault"), Descriptor(ID_DESC)).shouldBeTrue()
     }
 
     @Test
@@ -282,21 +292,21 @@ class ReifiedMarkerScanTest {
             staticMethod("withDefault\$default") { markerOfKindThenReturnArgument(6) }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("withDefault"), NES(ID_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("withDefault"), Descriptor(ID_DESC)).shouldBeFalse()
     }
 
     @Test
     fun `a marker call without constant operands is not simple`() {
         val bytes = hostClass { staticMethod("computed") { callMarkerThenReturnArgumentWithComputedKind() } }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("computed"), NES(ID_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("computed"), Descriptor(ID_DESC)).shouldBeFalse()
     }
 
     @Test
     fun `a missing host method is not simple`() {
         val bytes = hostClass { staticMethod("plainInline") { returnArgument() } }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("absent"), NES(ID_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("absent"), Descriptor(ID_DESC)).shouldBeFalse()
     }
 
     @Test
@@ -307,7 +317,7 @@ class ReifiedMarkerScanTest {
             ) { markerThenIndy("java/lang/invoke/StringConcatFactory", "makeConcatWithConstants") }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("describe"), NES(ID_DESC)).shouldBeTrue()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("describe"), Descriptor(ID_DESC)).shouldBeTrue()
     }
 
     @Test
@@ -316,6 +326,6 @@ class ReifiedMarkerScanTest {
             staticMethod("supplier") { markerThenIndy("java/lang/invoke/LambdaMetafactory", "metafactory") }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("supplier"), NES(ID_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("supplier"), Descriptor(ID_DESC)).shouldBeFalse()
     }
 }

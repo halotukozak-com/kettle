@@ -1,5 +1,6 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.substringAfterLast
 import io.kotest.assertions.throwables.shouldThrow

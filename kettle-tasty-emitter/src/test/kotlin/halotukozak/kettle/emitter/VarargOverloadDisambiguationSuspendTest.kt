@@ -4,6 +4,7 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.equals.shouldEqual
@@ -38,7 +39,7 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
-        descriptors.host shouldEqual NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        descriptors.host shouldEqual Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         descriptors.host shouldEqual descriptors.facade
         descriptors.varargElementInternalName.shouldBeNull()
     }
@@ -56,7 +57,7 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
-        descriptors.host shouldEqual NES("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        descriptors.host shouldEqual Descriptor("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         descriptors.host shouldEqual descriptors.facade
     }
 
@@ -78,7 +79,7 @@ class VarargOverloadDisambiguationSuspendTest {
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
         descriptors.host shouldEqual
-            NES(
+            Descriptor(
                 "(Lkettle/sample/Logger;Lkettle/sample/Box;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             )
         descriptors.host shouldEqual descriptors.facade
@@ -94,7 +95,7 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
-        descriptors.host shouldEqual NES("(I)I")
+        descriptors.host shouldEqual Descriptor("(I)I")
         descriptors.host shouldEqual descriptors.facade
     }
 }

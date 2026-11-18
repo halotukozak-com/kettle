@@ -17,6 +17,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.util.DeepRecursiveFunction3
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -47,7 +48,7 @@ import kotlin.metadata.visibility
 /** Kotlin's 8 JVM-primitive-backed builtins, in metadata's slash-joined `ClassName` form, each mapped to the
  *  descriptor of its own JVM box -- what kotlinc compiles a member returning it as when that member overrides
  *  a generic `T` return. */
-internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, NonEmptyString> = mapOf(
+internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, Descriptor> = mapOf(
     "kotlin/Int" to "Ljava/lang/Integer;",
     "kotlin/Long" to "Ljava/lang/Long;",
     "kotlin/Short" to "Ljava/lang/Short;",
@@ -56,7 +57,7 @@ internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, NonEmptyString> = mapOf(
     "kotlin/Char" to "Ljava/lang/Character;",
     "kotlin/Float" to "Ljava/lang/Float;",
     "kotlin/Double" to "Ljava/lang/Double;",
-).mapValues { NES(it.value) }
+).mapValues { Descriptor(it.value) }
 
 /** The same set as [PRIMITIVE_BOX_DESCRIPTORS]'s keys -- the same 8 names `IrModuleExtractor`'s sibling
  *  detection and `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` key on. */

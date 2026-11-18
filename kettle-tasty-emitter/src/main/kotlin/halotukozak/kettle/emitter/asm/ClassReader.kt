@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import halotukozak.kettle.util.BreakContext
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -77,12 +78,12 @@ open class ClassReader(val underlying: ASMClassReader) {
         onField: context(BreakContext) (
             access: AccessFlag,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
         ) -> Unit = { _, _, _ -> },
         onMethod: context(BreakContext) (
             access: AccessFlag,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
         ) -> Unit = { _, _, _ -> },
         onPermittedSubclass: context(BreakContext) (permittedSubclassName: NonEmptyString) -> Unit = { _ -> },
         parsingOptions: ParsingOptions = SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
@@ -92,7 +93,7 @@ open class ClassReader(val underlying: ASMClassReader) {
                 override fun visitField(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     value: Any?,
                 ): FieldVisitor? {
@@ -103,7 +104,7 @@ open class ClassReader(val underlying: ASMClassReader) {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {

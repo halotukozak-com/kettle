@@ -5,6 +5,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.JvmErasure.descriptor
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
@@ -656,7 +657,7 @@ class Scala3TypeMappingTest {
         descriptor: String,
     ) {
         val mapped = KTypeRef(NES("kotlin"), NES(kotlinSimpleName)).toScala3()
-        mapped.descriptor() shouldEqual NES(descriptor)
+        mapped.descriptor() shouldEqual Descriptor(descriptor)
     }
 
     @ParameterizedTest
@@ -734,7 +735,7 @@ class Scala3TypeMappingTest {
     @Test
     fun `a star projected kotlin Array erases to an Object array`() {
         val ref = KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [KTypeRef.STAR_PROJECTION])
-        ref.toScala3().descriptor() shouldEqual NES("[Ljava/lang/Object;")
+        ref.toScala3().descriptor() shouldEqual Descriptor("[Ljava/lang/Object;")
     }
 
     @Test

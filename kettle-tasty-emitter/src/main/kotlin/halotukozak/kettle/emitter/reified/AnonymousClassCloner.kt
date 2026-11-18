@@ -23,9 +23,11 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.toDescriptor
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Label
 import org.objectweb.asm.Opcodes
@@ -75,12 +77,12 @@ internal class AnonymousClassCloner(
     fun isCloned(name: JvmInternalName): Boolean = cloneName(name) in built
 
     /** [descriptor] of a cloned class's constructor: its parameters renamed to the clones, then the extra parameters. */
-    fun withExtraParameters(descriptor: NonEmptyString): NonEmptyString {
+    fun withExtraParameters(descriptor: Descriptor): Descriptor {
         val renamed = built.keys.fold(descriptor.toString()) { acc, clone ->
             val original = clone.toString().removeSuffix(CLONE_SUFFIX)
             acc.replace("L$original;", "L$clone;")
         }
-        return NES(renamed.substringBeforeLast(')') + extraParameters + ")" + renamed.substringAfterLast(')'))
+        return Descriptor(renamed.substringBeforeLast(')') + extraParameters + ")" + renamed.substringAfterLast(')'))
     }
 
     /** Whether [name], a class of the input, holds or instantiates something only a real call site can resolve. */
@@ -200,7 +202,7 @@ internal class AnonymousClassCloner(
         val instantiated = linkedSetOf<JvmInternalName>()
         var siblingPrefix = ""
 
-        fun siblings(descriptor: NonEmptyString) = CLASS_IN_DESCRIPTOR
+        fun siblings(descriptor: Descriptor) = CLASS_IN_DESCRIPTOR
             .findAll(descriptor)
             .map { it.groupValues[1] }
             .filter { it.startsWith(siblingPrefix) }
@@ -223,7 +225,7 @@ internal class AnonymousClassCloner(
                 override fun visitField(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     value: Any?,
                 ): FieldVisitor? {
@@ -234,7 +236,7 @@ internal class AnonymousClassCloner(
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor {
@@ -245,7 +247,7 @@ internal class AnonymousClassCloner(
                             opcode: Opcode,
                             owner: JvmInternalName,
                             name: NonEmptyString,
-                            descriptor: NonEmptyString,
+                            descriptor: Descriptor,
                             isInterface: Boolean,
                         ) {
                             if (owner != INTRINSICS) return
@@ -285,15 +287,15 @@ internal class AnonymousClassCloner(
         operator fun contains(name: JvmInternalName): Boolean = name in members
 
         fun internal(name: JvmInternalName): JvmInternalName = when {
-            name.startsWith("[") -> JvmInternalName(descriptor(name.toNonEmptyString()).toString())
+            name.startsWith("[") -> JvmInternalName(descriptor(name.toString().toDescriptor()).toString())
             name in members -> cloneName(name)
             else -> name
         }
 
-        fun descriptor(descriptor: NonEmptyString): NonEmptyString = members
+        fun descriptor(descriptor: Descriptor): Descriptor = members
             .fold(descriptor.toString()) { acc, member ->
                 acc.replace("L$member;", "L${cloneName(member)};")
-            }.let(::NES)
+            }.toDescriptor()
 
         fun signature(signature: String): String = members.fold(signature) { acc, member ->
             acc.replace("L$member;", "L${cloneName(member)};").replace("L$member<", "L${cloneName(member)}<")
@@ -333,7 +335,7 @@ internal class AnonymousClassCloner(
         override fun visitOuterClass(
             owner: NonEmptyString,
             name: NonEmptyString?,
-            descriptor: NonEmptyString?
+            descriptor: Descriptor?
         ) {}
 
         override fun visitInnerClass(
@@ -347,13 +349,13 @@ internal class AnonymousClassCloner(
 
         override fun visitNestMember(nestMember: NonEmptyString) {}
 
-        override fun visitAnnotation(descriptor: NonEmptyString, visible: Boolean): AnnotationVisitor? =
+        override fun visitAnnotation(descriptor: Descriptor, visible: Boolean): AnnotationVisitor? =
             if (descriptor == KOTLIN_METADATA) null else super.visitAnnotation(descriptor, visible)
 
         override fun visitField(
             access: AccessFlag,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             signature: String?,
             value: Any?,
         ): FieldVisitor? = if (isSingleton && access.isStatic && name == INSTANCE_FIELD) {
@@ -365,7 +367,7 @@ internal class AnonymousClassCloner(
         override fun visitMethod(
             access: AccessFlag,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             signature: String?,
             exceptions: List<NonEmptyString>,
         ): MethodVisitor? {
@@ -594,7 +596,7 @@ internal class AnonymousClassCloner(
             opcode: Opcode,
             owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
         ) {
             beforeInstruction()
             if (owner !in renaming && !access.isTrusted(owner) &&
@@ -609,7 +611,7 @@ internal class AnonymousClassCloner(
             opcode: Opcode,
             owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             isInterface: Boolean,
         ) {
             if (owner == INTRINSICS && name == MARKER) {
@@ -640,7 +642,7 @@ internal class AnonymousClassCloner(
             opcode: Opcode,
             owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString
+            descriptor: Descriptor
         ) {
             val inherited = owner == method.superName || owner in method.interfaces
             val reachable = owner in renaming || access.isTrusted(owner) ||
@@ -651,7 +653,7 @@ internal class AnonymousClassCloner(
 
         private fun constructorCall(
             owner: JvmInternalName,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             isInterface: Boolean
         ) {
             val renamedDescriptor = renaming.descriptor(descriptor)
@@ -757,7 +759,7 @@ internal class AnonymousClassCloner(
 
         override fun visitInvokeDynamicInsn(
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             bootstrapMethodHandle: Handle?,
             vararg bootstrapMethodArguments: Any?,
         ) {
@@ -776,7 +778,7 @@ internal class AnonymousClassCloner(
             }
         }
 
-        override fun visitMultiANewArrayInsn(descriptor: NonEmptyString, numDimensions: Int) {
+        override fun visitMultiANewArrayInsn(descriptor: Descriptor, numDimensions: Int) {
             beforeInstruction()
             out.visitMultiANewArrayInsn(renaming.descriptor(descriptor), numDimensions)
         }
@@ -817,7 +819,7 @@ internal class AnonymousClassCloner(
         val CONSTRUCTOR = NES("<init>")
         val CLASS_INITIALIZER = NES("<clinit>")
         val INSTANCE_FIELD = NES("INSTANCE")
-        val KOTLIN_METADATA = NES("Lkotlin/Metadata;")
+        val KOTLIN_METADATA = Descriptor("Lkotlin/Metadata;")
         val CLASS_IN_DESCRIPTOR = Regex("L([^;]+);")
     }
 }

@@ -20,6 +20,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -68,7 +69,7 @@ class ValueClassRuntimeBackingSpecTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? =
@@ -86,7 +87,7 @@ class ValueClassRuntimeBackingSpecTest {
                                 opcode: Opcode,
                                 owner: JvmInternalName,
                                 name: NonEmptyString,
-                                descriptor: NonEmptyString,
+                                descriptor: Descriptor,
                                 isInterface: Boolean,
                             ) {
                                 val op = if (opcode == Opcode.INVOKESTATIC) "INVOKESTATIC" else "OP_$opcode"
@@ -104,7 +105,7 @@ class ValueClassRuntimeBackingSpecTest {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         spec.shouldHaveRootAndModule("kettle/sample/Meters", "kettle/sample/Meters\$")
-        spec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("v"), NES("D")))
+        spec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("v"), Descriptor("D")))
     }
 
     @Test
@@ -172,7 +173,7 @@ class ValueClassRuntimeBackingSpecTest {
                 mapNestedOuter(),
             ).filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .single()
-        spec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("i"), NES("I")))
+        spec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("i"), Descriptor("I")))
         val baseModuleBytes = ClassFileEditor
             .moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)

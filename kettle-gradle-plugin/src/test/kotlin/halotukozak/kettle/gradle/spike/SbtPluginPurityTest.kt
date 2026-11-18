@@ -1,5 +1,6 @@
 package halotukozak.kettle.gradle.spike
 
+import halotukozak.kettle.util.Descriptor
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue

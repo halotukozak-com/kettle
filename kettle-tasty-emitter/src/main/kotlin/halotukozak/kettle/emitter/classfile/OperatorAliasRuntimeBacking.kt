@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume
@@ -98,7 +99,7 @@ internal object OperatorAliasRuntimeBacking {
                     Opcode.GETSTATIC,
                     alias.hostInternalName,
                     JvmNames.INSTANCE,
-                    NES("L${alias.hostInternalName};"),
+                    Descriptor("L${alias.hostInternalName};"),
                 )
             }
 
@@ -107,7 +108,7 @@ internal object OperatorAliasRuntimeBacking {
                     alias.name,
                     alias.companionOuterInternalName,
                     alias.companionFieldName,
-                    NES("L${alias.hostInternalName};"),
+                    Descriptor("L${alias.hostInternalName};"),
                 )
             }
 

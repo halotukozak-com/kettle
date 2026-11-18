@@ -18,6 +18,7 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.shouldHaveInternalName
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.shouldHaveSuperName
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -61,7 +62,7 @@ class ClassFileEditorTest {
         val base = KettleClassFileWriter.emptyClass(JvmInternalName("kettle/fixture/Widget"))
 
         val augmented = ClassFileEditor.augment(base, addInterfaces = [JvmInternalName("java/io/Serializable")]) {
-            method(NES("answer"), NES("()I"), body = answerBody(42))
+            method(NES("answer"), Descriptor("()I"), body = answerBody(42))
         }
 
         val facts = ClassFileFacts.read(augmented)
@@ -77,10 +78,10 @@ class ClassFileEditorTest {
         var secondCallEmittedNew = true
 
         val once = ClassFileEditor.augment(base) {
-            method(NES("answer"), NES("()I"), body = answerBody(42))
+            method(NES("answer"), Descriptor("()I"), body = answerBody(42))
         }
         val twice = ClassFileEditor.augment(once) {
-            secondCallEmittedNew = method(NES("answer"), NES("()I"), body = answerBody(42))
+            secondCallEmittedNew = method(NES("answer"), Descriptor("()I"), body = answerBody(42))
         }
 
         withClue("re-augmenting with the same member must not emit it again") { secondCallEmittedNew.shouldBeFalse() }
@@ -125,14 +126,14 @@ class ClassFileEditorTest {
             null,
             JvmInternalName("java/lang/Object"),
         )
-        writer.visitField(AccessFlag.FINAL, NES("tag"), NES("Ljava/lang/String;"), null, null)
-        writer.visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("n"), NES("I"), null, null)
+        writer.visitField(AccessFlag.FINAL, NES("tag"), Descriptor("Ljava/lang/String;"), null, null)
+        writer.visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("n"), Descriptor("I"), null, null)
 
         val init = writer
             .visitMethod(
                 AccessFlag.PUBLIC,
                 NES("<init>"),
-                NES("(Ljava/lang/String;I)V"),
+                Descriptor("(Ljava/lang/String;I)V"),
             ).shouldNotBeNull()
         init.visitCode()
         init.visitVarInsn(Opcode.ALOAD, 0)
@@ -140,7 +141,7 @@ class ClassFileEditorTest {
             Opcode.INVOKESPECIAL,
             JvmInternalName("java/lang/Object"),
             NES("<init>"),
-            NES("()V"),
+            Descriptor("()V"),
             false,
         )
         init.visitVarInsn(Opcode.ALOAD, 0)
@@ -149,7 +150,7 @@ class ClassFileEditorTest {
             Opcode.PUTFIELD,
             JvmInternalName("kettle/fixture/Base"),
             NES("tag"),
-            NES("Ljava/lang/String;"),
+            Descriptor("Ljava/lang/String;"),
         )
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitVarInsn(Opcode.ILOAD, 2)
@@ -157,7 +158,7 @@ class ClassFileEditorTest {
             Opcode.PUTFIELD,
             JvmInternalName("kettle/fixture/Base"),
             NES("n"),
-            NES("I"),
+            Descriptor("I"),
         )
         init.visitInsn(Opcode.RETURN)
         init.visitMaxs(0, 0)
@@ -167,7 +168,7 @@ class ClassFileEditorTest {
             .visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("describe"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
             ).shouldNotBeNull()
         describe.visitCode()
         describe.visitTypeInsn(Opcode.NEW, JvmInternalName("java/lang/StringBuilder"))
@@ -176,7 +177,7 @@ class ClassFileEditorTest {
             Opcode.INVOKESPECIAL,
             JvmInternalName("java/lang/StringBuilder"),
             NES("<init>"),
-            NES("()V"),
+            Descriptor("()V"),
             false,
         )
         describe.visitVarInsn(Opcode.ALOAD, 0)
@@ -184,13 +185,13 @@ class ClassFileEditorTest {
             Opcode.GETFIELD,
             JvmInternalName("kettle/fixture/Base"),
             NES("tag"),
-            NES("Ljava/lang/String;"),
+            Descriptor("Ljava/lang/String;"),
         )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
             JvmInternalName("java/lang/StringBuilder"),
             NES("append"),
-            NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+            Descriptor("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitLdcInsn("/")
@@ -198,7 +199,7 @@ class ClassFileEditorTest {
             Opcode.INVOKEVIRTUAL,
             JvmInternalName("java/lang/StringBuilder"),
             NES("append"),
-            NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+            Descriptor("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitVarInsn(Opcode.ALOAD, 0)
@@ -206,20 +207,20 @@ class ClassFileEditorTest {
             Opcode.GETFIELD,
             JvmInternalName("kettle/fixture/Base"),
             NES("n"),
-            NES("I"),
+            Descriptor("I"),
         )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
             JvmInternalName("java/lang/StringBuilder"),
             NES("append"),
-            NES("(I)Ljava/lang/StringBuilder;"),
+            Descriptor("(I)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
             JvmInternalName("java/lang/StringBuilder"),
             NES("toString"),
-            NES("()Ljava/lang/String;"),
+            Descriptor("()Ljava/lang/String;"),
             false,
         )
         describe.visitInsn(Opcode.ARETURN)
@@ -230,7 +231,7 @@ class ClassFileEditorTest {
             .visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.STATIC,
                 NES($$"access$getN$p"),
-                NES("(Lkettle/fixture/Base;)I"),
+                Descriptor("(Lkettle/fixture/Base;)I"),
             ).shouldNotBeNull()
         accessor.visitCode()
         accessor.visitVarInsn(Opcode.ALOAD, 0)
@@ -238,7 +239,7 @@ class ClassFileEditorTest {
             Opcode.GETFIELD,
             JvmInternalName("kettle/fixture/Base"),
             NES("n"),
-            NES("I"),
+            Descriptor("I"),
         )
         accessor.visitInsn(Opcode.IRETURN)
         accessor.visitMaxs(0, 0)
@@ -263,12 +264,12 @@ class ClassFileEditorTest {
         writer.visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
             NES("INSTANCE"),
-            NES("Lkettle/fixture/Host;"),
+            Descriptor("Lkettle/fixture/Host;"),
             null,
             null,
         )
 
-        val init = writer.visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("()V")).shouldNotBeNull()
+        val init = writer.visitMethod(AccessFlag.PRIVATE, NES("<init>"), Descriptor("()V")).shouldNotBeNull()
         init.visitCode()
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitLdcInsn("real-tag")
@@ -277,7 +278,7 @@ class ClassFileEditorTest {
             Opcode.INVOKESPECIAL,
             JvmInternalName("kettle/fixture/Base"),
             NES("<init>"),
-            NES("(Ljava/lang/String;I)V"),
+            Descriptor("(Ljava/lang/String;I)V"),
             false,
         )
         init.visitInsn(Opcode.RETURN)
@@ -288,7 +289,7 @@ class ClassFileEditorTest {
             .visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("getTag"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
             ).shouldNotBeNull()
         getTag.visitCode()
         getTag.visitVarInsn(Opcode.ALOAD, 0)
@@ -296,13 +297,13 @@ class ClassFileEditorTest {
             Opcode.GETFIELD,
             JvmInternalName("kettle/fixture/Base"),
             NES("tag"),
-            NES("Ljava/lang/String;"),
+            Descriptor("Ljava/lang/String;"),
         )
         getTag.visitInsn(Opcode.ARETURN)
         getTag.visitMaxs(0, 0)
         getTag.visitEnd()
 
-        val clinit = writer.visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()
+        val clinit = writer.visitMethod(AccessFlag.STATIC, NES("<clinit>"), Descriptor("()V")).shouldNotBeNull()
         clinit.visitCode()
         clinit.visitTypeInsn(Opcode.NEW, JvmInternalName("kettle/fixture/Host"))
         clinit.visitInsn(Opcode.DUP)
@@ -310,14 +311,14 @@ class ClassFileEditorTest {
             Opcode.INVOKESPECIAL,
             JvmInternalName("kettle/fixture/Host"),
             NES("<init>"),
-            NES("()V"),
+            Descriptor("()V"),
             false,
         )
         clinit.visitFieldInsn(
             Opcode.PUTSTATIC,
             JvmInternalName("kettle/fixture/Host"),
             NES("INSTANCE"),
-            NES("Lkettle/fixture/Host;"),
+            Descriptor("Lkettle/fixture/Host;"),
         )
         clinit.visitInsn(Opcode.RETURN)
         clinit.visitMaxs(0, 0)
@@ -339,14 +340,14 @@ class ClassFileEditorTest {
             null,
             JvmInternalName("java/lang/Object"),
         )
-        val markerInit = markerWriter.visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()
+        val markerInit = markerWriter.visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()
         markerInit.visitCode()
         markerInit.visitVarInsn(Opcode.ALOAD, 0)
         markerInit.visitMethodInsn(
             Opcode.INVOKESPECIAL,
             JvmInternalName("java/lang/Object"),
             NES("<init>"),
-            NES("()V"),
+            Descriptor("()V"),
             false,
         )
         markerInit.visitInsn(Opcode.RETURN)
@@ -366,7 +367,7 @@ class ClassFileEditorTest {
             .visitMethod(
                 AccessFlag.PUBLIC,
                 NES("<init>"),
-                NES("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+                Descriptor("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"),
             ).shouldNotBeNull()
         baseInit.visitCode()
         baseInit.visitVarInsn(Opcode.ALOAD, 0)
@@ -374,7 +375,7 @@ class ClassFileEditorTest {
             Opcode.INVOKESPECIAL,
             JvmInternalName("java/lang/Object"),
             NES("<init>"),
-            NES("()V"),
+            Descriptor("()V"),
             false,
         )
         baseInit.visitInsn(Opcode.RETURN)
@@ -393,19 +394,19 @@ class ClassFileEditorTest {
             JvmInternalName("kettle/fixture/Host$"),
             interfaces = [],
             superInternalName = JvmInternalName("kettle/fixture/Base"),
-            superInitDescriptor = NES("(Ljava/lang/String;I)V"),
+            superInitDescriptor = Descriptor("(Ljava/lang/String;I)V"),
             superInitArgs = [
                 ClassFileEditor.SuperCtorArg.HostGetter(
                     JvmInternalName("kettle/fixture/Host"),
                     NES("getTag"),
-                    NES("Ljava/lang/String;"),
+                    Descriptor("Ljava/lang/String;"),
                 ),
                 ClassFileEditor.SuperCtorArg.HostStaticAccessor(
                     hostInternalName = JvmInternalName("kettle/fixture/Host"),
                     ownerInternalName = JvmInternalName("kettle/fixture/Base"),
                     accessorName = NES($$"access$getN$p"),
                     paramInternalName = JvmInternalName("kettle/fixture/Base"),
-                    descriptor = NES("I"),
+                    descriptor = Descriptor("I"),
                 ),
             ],
         ) {}
@@ -441,12 +442,12 @@ class ClassFileEditorTest {
                 JvmInternalName("kettle/fixture/Host$"),
                 interfaces = [],
                 superInternalName = JvmInternalName("kettle/fixture/Base"),
-                superInitDescriptor = NES("(Ljava/lang/String;I)V"),
+                superInitDescriptor = Descriptor("(Ljava/lang/String;I)V"),
                 superInitArgs = [
                     ClassFileEditor.SuperCtorArg.HostGetter(
                         JvmInternalName("kettle/fixture/Host"),
                         NES("getTag"),
-                        NES("Ljava/lang/String;"),
+                        Descriptor("Ljava/lang/String;"),
                     ),
                 ],
             ) {}
@@ -457,17 +458,17 @@ class ClassFileEditorTest {
                 JvmInternalName("kettle/fixture/Host$"),
                 interfaces = [],
                 superInternalName = JvmInternalName("kettle/fixture/Base"),
-                superInitDescriptor = NES("(Ljava/lang/String;I)V"),
+                superInitDescriptor = Descriptor("(Ljava/lang/String;I)V"),
                 superInitArgs = [
                     ClassFileEditor.SuperCtorArg.HostGetter(
                         JvmInternalName("kettle/fixture/Host"),
                         NES("getTag"),
-                        NES("Ljava/lang/String;"),
+                        Descriptor("Ljava/lang/String;"),
                     ),
                     ClassFileEditor.SuperCtorArg.HostGetter(
                         JvmInternalName("kettle/fixture/Host"),
                         NES("getTag"),
-                        NES("Ljava/lang/String;"),
+                        Descriptor("Ljava/lang/String;"),
                     ),
                 ],
             ) {}
@@ -486,11 +487,7 @@ class ClassFileEditorTest {
             superInternalName = JvmInternalName("kettle/fixture/MarkerBase"),
             superInitDescriptor = ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC,
             superInitArgs = [
-                ClassFileEditor.SuperCtorArg.ConstNull(
-                    ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC
-                        .removePrefix("(")
-                        .removeSuffix(")V"),
-                ),
+                ClassFileEditor.SuperCtorArg.ConstNull(Descriptor("Lkotlin/jvm/internal/DefaultConstructorMarker;")),
             ],
         ) {}
 
@@ -520,11 +517,11 @@ class ClassFileEditorTest {
             null,
             JvmInternalName("java/lang/Object"),
         )
-        writer.visitField(AccessFlag.FINAL, NES("tag"), NES("Ljava/lang/String;"), null, null)
+        writer.visitField(AccessFlag.FINAL, NES("tag"), Descriptor("Ljava/lang/String;"), null, null)
         writer.visitField(
             AccessFlag.PRIVATE or AccessFlag.FINAL,
             NES("sink"),
-            NES("Ljava/util/List;"),
+            Descriptor("Ljava/util/List;"),
             null,
             null,
         )
@@ -533,7 +530,7 @@ class ClassFileEditorTest {
             .visitMethod(
                 AccessFlag.PUBLIC,
                 NES("<init>"),
-                NES("(Ljava/lang/String;Ljava/util/List;)V"),
+                Descriptor("(Ljava/lang/String;Ljava/util/List;)V"),
             ).shouldNotBeNull()
         init.visitCode()
         init.visitVarInsn(Opcode.ALOAD, 0)
@@ -541,7 +538,7 @@ class ClassFileEditorTest {
             Opcode.INVOKESPECIAL,
             JvmInternalName("java/lang/Object"),
             NES("<init>"),
-            NES("()V"),
+            Descriptor("()V"),
             false,
         )
         init.visitVarInsn(Opcode.ALOAD, 0)
@@ -550,7 +547,7 @@ class ClassFileEditorTest {
             Opcode.PUTFIELD,
             JvmInternalName("kettle/fixture/PrivBase"),
             NES("tag"),
-            NES("Ljava/lang/String;"),
+            Descriptor("Ljava/lang/String;"),
         )
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitVarInsn(Opcode.ALOAD, 2)
@@ -558,7 +555,7 @@ class ClassFileEditorTest {
             Opcode.PUTFIELD,
             JvmInternalName("kettle/fixture/PrivBase"),
             NES("sink"),
-            NES("Ljava/util/List;"),
+            Descriptor("Ljava/util/List;"),
         )
         init.visitInsn(Opcode.RETURN)
         init.visitMaxs(0, 0)
@@ -568,7 +565,7 @@ class ClassFileEditorTest {
             .visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("describe"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
             ).shouldNotBeNull()
         describe.visitCode()
         describe.visitTypeInsn(Opcode.NEW, JvmInternalName("java/lang/StringBuilder"))
@@ -577,7 +574,7 @@ class ClassFileEditorTest {
             Opcode.INVOKESPECIAL,
             JvmInternalName("java/lang/StringBuilder"),
             NES("<init>"),
-            NES("()V"),
+            Descriptor("()V"),
             false,
         )
         describe.visitVarInsn(Opcode.ALOAD, 0)
@@ -585,13 +582,13 @@ class ClassFileEditorTest {
             Opcode.GETFIELD,
             JvmInternalName("kettle/fixture/PrivBase"),
             NES("tag"),
-            NES("Ljava/lang/String;"),
+            Descriptor("Ljava/lang/String;"),
         )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
             JvmInternalName("java/lang/StringBuilder"),
             NES("append"),
-            NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+            Descriptor("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitLdcInsn("/")
@@ -599,7 +596,7 @@ class ClassFileEditorTest {
             Opcode.INVOKEVIRTUAL,
             JvmInternalName("java/lang/StringBuilder"),
             NES("append"),
-            NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+            Descriptor("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitVarInsn(Opcode.ALOAD, 0)
@@ -607,20 +604,20 @@ class ClassFileEditorTest {
             Opcode.GETFIELD,
             JvmInternalName("kettle/fixture/PrivBase"),
             NES("sink"),
-            NES("Ljava/util/List;"),
+            Descriptor("Ljava/util/List;"),
         )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
             JvmInternalName("java/lang/StringBuilder"),
             NES("append"),
-            NES("(Ljava/lang/Object;)Ljava/lang/StringBuilder;"),
+            Descriptor("(Ljava/lang/Object;)Ljava/lang/StringBuilder;"),
             false,
         )
         describe.visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
             JvmInternalName("java/lang/StringBuilder"),
             NES("toString"),
-            NES("()Ljava/lang/String;"),
+            Descriptor("()Ljava/lang/String;"),
             false,
         )
         describe.visitInsn(Opcode.ARETURN)
@@ -648,12 +645,12 @@ class ClassFileEditorTest {
         writer.visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
             NES("INSTANCE"),
-            NES("Lkettle/fixture/PrivHost;"),
+            Descriptor("Lkettle/fixture/PrivHost;"),
             null,
             null,
         )
 
-        val init = writer.visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("()V")).shouldNotBeNull()
+        val init = writer.visitMethod(AccessFlag.PRIVATE, NES("<init>"), Descriptor("()V")).shouldNotBeNull()
         init.visitCode()
         init.visitVarInsn(Opcode.ALOAD, 0)
         init.visitLdcInsn("real-tag")
@@ -662,14 +659,14 @@ class ClassFileEditorTest {
             Opcode.INVOKESTATIC,
             JvmInternalName("java/util/Collections"),
             NES("singletonList"),
-            NES("(Ljava/lang/Object;)Ljava/util/List;"),
+            Descriptor("(Ljava/lang/Object;)Ljava/util/List;"),
             false,
         )
         init.visitMethodInsn(
             Opcode.INVOKESPECIAL,
             JvmInternalName("kettle/fixture/PrivBase"),
             NES("<init>"),
-            NES("(Ljava/lang/String;Ljava/util/List;)V"),
+            Descriptor("(Ljava/lang/String;Ljava/util/List;)V"),
             false,
         )
         init.visitInsn(Opcode.RETURN)
@@ -680,7 +677,7 @@ class ClassFileEditorTest {
             .visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("getTag"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
             ).shouldNotBeNull()
         getTag.visitCode()
         getTag.visitVarInsn(Opcode.ALOAD, 0)
@@ -688,13 +685,13 @@ class ClassFileEditorTest {
             Opcode.GETFIELD,
             JvmInternalName("kettle/fixture/PrivBase"),
             NES("tag"),
-            NES("Ljava/lang/String;"),
+            Descriptor("Ljava/lang/String;"),
         )
         getTag.visitInsn(Opcode.ARETURN)
         getTag.visitMaxs(0, 0)
         getTag.visitEnd()
 
-        val clinit = writer.visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()
+        val clinit = writer.visitMethod(AccessFlag.STATIC, NES("<clinit>"), Descriptor("()V")).shouldNotBeNull()
         clinit.visitCode()
         clinit.visitTypeInsn(Opcode.NEW, JvmInternalName("kettle/fixture/PrivHost"))
         clinit.visitInsn(Opcode.DUP)
@@ -702,14 +699,14 @@ class ClassFileEditorTest {
             Opcode.INVOKESPECIAL,
             JvmInternalName("kettle/fixture/PrivHost"),
             NES("<init>"),
-            NES("()V"),
+            Descriptor("()V"),
             false,
         )
         clinit.visitFieldInsn(
             Opcode.PUTSTATIC,
             JvmInternalName("kettle/fixture/PrivHost"),
             NES("INSTANCE"),
-            NES("Lkettle/fixture/PrivHost;"),
+            Descriptor("Lkettle/fixture/PrivHost;"),
         )
         clinit.visitInsn(Opcode.RETURN)
         clinit.visitMaxs(0, 0)
@@ -727,18 +724,18 @@ class ClassFileEditorTest {
             JvmInternalName("kettle/fixture/PrivHost$"),
             interfaces = [],
             superInternalName = JvmInternalName("kettle/fixture/PrivBase"),
-            superInitDescriptor = NES("(Ljava/lang/String;Ljava/util/List;)V"),
+            superInitDescriptor = Descriptor("(Ljava/lang/String;Ljava/util/List;)V"),
             superInitArgs = [
                 ClassFileEditor.SuperCtorArg.HostGetter(
                     JvmInternalName("kettle/fixture/PrivHost"),
                     NES("getTag"),
-                    NES("Ljava/lang/String;"),
+                    Descriptor("Ljava/lang/String;"),
                 ),
                 ClassFileEditor.SuperCtorArg.HostPrivateField(
                     hostInternalName = JvmInternalName("kettle/fixture/PrivHost"),
                     ownerInternalName = JvmInternalName("kettle/fixture/PrivBase"),
                     fieldName = NES("sink"),
-                    descriptor = NES("Ljava/util/List;"),
+                    descriptor = Descriptor("Ljava/util/List;"),
                 ),
             ],
         ) {}
@@ -782,7 +779,7 @@ class ClassFileEditorTest {
                 JvmInternalName("kettle/fixture/PrivHost"),
                 JvmInternalName("kettle/fixture/PrivBase"),
                 NES("n"),
-                NES("I"),
+                Descriptor("I"),
             )
         }
     }
@@ -795,7 +792,7 @@ class ClassFileEditorTest {
         val augmented = ClassFileEditor.augment(base) {
             method(
                 NES("pick"),
-                NES("(I)Ljava/lang/String;"),
+                Descriptor("(I)Ljava/lang/String;"),
                 access = AccessFlag.PUBLIC or AccessFlag.STATIC,
             ) {
                 visitVarInsn(Opcode.ILOAD, 0)
@@ -816,7 +813,7 @@ class ClassFileEditorTest {
                     Opcode.INVOKESPECIAL,
                     JvmInternalName("java/lang/IndexOutOfBoundsException"),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitInsn(Opcode.ATHROW)
@@ -836,7 +833,7 @@ class ClassFileEditorTest {
     fun `an augmented class still accepts TASTY attributes`() {
         val base = KettleClassFileWriter.emptyClass(JvmInternalName("kettle/fixture/Widget"))
         val augmented = ClassFileEditor.augment(base) {
-            method(NES("answer"), NES("()I"), body = answerBody(42))
+            method(NES("answer"), Descriptor("()I"), body = answerBody(42))
         }
 
         val attributed = CompanionClassWriter.addTastyAttributes(augmented, ByteArray(16))
