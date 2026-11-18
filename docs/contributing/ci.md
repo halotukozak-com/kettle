@@ -179,9 +179,13 @@ The `detekt` job runs `./gradlew detektMain detektTest detektTestFixtures detekt
 - no `java.util.zip.ZipFile` import or constructor call outside the `ZipFile` wrapper in `kettle-util`;
 - no `shouldBe` / `shouldNotBe` import: use `shouldEqual` / `shouldNotEqual`;
 - no planning identifiers or plan numbers in comments, and no `KNOWN-GAP` comment beyond the baselined ones;
-- no `requireNotNull`: model the type so null cannot occur. A call that validates input at a boundary carries `@Suppress("ForbiddenMethodCall")` with a comment saying why, like any other suppress.
+- no `requireNotNull`: model the type so null cannot occur. A call that validates input at a boundary carries `@Suppress("ForbiddenMethodCall")` with a comment saying why, like any other suppress;
+- in `main` sources only, no function above 14 cyclomatic complexity, 15 cognitive complexity or 80 lines (`CyclomaticComplexMethod`, `CognitiveComplexMethod`, `LongMethod`); long acceptance tests are exempt;
+- no `UnusedParameter`, `MayBeConstant`, `UnnecessaryAny`, `UseSumOfInsteadOfFlatMapSize` or `UseEmptyCounterpart`.
 
 Run it locally with the same four tasks. Pre-existing violations live in `<module>/detekt-baseline-<sourceSet>.xml`. When you fix one, delete its `<ID>` entry (or regenerate with `./gradlew detektBaselineMain detektBaselineTest detektBaselineTestFixtures`); never add a new violation to a baseline. Editing a baselined comment changes its entry, so the comment then counts as new.
+
+`check_detekt_ratchet.py` runs after detekt in the same job and compares the number of baseline entries per source set and rule with `config/detekt/ratchet.json`. It fails when a count rises or a baseline appears that the file does not list, and also when a count falls without the file following: after fixing a baselined finding, delete its `<ID>` and lower the number (or remove the rule) in `ratchet.json` in the same change. Raising a number needs the baseline to grow too, which shows up as a visible two-file diff in review. Rules deliberately left off, such as the unused-import and unused-private-member rules (ktlint owns imports; the type-resolved analyzer misreports used members), documentation rules and `UseRequireNotNull` (contradicts the `requireNotNull` ban), are not a gap to fill.
 
 `detektRedPathCheck` analyses `config/detekt/fixtures/RedPath.kt`, which contains a known violation, and fails unless detekt reports it, so a rule that silently stops firing fails CI. `RuntimeBackingSpecCodecParse.kt` is excluded because the detekt analyzer crashes on its Kotlin syntax; the other conventions (`else -> error` on closed hierarchies, raw `String` names, `as?`, `continue`, ASM access flags) stay review-only.
 

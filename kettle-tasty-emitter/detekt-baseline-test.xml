@@ -33,5 +33,7 @@
     <ID>UnsafeCallOnNullableType:ReifiedClassVariantRewriterTest.kt:ReifiedClassVariantRewriterTest$Long::class.javaPrimitiveType!!</ID>
     <ID>UnsafeCallOnNullableType:ReifiedClassVariantRewriterTest.kt:ReifiedClassVariantRewriterTest$facade.call("matcher", tag(Int::class.javaPrimitiveType!!))!!</ID>
     <ID>UnsafeCallOnNullableType:ReifiedClassVariantRewriterTest.kt:ReifiedClassVariantRewriterTest$facade.call("matcher", tag(String::class.java))!!</ID>
+    <ID>UnusedParameter:JvmDescriptorsTest.kt:JvmDescriptorsTest$name: String</ID>
+    <ID>UnusedParameter:ModuleFacadeRuntimeBackingTest.kt:ModuleFacadeRuntimeBackingTest$@TempDir tmp: Path</ID>
   </CurrentIssues>
 </SmellBaseline>

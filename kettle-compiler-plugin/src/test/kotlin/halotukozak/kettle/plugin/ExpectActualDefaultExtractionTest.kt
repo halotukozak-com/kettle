@@ -314,7 +314,7 @@ class ExpectActualDefaultExtractionTest {
 
         // A non-suspend value-class function with a default parameter is lifted, so neither compile refuses it.
         withClue("scale is lifted: expected no Kettle line naming it; mpp: $mppLines\nplain: $plainLines") {
-            (mppLines + plainLines).filter { "scale" in it }.isEmpty().shouldBeTrue()
+            (mppLines + plainLines).none { "scale" in it }.shouldBeTrue()
         }
 
         // The suspend function with a default parameter is lifted, so neither compile refuses it, on every Kotlin line.

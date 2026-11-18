@@ -401,7 +401,7 @@ class CrossFileToplevelMergeTest {
             withClue(functionBase) {
                 result.unsupported.shouldBeEmpty()
                 val facades = result.units.mapNotNull { it.unit.objectDef }
-                facades.flatMap { it.methods }.count { it.name == NES("tag") } shouldEqual 1
+                facades.sumOf { facade -> facade.methods.count { it.name == NES("tag") } } shouldEqual 1
                 facades
                     .flatMap { it.values }
                     .single { it.name == NES("tag") }
@@ -544,7 +544,7 @@ class CrossFileToplevelMergeTest {
 
         result.unsupported.shouldBeEmpty()
         val facades = result.units.mapNotNull { it.unit.objectDef }
-        facades.flatMap { it.methods }.count { it.name == NES("tag") } shouldEqual 1
+        facades.sumOf { facade -> facade.methods.count { it.name == NES("tag") } } shouldEqual 1
         val property = facades.flatMap { it.values }.single { it.name == NES("tag") }
         property.targetName shouldEqual NES("getTag")
         property.jvmFieldName shouldEqual NES("tag")

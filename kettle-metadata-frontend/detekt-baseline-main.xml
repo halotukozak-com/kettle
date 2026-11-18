@@ -1,0 +1,13 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CognitiveComplexMethod:InheritedPropertyNames.kt:InheritedPropertyNames$@OptIn(ExperimentalContextParameters::class) fun of: InheritedPropertyNames</ID>
+    <ID>CognitiveComplexMethod:MetadataModuleExtractor.kt:MetadataModuleExtractor$fun extract: MetadataExtractionResult</ID>
+    <ID>CognitiveComplexMethod:MetadataModuleExtractor.kt:MetadataModuleExtractor$private fun localAliasesOf: Map&lt;ClassName, NonEmptyString&gt;</ID>
+    <ID>CyclomaticComplexMethod:InheritedPropertyNames.kt:InheritedPropertyNames$@OptIn(ExperimentalContextParameters::class) fun of: InheritedPropertyNames</ID>
+    <ID>CyclomaticComplexMethod:MetadataModuleExtractor.kt:MetadataModuleExtractor$fun extract: MetadataExtractionResult</ID>
+    <ID>CyclomaticComplexMethod:MetadataModuleExtractor.kt:MetadataModuleExtractor$private fun localAliasesOf: Map&lt;ClassName, NonEmptyString&gt;</ID>
+    <ID>LongMethod:MetadataModuleExtractor.kt:MetadataModuleExtractor$tailrec fun processEntries</ID>
+  </CurrentIssues>
+</SmellBaseline>
