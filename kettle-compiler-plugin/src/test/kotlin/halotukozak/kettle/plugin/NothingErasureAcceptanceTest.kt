@@ -126,7 +126,7 @@ class NothingErasureAcceptanceTest {
         val consumerRefs = ClassFileFacts.referencesFrom(consumerOut, NES("kettle/nothing/"))
         val boomRef = consumerRefs.singleOrNull { it.name == NES("boom") }
         withClue("boom reference was: $boomRef; all refs were: $consumerRefs") {
-            boomRef?.descriptor shouldBe "(Ljava/lang/String;)Lscala/runtime/Nothing$;"
+            boomRef?.descriptor shouldBe NES("(Ljava/lang/String;)Lscala/runtime/Nothing$;")
         }
 
         val facadeEntry = withClue({
