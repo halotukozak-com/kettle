@@ -7,12 +7,12 @@ import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3EnumRoot
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -77,7 +77,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
 context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullable {
     val enumDecls = mapEnumDecls(pkg, owner = null).nn()
-    val unit = Scala3SourceUnit(
+    val unit = Scala3ClassAndObjectUnit(
         packageName = pkg,
         rootName = simpleName,
         classDef = enumDecls.classDef,

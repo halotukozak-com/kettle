@@ -8,13 +8,15 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.JvmErasure
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.BreakContext
@@ -124,7 +126,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit>
                 pkg,
                 Scala3TypeRef.inPackage(pkg, simpleName),
             )
-            val unit = Scala3SourceUnit(packageName = pkg, rootName = simpleName, objectDef = objectDef)
+            val unit = Scala3ObjectUnit(packageName = pkg, rootName = simpleName, objectDef = objectDef)
             [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
         }
 
@@ -136,12 +138,12 @@ internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit>
             // which nested children actually mapped.
             val emittableNested = emittableNestedDecls()
             val mapped = buildCompanionObjectDef(pkg, emittableNested)
-            val unit = Scala3SourceUnit(
-                packageName = pkg,
-                rootName = simpleName,
-                classDef = mapped.classDef,
-                objectDef = mapped.objectDef,
-            )
+            val objectDef = mapped.objectDef
+            val unit = if (objectDef != null) {
+                Scala3ClassAndObjectUnit(pkg, simpleName, mapped.classDef, objectDef)
+            } else {
+                Scala3ClassUnit(pkg, simpleName, mapped.classDef)
+            }
             [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
         }
 
