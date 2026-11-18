@@ -130,6 +130,10 @@ subprojects {
     tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
         exclude("**/RuntimeBackingSpecCodecParse.kt")
     }
+    // The plain detekt task has no type resolution and ignores the per-source-set baselines; only the dedicated CI job runs detekt.
+    tasks.matching { it.name == "check" }.configureEach {
+        setDependsOn(dependsOn.filterNot { it is TaskProvider<*> && it.name.startsWith("detekt") })
+    }
 }
 
 // Analyses a file with a known violation and fails unless the expected finding is reported, so a silently dead rule fails CI.
