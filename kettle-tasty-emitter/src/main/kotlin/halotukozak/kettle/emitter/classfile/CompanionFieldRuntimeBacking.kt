@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume
@@ -18,7 +19,7 @@ import halotukozak.kettle.util.reason
  * field is confirmed with the exact expected name, descriptor, and `ACC_STATIC`-ness.
  */
 internal object CompanionFieldRuntimeBacking {
-    data class Field(val descriptor: NonEmptyString, val isStatic: Boolean)
+    data class Field(val descriptor: Descriptor, val isStatic: Boolean)
 
     /** field-name -> (descriptor, isStatic), built via the shared `readDeclaredMembers` walker. */
     private fun readFields(classBytes: ByteArray): Map<NonEmptyString, Field> = buildMap {

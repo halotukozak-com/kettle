@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.classfile
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
@@ -29,8 +30,8 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      *  non-null is the real underlying field's own descriptor, read only for the shape-1 GETFIELD. */
     data class Target(
         val methodName: NonEmptyString,
-        val methodDescriptor: NonEmptyString,
-        val fieldDescriptor: NonEmptyString?,
+        val methodDescriptor: Descriptor,
+        val fieldDescriptor: Descriptor?,
     )
 
     /**
@@ -46,7 +47,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         // table.mangledCandidates returns bare names (its own descriptor suffix already stripped); map
         // back with "+ descriptor" wherever a full "<name><descriptor>" key is printed, so this skip
         // message's own text stays byte-identical to before the shared-helper extraction.
-        fun scan(static: Boolean, descriptor: NonEmptyString): List<NonEmptyString> =
+        fun scan(static: Boolean, descriptor: Descriptor): List<NonEmptyString> =
             table.mangledCandidates(bridge.hostName, descriptor, static)
 
         val instance = scan(static = false, hostDescriptor)
@@ -61,7 +62,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
                 BackingResult.Skipped(
                     "kettle: value-class member bridge $loc: expected at most one non-static method matching " +
                         "'${bridge.hostName}-*${bridge.descriptor}', found ${instance.size}: " +
-                        "${instance.map { it + bridge.descriptor }}; skipped",
+                        "${instance.map { "$it${bridge.descriptor}" }}; skipped",
                 )
             }
 
@@ -77,7 +78,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
                     }
 
                     else -> {
-                        val staticDescriptor = NES(
+                        val staticDescriptor = Descriptor(
                             "($fieldDescriptor" +
                                 Type.getArgumentTypes(hostDescriptor).joinToString("") { it.descriptor } + ")" +
                                 Type.getReturnType(hostDescriptor).descriptor,
@@ -88,7 +89,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
                                 "kettle: value-class member bridge $loc: no non-static method matches " +
                                     "'${bridge.hostName}-*${bridge.descriptor}'; expected exactly one static " +
                                     "method matching '${bridge.hostName}-*$staticDescriptor', found " +
-                                    "${statics.size}: ${statics.map { it + staticDescriptor }}; skipped",
+                                    "${statics.size}: ${statics.map { "$it$staticDescriptor" }}; skipped",
                             )
 
                             else -> BackingResult.Backed(
@@ -102,13 +103,13 @@ internal object ValueClassMemberBridgeRuntimeBacking {
     }
 
     /** [bridge]'s descriptor with `Object` at every direct `kotlin.Result` position, the form kotlinc compiles. */
-    private fun hostDescriptorOf(bridge: RuntimeBackingSpec.ValueClassMemberBridge): NonEmptyString {
+    private fun hostDescriptorOf(bridge: RuntimeBackingSpec.ValueClassMemberBridge): Descriptor {
         val type = Type.getMethodType(bridge.descriptor)
         val params = type.argumentTypes.mapIndexed { index, argType ->
             if (index in bridge.paramBridgedIndices) "Ljava/lang/Object;" else argType.descriptor
         }
         val returnDescriptor = if (bridge.returnBridged) "Ljava/lang/Object;" else type.returnType.descriptor
-        return NES("(${params.joinToString("")})$returnDescriptor")
+        return Descriptor("(${params.joinToString("")})$returnDescriptor")
     }
 
     /** Emits [bridge]'s whole body into [this@emitBody]: `ALOAD 0`; `GETFIELD` the underlying value ONLY when

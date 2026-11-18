@@ -16,6 +16,7 @@ import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -57,7 +58,7 @@ class GenericValueClassBridgeTest {
             )
             for (method in methods) {
                 val access = AccessFlag.PUBLIC or (if (method.isStatic) AccessFlag.STATIC else AccessFlag(0))
-                with(visitMethod(access, NES(method.name), NES(method.descriptor)).shouldNotBeNull()) {
+                with(visitMethod(access, NES(method.name), Descriptor(method.descriptor)).shouldNotBeNull()) {
                     visitCode()
                     when (Type.getReturnType(method.descriptor).sort) {
                         Type.OBJECT, Type.ARRAY -> {

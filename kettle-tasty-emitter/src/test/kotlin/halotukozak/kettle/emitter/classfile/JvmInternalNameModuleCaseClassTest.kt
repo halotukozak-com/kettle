@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.classfile
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.equals.shouldEqual
@@ -41,7 +42,7 @@ class JvmInternalNameModuleCaseClassTest {
 
     private fun greet(host: String, isStatic: Boolean) = RuntimeBackingSpec.Forwarder(
         name = NES("greet"),
-        descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
+        descriptor = Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
         hostInternalName = JvmInternalName(host),
         hostIsStatic = isStatic,
     )
@@ -110,7 +111,7 @@ class JvmInternalNameModuleCaseClassTest {
             rootInternalName = JvmInternalName("kettle/sample/Point"),
             moduleInternalName = JvmInternalName("kettle/sample/Point$"),
             simpleName = NES("Point"),
-            accessors = [RuntimeBackingSpec.Accessor(NES("x"), NES("I"))],
+            accessors = [RuntimeBackingSpec.Accessor(NES("x"), Descriptor("I"))],
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [greet("kettle/sample/TopsKt", true)],
                 defaultForwarders = [],

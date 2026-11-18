@@ -1,5 +1,6 @@
 package halotukozak.kettle.testkit
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.Matcher
@@ -14,7 +15,7 @@ private fun DeclaredMember.fieldSignature(): String = "$name:$descriptor"
 fun haveMethod(name: String, descriptor: String): Matcher<ClassFacts> = Matcher { facts ->
     val declared = facts.methods.map { it.methodSignature() }.sorted()
     MatcherResult(
-        facts.hasMethod(NES(name), NES(descriptor)),
+        facts.hasMethod(NES(name), Descriptor(descriptor)),
         { "${facts.internalName} should declare method $name$descriptor; declared methods were: $declared" },
         { "${facts.internalName} should not declare method $name$descriptor; declared methods were: $declared" },
     )
@@ -23,7 +24,7 @@ fun haveMethod(name: String, descriptor: String): Matcher<ClassFacts> = Matcher 
 fun haveField(name: String, descriptor: String): Matcher<ClassFacts> = Matcher { facts ->
     val declared = facts.fields.map { it.fieldSignature() }.sorted()
     MatcherResult(
-        facts.hasField(NES(name), NES(descriptor)),
+        facts.hasField(NES(name), Descriptor(descriptor)),
         { "${facts.internalName} should declare field $name:$descriptor; declared fields were: $declared" },
         { "${facts.internalName} should not declare field $name:$descriptor; declared fields were: $declared" },
     )

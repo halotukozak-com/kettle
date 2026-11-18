@@ -27,9 +27,11 @@ import halotukozak.kettle.model.scala3.Scala3PlainClass
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassRoot
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.toDescriptor
 import halotukozak.kettle.util.toNonEmpty
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -88,7 +90,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             listOf(
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     NES("lengthPlusOne"),
-                    NES("(D)D"),
+                    Descriptor("(D)D"),
                     JvmInternalName("kettle/sample/Ruler"),
                     NES("lengthPlusOne"),
                 ),
@@ -124,13 +126,13 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             valueClassErasureForwarders = [
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     NES("lengthPlusOne"),
-                    NES("(D)D"),
+                    Descriptor("(D)D"),
                     JvmInternalName("kettle/sample/Ruler"),
                     NES("lengthPlusOne"),
                 ),
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     NES("scaled"),
-                    NES("(DI)D"),
+                    Descriptor("(DI)D"),
                     JvmInternalName("kettle/sample/Ruler"),
                     NES("scaled"),
                 ),
@@ -146,7 +148,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         descriptor: String,
         hostName: String = name,
     ) = RuntimeBackingSpec
-        .ValueClassErasureForwarder(NES(name), NES(descriptor), ROOT, NES(hostName))
+        .ValueClassErasureForwarder(NES(name), Descriptor(descriptor), ROOT, NES(hostName))
 
     private fun specFor(vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) =
         RuntimeBackingSpec.ValueClassErasureBridge(
@@ -227,14 +229,14 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         }
 
         for (field in fields) {
-            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES(field), NES("D"), null, null)
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES(field), Descriptor("D"), null, null)
         }
 
         for (m in methods) {
             val access = m.access ?: (AccessFlag.PUBLIC or (if (m.isStatic) AccessFlag.STATIC else AccessFlag(0)))
-            val mv = visitMethod(access, NES(m.name), NES(m.descriptor)).shouldNotBeNull()
+            val mv = visitMethod(access, NES(m.name), Descriptor(m.descriptor)).shouldNotBeNull()
             mv.visitCode()
-            mv.stubReturn(Type.getReturnType(NES(m.descriptor)))
+            mv.stubReturn(Type.getReturnType(Descriptor(m.descriptor)))
             with(mv) {
                 visitMaxs(0, 0)
                 visitEnd()
@@ -257,7 +259,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
@@ -359,7 +361,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         rootInternalName = ROOT,
         moduleInternalName = null,
         simpleName = NES("Lazy"),
-        accessors = [RuntimeBackingSpec.Accessor(NES(name), NES(descriptor))],
+        accessors = [RuntimeBackingSpec.Accessor(NES(name), Descriptor(descriptor))],
     )
 
     @Test
@@ -412,7 +414,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? = if (name.toString() == methodName && descriptor.toString() == methodDescriptor) {
@@ -513,7 +515,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             rootInternalName = ROOT,
             moduleInternalName = null,
             simpleName = NES("Box"),
-            erasedCtorDescriptor = NES("(D)V"),
+            erasedCtorDescriptor = Descriptor("(D)V"),
         )
         RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
@@ -556,7 +558,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         moduleInternalName = null,
         simpleName = NES("Box"),
         valueClassErasureForwarders = forwarders.toList(),
-        erasedCtorDescriptor = erasedCtorDescriptor?.toNonEmpty(),
+        erasedCtorDescriptor = erasedCtorDescriptor?.toDescriptor(),
     )
 
     @Test

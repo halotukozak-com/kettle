@@ -8,6 +8,7 @@ import halotukozak.kettle.emitter.asm.FrameType
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
@@ -40,7 +41,7 @@ internal object InlineBodyTransplantRuntimeBacking {
     private fun findPrivateInstanceMethod(
         classBytes: ByteArray,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): CapturingMethodVisitor? {
         var captured: CapturingMethodVisitor? = null
@@ -51,7 +52,7 @@ internal object InlineBodyTransplantRuntimeBacking {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? = nullable {
@@ -74,7 +75,7 @@ internal object InlineBodyTransplantRuntimeBacking {
         hostClassBytes: (JvmInternalName) -> ByteArray?,
         owner: JvmInternalName,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         isField: Boolean,
     ): Boolean {
         val bytes = hostClassBytes(owner) ?: return false
@@ -177,7 +178,7 @@ internal object InlineBodyTransplantRuntimeBacking {
             opcode: Opcode,
             owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
         ) = when {
             opcode != Opcode.GETSTATIC && opcode != Opcode.PUTSTATIC -> reject(
                 "accesses instance field $owner.$name -- no safe receiver to read/write it on",
@@ -198,7 +199,7 @@ internal object InlineBodyTransplantRuntimeBacking {
             opcode: Opcode,
             owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             isInterface: Boolean,
         ) = when {
             opcode == Opcode.INVOKESPECIAL -> reject(
@@ -238,12 +239,12 @@ internal object InlineBodyTransplantRuntimeBacking {
 
         override fun visitInvokeDynamicInsn(
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             bootstrapMethodHandle: Handle?,
             vararg bootstrapMethodArguments: Any?,
         ) = reject("invokedynamic $name$descriptor -- not supported by this transplant mechanism")
 
-        override fun visitMultiANewArrayInsn(descriptor: NonEmptyString, numDimensions: Int) =
+        override fun visitMultiANewArrayInsn(descriptor: Descriptor, numDimensions: Int) =
             reject("multianewarray $descriptor -- not supported by this transplant mechanism")
 
         override fun visitTableSwitchInsn(
@@ -275,7 +276,7 @@ internal object InlineBodyTransplantRuntimeBacking {
 
         override fun visitLocalVariable(
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             signature: String?,
             start: Label,
             end: Label,
@@ -308,7 +309,7 @@ internal object InlineBodyTransplantRuntimeBacking {
     fun capture(
         hostInternalName: JvmInternalName,
         hostName: NonEmptyString,
-        hostDescriptor: NonEmptyString,
+        hostDescriptor: Descriptor,
         hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): CaptureResult = CaptureResult.Skip(
         reason {

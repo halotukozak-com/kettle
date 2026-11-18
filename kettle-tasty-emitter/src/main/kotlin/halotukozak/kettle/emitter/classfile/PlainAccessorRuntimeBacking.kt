@@ -6,6 +6,7 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.model.scala3.startsWithIsPrefix
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -59,11 +60,11 @@ internal object PlainAccessorRuntimeBacking {
         Triple("Ljava/lang/Long;", "J", "longValue"),
         Triple("Ljava/lang/Float;", "F", "floatValue"),
         Triple("Ljava/lang/Double;", "D", "doubleValue"),
-    ).associate { [box, primitive, method] -> NES(box) to (NES(primitive) to NES(method)) }
+    ).associate { [box, primitive, method] -> Descriptor(box) to (Descriptor(primitive) to NES(method)) }
 
     /** kotlinc erases a `Nothing`-typed property to `java.lang.Void` on the host, where scalac keeps `scala.runtime.Nothing$`. */
-    private fun NonEmptyString.withHostNothing(): NonEmptyString =
-        if (this == NES("Lscala/runtime/Nothing$;")) NES("Ljava/lang/Void;") else this
+    private fun Descriptor.withHostNothing(): Descriptor =
+        if (this == Descriptor("Lscala/runtime/Nothing$;")) Descriptor("Ljava/lang/Void;") else this
 
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
 
@@ -93,15 +94,15 @@ internal object PlainAccessorRuntimeBacking {
      *  delegated property, or any other body property whose getter does real work). */
     private sealed interface ResolvedAccessor {
         val name: NonEmptyString
-        val descriptor: NonEmptyString
+        val descriptor: Descriptor
 
-        data class Field(override val name: NonEmptyString, override val descriptor: NonEmptyString) : ResolvedAccessor
+        data class Field(override val name: NonEmptyString, override val descriptor: Descriptor) : ResolvedAccessor
 
         data class Getter(
             override val name: NonEmptyString,
-            override val descriptor: NonEmptyString,
+            override val descriptor: Descriptor,
             val getterMethodName: NonEmptyString,
-            val hostDescriptor: NonEmptyString = descriptor,
+            val hostDescriptor: Descriptor = descriptor,
         ) : ResolvedAccessor
     }
 
@@ -113,16 +114,16 @@ internal object PlainAccessorRuntimeBacking {
      *  setter emitted, never bytecode that lies. */
     private sealed interface ResolvedSetter {
         val name: NonEmptyString
-        val descriptor: NonEmptyString
+        val descriptor: Descriptor
 
-        data class Field(override val name: NonEmptyString, override val descriptor: NonEmptyString) : ResolvedSetter
+        data class Field(override val name: NonEmptyString, override val descriptor: Descriptor) : ResolvedSetter
 
         data class Setter(
             override val name: NonEmptyString,
-            override val descriptor: NonEmptyString,
+            override val descriptor: Descriptor,
             val setterMethodName: NonEmptyString,
             /** The real setter's parameter descriptor: a primitive when [descriptor] is its box class. */
-            val hostParamDescriptor: NonEmptyString = descriptor,
+            val hostParamDescriptor: Descriptor = descriptor,
         ) : ResolvedSetter
     }
 
@@ -219,7 +220,7 @@ internal object PlainAccessorRuntimeBacking {
             ) {
                 null -> {
                     val setterName = kotlinSetterName(accessor.name)
-                    val setterDescriptor = NES("(${accessor.descriptor})V")
+                    val setterDescriptor = Descriptor("(${accessor.descriptor})V")
                     if (table.methods[NES("$setterName$setterDescriptor")] == false) {
                         ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName)
                     } else {
@@ -285,7 +286,7 @@ internal object PlainAccessorRuntimeBacking {
         // The suffix is always exactly "_=" (never a general operator name), so a fixed
         // substitution suffices -- no need for RuntimeBackingSpec's own general per-character
         // scalaJvmName encoder.
-        method(NES($$"$${setter.name}_$eq"), NES("(${setter.descriptor})V")) {
+        method(NES($$"$${setter.name}_$eq"), Descriptor("(${setter.descriptor})V")) {
             visitVarInsn(Opcode.ALOAD, 0)
             visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcode.ILOAD), 1)
             when (setter) {
@@ -298,7 +299,7 @@ internal object PlainAccessorRuntimeBacking {
                             Opcode.INVOKEVIRTUAL,
                             Type.getType(setter.descriptor).internalName,
                             unboxMethod,
-                            NES("()${setter.hostParamDescriptor}"),
+                            Descriptor("()${setter.hostParamDescriptor}"),
                             false,
                         )
                     }
@@ -306,7 +307,7 @@ internal object PlainAccessorRuntimeBacking {
                         Opcode.INVOKEVIRTUAL,
                         root,
                         setter.setterMethodName,
-                        NES("(${setter.hostParamDescriptor})V"),
+                        Descriptor("(${setter.hostParamDescriptor})V"),
                         false,
                     )
                 }

@@ -43,7 +43,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                 BackingResult.Skipped(
                     "kettle: value-class erasure forwarder $loc: expected exactly one non-static method matching " +
                         "'${forwarder.hostName}-*${forwarder.descriptor}', found ${candidates.size}: " +
-                        "${candidates.map { it + forwarder.descriptor }}; skipped",
+                        "${candidates.map { "$it${forwarder.descriptor}" }}; skipped",
                 )
             }
         }

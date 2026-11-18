@@ -8,6 +8,7 @@ import halotukozak.kettle.testkit.MemberRef
 import halotukozak.kettle.testkit.RefKind
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.ScalaVersions
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -37,13 +38,18 @@ class RuntimeContractGroundTruthTest {
          * SAFE (intersection) set is what `RuntimeContract.REQUIRED` freezes.
          */
         private val UNSTABLE_REFS = [
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("_1"), NES("()I")),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("_2"), NES("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("_1"), Descriptor("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("_2"), Descriptor("()I")),
         ]
 
         /** Scala 3.10 compiles the last case of an exhaustive enum match without touching that case's field. */
         private val LAST_ENUM_CASE_REF =
-            MemberRef(RefKind.FIELD, JvmInternalName("kettle/sample/Color$"), NES("BLUE"), NES("Lkettle/sample/Color;"))
+            MemberRef(
+                RefKind.FIELD,
+                JvmInternalName("kettle/sample/Color$"),
+                NES("BLUE"),
+                Descriptor("Lkettle/sample/Color;"),
+            )
 
         private fun requiredConsumerRefs(): Set<MemberRef> =
             if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 10)) {

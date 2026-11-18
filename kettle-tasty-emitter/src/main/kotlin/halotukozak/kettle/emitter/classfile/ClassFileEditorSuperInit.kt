@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.ClassFileEditor.SuperCtorArg
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 
@@ -19,7 +20,7 @@ private fun MethodVisitor.loadHostGetter(arg: SuperCtorArg.HostGetter) {
         Opcode.GETSTATIC,
         arg.hostInternalName,
         JvmNames.INSTANCE,
-        NES("L${arg.hostInternalName};"),
+        Descriptor("L${arg.hostInternalName};"),
     )
     visitMethodInsn(
         Opcode.INVOKEVIRTUAL,
@@ -35,13 +36,13 @@ private fun MethodVisitor.loadHostStaticAccessor(arg: SuperCtorArg.HostStaticAcc
         Opcode.GETSTATIC,
         arg.hostInternalName,
         JvmNames.INSTANCE,
-        NES("L${arg.hostInternalName};"),
+        Descriptor("L${arg.hostInternalName};"),
     )
     visitMethodInsn(
         Opcode.INVOKESTATIC,
         arg.ownerInternalName,
         arg.accessorName,
-        NES("(L${arg.paramInternalName};)${arg.descriptor}"),
+        Descriptor("(L${arg.paramInternalName};)${arg.descriptor}"),
         false,
     )
 }
@@ -53,7 +54,7 @@ private fun MethodVisitor.loadHostPrivateField(arg: SuperCtorArg.HostPrivateFiel
         Opcode.INVOKEVIRTUAL,
         JvmInternalName("java/lang/Class"),
         NES("getDeclaredField"),
-        NES("(Ljava/lang/String;)Ljava/lang/reflect/Field;"),
+        Descriptor("(Ljava/lang/String;)Ljava/lang/reflect/Field;"),
         false,
     )
     visitInsn(Opcode.DUP)
@@ -62,20 +63,20 @@ private fun MethodVisitor.loadHostPrivateField(arg: SuperCtorArg.HostPrivateFiel
         Opcode.INVOKEVIRTUAL,
         JvmInternalName("java/lang/reflect/Field"),
         NES("setAccessible"),
-        NES("(Z)V"),
+        Descriptor("(Z)V"),
         false,
     )
     visitFieldInsn(
         Opcode.GETSTATIC,
         arg.hostInternalName,
         JvmNames.INSTANCE,
-        NES("L${arg.hostInternalName};"),
+        Descriptor("L${arg.hostInternalName};"),
     )
     visitMethodInsn(
         Opcode.INVOKEVIRTUAL,
         JvmInternalName("java/lang/reflect/Field"),
         NES("get"),
-        NES("(Ljava/lang/Object;)Ljava/lang/Object;"),
+        Descriptor("(Ljava/lang/Object;)Ljava/lang/Object;"),
         false,
     )
     visitTypeInsn(Opcode.CHECKCAST, Type.getType(arg.descriptor).internalName)

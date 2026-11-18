@@ -26,6 +26,7 @@ import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValue
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.util.BreakContext
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -75,8 +76,8 @@ internal object ModuleFacadeRuntimeBacking {
         slot + arg.size
     }
 
-    private val SCALA_NOTHING_DESCRIPTOR = NES("Lscala/runtime/Nothing$;")
-    private val JAVA_VOID_DESCRIPTOR = NES("Ljava/lang/Void;")
+    private val SCALA_NOTHING_DESCRIPTOR = Descriptor("Lscala/runtime/Nothing$;")
+    private val JAVA_VOID_DESCRIPTOR = Descriptor("Ljava/lang/Void;")
 
     /** Emits `CHECKCAST java/lang/Void` exactly when [facadeParam] is scalac's own `Nothing$` shape and
      *  [hostParam] is kotlinc's real `Void` shape -- the verifier rejects passing a `scala.runtime.Nothing$`
@@ -90,7 +91,7 @@ internal object ModuleFacadeRuntimeBacking {
 
     /** The return-position mirror of [castNothingArg]: emits `CHECKCAST scala/runtime/Nothing$` exactly
      *  when the real host method just returned a `Void` and the facade declares scalac's `Nothing$` shape. */
-    private fun MethodVisitor.castNothingReturn(facadeReturn: NonEmptyString, hostReturn: NonEmptyString) {
+    private fun MethodVisitor.castNothingReturn(facadeReturn: Descriptor, hostReturn: Descriptor) {
         if (hostReturn == JAVA_VOID_DESCRIPTOR && facadeReturn == SCALA_NOTHING_DESCRIPTOR) {
             visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("scala/runtime/Nothing$"))
         }
@@ -175,14 +176,14 @@ internal object ModuleFacadeRuntimeBacking {
         val seqSlot = loadArgs(facadeParams.dropLast(1), firstSlot)
         visitVarInsn(Opcode.ALOAD, seqSlot) // seq
         visitInsn(Opcode.DUP) // seq, seq
-        visitMethodInsn(Opcode.INVOKEINTERFACE, SCALA_SEQ_INTERNAL_NAME, NES("size"), NES("()I"), true)
+        visitMethodInsn(Opcode.INVOKEINTERFACE, SCALA_SEQ_INTERNAL_NAME, NES("size"), Descriptor("()I"), true)
         visitNewArray(elementInternalName) // seq, arr
         visitInsn(Opcode.DUP_X1) // arr, seq, arr
         visitMethodInsn(
             Opcode.INVOKEINTERFACE,
             SCALA_SEQ_INTERNAL_NAME,
             NES("copyToArray"),
-            NES("(Ljava/lang/Object;)I"),
+            Descriptor("(Ljava/lang/Object;)I"),
             true,
         ) // arr, count
         visitInsn(Opcode.POP) // arr
@@ -201,7 +202,7 @@ internal object ModuleFacadeRuntimeBacking {
 
     /** Pops the length and pushes a new array: `NEWARRAY` for a primitive-array descriptor, else `ANEWARRAY`. */
     private fun MethodVisitor.visitNewArray(elementInternalName: JvmInternalName) {
-        if (elementInternalName.toNonEmptyString().isPrimitiveArrayDescriptor) {
+        if (elementInternalName.isPrimitiveArrayDescriptor) {
             visitIntInsn(Opcode.NEWARRAY, NEW_ARRAY_TYPES.getValue(elementInternalName.toString()[1]).underlying)
         } else {
             visitTypeInsn(Opcode.ANEWARRAY, elementInternalName)
@@ -211,7 +212,7 @@ internal object ModuleFacadeRuntimeBacking {
     /** A real, accessible superclass `<init>` [ClassFileEditor.moduleClass] can safely delegate to. */
     private data class SuperInit(
         val internalName: JvmInternalName,
-        val descriptor: NonEmptyString,
+        val descriptor: Descriptor,
         val args: List<ClassFileEditor.SuperCtorArg> = [],
     )
 
@@ -256,7 +257,7 @@ internal object ModuleFacadeRuntimeBacking {
             hasMarkerCtor -> SuperInit(
                 parentInternalName,
                 DEFAULT_CONSTRUCTOR_MARKER_DESC,
-                [ClassFileEditor.SuperCtorArg.ConstNull(NES("Lkotlin/jvm/internal/DefaultConstructorMarker;"))],
+                [ClassFileEditor.SuperCtorArg.ConstNull(Descriptor("Lkotlin/jvm/internal/DefaultConstructorMarker;"))],
             )
 
             hasPlainCtor -> SuperInit(parentInternalName, PLAIN_NO_ARG_INIT_DESC)
@@ -272,16 +273,16 @@ internal object ModuleFacadeRuntimeBacking {
      *  instance field with no getter or bridge of its own, read reflectively. Keyed for matching by
      *  [returnDescriptor] — the JVM type the member actually produces. */
     private sealed interface SuperCtorArgCandidate {
-        val returnDescriptor: NonEmptyString
+        val returnDescriptor: Descriptor
 
-        data class InstanceGetter(val name: NonEmptyString, override val returnDescriptor: NonEmptyString) :
+        data class InstanceGetter(val name: NonEmptyString, override val returnDescriptor: Descriptor) :
             SuperCtorArgCandidate
 
         data class StaticAccessor(
             val ownerInternalName: JvmInternalName,
             val name: NonEmptyString,
             val paramInternalName: JvmInternalName,
-            override val returnDescriptor: NonEmptyString,
+            override val returnDescriptor: Descriptor,
         ) : SuperCtorArgCandidate
 
         /** A real private instance field declared on [ownerInternalName], with no accessible getter or
@@ -290,13 +291,13 @@ internal object ModuleFacadeRuntimeBacking {
         data class PrivateField(
             val ownerInternalName: JvmInternalName,
             val name: NonEmptyString,
-            override val returnDescriptor: NonEmptyString,
+            override val returnDescriptor: Descriptor,
         ) : SuperCtorArgCandidate
     }
 
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
 
-    private val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = NES("Lkotlin/jvm/internal/DefaultConstructorMarker;")
+    private val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = Descriptor("Lkotlin/jvm/internal/DefaultConstructorMarker;")
 
     /**
      * True for kotlinc's own "has default-valued parameters" ctor-dispatch shape: the real DECLARED
@@ -309,12 +310,12 @@ internal object ModuleFacadeRuntimeBacking {
      * [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC]'s own KDoc) -- this checks the general ARGS-taking
      * shape that check cannot match.
      */
-    private fun isKotlinDefaultDispatchCtor(descriptor: NonEmptyString): Boolean {
+    private fun isKotlinDefaultDispatchCtor(descriptor: Descriptor): Boolean {
         val params = Type.getMethodType(descriptor).argumentTypes
         if (params.size < 2) return false
         val marker = params.last()
         val mask = params[params.size - 2]
-        return marker.descriptor == DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR && mask.descriptor == NES("I")
+        return marker.descriptor == DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR && mask.descriptor == Descriptor("I")
     }
 
     /** This descriptor's own param list with a trailing `(int, DefaultConstructorMarker)` pair appended --
@@ -322,11 +323,12 @@ internal object ModuleFacadeRuntimeBacking {
      *  identify, among several non-dispatch `<init>` candidates, which ONE is the genuine full-arity
      *  kotlinc ctor (its own dispatch sibling really exists) versus a Kettle-synthesized reduced-arity
      *  overload (which never has one). */
-    private fun NonEmptyString.withTrailingMarkerAndMask(): NonEmptyString {
+    private fun Descriptor.withTrailingMarkerAndMask(): Descriptor {
         val methodType = Type.getMethodType(this)
         val params =
-            methodType.argumentTypes.map { it.descriptor } + listOf(NES("I"), DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)
-        return NES("(${params.joinToString("")})${methodType.returnType.descriptor}")
+            methodType.argumentTypes.map { it.descriptor } +
+                listOf(Descriptor("I"), DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)
+        return Descriptor("(${params.joinToString("")})${methodType.returnType.descriptor}")
     }
 
     /**
@@ -353,8 +355,8 @@ internal object ModuleFacadeRuntimeBacking {
         val parentReader = ClassReader(parentBytes)
         assume(!parentReader.access.isAbstract)
 
-        val candidateCtorDescriptors = mutableListOf<NonEmptyString>()
-        val dispatchCtorDescriptors = mutableListOf<NonEmptyString>()
+        val candidateCtorDescriptors = mutableListOf<Descriptor>()
+        val dispatchCtorDescriptors = mutableListOf<Descriptor>()
 
         ClassReader(parentBytes).visit(
             onMethod = { access, name, descriptor ->
@@ -510,7 +512,7 @@ internal object ModuleFacadeRuntimeBacking {
         var found = false
         ClassReader(hostBytes).visit(
             onField = { access, name, descriptor ->
-                if (name == JvmNames.INSTANCE && access.isStatic && descriptor == NES("L$hostInternalName;")) {
+                if (name == JvmNames.INSTANCE && access.isStatic && descriptor == Descriptor("L$hostInternalName;")) {
                     found = true
                     abort()
                 }
@@ -791,14 +793,14 @@ internal object ModuleFacadeRuntimeBacking {
                                     Opcode.GETSTATIC,
                                     companionOuterInternalName,
                                     companionFieldName,
-                                    NES("L$hostInternalName;"),
+                                    Descriptor("L$hostInternalName;"),
                                 )
                             } else {
                                 visitFieldInsn(
                                     Opcode.GETSTATIC,
                                     hostInternalName,
                                     JvmNames.INSTANCE,
-                                    NES("L$hostInternalName;"),
+                                    Descriptor("L$hostInternalName;"),
                                 )
                             }
                             if (varargElementInternalName != null) {
@@ -876,14 +878,14 @@ internal object ModuleFacadeRuntimeBacking {
                                             Opcode.GETSTATIC,
                                             forwarder.companionOuterInternalName,
                                             forwarder.companionFieldName,
-                                            NES("L${forwarder.hostInternalName};"),
+                                            Descriptor("L${forwarder.hostInternalName};"),
                                         )
                                     } else {
                                         visitFieldInsn(
                                             Opcode.GETSTATIC,
                                             forwarder.hostInternalName,
                                             JvmNames.INSTANCE,
-                                            NES("L${forwarder.hostInternalName};"),
+                                            Descriptor("L${forwarder.hostInternalName};"),
                                         )
                                     }
                                     loadArgsBridgingDirect(
@@ -929,7 +931,7 @@ internal object ModuleFacadeRuntimeBacking {
             // instead of a real root class. Verified against the real host's own compiled bytes before
             // being emitted -- never bytecode that lies.
             val rewrittenDefaultBridges =
-                mutableMapOf<Pair<NonEmptyString, NonEmptyString>, ReifiedClassVariantRewriter.Result>()
+                mutableMapOf<Pair<NonEmptyString, Descriptor>, ReifiedClassVariantRewriter.Result>()
             for (declared in spec.facade.defaultForwarders) {
                 val hostBytes = hostClassBytes(declared.hostInternalName)
                 val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes)
@@ -1078,7 +1080,7 @@ internal object ModuleFacadeRuntimeBacking {
             // Doesn't fix the reverse direction: a facade instance passed into real Kotlin `is Off` is a
             // hard JVM `instanceof`, unaffected by this override. Still open.
             if (hostClassBytes(spec.rootInternalName) != null) {
-                method(NES("equals"), NES("(Ljava/lang/Object;)Z")) {
+                method(NES("equals"), Descriptor("(Ljava/lang/Object;)Z")) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitVarInsn(Opcode.ALOAD, 1)
                     val notSameRef = Label()

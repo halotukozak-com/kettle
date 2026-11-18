@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.classfile
 import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -21,7 +22,7 @@ internal class ClassMemberTable(
     /** `name + descriptor` -> declared ACC_STATIC. */
     val methods: Map<NonEmptyString, Boolean>,
     /** Non-static field name -> descriptor. */
-    val instanceFields: Map<NonEmptyString, NonEmptyString>,
+    val instanceFields: Map<NonEmptyString, Descriptor>,
     /** `name + descriptor` of every method declared ACC_FINAL, neither ACC_STATIC nor ACC_PRIVATE -- the
      *  ones a subclass is forbidden to re-declare. */
     val finalInstanceMethods: Set<NonEmptyString> = [],
@@ -30,7 +31,7 @@ internal class ClassMemberTable(
      *  a kotlinc name-mangle keyed off an erased value-class parameter, receiver, or property type. */
     fun mangledCandidates(
         hostName: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         static: Boolean,
     ): List<NonEmptyString> = methods.entries
         .asSequence()
@@ -41,7 +42,7 @@ internal class ClassMemberTable(
     companion {
         fun read(classBytes: ByteArray): ClassMemberTable {
             val methods = mutableMapOf<NonEmptyString, Boolean>()
-            val instanceFields = mutableMapOf<NonEmptyString, NonEmptyString>()
+            val instanceFields = mutableMapOf<NonEmptyString, Descriptor>()
             val finalInstanceMethods = mutableSetOf<NonEmptyString>()
             ClassReader(classBytes).visit(
                 onField = { access, name, descriptor ->
@@ -70,7 +71,7 @@ internal fun MethodVisitor.visitCompanionFieldGetStatic(
     name: NonEmptyString,
     companionOuterInternalName: JvmInternalName?,
     companionFieldName: NonEmptyString?,
-    descriptor: NonEmptyString,
+    descriptor: Descriptor,
 ) = visitFieldInsn(
     Opcode.GETSTATIC,
     // the value is set by the preceding pass; a missing one is a bug that must fail loudly

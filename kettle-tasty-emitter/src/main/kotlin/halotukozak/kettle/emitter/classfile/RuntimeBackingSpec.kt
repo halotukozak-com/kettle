@@ -1,6 +1,7 @@
 package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -205,7 +206,7 @@ sealed interface RuntimeBackingSpec {
         val valueClassErasureForwarders: List<ValueClassErasureForwarder> = [],
         /** Set when the primary constructor erased a value-class parameter -- kotlinc compiles that ctor
          *  PRIVATE, so this descriptor is widened to PUBLIC before a Scala `new`/`apply`/`copy` can link. */
-        val erasedCtorDescriptor: NonEmptyString? = null,
+        val erasedCtorDescriptor: Descriptor? = null,
     ) : RuntimeBackingSpec
 
     /** What [facadeForwarders] produces: ordinary forwarders, plus any trailing-default-suffix
@@ -249,13 +250,13 @@ sealed interface RuntimeBackingSpec {
      */
     data class CtorDefaultForwarder(
         /** This new `<init>`'s OWN descriptor: the supplied parameters only, returning V. */
-        val descriptor: NonEmptyString,
+        val descriptor: Descriptor,
         /** The real marker+mask `<init>` descriptor kotlinc compiled, measured directly against javap. */
-        val defaultCtorDescriptor: NonEmptyString,
+        val defaultCtorDescriptor: Descriptor,
         /** Bitmask over ALL original constructor value parameters, 0-indexed. */
         val mask: Int,
         /** JVM descriptor of each DROPPED parameter, in ORIGINAL declaration order. */
-        val droppedParamDescriptors: List<NonEmptyString>,
+        val droppedParamDescriptors: List<Descriptor>,
     )
 
     /** One case-class/plain-class accessor: its name and its JVM descriptor. [isMutable] is read only by
@@ -265,7 +266,7 @@ sealed interface RuntimeBackingSpec {
      *  [halotukozak.kettle.emitter.pickle.Scala3TreePickler]'s `mutableSetterDefDef` pickled alongside the getter. */
     data class Accessor(
         val name: NonEmptyString,
-        val descriptor: NonEmptyString,
+        val descriptor: Descriptor,
         val isMutable: Boolean = false,
     )
 
@@ -286,11 +287,11 @@ sealed interface RuntimeBackingSpec {
         /** Scala-visible name of this new method. */
         val name: NonEmptyString,
         /** This new method's OWN descriptor, exactly as declared on the target class — its params are the SUPPLIED leading parameters only (no receiver: every new method is an instance method reached the same way this spec's other members are). */
-        val descriptor: NonEmptyString,
+        val descriptor: Descriptor,
         /** JVM internal name of the class that declares the real `<name>$default` static method kotlinc generated — also the class [DefaultReceiverSource.ALOAD_THIS]/[DefaultReceiverSource.GETSTATIC_INSTANCE] read the receiver's static type from. */
         val hostInternalName: JvmInternalName,
         /** The real, full `<name>$default` descriptor on [hostInternalName]: `(<receiver?>, <all original value-parameter types>, int, java.lang.Object)<returnType>` — measured by `DefaultArgumentGroundTruthTest`. */
-        val defaultMethodDescriptor: NonEmptyString,
+        val defaultMethodDescriptor: Descriptor,
         /** How to obtain the `$default` call's leading receiver argument, or [DefaultReceiverSource.NONE] when the original function is static. */
         val receiverSource: DefaultReceiverSource,
         /** Bitmask over ALL of the original function's value parameters (0-indexed, receiver/context not counted): bit `i` set means value-parameter `i` is dropped by this overload. */
@@ -299,7 +300,7 @@ sealed interface RuntimeBackingSpec {
          *  trailing suffix) — [mask] says which original positions they occupy, and
          *  [DefaultForwarderRuntimeBacking.emitBody] interleaves them accordingly. A correctly-shaped dummy
          *  (0/0L/0.0f/0.0d/`aconst_null`) is pushed for each. */
-        val droppedParamDescriptors: List<NonEmptyString>,
+        val droppedParamDescriptors: List<Descriptor>,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionOuterInternalName]. */
         val companionOuterInternalName: JvmInternalName? = null,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionFieldName]. */
@@ -349,7 +350,7 @@ sealed interface RuntimeBackingSpec {
          */
         val name: NonEmptyString,
         /** This new method's OWN descriptor — IDENTICAL to [realMethodName]'s real descriptor on [hostInternalName] (no receiver, no mask/dummy suffix: every parameter is always supplied). */
-        val descriptor: NonEmptyString,
+        val descriptor: Descriptor,
         /** JVM internal name of the class that declares the real [realMethodName] instance method kotlinc compiled — also the class [DefaultReceiverSource.ALOAD_THIS]/[DefaultReceiverSource.GETSTATIC_INSTANCE] read the receiver's static type from. */
         val hostInternalName: JvmInternalName,
         /** The ORIGINAL, plain-named Kotlin method this alias forwards to — always genuinely declared on [hostInternalName] with [descriptor] (verified against the real class file, never trusted blind). */
@@ -378,13 +379,13 @@ sealed interface RuntimeBackingSpec {
         /** This new method's OWN, TASTY-visible name — always [halotukozak.kettle.model.scala3.Scala3DefDef.name] unchanged (no NameTransformer encoding: a bridge is never an operator alias). */
         val name: NonEmptyString,
         /** This new method's OWN descriptor — the TASTY-declared shape, real `kotlin.Result[T]` at every bridged position. */
-        val descriptor: NonEmptyString,
+        val descriptor: Descriptor,
         /** JVM internal name of the class that declares the real host method kotlinc compiled. */
         val hostInternalName: JvmInternalName,
         /** The real host method's own name — equal to [name] unless `@JvmName` diverges it. */
         val hostName: NonEmptyString = name,
         /** The real host method's own descriptor — [descriptor] with `Ljava/lang/Object;` substituted at [returnBridged]'s return position and at each [paramBridgedIndices] parameter position; every other position is identical to [descriptor]. */
-        val hostDescriptor: NonEmptyString,
+        val hostDescriptor: Descriptor,
         /** True when the real host's return position needs `box-impl` after the call. */
         val returnBridged: Boolean,
         /** 0-based indices into [descriptor]'s own FULL parameter list -- context parameters, then the
@@ -419,7 +420,7 @@ sealed interface RuntimeBackingSpec {
         /** TASTY-visible name of the new instance method. */
         val name: NonEmptyString,
         /** Its own descriptor -- the already-erased TASTY shape, e.g. `(J)J` for Duration.plus. */
-        val descriptor: NonEmptyString,
+        val descriptor: Descriptor,
         /** The value class's own root class; the patch target and the real target's owner. */
         val hostInternalName: JvmInternalName,
         /** Name prefix of the real target (`<hostName>-impl` or `<hostName>-<hash>`). */
@@ -443,7 +444,7 @@ sealed interface RuntimeBackingSpec {
         /** TASTY-visible name of the new instance method. */
         val name: NonEmptyString,
         /** Its own descriptor -- the already-erased TASTY shape, e.g. `(D)D`. */
-        val descriptor: NonEmptyString,
+        val descriptor: Descriptor,
         /** The host class's own root; the patch target and the real target's owner. */
         val hostInternalName: JvmInternalName,
         /** Name prefix of the real, kotlinc-compiled target (`<hostName>-<hash>`). */
@@ -462,7 +463,7 @@ sealed interface RuntimeBackingSpec {
         /** Internal name of the value class, the owner of `box-impl`. */
         val boxInternalName: JvmInternalName,
         /** JVM descriptor of the root underlying type, the single parameter of `box-impl`. */
-        val rootDescriptor: NonEmptyString,
+        val rootDescriptor: Descriptor,
         /** True when the declared return is nullable: a `null` result is an absent value, not a boxed `null`. */
         val nullableReturn: Boolean,
     )
@@ -472,7 +473,7 @@ sealed interface RuntimeBackingSpec {
         /** The Scala-visible method name on the module class. */
         val name: NonEmptyString,
         /** Its JVM descriptor, computed by [JvmDescriptors] from the [halotukozak.kettle.model.scala3.Scala3DefDef]. */
-        val descriptor: NonEmptyString,
+        val descriptor: Descriptor,
         val hostInternalName: JvmInternalName,
         val hostIsStatic: Boolean,
         /**
@@ -516,7 +517,7 @@ sealed interface RuntimeBackingSpec {
          *  diverge where kotlinc erases `scala.Nothing` to `java.lang.Void` on the real host method, while
          *  the facade keeps scalac's own `scala.runtime.Nothing$` -- see [JvmDescriptors.descriptorOf]'s own
          *  KDoc. */
-        val hostDescriptor: NonEmptyString = descriptor,
+        val hostDescriptor: Descriptor = descriptor,
         /** The JVM internal name of the repeated parameter's element (`java/lang/String`, `kotlin/Pair`),
          *  non-null exactly when [descriptor] and [hostDescriptor] diverge on a vararg. */
         val varargElementInternalName: JvmInternalName? = null,
@@ -562,7 +563,8 @@ sealed interface RuntimeBackingSpec {
                     "descriptor; got descriptor=$descriptor hostDescriptor=$hostDescriptor"
             }
             val nothingVoidDivergence =
-                descriptor.replace("Lscala/runtime/Nothing$;", "Ljava/lang/Void;") == hostDescriptor
+                descriptor.toString().replace("Lscala/runtime/Nothing$;", "Ljava/lang/Void;") ==
+                    hostDescriptor.toString()
             require(
                 hostDescriptor == descriptor || varargElementInternalName != null || directBridged ||
                     reifiedClassParams.isNotEmpty() || nothingVoidDivergence ||
@@ -591,14 +593,14 @@ sealed interface RuntimeBackingSpec {
         /** The zero-arg accessor name on the module class: the property's `@targetName` when it has one, else its own name. */
         val name: NonEmptyString,
         /** Its JVM method descriptor, e.g. `()Lkettle/companion/Signal;`. */
-        val descriptor: NonEmptyString,
+        val descriptor: Descriptor,
         /** The class that really declares the static field -- the companion's OUTER class. */
         val fieldOwnerInternalName: JvmInternalName,
         /** The real field name ([halotukozak.kettle.model.scala3.Scala3ValDef.jvmFieldName]). */
         val fieldName: NonEmptyString,
     ) {
         /** The field's own descriptor -- always [descriptor]'s return type. */
-        val fieldDescriptor: NonEmptyString get() = NES(descriptor.toString().substringAfter(')'))
+        val fieldDescriptor: Descriptor get() = Descriptor(descriptor.toString().substringAfter(')'))
     }
 
     companion {
@@ -610,7 +612,7 @@ sealed interface RuntimeBackingSpec {
 
 /** True when both method descriptors have the same shape and every differing position names a class
  *  in both: the erasure of a type parameter with several interface bounds. */
-private fun differsOnlyInReferenceClasses(facade: NonEmptyString, host: NonEmptyString): Boolean {
+private fun differsOnlyInReferenceClasses(facade: Descriptor, host: Descriptor): Boolean {
     val facadeType = Type.getMethodType(facade)
     val hostType = Type.getMethodType(host)
     val pairs = facadeType.argumentTypes.zip(hostType.argumentTypes) + (facadeType.returnType to hostType.returnType)

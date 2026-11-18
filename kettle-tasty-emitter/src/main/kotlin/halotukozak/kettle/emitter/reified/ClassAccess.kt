@@ -2,6 +2,7 @@ package halotukozak.kettle.emitter.reified
 
 import halotukozak.kettle.emitter.asm.AccessFlag
 import halotukozak.kettle.emitter.asm.ClassReader
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -26,7 +27,7 @@ internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArra
     fun isPublicMember(
         owner: JvmInternalName,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         isField: Boolean,
     ): Boolean {
         if (!isPublicClass(owner)) return false
@@ -42,7 +43,7 @@ internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArra
     private fun declaredAccess(
         bytes: ByteArray,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         isField: Boolean,
     ): AccessFlag? {
         var found: AccessFlag? = null

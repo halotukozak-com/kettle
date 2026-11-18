@@ -25,6 +25,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -119,21 +120,21 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
-                    NES("(D)D"),
+                    Descriptor("(D)D"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("scaled"),
-                    NES("(I)D"),
+                    Descriptor("(I)D"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("scaled"),
                     NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("compareTo"),
-                    NES("(D)I"),
+                    Descriptor("(D)I"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("compareTo"),
                     NES("v"),
@@ -192,14 +193,14 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val publicSpecs = RuntimeBackingSpec.allFor(publicUnit)
         val publicValueClassSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         publicValueClassSpec.moduleInternalName?.toString() shouldEqual "kettle/sample/Meters\$"
-        publicValueClassSpec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("v"), NES("D")))
+        publicValueClassSpec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("v"), Descriptor("D")))
 
         val bridgeSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>().single()
         bridgeSpec.valueClassMemberBridges shouldEqual
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
-                    NES("(D)D"),
+                    Descriptor("(D)D"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
@@ -216,21 +217,21 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             valueClassMemberBridges = [
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
-                    NES("(D)D"),
+                    Descriptor("(D)D"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("scaled"),
-                    NES("(I)D"),
+                    Descriptor("(I)D"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("scaled"),
                     NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("compareTo"),
-                    NES("(D)I"),
+                    Descriptor("(D)I"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("compareTo"),
                     NES("v"),
@@ -249,7 +250,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         underlyingFieldName: String = "v",
     ) = RuntimeBackingSpec.ValueClassMemberBridge(
         NES(name),
-        NES(descriptor),
+        Descriptor(descriptor),
         ROOT,
         NES(hostName),
         NES(underlyingFieldName),
@@ -314,24 +315,30 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             superName = JvmInternalName("java/lang/Object"),
         )
 
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, JvmInternalName("java/lang/Object"), NES("<init>"), NES("()V"), false)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                JvmInternalName("java/lang/Object"),
+                NES("<init>"),
+                Descriptor("()V"),
+                false,
+            )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
 
         for (field in fields) {
-            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES(field), NES("D"))
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES(field), Descriptor("D"))
         }
 
         for ((name, descriptor, isStatic) in methods) {
             val access = AccessFlag.PUBLIC or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
-            val mv = visitMethod(access, NES(name), NES(descriptor)).shouldNotBeNull()
+            val mv = visitMethod(access, NES(name), Descriptor(descriptor)).shouldNotBeNull()
             mv.visitCode()
-            mv.stubReturn(Type.getReturnType(NES(descriptor)))
+            mv.stubReturn(Type.getReturnType(Descriptor(descriptor)))
             with(mv) {
                 visitMaxs(0, 0)
                 visitEnd()
@@ -353,7 +360,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? =
@@ -371,7 +378,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                                 opcode: Opcode,
                                 owner: JvmInternalName,
                                 name: NonEmptyString,
-                                descriptor: NonEmptyString,
+                                descriptor: Descriptor,
                             ) {
                                 insns += "FIELD_$opcode $owner.$name:$descriptor"
                             }
@@ -380,7 +387,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                                 opcode: Opcode,
                                 owner: JvmInternalName,
                                 name: NonEmptyString,
-                                descriptor: NonEmptyString,
+                                descriptor: Descriptor,
                                 isInterface: Boolean,
                             ) {
                                 val op = when (opcode) {

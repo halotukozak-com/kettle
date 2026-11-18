@@ -2,6 +2,7 @@ package halotukozak.kettle.emitter.reified
 
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -20,20 +21,26 @@ internal object ReifiedMarkerOps {
     val NEED_CLASS_REIFICATION = NES("needClassReification")
     val OBJECT = JvmInternalName("java/lang/Object")
     val CLASS = JvmInternalName("java/lang/Class")
-    val CLASS_DESCRIPTOR = NES("Ljava/lang/Class;")
+    val CLASS_DESCRIPTOR = Descriptor("Ljava/lang/Class;")
     val STRING_CONCAT_FACTORY = JvmInternalName("java/lang/invoke/StringConcatFactory")
 
     fun MethodVisitor.isCheck(loadBoxed: MethodVisitor.() -> Unit) {
         loadBoxed()
         visitInsn(Opcode.SWAP)
-        visitMethodInsn(Opcode.INVOKEVIRTUAL, CLASS, NES("isInstance"), NES("(Ljava/lang/Object;)Z"), false)
+        visitMethodInsn(Opcode.INVOKEVIRTUAL, CLASS, NES("isInstance"), Descriptor("(Ljava/lang/Object;)Z"), false)
     }
 
     /** `Class.cast`, then a `checkcast` to [bound] (a bounded type parameter) so later bytecode keeps its static type. */
     fun MethodVisitor.cast(bound: JvmInternalName, loadBoxed: MethodVisitor.() -> Unit) {
         loadBoxed()
         visitInsn(Opcode.SWAP)
-        visitMethodInsn(Opcode.INVOKEVIRTUAL, CLASS, NES("cast"), NES("(Ljava/lang/Object;)Ljava/lang/Object;"), false)
+        visitMethodInsn(
+            Opcode.INVOKEVIRTUAL,
+            CLASS,
+            NES("cast"),
+            Descriptor("(Ljava/lang/Object;)Ljava/lang/Object;"),
+            false,
+        )
         if (bound != OBJECT) visitTypeInsn(Opcode.CHECKCAST, bound)
     }
 

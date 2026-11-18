@@ -6,13 +6,14 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingTrailingSeq
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
 
 /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
-internal fun MethodVisitor.loadArgs(descriptors: List<NonEmptyString>, firstSlot: Int) {
+internal fun MethodVisitor.loadArgs(descriptors: List<Descriptor>, firstSlot: Int) {
     var slot = firstSlot
     for (descriptor in descriptors) {
         val type = Type.getType(descriptor)
@@ -23,7 +24,7 @@ internal fun MethodVisitor.loadArgs(descriptors: List<NonEmptyString>, firstSlot
 
 /** [loadArgs] from slot 1, with a trailing `Seq` copied into the host array when [varargElementInternalName] is set. */
 private fun MethodVisitor.loadForwarderArgs(
-    descriptors: List<NonEmptyString>,
+    descriptors: List<Descriptor>,
     varargElementInternalName: JvmInternalName?,
 ) {
     if (varargElementInternalName == null) {
@@ -79,11 +80,11 @@ private fun ClassFileEditor.Emitter.emitVerifiedForwarder(
     module: JvmInternalName,
     forwarder: RuntimeBackingSpec.Forwarder,
     shape: ClassMemberTable,
-    callDescriptor: NonEmptyString,
+    callDescriptor: Descriptor,
     skippedForwarders: MutableList<String>,
 ) {
     val [name, _, hostInternalName, hostIsStatic, hostName] = forwarder
-    val key = hostName + callDescriptor
+    val key = NES("$hostName$callDescriptor")
     val actualIsStatic = shape.methods[key]
     when {
         actualIsStatic == null -> {
@@ -106,7 +107,7 @@ private fun ClassFileEditor.Emitter.emitVerifiedForwarder(
 
 private fun ClassFileEditor.Emitter.forwarderMethod(
     forwarder: RuntimeBackingSpec.Forwarder,
-    callDescriptor: NonEmptyString,
+    callDescriptor: Descriptor,
 ) {
     val [
         name,
@@ -167,14 +168,14 @@ private fun MethodVisitor.loadHostInstance(
             Opcode.GETSTATIC,
             companionOuterInternalName,
             companionFieldName,
-            NES("L$hostInternalName;"),
+            Descriptor("L$hostInternalName;"),
         )
     } else {
         visitFieldInsn(
             Opcode.GETSTATIC,
             hostInternalName,
             JvmNames.INSTANCE,
-            NES("L$hostInternalName;"),
+            Descriptor("L$hostInternalName;"),
         )
     }
 }

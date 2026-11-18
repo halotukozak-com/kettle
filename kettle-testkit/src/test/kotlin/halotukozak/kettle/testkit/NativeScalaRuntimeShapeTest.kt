@@ -3,6 +3,7 @@ package halotukozak.kettle.testkit
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldCompile
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
@@ -72,70 +73,110 @@ class NativeScalaRuntimeShapeTest {
 
         /** Scala 3.10 compiles the last case of an exhaustive enum match without touching that case's field. */
         private val LAST_ENUM_CASE_REF =
-            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("Blue"), NES("Lkettle/gt/Color;"))
+            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("Blue"), Descriptor("Lkettle/gt/Color;"))
 
         /** 24 rows, Red/Green/Blue expanded to 3 refs. */
         private val FROZEN_CONSUMER_REFS: Set<MemberRef> = [
-            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Point$"), NES("MODULE$"), NES("Lkettle/gt/Point$;")),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point$"), NES("apply"), NES("(II)Lkettle/gt/Point;")),
+            MemberRef(
+                RefKind.FIELD,
+                JvmInternalName("kettle/gt/Point$"),
+                NES("MODULE$"),
+                Descriptor("Lkettle/gt/Point$;"),
+            ),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/Point$"),
+                NES("apply"),
+                Descriptor("(II)Lkettle/gt/Point;"),
+            ),
             MemberRef(
                 RefKind.METHOD,
                 JvmInternalName("kettle/gt/Point$"),
                 NES("unapply"),
-                NES("(Lkettle/gt/Point;)Lkettle/gt/Point;"),
+                Descriptor("(Lkettle/gt/Point;)Lkettle/gt/Point;"),
             ),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("_1"), NES("()I")),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("_2"), NES("()I")),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("x"), NES("()I")),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("y"), NES("()I")),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("copy"), NES("(II)Lkettle/gt/Point;")),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES($$"copy$default$1"), NES("()I")),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("hashCode"), NES("()I")),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("toString"), NES("()Ljava/lang/String;")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("_1"), Descriptor("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("_2"), Descriptor("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("x"), Descriptor("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("y"), Descriptor("()I")),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/Point"),
+                NES("copy"),
+                Descriptor("(II)Lkettle/gt/Point;"),
+            ),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES($$"copy$default$1"), Descriptor("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("hashCode"), Descriptor("()I")),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/Point"),
+                NES("toString"),
+                Descriptor("()Ljava/lang/String;"),
+            ),
             MemberRef(
                 RefKind.METHOD,
                 JvmInternalName("kettle/gt/Point"),
                 NES("canEqual"),
-                NES("(Ljava/lang/Object;)Z"),
+                Descriptor("(Ljava/lang/Object;)Z"),
             ),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("productArity"), NES("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Point"), NES("productArity"), Descriptor("()I")),
             MemberRef(
                 RefKind.METHOD,
                 JvmInternalName("kettle/gt/Point"),
                 NES("productElement"),
-                NES("(I)Ljava/lang/Object;"),
+                Descriptor("(I)Ljava/lang/Object;"),
             ),
             MemberRef(
                 RefKind.METHOD,
                 JvmInternalName("kettle/gt/Point"),
                 NES("productElementName"),
-                NES("(I)Ljava/lang/String;"),
+                Descriptor("(I)Ljava/lang/String;"),
             ),
             MemberRef(
                 RefKind.METHOD,
                 JvmInternalName("kettle/gt/Point"),
                 NES("productPrefix"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
             ),
-            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("MODULE$"), NES("Lkettle/gt/Color$;")),
-            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("Red"), NES("Lkettle/gt/Color;")),
-            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("Green"), NES("Lkettle/gt/Color;")),
-            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("Blue"), NES("Lkettle/gt/Color;")),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Color$"), NES("values"), NES("()[Lkettle/gt/Color;")),
+            MemberRef(
+                RefKind.FIELD,
+                JvmInternalName("kettle/gt/Color$"),
+                NES("MODULE$"),
+                Descriptor("Lkettle/gt/Color$;"),
+            ),
+            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("Red"), Descriptor("Lkettle/gt/Color;")),
+            MemberRef(
+                RefKind.FIELD,
+                JvmInternalName("kettle/gt/Color$"),
+                NES("Green"),
+                Descriptor("Lkettle/gt/Color;"),
+            ),
+            MemberRef(RefKind.FIELD, JvmInternalName("kettle/gt/Color$"), NES("Blue"), Descriptor("Lkettle/gt/Color;")),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/Color$"),
+                NES("values"),
+                Descriptor("()[Lkettle/gt/Color;"),
+            ),
             MemberRef(
                 RefKind.METHOD,
                 JvmInternalName("kettle/gt/Color$"),
                 NES("valueOf"),
-                NES("(Ljava/lang/String;)Lkettle/gt/Color;"),
+                Descriptor("(Ljava/lang/String;)Lkettle/gt/Color;"),
             ),
             MemberRef(
                 RefKind.METHOD,
                 JvmInternalName("kettle/gt/Color$"),
                 NES("fromOrdinal"),
-                NES("(I)Lkettle/gt/Color;"),
+                Descriptor("(I)Lkettle/gt/Color;"),
             ),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Color"), NES("ordinal"), NES("()I")),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Color"), NES("toString"), NES("()Ljava/lang/String;")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/Color"), NES("ordinal"), Descriptor("()I")),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/Color"),
+                NES("toString"),
+                Descriptor("()Ljava/lang/String;"),
+            ),
             // The consumer package "kettle.gt.consumer" itself starts with the "kettle/gt/" scan
             // prefix, so Consumer's own static-forwarder class (Consumer, distinct from the Consumer$
             // singleton) also shows up: it references Consumer$.MODULE$/run() to delegate the static
@@ -144,14 +185,19 @@ class NativeScalaRuntimeShapeTest {
                 RefKind.FIELD,
                 JvmInternalName("kettle/gt/consumer/Consumer$"),
                 NES("MODULE$"),
-                NES("Lkettle/gt/consumer/Consumer$;"),
+                Descriptor("Lkettle/gt/consumer/Consumer$;"),
             ),
-            MemberRef(RefKind.METHOD, JvmInternalName("kettle/gt/consumer/Consumer$"), NES("<init>"), NES("()V")),
+            MemberRef(
+                RefKind.METHOD,
+                JvmInternalName("kettle/gt/consumer/Consumer$"),
+                NES("<init>"),
+                Descriptor("()V"),
+            ),
             MemberRef(
                 RefKind.METHOD,
                 JvmInternalName("kettle/gt/consumer/Consumer$"),
                 NES("run"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
             ),
         ]
     }

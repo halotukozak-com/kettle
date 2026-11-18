@@ -14,6 +14,7 @@ import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.JvmErasure.descriptor
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.testing.shouldHaveRefusals
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -81,7 +82,7 @@ class JvmErasureBoundsTest {
         val tRef = Scala3TypeRef.typeParam(NES("T"))
         val comparableOfT = Scala3TypeRef(NES("java.lang"), NES("Comparable"), typeArguments = listOf(tRef))
         Scala3TypeRef.array(tRef).descriptor(mapOf(NES("T") to comparableOfT), emptyMap()) shouldEqual
-            NES("[Ljava/lang/Comparable;")
+            Descriptor("[Ljava/lang/Comparable;")
     }
 
     @Test
@@ -89,19 +90,20 @@ class JvmErasureBoundsTest {
         val tRef = Scala3TypeRef.typeParam(NES("T"))
         val bound = Scala3TypeRef.CHAR_SEQUENCE
         Scala3TypeRef.array(tRef).descriptor(mapOf(NES("T") to bound), emptyMap()) shouldEqual
-            NES("[Ljava/lang/CharSequence;")
+            Descriptor("[Ljava/lang/CharSequence;")
     }
 
     @Test
     fun `an unbounded type parameter array element still erases to bracketed Object`() {
         val tRef = Scala3TypeRef.typeParam(NES("T"))
-        Scala3TypeRef.array(tRef).descriptor() shouldEqual NES("[Ljava/lang/Object;")
+        Scala3TypeRef.array(tRef).descriptor() shouldEqual Descriptor("[Ljava/lang/Object;")
     }
 
     @Test
     fun `an array element whose bound is itself a bare type parameter does not infinitely recurse`() {
         val uRef = Scala3TypeRef.typeParam(NES("U"))
-        Scala3TypeRef.array(uRef).descriptor(mapOf(NES("U") to uRef), emptyMap()) shouldEqual NES("[Ljava/lang/Object;")
+        Scala3TypeRef.array(uRef).descriptor(mapOf(NES("U") to uRef), emptyMap()) shouldEqual
+            Descriptor("[Ljava/lang/Object;")
     }
 
     @Test
@@ -127,8 +129,8 @@ class JvmErasureBoundsTest {
     // own overload identity, which is always scalac-side, so it must never follow a kotlinc-host-only flip.
     @Test
     fun `scala Nothing and scala Null keep scalac's own erasure for the facade overload key`() {
-        Scala3TypeRef.NOTHING.descriptor() shouldEqual NES("Lscala/runtime/Nothing$;")
-        Scala3TypeRef.NULL.descriptor() shouldEqual NES("Lscala/runtime/Null$;")
+        Scala3TypeRef.NOTHING.descriptor() shouldEqual Descriptor("Lscala/runtime/Nothing$;")
+        Scala3TypeRef.NULL.descriptor() shouldEqual Descriptor("Lscala/runtime/Null$;")
     }
 
     // KNOWN-GAP: F-bound plus interface bound refused; flips when scala/scala3#27176 is fixed upstream

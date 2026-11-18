@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.asm.ClassFileVersion
 import halotukozak.kettle.emitter.asm.ClassWriter
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
@@ -40,7 +41,7 @@ class JvmInternalNameBackingSpecTest {
     fun `a forwarder keeps its nullable companion owner as an internal name`() {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("scale"),
-            descriptor = NES("(D)D"),
+            descriptor = Descriptor("(D)D"),
             hostInternalName = point,
             hostIsStatic = true,
             companionOuterInternalName = JvmInternalName("kettle/sample/Money"),
@@ -89,13 +90,16 @@ class JvmInternalNameBackingSpecTest {
                         [JvmInternalName("java/io/Serializable")],
                     )
                 }
-                with(visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES("run"), NES("()V")).shouldNotBeNull()) {
+                with(
+                    visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES("run"), Descriptor("()V"))
+                        .shouldNotBeNull(),
+                ) {
                     visitCode()
                     if (typed) {
                         visitTypeInsn(Opcode.NEW, superName)
                         visitInsn(Opcode.DUP)
-                        visitMethodInsn(Opcode.INVOKESPECIAL, superName, NES("<init>"), NES("()V"), false)
-                        visitFieldInsn(Opcode.GETSTATIC, name, NES("INSTANCE"), NES("Lkettle/sample/Twin;"))
+                        visitMethodInsn(Opcode.INVOKESPECIAL, superName, NES("<init>"), Descriptor("()V"), false)
+                        visitFieldInsn(Opcode.GETSTATIC, name, NES("INSTANCE"), Descriptor("Lkettle/sample/Twin;"))
                         visitInsn(Opcode.POP)
                         visitInsn(Opcode.POP)
                     } else {
@@ -105,14 +109,14 @@ class JvmInternalNameBackingSpecTest {
                             Opcode.INVOKESPECIAL,
                             JvmInternalName("java/lang/Object"),
                             NES("<init>"),
-                            NES("()V"),
+                            Descriptor("()V"),
                             false,
                         )
                         visitFieldInsn(
                             Opcode.GETSTATIC,
                             JvmInternalName("kettle/sample/Twin"),
                             NES("INSTANCE"),
-                            NES("Lkettle/sample/Twin;"),
+                            Descriptor("Lkettle/sample/Twin;"),
                         )
                         visitInsn(Opcode.POP)
                         visitInsn(Opcode.POP)
@@ -121,7 +125,7 @@ class JvmInternalNameBackingSpecTest {
                     visitMaxs(0, 0)
                     visitEnd()
                 }
-                visitField(AccessFlag.PUBLIC or AccessFlag.STATIC, NES("INSTANCE"), NES("Lkettle/sample/Twin;"))
+                visitField(AccessFlag.PUBLIC or AccessFlag.STATIC, NES("INSTANCE"), Descriptor("Lkettle/sample/Twin;"))
                 visitEnd()
                 toByteArray()
             }
@@ -131,6 +135,6 @@ class JvmInternalNameBackingSpecTest {
 
     @Test
     fun `Type getObjectType accepts an internal name`() {
-        Type.getObjectType(point).descriptor shouldEqual NES("Lkettle/sample/Point;")
+        Type.getObjectType(point).descriptor shouldEqual Descriptor("Lkettle/sample/Point;")
     }
 }

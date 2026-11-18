@@ -18,6 +18,7 @@ import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Ok
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Skip
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -62,7 +63,7 @@ class ReifiedClassVariantRewriterTest {
             },
         )
         visitLdcInsn(name)
-        visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, marker, NES("(ILjava/lang/String;)V"), false)
+        visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, marker, Descriptor("(ILjava/lang/String;)V"), false)
     }
 
     private fun hostWith(vararg methods: Triple<String, String, MethodVisitor.() -> Unit>): ByteArray =
@@ -83,7 +84,7 @@ class ReifiedClassVariantRewriterTest {
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                     NES(name),
-                    NES(descriptor),
+                    Descriptor(descriptor),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -119,7 +120,7 @@ class ReifiedClassVariantRewriterTest {
                 Opcode.INVOKEVIRTUAL,
                 JvmInternalName("java/lang/Class"),
                 NES("getSimpleName"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
                 false,
             )
             visitInsn(Opcode.ARETURN)
@@ -209,19 +210,25 @@ class ReifiedClassVariantRewriterTest {
         visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
             NES("INSTANCE"),
-            NES("L$singleton;"),
+            Descriptor("L$singleton;"),
             null,
             null,
         )?.visitEnd()
-        with(visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PRIVATE, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, JvmInternalName("java/lang/Object"), NES("<init>"), NES("()V"), false)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                JvmInternalName("java/lang/Object"),
+                NES("<init>"),
+                Descriptor("()V"),
+                false,
+            )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
-        with(visitMethod(AccessFlag.PUBLIC, NES("test"), NES("(Ljava/lang/Object;)Z")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("test"), Descriptor("(Ljava/lang/Object;)Z")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 1)
             marker(3, "T")
@@ -230,13 +237,13 @@ class ReifiedClassVariantRewriterTest {
             visitMaxs(0, 0)
             visitEnd()
         }
-        with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
-            visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("needClassReification"), NES("()V"), false)
+            visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("needClassReification"), Descriptor("()V"), false)
             visitTypeInsn(Opcode.NEW, singleton)
             visitInsn(Opcode.DUP)
-            visitMethodInsn(Opcode.INVOKESPECIAL, singleton, NES("<init>"), NES("()V"), false)
-            visitFieldInsn(Opcode.PUTSTATIC, singleton, NES("INSTANCE"), NES("L$singleton;"))
+            visitMethodInsn(Opcode.INVOKESPECIAL, singleton, NES("<init>"), Descriptor("()V"), false)
+            visitFieldInsn(Opcode.PUTSTATIC, singleton, NES("INSTANCE"), Descriptor("L$singleton;"))
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -253,8 +260,8 @@ class ReifiedClassVariantRewriterTest {
             visitInsn(Opcode.ICONST_1)
             visitInsn(Opcode.IAND)
             visitJumpInsn(Opcode.IFEQ, supplied)
-            visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("needClassReification"), NES("()V"), false)
-            visitFieldInsn(Opcode.GETSTATIC, singleton, NES("INSTANCE"), NES("L$singleton;"))
+            visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("needClassReification"), Descriptor("()V"), false)
+            visitFieldInsn(Opcode.GETSTATIC, singleton, NES("INSTANCE"), Descriptor("L$singleton;"))
             visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/util/function/Predicate"))
             visitVarInsn(Opcode.ASTORE, 0)
             visitLabel(supplied)
@@ -265,7 +272,7 @@ class ReifiedClassVariantRewriterTest {
                 Opcode.INVOKEINTERFACE,
                 JvmInternalName("java/util/function/Predicate"),
                 NES("test"),
-                NES("(Ljava/lang/Object;)Z"),
+                Descriptor("(Ljava/lang/Object;)Z"),
                 true,
             )
             visitInsn(Opcode.IRETURN)
@@ -281,7 +288,7 @@ class ReifiedClassVariantRewriterTest {
     ): ReifiedClassVariantRewriter.Result = ReifiedClassVariantRewriter.rewrite(
         hostBytes,
         NES(name),
-        NES(descriptor),
+        Descriptor(descriptor),
         reified.map { NES(it) },
         hostClassBytes = hostClassBytes,
         externalClassBytes = externalClassBytes,
@@ -306,14 +313,14 @@ class ReifiedClassVariantRewriterTest {
                 JvmInternalName("kettle/sample/Other"),
                 superName = JvmInternalName("java/lang/Object"),
             )
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
                     JvmInternalName("java/lang/Object"),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitInsn(Opcode.RETURN)
@@ -341,7 +348,7 @@ class ReifiedClassVariantRewriterTest {
                 Opcode.INVOKESPECIAL,
                 JvmInternalName("kettle/sample/Other"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.ARETURN)
@@ -371,21 +378,21 @@ class ReifiedClassVariantRewriterTest {
                 JvmInternalName("kettle/sample/Facade"),
                 superName = JvmInternalName("java/lang/Object"),
             )
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
                     JvmInternalName("java/lang/Object"),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
-            with(visitMethod(AccessFlag.PUBLIC, NES(name), NES(descriptor)).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES(name), Descriptor(descriptor)).shouldNotBeNull()) {
                 visitCode()
                 ops.forEach { it(this) }
                 visitInsn(returnOpcode)
@@ -522,7 +529,7 @@ class ReifiedClassVariantRewriterTest {
             Triple("typeOfT", "()Ljava/lang/Object;") {
                 visitInsn(Opcode.ICONST_5)
                 visitLdcInsn("T")
-                visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, marker, NES("(ILjava/lang/String;)V"), false)
+                visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, marker, Descriptor("(ILjava/lang/String;)V"), false)
                 visitInsn(Opcode.ACONST_NULL)
                 visitInsn(Opcode.ARETURN)
             }
@@ -600,7 +607,7 @@ class ReifiedClassVariantRewriterTest {
     private val isAStub: Triple<String, String, MethodVisitor.() -> Unit> =
         Triple("isA", "(Ljava/lang/Object;)Z") {
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESTATIC, part, NES("isAReified"), NES("(Ljava/lang/Object;)Z"), false)
+            visitMethodInsn(Opcode.INVOKESTATIC, part, NES("isAReified"), Descriptor("(Ljava/lang/Object;)Z"), false)
             visitInsn(Opcode.IRETURN)
         }
 
@@ -662,7 +669,7 @@ class ReifiedClassVariantRewriterTest {
                 Opcode.INVOKEVIRTUAL,
                 JvmInternalName("java/lang/Class"),
                 NES("getSimpleName"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
                 false,
             )
             visitInsn(Opcode.ARETURN)
@@ -691,7 +698,7 @@ class ReifiedClassVariantRewriterTest {
                 Opcode.INVOKEVIRTUAL,
                 JvmInternalName("java/lang/Throwable"),
                 NES("getMessage"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
                 false,
             )
             visitInsn(Opcode.ARETURN)
@@ -746,7 +753,7 @@ class ReifiedClassVariantRewriterTest {
                 external,
                 superName = JvmInternalName("java/lang/Object"),
             )
-            with(visitMethod(methodAccess or AccessFlag.STATIC, NES("m"), NES("()V")).shouldNotBeNull()) {
+            with(visitMethod(methodAccess or AccessFlag.STATIC, NES("m"), Descriptor("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
@@ -759,7 +766,7 @@ class ReifiedClassVariantRewriterTest {
     private val callsExternalHost: Triple<String, String, MethodVisitor.() -> Unit> =
         Triple("callsExternal", "()V") {
             markedIsCheck()
-            visitMethodInsn(Opcode.INVOKESTATIC, external, NES("m"), NES("()V"), false)
+            visitMethodInsn(Opcode.INVOKESTATIC, external, NES("m"), Descriptor("()V"), false)
             visitInsn(Opcode.RETURN)
         }
 
@@ -849,7 +856,7 @@ class ReifiedClassVariantRewriterTest {
             visitVarInsn(Opcode.ALOAD, 0)
             visitInvokeDynamicInsn(
                 NES("makeConcatWithConstants"),
-                NES("(Ljava/lang/Object;)Ljava/lang/String;"),
+                Descriptor("(Ljava/lang/Object;)Ljava/lang/String;"),
                 concatBootstrap,
                 "got \u0001!",
             )
@@ -861,7 +868,7 @@ class ReifiedClassVariantRewriterTest {
             markedIsCheck()
             visitInvokeDynamicInsn(
                 NES("get"),
-                NES("()Ljava/util/function/Supplier;"),
+                Descriptor("()Ljava/util/function/Supplier;"),
                 lambdaBootstrap,
                 AsmType.getMethodType("()Ljava/lang/Object;"),
                 org.objectweb.asm.Handle(
@@ -916,7 +923,7 @@ class ReifiedClassVariantRewriterTest {
                 Opcode.INVOKEVIRTUAL,
                 JvmInternalName("java/lang/Object"),
                 NES("toString"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
                 false,
             )
             visitInsn(Opcode.POP)
@@ -951,7 +958,7 @@ class ReifiedClassVariantRewriterTest {
                 Opcode.INVOKEVIRTUAL,
                 JvmInternalName("java/lang/Object"),
                 NES("toString"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
                 false,
             )
             visitInsn(Opcode.POP)
@@ -1007,10 +1014,10 @@ class ReifiedClassVariantRewriterTest {
     fun `a replayed try-catch body passes the bytecode checker inside the module facade`() {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("guarded"),
-            descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
+            descriptor = Descriptor("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
             hostInternalName = rkt,
             hostIsStatic = true,
-            hostDescriptor = NES("(Ljava/lang/Object;)Z"),
+            hostDescriptor = Descriptor("(Ljava/lang/Object;)Z"),
             reifiedClassParams = [NES("T")],
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
@@ -1054,10 +1061,10 @@ class ReifiedClassVariantRewriterTest {
     fun `the module facade backs a Class-taking forwarder with the rewritten host body and the sidecar keeps it`() {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("isA"),
-            descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
+            descriptor = Descriptor("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
             hostInternalName = rkt,
             hostIsStatic = true,
-            hostDescriptor = NES("(Ljava/lang/Object;)Z"),
+            hostDescriptor = Descriptor("(Ljava/lang/Object;)Z"),
             reifiedClassParams = [NES("T")],
         )
         parseForwarder("forwarder", forwarderLine("forwarder", forwarder).removePrefix("forwarder ")) shouldEqual
@@ -1099,20 +1106,20 @@ class ReifiedClassVariantRewriterTest {
     fun `the module facade backs a reified default overload through the rewritten default bridge and the sidecar keeps it`() {
         val full = RuntimeBackingSpec.Forwarder(
             name = NES("isA"),
-            descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
+            descriptor = Descriptor("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
             hostInternalName = rkt,
             hostIsStatic = true,
-            hostDescriptor = NES("(Ljava/lang/Object;)Z"),
+            hostDescriptor = Descriptor("(Ljava/lang/Object;)Z"),
             reifiedClassParams = [NES("T")],
         )
         val dropped = RuntimeBackingSpec.DefaultForwarder(
             name = NES("isA"),
-            descriptor = NES("(Lscala/reflect/ClassTag;)Z"),
+            descriptor = Descriptor("(Lscala/reflect/ClassTag;)Z"),
             hostInternalName = rkt,
-            defaultMethodDescriptor = NES("(Ljava/lang/Object;ILjava/lang/Object;)Z"),
+            defaultMethodDescriptor = Descriptor("(Ljava/lang/Object;ILjava/lang/Object;)Z"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 1,
-            droppedParamDescriptors = [NES("Ljava/lang/Object;")],
+            droppedParamDescriptors = [Descriptor("Ljava/lang/Object;")],
             reifiedClassParams = [NES("T")],
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
@@ -1161,7 +1168,7 @@ class ReifiedClassVariantRewriterTest {
         val result = ReifiedClassVariantRewriter.rewrite(
             hostWith(matchesDefault),
             NES("matches\$default"),
-            NES("(Ljava/lang/Object;ILjava/lang/Object;)Z"),
+            Descriptor("(Ljava/lang/Object;ILjava/lang/Object;)Z"),
             [NES("T")],
             hostClassBytes = { name -> singletonLambda.takeIf { name == singleton } },
         )
@@ -1188,12 +1195,12 @@ class ReifiedClassVariantRewriterTest {
                     markedIsCheck()
                     visitTypeInsn(Opcode.NEW, singleton)
                     visitInsn(Opcode.DUP)
-                    visitMethodInsn(Opcode.INVOKESPECIAL, singleton, NES("<init>"), NES("()V"), false)
+                    visitMethodInsn(Opcode.INVOKESPECIAL, singleton, NES("<init>"), Descriptor("()V"), false)
                     visitInsn(Opcode.ARETURN)
                 },
             ),
             NES("make"),
-            NES("()Ljava/lang/Object;"),
+            Descriptor("()Ljava/lang/Object;"),
             [NES("T")],
             hostClassBytes = { name -> singletonLambda.takeIf { name == singleton } },
         )
@@ -1217,15 +1224,15 @@ class ReifiedClassVariantRewriterTest {
             JvmInternalName(superName),
             listOf(JvmInternalName("java/util/function/Predicate")),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, JvmInternalName(superName), NES("<init>"), NES("()V"), false)
+            visitMethodInsn(Opcode.INVOKESPECIAL, JvmInternalName(superName), NES("<init>"), Descriptor("()V"), false)
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
-        with(visitMethod(AccessFlag.PUBLIC, NES("test"), NES("(Ljava/lang/Object;)Z")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("test"), Descriptor("(Ljava/lang/Object;)Z")).shouldNotBeNull()) {
             visitCode()
             body()
             visitMaxs(0, 0)
@@ -1265,11 +1272,11 @@ class ReifiedClassVariantRewriterTest {
             if (markerFree) {
                 markedIsCheck()
             } else {
-                visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("needClassReification"), NES("()V"), false)
+                visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("needClassReification"), Descriptor("()V"), false)
             }
             visitTypeInsn(Opcode.NEW, anonymous)
             visitInsn(Opcode.DUP)
-            visitMethodInsn(Opcode.INVOKESPECIAL, anonymous, NES("<init>"), NES("()V"), false)
+            visitMethodInsn(Opcode.INVOKESPECIAL, anonymous, NES("<init>"), Descriptor("()V"), false)
             visitInsn(Opcode.ARETURN)
         }
 
@@ -1363,10 +1370,10 @@ class ReifiedClassVariantRewriterTest {
     fun `a clone's bytes are produced for the module facade and reported with the backed members`() {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("matcher"),
-            descriptor = NES("(Lscala/reflect/ClassTag;)Ljava/lang/Object;"),
+            descriptor = Descriptor("(Lscala/reflect/ClassTag;)Ljava/lang/Object;"),
             hostInternalName = rkt,
             hostIsStatic = true,
-            hostDescriptor = NES("()Ljava/lang/Object;"),
+            hostDescriptor = Descriptor("()Ljava/lang/Object;"),
             reifiedClassParams = [NES("T")],
         )
         val spec = RuntimeBackingSpec.ModuleFacade(

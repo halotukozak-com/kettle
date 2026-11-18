@@ -7,6 +7,7 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldNotCompile
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -130,11 +131,13 @@ class TargetNameSpikeTest {
                     $$"Arm 1: Lib$.class not found at $$libFacadeFile"
                 }
 
-                stringMember == null || stringMember.descriptor != NES("(Lscala/collection/immutable/Seq;)I") -> {
+                stringMember == null ||
+                    stringMember.descriptor != Descriptor("(Lscala/collection/immutable/Seq;)I") -> {
                     $$"Arm 1: pick$vararg$String missing or wrong descriptor -- measured: $$stringMember, full list: $${arm1Facts.methodSignatures}"
                 }
 
-                integerMember == null || integerMember.descriptor != NES("(Lscala/collection/immutable/Seq;)I") -> {
+                integerMember == null ||
+                    integerMember.descriptor != Descriptor("(Lscala/collection/immutable/Seq;)I") -> {
                     $$"Arm 1: pick$vararg$Integer missing or wrong descriptor -- measured: $$integerMember, full list: $${arm1Facts.methodSignatures}"
                 }
 

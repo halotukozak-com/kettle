@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -89,13 +90,13 @@ internal object DefaultForwarderRuntimeBacking {
     private const val CLASS_TAG_DESCRIPTOR = "Lscala/reflect/ClassTag;"
 
     /** The descriptor of the rewritten `$default` method a reified [forwarder] calls: the host's, with one `ClassTag` per reified parameter ahead of the mask. */
-    fun reifiedBridgeDescriptor(forwarder: RuntimeBackingSpec.DefaultForwarder): NonEmptyString {
+    fun reifiedBridgeDescriptor(forwarder: RuntimeBackingSpec.DefaultForwarder): Descriptor {
         val descriptor = forwarder.defaultMethodDescriptor.toString()
         val tailStart = descriptor.lastIndexOf(DEFAULT_TAIL)
         require(tailStart >= 0) {
             "${forwarder.name}: $descriptor does not end in the mask and marker of a \$default bridge"
         }
-        return NES(
+        return Descriptor(
             descriptor.substring(0, tailStart) + CLASS_TAG_DESCRIPTOR.repeat(forwarder.reifiedClassParams.size) +
                 descriptor.substring(tailStart),
         )
@@ -153,7 +154,7 @@ internal object DefaultForwarderRuntimeBacking {
                     Opcode.GETSTATIC,
                     forwarder.hostInternalName,
                     JvmNames.INSTANCE,
-                    NES("L${forwarder.hostInternalName};"),
+                    Descriptor("L${forwarder.hostInternalName};"),
                 )
             }
 
@@ -162,7 +163,7 @@ internal object DefaultForwarderRuntimeBacking {
                     forwarder.name,
                     forwarder.companionOuterInternalName,
                     forwarder.companionFieldName,
-                    NES("L${forwarder.hostInternalName};"),
+                    Descriptor("L${forwarder.hostInternalName};"),
                 )
             }
 
@@ -246,7 +247,7 @@ internal object DefaultForwarderRuntimeBacking {
 
     /** True when this new method's own type is `kotlin.Result` while the real host takes or returns bare `Object` there. */
     private fun Type.isBoxedResultOver(host: Type): Boolean =
-        descriptor == NES("Lkotlin/Result;") && host.descriptor == NES("Ljava/lang/Object;")
+        descriptor == Descriptor("Lkotlin/Result;") && host.descriptor == Descriptor("Ljava/lang/Object;")
 
     /**
      * [RuntimeBackingSpec.DefaultForward] only: augments [rootClassBytes] (kotlinc's real, already-compiled

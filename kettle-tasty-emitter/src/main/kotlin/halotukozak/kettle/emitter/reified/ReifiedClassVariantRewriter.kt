@@ -19,6 +19,7 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -104,7 +105,7 @@ internal object ReifiedClassVariantRewriter {
     fun rewrite(
         hostBytes: ByteArray,
         hostName: NonEmptyString,
-        hostDescriptor: NonEmptyString,
+        hostDescriptor: Descriptor,
         reifiedParameterNames: List<NonEmptyString>,
         hostClassBytes: (JvmInternalName) -> ByteArray?,
         externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
@@ -121,7 +122,7 @@ internal object ReifiedClassVariantRewriter {
     private fun rewrite(
         hostBytes: ByteArray,
         hostName: NonEmptyString,
-        hostDescriptor: NonEmptyString,
+        hostDescriptor: Descriptor,
         reifiedParameterNames: List<NonEmptyString>,
         hostClassBytes: (JvmInternalName) -> ByteArray?,
         externalClassBytes: (JvmInternalName) -> ByteArray?,
@@ -132,14 +133,14 @@ internal object ReifiedClassVariantRewriter {
         val hostParameterSlots = hostParameterTypes.sumOf { it.size }
         val isDefaultBridge = hostName.endsWith(DEFAULT_SUFFIX) && hostParameterTypes.size >= 2 &&
             hostParameterTypes[hostParameterTypes.size - 2] == Type.INT &&
-            hostParameterTypes.last().descriptor == NES(OBJECT_DESCRIPTOR)
+            hostParameterTypes.last().descriptor == Descriptor(OBJECT_DESCRIPTOR)
         val tagSlot = if (isDefaultBridge) hostParameterSlots - DEFAULT_TAIL_SLOTS else hostParameterSlots
         ClassReader(hostBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
@@ -185,7 +186,7 @@ internal object ReifiedClassVariantRewriter {
     private data class MethodRef(
         val owner: JvmInternalName,
         val name: NonEmptyString,
-        val descriptor: NonEmptyString
+        val descriptor: Descriptor
     )
 
     private class Capture(
@@ -274,7 +275,7 @@ internal object ReifiedClassVariantRewriter {
                     Opcode.INVOKEINTERFACE,
                     CLASS_TAG,
                     NES("runtimeClass"),
-                    NES("()Ljava/lang/Class;"),
+                    Descriptor("()Ljava/lang/Class;"),
                     true,
                 )
                 visitor.visitInsn(Opcode.DUP)
@@ -283,21 +284,21 @@ internal object ReifiedClassVariantRewriter {
                     Opcode.INVOKESTATIC,
                     METHOD_TYPE,
                     NES("methodType"),
-                    NES("(Ljava/lang/Class;)Ljava/lang/invoke/MethodType;"),
+                    Descriptor("(Ljava/lang/Class;)Ljava/lang/invoke/MethodType;"),
                     false,
                 )
                 visitor.visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
                     METHOD_TYPE,
                     NES("wrap"),
-                    NES("()Ljava/lang/invoke/MethodType;"),
+                    Descriptor("()Ljava/lang/invoke/MethodType;"),
                     false,
                 )
                 visitor.visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
                     METHOD_TYPE,
                     NES("returnType"),
-                    NES("()Ljava/lang/Class;"),
+                    Descriptor("()Ljava/lang/Class;"),
                     false,
                 )
                 visitor.visitVarInsn(Opcode.ASTORE, boxed)
@@ -405,7 +406,7 @@ internal object ReifiedClassVariantRewriter {
             opcode: Opcode,
             owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
         ) {
             if (opcode == Opcode.GETSTATIC && name == INSTANCE_FIELD && descriptor.toString() == "L$owner;" &&
                 cloner.needsClone(owner)
@@ -432,7 +433,7 @@ internal object ReifiedClassVariantRewriter {
             opcode: Opcode,
             owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             isInterface: Boolean,
         ) {
             if (owner == INTRINSICS && name == MARKER) {
@@ -461,7 +462,7 @@ internal object ReifiedClassVariantRewriter {
         /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
         private fun replayClonedSingleton(owner: JvmInternalName) {
             val target = cloner.cloneName(owner)
-            val constructor = cloner.withExtraParameters(NES("()V"))
+            val constructor = cloner.withExtraParameters(Descriptor("()V"))
             add { it.visitTypeInsn(Opcode.NEW, target) }
             add { it.visitInsn(Opcode.DUP) }
             add {
@@ -472,7 +473,7 @@ internal object ReifiedClassVariantRewriter {
         }
 
         /** The constructor of a cloned class takes the raw classes, then the boxed ones, after its own arguments. */
-        private fun replayClonedConstructorCall(owner: JvmInternalName, descriptor: NonEmptyString) {
+        private fun replayClonedConstructorCall(owner: JvmInternalName, descriptor: Descriptor) {
             val target = cloner.cloneName(owner)
             val extended = cloner.withExtraParameters(descriptor)
             add {
@@ -532,7 +533,7 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitInvokeDynamicInsn(
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             bootstrapMethodHandle: Handle?,
             vararg bootstrapMethodArguments: Any?,
         ) {
@@ -545,7 +546,7 @@ internal object ReifiedClassVariantRewriter {
             }
         }
 
-        override fun visitMultiANewArrayInsn(descriptor: NonEmptyString, numDimensions: Int) =
+        override fun visitMultiANewArrayInsn(descriptor: Descriptor, numDimensions: Int) =
             reject("multianewarray $descriptor")
 
         override fun visitTableSwitchInsn(
@@ -573,7 +574,7 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitLocalVariable(
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             signature: String?,
             start: Label,
             end: Label,

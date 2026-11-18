@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.classfile
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 
 /**
@@ -31,7 +32,7 @@ internal object ValueClassRuntimeBacking {
                 "${spec.accessors.size} accessors, expected exactly 1; skipped",
         )
         val root = spec.rootInternalName
-        val applyDescriptor = NES("(${underlying.descriptor})L$root;")
+        val applyDescriptor = Descriptor("(${underlying.descriptor})L$root;")
 
         val augmented = ClassFileEditor.augment(moduleClassBytes) {
             method(ScalaRuntimeMemberNames.APPLY, applyDescriptor) {

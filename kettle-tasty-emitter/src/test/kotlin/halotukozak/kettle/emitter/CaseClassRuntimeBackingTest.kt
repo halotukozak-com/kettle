@@ -10,6 +10,7 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveInternalName
 import halotukozak.kettle.testkit.shouldHaveMethod
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.fail
@@ -41,12 +42,12 @@ class CaseClassRuntimeBackingTest {
         moduleInternalName = JvmInternalName("kettle/sample/Point$"),
         simpleName = NES("Point"),
         accessors = [
-            RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
-            RuntimeBackingSpec.Accessor(NES("y"), NES("I")),
+            RuntimeBackingSpec.Accessor(NES("x"), Descriptor("I")),
+            RuntimeBackingSpec.Accessor(NES("y"), Descriptor("I")),
         ],
     )
 
-    private val pointCtorDescriptor = NES("(II)V")
+    private val pointCtorDescriptor = Descriptor("(II)V")
 
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
     private fun stubPointBytes(): ByteArray =
@@ -128,9 +129,9 @@ class CaseClassRuntimeBackingTest {
         rootInternalName = JvmInternalName("kettle/sample/Named"),
         moduleInternalName = JvmInternalName("kettle/sample/Named$"),
         simpleName = NES("Named"),
-        accessors = [RuntimeBackingSpec.Accessor(NES("name"), NES("Ljava/lang/String;"))],
+        accessors = [RuntimeBackingSpec.Accessor(NES("name"), Descriptor("Ljava/lang/String;"))],
     )
-    private val namedCtorDescriptor = NES("(Ljava/lang/String;)V")
+    private val namedCtorDescriptor = Descriptor("(Ljava/lang/String;)V")
 
     private fun stubNamedBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
@@ -210,7 +211,7 @@ class CaseClassRuntimeBackingTest {
     fun `moduleClass emits a companion field-backed handle forwarder with no skips`() {
         val fieldForwarder = RuntimeBackingSpec.FieldForwarder(
             name = NES("Companion"),
-            descriptor = NES($$"()Lkettle/sample/Point$Companion;"),
+            descriptor = Descriptor($$"()Lkettle/sample/Point$Companion;"),
             fieldOwnerInternalName = JvmInternalName("kettle/sample/Point"),
             fieldName = NES("Companion"),
         )

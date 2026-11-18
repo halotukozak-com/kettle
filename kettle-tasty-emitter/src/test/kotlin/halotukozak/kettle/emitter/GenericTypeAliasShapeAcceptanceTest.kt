@@ -13,6 +13,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.TastyInspector
 import halotukozak.kettle.testkit.toKotlinList
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.equals.shouldEqual
@@ -118,9 +119,9 @@ class GenericTypeAliasShapeAcceptanceTest {
     @Test
     fun `an alias reference erases through its expansion, never its own name`() {
         JvmDescriptors.descriptorOf(GENERIC_ALIAS_REF) shouldEqual
-            NES("Ljava/util/concurrent/atomic/AtomicReference;")
+            Descriptor("Ljava/util/concurrent/atomic/AtomicReference;")
         JvmDescriptors.methodDescriptor([Scala3TypeRef.typeParam(NES("T"))], GENERIC_ALIAS_REF) shouldEqual
-            NES("(Ljava/lang/Object;)Ljava/util/concurrent/atomic/AtomicReference;")
+            Descriptor("(Ljava/lang/Object;)Ljava/util/concurrent/atomic/AtomicReference;")
     }
 
     @Test

@@ -24,6 +24,7 @@ import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
 import halotukozak.kettle.testkit.ClassFileFacts
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -88,7 +89,7 @@ class SuspendRuntimeBackingTest {
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                     NES("answer"),
-                    NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+                    Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -138,7 +139,7 @@ class SuspendRuntimeBackingTest {
         val forwarder = (spec.facade.forwarders + spec.facade.suspendForwarders).single {
             it.name == NES("answer")
         }
-        forwarder.descriptor shouldEqual NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.descriptor shouldEqual Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         forwarder.hostDescriptor shouldEqual forwarder.descriptor
 
         // Assertion 2: ModuleFacadeRuntimeBacking.apply's existing verify-then-emit loop, unmodified, accepts
@@ -178,7 +179,7 @@ class SuspendRuntimeBackingTest {
 
     private fun suspendAnswerForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
         name = NES("answer"),
-        descriptor = NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+        descriptor = Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
         hostInternalName = JvmInternalName("kettle/sample/SuspKt"),
         hostIsStatic = true,
     )
@@ -258,7 +259,7 @@ class SuspendRuntimeBackingTest {
     fun `an ordinary (non-suspend) forwarder on the same spec is unaffected by suspendForwarders processing`() {
         val ordinaryForwarder = RuntimeBackingSpec.Forwarder(
             name = NES("greet"),
-            descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
+            descriptor = Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
             hostInternalName = JvmInternalName("kettle/sample/SuspKt"),
             hostIsStatic = true,
         )
@@ -274,7 +275,7 @@ class SuspendRuntimeBackingTest {
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("greet"),
-                    NES("(Ljava/lang/String;)Ljava/lang/String;"),
+                    Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -287,7 +288,7 @@ class SuspendRuntimeBackingTest {
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("answer"),
-                    NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+                    Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -353,7 +354,7 @@ class SuspendRuntimeBackingTest {
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = NES("greet"),
-                        descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
+                        descriptor = Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
                         hostInternalName = JvmInternalName("kettle/sample/SuspKt"),
                         hostIsStatic = true,
                     ),
@@ -392,7 +393,7 @@ class SuspendRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? =
@@ -418,7 +419,7 @@ class SuspendRuntimeBackingTest {
                                 opcode: Opcode,
                                 owner: JvmInternalName,
                                 name: NonEmptyString,
-                                descriptor: NonEmptyString,
+                                descriptor: Descriptor,
                                 isInterface: Boolean,
                             ) {
                                 val op = when (opcode) {
@@ -441,7 +442,7 @@ class SuspendRuntimeBackingTest {
     private fun stubResultHostBytes(
         internalName: JvmInternalName,
         methodName: NonEmptyString,
-        methodDescriptor: NonEmptyString,
+        methodDescriptor: Descriptor,
         returned: MethodVisitor.() -> Unit,
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
@@ -454,7 +455,7 @@ class SuspendRuntimeBackingTest {
             visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                 NES(methodName.toString()),
-                NES(methodDescriptor.toString()),
+                Descriptor(methodDescriptor.toString()),
             ).shouldNotBeNull(),
         ) {
             visitCode()
@@ -492,7 +493,7 @@ class SuspendRuntimeBackingTest {
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == NES("resultOkSync") }
-        forwarder.descriptor shouldEqual NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.descriptor shouldEqual Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         forwarder.hostDescriptor shouldEqual forwarder.descriptor
         forwarder.directBridgeReturn.shouldBeTrue()
         forwarder.directBridgeParamIndices.shouldBeEmpty()
@@ -528,9 +529,10 @@ class SuspendRuntimeBackingTest {
         // A suspend function's own facade/host return position is always the hardcoded Object shape
         // (VarargOverloadDisambiguation.descriptorsOf), regardless of the declared return type -- Boolean
         // never leaks through here even though the bridge only touches the PARAMETER position.
-        forwarder.descriptor shouldEqual NES("(Lkotlin/Result;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.descriptor shouldEqual
+            Descriptor("(Lkotlin/Result;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         forwarder.hostDescriptor shouldEqual
-            NES("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+            Descriptor("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         forwarder.directBridgeReturn.shouldBeFalse()
         forwarder.directBridgeParamIndices shouldEqual setOf(0)
     }
@@ -571,7 +573,7 @@ class SuspendRuntimeBackingTest {
                     Opcode.INVOKESTATIC,
                     JvmInternalName("java/lang/Integer"),
                     NES("valueOf"),
-                    NES("(I)Ljava/lang/Integer;"),
+                    Descriptor("(I)Ljava/lang/Integer;"),
                     false,
                 )
             }
@@ -726,7 +728,7 @@ class SuspendRuntimeBackingTest {
                     Opcode.INVOKESTATIC,
                     JvmInternalName("java/lang/Integer"),
                     NES("valueOf"),
-                    NES("(I)Ljava/lang/Integer;"),
+                    Descriptor("(I)Ljava/lang/Integer;"),
                     false,
                 )
             }
@@ -771,7 +773,7 @@ class SuspendRuntimeBackingTest {
                     Opcode.INVOKESTATIC,
                     JvmInternalName("kotlin/coroutines/intrinsics/IntrinsicsKt"),
                     NES("getCOROUTINE_SUSPENDED"),
-                    NES("()Ljava/lang/Object;"),
+                    Descriptor("()Ljava/lang/Object;"),
                     false,
                 )
             }

@@ -1,5 +1,6 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -43,11 +44,11 @@ class AsmFactTest {
 
         val sum = kmClass.functions.first { it.name == "sum" }
         sum.jvmName shouldEqual NES("sum")
-        sum.erasedDescriptor shouldEqual NES("()I")
+        sum.erasedDescriptor shouldEqual Descriptor("()I")
 
         val x = kmClass.properties.first { it.name == "x" }
         x.getterName shouldEqual NES("getX")
-        x.fieldDescriptor shouldEqual NES("I")
+        x.fieldDescriptor shouldEqual Descriptor("I")
     }
 
     @Test

@@ -3,6 +3,7 @@ package halotukozak.kettle.model.scala3
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.scala3.JvmErasure.descriptor
 import halotukozak.kettle.model.scala3.JvmErasure.internalNameOf
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
@@ -54,7 +55,7 @@ class EmptyPackageTypeRefTest {
         ref.shouldBeInstanceOf<Scala3TypeRef.EmptyPackageTopLevel>()
         ref.packageName.shouldBeNull()
         ref.dottedName shouldEqual plain
-        ref.descriptor() shouldEqual NES("LPlain;")
+        ref.descriptor() shouldEqual Descriptor("LPlain;")
         internalNameOf(ref) shouldEqual JvmInternalName(plain.toString())
     }
 
@@ -62,7 +63,7 @@ class EmptyPackageTypeRefTest {
     fun `an applied empty-package reference erases to its head descriptor`() {
         val ref = Scala3TypeRef(null, plain, typeArguments = [Scala3TypeRef.INT], inEmptyPackage = true)
 
-        ref.descriptor() shouldEqual NES("LPlain;")
+        ref.descriptor() shouldEqual Descriptor("LPlain;")
         ref.toString() shouldEqual "Plain[scala.Int]"
     }
 
@@ -72,7 +73,7 @@ class EmptyPackageTypeRefTest {
         val ref = Scala3TypeRef(null, NES("Names"), aliasExpansion = expansion, inEmptyPackage = true)
 
         ref.shouldBeInstanceOf<Scala3TypeRef.EmptyPackageAlias>()
-        ref.descriptor() shouldEqual NES("Ljava/util/List;")
+        ref.descriptor() shouldEqual Descriptor("Ljava/util/List;")
         internalNameOf(ref) shouldEqual JvmInternalName("java/util/List")
     }
 

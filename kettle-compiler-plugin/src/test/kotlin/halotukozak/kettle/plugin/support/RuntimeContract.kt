@@ -4,6 +4,7 @@ import halotukozak.kettle.testkit.ClassFacts
 import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.MemberRef
 import halotukozak.kettle.testkit.RefKind
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -86,83 +87,103 @@ object RuntimeContract {
             RefKind.FIELD,
             JvmInternalName("kettle/sample/Point$"),
             NES("MODULE$"),
-            NES("Lkettle/sample/Point$;"),
+            Descriptor("Lkettle/sample/Point$;"),
         ),
         MemberRef(
             RefKind.METHOD,
             JvmInternalName("kettle/sample/Point$"),
             NES("apply"),
-            NES("(II)Lkettle/sample/Point;"),
+            Descriptor("(II)Lkettle/sample/Point;"),
         ),
         MemberRef(
             RefKind.METHOD,
             JvmInternalName("kettle/sample/Point$"),
             NES("unapply"),
-            NES("(Lkettle/sample/Point;)Lkettle/sample/Point;"),
+            Descriptor("(Lkettle/sample/Point;)Lkettle/sample/Point;"),
         ),
-        MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("x"), NES("()I")),
-        MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("y"), NES("()I")),
+        MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("x"), Descriptor("()I")),
+        MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("y"), Descriptor("()I")),
         MemberRef(
             RefKind.METHOD,
             JvmInternalName("kettle/sample/Point"),
             NES("copy"),
-            NES("(II)Lkettle/sample/Point;"),
+            Descriptor("(II)Lkettle/sample/Point;"),
         ),
-        MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("hashCode"), NES("()I")),
-        MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("toString"), NES("()Ljava/lang/String;")),
+        MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("hashCode"), Descriptor("()I")),
+        MemberRef(
+            RefKind.METHOD,
+            JvmInternalName("kettle/sample/Point"),
+            NES("toString"),
+            Descriptor("()Ljava/lang/String;"),
+        ),
         MemberRef(
             RefKind.METHOD,
             JvmInternalName("kettle/sample/Point"),
             NES("canEqual"),
-            NES("(Ljava/lang/Object;)Z"),
+            Descriptor("(Ljava/lang/Object;)Z"),
         ),
-        MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("productArity"), NES("()I")),
+        MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("productArity"), Descriptor("()I")),
         MemberRef(
             RefKind.METHOD,
             JvmInternalName("kettle/sample/Point"),
             NES("productElement"),
-            NES("(I)Ljava/lang/Object;"),
+            Descriptor("(I)Ljava/lang/Object;"),
         ),
         MemberRef(
             RefKind.METHOD,
             JvmInternalName("kettle/sample/Point"),
             NES("productElementName"),
-            NES("(I)Ljava/lang/String;"),
+            Descriptor("(I)Ljava/lang/String;"),
         ),
         MemberRef(
             RefKind.METHOD,
             JvmInternalName("kettle/sample/Point"),
             NES("productPrefix"),
-            NES("()Ljava/lang/String;"),
+            Descriptor("()Ljava/lang/String;"),
         ),
         MemberRef(
             RefKind.FIELD,
             JvmInternalName("kettle/sample/Color$"),
             NES("MODULE$"),
-            NES("Lkettle/sample/Color$;"),
+            Descriptor("Lkettle/sample/Color$;"),
         ),
-        MemberRef(RefKind.FIELD, JvmInternalName("kettle/sample/Color$"), NES("RED"), NES("Lkettle/sample/Color;")),
-        MemberRef(RefKind.FIELD, JvmInternalName("kettle/sample/Color$"), NES("GREEN"), NES("Lkettle/sample/Color;")),
-        MemberRef(RefKind.FIELD, JvmInternalName("kettle/sample/Color$"), NES("BLUE"), NES("Lkettle/sample/Color;")),
+        MemberRef(
+            RefKind.FIELD,
+            JvmInternalName("kettle/sample/Color$"),
+            NES("RED"),
+            Descriptor("Lkettle/sample/Color;"),
+        ),
+        MemberRef(
+            RefKind.FIELD,
+            JvmInternalName("kettle/sample/Color$"),
+            NES("GREEN"),
+            Descriptor("Lkettle/sample/Color;"),
+        ),
+        MemberRef(
+            RefKind.FIELD,
+            JvmInternalName("kettle/sample/Color$"),
+            NES("BLUE"),
+            Descriptor("Lkettle/sample/Color;"),
+        ),
         MemberRef(
             RefKind.METHOD,
             JvmInternalName("kettle/sample/Color$"),
             NES("values"),
-            NES("()[Lkettle/sample/Color;"),
+            Descriptor("()[Lkettle/sample/Color;"),
         ),
         MemberRef(
             RefKind.METHOD,
             JvmInternalName("kettle/sample/Color$"),
             NES("valueOf"),
-            NES("(Ljava/lang/String;)Lkettle/sample/Color;"),
+            Descriptor("(Ljava/lang/String;)Lkettle/sample/Color;"),
         ),
         MemberRef(
             RefKind.METHOD,
             JvmInternalName("kettle/sample/Color$"),
             NES("fromOrdinal"),
-            NES("(I)Lkettle/sample/Color;"),
+            Descriptor("(I)Lkettle/sample/Color;"),
         ),
-        MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Color"), NES("ordinal"), NES("()I")),
+        MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Color"), NES("ordinal"), Descriptor("()I")),
     ]
 
     /** Contract entries that the class files under [classesDir] do NOT provide. */

@@ -1,6 +1,7 @@
 package halotukozak.kettle.emitter.testing
 
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
@@ -13,7 +14,7 @@ import java.nio.file.Path
 class EmitterMatchersPart3Test {
     private fun forwarder(name: String) = RuntimeBackingSpec.Forwarder(
         name = NES(name),
-        descriptor = NES("()I"),
+        descriptor = Descriptor("()I"),
         hostInternalName = JvmInternalName("kettle/sample/HostKt"),
         hostIsStatic = true,
     )

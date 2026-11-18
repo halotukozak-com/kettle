@@ -12,6 +12,7 @@ import halotukozak.kettle.testkit.ScalaVersions
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldNotReferenceOwner
 import halotukozak.kettle.testkit.testing.shouldReferenceMember
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
@@ -261,15 +262,15 @@ class VarargFixtureTest {
         }) {
             countArrayMember.shouldNotBeNull()
         }
-        echo.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
-        echoPairs.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
-        countArray.descriptor shouldEqual NES("([Ljava/lang/String;)I")
+        echo.descriptor shouldEqual Descriptor("(Lscala/collection/immutable/Seq;)I")
+        echoPairs.descriptor shouldEqual Descriptor("(Lscala/collection/immutable/Seq;)I")
+        countArray.descriptor shouldEqual Descriptor("([Ljava/lang/String;)I")
         val leadingVararg = withClue({
             "expected the facade to declare leadingVararg; methods were: ${facts.methodSignatures}"
         }) {
             leadingVarargMember.shouldNotBeNull()
         }
-        leadingVararg.descriptor shouldEqual NES("([Ljava/lang/String;I)I")
+        leadingVararg.descriptor shouldEqual Descriptor("([Ljava/lang/String;I)I")
         varargsFlaggedMembers.shouldBeEmpty()
 
         directResult.shouldCompile()
@@ -446,8 +447,8 @@ class VarargFixtureTest {
         }) {
             mergePairMember.shouldNotBeNull()
         }
-        mergeString.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
-        mergePair.descriptor shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
+        mergeString.descriptor shouldEqual Descriptor("(Lscala/collection/immutable/Seq;)I")
+        mergePair.descriptor shouldEqual Descriptor("(Lscala/collection/immutable/Seq;)I")
         bareMergeMembers.shouldBeEmpty()
 
         mergeStringResult.shouldCompile()
@@ -490,10 +491,10 @@ class VarargFixtureTest {
         val sortedOfHost = plainFacts.methods.singleOrNull { it.name == NES("sortedOf") }
         val maxOfAllHost = plainFacts.methods.singleOrNull { it.name == NES("maxOfAll") }
         val totalLengthHost = plainFacts.methods.singleOrNull { it.name == NES("totalLength") }
-        sortedOfHost?.descriptor shouldEqual NES("([Ljava/lang/Comparable;)Ljava/util/List;")
+        sortedOfHost?.descriptor shouldEqual Descriptor("([Ljava/lang/Comparable;)Ljava/util/List;")
         maxOfAllHost?.descriptor shouldEqual
-            NES("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;")
-        totalLengthHost?.descriptor shouldEqual NES("([Ljava/lang/CharSequence;)I")
+            Descriptor("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;")
+        totalLengthHost?.descriptor shouldEqual Descriptor("([Ljava/lang/CharSequence;)I")
 
         val d = deriveRecording(tmp, "bounded-vararg")
 

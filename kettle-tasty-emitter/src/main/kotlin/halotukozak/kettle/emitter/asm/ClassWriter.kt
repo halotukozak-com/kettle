@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.asm
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -23,8 +24,7 @@ open class ClassWriter private constructor(override val underlying: ASMClassWrit
 
     open fun newClass(name: JvmInternalName): Int = underlying.newClass(name.toString())
 
-    open fun newMethodType(methodDescriptor: NonEmptyString): Int =
-        underlying.newMethodType(methodDescriptor.toString())
+    open fun newMethodType(methodDescriptor: Descriptor): Int = underlying.newMethodType(methodDescriptor.toString())
 
     open fun newModule(moduleName: NonEmptyString): Int = underlying.newModule(moduleName.toString())
 
@@ -34,13 +34,13 @@ open class ClassWriter private constructor(override val underlying: ASMClassWrit
         tag: MethodHandleKind,
         owner: JvmInternalName,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         isInterface: Boolean = tag == MethodHandleKind.INVOKEINTERFACE,
     ): Int = underlying.newHandle(tag.underlying, owner.toString(), name.toString(), descriptor.toString(), isInterface)
 
     open fun newConstantDynamic(
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         bootstrapMethodHandle: Handle,
         vararg bootstrapMethodArguments: Any?,
     ): Int = underlying.newConstantDynamic(
@@ -52,7 +52,7 @@ open class ClassWriter private constructor(override val underlying: ASMClassWrit
 
     open fun newInvokeDynamic(
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         bootstrapMethodHandle: Handle,
         vararg bootstrapMethodArguments: Any?,
     ): Int = underlying.newInvokeDynamic(
@@ -65,17 +65,17 @@ open class ClassWriter private constructor(override val underlying: ASMClassWrit
     open fun newField(
         owner: JvmInternalName,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
     ): Int = underlying.newField(owner.toString(), name.toString(), descriptor.toString())
 
     open fun newMethod(
         owner: JvmInternalName,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         isInterface: Boolean,
     ): Int = underlying.newMethod(owner.toString(), name.toString(), descriptor.toString(), isInterface)
 
-    open fun newNameType(name: NonEmptyString, descriptor: NonEmptyString): Int =
+    open fun newNameType(name: NonEmptyString, descriptor: Descriptor): Int =
         underlying.newNameType(name.toString(), descriptor.toString())
 
     fun toByteArray(): ByteArray = underlying.toByteArray()

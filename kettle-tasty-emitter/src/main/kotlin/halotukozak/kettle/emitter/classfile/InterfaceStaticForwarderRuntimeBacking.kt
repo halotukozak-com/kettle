@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -35,7 +36,8 @@ internal object InterfaceStaticForwarderRuntimeBacking {
         val members = forwardableMembers(reader, defaultImplsStatics).ifEmpty { return null }
         return ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
             for ([name, descriptor, viaDefaultImpls] in members) {
-                val staticDescriptor = NES("(L${spec.rootInternalName};" + descriptor.toString().removePrefix("("))
+                val staticDescriptor =
+                    Descriptor("(L${spec.rootInternalName};" + descriptor.toString().removePrefix("("))
                 method(NES("$name$"), staticDescriptor, AccessFlag.PUBLIC or AccessFlag.STATIC) {
                     if (viaDefaultImpls) {
                         emitBody(Opcode.INVOKESTATIC, defaultImplsOwner, name, staticDescriptor, false)
@@ -47,11 +49,11 @@ internal object InterfaceStaticForwarderRuntimeBacking {
         }
     }
 
-    private data class StaticMethod(val name: NonEmptyString, val descriptor: NonEmptyString)
+    private data class StaticMethod(val name: NonEmptyString, val descriptor: Descriptor)
 
     private data class Member(
         val name: NonEmptyString,
-        val descriptor: NonEmptyString,
+        val descriptor: Descriptor,
         val viaDefaultImpls: Boolean
     )
 
@@ -70,7 +72,8 @@ internal object InterfaceStaticForwarderRuntimeBacking {
                     val instanceMember = !access.isStatic && !access.isPrivate && !access.isBridgeOrSynthetic &&
                         !name.startsWith("<")
                     if (instanceMember) {
-                        val staticDescriptor = NES("(L${reader.className};" + descriptor.toString().removePrefix("("))
+                        val staticDescriptor =
+                            Descriptor("(L${reader.className};" + descriptor.toString().removePrefix("("))
                         when {
                             !access.isAbstract -> add(Member(name, descriptor, viaDefaultImpls = false))
 
@@ -86,7 +89,7 @@ internal object InterfaceStaticForwarderRuntimeBacking {
         opcode: Opcode,
         owner: JvmInternalName,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         isInterface: Boolean,
     ) {
         visitVarInsn(Opcode.ALOAD, 0)

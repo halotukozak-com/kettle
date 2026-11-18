@@ -1,5 +1,6 @@
 package halotukozak.kettle.testkit
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
@@ -18,11 +19,11 @@ class ClassFactsMatchersTest {
         methods = [
             DeclaredMember(
                 NES("x"),
-                NES("()I"),
+                Descriptor("()I"),
                 0,
-            ), DeclaredMember(NES("copy"), NES("(II)Lkettle/gt/Point;"), 0),
+            ), DeclaredMember(NES("copy"), Descriptor("(II)Lkettle/gt/Point;"), 0),
         ],
-        fields = [DeclaredMember(NES("x"), NES("I"), 0)],
+        fields = [DeclaredMember(NES("x"), Descriptor("I"), 0)],
     )
 
     @Test
@@ -101,7 +102,7 @@ class ClassFactsMatchersTest {
 
     @Test
     fun `shouldHaveAccessFlag and shouldNotHaveAccessFlag check one flag and report the raw access`() {
-        val publicFinal = DeclaredMember(NES("x"), NES("()I"), PUBLIC or FINAL)
+        val publicFinal = DeclaredMember(NES("x"), Descriptor("()I"), PUBLIC or FINAL)
 
         (publicFinal shouldHaveAccessFlag PUBLIC) shouldEqual publicFinal
         (publicFinal shouldNotHaveAccessFlag STATIC) shouldEqual publicFinal

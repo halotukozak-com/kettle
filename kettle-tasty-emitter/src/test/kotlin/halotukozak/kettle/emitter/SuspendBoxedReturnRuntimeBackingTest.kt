@@ -14,6 +14,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.parse
 import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -31,11 +32,11 @@ value class StubUserId(val raw: String)
 class SuspendBoxedReturnRuntimeBackingTest {
     private val hostInternalName = JvmInternalName("kettle/sample/UsersKt")
     private val boxInternalName = JvmInternalName("halotukozak/kettle/emitter/StubUserId")
-    private val descriptor = NES("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+    private val descriptor = Descriptor("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
 
     private fun boxed(nullableReturn: Boolean) = RuntimeBackingSpec.BoxedReturn(
         boxInternalName,
-        NES("Ljava/lang/String;"),
+        Descriptor("Ljava/lang/String;"),
         nullableReturn,
     )
 
@@ -81,7 +82,7 @@ class SuspendBoxedReturnRuntimeBackingTest {
                 Opcode.INVOKESTATIC,
                 boxInternalName,
                 NES("box-impl"),
-                NES("(Ljava/lang/String;)L$boxInternalName;"),
+                Descriptor("(Ljava/lang/String;)L$boxInternalName;"),
                 false,
             )
         }
@@ -90,7 +91,7 @@ class SuspendBoxedReturnRuntimeBackingTest {
                 Opcode.INVOKESTATIC,
                 JvmInternalName("kotlin/coroutines/intrinsics/IntrinsicsKt"),
                 NES("getCOROUTINE_SUSPENDED"),
-                NES("()Ljava/lang/Object;"),
+                Descriptor("()Ljava/lang/Object;"),
                 false,
             )
         }
@@ -186,7 +187,7 @@ class SuspendBoxedReturnRuntimeBackingTest {
             valueClassErasureForwarders = [
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     name = NES("userOf"),
-                    descriptor = NES("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+                    descriptor = Descriptor("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
                     hostInternalName = JvmInternalName("kettle/sample/Registry"),
                     hostName = NES("userOf"),
                     boxedReturn = boxed(nullableReturn = true),
@@ -205,15 +206,15 @@ class SuspendBoxedReturnRuntimeBackingTest {
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
                     name = NES("userOf"),
-                    descriptor = NES("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+                    descriptor = Descriptor("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
                     hostInternalName = JvmInternalName("kettle/sample/Registry"),
-                    defaultMethodDescriptor = NES(
+                    defaultMethodDescriptor = Descriptor(
                         "(Lkettle/sample/Registry;Ljava/lang/String;Ljava/lang/String;" +
                             "Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;",
                     ),
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                     mask = 2,
-                    droppedParamDescriptors = [NES("Ljava/lang/String;")],
+                    droppedParamDescriptors = [Descriptor("Ljava/lang/String;")],
                     isSuspend = true,
                     boxedReturn = boxed(nullableReturn = false),
                 ),

@@ -8,6 +8,7 @@ import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldAllResolveToPackageFacade
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.classBytesFromJar
@@ -470,7 +471,7 @@ class ArrowConsumerProofTest {
         println("[ArrowConsumerProofTest] raise() references from the compiled consumer: $raiseRefs")
         raiseRefs.shouldExist {
             it.ownerInternalName == JvmInternalName($$"arrow/core/raise/context/RaiseContextualKt$package$") &&
-                it.descriptor == NES("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;")
+                it.descriptor == Descriptor("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;")
         }
     }
 
@@ -809,7 +810,7 @@ class ArrowConsumerProofTest {
         println("[ArrowConsumerProofTest] bind references from the compiled consumer: $bindRefs")
         bindRefs.shouldExist {
             it.ownerInternalName == JvmInternalName($$"arrow/core/raise/context/RaiseContextualKt$package$") &&
-                it.descriptor == NES("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;")
+                it.descriptor == Descriptor("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;")
         }
     }
 
@@ -867,7 +868,7 @@ class ArrowConsumerProofTest {
         println("[ArrowConsumerProofTest] member bind references from the compiled consumer: $bindRefs")
         bindRefs.shouldExist {
             it.ownerInternalName == JvmInternalName("arrow/core/raise/ResultRaise") &&
-                it.descriptor == NES("(Lkotlin/Result;)Ljava/lang/Object;")
+                it.descriptor == Descriptor("(Lkotlin/Result;)Ljava/lang/Object;")
         }
 
         val resultRaiseFacts = ClassFileFacts.read(

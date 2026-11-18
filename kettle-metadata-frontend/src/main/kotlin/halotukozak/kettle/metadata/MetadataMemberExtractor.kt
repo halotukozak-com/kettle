@@ -7,6 +7,7 @@ import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.PropertyExtraction
 import halotukozak.kettle.model.intermediate.extensionPropertyAccessors
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -15,6 +16,7 @@ import halotukozak.kettle.util.holds
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.substringAfterLast
+import halotukozak.kettle.util.toDescriptor
 import halotukozak.kettle.util.toNonEmpty
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
@@ -238,7 +240,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
 
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun extractOrdinaryProperty(property: KmProperty, ownerInternalName: JvmInternalName): KPropertyDecl {
-        val getterDescriptor = property.getterSignature?.descriptor?.toNonEmpty()
+        val getterDescriptor = property.getterSignature?.descriptor?.toDescriptor()
         val boxedReturn =
             property.kind == MemberKind.DELEGATION && returnsOwnBox(property.returnType, getterDescriptor)
         val type = property.returnType.toKotlin().let { t ->
@@ -271,11 +273,11 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
      *  returned as `Ljava/lang/Integer;`): kotlinc boxes a delegated member that overrides a generic `T` return,
      *  and the metadata descriptor is what it actually compiled -- including for classfile-less built-in
      *  supertypes (`List`, `Function1`) where no interface signature can be read. */
-    private fun returnsOwnBox(type: KmType, descriptor: NonEmptyString?): Boolean = holds {
+    private fun returnsOwnBox(type: KmType, descriptor: Descriptor?): Boolean = holds {
         assume(descriptor != null && !type.isNullable)
         val classifier = (type.classifier as? KmClassifier.Class)?.name.nn()
         val box = PRIMITIVE_BOX_DESCRIPTORS[classifier].nn()
-        descriptor.substringAfterLast(')') == box
+        descriptor.endsWith(")$box")
     }
 
     /**

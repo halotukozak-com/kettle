@@ -6,6 +6,7 @@ import halotukozak.kettle.plugin.support.compilePlainFixtureJar
 import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.shouldHaveMethod
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
 import halotukozak.kettle.util.shouldContainEntry
@@ -122,7 +123,7 @@ class NothingErasureAcceptanceTest {
         val consumerRefs = ClassFileFacts.referencesFrom(consumerOut, NES("kettle/nothing/"))
         val boomRef = consumerRefs.singleOrNull { it.name == NES("boom") }
         withClue("boom reference was: $boomRef; all refs were: $consumerRefs") {
-            boomRef?.descriptor shouldEqual NES("(Ljava/lang/String;)Lscala/runtime/Nothing$;")
+            boomRef?.descriptor shouldEqual Descriptor("(Ljava/lang/String;)Lscala/runtime/Nothing$;")
         }
 
         val facadeEntry = withClue({

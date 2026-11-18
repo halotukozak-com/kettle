@@ -2,6 +2,7 @@ package halotukozak.kettle.testkit.testing
 
 import halotukozak.kettle.testkit.MemberRef
 import halotukozak.kettle.testkit.RefKind
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
@@ -15,10 +16,15 @@ class CallSiteMatchersTest {
             RefKind.METHOD,
             JvmInternalName($$"kettle/vararg/EchoKt$package$"),
             NES("echo"),
-            NES("(Lscala/collection/immutable/Seq;)I"),
+            Descriptor("(Lscala/collection/immutable/Seq;)I"),
         )
     private val bareRef =
-        MemberRef(RefKind.METHOD, JvmInternalName("kettle/vararg/EchoKt"), NES("echo"), NES("([Ljava/lang/String;)I"))
+        MemberRef(
+            RefKind.METHOD,
+            JvmInternalName("kettle/vararg/EchoKt"),
+            NES("echo"),
+            Descriptor("([Ljava/lang/String;)I"),
+        )
 
     @Test
     fun `shouldReferenceMember returns the references when one matches owner, name and descriptor`() {

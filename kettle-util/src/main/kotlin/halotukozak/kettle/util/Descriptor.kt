@@ -25,9 +25,9 @@ value class Descriptor(private val value: String) :
     override fun toString(): String = value
 }
 
-fun String.toDescriptor(): Descriptor = Descriptor(this)
+fun CharSequence.toDescriptor(): Descriptor = Descriptor(toString())
 
-fun String.toDescriptorOrNull(): Descriptor? = if (isValid(this)) Descriptor(this) else null
+fun CharSequence.toDescriptorOrNull(): Descriptor? = toString().let { if (isValid(it)) Descriptor(it) else null }
 
 private const val PRIMITIVES = "ZBCSIJFD"
 
@@ -42,8 +42,8 @@ private fun isMethod(value: String): Boolean {
     }
     if (index >= value.length) return false
     val returnStart = index + 1
-    return value.getOrNull(returnStart) == 'V' && returnStart + 1 == value.length ||
-        fieldTypeEnd(value, returnStart) == value.length
+    val isVoid = value.getOrNull(returnStart) == 'V' && returnStart + 1 == value.length
+    return isVoid || fieldTypeEnd(value, returnStart) == value.length
 }
 
 /** The index just past the field type starting at [start], or -1 when none starts there. */
@@ -56,7 +56,13 @@ private fun fieldTypeEnd(value: String, start: Int): Int {
         'L' -> {
             val end = value.indexOf(';', index)
             val name = value.substring(index + 1, if (end < 0) value.length else end)
-            if (end < 0 || name.isEmpty() || name.any { it == '.' || it == '[' || it == '(' || it == ')' }) -1 else end + 1
+            if (end < 0 || name.isEmpty() ||
+                name.any { it == '.' || it == '[' || it == '(' || it == ')' }
+            ) {
+                -1
+            } else {
+                end + 1
+            }
         }
 
         'V' -> if (index == start && start == 0) index + 1 else -1

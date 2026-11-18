@@ -12,6 +12,7 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -47,7 +48,7 @@ object ClassFileEditor {
             field = mutableListOf<MethodVisitor.() -> Unit>()
 
         /** True when a member named [name] with [descriptor] is already declared on the class being built. */
-        private fun alreadyDeclares(name: NonEmptyString, descriptor: NonEmptyString): Boolean =
+        private fun alreadyDeclares(name: NonEmptyString, descriptor: Descriptor): Boolean =
             memberKey(name, descriptor) in declared
 
         /**
@@ -58,7 +59,7 @@ object ClassFileEditor {
         @IgnorableReturnValue
         fun method(
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             access: AccessFlag = AccessFlag.PUBLIC,
             body: MethodVisitor.() -> Unit,
         ): Boolean {
@@ -78,7 +79,7 @@ object ClassFileEditor {
         /** Emits a field unless [name]+[descriptor] is already declared. */
         fun field(
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             access: AccessFlag,
         ) {
             if (!alreadyDeclares(name, descriptor)) {
@@ -95,7 +96,7 @@ object ClassFileEditor {
             clinitAppends += body
         }
 
-        private fun memberKey(name: NonEmptyString, descriptor: NonEmptyString): NonEmptyString = name + descriptor
+        private fun memberKey(name: NonEmptyString, descriptor: Descriptor): NonEmptyString = NES("$name$descriptor")
     }
 
     /**
@@ -113,10 +114,10 @@ object ClassFileEditor {
     private fun declaredMembersOf(reader: ClassReader): Set<NonEmptyString> = buildSet {
         reader.visit(
             onField = { _, name, descriptor ->
-                this += name + descriptor
+                this += NES("$name$descriptor")
             },
             onMethod = { _, name, descriptor ->
-                this += name + descriptor
+                this += NES("$name$descriptor")
             },
         )
     }
@@ -178,7 +179,7 @@ object ClassFileEditor {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? = ifOrNull("$name$descriptor" !in removeKeys) {
@@ -201,7 +202,7 @@ object ClassFileEditor {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
@@ -218,23 +219,23 @@ object ClassFileEditor {
     }
 
     /** The exact synthetic-constructor-overload descriptor Kotlin generates for an externally-callable no-value-arg constructor on an otherwise-private-constructor sealed/abstract class ([moduleClass]'s `superInitDescriptor`). */
-    val DEFAULT_CONSTRUCTOR_MARKER_DESC: NonEmptyString =
-        NES("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V")
+    val DEFAULT_CONSTRUCTOR_MARKER_DESC: Descriptor =
+        Descriptor("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V")
 
     /** How [moduleClass] loads ONE real argument value for its `super(...)` call. [descriptor] is the JVM
      *  type the loaded value has, and must equal the matching super-constructor parameter descriptor. */
     sealed interface SuperCtorArg {
-        val descriptor: NonEmptyString
+        val descriptor: Descriptor
 
         /** `ACONST_NULL` — the [DEFAULT_CONSTRUCTOR_MARKER_DESC] shape. */
-        data class ConstNull(override val descriptor: NonEmptyString) : SuperCtorArg
+        data class ConstNull(override val descriptor: Descriptor) : SuperCtorArg
 
         /** `GETSTATIC host.INSTANCE Lhost;; INVOKEVIRTUAL host.getterName ()descriptor` — a real,
          *  accessible zero-arg getter on the real singleton, possibly inherited. */
         data class HostGetter(
             val hostInternalName: JvmInternalName,
             val getterName: NonEmptyString,
-            override val descriptor: NonEmptyString,
+            override val descriptor: Descriptor,
         ) : SuperCtorArg
 
         /** `GETSTATIC host.INSTANCE Lhost;; INVOKESTATIC owner.accessorName (LparamInternalName;)descriptor`
@@ -245,7 +246,7 @@ object ClassFileEditor {
             val ownerInternalName: JvmInternalName,
             val accessorName: NonEmptyString,
             val paramInternalName: JvmInternalName,
-            override val descriptor: NonEmptyString,
+            override val descriptor: Descriptor,
         ) : SuperCtorArg
 
         /** `LDC owner; LDC fieldName; Class.getDeclaredField; setAccessible(true); GETSTATIC host.INSTANCE;
@@ -255,7 +256,7 @@ object ClassFileEditor {
             val hostInternalName: JvmInternalName,
             val ownerInternalName: JvmInternalName,
             val fieldName: NonEmptyString,
-            override val descriptor: NonEmptyString,
+            override val descriptor: Descriptor,
         ) : SuperCtorArg {
             init {
                 require(descriptor.isReferenceDescriptor) {
@@ -286,7 +287,7 @@ object ClassFileEditor {
         internalName: JvmInternalName,
         interfaces: List<JvmInternalName>,
         superInternalName: JvmInternalName = OBJECT_INTERNAL_NAME,
-        superInitDescriptor: NonEmptyString = JvmNames.NO_ARG_VOID_DESCRIPTOR,
+        superInitDescriptor: Descriptor = JvmNames.NO_ARG_VOID_DESCRIPTOR,
         superInitArgs: List<SuperCtorArg> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
@@ -295,7 +296,7 @@ object ClassFileEditor {
             "moduleClass's super-init argument plan must match $superInternalName.<init>$superInitDescriptor " +
                 "exactly: expected $superInitParams, got ${superInitArgs.map { it.descriptor }}"
         }
-        val selfDescriptor = NES("L$internalName;")
+        val selfDescriptor = Descriptor("L$internalName;")
         return with(NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             declareModuleShell(internalName, interfaces, superInternalName, selfDescriptor)
 
@@ -318,7 +319,7 @@ object ClassFileEditor {
         internalName: JvmInternalName,
         interfaces: List<JvmInternalName>,
         superInternalName: JvmInternalName,
-        selfDescriptor: NonEmptyString,
+        selfDescriptor: Descriptor,
     ) {
         visit(
             CLASS_VERSION,
@@ -340,7 +341,7 @@ object ClassFileEditor {
 
     private fun ClassWriter.emitPrivateConstructor(
         superInternalName: JvmInternalName,
-        superInitDescriptor: NonEmptyString,
+        superInitDescriptor: Descriptor,
         superInitArgs: List<SuperCtorArg>,
     ) {
         visitMethod(AccessFlag.PRIVATE, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR)?.run {
@@ -358,7 +359,7 @@ object ClassFileEditor {
 
     private fun ClassWriter.emitClinit(
         internalName: JvmInternalName,
-        selfDescriptor: NonEmptyString,
+        selfDescriptor: Descriptor,
         clinitAppends: List<MethodVisitor.() -> Unit>,
     ) {
         visitMethod(AccessFlag.STATIC, JvmNames.CLINIT, JvmNames.NO_ARG_VOID_DESCRIPTOR)?.run {

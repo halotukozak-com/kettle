@@ -1,5 +1,6 @@
 package halotukozak.kettle.testkit
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -19,13 +20,13 @@ data class MemberRef(
     val kind: RefKind,
     val ownerInternalName: JvmInternalName,
     val name: NonEmptyString,
-    val descriptor: NonEmptyString,
+    val descriptor: Descriptor,
 )
 
 /** One member a class file DECLARES. [access] is the raw JVM access_flags value. */
 class DeclaredMember(
     val name: NonEmptyString,
-    val descriptor: NonEmptyString,
+    val descriptor: Descriptor,
     val access: Int,
 )
 
@@ -37,11 +38,11 @@ data class ClassFacts(
     val methods: List<DeclaredMember>,
     val fields: List<DeclaredMember>,
 ) {
-    fun hasMethod(name: NonEmptyString, descriptor: NonEmptyString): Boolean = methods.any {
+    fun hasMethod(name: NonEmptyString, descriptor: Descriptor): Boolean = methods.any {
         it.name == name && it.descriptor == descriptor
     }
 
-    fun hasField(name: NonEmptyString, descriptor: NonEmptyString): Boolean = fields.any {
+    fun hasField(name: NonEmptyString, descriptor: Descriptor): Boolean = fields.any {
         it.name == name && it.descriptor == descriptor
     }
 
@@ -90,7 +91,7 @@ object ClassFileFacts {
                 signature: String?,
                 exceptions: Array<out String>?,
             ): MethodVisitor? {
-                methods += DeclaredMember(NES(name), NES(descriptor), access)
+                methods += DeclaredMember(NES(name), Descriptor(descriptor), access)
                 return null
             }
 
@@ -101,7 +102,7 @@ object ClassFileFacts {
                 signature: String?,
                 value: Any?,
             ): FieldVisitor? {
-                fields += DeclaredMember(NES(name), NES(descriptor), access)
+                fields += DeclaredMember(NES(name), Descriptor(descriptor), access)
                 return null
             }
         }
@@ -157,7 +158,7 @@ object ClassFileFacts {
         ) {
             if (owner.startsWith(ownerPrefix)) {
                 val kind = if (isInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD
-                sink += MemberRef(kind, JvmInternalName(owner), NES(insnName), NES(insnDescriptor))
+                sink += MemberRef(kind, JvmInternalName(owner), NES(insnName), Descriptor(insnDescriptor))
             }
         }
 
@@ -168,7 +169,7 @@ object ClassFileFacts {
             insnDescriptor: String,
         ) {
             if (owner.startsWith(ownerPrefix)) {
-                sink += MemberRef(RefKind.FIELD, JvmInternalName(owner), NES(insnName), NES(insnDescriptor))
+                sink += MemberRef(RefKind.FIELD, JvmInternalName(owner), NES(insnName), Descriptor(insnDescriptor))
             }
         }
     }

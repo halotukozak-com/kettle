@@ -18,6 +18,7 @@ import halotukozak.kettle.emitter.classfile.CompanionFieldRuntimeBacking
 import halotukozak.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -43,7 +44,7 @@ class CompanionFieldRuntimeBackingTest {
 
     private val forwarder = RuntimeBackingSpec.FieldForwarder(
         name = NES("READY"),
-        descriptor = NES("()Lkettle/companion/Signal;"),
+        descriptor = Descriptor("()Lkettle/companion/Signal;"),
         fieldOwnerInternalName = JvmInternalName(signalInternalName),
         fieldName = NES("READY"),
     )
@@ -61,7 +62,7 @@ class CompanionFieldRuntimeBackingTest {
             superName = JvmInternalName("java/lang/Object"),
         )
         val access = AccessFlag.PUBLIC or AccessFlag.FINAL or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
-        visitField(access, NES(fieldName), NES(fieldDescriptor))
+        visitField(access, NES(fieldName), Descriptor(fieldDescriptor))
         visitEnd()
         toByteArray()
     }
@@ -74,7 +75,7 @@ class CompanionFieldRuntimeBackingTest {
             opcode: Opcode,
             owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
         ) {
             insns += "${opcodeName(opcode)} $owner.$name $descriptor"
         }
@@ -105,7 +106,7 @@ class CompanionFieldRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
