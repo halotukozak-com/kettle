@@ -14,17 +14,21 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ModuleFacade
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.PlainAccessors
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3CopyOverload
 import halotukozak.kettle.model.scala3.Scala3CtorDefaultApply
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
 import halotukozak.kettle.model.scala3.scalaJvmName
+import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.catchToNull
 import halotukozak.kettle.util.invoke
@@ -56,96 +60,36 @@ import halotukozak.kettle.util.plus
  * behaviour changes.
  */
 companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBackingSpec> {
-    val objectDef = unit.objectDef
     val classDef = unit.classDef
-    if (classDef == null && objectDef == null) return []
+    val objectDef = unit.objectDef
 
     val rootInternalName = KettleClassFileWriter.internalName(unit.packageName, unit.rootName)
     val moduleInternalName =
         objectDef?.let { KettleClassFileWriter.internalName(unit.packageName, it.moduleClassName) }
 
-    val ownSpec = when {
-        classDef == null -> {
+    val ownSpec = when (unit) {
+        is Scala3ObjectUnit -> {
+            val facadeObject = unit.objectDef
             ModuleFacade(
                 rootInternalName = rootInternalName,
                 moduleInternalName = moduleInternalName,
                 simpleName = unit.rootName,
-                facade = facadeForwarders(objectDef!!),
-                parentInternalName = objectDef.classParent
+                facade = facadeForwarders(facadeObject),
+                parentInternalName = facadeObject.classParent
                     .takeIf { it != Scala3TypeRef.OBJECT }
                     ?.let { JvmDescriptors.internalNameOf(it) },
-                interfaceInternalNames = objectDef.traitParents.map { JvmDescriptors.internalNameOf(it) },
+                interfaceInternalNames = facadeObject.traitParents.map { JvmDescriptors.internalNameOf(it) },
             )
         }
 
-        classDef.isCase -> {
-            // A data class's OWN Kotlin companion can declare extra methods
-            // beyond the synthesized apply/unapply (e.g. a custom `origin()` factory).
-            // KotlinToScala3Mapper.mapDataClassCompanion already merges those into this
-            // unit's objectDef; without this, they typecheck (TASTY says they're companion
-            // members) but had NO runtime backing at all -- a real, reproduced
-            // NoSuchMethodError. Null when there is no companion (a data class can be
-            // declared with none) or it declares nothing beyond apply/unapply.
-            val facade = objectDef
-                ?.let { facadeForwarders(it, companionOuterInternalName = rootInternalName) }
-                ?.takeUnless { it.isEmpty() }
-            CaseClass(
-                rootInternalName = rootInternalName,
-                moduleInternalName = moduleInternalName,
-                simpleName = unit.rootName,
-                accessors = classDef.caseAccessors.map {
-                    Accessor(it.name, JvmDescriptors.descriptorOf(it.type))
-                },
-                facade = facade,
-                // One entry per synthesized reduced-arity `copy` overload among the
-                // synthesized case-class members -- patched directly onto the real root class.
-                copyOverloads = classDef.methods
-                    .mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
-                    .map { CopyOverload(it.suppliedIndices) },
-                // One entry per reduced-arity companion `apply` overload, built like the matching reduced
-                // constructor overload's own forwarder.
-                ctorDefaultApplies = objectDef?.methods.orEmpty().mapNotNull { m ->
-                    (m.synthesis as? Scala3CtorDefaultApply)?.let { buildCtorDefaultForwarder(m.params, it.forward) }
-                },
-            )
+        is Scala3ClassUnit -> {
+            classOwnSpec(unit, unit.classDef, rootInternalName, moduleInternalName)
         }
 
-        classDef.isEnum -> {
-            // Enum companions (values()/valueOf()/fromOrdinal()) are fully synthesized by
-            // EnumSynthesis, never forwarded to real Kotlin bytecode -- objectDef is required
-            // here (an enum root always gets a companion).
-            val obj = requireNotNull(objectDef) { "an enum root must have a companion objectDef" }
-            EnumClass(
-                rootInternalName = rootInternalName,
-                moduleInternalName = moduleInternalName,
-                simpleName = unit.rootName,
-                entryNames = obj.enumCases.sortedBy { it.ordinal }.map { it.name },
-                accessors = plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values).accessors,
-            )
-        }
-
-        // A PLAIN (non-case, non-enum) Kotlin class's own constructor `val`/`var`
-        // properties (Scala3ClassDef.values, pickled as real class-body VALDEFs by
-        // Scala3TreePickler regardless of case-ness) had NO runtime backing at all -- TASTY
-        // says e.g. `Box.value` is a real member, but kotlinc's own root class only ever
-        // declares `getValue()`, not `value()`; a real, reproduced NoSuchMethodError. Needs no
-        // objectDef (a plain class need not have a companion at all, e.g. `class
-        // Box<out T>(val value: T)`). A companion's own extra methods, if this class DOES have
-        // one, get their OWN separate spec below (`companionFacadeSpec`) -- independent of this
-        // `ownSpec` branch, since a plain class can have both properties AND a companion.
-        // Abstract-only or value-class-member-bridge-only values (nothing a plain field-backed
-        // accessor can back, see plainAccessorsSpec's own KDoc) must not trigger a spurious
-        // empty-accessors spec here. An interface's own abstract property has no root-class
-        // method body to forward to; a NON-abstract one (a default-bodied trait member) does.
-        classDef.values.any { !it.isAbstract && !it.valueClassMemberBridge && !it.directBridgeGetter } -> {
-            plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
-        }
-
-        else -> {
-            null
+        is Scala3ClassAndObjectUnit -> {
+            classOwnSpec(unit, unit.classDef, rootInternalName, moduleInternalName)
         }
     }
-
     // A Kotlin class's OWN methods (`classDef.methods`, default-value half) get NO
     // module-class forwarder at all -- unlike a top-level function or a plain `object`'s own
     // methods, they are called straight through TASTY onto their real root class, whatever `kind`
@@ -482,6 +426,82 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     ) + (objectDef?.let { nestedSpecsFor(it) }.orEmpty())
 }
 
+private companion fun RuntimeBackingSpec.classOwnSpec(
+    unit: Scala3SourceUnit,
+    classDef: Scala3ClassDef,
+    rootInternalName: NonEmptyString,
+    moduleInternalName: NonEmptyString?,
+): RuntimeBackingSpec? {
+    val objectDef = unit.objectDef
+    return when {
+        classDef.isCase -> {
+            // A data class's OWN Kotlin companion can declare extra methods
+            // beyond the synthesized apply/unapply (e.g. a custom `origin()` factory).
+            // KotlinToScala3Mapper.mapDataClassCompanion already merges those into this
+            // unit's objectDef; without this, they typecheck (TASTY says they're companion
+            // members) but had NO runtime backing at all -- a real, reproduced
+            // NoSuchMethodError. Null when there is no companion (a data class can be
+            // declared with none) or it declares nothing beyond apply/unapply.
+            val facade = objectDef
+                ?.let { facadeForwarders(it, companionOuterInternalName = rootInternalName) }
+                ?.takeUnless { it.isEmpty() }
+            CaseClass(
+                rootInternalName = rootInternalName,
+                moduleInternalName = moduleInternalName,
+                simpleName = unit.rootName,
+                accessors = classDef.caseAccessors.map {
+                    Accessor(it.name, JvmDescriptors.descriptorOf(it.type))
+                },
+                facade = facade,
+                // One entry per synthesized reduced-arity `copy` overload among the
+                // synthesized case-class members -- patched directly onto the real root class.
+                copyOverloads = classDef.methods
+                    .mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
+                    .map { CopyOverload(it.suppliedIndices) },
+                // One entry per reduced-arity companion `apply` overload, built like the matching reduced
+                // constructor overload's own forwarder.
+                ctorDefaultApplies = objectDef?.methods.orEmpty().mapNotNull { m ->
+                    (m.synthesis as? Scala3CtorDefaultApply)?.let { buildCtorDefaultForwarder(m.params, it.forward) }
+                },
+            )
+        }
+
+        classDef.isEnum && unit is Scala3ClassAndObjectUnit -> {
+            // Enum companions (values()/valueOf()/fromOrdinal()) are fully synthesized by
+            // EnumSynthesis, never forwarded to real Kotlin bytecode.
+            val obj = unit.objectDef
+            EnumClass(
+                rootInternalName = rootInternalName,
+                moduleInternalName = moduleInternalName,
+                simpleName = unit.rootName,
+                entryNames = obj.enumCases.sortedBy { it.ordinal }.map { it.name },
+                accessors = plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values).accessors,
+            )
+        }
+
+        // A PLAIN (non-case, non-enum) Kotlin class's own constructor `val`/`var`
+        // properties (Scala3ClassDef.values, pickled as real class-body VALDEFs by
+        // Scala3TreePickler regardless of case-ness) had NO runtime backing at all -- TASTY
+        // says e.g. `Box.value` is a real member, but kotlinc's own root class only ever
+        // declares `getValue()`, not `value()`; a real, reproduced NoSuchMethodError. Needs no
+        // objectDef (a plain class need not have a companion at all, e.g. `class
+        // Box<out T>(val value: T)`). A companion's own extra methods, if this class DOES have
+        // one, get their OWN separate spec below (`companionFacadeSpec`) -- independent of this
+        // `ownSpec` branch, since a plain class can have both properties AND a companion.
+        // Abstract-only or value-class-member-bridge-only values (nothing a plain field-backed
+        // accessor can back, see plainAccessorsSpec's own KDoc) must not trigger a spurious
+        // empty-accessors spec here. An interface's own abstract property has no root-class
+        // method body to forward to; a NON-abstract one (a default-bodied trait member) does.
+        classDef.values.any { !it.isAbstract && !it.valueClassMemberBridge && !it.directBridgeGetter } -> {
+            plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values)
+        }
+
+        else -> {
+            null
+        }
+    }
+}
+
 /**
  * The [RuntimeBackingSpec] for [unit]'s OWN root/companion pair only — never a nested one. See
  * [allFor]'s KDoc for the one unit shape where this now differs from calling [allFor] and taking
@@ -489,8 +509,8 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
  *
  * Returns null only when [unit] carries a [Scala3ClassDef][halotukozak.kettle.model.scala3.Scala3ClassDef]
  * but no [halotukozak.kettle.model.scala3.Scala3ObjectDef] companion (CaseClass/EnumClass backing needs
- * both). A plain `object` or the `$package` facade — `unit.classDef` null, `unit.objectDef`
- * non-null — now ALWAYS gets a [ModuleFacade] spec: the `NoSuchFieldError: MODULE$` gap this
+ * both). A plain `object` or the `$package` facade — a [Scala3ObjectUnit] — now ALWAYS
+ * gets a [ModuleFacade] spec: the `NoSuchFieldError: MODULE$` gap this
  * closes affects every such class file Kettle authors, not only the ones with a forwarder to build
  * (a spec with an empty forwarders list still gets a real `MODULE$`, which is strictly better
  * than [KettleClassFileWriter.emptyClass]'s zero-member stub).

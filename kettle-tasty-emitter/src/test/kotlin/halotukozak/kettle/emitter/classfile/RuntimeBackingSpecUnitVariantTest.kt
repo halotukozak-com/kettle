@@ -118,9 +118,9 @@ class RuntimeBackingSpecUnitVariantTest {
     fun `writeTo writes the module class only when the unit has an object`(
         @TempDir tmp: Path,
     ) {
-        fun written(unit: Scala3SourceUnit) =
-            Scala3TastyEmitter().writeTo(unit, tmp.resolve(unit.rootName.toString()), createRootClassFile = false)
-                .map { it.fileName.toString() }
+        fun written(unit: Scala3SourceUnit) = Scala3TastyEmitter()
+            .writeTo(unit, tmp.resolve(unit.rootName.toString()), createRootClassFile = false)
+            .map { it.fileName.toString() }
 
         written(plainEmpty) shouldEqual listOf("Widget.tasty")
         written(objectUnit) shouldEqual listOf("Solo.tasty", "Solo$.class", "Solo.module_facade.kettle-backing")
