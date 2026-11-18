@@ -997,7 +997,11 @@ class ReifiedClassVariantRewriterTest {
             facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
         )
         val hostBytes = hostWith(guardedIs("java/lang/NullPointerException"))
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> ifOrNull(host == rkt) { hostBytes } }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            ifOrNull(host.toString() == rkt.toString()) {
+                hostBytes
+            }
+        }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
@@ -1043,7 +1047,11 @@ class ReifiedClassVariantRewriterTest {
             facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
         )
         val hostBytes = hostWith(isA)
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> ifOrNull(host == rkt) { hostBytes } }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            ifOrNull(host.toString() == rkt.toString()) {
+                hostBytes
+            }
+        }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
@@ -1093,7 +1101,11 @@ class ReifiedClassVariantRewriterTest {
         RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
 
         val hostBytes = hostWith(isA, isAStringDefault)
-        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> ifOrNull(host == rkt) { hostBytes } }
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            ifOrNull(host.toString() == rkt.toString()) {
+                hostBytes
+            }
+        }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
@@ -1342,16 +1354,16 @@ class ReifiedClassVariantRewriterTest {
         )
         val hostBytes = hostWith(matcherHost())
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            when (host) {
-                rkt -> hostBytes
-                anonymous -> markerBearingMatcher
+            when (host.toString()) {
+                rkt.toString() -> hostBytes
+                anonymous.toString() -> markerBearingMatcher
                 else -> null
             }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
         result.value.extraClasses.keys
-            .toList() shouldEqual listOf(anonymousClone)
+            .map { it.toString() } shouldEqual listOf(anonymousClone.toString())
     }
 
     @Test

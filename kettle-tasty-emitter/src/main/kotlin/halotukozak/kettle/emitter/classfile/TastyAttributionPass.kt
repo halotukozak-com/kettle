@@ -1,7 +1,7 @@
 package halotukozak.kettle.emitter.classfile
 
 import dotty.tools.tasty.TastyReader
-import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.toNonEmpty
 import java.nio.file.Files
 import java.nio.file.Path
@@ -71,7 +71,7 @@ object TastyAttributionPass {
      * reads classes outside [rootDir] (the derivation classpath) for the reified rewriter's access checks.
      */
     @IgnorableReturnValue
-    fun run(rootDir: Path, externalClassBytes: (NonEmptyString) -> ByteArray? = { null }): Report {
+    fun run(rootDir: Path, externalClassBytes: (JvmInternalName) -> ByteArray? = { null }): Report {
         if (!Files.isDirectory(rootDir)) return Report()
         val backing = RuntimeBackingPass.run(rootDir, externalClassBytes)
         val patched = mutableListOf<Path>()

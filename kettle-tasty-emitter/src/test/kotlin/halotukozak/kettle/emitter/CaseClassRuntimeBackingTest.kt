@@ -226,7 +226,7 @@ class CaseClassRuntimeBackingTest {
             spec,
             pointCtorDescriptor,
             hostClassBytes = { host ->
-                ifOrNull(host == NES("kettle/sample/Point")) {
+                ifOrNull(host == JvmInternalName("kettle/sample/Point")) {
                     stubPointWithCompanionFieldBytes()
                 }
             },

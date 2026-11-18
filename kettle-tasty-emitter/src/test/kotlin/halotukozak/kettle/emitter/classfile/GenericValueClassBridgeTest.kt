@@ -102,7 +102,7 @@ class GenericValueClassBridgeTest {
         return ModuleFacadeRuntimeBacking.apply(
             spec,
         ) { host ->
-            ifOrNull(host == facadeInternalName.toNonEmptyString()) {
+            ifOrNull(host == facadeInternalName) {
                 hostBytes
             }
         }

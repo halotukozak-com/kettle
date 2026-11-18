@@ -13,6 +13,7 @@ import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsB
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.model.scala3.isConstructor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
@@ -34,10 +35,10 @@ import org.objectweb.asm.Label
  * `Point$.MODULE$`.
  */
 internal object CaseClassRuntimeBacking {
-    private val PRODUCT_INTERNAL_NAME = NES("scala/Product")
-    private val MIRROR_PRODUCT_INTERNAL_NAME = NES($$"scala/deriving/Mirror$Product")
-    private val SERIALIZABLE_INTERNAL_NAME = NES("java/io/Serializable")
-    private val BOXES_RUNTIME_INTERNAL_NAME = NES("scala/runtime/BoxesRunTime")
+    private val PRODUCT_INTERNAL_NAME = JvmInternalName("scala/Product")
+    private val MIRROR_PRODUCT_INTERNAL_NAME = JvmInternalName($$"scala/deriving/Mirror$Product")
+    private val SERIALIZABLE_INTERNAL_NAME = JvmInternalName("java/io/Serializable")
+    private val BOXES_RUNTIME_INTERNAL_NAME = JvmInternalName("scala/runtime/BoxesRunTime")
 
     /**
      * [apply]'s payload. [rootBytes] is the augmented root class; [moduleBytes] is the freshly built module
@@ -84,7 +85,7 @@ internal object CaseClassRuntimeBacking {
 
     /** `NEW root; DUP; <load args>; INVOKESPECIAL root.<init> ctorDescriptor; ARETURN` — shared by `apply`/`copy`. */
     private fun MethodVisitor.constructAndReturn(
-        rootInternalName: NonEmptyString,
+        rootInternalName: JvmInternalName,
         ctorDescriptor: NonEmptyString,
         paramDescriptors: List<NonEmptyString>,
     ) {
@@ -102,7 +103,7 @@ internal object CaseClassRuntimeBacking {
      * occupies two); an omitted parameter reads no slot, only the receiver's own field.
      */
     private fun MethodVisitor.constructFromSuppliedAndFields(
-        rootInternalName: NonEmptyString,
+        rootInternalName: JvmInternalName,
         ctorDescriptor: NonEmptyString,
         accessors: List<RuntimeBackingSpec.Accessor>,
         suppliedIndices: List<Int>,
@@ -145,26 +146,26 @@ internal object CaseClassRuntimeBacking {
     fun moduleClass(
         spec: RuntimeBackingSpec.CaseClass,
         ctorDescriptor: NonEmptyString,
-        hostClassBytes: (NonEmptyString) -> ByteArray? = { null },
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
         skippedForwarders: MutableList<String> = [],
         defaultApplies: List<RuntimeBackingSpec.CtorDefaultForwarder> = [],
     ): ByteArray {
-        val root = spec.rootInternalName.toNonEmptyString()
+        val root = spec.rootInternalName
         val module =
             // the value is set by the preceding pass; a missing one is a bug that must fail loudly
             @Suppress("ForbiddenMethodCall")
-            requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }.toNonEmptyString()
+            requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
         val rootDesc = "L$root;"
 
-        val hostShapes = mutableMapOf<NonEmptyString, ClassMemberTable?>()
+        val hostShapes = mutableMapOf<JvmInternalName, ClassMemberTable?>()
 
-        fun shapeOf(host: NonEmptyString): ClassMemberTable? = hostShapes.getOrPut(host) {
+        fun shapeOf(host: JvmInternalName): ClassMemberTable? = hostShapes.getOrPut(host) {
             hostClassBytes(host)?.let { ClassMemberTable.read(it) }
         }
 
         return ClassFileEditor.moduleClass(
-            module,
-            [MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
+            module.toNonEmptyString(),
+            [MIRROR_PRODUCT_INTERNAL_NAME.toNonEmptyString(), SERIALIZABLE_INTERNAL_NAME.toNonEmptyString()],
         ) {
             applyUnapplyToStringMethods(spec, root, rootDesc, ctorDescriptor)
             reducedApplyMethods(defaultApplies, root, rootDesc)
@@ -179,7 +180,7 @@ internal object CaseClassRuntimeBacking {
 
     private fun ClassFileEditor.Emitter.applyUnapplyToStringMethods(
         spec: RuntimeBackingSpec.CaseClass,
-        root: NonEmptyString,
+        root: JvmInternalName,
         rootDesc: String,
         ctorDescriptor: NonEmptyString,
     ) {
@@ -204,20 +205,20 @@ internal object CaseClassRuntimeBacking {
     /** One reduced-arity `apply` per entry of [defaultApplies], each constructing [root] through kotlinc's marker+mask `<init>`. */
     private fun ClassFileEditor.Emitter.reducedApplyMethods(
         defaultApplies: List<RuntimeBackingSpec.CtorDefaultForwarder>,
-        root: NonEmptyString,
+        root: JvmInternalName,
         rootDesc: String,
     ) {
         for (forwarder in defaultApplies) {
             val paramDescriptors = Type.getArgumentTypes(forwarder.descriptor).map { it.descriptor }
             method(ScalaRuntimeMemberNames.APPLY, paramDescriptors.asMethodDescriptor(rootDesc)) {
-                emitApplyBody(forwarder, root)
+                emitApplyBody(forwarder, root.toNonEmptyString())
             }
         }
     }
 
     private fun ClassFileEditor.Emitter.fromProductMethod(
         spec: RuntimeBackingSpec.CaseClass,
-        root: NonEmptyString,
+        root: JvmInternalName,
         rootDesc: String,
         ctorDescriptor: NonEmptyString,
     ) {
@@ -241,7 +242,7 @@ internal object CaseClassRuntimeBacking {
         }
     }
 
-    private fun ClassFileEditor.Emitter.fromProductBridgeMethod(module: NonEmptyString, rootDesc: String) {
+    private fun ClassFileEditor.Emitter.fromProductBridgeMethod(module: JvmInternalName, rootDesc: String) {
         // The bridge is not optional: summon[Mirror.ProductOf[Point]].fromProduct(...) compiles to
         // invokeinterface scala/deriving/Mirror$Product.fromProduct(Lscala/Product;)Ljava/lang/Object;,
         // which resolves against the erased interface method, not the specialised one.
@@ -289,7 +290,7 @@ internal object CaseClassRuntimeBacking {
     }
 
     private fun MethodVisitor.emitProductElementSwitch(
-        root: NonEmptyString,
+        root: JvmInternalName,
         accessors: List<RuntimeBackingSpec.Accessor>,
     ) {
         visitVarInsn(Opcode.ILOAD, 1)
@@ -335,10 +336,10 @@ internal object CaseClassRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.CaseClass,
         rootClassBytes: ByteArray,
-        hostClassBytes: (NonEmptyString) -> ByteArray? = { null },
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): BackingResult<Applied> {
         val shape = readRootShape(rootClassBytes)
-        val root = spec.rootInternalName.toNonEmptyString()
+        val root = spec.rootInternalName
 
         val realDescriptors = spec.accessors.map { (name) ->
             shape.fieldDescriptors[name] ?: return BackingResult.Skipped(
@@ -358,7 +359,7 @@ internal object CaseClassRuntimeBacking {
 
         val augmentedRoot = ClassFileEditor.augment(
             rootClassBytes,
-            addInterfaces = [PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
+            addInterfaces = [PRODUCT_INTERNAL_NAME.toNonEmptyString(), SERIALIZABLE_INTERNAL_NAME.toNonEmptyString()],
         ) {
             emitAccessorMethods(root, realAccessors)
             emitCopyMethods(spec, root, ctorDescriptor, realAccessors)
@@ -377,7 +378,7 @@ internal object CaseClassRuntimeBacking {
     }
 
     private fun ClassFileEditor.Emitter.emitAccessorMethods(
-        root: NonEmptyString,
+        root: JvmInternalName,
         realAccessors: List<RuntimeBackingSpec.Accessor>,
     ) {
         for ((name, descriptor) in realAccessors) {
@@ -404,7 +405,7 @@ internal object CaseClassRuntimeBacking {
 
     private fun ClassFileEditor.Emitter.emitCopyMethods(
         spec: RuntimeBackingSpec.CaseClass,
-        root: NonEmptyString,
+        root: JvmInternalName,
         ctorDescriptor: NonEmptyString,
         realAccessors: List<RuntimeBackingSpec.Accessor>,
     ) {
@@ -432,7 +433,7 @@ internal object CaseClassRuntimeBacking {
 
     private fun ClassFileEditor.Emitter.emitProductShapeMethods(
         spec: RuntimeBackingSpec.CaseClass,
-        root: NonEmptyString,
+        root: JvmInternalName,
         realAccessors: List<RuntimeBackingSpec.Accessor>,
     ) {
         method(NES("canEqual"), NES("(Ljava/lang/Object;)Z")) {
