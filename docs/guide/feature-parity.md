@@ -186,8 +186,9 @@ Limits measured along the way, none of them specific to `expect`/`actual`:
   function overload that also takes no arguments, declared or synthesized for its default arguments, has
   the same erased signature as the getter, which one Scala object cannot hold, so that one overload is
   skipped with a located diagnostic and the property is kept.
-- An extension property with a receiver type (for example `ktor-client-core`'s `ProxyConfig.type`) is refused
-  by the metadata front-end, `actual` or not.
+- An extension property with a receiver type is derived as an `extension` getter (and a `value_=` setter for a
+  `var`); the earlier refusal of `ktor-client-core`'s `ProxyConfig.type` is lifted. An extension property with context
+  parameters is still skipped, and in compiler-plugin (IR) mode so is one whose accessor carries `@JvmName`.
 - Only a class's primary constructor is exposed, so a public secondary `actual constructor` behind an
   `internal` primary one (`kotlinx-datetime`'s `FixedOffsetTimeZone`) is unreachable from Scala.
 - Every measurement is pinned to Kotlin 2.4.0, the Kotlin Gradle plugin 2.4.0 and Gradle 9.6.1.
@@ -505,7 +506,7 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   another overload, for example `FileSystem.sink`/`delete`/`createDirectory` and `Path.resolve`), 7
   `@JvmInline value class` entries (the `Unsigned.write*` functions), 2 sealed hierarchies with an unemittable
   child (`BufferedSink`, `BufferedSource`) and the primitive-`vararg` entry above; the metadata
-  front-end additionally refuses 9 extension properties and reports 3 unresolved supertype classifiers
+  front-end additionally refused 9 extension properties (derived since, not re-measured) and reports 3 unresolved supertype classifiers
   (`kotlin/Cloneable`, `kotlin/Comparable`). Measured on Scala 3.9.0; the primitive-`vararg` part is lifted since, the other
   counts were not re-measured.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/OkioRealLibraryConsumerProofTest.kt`)
@@ -598,7 +599,7 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   suspend-with-default refusals measured here are lifted since), so only the plain `route`/`routing` surface was
   measured as callable from Scala** (`io.ktor:ktor-server-core-jvm:3.6.1`). The headline jar derives
   with 0 `skipped`, 34 `frontEndDiagnostics` (31 of them extension properties, for example `ApplicationCallPipeline.call`
-  and `RoutingNode.path`, refused by the metadata front-end) and 69 `mapperUnsupported`: 25 reified type parameters,
+  and `RoutingNode.path`, refused by the metadata front-end at the time; extension properties derive since, not re-measured) and 69 `mapperUnsupported`: 25 reified type parameters,
   24 suspend functions with a default-valued parameter, 7 default arguments, 6 other unsupported constructs (vararg
   not last: `RoutingBuilder.accept`/`contentType`, `HostsRoutingBuilder.port`, `EmbeddedServer.embeddedServer`),
   3 type aliases, 2 nested classes, 1 nested-class type reference and 1 class-level type-parameter bound. In `RoutingBuilder` that removes `accept`, `contentType` and the
@@ -631,7 +632,8 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   has no `by` delegation, and the `argument()`, `option()` and `parse()` functions live in the `clikt-core-jvm`
   sibling (`clikt-jvm.jar`), not in the headline `clikt-mordant-jvm.jar`, so they stay plain Java-classfile statics
   (`ArgumentKt.argument`, `OptionWithValuesKt.option`, `CoreCliktCommandKt.parse`). The headline derives with 0
-  `skipped`, 7 `frontEndDiagnostics` (all the extension properties `terminal`/`theme` in the Mordant context files)
+  `skipped`, 7 `frontEndDiagnostics` (all the extension properties `terminal`/`theme` in the Mordant context files, refused at the
+  time; extension properties derive since, not re-measured)
   and `mapperUnsupported` of 8 entries across 3 declarations (`CliktTesting.test`, `PromptOptions.prompt`,
   `SuspendingCliktCommand.test`; `CliktTesting.test` alone accounts for several overloads), none on the call path. A Scala subclass of the derived `CliktCommand` registers an argument and an option, parses
   `Array("kettle", "--greeting", "hi")` and reads back `kettle|hi|smoke`. The `provideDelegate`/`getValue` calls need
@@ -642,7 +644,7 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   so it was reached through the plain Java `ParZipKt`; that refusal is lifted** (the measurement below predates the
   lift and was not re-measured) (`io.arrow-kt:arrow-fx-coroutines-jvm:2.3.0`). The headline
   derives with 0 `skipped`, 9 `frontEndDiagnostics` (the `errorOrNull` extension property and four annotation
-  classes) and 44 `mapperUnsupported`: `ParZip.parZip` (8 overloads), `ParMap.parMap`/`parMapNotNull`/
+  classes; `errorOrNull` is `@PublishedApi internal`, so it is not public API and is omitted from the derived jar) and 44 `mapperUnsupported`: `ParZip.parZip` (8 overloads), `ParMap.parMap`/`parMapNotNull`/
   `parMapOrAccumulate`, `ParZipOrAccumulate.parZipOrAccumulate`, `Race2.raceN`, `Race3.raceN`,
   `Resource.autoCloseable`, `ResourceExtensions.closeable`/`executor`, `FlowExtensions.fixedRate` and the class
   `ScopedRaiseAccumulate`. Most are the suspend-with-default refusal; the accumulate variants, `fixedRate` and
