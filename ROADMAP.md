@@ -1430,7 +1430,7 @@ Plans:
 
 Plans:
 - [x] 202-01-PLAN.md — audit and ranked list
-- [ ] 202-02-PLAN.md — pilot migration and calibration
+- [x] 202-02-PLAN.md — pilot migration and calibration
 
 ### Phase 203: IDIOM-05 — Value-Class and Name Batches
 
