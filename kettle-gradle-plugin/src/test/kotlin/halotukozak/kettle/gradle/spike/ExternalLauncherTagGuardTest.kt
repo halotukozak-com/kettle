@@ -24,6 +24,7 @@ class ExternalLauncherTagGuardTest {
             "SbtBspExportProbeTest",
             "SbtHostileNeighborProbeTest",
             "SbtMajorVersionSplitProbeTest",
+            "SbtPluginArrowSecondModuleValidationTest",
             "SbtPluginArrowValidationTest",
             "SbtPluginCacheNoOpTest",
             "SbtPluginHostileNeighborTest",

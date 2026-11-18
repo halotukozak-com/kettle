@@ -225,6 +225,11 @@ tasks.test {
             .asFile.absolutePath,
     )
     systemProperty("kettle.version", project.version.toString())
+    // The one Arrow release the second-module build-tool tests resolve, derive and run.
+    systemProperty(
+        "kettle.arrowRelease",
+        findTypedProperty<String>("kettleArrowRelease") ?: error("kettleArrowRelease (gradle.properties) is not set"),
+    )
     systemProperty("kettle.kotlinVersion", kotlinVersion)
     // Kotlin/Native-target KMP probe: the `kotlin-native` tagged tests run only with true (KGP downloads the
     // toolchain); any other value excludes them.

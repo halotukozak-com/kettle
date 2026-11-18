@@ -488,7 +488,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-gradle-plugin-scala-${{ matrix.scala3-version }}
-          path: "**/build/test-results/**/*.xml"
+          path: |
+            **/build/test-results/**/*.xml
+            **/build/arrow-build-tools/*.tsv
           if-no-files-found: ignore
           retention-days: 3
 
@@ -553,7 +555,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: launcher-reports-scala-${{ matrix.scala3-version }}
-          path: "**/build/test-results/**/*.xml"
+          path: |
+            **/build/test-results/**/*.xml
+            **/build/arrow-build-tools/*.tsv
           if-no-files-found: ignore
           retention-days: 3
 
