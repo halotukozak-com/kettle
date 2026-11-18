@@ -2,7 +2,37 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>CognitiveComplexMethod:DefaultForwarderRuntimeBacking.kt:DefaultForwarderRuntimeBacking$fun MethodVisitor.emitBody</ID>
+    <ID>CognitiveComplexMethod:ModuleFacadeRuntimeBacking.kt:ModuleFacadeRuntimeBacking$fun apply: BackingResult&lt;Applied&gt;</ID>
+    <ID>CognitiveComplexMethod:ModuleFacadeRuntimeBacking.kt:ModuleFacadeRuntimeBacking$private fun getterSourcedSuperInit: SuperInit?</ID>
+    <ID>CognitiveComplexMethod:RuntimeBackingSidecarFormat.kt:internal fun forwarderLine: String</ID>
+    <ID>CognitiveComplexMethod:RuntimeBackingSidecarFormat.kt:internal fun parseForwarder: Forwarder</ID>
+    <ID>CognitiveComplexMethod:RuntimeBackingSpecBuilders.kt:companion fun RuntimeBackingSpec.allFor: List&lt;RuntimeBackingSpec&gt;</ID>
+    <ID>CognitiveComplexMethod:RuntimeBackingSpecBuildersFacade.kt:companion fun RuntimeBackingSpec.facadeForwarders: FacadeForwarders</ID>
+    <ID>CognitiveComplexMethod:RuntimeBackingSpecBuildersForwarders.kt:internal fun buildDefaultForwarder: DefaultForwarder?</ID>
+    <ID>CognitiveComplexMethod:RuntimeBackingSpecBuildersForwarders.kt:internal fun buildDirectBoxBridge: DirectBoxBridge?</ID>
+    <ID>CognitiveComplexMethod:RuntimeBackingSpecCodec.kt:companion fun RuntimeBackingSpec.render: String</ID>
+    <ID>CyclomaticComplexMethod:DefaultForwarderRuntimeBacking.kt:DefaultForwarderRuntimeBacking$fun MethodVisitor.emitBody</ID>
+    <ID>CyclomaticComplexMethod:ModuleFacadeRuntimeBacking.kt:ModuleFacadeRuntimeBacking$fun apply: BackingResult&lt;Applied&gt;</ID>
+    <ID>CyclomaticComplexMethod:ModuleFacadeRuntimeBacking.kt:ModuleFacadeRuntimeBacking$private fun getterSourcedSuperInit: SuperInit?</ID>
+    <ID>CyclomaticComplexMethod:ReifiedClassVariantRewriter.kt:ReifiedClassVariantRewriter.Capture$override fun visitMethodInsn</ID>
+    <ID>CyclomaticComplexMethod:ReifiedClassVariantRewriter.kt:ReifiedClassVariantRewriter.Capture$override fun visitTypeInsn</ID>
+    <ID>CyclomaticComplexMethod:RuntimeBackingPass.kt:RuntimeBackingPass$fun run: Report</ID>
+    <ID>CyclomaticComplexMethod:RuntimeBackingSidecarFormat.kt:internal fun forwarderLine: String</ID>
+    <ID>CyclomaticComplexMethod:RuntimeBackingSidecarFormat.kt:internal fun parseForwarder: Forwarder</ID>
+    <ID>CyclomaticComplexMethod:RuntimeBackingSpecBuilders.kt:companion fun RuntimeBackingSpec.allFor: List&lt;RuntimeBackingSpec&gt;</ID>
+    <ID>CyclomaticComplexMethod:RuntimeBackingSpecBuildersFacade.kt:companion fun RuntimeBackingSpec.facadeForwarders: FacadeForwarders</ID>
+    <ID>CyclomaticComplexMethod:RuntimeBackingSpecBuildersForwarders.kt:internal fun buildDefaultForwarder: DefaultForwarder?</ID>
+    <ID>CyclomaticComplexMethod:RuntimeBackingSpecBuildersForwarders.kt:internal fun buildDirectBoxBridge: DirectBoxBridge?</ID>
+    <ID>CyclomaticComplexMethod:RuntimeBackingSpecCodec.kt:companion fun RuntimeBackingSpec.render: String</ID>
+    <ID>LongMethod:DefaultForwarderRuntimeBacking.kt:DefaultForwarderRuntimeBacking$fun MethodVisitor.emitBody</ID>
+    <ID>LongMethod:ModuleFacadeRuntimeBacking.kt:ModuleFacadeRuntimeBacking$fun apply: BackingResult&lt;Applied&gt;</ID>
+    <ID>LongMethod:ModuleFacadeRuntimeBacking.kt:ModuleFacadeRuntimeBacking$private fun getterSourcedSuperInit: SuperInit?</ID>
+    <ID>LongMethod:RuntimeBackingPass.kt:RuntimeBackingPass$fun run: Report</ID>
+    <ID>LongMethod:RuntimeBackingSpecBuilders.kt:companion fun RuntimeBackingSpec.allFor: List&lt;RuntimeBackingSpec&gt;</ID>
+    <ID>LongMethod:RuntimeBackingSpecBuildersFacade.kt:companion fun RuntimeBackingSpec.facadeForwarders: FacadeForwarders</ID>
+    <ID>LongMethod:RuntimeBackingSpecBuildersForwarders.kt:internal fun buildDefaultForwarder: DefaultForwarder?</ID>
+    <ID>LongMethod:RuntimeBackingSpecCodec.kt:companion fun RuntimeBackingSpec.render: String</ID>
     <ID>UnsafeCallOnNullableType:InlineBodyTransplantRuntimeBacking.kt:InlineBodyTransplantRuntimeBacking$reason { val bytes = hostClassBytes(hostInternalName) ?: abort { "kettle: $hostInternalName has no compiled class file to transplant $hostName$hostDescriptor from" } val capture = findPrivateInstanceMethod(bytes, hostName, hostDescriptor, hostClassBytes) ?: abort { "kettle: $hostInternalName declares no private instance method $hostName$hostDescriptor to transplant" } assume(capture.rejected == null) { "kettle: cannot transplant $hostInternalName.$hostName$hostDescriptor -- ${capture.rejected}; skipped" } // Exactly one return instruction, at the very end -- anything else (zero returns, which `capture`'s // own whitelist can't actually produce; more than one; or one that isn't last, which would require // an unsupported branch to reach) is rejected rather than guessed at. The sole trailing return is // STRIPPED here: it always carries the PRIVATE target's own real, erased return type (e.g. bare // `Object` for `kotlin.Result.Companion.success`), never the public forwarder's -- the caller emits // its OWN correctly-typed return (after its own box-impl step, when one applies) instead of // replaying this one verbatim (real, measured `VerifyError: Bad return type` without this). assume(capture.returnInsnCount == 1 &amp;&amp; capture.lastInsnWasReturn) { "kettle: cannot transplant $hostInternalName.$hostName$hostDescriptor -- " + "${capture.returnInsnCount} return instruction(s), not exactly one at the very end; skipped" } return CaptureResult.Ok(capture.ops.subList(0, capture.lastReturnIndex)) }!!</ID>
-    <ID>UnsafeCallOnNullableType:RuntimeBackingSpecBuilders.kt:objectDef!!</ID>
   </CurrentIssues>
 </SmellBaseline>

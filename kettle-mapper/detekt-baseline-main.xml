@@ -1,0 +1,22 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CognitiveComplexMethod:ClassDefMapping.kt:context(mapper: KotlinToScala3Mapper) internal fun KClassDecl.mapClassDef: Scala3ClassDef?</ID>
+    <ID>CognitiveComplexMethod:CompanionSynthesis.kt:context(mapper: KotlinToScala3Mapper) internal fun mapValueClassCompanion: Scala3ObjectDef?</ID>
+    <ID>CognitiveComplexMethod:FunctionMappingErasure.kt:context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation) internal fun KFunctionDecl.erasePrimarySignature: ErasedPrimarySignature</ID>
+    <ID>CognitiveComplexMethod:FunctionMappingErasure.kt:internal fun KFunctionDecl.computeDirectResultBridges: DirectResultBridges</ID>
+    <ID>CognitiveComplexMethod:ModuleMapping.kt:context(mapper: KotlinToScala3Mapper) internal fun mergeCrossFileToplevelCollisions: List&lt;MappedFile&gt;</ID>
+    <ID>CognitiveComplexMethod:ModuleMapping.kt:context(mapper: KotlinToScala3Mapper) internal fun relocateCompanionNamedFactories: List&lt;MappedUnit&gt;</ID>
+    <ID>CyclomaticComplexMethod:FunctionMappingErasure.kt:context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation) internal fun KFunctionDecl.erasePrimarySignature: ErasedPrimarySignature</ID>
+    <ID>CyclomaticComplexMethod:FunctionMappingErasure.kt:internal fun KFunctionDecl.computeDirectResultBridges: DirectResultBridges</ID>
+    <ID>CyclomaticComplexMethod:FunctionMappingProperty.kt:context(mapper: KotlinToScala3Mapper) internal fun KPropertyDecl.toScala3: Scala3ValDef?</ID>
+    <ID>CyclomaticComplexMethod:ModuleMapping.kt:context(mapper: KotlinToScala3Mapper) internal fun mergeCrossFileToplevelCollisions: List&lt;MappedFile&gt;</ID>
+    <ID>CyclomaticComplexMethod:ModuleMapping.kt:context(mapper: KotlinToScala3Mapper) internal fun relocateCompanionNamedFactories: List&lt;MappedUnit&gt;</ID>
+    <ID>LongMethod:ModuleMapping.kt:context(mapper: KotlinToScala3Mapper) internal fun relocateCompanionNamedFactories: List&lt;MappedUnit&gt;</ID>
+    <ID>LongMethod:ModuleMapping.kt:fun resolveNameCollision</ID>
+    <ID>UnusedParameter:FunctionMapping.kt:ownerIsValueClass: Boolean</ID>
+    <ID>UnusedParameter:FunctionMappingErasure.kt:fullName: NonEmptyString</ID>
+    <ID>UnusedParameter:FunctionMappingErasure.kt:reifiedClassParams: List&lt;NonEmptyString&gt;</ID>
+  </CurrentIssues>
+</SmellBaseline>

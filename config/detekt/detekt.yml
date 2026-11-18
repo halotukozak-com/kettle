@@ -1,8 +1,31 @@
+complexity:
+  CyclomaticComplexMethod:
+    active: true
+    allowedComplexity: 14
+    excludes: &testSources ['**/test/**', '**/testFixtures/**']
+  CognitiveComplexMethod:
+    active: true
+    allowedComplexity: 15
+    excludes: *testSources
+  LongMethod:
+    active: true
+    allowedLines: 80
+    excludes: *testSources
 potential-bugs:
   UnsafeCallOnNullableType:
     active: true
     excludes: []
 style:
+  MayBeConstant:
+    active: true
+  UnnecessaryAny:
+    active: true
+  UseSumOfInsteadOfFlatMapSize:
+    active: true
+  UseEmptyCounterpart:
+    active: true
+  UnusedParameter:
+    active: true
   ForbiddenImport:
     active: true
     forbiddenImports:
