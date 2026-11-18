@@ -10,11 +10,16 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 class BuildToolOutcomeTest {
-    private fun lines(dir: Path, tool: String, artifact: String): List<String> =
-        Files.readAllLines(dir.resolve("$tool-$artifact.tsv"))
+    private fun lines(
+        dir: Path,
+        tool: String,
+        artifact: String
+    ): List<String> = Files.readAllLines(dir.resolve("$tool-$artifact.tsv"))
 
     @Test
-    fun `a body that succeeds writes one ok line per artifact and returns the body value`(@TempDir dir: Path) {
+    fun `a body that succeeds writes one ok line per artifact and returns the body value`(
+        @TempDir dir: Path
+    ) {
         val value = BuildToolOutcome.record("gradle", ["arrow-core", "arrow-fx-coroutines"], "2.3.0", dir) { 42 }
 
         value shouldBe 42
@@ -57,7 +62,7 @@ class BuildToolOutcomeTest {
         )
 
         for ([message, cause] in messages) {
-            val artifact = "a-${cause}-${message.hashCode()}"
+            val artifact = "a-$cause-${message.hashCode()}"
             shouldThrow<IllegalStateException> {
                 BuildToolOutcome.record("mill", [artifact], "2.3.0", dir) { throw IllegalStateException(message) }
             }
@@ -77,7 +82,8 @@ class BuildToolOutcomeTest {
         @TempDir dir: Path,
     ) {
         shouldThrow<TestAbortedException> {
-            BuildToolOutcome.launcherMissing("sbt", ["arrow-core", "arrow-fx-coroutines"], "2.3.0", dir, "kettle.sbtLauncher")
+            BuildToolOutcome
+                .launcherMissing("sbt", ["arrow-core", "arrow-fx-coroutines"], "2.3.0", dir, "kettle.sbtLauncher")
         }
 
         lines(dir, "sbt", "arrow-core") shouldContainExactly
@@ -87,7 +93,9 @@ class BuildToolOutcomeTest {
     }
 
     @Test
-    fun `a tab or newline inside the detail never splits the line`(@TempDir dir: Path) {
+    fun `a tab or newline inside the detail never splits the line`(
+        @TempDir dir: Path
+    ) {
         shouldThrow<RuntimeException> {
             BuildToolOutcome.record("gradle", ["arrow-core"], "2.3.0", dir) { throw RuntimeException("a\tb\nc") }
         }
