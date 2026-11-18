@@ -827,6 +827,12 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
 - [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — Flow helpers, collection converters and the narrowed Unit given, each test first against a derived real jar.
 - [ ] **Phase 224: IDIOM-07** (v0.30) — split `Scala3SourceUnit` into sealed variants so `RuntimeBackingSpec` needs no `requireNotNull` (user decision 2026-11-17: own phase; about 2750 constructions in tests, not behaviour-neutral; NOT planned yet, check conflicts with Phase 151 first).
+  Plans: 5 plans, start only after Phase 203 plans 03, 03b, 03c, 04a, 04 and 05 are merged
+  - [ ] 224-01-PLAN.md — sealed `Scala3SourceUnit` with three variants, transitional factory, mapper builds variants (wave 1)
+  - [ ] 224-02-PLAN.md — `RuntimeBackingSpecBuilders`, `Scala3TastyEmitter` and `Scala3TreePickler` read variants, unwraps removed (wave 2)
+  - [ ] 224-03-PLAN.md — migrate the four largest emitter test files, about 110 constructions (wave 2)
+  - [ ] 224-04-PLAN.md — migrate the remaining about 108 test constructions (wave 2)
+  - [ ] 224-05-PLAN.md — delete the transitional factory, closing census (wave 3)
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
 - [ ] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker.
 
