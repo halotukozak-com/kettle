@@ -107,8 +107,8 @@ kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/Module
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/PlainAccessorRuntimeBacking.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/RuntimeBackingSidecarFormat.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/RuntimeBackingSpec.kt
-kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/RuntimeBackingSpecBuilders.kt
-kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/RuntimeBackingSpecCodec.kt
+kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/RuntimeBackingSpecBuildersFacade.kt
+kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/RuntimeBackingSpecCodecParse.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/ValueClassErasureBridgeRuntimeBacking.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/ValueClassMemberBridgeRuntimeBacking.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/model/QualifiedRef.kt
