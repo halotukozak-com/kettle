@@ -46,7 +46,8 @@ kotlinMetadataJvm = "2.5.0-Beta2"
 # derives against). Bumped to 1.11.0 to match kettle-testkit's own independently-pinned
 # kotlinxCoroutinesCoreProbe (confirmed as this catalog accessor's single consumer).
 kotlinxCoroutinesCore = "1.11.0"
-# Pinned ktlint CLI (the `all` jar, resolved by buildSrc KettleKtlint.kt, not through a library alias).
+# Pinned ktlint CLI, a pre-release (2.0 parses the newest Kotlin syntax). Resolved from the GitHub release asset by
+# buildSrc KettleKtlint.kt, not through a library alias.
 ktlint = "2.0.0-ALPHA-4"
 
 [libraries]
