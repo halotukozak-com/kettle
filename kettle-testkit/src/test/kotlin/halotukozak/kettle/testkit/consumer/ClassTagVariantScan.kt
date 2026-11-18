@@ -12,7 +12,10 @@ import java.util.zip.ZipFile
 internal object ClassTagVariantScan {
     private const val CLASS_TAG = "Lscala/reflect/ClassTag;"
 
-    fun variants(derivedJar: Path): List<String> = ZipFile(derivedJar.toFile()).use { zip ->
+    fun variants(derivedJar: Path): List<String> = signatures(derivedJar).map { it.substringBefore(':') }.sorted()
+
+    /** `Facade.method:descriptor` of every ClassTag-taking variant on the `$package$` facades of [derivedJar]. */
+    fun signatures(derivedJar: Path): List<String> = ZipFile(derivedJar.toFile()).use { zip ->
         zip
             .entries()
             .asSequence()
@@ -30,7 +33,7 @@ internal object ClassTagVariantScan {
                             exceptions: Array<out String>?,
                         ): MethodVisitor? {
                             if (Type.getArgumentTypes(descriptor).lastOrNull()?.descriptor == CLASS_TAG) {
-                                found += "${reader.className.substringAfterLast('/')}.$name"
+                                found += "${reader.className.substringAfterLast('/')}.$name:$descriptor"
                             }
                             return null
                         }
