@@ -306,6 +306,7 @@ jobs:
 
       - name: Upload test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-kt${{ matrix.kt }}-scala-${{ matrix.scala3-version }}
@@ -316,6 +317,7 @@ jobs:
       # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
       - name: Upload HTML test report on failure
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: html-reports-test-kt${{ matrix.kt }}-scala-${{ matrix.scala3-version }}
@@ -362,6 +364,7 @@ jobs:
 
       - name: Upload test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-plugin-scala-${{ matrix.scala3-version }}
@@ -372,6 +375,7 @@ jobs:
       # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
       - name: Upload HTML test report on failure
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: html-reports-test-plugin-scala-${{ matrix.scala3-version }}
@@ -416,6 +420,7 @@ jobs:
 
       - name: Upload test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-rest-scala-${{ matrix.scala3-version }}
@@ -426,6 +431,7 @@ jobs:
       # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
       - name: Upload HTML test report on failure
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: html-reports-test-rest-scala-${{ matrix.scala3-version }}
@@ -478,6 +484,7 @@ jobs:
 
       - name: Upload test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-gradle-plugin-scala-${{ matrix.scala3-version }}
@@ -490,6 +497,7 @@ jobs:
       # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
       - name: Upload HTML test report on failure
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: html-reports-test-gradle-plugin-scala-${{ matrix.scala3-version }}
@@ -543,6 +551,7 @@ jobs:
 
       - name: Upload test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: launcher-reports-scala-${{ matrix.scala3-version }}
@@ -555,6 +564,7 @@ jobs:
       # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
       - name: Upload HTML test report on failure
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: html-launcher-reports-scala-${{ matrix.scala3-version }}
@@ -650,25 +660,35 @@ jobs:
           sparse-checkout: .github/scripts
 
       - uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
           pattern: reports-*-scala-${{ matrix.scala3-version }}
           path: collected
           merge-multiple: true
 
+      # A refused upload (artifact storage quota) leaves nothing to collect; the layout and skip checks then
+      # have no input, and the step summary says so instead of failing the job.
+      - name: Note missing reports
+        if: ${{ hashFiles('collected/**') == '' }}
+        run: echo "No test reports were collected (uploads were refused or skipped); layout and skip checks did not run." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Assert the module layout survived the merge
+        if: ${{ hashFiles('collected/**') != '' }}
         run: |
           ls collected/kettle-compiler-plugin/build/test-results/test >/dev/null
           ls collected/kettle-testkit/build/test-results/test >/dev/null
 
       # test-gradle-plugin runs only the primary leg on pull requests.
       - name: Assert the gradle-plugin report layout
-        if: ${{ github.event_name != 'pull_request' || contains(fromJson(needs.matrix.outputs.primary-versions), matrix.scala3-version) }}
+        if: ${{ hashFiles('collected/**') != '' && (github.event_name != 'pull_request' || contains(fromJson(needs.matrix.outputs.primary-versions), matrix.scala3-version)) }}
         run: ls collected/kettle-gradle-plugin/build/test-results/test >/dev/null
 
       - name: Count skipped tests
+        if: ${{ hashFiles('collected/**') != '' }}
         run: python3 -I .github/scripts/skipped_tests.py collected --json skipped-tests-scala-${{ matrix.scala3-version }}.json --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Upload skipped-test counts
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: skipped-tests-scala-${{ matrix.scala3-version }}
@@ -676,6 +696,7 @@ jobs:
           retention-days: 3
 
       - name: Upload merged test reports
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: test-reports-scala-${{ matrix.scala3-version }}
