@@ -135,15 +135,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
 
         // A value-class-erased repeated parameter is unmeasured and outside this phase's locked
         // scope -- mapper.refuse rather than pickle a shape nothing has proven.
-        if (erased != null && vp.isVararg) {
-            mapper.refuseAndAbort(
-                UnsupportedConstruct.VALUE_CLASS,
-                "function",
-                fullName,
-                "its vararg parameter '${vp.name}' erases to a @JvmInline value class underlying " +
-                    "type; a value-class-erased repeated parameter is not yet representable",
-            )
-        }
+        if (erased != null && vp.isVararg) mapper.refuseErasedVararg(fullName, vp.name)
 
         // Abstract member, direct Result param: no DirectBoxBridge to hide behind, so pickle
         // the real raw-erased Object type directly instead of Result[T].
@@ -168,6 +160,16 @@ internal fun KFunctionDecl.erasePrimarySignature(
         params = params,
     )
 }
+
+context(_: BreakContext, _: KSourceLocation)
+private fun KotlinToScala3Mapper.refuseErasedVararg(fullName: NonEmptyString, paramName: NonEmptyString): Nothing =
+    refuseAndAbort(
+        UnsupportedConstruct.VALUE_CLASS,
+        "function",
+        fullName,
+        "its vararg parameter '$paramName' erases to a @JvmInline value class underlying " +
+            "type; a value-class-erased repeated parameter is not yet representable",
+    )
 
 /**
  * The reified type parameters that get a trailing `using ClassTag` parameter: non-empty exactly when the host body's
