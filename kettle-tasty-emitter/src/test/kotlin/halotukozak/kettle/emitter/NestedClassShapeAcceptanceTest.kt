@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.emitter.testing.shouldReportNonExhaustiveMatch
@@ -251,6 +252,6 @@ class NestedClassShapeAcceptanceTest {
         )
 
         // ONE Scala3SourceUnit -- Inner/Other have no unit of their own. See the class KDoc.
-        val ROOT_UNIT = Scala3SourceUnit(PKG, NES("Root"), ROOT_CLASS, ROOT_OBJECT)
+        val ROOT_UNIT = Scala3ClassAndObjectUnit(PKG, NES("Root"), ROOT_CLASS, ROOT_OBJECT)
     }
 }

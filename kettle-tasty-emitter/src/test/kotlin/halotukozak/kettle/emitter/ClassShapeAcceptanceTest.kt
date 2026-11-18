@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
@@ -181,13 +182,13 @@ class ClassShapeAcceptanceTest {
     companion {
         private val PKG = NES("kettle.emitted")
 
-        private val SHAPE = Scala3SourceUnit(
+        private val SHAPE = Scala3ClassUnit(
             packageName = PKG,
             rootName = NES("Shape"),
             classDef = Scala3ClassDef(PKG, NES("Shape"), kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
         )
 
-        private val CIRCLE = Scala3SourceUnit(
+        private val CIRCLE = Scala3ClassUnit(
             packageName = PKG,
             rootName = NES("Circle"),
             classDef = Scala3ClassDef(
@@ -198,7 +199,7 @@ class ClassShapeAcceptanceTest {
             ),
         )
 
-        private fun box(name: String, variance: Scala3Variance) = Scala3SourceUnit(
+        private fun box(name: String, variance: Scala3Variance) = Scala3ClassUnit(
             packageName = PKG,
             rootName = NES(name),
             classDef = Scala3ClassDef(

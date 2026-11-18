@@ -19,8 +19,8 @@ import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
 import halotukozak.kettle.testkit.ClassFileFacts
@@ -119,7 +119,7 @@ class SuspendRuntimeBackingTest {
             methods = [def],
             jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"Susp$package"),
             objectDef = objectDef,
@@ -484,7 +484,7 @@ class SuspendRuntimeBackingTest {
             methods = [f],
             jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"SuspResult$package"),
             objectDef = objectDef,
@@ -517,7 +517,7 @@ class SuspendRuntimeBackingTest {
             methods = [g],
             jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"SuspResult$package"),
             objectDef = objectDef,
@@ -552,7 +552,7 @@ class SuspendRuntimeBackingTest {
             methods = listOf(f),
             jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"SuspResult$package"),
             objectDef = objectDef,
@@ -618,7 +618,7 @@ class SuspendRuntimeBackingTest {
             methods = [g],
             jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"SuspResult$package"),
             objectDef = objectDef,
@@ -705,7 +705,7 @@ class SuspendRuntimeBackingTest {
             methods = [f],
             jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"SuspResult$package"),
             objectDef = objectDef,

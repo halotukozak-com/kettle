@@ -1,5 +1,7 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.model.scala3.Scala3ClassDef
@@ -141,7 +143,7 @@ class IntersectionBoundShapeAcceptanceTest {
     companion {
         val PKG = NES("kettle.emitted")
 
-        private fun trait(name: String) = Scala3SourceUnit(
+        private fun trait(name: String) = Scala3ClassUnit(
             PKG,
             NES(name),
             classDef = Scala3ClassDef(PKG, NES(name), kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
@@ -157,7 +159,7 @@ class IntersectionBoundShapeAcceptanceTest {
         )
 
         // object Ops { def pick[T <: A & B](x: T): T }
-        val OPS_UNIT = Scala3SourceUnit(
+        val OPS_UNIT = Scala3ObjectUnit(
             PKG,
             NES("Ops"),
             objectDef = Scala3ObjectDef(
@@ -175,7 +177,7 @@ class IntersectionBoundShapeAcceptanceTest {
         )
 
         // class Holder[T <: A & B](value: T)
-        val HOLDER_UNIT = Scala3SourceUnit(
+        val HOLDER_UNIT = Scala3ClassUnit(
             PKG,
             NES("Holder"),
             classDef = Scala3ClassDef(

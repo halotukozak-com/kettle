@@ -1,5 +1,7 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.model.scala3.Scala3ClassDef
@@ -144,7 +146,7 @@ class AppliedGenericShapeAcceptanceTest {
             classParent = Scala3TypeRef.OBJECT,
             ctorParams = [Scala3Param(NES("value"), Scala3TypeRef.typeParam(NES("A")))],
         )
-        val BOX_UNIT = Scala3SourceUnit(PKG, NES("Box"), classDef = BOX_CLASS)
+        val BOX_UNIT = Scala3ClassUnit(PKG, NES("Box"), classDef = BOX_CLASS)
 
         val BOX_STRING = Scala3TypeRef(PKG, NES("Box"), typeArguments = [Scala3TypeRef.STRING])
 
@@ -163,6 +165,6 @@ class AppliedGenericShapeAcceptanceTest {
                 ),
             ],
         )
-        val OPS_UNIT = Scala3SourceUnit(PKG, NES("Ops"), objectDef = OPS_OBJECT)
+        val OPS_UNIT = Scala3ObjectUnit(PKG, NES("Ops"), objectDef = OPS_OBJECT)
     }
 }

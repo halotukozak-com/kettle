@@ -33,7 +33,7 @@ class Scala3TreeTest {
 
     @Test
     fun `tastyPath classPath and moduleClassPath for a companion pair`() {
-        val unit = Scala3SourceUnit(pkg, NES("Pair"), classDef("Pair"), objectDef("Pair"))
+        val unit = Scala3ClassAndObjectUnit(pkg, NES("Pair"), classDef("Pair"), objectDef("Pair"))
         unit.tastyPath shouldEqual "kettle/emitted/Pair.tasty"
         unit.classPath shouldEqual "kettle/emitted/Pair.class"
         unit.moduleClassPath shouldEqual "kettle/emitted/Pair$.class"
@@ -41,10 +41,10 @@ class Scala3TreeTest {
 
     @Test
     fun `moduleClassPath is null without an objectDef and non-null with one`() {
-        val classOnly = Scala3SourceUnit(pkg, NES("Solo"), classDef("Solo"), null)
+        val classOnly = Scala3ClassUnit(pkg, NES("Solo"), classDef("Solo"))
         classOnly.moduleClassPath.shouldBeNull()
 
-        val withObject = Scala3SourceUnit(pkg, NES("Solo2"), classDef("Solo2"), objectDef("Solo2"))
+        val withObject = Scala3ClassAndObjectUnit(pkg, NES("Solo2"), classDef("Solo2"), objectDef("Solo2"))
         withObject.moduleClassPath.shouldNotBeNull()
     }
 
@@ -58,17 +58,16 @@ class Scala3TreeTest {
     @Test
     fun `unit whose classDef rootName disagrees is rejected`() {
         shouldThrow<IllegalArgumentException> {
-            Scala3SourceUnit(pkg, NES("Foo"), classDef("Bar"), null)
+            Scala3ClassUnit(pkg, NES("Foo"), classDef("Bar"))
         }
     }
 
     @Test
     fun `unit whose objectDef package disagrees is rejected`() {
         shouldThrow<IllegalArgumentException> {
-            Scala3SourceUnit(
+            Scala3ObjectUnit(
                 pkg,
                 NES("Foo"),
-                null,
                 objectDef("Foo").copy(packageName = NES("other.pkg")),
             )
         }

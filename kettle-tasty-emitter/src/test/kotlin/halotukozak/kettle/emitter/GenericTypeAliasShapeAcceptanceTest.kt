@@ -1,12 +1,12 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.classfile.JvmDescriptors
 import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -165,7 +165,7 @@ class GenericTypeAliasShapeAcceptanceTest {
         /** `type Lock = java.util.concurrent.locks.ReentrantLock`, declared alongside [ATOMIC_REF_ALIAS]. */
         val LOCK_ALIAS = Scala3TypeAlias(NES("Lock"), REENTRANT_LOCK)
 
-        val ATOMICS_UNIT = Scala3SourceUnit(
+        val ATOMICS_UNIT = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES($$"Atomics$package"),
             objectDef = Scala3ObjectDef(
@@ -214,7 +214,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             params = [],
         )
 
-        val USE_UNIT = Scala3SourceUnit(
+        val USE_UNIT = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES($$"Use$package"),
             objectDef = Scala3ObjectDef(
@@ -232,7 +232,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             params = [Scala3Param(NES("initial"), Scala3TypeRef.typeParam(NES("T")))],
         )
 
-        val OTHER_UNIT = Scala3SourceUnit(
+        val OTHER_UNIT = Scala3ObjectUnit(
             packageName = NES("$PKG.other"),
             rootName = NES($$"Other$package"),
             objectDef = Scala3ObjectDef(
