@@ -128,7 +128,7 @@ before any batch is migrated.
   and 155 (transfer) from v0.22, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
   **Drafted phases (2026-11-14):** 165 README-01, 166 DOCS-SPLIT-01, 167 DOCS-FEATURES-01 (blocked on Phase 151), 168 REPO-FILES-01 (licence decided by the user 2026-11-15: Apache-2.0, so the licence blocker is cleared), 169 PUBLIC-AUDIT-01, 170 COORDS-01; requirements DOCS-01..DOCS-07 are listed under "v0.24 Requirements" before the Backlog. The order and blockers are in Phase Details.
-  <!-- phases: 145, 148, 165, 166, 167, 168, 169, 170, 999.8, 999.9, 999.10 -->
+  <!-- phases: 145, 148, 165, 166, 167, 168, 169, 170, 226, 999.8, 999.9, 999.10 -->
 - 📋 **v0.25 Pins to Zero (PLANNED, scope approved to plan by the user 2026-11-14; drafted 2026-11-13)** — user request 2026-11-13: bring the
   number of pinned known gaps down to zero. Starts after v0.24 (the milestone order is the user's; it can be
   swapped). A pin is a test that locks behaviour which is not the target (convention in `docs/TEST_PINS.md`,
@@ -778,6 +778,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE (Apache-2.0, decided 2026-11-15), CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, templates.
 - [ ] **Phase 169: PUBLIC-AUDIT-01** (v0.24) — public-readiness audit.
 - [ ] **Phase 170: COORDS-01** (v0.24) — publishing coordinates.
+- [ ] **Phase 226: KTLINT-02** (v0.24) — bump ktlint 1.8.0 to 2.0.0-ALPHA-4 and empty `config/ktlint/unparseable.txt` (195 files today); drafted 2026-11-18, supersedes backlog 999.10; the bump itself waits for the window after Phase 151 closes (user decision 2026-11-15, `alpha-after-151`); only plan 226-01 (spike) may run earlier.
 
 - [ ] **Phase 171: SITE-SCAFFOLD-01** (v0.31) — Astro Starlight scaffold and the docs-to-site sync.
 - [ ] **Phase 172: SITE-CONTENT-01** (v0.31) — guide content, sidebar and the broken-link gate.
@@ -1830,6 +1831,7 @@ Plans:
 - [ ] **DOCS-05** (Phase 169): A written public-readiness audit (secrets, personal data, internal paths and runner names, third-party licences, clean-clone build) with every finding fixed or accepted by the user.
 - [ ] **DOCS-06** (Phase 170): Publishing coordinates (Maven Central group, Gradle plugin id, artifact names, POM metadata) are fixed, documented and checked locally; no publishing CI.
 - [ ] **DOCS-07** (Phases 145, 148, 999.8, 999.9, 999.10): tooling closure carried into v0.24 as listed in the v0.24 milestone bullet (LINT-01, SCALA-NIGHTLY-01 and the backlog items); their requirement IDs stay with those phases.
+- [ ] **KTLINT-02** (Phase 226): The pinned ktlint is 2.0.x, `config/ktlint/unparseable.txt` is empty (or holds only files with a recorded reason), `ktlintCheck` is green over every non-fixture Kotlin file, and no behaviour changes (javap parity and test counts per module).
 
 ### Phase 165: README-01 — Reader-First README
 
@@ -1922,6 +1924,30 @@ Plans:
 - [ ] 170-02-PLAN.md — shared POM metadata for every publication, verified with a temporary local publish
 - [ ] 170-03-PLAN.md — docs/PUBLISHING.md checked against the publish output; sbt and Mill metadata aligned
 - [ ] 170-04-PLAN.md — licence in every POM (waits for decision licence-choice), checker enforces it
+
+### Phase 226: KTLINT-02 — Bump ktlint to 2.0 and Empty the Unparseable List
+
+**Milestone**: v0.24 (drafted 2026-11-18 on user decision `draft-phase`; supersedes backlog Phase 999.10, which keeps its measurements)
+**Goal:** The pinned ktlint is the 2.0 line and `config/ktlint/unparseable.txt` is empty, so every non-fixture Kotlin file is style-checked, with no behaviour change.
+**Requirements**: KTLINT-02
+**Depends on:** Phase 148 (closed; `KettleKtlint.kt` already picks `io.github.ktlint.core.Main` for a 2.x version and fetches the GitHub release asset). Timing (user decision 2026-11-15, `alpha-after-151`): the bump and the mass format (plans 02 and 03) run in the window after Phase 151 closes and while no engine pull request is open, because the format touches most Kotlin files; plan 01 (spike on a scratch branch, no tracked change on main) may run any time. Stable 2.0.0 does not exist yet (only 2.0.0-ALPHA-4, pre-release published 21 August 2026); the pin is ALPHA-4 unless the stable release appears before plan 02 starts, in which case plan 01's numbers are re-measured against it.
+**Verified facts (2026-11-18, GitHub release page):** latest stable is 1.8.0 (14 November 2025); 2.0.0-ALPHA-4 is the only 2.x release and earlier alphas are not published; Maven group moved `com.pinterest.ktlint` to `io.github.ktlint`, namespace `io.github.ktlint.core`; the notes list "positional name based destructuring" support and a Kotlin 2.4.0/2.4.10 base, rules now all run on a node before the walk moves on (possibly breaking for rules that edit visited nodes), `ConditionWrappingRule` and `DiscouragedCommentLocationRule` removed, Java 8 and 11 dropped. The release notes do NOT mention collection literals or companion blocks; the claim that ALPHA-4 parses them rests only on the 2026-11-13 probe (zero parse errors over the 190 files then listed) and is re-measured by plan 01 over today's 195.
+**Measured today (main, 2026-11-18):** `config/ktlint/unparseable.txt` has 195 entries; no `config/ktlint/baseline.xml` is committed (0 entries; the "17 line-keyed entries" in 999.10 are obsolete); `ktlintCheck` is green on 1.8.0; the 2026-11-13 probe found 381 findings in 83 files under ALPHA-4 (recount).
+**Success criteria:**
+1. Plan 01 records on a scratch branch: files on the list that ALPHA-4 parses (expected 195 of 195), parse failures with their cause, and the finding count per rule over the whole non-fixture tree, with 1.8.0 findings as the control.
+2. After the bump: `config/ktlint/unparseable.txt` has 0 entries (from 195), or each remaining entry has a one-line reason in the plan summary; the stale-entry guard in `ktlintCheck` (`now parses`) passes with the list empty.
+3. `config/ktlint/baseline.xml` is absent (0 entries, as today) or every entry is justified in the summary; no rule is disabled in `.editorconfig` to reduce counts.
+4. `./gradlew ktlintCheck` reports 0 violations and 0 unparseable-list problems on CI; the check covers the 195 formerly excluded files (checked count rises by 195).
+5. No behaviour change: `148-tools/javap-parity.py` shows an empty diff and `test-counts.py compare` identical counts per module, including the formerly unformatted files.
+6. `docs/contributing/ci.md`, the build-hygiene skill and the dependency pin comment name the real version and no longer describe an unparseable list.
+**Plans:** 3 plans
+
+Plans:
+- [ ] 226-01-PLAN.md — spike on a scratch branch: parse and findings measurement under 2.0.0-ALPHA-4 (no tracked change)
+- [ ] 226-02-PLAN.md — bump the pin, autofix, empty the unparseable list, parity proof (waits for the post-151 window)
+- [ ] 226-03-PLAN.md — docs, skill and pin-comment updates; CI proof
+
+---
 
 ## v0.31 Requirements
 
@@ -2084,6 +2110,8 @@ Plans:
 ---
 
 ### Phase 999.10: Bump ktlint to 2.0 and empty the unparseable-file list (BACKLOG, promote right after Phase 148)
+
+> Superseded 2026-11-18 by Phase 226 (KTLINT-02); the measurements below stay as input. The `17 baseline entries` figure is obsolete: no baseline.xml is committed.
 
 **Goal:** Move the pinned ktlint from 1.8.0 to 2.0.0-ALPHA-4 (or the stable 2.0.0 once released) and delete `config/ktlint/unparseable.txt`, so every Kotlin file is checked (user decision 2026-11-13). Measured 2026-11-13: ktlint 2.0.0-ALPHA-4 parses all 190 files that 1.8.0 cannot (136 with companion blocks, 56 with collection destructuring; zero parse errors in a run over the whole list). Running 2.0.0-ALPHA-4 over the whole repository gives 381 findings in 83 files (a probe over only the 190 formerly unparseable files showed 1488, so the rule set differs; recount with `ktlintCheck` after the bump). The main class moved to `io.github.ktlint.core.Main` in 2.x, and the CLI is fetched from GitHub Releases (`8d64f0a7`, because Maven Central rate-limits the runners with 429 and does not carry the prerelease); the version is still 1.8.0 in `gradle/libs.versions.toml`.
 **Method:** (1) set `ktlint = "2.0.0-ALPHA-4"` in `gradle/libs.versions.toml`; (2) `./gradlew ktlintFormat` over the whole repository, excluding `src/test/resources` and fixtures as before; (3) empty `config/ktlint/unparseable.txt` and drop the guard that requires its entries to stay unparseable (or keep the guard with an empty list); (4) regenerate `config/ktlint/baseline.xml` (17 line-keyed entries in `RegistrarCompat.kt` and `LookupMatchers.kt` will move) or fix those findings; (5) prove no behaviour change as in 148-03..05: `148-tools/javap-parity.py` and `test-counts.py compare` per module, including the 190 files nobody has formatted yet; (6) `ktlintCheck` green with the configuration cache stored and reused; (7) update `docs/CI.md` and the build-hygiene skill. Risk: 2.0.0-ALPHA-4 is a prerelease; rules may shift before 2.0.0, so decide whether to wait for the stable release. Done by a separate agent on a branch (`ktlint-2-alpha4`) in a worktree. Relates to 999.8 (removing experimental flags would also remove the syntax ktlint 1.8.0 could not parse).
