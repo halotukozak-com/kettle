@@ -171,6 +171,20 @@ There is no baseline: `config/ktlint/baseline.xml` is absent and every file ktli
 
 `.idea` is not tracked, so nothing can be committed there. `.editorconfig` carries `ktlint_official` and the `ij_kotlin_*` keys IntelliJ honours. IntelliJ's own Kotlin formatter with the `Default` code style is a different formatter from ktlint, so turn Kotlin format-on-save and reformat-on-commit off, or format with the ktlint plugin's action or `./gradlew ktlintFormat`. This guidance was not verified in an IDE.
 
+## Conventions (detekt)
+
+The `detekt` job runs `./gradlew detektMain detektTest detektTestFixtures detektRedPathCheck` once, beside `lint`. detekt runs with type resolution and only the rules in `config/detekt/detekt.yml`; formatting stays with ktlint. The rules:
+
+- no `!!` (`UnsafeCallOnNullableType`), in test code too;
+- no `java.util.zip.ZipFile` import or constructor call outside the `ZipFile` wrapper in `kettle-util`;
+- no `shouldBe` / `shouldNotBe` import: use `shouldEqual` / `shouldNotEqual`;
+- no planning identifiers or plan numbers in comments, and no `KNOWN-GAP` comment beyond the baselined ones;
+- no `requireNotNull`: model the type so null cannot occur. A call that validates input at a boundary carries `@Suppress("ForbiddenMethodCall")` with a comment saying why, like any other suppress.
+
+Run it locally with the same four tasks. Pre-existing violations live in `<module>/detekt-baseline-<sourceSet>.xml`. When you fix one, delete its `<ID>` entry (or regenerate with `./gradlew detektBaselineMain detektBaselineTest detektBaselineTestFixtures`); never add a new violation to a baseline. Editing a baselined comment changes its entry, so the comment then counts as new.
+
+`detektRedPathCheck` analyses `config/detekt/fixtures/RedPath.kt`, which contains a known violation, and fails unless detekt reports it, so a rule that silently stops firing fails CI. `RuntimeBackingSpecCodecParse.kt` is excluded because the detekt analyzer crashes on its Kotlin syntax; the other conventions (`else -> error` on closed hierarchies, raw `String` names, `as?`, `continue`, ASM access flags) stay review-only.
+
 ## Draft pull requests
 
 Draft pull requests run no CI: the `matrix` and `lint` jobs skip them and every other job depends on `matrix`. Marking the pull request ready for review starts the run. Push, schedule and manual runs are unaffected.
