@@ -524,6 +524,32 @@ internal object ModuleFacadeRuntimeBacking {
 
     }
 
+    /**
+     * [readHostAccess] of [hostClassBytes], extended with the static methods the host inherits from its
+     * superclass chain. kotlinc compiles a `@file:JvmMultifileClass` facade (`SequencesKt`) as an empty public
+     * class extending the chain of its parts (`SequencesKt___SequencesKt`, ...), each holding the real static
+     * methods, so a member's recorded host is the facade although every method is declared higher up. JVM
+     * `invokestatic` resolves such an inherited static through the facade, so the facade stays the call
+     * target; only the verification must look at the parents. A member the host declares itself wins over an
+     * inherited one with the same name and descriptor.
+     */
+    private fun readHostAccessWithInheritedStatics(
+        hostBytes: ByteArray,
+        classBytes: (NonEmptyString) -> ByteArray?,
+    ): Map<NonEmptyString, AccessFlag> {
+        val access = readHostAccess(hostBytes).toMutableMap()
+        val parents = generateSequence(hostBytes) { bytes ->
+            val superName = ClassReader(bytes).superName
+            ifOrNull(superName != OBJECT_INTERNAL_NAME) { classBytes(superName) }
+        }.drop(1).take(MAX_SUPERCLASS_CHAIN_HOPS)
+        for (parentBytes in parents) {
+            for ((key, flags) in readHostAccess(parentBytes)) {
+                if (flags.isStatic && !key.startsWith("<")) access.putIfAbsent(key, flags)
+            }
+        }
+        return access
+    }
+
     /** A [RuntimeBackingSpec.Forwarder] that passed every verify-or-skip check: [effectiveHostName] is the
      *  real host method name to invoke (may diverge from [RuntimeBackingSpec.Forwarder.hostName] under
      *  [RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED]), and [transplantOps] is non-null
@@ -559,7 +585,7 @@ internal object ModuleFacadeRuntimeBacking {
         val hostShapes = mutableMapOf<NonEmptyString, Map<NonEmptyString, AccessFlag>?>()
 
         fun shapeOf(host: NonEmptyString): Map<NonEmptyString, AccessFlag>? =
-            hostShapes.getOrPut(host) { hostClassBytes(host)?.let { readHostAccess(it) } }
+            hostShapes.getOrPut(host) { hostClassBytes(host)?.let { readHostAccessWithInheritedStatics(it, hostClassBytes) } }
 
         val skippedMembers = mutableListOf<String>()
         val extraClasses = linkedMapOf<NonEmptyString, ByteArray>()

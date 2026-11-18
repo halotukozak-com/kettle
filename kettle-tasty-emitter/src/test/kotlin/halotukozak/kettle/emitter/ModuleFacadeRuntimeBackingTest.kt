@@ -326,6 +326,81 @@ class ModuleFacadeRuntimeBackingTest {
         returned shouldBe "hi world"
     }
 
+    /** A multifile-facade part holding `public static String greet(String)`, and an empty facade extending it. */
+    private fun stubMultifilePartAndFacade(): Pair<ByteArray, ByteArray> {
+        val part = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+            visit(
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.SUPER,
+                NES("kettle/sample/TopsKt___Part"),
+                superName = NES("java/lang/Object"),
+            )
+            with(
+                visitMethod(
+                    AccessFlag.PUBLIC or AccessFlag.STATIC,
+                    NES("greet"),
+                    NES("(Ljava/lang/String;)Ljava/lang/String;"),
+                ).shouldNotBeNull(),
+            ) {
+                visitCode()
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitInsn(Opcode.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+            toByteArray()
+        }
+        val facade = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+            visit(
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+                NES("kettle/sample/TopsKt"),
+                superName = NES("kettle/sample/TopsKt___Part"),
+            )
+            visitEnd()
+            toByteArray()
+        }
+        return part to facade
+    }
+
+    @Test
+    fun `a static forwarder reaches a method the facade host inherits from a multifile part`(
+        @TempDir tmp: Path,
+    ) {
+        val spec = RuntimeBackingSpec.ModuleFacade(
+            rootInternalName = NES($$"kettle/sample/Tops$package"),
+            moduleInternalName = NES($$"kettle/sample/Tops$package$"),
+            simpleName = NES("Tops"),
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = [
+                    RuntimeBackingSpec.Forwarder(
+                        name = NES("greet"),
+                        descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
+                        hostInternalName = NES("kettle/sample/TopsKt"),
+                        hostIsStatic = true,
+                    ),
+                ],
+                defaultForwarders = [],
+            ),
+        )
+        val [partBytes, facadeBytes] = stubMultifilePartAndFacade()
+        val classes = mapOf(
+            NES("kettle/sample/TopsKt___Part") to partBytes,
+            NES("kettle/sample/TopsKt") to facadeBytes,
+        )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> classes[host] }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
+        result.value.skippedMembers.shouldBeEmpty()
+
+        for ((name, bytes) in classes) write(tmp, name.toString(), bytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Tops$package$")
+        val module = moduleClass.getField("MODULE$").get(null)
+
+        moduleClass.getMethod("greet", String::class.java).invoke(module, "world") shouldBe "world"
+    }
+
     @Test
     fun `an instance forwarder reaches the host through INSTANCE`(
         @TempDir tmp: Path,
