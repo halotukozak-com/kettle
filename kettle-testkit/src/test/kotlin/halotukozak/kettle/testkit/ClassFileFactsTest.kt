@@ -139,7 +139,7 @@ class ClassFileFactsTest {
 
         val all = ClassFileFacts.readAll(outDir)
 
-        all.keys shouldContain NES("kettle/factsfixture/Point")
-        all.keys shouldContain NES("kettle/factsfixture/Use$")
+        all.keys shouldContain JvmInternalName("kettle/factsfixture/Point")
+        all.keys shouldContain JvmInternalName("kettle/factsfixture/Use$")
     }
 }
