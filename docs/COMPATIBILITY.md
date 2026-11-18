@@ -50,9 +50,9 @@ CI runs three Scala 3 legs, generated from `kettleScalaPushLegs` in `gradle.prop
   skip it.
 - **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs. It is the only leg pull requests
   run, and the run counts in the Kotlin-line table above are recorded on it.
-- **`3-next`.** The newest Scala 3 release on Maven Central above the LTS, resolved when the run starts. It is
-  a blocking leg: a failure there fails the run like any other leg. It tracks whatever release is newest, so it is not a
-  pinned support statement.
+- **`3.10.1`, the newest release leg.** The newest Scala 3 release the repository has been checked against,
+  pinned in `kettleScalaPushLegs` so that a new release candidate cannot turn the run red unannounced. It is a
+  blocking leg: a failure there fails the run like any other leg. It is moved forward by editing the pin.
 
 Manually triggered nightly builds (3.3, 3.9, main) make no claim either.
 
@@ -64,7 +64,7 @@ already dropped, the behaviour they exercise; JUnit reports each as skipped with
 |---|---|---|
 | Multi-source extension overloads (3 fixtures, `minScalaVersion=3.4`) | SIP-54 overloads exist from Scala 3.4 and were never backported to 3.3.x | the `3.3.9` floor leg |
 | Multi-file facade statics reachable (1 fixture, `minScalaVersion=3.10`) | Java statics inherited from a superclass resolve from Scala 3.10 | `3.3.9` and `3.9.0` |
-| Multi-file facade statics blocked (1 fixture, `maxScalaVersion=3.9`) | pins the limitation that exists only up to 3.9 | `3-next` once it resolves to 3.10 or newer |
+| Multi-file facade statics blocked (1 fixture, `maxScalaVersion=3.9`) | pins the limitation that exists only up to 3.9 | `3.10.1` |
 
 Nothing else in the Scala legs is gated by version, so the other cases run on all three legs.
 
@@ -121,7 +121,7 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
   context-parameter derive test is a `CONSTRUCT-ABSENT` ledger entry and its plugin-derive fixture
   `resultvc-result-context-receiver-executes-from-a-real-scala-call` is reported SKIPPED. The remaining Result
   receiver shapes (generic, plain, function-typed, member) run and pass on both lines.
-- Scala 3 versions other than the three legs listed under "Scala 3 legs" (`3.3.9`, `3.9.0`, `3-next`) are not tested. The Kotlin-line table above is measured on the `3.9.0` leg only.
+- Scala 3 versions other than the three legs listed under "Scala 3 legs" (`3.3.9`, `3.9.0`, `3.10.1`) are not tested. The Kotlin-line table above is measured on the `3.9.0` leg only.
 
 ## Real-world validation
 
@@ -167,7 +167,7 @@ main jobs per leg are:
 - `test-plugin` and `test-rest`: run the current-line plugin suite and the remaining module suites.
 
 On pushes, schedules and manual runs every job runs on every Scala 3 leg. On pull requests only the primary leg
-runs, so a pull request does not exercise the `3.3.9` floor or `3-next` legs; those run once the change is on
+runs, so a pull request does not exercise the `3.3.9` floor or `3.10.1` legs; those run once the change is on
 `main`. Locally, `./gradlew :kettle-compiler-plugin:testAllKotlinLines` runs the default suite and all six line
 suites in one invocation.
 
