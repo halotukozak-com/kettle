@@ -347,7 +347,6 @@ private class CandidateLister(private val context: Contexts.Context) {
         .toKotlinList()
         .map { clause -> if (clause.isLeft()) leftOf(clause).length() else -1 }
 
-    @Suppress("UNCHECKED_CAST")
     private fun leftOf(clause: scala.util.Either<scala.collection.immutable.List<Symbols.TermSymbol>, *>) =
         (clause as scala.util.Left<scala.collection.immutable.List<Symbols.TermSymbol>, *>).value()
 
