@@ -139,6 +139,11 @@ jobs:
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
         run: ./gradlew ktlintCheck --console=plain
 
+      # No ktlint rule covers these idioms, so a script over the same lenses as the idiom census guards them.
+      - name: Kotlin idiom guard
+        if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
+        run: python3 -I .github/scripts/idiom_guard.py --root . --allowlist config/idiom-guard/allowlist.txt
+
       - name: Scala style (scalafmt)
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
         run: ./gradlew scalafmtCheck --console=plain

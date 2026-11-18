@@ -1,0 +1,14 @@
+# Guarded idioms already present in main sources: module:file (below src/main/kotlin):lens:count.
+# Counts may only shrink. Regenerate the current counts with:
+#   python3 -I .github/scripts/idiom_guard.py --root . --generate
+kettle-compiler-plugin:halotukozak/kettle/plugin/KettleCommandLineProcessor.kt:else_error:1
+kettle-metadata-frontend:halotukozak/kettle/metadata/AsmClassFacts.kt:string_internal_name_param:2
+kettle-metadata-frontend:halotukozak/kettle/metadata/MetadataReader.kt:string_internal_name_param:1
+kettle-tasty-emitter:halotukozak/kettle/emitter/asm/ClassVisitor.kt:string_internal_name_param:5
+kettle-tasty-emitter:halotukozak/kettle/emitter/asm/MethodVisitor.kt:string_internal_name_param:11
+kettle-tasty-emitter:halotukozak/kettle/emitter/classfile/InlineBodyTransplantRuntimeBacking.kt:bang_bang:1
+kettle-tasty-emitter:halotukozak/kettle/emitter/classfile/RuntimeBackingSidecarFormat.kt:else_error:1
+kettle-tasty-emitter:halotukozak/kettle/emitter/classfile/RuntimeBackingSpecBuilders.kt:bang_bang:1
+kettle-tasty-emitter:halotukozak/kettle/emitter/classfile/RuntimeBackingSpecCodec.kt:else_error:5
+kettle-testkit:halotukozak/kettle/testkit/ClassFactsMatchers.kt:string_internal_name_param:6
+kettle-testkit:halotukozak/kettle/testkit/ClassFileFacts.kt:string_internal_name_param:8
