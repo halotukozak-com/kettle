@@ -964,6 +964,17 @@ val trailingBlockFixtureJar = tasks.register<Jar>("trailingBlockFixtureJar") {
     from(trailingBlockFixture.output)
 }
 
+// Plain-kotlinc fixture (package kettle.annot) carrying Kotlin annotation classes of every shape that
+// matters: marker, defaulted parameters, an enum-array parameter and a KClass parameter.
+val annotationFixture: SourceSet = sourceSets.create("annotationFixture")
+
+val annotationFixtureJar = tasks.register<Jar>("annotationFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc annotation-class fixture (kettle.annot.*)."
+    archiveClassifier.set("annotation-fixture")
+    from(annotationFixture.output)
+}
+
 // A FIFTEENTH, PARALLEL plain-kotlinc fixture (package kettle.a1,
 // distinct from every prior fixture package) carrying BOTH triggering shapes of the "A1 tag-confusion
 // family" (scala.MatchError: 162, APPLIEDtpt confused with APPLIEDtype/161). Every prior fixture's own
@@ -1109,6 +1120,7 @@ dependencies {
     "multifileFixtureImplementation"(kotlin("stdlib"))
     "nameSplitFixtureImplementation"(kotlin("stdlib"))
     "trailingBlockFixtureImplementation"(kotlin("stdlib"))
+    "annotationFixtureImplementation"(kotlin("stdlib"))
     "a1FixtureImplementation"(kotlin("stdlib"))
     "reflectiveTargetFixtureImplementation"(kotlin("stdlib"))
     "plainOnlyFixtureImplementation"(kotlin("stdlib"))
@@ -1268,6 +1280,7 @@ tasks.test {
     inputs.files(multifileFixtureJar).withPropertyName("multifileFixtureJar")
     inputs.files(nameSplitFixtureJar).withPropertyName("nameSplitFixtureJar")
     inputs.files(trailingBlockFixtureJar).withPropertyName("trailingBlockFixtureJar")
+    inputs.files(annotationFixtureJar).withPropertyName("annotationFixtureJar")
     inputs.files(a1FixtureJar).withPropertyName("a1FixtureJar")
     inputs.files(actualTypeAliasFixtureJar).withPropertyName("actualTypeAliasFixtureJar")
     inputs.files(actualMonoAliasFixtureJar).withPropertyName("actualMonoAliasFixtureJar")
@@ -1334,6 +1347,7 @@ tasks.test {
     val multifileFixtureJarFile = multifileFixtureJar.flatMap { it.archiveFile }
     val nameSplitFixtureJarFile = nameSplitFixtureJar.flatMap { it.archiveFile }
     val trailingBlockFixtureJarFile = trailingBlockFixtureJar.flatMap { it.archiveFile }
+    val annotationFixtureJarFile = annotationFixtureJar.flatMap { it.archiveFile }
     val a1FixtureJarFile = a1FixtureJar.flatMap { it.archiveFile }
     val companionFixtureJarFile = companionFixtureJar.flatMap { it.archiveFile }
     val defaultBridgeFixtureJarFile = defaultBridgeFixtureJar.flatMap { it.archiveFile }
@@ -1446,6 +1460,8 @@ tasks.test {
                     nameSplitFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.trailingBlockFixture.jar=" +
                     trailingBlockFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.annotationFixture.jar=" +
+                    annotationFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.a1Fixture.jar=" +
                     a1FixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.a1Evidence.dir=$a1EvidencePath",
