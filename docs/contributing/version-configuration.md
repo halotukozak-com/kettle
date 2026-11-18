@@ -201,7 +201,7 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
   `test-gradle-plugin`, `showcase` and `collect-reports` run once per leg, each with
   `-PscalaTestVersion=<version>`.
 - Legs listed in `kettleScalaNonBlockingLegs` run with `continue-on-error`: their jobs may fail without failing
-  the run; the list is empty today, so every leg blocks. The artifact `test-reports-scala-<version>` is produced per leg.
+  the run; the list is empty today, so every leg blocks. The artifact `test-reports-scala-<version>` (merged JUnit XML results) is produced per leg.
 - Maven Central rate-limits heavy consumers with HTTP 429. Two different exposures exist here:
   1. `kettle-gradle-plugin:test` runs nested Gradle TestKit/sbt/Mill/scala-cli builds as subprocesses; those
      subprocesses resolve their own dependencies, ignoring the outer build's cache and `--offline`, so a 429
