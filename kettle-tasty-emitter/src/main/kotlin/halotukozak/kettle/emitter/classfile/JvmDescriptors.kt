@@ -122,9 +122,19 @@ object JvmDescriptors {
         typeParamBounds: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
         kotlincHost: Boolean = false,
     ): Descriptor = Descriptor(
-        params.joinToString("", "(", ")") { descriptorOf(it, typeParamBounds, kotlincHost).toString() } +
+        params.joinToString("", "(", ")") { parameterDescriptor(it, typeParamBounds, kotlincHost) } +
             descriptorOf(returnType, typeParamBounds, kotlincHost),
     )
+
+    /** A parameter of type `Unit` is the `kotlin.Unit` object on the JVM; `V` is valid only as a return type. */
+    private fun parameterDescriptor(
+        ref: Scala3TypeRef,
+        typeParamBounds: Map<NonEmptyString, Scala3TypeRef>,
+        kotlincHost: Boolean,
+    ): String {
+        val descriptor = descriptorOf(ref, typeParamBounds, kotlincHost).toString()
+        return if (descriptor == "V") "Lkotlin/Unit;" else descriptor
+    }
 
     /** `"I"` -> `"java/lang/Integer"`; null when [descriptor] is not primitive. */
     fun boxedInternalName(descriptor: Descriptor): JvmInternalName? = BOXED_INTERNAL_NAMES[descriptor]

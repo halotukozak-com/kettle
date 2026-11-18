@@ -178,6 +178,12 @@ class JvmDescriptorsTest {
     }
 
     @Test
+    fun `methodDescriptor erases a Unit parameter to the Unit class, not to void`() {
+        JvmDescriptors.methodDescriptor(listOf(Scala3TypeRef.UNIT), Scala3TypeRef.STRING) shouldEqual
+            Descriptor("(Lkotlin/Unit;)Ljava/lang/String;")
+    }
+
+    @Test
     fun `methodDescriptor with no params still composes correctly`() {
         JvmDescriptors.methodDescriptor(emptyList(), Scala3TypeRef.STRING) shouldEqual
             Descriptor("()Ljava/lang/String;")
