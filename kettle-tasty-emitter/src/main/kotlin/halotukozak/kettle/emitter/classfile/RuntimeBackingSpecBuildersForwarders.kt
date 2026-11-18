@@ -79,7 +79,8 @@ internal fun buildDefaultForwarder(
 
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
                 JvmDescriptors.descriptorOf(
-                    requireNotNull(def.receiverParam) {
+                    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                    @Suppress("ForbiddenMethodCall") requireNotNull(def.receiverParam) {
                         "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
                     }.type,
                     typeParamBounds,

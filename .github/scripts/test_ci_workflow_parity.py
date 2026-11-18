@@ -47,12 +47,40 @@ class DraftPullRequestSkip(unittest.TestCase):
         )
 
     def test_root_jobs_skip_draft_pull_requests(self):
-        for name in ["matrix", "lint"]:
+        for name in ["matrix", "lint", "detekt"]:
             with self.subTest(job=name):
                 self.assertIn(self.DRAFT_GUARD, job_block(self.text, name))
 
     def test_collect_reports_requires_a_successful_matrix(self):
         self.assertIn("needs.matrix.result == 'success'", job_block(self.text, "collect-reports"))
+
+
+class DetektWiring(unittest.TestCase):
+    def setUp(self):
+        self.text = WORKFLOW.read_text(encoding="utf-8")
+        self.root = WORKFLOW.parents[2]
+
+    def test_detekt_runs_in_its_own_job(self):
+        block = job_block(self.text, "detekt")
+        self.assertEqual(block.count("./gradlew detektMain detektTest detektTestFixtures detektRedPathCheck"), 1)
+        self.assertIn("primary-versions", block)
+
+    def test_detekt_is_not_a_lint_step(self):
+        self.assertNotIn("detekt", job_block(self.text, "lint"))
+
+    def test_check_does_not_reach_detekt(self):
+        build = (self.root / "build.gradle.kts").read_text(encoding="utf-8")
+        self.assertRegex(
+            build,
+            r'(?s)name == "check".*?filterNot\s*\{[^}]*startsWith\("detekt"\)',
+        )
+
+    def test_detekt_config_exists(self):
+        self.assertTrue((self.root / "config" / "detekt" / "detekt.yml").is_file())
+
+    def test_red_path_fixture_is_outside_the_real_source_sets(self):
+        fixture = self.root / "config" / "detekt" / "fixtures" / "RedPath.kt"
+        self.assertIn("!!", fixture.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

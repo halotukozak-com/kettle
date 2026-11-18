@@ -1,0 +1,18 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ForbiddenComment:DifferentialEquivalenceTest.kt:DifferentialEquivalenceTest$// KNOWN-GAP: IR path still emits two $package objects for a multifile facade while metadata path emits one; flips when the IR path groups multifile parts like the metadata path</ID>
+    <ID>ForbiddenComment:FBoundAcceptanceTest.kt:FBoundAcceptanceTest$// KNOWN-GAP: End-to-end refusal of Ranked multi-bound class; flips when scala/scala3#27176 is fixed upstream</ID>
+    <ID>ForbiddenComment:IrModuleExtractorTest.kt:IrModuleExtractorTest$// KNOWN-GAP: Bounded covariant star projection dropped; flips when invariant star projection gets a safe representation</ID>
+    <ID>ForbiddenComment:IrModuleExtractorTest.kt:IrModuleExtractorTest$// KNOWN-GAP: Invariant star projection dropped on IR path; flips when invariant star projection gets a safe representation</ID>
+    <ID>ForbiddenComment:IrModuleExtractorTest.kt:IrModuleExtractorTest$// KNOWN-GAP: Stdlib star projection dropped; flips when invariant star projection gets a safe representation</ID>
+    <ID>ForbiddenComment:ReifiedTypeParameterAcceptanceTest.kt:ReifiedTypeParameterAcceptanceTest$// KNOWN-GAP: a typeOf marker is refused; flips when reified functions needing a generic KType are supported</ID>
+    <ID>UnsafeCallOnNullableType:KotlinLine.kt:KotlinCompilerVersion.getVersion()!!</ID>
+    <ID>UnsafeCallOnNullableType:PluginDeriveEmitChecksTest.kt:PluginDeriveEmitChecksTest$shouldThrow&lt;IllegalStateException&gt; { PluginDeriveFixtureSpec.parse( setup(dir, "minScalaVersion=3.4", "skipReason=why", "gateKind=not-applicable"), ) }.message!!</ID>
+    <ID>UnsafeCallOnNullableType:PluginDeriveEmitChecksTest.kt:PluginDeriveEmitChecksTest$shouldThrow&lt;IllegalStateException&gt; { PluginDeriveFixtureSpec.parse(setup(dir, "skipKotlinLines=19", "skipReason=why")) }.message!!</ID>
+    <ID>UnsafeCallOnNullableType:PluginDeriveEmitChecksTest.kt:PluginDeriveEmitChecksTest$shouldThrow&lt;IllegalStateException&gt; { PluginDeriveFixtureSpec.parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=bogus")) }.message!!</ID>
+    <ID>UnsafeCallOnNullableType:PluginDeriveEmitChecksTest.kt:PluginDeriveEmitChecksTest$shouldThrow&lt;IllegalStateException&gt; { PluginDeriveFixtureSpec.parse(setup(dir, gate, *kind)) }.message!!</ID>
+    <ID>UnsafeCallOnNullableType:PluginDeriveEmitChecksTest.kt:PluginDeriveEmitChecksTest$shouldThrow&lt;IllegalStateException&gt; { PluginDeriveFixtureSpec.parse(setup(dir, gate, *kind, "skipReason= ")) }.message!!</ID>
+  </CurrentIssues>
+</SmellBaseline>

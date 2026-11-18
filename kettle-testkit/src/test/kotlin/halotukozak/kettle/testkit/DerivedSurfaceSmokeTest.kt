@@ -7,9 +7,9 @@ import halotukozak.kettle.testkit.DerivedSurfaceSmoke.ParamType
 import halotukozak.kettle.testkit.DerivedSurfaceSmoke.Tier
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -35,18 +35,18 @@ class DerivedSurfaceSmokeTest {
 
     @Test
     fun `the synthesis table covers the closed set and nothing else`() {
-        DerivedSurfaceSmoke.synthesize(named("scala.Int")) shouldBe "0"
-        DerivedSurfaceSmoke.synthesize(named("scala.Long")) shouldBe "0L"
-        DerivedSurfaceSmoke.synthesize(named("scala.Boolean")) shouldBe "false"
-        DerivedSurfaceSmoke.synthesize(named("java.lang.String")) shouldBe "\"\""
-        DerivedSurfaceSmoke.synthesize(named("scala.Unit")) shouldBe "()"
-        DerivedSurfaceSmoke.synthesize(named("java.util.List")) shouldBe "java.util.Collections.emptyList()"
-        DerivedSurfaceSmoke.synthesize(named("java.util.Set")) shouldBe "java.util.Collections.emptySet()"
-        DerivedSurfaceSmoke.synthesize(named("java.util.Map")) shouldBe "java.util.Collections.emptyMap()"
-        DerivedSurfaceSmoke.synthesize(named("scala.Function0", named("java.lang.String"))) shouldBe "() => \"\""
+        DerivedSurfaceSmoke.synthesize(named("scala.Int")) shouldEqual "0"
+        DerivedSurfaceSmoke.synthesize(named("scala.Long")) shouldEqual "0L"
+        DerivedSurfaceSmoke.synthesize(named("scala.Boolean")) shouldEqual "false"
+        DerivedSurfaceSmoke.synthesize(named("java.lang.String")) shouldEqual "\"\""
+        DerivedSurfaceSmoke.synthesize(named("scala.Unit")) shouldEqual "()"
+        DerivedSurfaceSmoke.synthesize(named("java.util.List")) shouldEqual "java.util.Collections.emptyList()"
+        DerivedSurfaceSmoke.synthesize(named("java.util.Set")) shouldEqual "java.util.Collections.emptySet()"
+        DerivedSurfaceSmoke.synthesize(named("java.util.Map")) shouldEqual "java.util.Collections.emptyMap()"
+        DerivedSurfaceSmoke.synthesize(named("scala.Function0", named("java.lang.String"))) shouldEqual "() => \"\""
         DerivedSurfaceSmoke.synthesize(
             named("scala.Function2", named("scala.Int"), named("scala.Int"), named("scala.Boolean")),
-        ) shouldBe "(_, _) => false"
+        ) shouldEqual "(_, _) => false"
         DerivedSurfaceSmoke.synthesize(named("kettle.surface.Counter")).shouldBeNull()
         DerivedSurfaceSmoke.synthesize(ParamType.Other).shouldBeNull()
         DerivedSurfaceSmoke
@@ -69,9 +69,9 @@ class DerivedSurfaceSmokeTest {
         val chosen = DerivedSurfaceSmoke.select(candidates)
 
         chosen.keys shouldContainExactly ["p", "q", "r"]
-        chosen.getValue("p").id shouldBe "p.Tools.a"
-        chosen.getValue("q").id shouldBe "q.A"
-        chosen.getValue("r").id shouldBe "r.F\$package.f"
+        chosen.getValue("p").id shouldEqual "p.Tools.a"
+        chosen.getValue("q").id shouldEqual "q.A"
+        chosen.getValue("r").id shouldEqual "r.F\$package.f"
     }
 
     @Test
@@ -93,18 +93,18 @@ class DerivedSurfaceSmokeTest {
             "kettle.surface",
         ]
         representatives.getValue("kettle.smoke.facade")!!.let {
-            it.tier shouldBe Tier.FACADE_FUNCTION
+            it.tier shouldEqual Tier.FACADE_FUNCTION
             it.id shouldEndWith ".addInts"
         }
         representatives.getValue("kettle.smoke.objects")!!.let {
-            it.tier shouldBe Tier.OBJECT_FUNCTION
+            it.tier shouldEqual Tier.OBJECT_FUNCTION
             it.id shouldEndWith "Tools.label"
         }
         representatives.getValue("kettle.smoke.classes")!!.let {
-            it.tier shouldBe Tier.CONSTRUCTOR
+            it.tier shouldEqual Tier.CONSTRUCTOR
             it.id shouldEndWith "Ledger"
         }
-        representatives.getValue("kettle.smoke.lambda")!!.tier shouldBe Tier.FACADE_FUNCTION
+        representatives.getValue("kettle.smoke.lambda")!!.tier shouldEqual Tier.FACADE_FUNCTION
         representatives.getValue("kettle.smoke.none").shouldBeNull()
     }
 
@@ -128,14 +128,14 @@ class DerivedSurfaceSmokeTest {
             "kettle.surface",
         ]
         val byPackage = report.results.associate { it.pkg to it.outcome }
-        byPackage.getValue("kettle.smoke.facade") shouldBe Outcome.Ok
-        byPackage.getValue("kettle.smoke.objects") shouldBe Outcome.Ok
-        byPackage.getValue("kettle.smoke.classes") shouldBe Outcome.Ok
-        byPackage.getValue("kettle.smoke.lambda") shouldBe Outcome.Ok
-        byPackage.getValue("kettle.smoke.linkage") shouldBe Outcome.Ok
-        byPackage.getValue("kettle.surface") shouldBe Outcome.Ok
-        byPackage.getValue("kettle.smoke.none") shouldBe Outcome.NoCandidate
-        byPackage.getValue("kettle.smoke.throwing") shouldBe Outcome.Threw("java.lang.IllegalStateException")
+        byPackage.getValue("kettle.smoke.facade") shouldEqual Outcome.Ok
+        byPackage.getValue("kettle.smoke.objects") shouldEqual Outcome.Ok
+        byPackage.getValue("kettle.smoke.classes") shouldEqual Outcome.Ok
+        byPackage.getValue("kettle.smoke.lambda") shouldEqual Outcome.Ok
+        byPackage.getValue("kettle.smoke.linkage") shouldEqual Outcome.Ok
+        byPackage.getValue("kettle.surface") shouldEqual Outcome.Ok
+        byPackage.getValue("kettle.smoke.none") shouldEqual Outcome.NoCandidate
+        byPackage.getValue("kettle.smoke.throwing") shouldEqual Outcome.Threw("java.lang.IllegalStateException")
         report.runtimeFailures shouldHaveSize 0
         report.scalacFailures shouldHaveSize 0
     }
@@ -156,7 +156,7 @@ class DerivedSurfaceSmokeTest {
         )
 
         val linkage = report.results.single { it.pkg == "kettle.smoke.linkage" }.outcome
-        (linkage as Outcome.Linkage).errorClass shouldBe "java.lang.NoClassDefFoundError"
+        (linkage as Outcome.Linkage).errorClass shouldEqual "java.lang.NoClassDefFoundError"
         report.runtimeFailures.map { it.pkg } shouldContainExactly ["kettle.smoke.linkage"]
     }
 
@@ -182,7 +182,7 @@ class DerivedSurfaceSmokeTest {
         )
 
         val facade = report.results.single { it.pkg == "kettle.smoke.facade" }.outcome
-        (facade as Outcome.CompileFailed).cause shouldBe "E008 Not Found Error"
+        (facade as Outcome.CompileFailed).cause shouldEqual "E008 Not Found Error"
         report.scalacFailures.map { it.pkg } shouldContainExactly ["kettle.smoke.facade"]
         report.results.filter { it.outcome == Outcome.Ok }.map { it.pkg } shouldContainExactly [
             "kettle.smoke.classes",

@@ -73,10 +73,12 @@ internal fun MethodVisitor.visitCompanionFieldGetStatic(
     descriptor: NonEmptyString,
 ) = visitFieldInsn(
     Opcode.GETSTATIC,
-    requireNotNull(companionOuterInternalName) {
+    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+    @Suppress("ForbiddenMethodCall") requireNotNull(companionOuterInternalName) {
         "$name: GETSTATIC_COMPANION_FIELD needs a companionOuterInternalName"
     },
-    requireNotNull(companionFieldName) {
+    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+    @Suppress("ForbiddenMethodCall") requireNotNull(companionFieldName) {
         "$name: GETSTATIC_COMPANION_FIELD needs a companionFieldName"
     },
     descriptor,

@@ -9,7 +9,7 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -80,7 +80,7 @@ class ArrowSecondModuleTransformAcceptanceTest {
                 "run",
             )
             withClue("the derived arrow-core and arrow-fx-coroutines surface did not produce the expected output") {
-                executed shouldBe KettleConsumerSampleProject.ARROW_SECOND_MODULE_EXPECTED_RUN_OUTPUT
+                executed shouldEqual KettleConsumerSampleProject.ARROW_SECOND_MODULE_EXPECTED_RUN_OUTPUT
             }
         }
     }

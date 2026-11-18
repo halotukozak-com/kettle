@@ -3,7 +3,7 @@ package halotukozak.kettle.testkit.consumer
 import halotukozak.kettle.consumer.DerivedJarAssembler
 import halotukozak.kettle.testkit.ConsumerJarOracle
 import halotukozak.kettle.testkit.DerivedJarResult
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -83,7 +83,7 @@ class ReifiedClassTagSmokeTest {
             "run",
             expected,
         )
-        value shouldBe expected
+        value shouldEqual expected
     }
 
     @Test
@@ -173,6 +173,6 @@ class ReifiedClassTagSmokeTest {
     @Test
     fun `the derived jar carries exactly the ClassTag variants this file calls`() {
         val variants = ClassTagVariantScan.signatures(derived.derivedJar).filterNot { it.startsWith("Map\$package\$.") }
-        variants.size shouldBe 5
+        variants.size shouldEqual 5
     }
 }

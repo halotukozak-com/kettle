@@ -151,7 +151,10 @@ internal object CaseClassRuntimeBacking {
         defaultApplies: List<RuntimeBackingSpec.CtorDefaultForwarder> = [],
     ): ByteArray {
         val root = spec.rootInternalName
-        val module = requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
+        val module =
+            // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+            @Suppress("ForbiddenMethodCall")
+            requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
         val rootDesc = "L$root;"
 
         val hostShapes = mutableMapOf<JvmInternalName, ClassMemberTable?>()

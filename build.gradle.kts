@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 plugins {
     // Version comes from settings.gradle.kts's pluginManagement block.
     id("org.jetbrains.kotlin.jvm") apply false
+    alias(libs.plugins.detekt) apply false
 }
 
 fun requireReleaseVersion(version: String) {
@@ -115,6 +116,60 @@ subprojects {
     }
     tasks.withType<ScalaCompile>().configureEach {
         scalaCompileOptions.additionalParameters = (scalaCompileOptions.additionalParameters ?: emptyList()) + "-Werror"
+    }
+}
+
+// Type-resolved detekt over every module's main, test and testFixtures source sets; the frozen Kotlin-line source sets are not analysed.
+// The analyzer crashes on RuntimeBackingSpecCodecParse.kt (newer Kotlin syntax than the analyzer supports), so it is excluded.
+subprojects {
+    apply(plugin = "dev.detekt")
+    tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+        exclude("**/RuntimeBackingSpecCodecParse.kt")
+    }
+    tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
+        exclude("**/RuntimeBackingSpecCodecParse.kt")
+    }
+    // The plain detekt task has no type resolution and ignores the per-source-set baselines; only the dedicated CI job runs detekt.
+    tasks.matching { it.name == "check" }.configureEach {
+        setDependsOn(dependsOn.filterNot { it is TaskProvider<*> && it.name.startsWith("detekt") })
+    }
+}
+
+// Analyses a file with a known violation and fails unless the expected finding is reported, so a silently dead rule fails CI.
+apply(plugin = "dev.detekt")
+
+val detektRedPathCheck = tasks.register<dev.detekt.gradle.Detekt>("detektRedPathCheck") {
+    val report = layout.buildDirectory.file("reports/detekt-red-path/report.xml")
+    val stdlib = configurations.detachedConfiguration(
+        dependencies.create("org.jetbrains.kotlin:kotlin-stdlib:${findTypedProperty<String>("kettleKotlinVersion")}"),
+    )
+    setSource(file("config/detekt/fixtures"))
+    config.setFrom(file("config/detekt/detekt.yml"))
+    classpath.setFrom(stdlib)
+    ignoreFailures = true
+    allRules = false
+    autoCorrect = false
+    buildUponDefaultConfig = false
+    disableDefaultRuleSets = false
+    multiPlatformEnabled = false
+    noJdk = false
+    debug = false
+    parallel = false
+    detektClasspath.setFrom(configurations.getByName("detekt"))
+    pluginClasspath.setFrom(configurations.getByName("detektPlugins"))
+    failOnSeverity = dev.detekt.gradle.extensions.FailOnSeverity.Error
+    reports.sarif.required = false
+    reports.sarif.outputLocation = layout.buildDirectory.file("reports/detekt-red-path/report.sarif")
+    reports.html.required = false
+    reports.html.outputLocation = layout.buildDirectory.file("reports/detekt-red-path/report.html")
+    reports.markdown.required = false
+    reports.markdown.outputLocation = layout.buildDirectory.file("reports/detekt-red-path/report.md")
+    reports.checkstyle.required = true
+    reports.checkstyle.outputLocation = report
+    doLast {
+        val text = report.get().asFile.takeIf { it.exists() }?.readText().orEmpty()
+        check("UnsafeCallOnNullableType" in text) { "detekt did not report UnsafeCallOnNullableType on the red-path fixture" }
     }
 }
 

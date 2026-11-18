@@ -952,7 +952,8 @@ internal object ModuleFacadeRuntimeBacking {
                         val bridge = NES($$"$${forwarder.hostName}$default")
                         val rewritten = rewrittenDefaultBridges.getOrPut(bridge to bridgeDescriptor) {
                             ReifiedClassVariantRewriter.rewrite(
-                                requireNotNull(hostBytes),
+                                // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                                @Suppress("ForbiddenMethodCall") requireNotNull(hostBytes),
                                 bridge,
                                 forwarder.defaultMethodDescriptor,
                                 forwarder.reifiedClassParams,
@@ -1020,7 +1021,8 @@ internal object ModuleFacadeRuntimeBacking {
                     val bridgeTransplantOps = when {
                         DirectBoxBridgeRuntimeBacking.isPublicTarget(
                             bridge,
-                            requireNotNull(hostBytesForBridge) { "verify already confirmed $bridge has host bytes" },
+                            // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                            @Suppress("ForbiddenMethodCall") requireNotNull(hostBytesForBridge) { "verify already confirmed $bridge has host bytes" },
                         ) -> null
 
                         bridge.receiverSource == DefaultReceiverSource.NONE -> skip(
