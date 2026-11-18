@@ -81,8 +81,25 @@ class JvmInternalNameTest {
     }
 
     @Test
-    fun `startsWith tests the raw prefix`() {
-        JvmInternalName("java/lang/Object").startsWith("java/") shouldEqual true
-        JvmInternalName("kettle/Object").startsWith("java/") shouldEqual false
+    fun `toJvmInternalName validates and toJvmInternalNameOrNull returns null for invalid input`() {
+        "kettle/sample/Widget".toJvmInternalName() shouldEqual JvmInternalName("kettle/sample/Widget")
+        shouldThrow<IllegalArgumentException> { "kettle.sample.Widget".toJvmInternalName() }
+        "[I".toJvmInternalNameOrNull() shouldEqual JvmInternalName("[I")
+        "kettle.sample.Widget".toJvmInternalNameOrNull() shouldEqual null
+        "".toJvmInternalNameOrNull() shouldEqual null
+        "(I)V".toJvmInternalNameOrNull() shouldEqual null
+    }
+
+    @Test
+    fun `chars and codePoints stream the raw value`() {
+        val name = JvmInternalName("a/B")
+        name.chars().toArray().toList() shouldEqual listOf('a'.code, '/'.code, 'B'.code)
+        name.codePoints().toArray().toList() shouldEqual listOf('a'.code, '/'.code, 'B'.code)
+    }
+
+    @Test
+    fun `plus appends a segment and keeps the type`() {
+        JvmInternalName("kettle/sample") + "/Widget" shouldEqual JvmInternalName("kettle/sample/Widget")
+        shouldThrow<IllegalArgumentException> { JvmInternalName("kettle/sample") + ".Widget" }
     }
 }
