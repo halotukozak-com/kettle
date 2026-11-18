@@ -25,6 +25,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
@@ -119,21 +120,21 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
                     NES("(D)D"),
-                    NES("kettle/sample/Meters"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("scaled"),
                     NES("(I)D"),
-                    NES("kettle/sample/Meters"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("scaled"),
                     NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("compareTo"),
                     NES("(D)I"),
-                    NES("kettle/sample/Meters"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("compareTo"),
                     NES("v"),
                 ),
@@ -199,7 +200,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
                     NES("(D)D"),
-                    NES("kettle/sample/Meters"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
                 ),
@@ -209,28 +210,28 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_MEMBER_BRIDGE spec round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassMemberBridgeRoot(
-            rootInternalName = NES("kettle/sample/Meters"),
+            rootInternalName = JvmInternalName("kettle/sample/Meters"),
             moduleInternalName = null,
             simpleName = NES("Meters"),
             valueClassMemberBridges = [
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
                     NES("(D)D"),
-                    NES("kettle/sample/Meters"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("scaled"),
                     NES("(I)D"),
-                    NES("kettle/sample/Meters"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("scaled"),
                     NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("compareTo"),
                     NES("(D)I"),
-                    NES("kettle/sample/Meters"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("compareTo"),
                     NES("v"),
                 ),
@@ -249,14 +250,14 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     ) = RuntimeBackingSpec.ValueClassMemberBridge(
         NES(name),
         NES(descriptor),
-        ROOT,
+        JvmInternalName(ROOT.toString()),
         NES(hostName),
         NES(underlyingFieldName),
     )
 
     private fun specFor(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) =
         RuntimeBackingSpec.ValueClassMemberBridgeRoot(
-            rootInternalName = ROOT,
+            rootInternalName = JvmInternalName(ROOT.toString()),
             moduleInternalName = null,
             simpleName = NES("Meters"),
             valueClassMemberBridges = bridges.toList(),

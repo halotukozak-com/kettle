@@ -4,6 +4,7 @@ package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.replace
@@ -73,6 +74,8 @@ internal fun boxedReturnSuffix(boxed: RuntimeBackingSpec.BoxedReturn?): String =
     " $BOXED_RETURN ${boxed.boxInternalName} ${boxed.rootDescriptor} ${if (boxed.nullableReturn) 1 else 0}"
 }
 
+internal fun NonEmptyString.toInternalName(): JvmInternalName = JvmInternalName(toString())
+
 /** [parts] with the optional trailing [boxedReturnSuffix] split off as [boxedReturn]. */
 internal data class SplitBoxedReturn(val boxedReturn: RuntimeBackingSpec.BoxedReturn?, val parts: List<NonEmptyString>)
 
@@ -81,7 +84,7 @@ internal fun splitBoxedReturn(parts: List<NonEmptyString>): SplitBoxedReturn {
     val present = parts.size >= 4 && parts[parts.size - 4] == BOXED_RETURN
     return if (present) {
         SplitBoxedReturn(
-            RuntimeBackingSpec.BoxedReturn(parts[parts.size - 3], parts[parts.size - 2], parts.last() == NES("1")),
+            RuntimeBackingSpec.BoxedReturn(parts[parts.size - 3].toInternalName(), parts[parts.size - 2], parts.last() == NES("1")),
             parts.dropLast(4),
         )
     } else {
@@ -266,14 +269,14 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     return Forwarder(
         parts[0].unescapeSidecarName(),
         parts[2],
-        parts[3],
+        parts[3].toInternalName(),
         hostIsStatic,
         hostName = parts[1].unescapeSidecarName(),
-        companionOuterInternalName = companionOuter,
+        companionOuterInternalName = companionOuter?.toInternalName(),
         companionFieldName = companionField,
         hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
         hostDescriptor = directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2],
-        varargElementInternalName = varargElement,
+        varargElementInternalName = varargElement?.toInternalName(),
         directBridgeReturn = directBridgeReturn,
         directBridgeParamIndices = directBridgeParamIndices,
         reifiedClassParams = reifiedClassParams,

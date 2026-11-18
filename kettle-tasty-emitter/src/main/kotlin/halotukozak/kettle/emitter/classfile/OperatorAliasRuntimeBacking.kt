@@ -105,7 +105,7 @@ internal object OperatorAliasRuntimeBacking {
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                 visitCompanionFieldGetStatic(
                     alias.name,
-                    alias.companionOuterInternalName,
+                    alias.companionOuterInternalName?.toNonEmptyString(),
                     alias.companionFieldName,
                     NES("L${alias.hostInternalName};"),
                 )

@@ -288,34 +288,18 @@ data class Scala3ObjectDef(
 /**
  * Exactly one emitted `.tasty` file and the class files that must sit beside it.
  *
- * A class and its companion object share ONE `.tasty`, so a source unit carries an optional [classDef] and
- * an optional [objectDef] under a shared [rootName]. Companionship in TASTY is same-package + same-name +
- * same file; there is no link node.
+ * A class and its companion object share ONE `.tasty`, so a source unit owns a class, an object or both
+ * under a shared [rootName]: [Scala3ClassUnit], [Scala3ObjectUnit] or [Scala3ClassAndObjectUnit].
+ * Companionship in TASTY is same-package + same-name + same file; there is no link node.
  *
- * For a Kotlin file's top-level declarations, [rootName] is `<FileBase>$package` and [objectDef] is the
- * synthetic facade module, with no [classDef].
+ * For a Kotlin file's top-level declarations, [rootName] is `<FileBase>$package` and the unit is a
+ * [Scala3ObjectUnit] holding the synthetic facade module.
  */
-data class Scala3SourceUnit(
-    val packageName: NonEmptyString?,
-    val rootName: NonEmptyString,
-    val classDef: Scala3ClassDef? = null,
-    val objectDef: Scala3ObjectDef? = null,
-) {
-    init {
-        require(classDef != null || objectDef != null) {
-            "$packageName.$rootName has neither a class nor an object to emit"
-        }
-        classDef?.let {
-            require(it.simpleName == rootName && it.packageName == packageName) {
-                "classDef ${it.fullName} does not match source unit $packageName.$rootName"
-            }
-        }
-        objectDef?.let {
-            require(it.simpleName == rootName && it.packageName == packageName) {
-                "objectDef ${it.fullName} does not match source unit $packageName.$rootName"
-            }
-        }
-    }
+sealed interface Scala3SourceUnit {
+    val packageName: NonEmptyString?
+    val rootName: NonEmptyString
+    val classDef: Scala3ClassDef?
+    val objectDef: Scala3ObjectDef?
 
     private val dir: String
         get() = if (packageName == null) "" else packageName.toString().replace('.', '/') + "/"
@@ -330,4 +314,74 @@ data class Scala3SourceUnit(
     val moduleClassPath: String? get() = objectDef?.let { "$dir${it.moduleClassName}.class" }
 
     val fullName: NonEmptyString get() = packageName dot rootName
+
+    companion object {
+        operator fun invoke(
+            packageName: NonEmptyString?,
+            rootName: NonEmptyString,
+            classDef: Scala3ClassDef? = null,
+            objectDef: Scala3ObjectDef? = null,
+        ): Scala3SourceUnit = when {
+            classDef != null && objectDef != null -> Scala3ClassAndObjectUnit(
+                packageName,
+                rootName,
+                classDef,
+                objectDef,
+            )
+
+            classDef != null -> Scala3ClassUnit(packageName, rootName, classDef)
+
+            objectDef != null -> Scala3ObjectUnit(packageName, rootName, objectDef)
+
+            else -> throw IllegalArgumentException("$packageName.$rootName has neither a class nor an object to emit")
+        }
+    }
+}
+
+private fun Scala3SourceUnit.requirePartsMatchRoot() {
+    classDef?.let {
+        require(it.simpleName == rootName && it.packageName == packageName) {
+            "classDef ${it.fullName} does not match source unit $packageName.$rootName"
+        }
+    }
+    objectDef?.let {
+        require(it.simpleName == rootName && it.packageName == packageName) {
+            "objectDef ${it.fullName} does not match source unit $packageName.$rootName"
+        }
+    }
+}
+
+data class Scala3ClassUnit(
+    override val packageName: NonEmptyString?,
+    override val rootName: NonEmptyString,
+    override val classDef: Scala3ClassDef,
+) : Scala3SourceUnit {
+    override val objectDef: Nothing? get() = null
+
+    init {
+        requirePartsMatchRoot()
+    }
+}
+
+data class Scala3ObjectUnit(
+    override val packageName: NonEmptyString?,
+    override val rootName: NonEmptyString,
+    override val objectDef: Scala3ObjectDef,
+) : Scala3SourceUnit {
+    override val classDef: Nothing? get() = null
+
+    init {
+        requirePartsMatchRoot()
+    }
+}
+
+data class Scala3ClassAndObjectUnit(
+    override val packageName: NonEmptyString?,
+    override val rootName: NonEmptyString,
+    override val classDef: Scala3ClassDef,
+    override val objectDef: Scala3ObjectDef,
+) : Scala3SourceUnit {
+    init {
+        requirePartsMatchRoot()
+    }
 }

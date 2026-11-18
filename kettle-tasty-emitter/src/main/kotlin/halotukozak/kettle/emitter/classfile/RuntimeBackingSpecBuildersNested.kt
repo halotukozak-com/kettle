@@ -17,6 +17,7 @@ import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.util.DeepRecursiveFunction2
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.callRecursive
@@ -57,7 +58,7 @@ private val standaloneNestedModuleSpecsForFunction:
             val facade = RuntimeBackingSpec.facadeForwarders(nested)
             val ownSpec = ModuleFacade(
                 rootInternalName = nestedRootInternalName,
-                moduleInternalName = NES("$nestedRootInternalName$"),
+                moduleInternalName = JvmInternalName("$nestedRootInternalName\$"),
                 simpleName = nested.simpleName,
                 facade = facade,
                 parentInternalName = nested.classParent
@@ -95,7 +96,7 @@ private val standaloneNestedModuleSpecsForFunction:
  * (see its KDoc) backs it correctly instead.
  */
 internal fun plainAccessorsSpec(
-    rootInternalName: NonEmptyString,
+    rootInternalName: JvmInternalName,
     simpleName: NonEmptyString,
     values: List<Scala3ValDef>,
 ): PlainAccessors = PlainAccessors(
@@ -144,7 +145,7 @@ private val nestedSpecsForFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scal
                         nestedCompanion?.let { companion ->
                             EnumClass(
                                 rootInternalName = nestedRootInternalName,
-                                moduleInternalName = NES("$nestedRootInternalName$"),
+                                moduleInternalName = JvmInternalName("$nestedRootInternalName\$"),
                                 simpleName = cls.simpleName,
                                 entryNames = companion.enumCases.sortedBy { it.ordinal }.map { it.name },
                                 accessors = plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values)
@@ -158,7 +159,7 @@ private val nestedSpecsForFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scal
                     [
                         CaseClass(
                             rootInternalName = nestedRootInternalName,
-                            moduleInternalName = NES("$nestedRootInternalName$"),
+                            moduleInternalName = JvmInternalName("$nestedRootInternalName\$"),
                             simpleName = cls.simpleName,
                             accessors = cls.caseAccessors.map {
                                 Accessor(it.name, JvmDescriptors.descriptorOf(it.type))

@@ -18,6 +18,7 @@ import halotukozak.kettle.emitter.classfile.CompanionFieldRuntimeBacking
 import halotukozak.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -44,7 +45,7 @@ class CompanionFieldRuntimeBackingTest {
     private val forwarder = RuntimeBackingSpec.FieldForwarder(
         name = NES("READY"),
         descriptor = NES("()Lkettle/companion/Signal;"),
-        fieldOwnerInternalName = NES(signalInternalName),
+        fieldOwnerInternalName = JvmInternalName(signalInternalName),
         fieldName = NES("READY"),
     )
 
@@ -171,8 +172,8 @@ class CompanionFieldRuntimeBackingTest {
     @Test
     fun `ModuleFacadeRuntimeBacking really emits a field-backed forwarder with no skips`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES(signalInternalName),
-            moduleInternalName = NES($$"kettle/companion/Signal$Companion$"),
+            rootInternalName = JvmInternalName(signalInternalName),
+            moduleInternalName = JvmInternalName($$"kettle/companion/Signal$Companion$"),
             simpleName = NES("Signal"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],

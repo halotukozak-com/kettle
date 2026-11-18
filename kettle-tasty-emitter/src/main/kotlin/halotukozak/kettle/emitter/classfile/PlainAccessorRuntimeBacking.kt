@@ -140,7 +140,7 @@ internal object PlainAccessorRuntimeBacking {
         rootClassBytes: ByteArray,
         hostClassBytes: (NonEmptyString) -> ByteArray? = { null },
     ): BackingResult<ByteArray> {
-        val root = spec.rootInternalName
+        val root = spec.rootInternalName.toNonEmptyString()
         val table = ClassMemberTable.read(rootClassBytes)
 
         val realAccessors = resolveAccessors(spec, table)

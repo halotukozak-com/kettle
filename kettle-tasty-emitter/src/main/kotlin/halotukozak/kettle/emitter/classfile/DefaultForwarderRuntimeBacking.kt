@@ -156,7 +156,7 @@ internal object DefaultForwarderRuntimeBacking {
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                 visitCompanionFieldGetStatic(
                     forwarder.name,
-                    forwarder.companionOuterInternalName,
+                    forwarder.companionOuterInternalName?.toNonEmptyString(),
                     forwarder.companionFieldName,
                     NES("L${forwarder.hostInternalName};"),
                 )
@@ -273,9 +273,9 @@ internal object DefaultForwarderRuntimeBacking {
             if (rootReason == null) {
                 onRoot to (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName)
             } else {
-                val defaultImplsHost = $$"$${spec.rootInternalName}$DefaultImpls"
-                val defaultImplsBytes = hostClassBytes(defaultImplsHost)
-                val fallback = resolve(forwarder.copy(hostInternalName = NES(defaultImplsHost)), defaultImplsBytes)
+                val defaultImplsHost = spec.rootInternalName.child("DefaultImpls")
+                val defaultImplsBytes = hostClassBytes(defaultImplsHost.toString())
+                val fallback = resolve(forwarder.copy(hostInternalName = defaultImplsHost), defaultImplsBytes)
                 val fallbackReason = verify(fallback, defaultImplsBytes)
                 if (fallbackReason == null) {
                     fallback to false

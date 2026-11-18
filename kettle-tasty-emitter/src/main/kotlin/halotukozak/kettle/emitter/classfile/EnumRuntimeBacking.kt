@@ -59,7 +59,7 @@ internal object EnumRuntimeBacking {
         val module =
             // the value is set by the preceding pass; a missing one is a bug that must fail loudly
             @Suppress("ForbiddenMethodCall")
-            requireNotNull(spec.moduleInternalName) { "$root: an EnumClass spec always has a module" }
+            requireNotNull(spec.moduleInternalName) { "$root: an EnumClass spec always has a module" }.toNonEmptyString()
         val entryNames = spec.entryNames
         val arrayDescriptor = NES("[$rootDescriptor")
 
@@ -215,7 +215,7 @@ internal object EnumRuntimeBacking {
      * rule: never trusts the sidecar blindly. Missing -> [BackingResult.Skipped].
      */
     fun apply(spec: RuntimeBackingSpec.EnumClass, rootClassBytes: ByteArray): BackingResult<Applied> {
-        val root = spec.rootInternalName
+        val root = spec.rootInternalName.toNonEmptyString()
         val rootDescriptor = NES("L$root;")
         val declaredEntryFields = readEntryFieldNames(rootClassBytes, rootDescriptor)
 

@@ -54,7 +54,7 @@ private fun ClassFileEditor.Emitter.facadeForwarder(
     // A repeated parameter is a Seq on the Scala side and the host's array on the Kotlin side, so
     // the host lookup and the call use the host descriptor and the trailing Seq is copied into an array.
     val callDescriptor = if (varargElementInternalName != null) hostDescriptor else descriptor
-    when (val shape = shapeOf(hostInternalName)) {
+    when (val shape = shapeOf(hostInternalName.toNonEmptyString())) {
         null -> {
             skippedForwarders += "kettle: $module.$name forwards to $hostInternalName, " +
                 "which has no compiled class file; skipped"
@@ -104,7 +104,7 @@ private fun ClassFileEditor.Emitter.forwarderMethod(
         if (hostIsStatic) {
             loadForwarderArgs(
                 paramDescriptors,
-                varargElementInternalName,
+                varargElementInternalName?.toNonEmptyString(),
             )
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
@@ -114,10 +114,10 @@ private fun ClassFileEditor.Emitter.forwarderMethod(
                 false,
             )
         } else {
-            loadHostInstance(hostInternalName, companionOuterInternalName, companionFieldName)
+            loadHostInstance(hostInternalName.toNonEmptyString(), companionOuterInternalName?.toNonEmptyString(), companionFieldName)
             loadForwarderArgs(
                 paramDescriptors,
-                varargElementInternalName,
+                varargElementInternalName?.toNonEmptyString(),
             )
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
@@ -166,7 +166,7 @@ internal fun ClassFileEditor.Emitter.defaultForwarders(
     // companion's own methods -- identical shape to ModuleFacadeRuntimeBacking's own use of
     // DefaultForwarderRuntimeBacking, just landing on THIS (case-class companion) module class.
     for (declared in spec.facade?.defaultForwarders.orEmpty()) {
-        val hostBytes = hostClassBytes(declared.hostInternalName)
+        val hostBytes = hostClassBytes(declared.hostInternalName.toNonEmptyString())
         val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes)
         val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes)
         if (reason != null) {
@@ -188,7 +188,7 @@ internal fun ClassFileEditor.Emitter.operatorAliasForwarders(
     // identical shape to ModuleFacadeRuntimeBacking's own use of OperatorAliasRuntimeBacking, just
     // landing on THIS (case-class companion) module class.
     for (alias in spec.facade?.operatorAliases.orEmpty()) {
-        val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
+        val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName.toNonEmptyString()))
         if (reason != null) {
             skippedForwarders += reason
         } else {
@@ -210,7 +210,7 @@ internal fun ClassFileEditor.Emitter.fieldForwarders(
     for (forwarder in spec.facade?.fieldForwarders.orEmpty()) {
         val reason = CompanionFieldRuntimeBacking.verify(
             forwarder,
-            hostClassBytes(forwarder.fieldOwnerInternalName),
+            hostClassBytes(forwarder.fieldOwnerInternalName.toNonEmptyString()),
         )
         if (reason != null) {
             skippedForwarders += reason

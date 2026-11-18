@@ -74,6 +74,41 @@ class Scala3TreeTest {
         }
     }
 
+    @Test
+    fun `each variant rejects a part whose name or package disagrees with the unit`() {
+        shouldThrow<IllegalArgumentException> { Scala3ClassUnit(pkg, NES("Foo"), classDef("Bar")) }
+        shouldThrow<IllegalArgumentException> {
+            Scala3ObjectUnit(pkg, NES("Foo"), objectDef("Foo").copy(packageName = NES("other.pkg")))
+        }
+        shouldThrow<IllegalArgumentException> {
+            Scala3ClassAndObjectUnit(pkg, NES("Foo"), classDef("Foo"), objectDef("Bar"))
+        }
+        shouldThrow<IllegalArgumentException> {
+            Scala3ClassAndObjectUnit(
+                pkg,
+                NES("Foo"),
+                classDef("Foo").copy(packageName = NES("other.pkg")),
+                objectDef("Foo"),
+            )
+        }
+    }
+
+    @Test
+    fun `the factory returns the variant matching the parts it is given`() {
+        Scala3SourceUnit(pkg, NES("Foo"), classDef("Foo"), null).shouldBeInstanceOf<Scala3ClassUnit>()
+        Scala3SourceUnit(pkg, NES("Foo"), null, objectDef("Foo")).shouldBeInstanceOf<Scala3ObjectUnit>()
+        Scala3SourceUnit(pkg, NES("Foo"), classDef("Foo"), objectDef("Foo"))
+            .shouldBeInstanceOf<Scala3ClassAndObjectUnit>()
+    }
+
+    @Test
+    fun `a variant exposes its owned part without an unwrap`() {
+        val root: Scala3ClassDef = Scala3ClassUnit(pkg, NES("Foo"), classDef("Foo")).classDef
+        val facade: Scala3ObjectDef = Scala3ObjectUnit(pkg, NES("Foo"), objectDef("Foo")).objectDef
+        root.simpleName shouldEqual NES("Foo")
+        facade.simpleName shouldEqual NES("Foo")
+    }
+
     // --- Scala3TypeParam defaults ---
 
     @Test
@@ -213,7 +248,7 @@ class Scala3TreeTest {
 
     @Test
     fun `layout row - class Foo yields Foo tasty and Foo class only`() {
-        val unit = Scala3SourceUnit(pkg, NES("Foo"), classDef("Foo"), null)
+        val unit = Scala3ClassUnit(pkg, NES("Foo"), classDef("Foo"))
         unit.tastyPath shouldEqual "kettle/emitted/Foo.tasty"
         unit.classPath shouldEqual "kettle/emitted/Foo.class"
         unit.moduleClassPath.shouldBeNull()
@@ -221,14 +256,14 @@ class Scala3TreeTest {
 
     @Test
     fun `layout row - object Foo yields Foo tasty plus Foo class and Foo dollar class`() {
-        val unit = Scala3SourceUnit(pkg, NES("Foo"), null, objectDef("Foo"))
+        val unit = Scala3ObjectUnit(pkg, NES("Foo"), objectDef("Foo"))
         unit.tastyPath shouldEqual "kettle/emitted/Foo.tasty"
         unit.moduleClassPath shouldEqual "kettle/emitted/Foo$.class"
     }
 
     @Test
     fun `layout row - class Foo plus object Foo share one tasty file`() {
-        val unit = Scala3SourceUnit(pkg, NES("Foo"), classDef("Foo"), objectDef("Foo"))
+        val unit = Scala3ClassAndObjectUnit(pkg, NES("Foo"), classDef("Foo"), objectDef("Foo"))
         unit.tastyPath shouldEqual "kettle/emitted/Foo.tasty"
         unit.classPath shouldEqual "kettle/emitted/Foo.class"
         unit.moduleClassPath shouldEqual "kettle/emitted/Foo$.class"
@@ -237,7 +272,7 @@ class Scala3TreeTest {
     @Test
     fun `layout row - top-level defs in Tops-kt yield Tops dollar package tasty`() {
         val facade = Scala3ObjectDef(packageName = pkg, simpleName = NES($$"Tops$package"), isSynthetic = true)
-        val unit = Scala3SourceUnit(pkg, NES($$"Tops$package"), null, facade)
+        val unit = Scala3ObjectUnit(pkg, NES($$"Tops$package"), facade)
         unit.tastyPath shouldEqual $$"kettle/emitted/Tops$package.tasty"
         unit.moduleClassPath shouldEqual $$"kettle/emitted/Tops$package$.class"
     }

@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.asm
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.toNonEmpty
@@ -36,6 +37,23 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
         signature,
         superName?.toString(),
         interfaces.takeIf { it.isNotEmpty() }?.map { it.toString() }?.toTypedArray(),
+    )
+
+    @JvmName("visitWithInternalNames")
+    fun visit(
+        version: ClassFileVersion,
+        access: AccessFlag,
+        name: JvmInternalName,
+        signature: String? = null,
+        superName: JvmInternalName? = null,
+        interfaces: List<JvmInternalName> = emptyList(),
+    ) = visit(
+        version,
+        access,
+        name.toNonEmptyString(),
+        signature,
+        superName?.toNonEmptyString(),
+        interfaces.map { it.toNonEmptyString() },
     )
 
     open fun visitModule(

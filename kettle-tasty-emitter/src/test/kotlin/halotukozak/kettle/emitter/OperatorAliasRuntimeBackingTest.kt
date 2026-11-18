@@ -12,6 +12,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingPass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.support.platformClassLoaderOf
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
@@ -182,12 +183,12 @@ class OperatorAliasRuntimeBackingTest {
         val alias = RuntimeBackingSpec.OperatorAlias(
             name = NES("apply"),
             descriptor = NES("(I)I"),
-            hostInternalName = NES("kettle/sample/Box"),
+            hostInternalName = JvmInternalName("kettle/sample/Box"),
             realMethodName = NES("get"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-            rootInternalName = NES("kettle/sample/Box"),
+            rootInternalName = JvmInternalName("kettle/sample/Box"),
             moduleInternalName = null,
             simpleName = NES("Box"),
             operatorAliases = [alias],
@@ -211,12 +212,12 @@ class OperatorAliasRuntimeBackingTest {
         val alias = RuntimeBackingSpec.OperatorAlias(
             name = NES("apply"),
             descriptor = NES("(I)I"),
-            hostInternalName = NES("kettle/sample/Box"),
+            hostInternalName = JvmInternalName("kettle/sample/Box"),
             realMethodName = NES("invoke"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-            rootInternalName = NES("kettle/sample/Box"),
+            rootInternalName = JvmInternalName("kettle/sample/Box"),
             moduleInternalName = null,
             simpleName = NES("Box"),
             operatorAliases = [alias],
@@ -231,13 +232,13 @@ class OperatorAliasRuntimeBackingTest {
         val good = RuntimeBackingSpec.OperatorAlias(
             name = NES("apply"),
             descriptor = NES("(I)I"),
-            hostInternalName = NES("kettle/sample/Box"),
+            hostInternalName = JvmInternalName("kettle/sample/Box"),
             realMethodName = NES("get"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val bad = good.copy(name = NES("unary_-"), realMethodName = NES("doesNotExist"))
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-            rootInternalName = NES("kettle/sample/Box"),
+            rootInternalName = JvmInternalName("kettle/sample/Box"),
             moduleInternalName = null,
             simpleName = NES("Box"),
             operatorAliases = [good, bad],
@@ -263,7 +264,7 @@ class OperatorAliasRuntimeBackingTest {
         val alias = RuntimeBackingSpec.OperatorAlias(
             name = NES("apply"),
             descriptor = NES("(I)I"),
-            hostInternalName = NES("kettle/sample/Box"),
+            hostInternalName = JvmInternalName("kettle/sample/Box"),
             realMethodName = NES("get"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
@@ -275,7 +276,7 @@ class OperatorAliasRuntimeBackingTest {
         val alias = RuntimeBackingSpec.OperatorAlias(
             name = NES("apply"),
             descriptor = NES("(I)I"),
-            hostInternalName = NES("kettle/sample/Box"),
+            hostInternalName = JvmInternalName("kettle/sample/Box"),
             realMethodName = NES("get"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
@@ -288,7 +289,7 @@ class OperatorAliasRuntimeBackingTest {
         val alias = RuntimeBackingSpec.OperatorAlias(
             name = NES("apply"),
             descriptor = NES("(I)I"),
-            hostInternalName = NES("kettle/sample/Box"),
+            hostInternalName = JvmInternalName("kettle/sample/Box"),
             realMethodName = NES("get"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
@@ -301,8 +302,8 @@ class OperatorAliasRuntimeBackingTest {
     @Test
     fun `ModuleFacadeRuntimeBacking really emits and calls a GETSTATIC_INSTANCE operator alias`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/OpsHost"),
-            moduleInternalName = NES("kettle/sample/OpsHost$"),
+            rootInternalName = JvmInternalName("kettle/sample/OpsHost"),
+            moduleInternalName = JvmInternalName("kettle/sample/OpsHost$"),
             simpleName = NES("OpsHost"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -311,7 +312,7 @@ class OperatorAliasRuntimeBackingTest {
                     RuntimeBackingSpec.OperatorAlias(
                         name = NES("apply"),
                         descriptor = NES("(I)I"),
-                        hostInternalName = NES("kettle/sample/OpsHost"),
+                        hostInternalName = JvmInternalName("kettle/sample/OpsHost"),
                         realMethodName = NES("invoke"),
                         receiverSource = DefaultReceiverSource.GETSTATIC_INSTANCE,
                     ),
@@ -347,10 +348,10 @@ class OperatorAliasRuntimeBackingTest {
         val alias = RuntimeBackingSpec.OperatorAlias(
             name = NES("apply"),
             descriptor = NES("(I)I"),
-            hostInternalName = NES($$"kettle/sample/Point$Companion"),
+            hostInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
             realMethodName = NES("invoke"),
             receiverSource = DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
-            companionOuterInternalName = NES("kettle/sample/Point"),
+            companionOuterInternalName = JvmInternalName("kettle/sample/Point"),
             companionFieldName = NES("Companion"),
         )
         OperatorAliasRuntimeBacking.verify(alias, stubCompanionBytes()).shouldBeNull()
@@ -425,12 +426,12 @@ class OperatorAliasRuntimeBackingTest {
         val alias = RuntimeBackingSpec.OperatorAlias(
             name = NES("apply"),
             descriptor = NES("(I)I"),
-            hostInternalName = NES("kettle/sample/Box"),
+            hostInternalName = JvmInternalName("kettle/sample/Box"),
             realMethodName = NES("get"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.OperatorAliasRoot(
-            rootInternalName = NES("kettle/sample/Box"),
+            rootInternalName = JvmInternalName("kettle/sample/Box"),
             moduleInternalName = null,
             simpleName = NES("Box"),
             operatorAliases = [alias],

@@ -23,6 +23,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.model.scala3.scalaJvmName
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
@@ -48,9 +49,9 @@ private val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = NES("Lkotlin/jvm/internal/De
  */
 internal fun buildDefaultForwarder(
     def: Scala3DefDef,
-    host: NonEmptyString,
+    host: JvmInternalName,
     receiverSource: DefaultReceiverSource,
-    companionOuterInternalName: NonEmptyString? = null,
+    companionOuterInternalName: JvmInternalName? = null,
     companionFieldName: NonEmptyString? = null,
     valueClassUnderlying: Scala3Param? = null,
 ): DefaultForwarder? = nullable {
@@ -168,9 +169,9 @@ internal fun buildDefaultForwarder(
  */
 internal fun buildOperatorAlias(
     def: Scala3DefDef,
-    host: NonEmptyString,
+    host: JvmInternalName,
     receiverSource: DefaultReceiverSource,
-    companionOuterInternalName: NonEmptyString? = null,
+    companionOuterInternalName: JvmInternalName? = null,
     companionFieldName: NonEmptyString? = null,
 ): OperatorAlias? = nullable {
     val operatorRealName = (def.synthesis as? Scala3OperatorAlias)?.realMethodName
@@ -230,7 +231,7 @@ private fun encodedNameForwardDescriptor(def: Scala3DefDef): NonEmptyString? = n
  */
 internal fun buildValueClassMemberBridge(
     def: Scala3DefDef,
-    host: NonEmptyString,
+    host: JvmInternalName,
     underlyingFieldName: NonEmptyString,
 ): ValueClassMemberBridge? = if (!def.valueClassMemberBridge || def.synthesis != null) {
     null
@@ -268,7 +269,7 @@ internal fun buildValueClassMemberBridge(
  */
 internal fun buildValueClassMemberBridge(
     value: Scala3ValDef,
-    host: NonEmptyString,
+    host: JvmInternalName,
     underlyingFieldName: NonEmptyString,
 ): ValueClassMemberBridge? = ifOrNull(value.valueClassMemberBridge) {
     catchToNull {
@@ -289,9 +290,9 @@ internal fun buildValueClassMemberBridge(
  */
 internal fun buildGetterBridge(
     value: Scala3ValDef,
-    host: NonEmptyString,
+    host: JvmInternalName,
     receiverSource: DefaultReceiverSource,
-    companionOuterInternalName: NonEmptyString? = null,
+    companionOuterInternalName: JvmInternalName? = null,
     companionFieldName: NonEmptyString? = null,
 ): DirectBoxBridge? = ifOrNull(value.directBridgeGetter) {
     catchToNull {
@@ -324,9 +325,9 @@ internal fun buildGetterBridge(
  */
 internal fun buildDirectBoxBridge(
     def: Scala3DefDef,
-    host: NonEmptyString,
+    host: JvmInternalName,
     receiverSource: DefaultReceiverSource,
-    companionOuterInternalName: NonEmptyString? = null,
+    companionOuterInternalName: JvmInternalName? = null,
     companionFieldName: NonEmptyString? = null,
 ): DirectBoxBridge? = nullable {
     assume(def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver)
@@ -409,13 +410,13 @@ internal fun Scala3DefDef.boxedReturn(): BoxedReturn? = suspendClause?.boxedRetu
  * checks kotlinc's real compiled descriptor (see [SuspendRuntimeBacking]). Returns null when [def]'s
  * descriptor is not computable, mirroring every other builder in this file's never-throw contract.
  */
-internal fun classMemberSuspendForwarder(def: Scala3DefDef, host: NonEmptyString): Forwarder? = nullable {
+internal fun classMemberSuspendForwarder(def: Scala3DefDef, host: JvmInternalName): Forwarder? = nullable {
     val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
     Forwarder(
         name = def.name,
         descriptor = descriptors.facade,
         hostDescriptor = descriptors.host,
-        varargElementInternalName = descriptors.varargElementInternalName,
+        varargElementInternalName = descriptors.varargElementInternalName?.toInternalName(),
         hostInternalName = host,
         hostIsStatic = false,
         hostName = def.jvmMethodName ?: def.name,
