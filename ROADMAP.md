@@ -299,6 +299,9 @@ before any batch is migrated.
 - 📋 **v0.34 kettle-runtime Expansion (PLANNED, drafted 2026-11-16; scope NOT yet approved)** — user request 2026-11-16: develop `kettle-runtime` (today about 130 lines of Scala: `Unit` conversions and extractor, `suspend`/`suspend2`/`suspend3`, `Future.toSuspend`, `CoroutineSuspended`), starting with an audit of what it should offer. Audit scope: how Scala code uses Kotlin collections today (`List`, `Set`, `Map`, `Sequence`, `Iterable`, `Array`: `map`/`flatMap`/extension ergonomics, conversions both ways), plus nullability, `Pair`/`Triple`, `Result`, ranges, lambdas and function types, and any other friction found in real consumers (arrow, ktor, kotlinx-html, kotest, koin). Prior art to review: the April 2026 `KotlinScalaConversion` typeclass (removed by the `reset all` commit 8342692b2) and `research/kettle-runtime-expansion-candidates.md` (coroutines-focused, written 2026-10-27, uses the old `dev.kettle` package). Every claim about what works today is verified with real Scala code before it is written down or published on the site. Phases 220-223.
   <!-- phases: 216, 217, 218, 219 -->
 
+- 📋 **v0.35 Suppress Removal (PLANNED, drafted 2026-11-18; scope NOT yet approved)** — user request 2026-11-18: an attempt to get rid of the `@Suppress` annotations in the code. Phase 192 left every remaining suppress justified under a one-way ceiling (`.github/suppress-budget.txt`); this milestone tries to remove the justified ones too, by fixing the cause instead of silencing it. **Approach:** (1) census of every remaining suppress by rule (`ForbiddenMethodCall` on `requireNotNull` is the largest group, then `UNCHECKED_CAST`, `UnusedReceiverParameter`, `DEPRECATION`, `SameReturnValue`, `RedundantSuspendModifier`), each classified as removable by a type or model change (for example sealed variants as in the Scala3SourceUnit split, a checked cast helper, a narrower API), removable by a config change (a per-file rule exemption in `.editorconfig` or `detekt.yml` where the rule is wrong for that file, as done for `NES`), or genuinely irremovable (interop with a Java or ASM API that forces it); (2) removal slices, test first, behaviour and emitted bytes unchanged, the budget lowered in the same change; (3) a closing census that records the final number and the reason for every suppress left. **Principles:** the budget only goes down; a suppress is removed by fixing the cause, not by moving it into a baseline or a broader exemption; a rule disabled globally needs a recorded user decision; no new suppress is introduced to remove another. Interacts with v0.30 (IDIOM-07 sealed variants already target the `requireNotNull` group) and the detekt baselines (their count may only shrink too). Phases 228-230.
+  <!-- phases: 228, 229, 230 -->
+
 - 📋 **v1.0.0 Public Release (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-13)** — user decision 2026-11-13: making
   the repository public is its own milestone, and the version 1.0.0 is reserved for it. Starts after v0.24 (public-ready
   docs and repository), v0.27 if the cleanup is kept before it, and v0.28 (publishing CI); every 0.x milestone is a pre-public one.
@@ -836,6 +839,9 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
   - [ ] 224-05-PLAN.md — delete the transitional factory, closing census (wave 3)
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
 - [ ] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker.
+- [ ] **Phase 228: SUPPRESS-CENSUS-01** (v0.35) — census of every remaining suppress by rule and file, each classified removable by model change, removable by config, or irremovable, with the reason.
+- [ ] **Phase 229: SUPPRESS-REMOVE-01** (v0.35) — removal slices for the removable groups, test first, bytes unchanged, budget lowered with each slice.
+- [ ] **Phase 230: SUPPRESS-CLOSE-01** (v0.35) — closing census, the reason recorded for every suppress that stays, docs, closure.
 
 ## Phase Details
 
@@ -1968,6 +1974,37 @@ Plans:
 - [ ] 227-03-PLAN.md — measure the built-in rule sets (complexity, style, potential-bugs, performance, naming, comments, coroutines) over the whole repo; pick the rules whose findings are mostly true positives; add a ratchet so baseline counts can only shrink (detekt does not fail on stale baseline entries)
 
 ---
+
+### Phase 228: SUPPRESS-CENSUS-01 — Census of Every Remaining Suppress
+
+**Milestone**: v0.35 (drafted 2026-11-18, scope not yet approved)
+**Goal:** a list of every `@Suppress`, `@file:Suppress` and `@nowarn` still in tracked code, grouped by rule, each classified: removable by a type or model change, removable by a config change, or irremovable with the reason. Measurement first; no production edit.
+**Requirements**: SUPPR-01
+**Success criteria:**
+1. The count matches `.github/suppress-budget.txt`; the list names file, rule and the classification of each.
+2. Every "removable" entry names the concrete change (type, helper, config) and the files it touches; every "irremovable" entry names the API that forces it.
+3. A ranked order of removal slices, with conflicts against open pull requests noted.
+
+### Phase 229: SUPPRESS-REMOVE-01 — Remove the Removable Suppresses
+
+**Milestone**: v0.35
+**Goal:** remove the suppresses classified removable, one group per slice, test first, emitted bytes unchanged, `.github/suppress-budget.txt` lowered in the same change.
+**Requirements**: SUPPR-02
+**Depends on:** Phase 228.
+**Success criteria:**
+1. Each slice lowers the budget by exactly the number of suppresses it removes and adds none.
+2. No rule is disabled globally or moved into a baseline to achieve a removal.
+3. CI is green on every slice and the javap-parity and SHA-256 pins are unchanged.
+
+### Phase 230: SUPPRESS-CLOSE-01 — Closing Census and Documentation
+
+**Milestone**: v0.35
+**Goal:** the final suppress count and the reason for each remaining one are recorded, and the contributor docs state the policy.
+**Requirements**: SUPPR-03
+**Depends on:** Phase 229.
+**Success criteria:**
+1. The closing census equals the budget and every remaining suppress has a recorded reason.
+2. `docs/contributing` states that the budget only goes down and how a suppress is justified.
 
 ## v0.31 Requirements
 

@@ -25,10 +25,16 @@ v0.22 is archived in `milestones/v0.22-REQUIREMENTS.md`. Research behind this mi
 ## v0.24 Requirements
 
 - [ ] **DETEKT-01** (Phase 227): detekt runs in CI in its own job, with type resolution over every Kotlin module, and fails on a new `!!`, ZipFile import, planning-identifier or KNOWN-GAP comment, `requireNotNull` call or `shouldBe`/`shouldNotBe` import; baselines hold only pre-existing violations (`requireNotNull` boundary sites carry a justified `@Suppress` instead), and the built-in rule sets are measured and the useful ones enabled.
+- [ ] **SUPPR-01** (Phase 228): Every remaining suppress is listed by rule and file and classified removable by model change, removable by config, or irremovable with the reason.
+- [ ] **SUPPR-02** (Phase 229): The removable suppresses are removed by fixing the cause, the budget is lowered with each slice, and no rule is disabled globally or baselined to do it.
+- [ ] **SUPPR-03** (Phase 230): The closing census equals the budget, each remaining suppress has a recorded reason, and the contributor docs state the policy.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | DETEKT-01 | 227 | Pending |
+| SUPPR-01 | 228 | Pending |
+| SUPPR-02 | 229 | Pending |
+| SUPPR-03 | 230 | Pending |
 
 ## Carried over (not part of v0.29)
 
