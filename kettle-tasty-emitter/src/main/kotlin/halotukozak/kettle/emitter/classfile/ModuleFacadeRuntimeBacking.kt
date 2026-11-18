@@ -26,6 +26,7 @@ import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsB
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.util.BreakContext
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
@@ -60,13 +61,20 @@ import org.objectweb.asm.Label
  * makes `long`/`double` parameters land in the right slots).
  */
 internal object ModuleFacadeRuntimeBacking {
+    private fun ((JvmInternalName) -> ByteArray?).byNonEmptyName(): (NonEmptyString) -> ByteArray? =
+        { name -> this(JvmInternalName(name.toString())) }
+
+    private fun MutableMap<JvmInternalName, ByteArray>.putAllByName(classes: Map<NonEmptyString, ByteArray>) {
+        for ((name, bytes) in classes) this[JvmInternalName(name.toString())] = bytes
+    }
+
     /** [apply]'s payload. [moduleBytes] is the freshly built module class; [skippedMembers] names every
      *  forwarder that was NOT emitted; [extraClasses] are the classes the emitted forwarders instantiate, by
      *  internal name, that the caller must write next to the module class. */
     class Applied(
         val moduleBytes: ByteArray,
         val skippedMembers: List<String>,
-        val extraClasses: Map<NonEmptyString, ByteArray> = emptyMap(),
+        val extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
     )
 
     /** Loads `descriptors` onto the stack starting at [firstSlot], advancing by each type's real slot width. */
@@ -158,7 +166,7 @@ internal object ModuleFacadeRuntimeBacking {
         }
     }
 
-    private val SCALA_SEQ_INTERNAL_NAME = NES("scala/collection/immutable/Seq")
+    private val SCALA_SEQ_INTERNAL_NAME = JvmInternalName("scala/collection/immutable/Seq")
 
     /**
      * Loads the leading args, then converts the trailing `scala.collection.immutable.Seq` argument into the
@@ -170,7 +178,7 @@ internal object ModuleFacadeRuntimeBacking {
      */
     internal fun MethodVisitor.loadArgsBridgingTrailingSeq(
         facadeParams: List<Type>,
-        elementInternalName: NonEmptyString,
+        elementInternalName: JvmInternalName,
         firstSlot: Int,
     ) {
         val seqSlot = loadArgs(facadeParams.dropLast(1), firstSlot)
@@ -201,9 +209,9 @@ internal object ModuleFacadeRuntimeBacking {
     )
 
     /** Pops the length and pushes a new array: `NEWARRAY` for a primitive-array descriptor, else `ANEWARRAY`. */
-    private fun MethodVisitor.visitNewArray(elementInternalName: NonEmptyString) {
-        if (elementInternalName.isPrimitiveArrayDescriptor) {
-            visitIntInsn(Opcode.NEWARRAY, NEW_ARRAY_TYPES.getValue(elementInternalName[1]).underlying)
+    private fun MethodVisitor.visitNewArray(elementInternalName: JvmInternalName) {
+        if (elementInternalName.toNonEmptyString().isPrimitiveArrayDescriptor) {
+            visitIntInsn(Opcode.NEWARRAY, NEW_ARRAY_TYPES.getValue(elementInternalName.toString()[1]).underlying)
         } else {
             visitTypeInsn(Opcode.ANEWARRAY, elementInternalName)
         }
@@ -211,12 +219,12 @@ internal object ModuleFacadeRuntimeBacking {
 
     /** A real, accessible superclass `<init>` [ClassFileEditor.moduleClass] can safely delegate to. */
     private data class SuperInit(
-        val internalName: NonEmptyString,
+        val internalName: JvmInternalName,
         val descriptor: NonEmptyString,
         val args: List<ClassFileEditor.SuperCtorArg> = [],
     )
 
-    private val OBJECT_INTERNAL_NAME = NES("java/lang/Object")
+    private val OBJECT_INTERNAL_NAME = JvmInternalName("java/lang/Object")
     private val PLAIN_NO_ARG_INIT_DESC = JvmNames.NO_ARG_VOID_DESCRIPTOR
 
     /**
@@ -233,9 +241,9 @@ internal object ModuleFacadeRuntimeBacking {
      * fallback behaviour — rather than emitting a `super()` call that would fail to link.
      */
     private fun resolveSuperInit(
-        parentInternalName: NonEmptyString?,
-        rootInternalName: NonEmptyString,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
+        parentInternalName: JvmInternalName?,
+        rootInternalName: JvmInternalName,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): SuperInit = nullable {
         val bytes = hostClassBytes(parentInternalName.nn()).nn()
 
@@ -279,9 +287,9 @@ internal object ModuleFacadeRuntimeBacking {
             SuperCtorArgCandidate
 
         data class StaticAccessor(
-            val ownerInternalName: NonEmptyString,
+            val ownerInternalName: JvmInternalName,
             val name: NonEmptyString,
-            val paramInternalName: NonEmptyString,
+            val paramInternalName: JvmInternalName,
             override val returnDescriptor: NonEmptyString,
         ) : SuperCtorArgCandidate
 
@@ -289,7 +297,7 @@ internal object ModuleFacadeRuntimeBacking {
          *  `access$get` bridge of its own — the fourth, last-resort tier. Never placed in the main `pool`;
          *  only consulted per-parameter when the accessible pool has zero matches. */
         data class PrivateField(
-            val ownerInternalName: NonEmptyString,
+            val ownerInternalName: JvmInternalName,
             val name: NonEmptyString,
             override val returnDescriptor: NonEmptyString,
         ) : SuperCtorArgCandidate
@@ -346,10 +354,10 @@ internal object ModuleFacadeRuntimeBacking {
      * `super()` call it cannot prove links to a real, correctly-typed value.
      */
     private fun getterSourcedSuperInit(
-        parentInternalName: NonEmptyString,
+        parentInternalName: JvmInternalName,
         parentBytes: ByteArray,
-        rootInternalName: NonEmptyString,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
+        rootInternalName: JvmInternalName,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): SuperInit? = nullable {
         val parentReader = ClassReader(parentBytes)
         assume(!parentReader.access.isAbstract)
@@ -403,7 +411,7 @@ internal object ModuleFacadeRuntimeBacking {
             []
         } else {
             generateSequence(rootInternalName to rootBytes) { [_, bytes] ->
-                val superName = ClassReader(bytes).superName
+                val superName = JvmInternalName(ClassReader(bytes).superName.toString())
                 ifOrNull(superName != OBJECT_INTERNAL_NAME) {
                     hostClassBytes(superName)?.let { superName to it }
                 }
@@ -436,7 +444,7 @@ internal object ModuleFacadeRuntimeBacking {
                         name.startsWith($$"access$get") && access.isStatic && access.isPublic -> {
                             val paramInternalName = methodType.argumentTypes.singleOrNull()?.descriptor?.takeIf {
                                 it.startsWith("L") && it.endsWith(";")
-                            }?.removeSurrounding("L", ";")
+                            }?.removeSurrounding("L", ";")?.let { JvmInternalName(it.toString()) }
 
                             if (paramInternalName != null && paramInternalName in chainInternalNames) {
                                 pool += SuperCtorArgCandidate.StaticAccessor(
@@ -466,7 +474,7 @@ internal object ModuleFacadeRuntimeBacking {
             args += when (match) {
                 is SuperCtorArgCandidate.InstanceGetter -> {
                     ClassFileEditor.SuperCtorArg.HostGetter(
-                        rootInternalName,
+                        rootInternalName.toNonEmptyString(),
                         match.name,
                         descriptor,
                     )
@@ -474,18 +482,18 @@ internal object ModuleFacadeRuntimeBacking {
 
                 is SuperCtorArgCandidate.StaticAccessor -> {
                     ClassFileEditor.SuperCtorArg.HostStaticAccessor(
-                        rootInternalName,
-                        match.ownerInternalName,
+                        rootInternalName.toNonEmptyString(),
+                        match.ownerInternalName.toNonEmptyString(),
                         match.name,
-                        match.paramInternalName,
+                        match.paramInternalName.toNonEmptyString(),
                         descriptor,
                     )
                 }
 
                 is SuperCtorArgCandidate.PrivateField -> {
                     ClassFileEditor.SuperCtorArg.HostPrivateField(
-                        rootInternalName,
-                        match.ownerInternalName,
+                        rootInternalName.toNonEmptyString(),
+                        match.ownerInternalName.toNonEmptyString(),
                         match.name,
                         descriptor,
                     )
@@ -497,7 +505,7 @@ internal object ModuleFacadeRuntimeBacking {
 
     /** True when [hostBytes] declares a `public static final INSTANCE` field of exactly `L<hostInternalName>;`
      *  -- a real Kotlin singleton, never a `$package` facade's own synthetic, kotlinc-never-compiled name. */
-    private fun declaresInstanceField(hostBytes: ByteArray, hostInternalName: NonEmptyString): Boolean {
+    private fun declaresInstanceField(hostBytes: ByteArray, hostInternalName: JvmInternalName): Boolean {
         var found = false
         ClassReader(hostBytes).visit(
             onField = { access, name, descriptor ->
@@ -535,11 +543,11 @@ internal object ModuleFacadeRuntimeBacking {
      */
     private fun readHostAccessWithInheritedStatics(
         hostBytes: ByteArray,
-        classBytes: (NonEmptyString) -> ByteArray?,
+        classBytes: (JvmInternalName) -> ByteArray?,
     ): Map<NonEmptyString, AccessFlag> {
         val access = readHostAccess(hostBytes).toMutableMap()
         val parents = generateSequence(hostBytes) { bytes ->
-            val superName = ClassReader(bytes).superName
+            val superName = JvmInternalName(ClassReader(bytes).superName.toString())
             ifOrNull(superName != OBJECT_INTERNAL_NAME) { classBytes(superName) }
         }.drop(1).take(MAX_SUPERCLASS_CHAIN_HOPS)
         for (parentBytes in parents) {
@@ -574,21 +582,24 @@ internal object ModuleFacadeRuntimeBacking {
      */
     fun apply(
         spec: RuntimeBackingSpec.ModuleFacade,
-        externalClassBytes: (NonEmptyString) -> ByteArray? = { null },
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
+        externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): BackingResult<Applied> {
         val moduleInternalName = spec.moduleInternalName ?: return BackingResult.Skipped(
             "kettle: ModuleFacadeRuntimeBacking.apply called with " + "moduleInternalName='null' -- not a usable ModuleFacade spec",
         )
 
-        // One real-class read per distinct host, not per member.
-        val hostShapes = mutableMapOf<NonEmptyString, Map<NonEmptyString, AccessFlag>?>()
+        val hostClassBytesByName = hostClassBytes.byNonEmptyName()
+        val externalClassBytesByName = externalClassBytes.byNonEmptyName()
 
-        fun shapeOf(host: NonEmptyString): Map<NonEmptyString, AccessFlag>? =
+        // One real-class read per distinct host, not per member.
+        val hostShapes = mutableMapOf<JvmInternalName, Map<NonEmptyString, AccessFlag>?>()
+
+        fun shapeOf(host: JvmInternalName): Map<NonEmptyString, AccessFlag>? =
             hostShapes.getOrPut(host) { hostClassBytes(host)?.let { readHostAccessWithInheritedStatics(it, hostClassBytes) } }
 
         val skippedMembers = mutableListOf<String>()
-        val extraClasses = linkedMapOf<NonEmptyString, ByteArray>()
+        val extraClasses = linkedMapOf<JvmInternalName, ByteArray>()
 
         context(_: BreakContext)
         fun skip(reason: String): Nothing {
@@ -596,12 +607,12 @@ internal object ModuleFacadeRuntimeBacking {
             abort()
         }
 
-        val superInit = resolveSuperInit(spec.parentInternalName?.toNonEmptyString(), spec.rootInternalName.toNonEmptyString(), hostClassBytes)
+        val superInit = resolveSuperInit(spec.parentInternalName, spec.rootInternalName, hostClassBytes)
 
         val moduleBytes = ClassFileEditor.moduleClass(
             moduleInternalName.toNonEmptyString(),
             interfaces = spec.interfaceInternalNames.map { it.toNonEmptyString() },
-            superInternalName = superInit.internalName,
+            superInternalName = superInit.internalName.toNonEmptyString(),
             superInitDescriptor = superInit.descriptor,
             superInitArgs = superInit.args,
         ) {
@@ -617,7 +628,7 @@ internal object ModuleFacadeRuntimeBacking {
             val resolvedForwarders = spec.facade.forwarders.mapNotNull { forwarder ->
                 nullable {
                     val [name, _, hostInternalName, hostIsStatic, hostName, _, _, hostNameResolution, hostDescriptor] = forwarder
-                    val shape = shapeOf(hostInternalName.toNonEmptyString()) ?: skip(
+                    val shape = shapeOf(hostInternalName) ?: skip(
                         "kettle: $moduleInternalName.$name forwards to $hostInternalName, which has no compiled class file; skipped",
                     )
                     val effectiveHostName: NonEmptyString
@@ -663,16 +674,16 @@ internal object ModuleFacadeRuntimeBacking {
                     val transplantOps: List<(MethodVisitor) -> Unit>? = when {
                         forwarder.reifiedClassParams.isNotEmpty() -> when (
                             val result = ReifiedClassVariantRewriter.rewrite(
-                                hostClassBytes(hostInternalName.toNonEmptyString()).nn(),
+                                hostClassBytes(hostInternalName).nn(),
                                 effectiveHostName,
                                 hostDescriptor,
                                 forwarder.reifiedClassParams,
-                                hostClassBytes,
-                                externalClassBytes,
+                                hostClassBytesByName,
+                                externalClassBytesByName,
                             )
                         ) {
                             is ReifiedClassVariantRewriter.Result.Ok -> {
-                                extraClasses += result.extraClasses
+                                extraClasses.putAllByName(result.extraClasses)
                                 result.ops
                             }
                             is ReifiedClassVariantRewriter.Result.Skip -> skip(result.reason)
@@ -687,7 +698,7 @@ internal object ModuleFacadeRuntimeBacking {
                             hostInternalName.toNonEmptyString(),
                             effectiveHostName,
                             hostDescriptor,
-                            hostClassBytes,
+                            hostClassBytesByName,
                         )) {
                             is Ok -> result.ops
                             is Skip -> skip(result.reason)
@@ -718,7 +729,7 @@ internal object ModuleFacadeRuntimeBacking {
                             if (varargElementInternalName != null) {
                                 loadArgsBridgingTrailingSeq(
                                     descriptorTpe.argumentTypes,
-                                    varargElementInternalName.toNonEmptyString(),
+                                    varargElementInternalName,
                                     firstSlot = 1,
                                 )
                             } else {
@@ -765,7 +776,7 @@ internal object ModuleFacadeRuntimeBacking {
                             if (varargElementInternalName != null) {
                                 loadArgsBridgingTrailingSeq(
                                     descriptorTpe.argumentTypes,
-                                    varargElementInternalName.toNonEmptyString(),
+                                    varargElementInternalName,
                                     firstSlot = 1,
                                 )
                             } else {
@@ -801,7 +812,7 @@ internal object ModuleFacadeRuntimeBacking {
             // SuspendRuntimeBacking.resolve FIRST, whose own skip reason is "suspend forwarder"-prefixed, so a
             // suspend-specific real-descriptor mismatch is diagnosable as such in a build log.
             for (forwarder in spec.facade.suspendForwarders) {
-                when (val resolved = SuspendRuntimeBacking.resolve(forwarder, hostClassBytes(forwarder.hostInternalName.toNonEmptyString()))) {
+                when (val resolved = SuspendRuntimeBacking.resolve(forwarder, hostClassBytes(forwarder.hostInternalName))) {
                     is BackingResult.Skipped -> skippedMembers += resolved.reason
 
                     is BackingResult.Backed -> {
@@ -886,7 +897,7 @@ internal object ModuleFacadeRuntimeBacking {
             // being emitted -- never bytecode that lies.
             val rewrittenDefaultBridges = mutableMapOf<Pair<NonEmptyString, NonEmptyString>, ReifiedClassVariantRewriter.Result>()
             for (declared in spec.facade.defaultForwarders) {
-                val hostBytes = hostClassBytes(declared.hostInternalName.toNonEmptyString())
+                val hostBytes = hostClassBytes(declared.hostInternalName)
                 val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes)
                 val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes)
                 when {
@@ -901,15 +912,15 @@ internal object ModuleFacadeRuntimeBacking {
                                 bridge,
                                 forwarder.defaultMethodDescriptor,
                                 forwarder.reifiedClassParams,
-                                hostClassBytes,
-                                externalClassBytes,
+                                hostClassBytesByName,
+                                externalClassBytesByName,
                             )
                         }
                         when (rewritten) {
                             is ReifiedClassVariantRewriter.Result.Skip -> skippedMembers += rewritten.reason
 
                             is ReifiedClassVariantRewriter.Result.Ok -> {
-                                extraClasses += rewritten.extraClasses
+                                extraClasses.putAllByName(rewritten.extraClasses)
                                 method(bridge, bridgeDescriptor, AccessFlag.PUBLIC or AccessFlag.SYNTHETIC) {
                                     for (op in rewritten.ops) op(this)
                                     emitReturn(Type.getReturnType(bridgeDescriptor))
@@ -933,7 +944,7 @@ internal object ModuleFacadeRuntimeBacking {
             // of bouncing through kotlinc's own `$default`. Verified against the real host's own
             // compiled bytes before being emitted -- never bytecode that lies.
             for (alias in spec.facade.operatorAliases) {
-                val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName.toNonEmptyString()))
+                val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
                 if (reason != null) {
                     skippedMembers += reason
                 } else {
@@ -954,7 +965,7 @@ internal object ModuleFacadeRuntimeBacking {
             // same transplant-or-skip treatment the ordinary forwarders loop above already applies.
             val resolvedBridges = spec.facade.directBoxBridges.mapNotNull { declared ->
                 nullable {
-                    val hostBytesForBridge = hostClassBytes(declared.hostInternalName.toNonEmptyString())
+                    val hostBytesForBridge = hostClassBytes(declared.hostInternalName)
                     val bridge = when (val resolved = DirectBoxBridgeRuntimeBacking.resolve(declared, hostBytesForBridge)) {
                         is BackingResult.Backed -> resolved.value
                         is BackingResult.Skipped -> skip(resolved.reason)
@@ -973,7 +984,7 @@ internal object ModuleFacadeRuntimeBacking {
                             bridge.hostInternalName.toNonEmptyString(),
                             bridge.hostName,
                             bridge.hostDescriptor,
-                            hostClassBytes,
+                            hostClassBytesByName,
                         )) {
                             is Ok -> result.ops
                             is Skip -> skip(result.reason)
@@ -1000,7 +1011,7 @@ internal object ModuleFacadeRuntimeBacking {
             for (forwarder in spec.facade.fieldForwarders) {
                 val reason = CompanionFieldRuntimeBacking.verify(
                     forwarder,
-                    hostClassBytes(forwarder.fieldOwnerInternalName.toNonEmptyString()),
+                    hostClassBytes(forwarder.fieldOwnerInternalName),
                 )
                 if (reason != null) {
                     skippedMembers += (reason)
@@ -1020,7 +1031,7 @@ internal object ModuleFacadeRuntimeBacking {
             //
             // Doesn't fix the reverse direction: a facade instance passed into real Kotlin `is Off` is a
             // hard JVM `instanceof`, unaffected by this override. Still open.
-            if (hostClassBytes(spec.rootInternalName.toNonEmptyString()) != null) {
+            if (hostClassBytes(spec.rootInternalName) != null) {
                 method(NES("equals"), NES("(Ljava/lang/Object;)Z")) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitVarInsn(Opcode.ALOAD, 1)

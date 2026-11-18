@@ -12,7 +12,6 @@ import halotukozak.kettle.metadata.MetadataModuleExtractor
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.UnsupportedFeature
 import halotukozak.kettle.util.JvmInternalName
-import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.ZipFile
 import java.io.BufferedOutputStream
 import java.nio.file.Files
@@ -81,7 +80,7 @@ object DerivedJarAssembler {
             extracted.diagnostics,
             workRoot,
             outJar,
-            { name -> classpathIndex.bytesOf(JvmInternalName(name.toString())) },
+            classpathIndex::bytesOf,
         )
     }
 
@@ -91,7 +90,7 @@ object DerivedJarAssembler {
         frontEndDiagnostics: List<MetadataDiagnostic>,
         workRoot: Path,
         outJar: Path,
-        classpathClassBytes: (NonEmptyString) -> ByteArray?,
+        classpathClassBytes: (JvmInternalName) -> ByteArray?,
     ): DerivedJar {
         val work = Files.createDirectories(workRoot.resolve("derived-work"))
 
