@@ -220,8 +220,8 @@ class EnumRuntimeBackingTest {
         val facts = ClassFileFacts.read(bytes)
 
         facts shouldHaveInternalName JvmInternalName("kettle/sample/Color$")
-        facts.interfaces shouldContain NES($$"scala/deriving/Mirror$Sum")
-        facts.interfaces shouldContain NES("java/io/Serializable")
+        facts.interfaces shouldContain JvmInternalName($$"scala/deriving/Mirror$Sum")
+        facts.interfaces shouldContain JvmInternalName("java/io/Serializable")
         facts shouldHaveField ("MODULE$" to "Lkettle/sample/Color$;")
         facts shouldHaveField ("RED" to colorRootDescriptor)
         facts shouldHaveField ("GREEN" to colorRootDescriptor)

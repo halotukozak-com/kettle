@@ -6,7 +6,7 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveMethod
-import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.urlClassLoaderOf
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -59,8 +59,8 @@ class EnumRuntimeBackingTest {
         root.shouldHaveMethod("productArity", "()I")
         root.shouldHaveMethod("productElement", "(I)Ljava/lang/Object;")
         root.shouldHaveMethod("productPrefix", "()Ljava/lang/String;")
-        root.interfaces shouldContain NES("scala/Product")
-        root.interfaces shouldContain NES("scala/reflect/Enum")
+        root.interfaces shouldContain JvmInternalName("scala/Product")
+        root.interfaces shouldContain JvmInternalName("scala/reflect/Enum")
     }
 
     @Test

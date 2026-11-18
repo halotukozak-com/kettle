@@ -196,8 +196,8 @@ class CaseClassRuntimeBackingTest {
         val facts = ClassFileFacts.read(bytes)
 
         facts shouldHaveInternalName JvmInternalName("kettle/sample/Point$")
-        facts.interfaces shouldContain NES($$"scala/deriving/Mirror$Product")
-        facts.interfaces shouldContain NES("java/io/Serializable")
+        facts.interfaces shouldContain JvmInternalName($$"scala/deriving/Mirror$Product")
+        facts.interfaces shouldContain JvmInternalName("java/io/Serializable")
         facts shouldHaveField ("MODULE$" to "Lkettle/sample/Point$;")
         facts shouldHaveMethod ("apply" to "(II)Lkettle/sample/Point;")
         facts shouldHaveMethod ("unapply" to "(Lkettle/sample/Point;)Lkettle/sample/Point;")

@@ -45,7 +45,7 @@ class ClassFileFactsTest {
 
         facts.internalName shouldEqual JvmInternalName("kettle/factsfixture/Point")
         facts.superName shouldEqual JvmInternalName("java/lang/Object")
-        facts.interfaces shouldContain NES("scala/Product")
+        facts.interfaces shouldContain JvmInternalName("scala/Product")
     }
 
     @Test

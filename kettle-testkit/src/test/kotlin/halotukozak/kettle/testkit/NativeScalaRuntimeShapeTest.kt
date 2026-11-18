@@ -195,8 +195,8 @@ class NativeScalaRuntimeShapeTest {
         ).forAll { [name, descriptor] ->
             facts.shouldHaveMethod(name, descriptor)
         }
-        facts.interfaces shouldContain NES("scala/Product")
-        facts.interfaces shouldContain NES("java/io/Serializable")
+        facts.interfaces shouldContain JvmInternalName("scala/Product")
+        facts.interfaces shouldContain JvmInternalName("java/io/Serializable")
     }
 
     @Test
@@ -211,7 +211,7 @@ class NativeScalaRuntimeShapeTest {
         facts.shouldHaveMethod("unapply", "(Lkettle/gt/Point;)Lkettle/gt/Point;")
         facts.shouldHaveMethod("fromProduct", "(Lscala/Product;)Lkettle/gt/Point;")
         facts.shouldHaveMethod("fromProduct", "(Lscala/Product;)Ljava/lang/Object;")
-        facts.interfaces shouldContain NES($$"scala/deriving/Mirror$Product")
+        facts.interfaces shouldContain JvmInternalName($$"scala/deriving/Mirror$Product")
     }
 
     @Test
@@ -229,7 +229,7 @@ class NativeScalaRuntimeShapeTest {
         facts.shouldHaveMethod("fromOrdinal", "(I)Lkettle/gt/Color;")
         facts.shouldHaveMethod("ordinal", "(Lkettle/gt/Color;)I")
         facts.shouldHaveMethod("ordinal", "(Ljava/lang/Object;)I")
-        facts.interfaces shouldContain NES($$"scala/deriving/Mirror$Sum")
+        facts.interfaces shouldContain JvmInternalName($$"scala/deriving/Mirror$Sum")
     }
 
     @Test
@@ -239,7 +239,7 @@ class NativeScalaRuntimeShapeTest {
         val outDir = compileShapes(tmp)
         val facts = ClassFileFacts.readAll(outDir).getValue(JvmInternalName("kettle/gt/Color"))
 
-        facts.interfaces shouldContain NES("scala/reflect/Enum")
+        facts.interfaces shouldContain JvmInternalName("scala/reflect/Enum")
     }
 
     @Test
