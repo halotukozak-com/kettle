@@ -302,6 +302,9 @@ before any batch is migrated.
 - 📋 **v0.35 Suppress Removal (PLANNED, drafted 2026-11-18; scope NOT yet approved)** — user request 2026-11-18: an attempt to get rid of the `@Suppress` annotations in the code. Phase 192 left every remaining suppress justified under a one-way ceiling (`.github/suppress-budget.txt`); this milestone tries to remove the justified ones too, by fixing the cause instead of silencing it. **Approach:** (1) census of every remaining suppress by rule (`ForbiddenMethodCall` on `requireNotNull` is the largest group, then `UNCHECKED_CAST`, `UnusedReceiverParameter`, `DEPRECATION`, `SameReturnValue`, `RedundantSuspendModifier`), each classified as removable by a type or model change (for example sealed variants as in the Scala3SourceUnit split, a checked cast helper, a narrower API), removable by a config change (a per-file rule exemption in `.editorconfig` or `detekt.yml` where the rule is wrong for that file, as done for `NES`), or genuinely irremovable (interop with a Java or ASM API that forces it); (2) removal slices, test first, behaviour and emitted bytes unchanged, the budget lowered in the same change; (3) a closing census that records the final number and the reason for every suppress left. **Principles:** the budget only goes down; a suppress is removed by fixing the cause, not by moving it into a baseline or a broader exemption; a rule disabled globally needs a recorded user decision; no new suppress is introduced to remove another. Interacts with v0.30 (IDIOM-07 sealed variants already target the `requireNotNull` group) and the detekt baselines (their count may only shrink too). Phases 228-230.
   <!-- phases: 228, 229, 230 -->
 
+- 📋 **v0.36 Repository Tidy-Up (PLANNED, drafted 2026-11-18; scope NOT yet approved)** — user request 2026-11-18: a further tidy of the repository: remove files that are not needed, Python scripts and other tooling nobody calls, classes and tests nothing uses, and protect the conventions with detekt so the clean state stays. **Relation to v0.27 (Repository Cleanup):** v0.27 covers tracked files without consumers and planning residue in comments; this milestone covers what v0.27 does not: dead code (classes, functions, test helpers, tests that duplicate another test or assert nothing), unused tooling scripts (`.github/scripts/*.py` and any script no workflow, build file or doc calls), and the detekt guards that keep it that way. Whatever v0.27 has already removed is not repeated; the census starts from `main` after v0.27. **Approach:** (1) census with evidence, each candidate proven unused by a reference search plus a build (nothing is removed on a name match alone): Kotlin and Scala classes and top-level functions with no reference outside their own file and tests, test files whose subject no longer exists, tests that duplicate another one (same fixture, same assertion), Python scripts and their tests not called by any workflow, and orphaned test resources and fixtures; (2) removal slices, one group each, build and test counts compared before and after (a removed test is listed by name and reason, never silently); (3) detekt guards for the conventions this tidy establishes, as config-only rules where possible (unused private members, unused parameters and imports are already enforced or owned by ktlint; add what the census shows is still missing, such as a rule or a CI script for unreferenced scripts), each added with the baseline ratchet so the count only goes down; (4) closing census and docs. **Principles:** evidence before deletion; a deleted test needs a stated reason and an equal or better covering test; no rule is added that the repository does not already satisfy or baseline; the `@Suppress` budget stays as v0.35 leaves it. Interacts with v0.35 (suppress removal) and v0.30 (idiomatic Kotlin): the order against them is the user's. Phases 231-234.
+  <!-- phases: 231, 232, 233, 234 -->
+
 - 📋 **v1.0.0 Public Release (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-13)** — user decision 2026-11-13: making
   the repository public is its own milestone, and the version 1.0.0 is reserved for it. Starts after v0.24 (public-ready
   docs and repository), v0.27 if the cleanup is kept before it, and v0.28 (publishing CI); every 0.x milestone is a pre-public one.
@@ -842,6 +845,10 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 228: SUPPRESS-CENSUS-01** (v0.35) — census of every remaining suppress by rule and file, each classified removable by model change, removable by config, or irremovable, with the reason.
 - [ ] **Phase 229: SUPPRESS-REMOVE-01** (v0.35) — removal slices for the removable groups, test first, bytes unchanged, budget lowered with each slice.
 - [ ] **Phase 230: SUPPRESS-CLOSE-01** (v0.35) — closing census, the reason recorded for every suppress that stays, docs, closure.
+- [ ] **Phase 231: TIDY-CENSUS-01** (v0.36) — census of unused classes, functions, tests, Python scripts and test resources, each with reference-search evidence.
+- [ ] **Phase 232: TIDY-REMOVE-01** (v0.36) — removal slices for unused code, tests and resources, build and test counts compared before and after.
+- [ ] **Phase 233: TIDY-SCRIPTS-01** (v0.36) — remove unused Python and shell tooling, and guard against new unreferenced scripts.
+- [ ] **Phase 234: TIDY-GUARD-01** (v0.36) — detekt guards for the conventions the tidy establishes, baseline ratchet, closing census and docs.
 
 ## Phase Details
 
@@ -2005,6 +2012,47 @@ Plans:
 **Success criteria:**
 1. The closing census equals the budget and every remaining suppress has a recorded reason.
 2. `docs/contributing` states that the budget only goes down and how a suppress is justified.
+
+### Phase 231: TIDY-CENSUS-01 — Census of Unused Code, Tests, Scripts and Resources
+
+**Milestone**: v0.36 (drafted 2026-11-18, scope not yet approved)
+**Goal:** a list of everything that can be removed, each with evidence. Measurement first; no deletion.
+**Requirements**: TIDY-01
+**Depends on:** v0.27 closed (so the census does not repeat its removals).
+**Success criteria:**
+1. Each candidate names the reference search that found no user (command and result) and whether a build proves it.
+2. Tests are listed separately with the reason: subject gone, duplicate of a named test, or asserts nothing; a candidate with no covering test elsewhere is marked keep.
+3. Python and shell scripts are listed with who calls them (workflow, build file, doc, another script) or "nobody".
+
+### Phase 232: TIDY-REMOVE-01 — Remove Unused Code, Tests and Resources
+
+**Milestone**: v0.36
+**Goal:** the census candidates are removed one group per slice, with a before and after build and test count.
+**Requirements**: TIDY-02
+**Depends on:** Phase 231.
+**Success criteria:**
+1. Every removed test is named with its reason in the pull request; test counts change by exactly that list.
+2. Emitted bytes and javap parity are unchanged; CI is green on every slice.
+
+### Phase 233: TIDY-SCRIPTS-01 — Remove Unused Tooling and Guard Against New Orphans
+
+**Milestone**: v0.36
+**Goal:** scripts nobody calls are removed, and CI fails on a new script no workflow, build file or doc references.
+**Requirements**: TIDY-03
+**Depends on:** Phase 231.
+**Success criteria:**
+1. The guard is a tested script shown red on an orphan and green after removal.
+2. No script a workflow or doc names is removed.
+
+### Phase 234: TIDY-GUARD-01 — detekt Guards, Closing Census and Docs
+
+**Milestone**: v0.36
+**Goal:** the conventions the tidy establishes are enforced by detekt (config-only where possible), each with the baseline ratchet, and the closing census records the result.
+**Requirements**: TIDY-04
+**Depends on:** Phases 232 and 233.
+**Success criteria:**
+1. Each new rule is shown red on a scratch violation and green on main; baselines only shrink.
+2. `docs/contributing` states which tidy conventions are enforced and which stay review-only.
 
 ## v0.31 Requirements
 

@@ -28,6 +28,10 @@ v0.22 is archived in `milestones/v0.22-REQUIREMENTS.md`. Research behind this mi
 - [ ] **SUPPR-01** (Phase 228): Every remaining suppress is listed by rule and file and classified removable by model change, removable by config, or irremovable with the reason.
 - [ ] **SUPPR-02** (Phase 229): The removable suppresses are removed by fixing the cause, the budget is lowered with each slice, and no rule is disabled globally or baselined to do it.
 - [ ] **SUPPR-03** (Phase 230): The closing census equals the budget, each remaining suppress has a recorded reason, and the contributor docs state the policy.
+- [ ] **TIDY-01** (Phase 231): Every removal candidate (class, function, test, script, resource) is listed with reference-search evidence; tests carry a reason and a covering test.
+- [ ] **TIDY-02** (Phase 232): The candidates are removed in slices with equal-or-explained build and test counts and unchanged emitted bytes.
+- [ ] **TIDY-03** (Phase 233): Unused scripts are removed and a tested CI guard fails on a new unreferenced script.
+- [ ] **TIDY-04** (Phase 234): The tidy conventions are enforced by detekt with a shrinking baseline, the closing census equals the result, and the docs state what is enforced.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
@@ -35,6 +39,10 @@ v0.22 is archived in `milestones/v0.22-REQUIREMENTS.md`. Research behind this mi
 | SUPPR-01 | 228 | Pending |
 | SUPPR-02 | 229 | Pending |
 | SUPPR-03 | 230 | Pending |
+| TIDY-01 | 231 | Pending |
+| TIDY-02 | 232 | Pending |
+| TIDY-03 | 233 | Pending |
+| TIDY-04 | 234 | Pending |
 
 ## Carried over (not part of v0.29)
 
