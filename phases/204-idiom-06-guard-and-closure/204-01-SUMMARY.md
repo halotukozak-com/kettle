@@ -5,12 +5,12 @@ subsystem: ci
 tags: [idiom-guard, census, ci]
 requirements: [IDIOM-06]
 completed: 2026-11-18
-status: complete-pending-ci
+status: superseded
 ---
 
 # Phase 204 Plan 01: idiom guard Summary (2026-11-18)
 
-PR: halotukozak-com/kettle#171 (branch `ci/idiom-guard`, non-draft, not merged). CI result not known at hand-back.
+PR: halotukozak-com/kettle#171 (branch `ci/idiom-guard`), CLOSED unmerged 2026-11-18 by user decision: the guard costs more upkeep (allowlist churn during 188/203/224, a census copy, one more CI step) than it protects against. The three rules are written in `.planning/CONVENTIONS.md` instead. Revisit the guard if the patterns return after 188/203. The notes below describe the closed branch.
 
 ## What shipped
 
