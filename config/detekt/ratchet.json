@@ -31,7 +31,7 @@
   "kettle-tasty-emitter/main": {
     "CognitiveComplexMethod": 10,
     "CyclomaticComplexMethod": 13,
-    "LongMethod": 8,
+    "LongMethod": 7,
     "UnsafeCallOnNullableType": 1
   },
   "kettle-tasty-emitter/test": {
