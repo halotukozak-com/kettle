@@ -1,0 +1,25 @@
+# 188-03 parity (mapper module; PR #174)
+javap-parity.py base(origin/main) vs after: classes compared=40 normalised-noise=0 differences=19
+All 19 are the expected facade-split effects, ACCEPTED (same as 188-06):
+- FunctionMappingKt and ClassDefMappingKt lose their members to JvmMultifileClass parts (FunctionMappingKt__*, ClassDefMappingKt__*); the facade keeps the public names.
+- Helpers shared across the new files widened private -> internal (public in bytecode): erasePrimarySignature, reifiedClassVariantParams, computeDirectResultBridges, buildPrimaryDefDef, synthesizeDefaultOverloads, synthesizeOperatorAlias, synthesizeJvmNameAlias, representsGenericValueClass, genericValueClassBridgeable, bridgedUnderlying, computeSealedAnnotations, hierarchyReason, childAnnotations, ErasedPrimarySignature, DirectResultBridges, SealedAnnotations.
+- Added/renamed CLASS-SET entries: __Part classes, WhenMappings and recursive-lambda classes now owned by the part that declares them.
+test-counts compare: not run (no full suites locally; CI covers). Local: compileKotlin, ktlintCheck green; targeted mapper tests (DefaultArgument, ConstructorDefault, ExtensionOperatorAlias, JvmNameAlternateMember, NestedObjectSealedChild, ClassMemberVararg) green.
+Note: differences=0 cannot hold with a facade split; recorded as accepted.
+
+ACCEPTED_FILE IrModuleExtractor.kt single class IrModuleExtractor; members cannot move without changing the JVM owner
+ACCEPTED_FILE MetadataClassExtractor.kt single class MetadataClassExtractor; members cannot move without changing the JVM owner
+ACCEPTED_FILE MetadataTypeMapperImpl.kt single class, 505 lines, no natural seam
+ACCEPTED_FUN ClassDefMapping.kt:mapClassDef one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN CompanionSynthesis.kt:mapEnumDecls one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN CompanionSynthesis.kt:mapValueClassCompanion one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN FunctionMapping.kt:mapErased one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN IrModuleExtractor.kt:extractFile one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN IrModuleExtractor.kt:extractFunction one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN MetadataModuleExtractor.kt:extract one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN MetadataModuleExtractor.kt:localAliasesOf one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN MetadataModuleExtractor.kt:processEntries one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN ModuleMapping.kt:mergeCrossFileToplevelCollisions one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN ModuleMapping.kt:relocateCompanionNamedFactories one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN ModuleMapping.kt:resolveNameCollision one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
+ACCEPTED_FUN ModuleMapping.kt:toScala3 one sequential pass over shared locals with interleaved early returns and diagnostics; extraction would reorder evaluation/diagnostics, deferred
