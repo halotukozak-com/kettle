@@ -3,6 +3,7 @@
 
 package halotukozak.kettle.emitter.classfile
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.toNonEmpty
@@ -32,8 +33,8 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
     val valueClassMemberBridges = mutableListOf<ValueClassMemberBridge>()
     val valueClassErasureForwarders = mutableListOf<ValueClassErasureForwarder>()
     val varargCollisionDiagnostics = mutableListOf<String>()
-    val interfaceInternalNames = mutableListOf<NonEmptyString>()
-    var parent: NonEmptyString? = null
+    val interfaceInternalNames = mutableListOf<JvmInternalName>()
+    var parent: JvmInternalName? = null
     var erasedCtorDescriptor: NonEmptyString? = null
 
     for (line in lines.drop(1)) {
@@ -56,9 +57,9 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
 
             line.startsWith("entry ") -> entries += NES(line.removePrefix("entry "))
 
-            line.startsWith("parent ") -> parent = NES(line.removePrefix("parent "))
+            line.startsWith("parent ") -> parent = JvmInternalName(line.removePrefix("parent "))
 
-            line.startsWith("interface ") -> interfaceInternalNames += NES(line.removePrefix("interface "))
+            line.startsWith("interface ") -> interfaceInternalNames += JvmInternalName(line.removePrefix("interface "))
 
             line.startsWith("forwarder ") -> forwarders += parseForwarder(line, line.removePrefix("forwarder "))
 
@@ -100,12 +101,12 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 defaultForwarders += DefaultForwarder(
                     name = name,
                     descriptor = parts[1],
-                    hostInternalName = parts[2],
+                    hostInternalName = parts[2].toInternalName(),
                     defaultMethodDescriptor = parts[3],
                     receiverSource = receiverSource,
                     mask = parts[4].toString().toInt(),
                     droppedParamDescriptors = droppedParamDescriptors,
-                    companionOuterInternalName = companionOuter,
+                    companionOuterInternalName = companionOuter?.toInternalName(),
                     companionFieldName = companionField,
                     hostName = suffixes[SidecarSuffixTag.HOST]?.single()?.unescapeSidecarName() ?: name,
                     isSuspend = SidecarSuffixTag.SUSPEND in suffixes,
@@ -116,7 +117,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     },
                     underlyingFieldName = suffixes[SidecarSuffixTag.UNDERLYING]?.single(),
                     boxedReturn = suffixes[SidecarSuffixTag.BOXED_RETURN]?.let { [box, root, nullable] ->
-                        BoxedReturn(box, root, nullable == NES("1"))
+                        BoxedReturn(box.toInternalName(), root, nullable == NES("1"))
                     },
                     reifiedClassParams = suffixes[SidecarSuffixTag.REIFIED]?.single()?.split(",")?.map { it.toNonEmpty() }.orEmpty(),
                 )
@@ -154,10 +155,10 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 operatorAliases += OperatorAlias(
                     name = parts[0].unescapeSidecarName(),
                     descriptor = parts[1],
-                    hostInternalName = parts[2],
+                    hostInternalName = parts[2].toInternalName(),
                     realMethodName = parts[3].unescapeSidecarName(),
                     receiverSource = receiverSource,
-                    companionOuterInternalName = companionOuter,
+                    companionOuterInternalName = companionOuter?.toInternalName(),
                     companionFieldName = companionField,
                 )
             }
@@ -187,13 +188,13 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 directBoxBridges += DirectBoxBridge(
                     name = parts[0].unescapeSidecarName(),
                     descriptor = parts[1],
-                    hostInternalName = parts[2],
+                    hostInternalName = parts[2].toInternalName(),
                     hostName = parts[3].unescapeSidecarName(),
                     hostDescriptor = parts[4],
                     returnBridged = parts[5] == NES("1"),
                     paramBridgedIndices = paramBridgedIndices,
                     receiverSource = receiverSource,
-                    companionOuterInternalName = companionOuter,
+                    companionOuterInternalName = companionOuter?.toInternalName(),
                     companionFieldName = companionField,
                 )
             }
@@ -204,7 +205,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 valueClassMemberBridges += ValueClassMemberBridge(
                     name = NES(parts[0]).unescapeSidecarName(),
                     descriptor = NES(parts[1]),
-                    hostInternalName = NES(parts[2]),
+                    hostInternalName = JvmInternalName(parts[2]),
                     hostName = NES(parts[3]).unescapeSidecarName(),
                     underlyingFieldName = NES(parts[4]),
                     returnBridged = parts.getOrNull(5) == "1",
@@ -225,7 +226,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 valueClassErasureForwarders += ValueClassErasureForwarder(
                     name = parts[0].unescapeSidecarName(),
                     descriptor = parts[1],
-                    hostInternalName = parts[2],
+                    hostInternalName = parts[2].toInternalName(),
                     hostName = parts[3].unescapeSidecarName(),
                     boxedReturn = boxedReturn,
                 )
@@ -239,7 +240,7 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                 fieldForwarders += FieldForwarder(
                     name = NES(parts[0]),
                     descriptor = NES(parts[1]),
-                    fieldOwnerInternalName = NES(parts[2]),
+                    fieldOwnerInternalName = JvmInternalName(parts[2]),
                     fieldName = NES(parts[3]),
                 )
             }
@@ -272,12 +273,12 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
         }
     }
 
-    val requiredRoot = NES(requireNotNull(root) { "kettle-backing text is missing a 'root' line" })
+    val requiredRoot = JvmInternalName(requireNotNull(root) { "kettle-backing text is missing a 'root' line" })
     // The line itself must be present (a genuine format error otherwise); an empty value after the
     // "module " prefix means "no module" -- see render's own comment on the same line.
     val moduleInternalName = requireNotNull(module) { "kettle-backing text is missing a 'module' line" }
         .ifEmpty { null }
-        ?.toNonEmpty()
+        ?.let(::JvmInternalName)
     val requiredSimple = NES(requireNotNull(simple) { "kettle-backing text is missing a 'simple' line" })
 
     return when (requireNotNull(kind) { "kettle-backing text is missing a 'kind' line" }) {

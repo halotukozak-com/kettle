@@ -5,6 +5,7 @@ import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.JvmErasure.descriptor
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 
 /**
@@ -71,7 +72,7 @@ object JvmDescriptors {
      * `arrow/core/Either$Left` for `Either.Left`, or `arrow/core/Either$Left$Deeper` for a two-level chain
      * — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
      */
-    fun internalNameOf(ref: Scala3TypeRef): NonEmptyString = JvmErasure.internalNameOf(ref).toNonEmptyString()
+    fun internalNameOf(ref: Scala3TypeRef): JvmInternalName = JvmErasure.internalNameOf(ref)
 
     /**
      * The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails.

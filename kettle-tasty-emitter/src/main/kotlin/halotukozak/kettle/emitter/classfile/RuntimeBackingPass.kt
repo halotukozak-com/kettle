@@ -523,7 +523,7 @@ object RuntimeBackingPass {
             is BackingResult.Backed -> {
                 val module = requireNotNull(spec.moduleInternalName) {
                     "${spec.rootInternalName}: a ModuleFacade spec always has a module"
-                }
+                }.toNonEmptyString()
                 val moduleClassFile = rootDir.resolve("$module.class")
                 Files.createDirectories(moduleClassFile.parent)
                 Files.write(moduleClassFile, result.value.moduleBytes)
