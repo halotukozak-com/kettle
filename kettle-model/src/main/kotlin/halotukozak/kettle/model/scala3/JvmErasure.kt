@@ -3,6 +3,7 @@ package halotukozak.kettle.model.scala3
 import halotukozak.kettle.model.scala3.JvmErasure.PRIMITIVES
 import halotukozak.kettle.model.scala3.JvmErasure.REFERENCE_ALIASES
 import halotukozak.kettle.util.DeepRecursiveFunction3
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.callRecursive
@@ -57,12 +58,12 @@ object JvmErasure {
         "scala.Null" to NES("Lscala/runtime/Null$;"),
     ).mapKeys { NES(it.key) }
 
-    private val internalNameOfFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyString> =
+    private val internalNameOfFunction: DeepRecursiveFunction<Scala3TypeRef, JvmInternalName> =
         DeepRecursiveFunction { ref ->
             when (ref) {
                 is Scala3TypeRef.Alias -> callRecursive(ref.aliasExpansion)
                 is Scala3TypeRef.EmptyPackageAlias -> callRecursive(ref.aliasExpansion)
-                is Scala3TypeRef.EmptyPackageTopLevel -> ref.simpleName
+                is Scala3TypeRef.EmptyPackageTopLevel -> JvmInternalName(ref.simpleName.toString())
                 is Scala3TypeRef.Nested -> {
                     val simpleNames = mutableListOf<String>()
                     var outermost: Scala3TypeRef = ref
@@ -73,17 +74,18 @@ object JvmErasure {
 
                     val joined = StringBuilder(callRecursive(outermost).toString())
                     for (simpleName in simpleNames.asReversed()) joined.append('$').append(simpleName)
-                    NES(joined.toString())
+                    JvmInternalName(joined.toString())
                 }
 
-                is Scala3TypeRef.TypeParam -> ref.simpleName
+                is Scala3TypeRef.TypeParam -> JvmInternalName(ref.simpleName.toString())
                 is Scala3TypeRef.UpperBoundedWildcard -> callRecursive(ref.upperBound)
-                is Scala3TypeRef.TopLevel -> ref.packageName.replace('.', '/') + "/" + ref.simpleName
+                is Scala3TypeRef.TopLevel ->
+                    JvmInternalName("${ref.packageName.replace('.', '/')}/${ref.simpleName}")
             }
         }
 
     /** The JVM internal name of `ref`, recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
-    fun internalNameOf(ref: Scala3TypeRef): NonEmptyString = internalNameOfFunction(ref)
+    fun internalNameOf(ref: Scala3TypeRef): JvmInternalName = internalNameOfFunction(ref)
 
     /**
      * The exact JVM descriptor `ref` erases to.

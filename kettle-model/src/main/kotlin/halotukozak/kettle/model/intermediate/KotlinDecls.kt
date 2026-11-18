@@ -1,5 +1,6 @@
 package halotukozak.kettle.model.intermediate
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
@@ -241,7 +242,7 @@ fun extensionPropertyAccessors(
     isAbstract: Boolean,
     visibility: KVisibility,
     location: KSourceLocation,
-    jvmOwnerInternalName: NonEmptyString?,
+    jvmOwnerInternalName: JvmInternalName?,
 ): List<KFunctionDecl> {
     val getter = KFunctionDecl(
         name = name,

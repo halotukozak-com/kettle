@@ -20,6 +20,7 @@ import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
 import halotukozak.kettle.model.scala3.Scala3Variance
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
@@ -61,7 +62,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
             values = values + Scala3ValDef(
                 name,
                 handle,
-                jvmOwnerInternalName = NES($$"$$ownerPath$$$name"),
+                jvmOwnerInternalName = JvmInternalName($$"$$ownerPath$$$name"),
                 jvmGetterName = null,
                 jvmFieldName = name,
             ),

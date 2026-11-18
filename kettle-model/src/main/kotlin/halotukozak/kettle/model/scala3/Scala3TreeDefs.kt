@@ -1,5 +1,6 @@
 package halotukozak.kettle.model.scala3
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyList
 import halotukozak.kettle.util.NonEmptyString
@@ -201,7 +202,7 @@ data class Scala3DefDef(
     val params: List<Scala3Param> = [],
     val hasParamClause: Boolean = true,
     /** JVM internal name of the real Kotlin class this method forwards to at runtime, or `null` when unknown. */
-    val jvmOwnerInternalName: NonEmptyString? = null,
+    val jvmOwnerInternalName: JvmInternalName? = null,
     override val jvmOwnerIsStatic: Boolean = true,
     /**
      * What this `Scala3DefDef` is beyond an ordinary, unmodified-from-Kotlin method, or `null` for an
@@ -367,7 +368,7 @@ data class Scala3ValDef(
      * `accessors`/`Accessor` mechanism already backs by reading the real field directly — this field is only
      * consulted for a `Scala3ObjectDef.values` entry, i.e. a module/companion-level property).
      */
-    val jvmOwnerInternalName: NonEmptyString? = null,
+    val jvmOwnerInternalName: JvmInternalName? = null,
     override val jvmOwnerIsStatic: Boolean = true,
     /**
      * True for a Kotlin `var` property — a class-body one only; a primary-constructor `var` is a distinct
