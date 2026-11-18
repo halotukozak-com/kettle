@@ -13,8 +13,7 @@ unsupportedCount: 116
 | class-level applied type-parameter bound                           | 0     |
 | f-bounded method type parameter                                    | 0     |
 
-Measured (not estimated) on 2026-08-28 against the real vendored arrow-core 2.2.3 subset (08-01,
-`ArrowSourceFixture`, 28 `.kt` files), through the real Kettle pipeline, on `-PscalaTestVersion=3.3.8`, AFTER
+Measured (not estimated) on 2026-08-28 against the real vendored arrow-core 2.2.3 subset (`ArrowSourceFixture`, 28 `.kt` files), through the real Kettle pipeline, on `-PscalaTestVersion=3.3.8`, AFTER
 The function-type mapping bug was fixed the same day: `ArrowEmittedClasspath.output.files.count { it.endsWith(".tasty") }` is
 36 (up from 29) and `ArrowEmittedClasspath.output.kettleWarnings.size` is 2 (down from 241).
 
@@ -126,7 +125,7 @@ commit, dropping six `UnsupportedConstruct` registry entries that had zero `refu
 `OPERATOR_OVERLOAD`, `MULTIPLE_UPPER_BOUNDS` — each already fully supported, per that commit's own message).
 `arrow coverage does not regress()`'s own known-label check failed on HEAD because this file's table still
 named all six, each already at count 0. A stash-style re-proof (re-running the same test with the
-two fixed files reverted to their pre-phase state, on top of the same HEAD otherwise) reproduced the
+two fixed files reverted to their pre-fix state, on top of the same HEAD otherwise) reproduced the
 identical failure, confirming the trailing-block-overload fix is not the cause. The six
 zero-valued rows are removed here; every remaining row's own count, and both headline totals, are
 unchanged (removed rows contributed zero to the sum either way).

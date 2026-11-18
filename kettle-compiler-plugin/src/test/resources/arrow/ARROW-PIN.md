@@ -71,12 +71,12 @@ extensions — pulling in `RaiseAccumulate.kt`, `NonEmptyCollection.kt`, `Iterab
 `raise/Fold.kt`, and `raise/Raise.kt`'s own imports; `RaiseCancellationException.kt`/
 `CancellationExceptionNoTrace.kt` are the JVM `actual` bodies `raise/Fold.kt`'s own embedded `expect`
 declarations need. Nothing beyond this closure was added — `arrow-fx-coroutines`, delegated properties, and
-every other real-world Arrow surface stay out of scope per 08-CONTEXT.md.
+every other real-world Arrow surface stay out of scope.
 
 ## Kotlin compatibility
 
 Arrow 2.2.3's `gradle/libs.versions.toml` pins `kotlin = "2.4.0"`; this repo's `gradle/libs.versions.toml`
-pins `kotlin = "2.4.0"`. Exact match — 08-RESEARCH.md Open Question 1 resolved, no version-drift risk
+pins `kotlin = "2.4.0"`. Exact match, no version-drift risk
 accepted.
 
 ## Raise packaging
@@ -84,12 +84,11 @@ accepted.
 `arrow.core.raise` is a package INSIDE `arrow-core` (both `commonMain` and `androidAndJvmMain`), and
 `arrow/core/Either.kt` imports `arrow.core.raise.Raise`/`either`/`fold`. Source-level exclusion is therefore
 IMPOSSIBLE without breaking the kotlinc compile. The "excluding Raise" is implemented as
-TASTY-emission skipping via the unsupported-feature registry (08-04). 08-RESEARCH.md Open Question 2 resolved.
+TASTY-emission skipping via the unsupported-feature registry.
 
 ## Harness
 
-kctfork 0.13.0 exposes `SourceFile.fromPath(java.io.File)` (javap-verified) — 08-RESEARCH.md Open Question 3 resolved;
-no fallback needed. `KettleCompilation.compileFiles` additionally passes two experimental kotlinc
+kctfork 0.13.0 exposes `SourceFile.fromPath(java.io.File)` (javap-verified); no fallback needed. `KettleCompilation.compileFiles` additionally passes two experimental kotlinc
 flags this vendored tree genuinely needs (both scoped to `compileFiles` only — `compile`'s inline-string path
 is untouched):
 
@@ -101,7 +100,7 @@ is untouched):
   detects the split automatically: any file containing a top-level `actual` declaration is the "platform"
   fragment; every other vendored file — matching real upstream provenance — is the "common" fragment.
 
-## Kettle pipeline gap closure (08-01 Task 2 finding)
+## Kettle pipeline gap closure
 
 Compiling this subset through the REAL, full Kettle pipeline (not just kotlinc) surfaced two genuine,
 previously-unexercised gaps in `IrModuleExtractor` — both narrowly fixed as part of this plan (production
@@ -114,12 +113,11 @@ individual unsupported declaration:
    unhandled `ClassKind` branch), aborting extraction of every OTHER
    declaration in the same file. `IrModuleExtractor.extractClass` now returns `null` (skips) for these three
    cases instead, consistent with docs/contributing/architecture.md's own "skip with warning, not abort the module" design.
-   A general, diagnosable unsupported-feature registry remains 08-04's job.
+   A general, diagnosable unsupported-feature registry remains future work.
 2. A top-level Kotlin extension PROPERTY with its own type parameter (`arrow.atomic.Atomic.kt`'s
    `public var <T> Atomic<T>.value: T`) crashed TASTY emission with
    `IllegalArgumentException: type-parameter reference 'T' has no enclosing class to qualify it` —
-   `IrModuleExtractor` already documented extension properties as an unmeasured, out-of-scope construct (06-RESEARCH.md
-   Pitfall 4) but did not previously skip them; it now does (`IrProperty.hasExtensionReceiver()`), so a generic
+   `IrModuleExtractor` already documented extension properties as an unmeasured, out-of-scope construct but did not previously skip them; it now does (`IrProperty.hasExtensionReceiver()`), so a generic
    extension property is silently absent from the module
    rather than crashing it.
 
