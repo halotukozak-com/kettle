@@ -59,7 +59,9 @@ internal object EnumRuntimeBacking {
         val module =
             // the value is set by the preceding pass; a missing one is a bug that must fail loudly
             @Suppress("ForbiddenMethodCall")
-            requireNotNull(spec.moduleInternalName) { "$root: an EnumClass spec always has a module" }.toNonEmptyString()
+            requireNotNull(
+                spec.moduleInternalName,
+            ) { "$root: an EnumClass spec always has a module" }.toNonEmptyString()
         val entryNames = spec.entryNames
         val arrayDescriptor = NES("[$rootDescriptor")
 
