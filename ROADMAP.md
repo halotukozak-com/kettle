@@ -1227,7 +1227,7 @@ Plans:
 - [x] 188-03-PLAN.md — mapper, IR extractor and metadata-frontend files (FunctionMapping, ModuleMapping, ClassDefMapping, CompanionSynthesis, IrModuleExtractor, MetadataClassExtractor, MetadataModuleExtractor)
 - [ ] 188-04-PLAN.md — RuntimeBackingPass.kt decomposition (blocked on classfile/asm)
 - [x] 188-05-PLAN.md — model files Scala3Tree.kt and KotlinDecls.kt: split by sealed family or accept; adds `KTypeRef.NOTHING` (the :210 Nothing literal)
-- [ ] 188-06-PLAN.md — runtime-backing files that waited for PRs #40/#42, now merged (RuntimeBackingSpecBuilders, ModuleFacadeRuntimeBacking, RuntimeBackingSpecCodec, RuntimeBackingSpec)
+- [x] 188-06-PLAN.md — runtime-backing files that waited for PRs #40/#42, now merged (RuntimeBackingSpecBuilders, ModuleFacadeRuntimeBacking, RuntimeBackingSpecCodec, RuntimeBackingSpec)
 
 ### Phase 192: REFAC3-SUPPRESS-01 — Remove or Justify Every Suppress
 
