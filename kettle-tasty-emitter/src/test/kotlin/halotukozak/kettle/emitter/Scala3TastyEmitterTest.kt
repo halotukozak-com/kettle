@@ -1,12 +1,13 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.pickle.NameTableWriter
 import halotukozak.kettle.emitter.pickle.Scala3TreePickler
 import halotukozak.kettle.emitter.pickle.TastyFileWriter
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldHaveSize
@@ -128,13 +129,13 @@ class Scala3TastyEmitterTest {
     companion {
         val PKG = NES("kettle.emitted")
 
-        val CLASS_UNIT = Scala3SourceUnit(
+        val CLASS_UNIT = Scala3ClassUnit(
             packageName = PKG,
             rootName = NES("Widget"),
             classDef = Scala3ClassDef(PKG, NES("Widget"), classParent = Scala3TypeRef.OBJECT),
         )
 
-        val SOLO = Scala3SourceUnit(
+        val SOLO = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES("Solo"),
             objectDef = Scala3ObjectDef(
@@ -144,7 +145,7 @@ class Scala3TastyEmitterTest {
             ),
         )
 
-        val TOPS = Scala3SourceUnit(
+        val TOPS = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES($$"Tops$package"),
             objectDef = Scala3ObjectDef(

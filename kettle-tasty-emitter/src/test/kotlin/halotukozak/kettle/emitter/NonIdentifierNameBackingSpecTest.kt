@@ -5,10 +5,11 @@ import halotukozak.kettle.emitter.classfile.allFor
 import halotukozak.kettle.emitter.classfile.parse
 import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -26,7 +27,7 @@ class NonIdentifierNameBackingSpecTest {
 
     @Test
     fun `a facade forwarder is named by the encoded name and targets the raw host name`() {
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             pkg,
             NES("Registry"),
             objectDef = Scala3ObjectDef(
@@ -56,7 +57,7 @@ class NonIdentifierNameBackingSpecTest {
 
     @Test
     fun `a class member gets an encoded-name alias that forwards to the raw name`() {
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ClassUnit(
             pkg,
             NES("Counter"),
             classDef = Scala3ClassDef(
@@ -81,7 +82,7 @@ class NonIdentifierNameBackingSpecTest {
 
     @Test
     fun `a class member extension alias carries the receiver as its first parameter`() {
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ClassUnit(
             pkg,
             NES("Counter"),
             classDef = Scala3ClassDef(
@@ -110,7 +111,7 @@ class NonIdentifierNameBackingSpecTest {
 
     @Test
     fun `a value class member compiled under a mangled -impl name gets no encoded-name alias`() {
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ClassUnit(
             pkg,
             NES("Meters"),
             classDef = Scala3ClassDef(
@@ -133,7 +134,7 @@ class NonIdentifierNameBackingSpecTest {
 
     @Test
     fun `a plain identifier member needs no alias`() {
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ClassUnit(
             pkg,
             NES("Counter"),
             classDef = Scala3ClassDef(

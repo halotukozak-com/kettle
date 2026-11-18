@@ -1,5 +1,7 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.support.AstDecoder
 import halotukozak.kettle.emitter.support.AstNode
@@ -13,7 +15,6 @@ import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3Trait
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
@@ -164,7 +165,7 @@ class SuspendOverloadShapeAcceptanceTest {
         )
 
         /** Same hand-emitted stand-in [UnionReturnTypeShapeAcceptanceTest] uses -- see its own KDoc for why. */
-        val COROUTINE_SUSPENDED_UNIT = Scala3SourceUnit(
+        val COROUTINE_SUSPENDED_UNIT = Scala3ClassUnit(
             Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
             Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
             classDef = Scala3ClassDef(
@@ -186,7 +187,7 @@ class SuspendOverloadShapeAcceptanceTest {
         fun forwarder(def: Scala3DefDef): Scala3DefDef =
             def.copy(jvmOwnerInternalName = JvmInternalName(JVM_OWNER), jvmOwnerIsStatic = true)
 
-        val PAIR_FACADE_UNIT = Scala3SourceUnit(
+        val PAIR_FACADE_UNIT = Scala3ObjectUnit(
             PKG,
             NES("PairFacade"),
             objectDef = Scala3ObjectDef(

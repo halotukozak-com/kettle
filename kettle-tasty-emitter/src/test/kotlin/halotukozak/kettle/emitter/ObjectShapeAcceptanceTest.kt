@@ -1,5 +1,7 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
@@ -146,7 +148,7 @@ class ObjectShapeAcceptanceTest {
     companion {
         val PKG = NES("kettle.emitted")
 
-        val SOLO = Scala3SourceUnit(
+        val SOLO = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES("Solo"),
             objectDef = Scala3ObjectDef(
@@ -157,7 +159,7 @@ class ObjectShapeAcceptanceTest {
         )
 
         // A class and its companion share ONE .tasty (03-01 Shape 5).
-        val PAIR = Scala3SourceUnit(
+        val PAIR = Scala3ClassAndObjectUnit(
             packageName = PKG,
             rootName = NES("Pair"),
             classDef = Scala3ClassDef(PKG, NES("Pair"), classParent = Scala3TypeRef.OBJECT),
@@ -168,7 +170,7 @@ class ObjectShapeAcceptanceTest {
             ),
         )
 
-        val TOPS = Scala3SourceUnit(
+        val TOPS = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES($$"Tops$package"),
             objectDef = Scala3ObjectDef(

@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3DefDef
@@ -121,7 +122,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
             params = listOf(Scala3Param(NES("x"), Scala3TypeRef.typeParam(NES("R")))),
         )
 
-        val LENS_INJECTOR_UNIT = Scala3SourceUnit(
+        val LENS_INJECTOR_UNIT = Scala3ClassUnit(
             PKG,
             NES("LensInjector"),
             classDef = Scala3ClassDef(
@@ -136,7 +137,7 @@ class EnclosingClassTypeParamBoundShapeAcceptanceTest {
         // class DanglingBoundHolder[IN <: T999] -- T999 names no enclosing scala/method/class type
         // parameter; primaryConstructor deliberately keeps owner = null for its own class's type params,
         // so this MUST still reach typeRef's requireNotNull(owner) guard and throw.
-        val DANGLING_CLASS_BOUND_UNIT = Scala3SourceUnit(
+        val DANGLING_CLASS_BOUND_UNIT = Scala3ClassUnit(
             PKG,
             NES("DanglingBoundHolder"),
             classDef = Scala3ClassDef(

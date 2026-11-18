@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.classfile.KettleClassFileWriter
 import halotukozak.kettle.emitter.classfile.TastyAttributionPass
 import halotukozak.kettle.emitter.pickle.NameTableWriter
@@ -8,7 +9,6 @@ import halotukozak.kettle.emitter.pickle.TastyFileWriter
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.NES
@@ -172,7 +172,7 @@ class TastyAttributionPassTest {
     }
 
     companion {
-        val SOLO = Scala3SourceUnit(
+        val SOLO = Scala3ObjectUnit(
             packageName = NES("kettle.emitted"),
             rootName = NES("Solo"),
             objectDef = Scala3ObjectDef(

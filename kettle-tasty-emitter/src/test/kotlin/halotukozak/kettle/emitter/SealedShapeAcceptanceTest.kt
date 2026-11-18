@@ -1,5 +1,8 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.emitter.testing.shouldReportNonExhaustiveMatch
@@ -286,7 +289,7 @@ class SealedShapeAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(SQUARE)),
             ],
         )
-        val SHAPE_UNIT = Scala3SourceUnit(PKG, NES("Shape"), classDef = SHAPE_CLASS)
+        val SHAPE_UNIT = Scala3ClassUnit(PKG, NES("Shape"), classDef = SHAPE_CLASS)
 
         val CIRCLE_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -304,7 +307,7 @@ class SealedShapeAcceptanceTest {
                 Scala3DefDef(NES("unapply"), CIRCLE, params = [Scala3Param(NES($$"x$1"), CIRCLE)]),
             ],
         )
-        val CIRCLE_UNIT = Scala3SourceUnit(PKG, NES("Circle"), CIRCLE_CLASS, CIRCLE_OBJECT)
+        val CIRCLE_UNIT = Scala3ClassAndObjectUnit(PKG, NES("Circle"), CIRCLE_CLASS, CIRCLE_OBJECT)
 
         val SQUARE_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -322,7 +325,7 @@ class SealedShapeAcceptanceTest {
                 Scala3DefDef(NES("unapply"), SQUARE, params = [Scala3Param(NES($$"x$1"), SQUARE)]),
             ],
         )
-        val SQUARE_UNIT = Scala3SourceUnit(PKG, NES("Square"), SQUARE_CLASS, SQUARE_OBJECT)
+        val SQUARE_UNIT = Scala3ClassAndObjectUnit(PKG, NES("Square"), SQUARE_CLASS, SQUARE_OBJECT)
 
         // ---- hierarchy 2: Result (sealed trait) / Loaded (case class), Loading (object) --------
 
@@ -340,7 +343,7 @@ class SealedShapeAcceptanceTest {
                 Scala3Annotation(argument = TermPackageArg(NES("kettle.emitted"), NES("Loading"))),
             ],
         )
-        val RESULT_UNIT = Scala3SourceUnit(PKG, NES("Result"), classDef = RESULT_CLASS)
+        val RESULT_UNIT = Scala3ClassUnit(PKG, NES("Result"), classDef = RESULT_CLASS)
 
         val LOADED_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -358,14 +361,14 @@ class SealedShapeAcceptanceTest {
                 Scala3DefDef(NES("unapply"), LOADED, params = [Scala3Param(NES($$"x$1"), LOADED)]),
             ],
         )
-        val LOADED_UNIT = Scala3SourceUnit(PKG, NES("Loaded"), LOADED_CLASS, LOADED_OBJECT)
+        val LOADED_UNIT = Scala3ClassAndObjectUnit(PKG, NES("Loaded"), LOADED_CLASS, LOADED_OBJECT)
 
         val LOADING_OBJECT = Scala3ObjectDef(
             packageName = PKG,
             simpleName = NES("Loading"),
             traitParents = [RESULT],
         )
-        val LOADING_UNIT = Scala3SourceUnit(PKG, NES("Loading"), objectDef = LOADING_OBJECT)
+        val LOADING_UNIT = Scala3ObjectUnit(PKG, NES("Loading"), objectDef = LOADING_OBJECT)
 
         // ---- hierarchy 3: Expr (sealed ABSTRACT CLASS) / Num (case class extending Expr) -------
 
@@ -388,7 +391,7 @@ class SealedShapeAcceptanceTest {
                 Scala3Annotation(argument = TypeArg(NEG)),
             ],
         )
-        val EXPR_UNIT = Scala3SourceUnit(PKG, NES("Expr"), classDef = EXPR_CLASS)
+        val EXPR_UNIT = Scala3ClassUnit(PKG, NES("Expr"), classDef = EXPR_CLASS)
 
         val NUM_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -408,7 +411,7 @@ class SealedShapeAcceptanceTest {
                 Scala3DefDef(NES("unapply"), NUM, params = [Scala3Param(NES($$"x$1"), NUM)]),
             ],
         )
-        val NUM_UNIT = Scala3SourceUnit(PKG, NES("Num"), NUM_CLASS, NUM_OBJECT)
+        val NUM_UNIT = Scala3ClassAndObjectUnit(PKG, NES("Num"), NUM_CLASS, NUM_OBJECT)
 
         val NEG_CLASS = Scala3ClassDef(
             packageName = PKG,
@@ -426,6 +429,6 @@ class SealedShapeAcceptanceTest {
                 Scala3DefDef(NES("unapply"), NEG, params = [Scala3Param(NES($$"x$1"), NEG)]),
             ],
         )
-        val NEG_UNIT = Scala3SourceUnit(PKG, NES("Neg"), NEG_CLASS, NEG_OBJECT)
+        val NEG_UNIT = Scala3ClassAndObjectUnit(PKG, NES("Neg"), NEG_CLASS, NEG_OBJECT)
     }
 }

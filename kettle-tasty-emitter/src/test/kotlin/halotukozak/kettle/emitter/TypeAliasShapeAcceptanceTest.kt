@@ -1,5 +1,7 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
@@ -117,13 +119,13 @@ class TypeAliasShapeAcceptanceTest {
         )
 
         /** The alias target — an ordinary emitted class. */
-        val TARGET = Scala3SourceUnit(
+        val TARGET = Scala3ClassUnit(
             packageName = PKG,
             rootName = NES("Target"),
             classDef = Scala3ClassDef(PKG, NES("Target"), classParent = Scala3TypeRef.OBJECT),
         )
 
-        private fun aliasesPackage(aliases: List<Scala3TypeAlias>) = Scala3SourceUnit(
+        private fun aliasesPackage(aliases: List<Scala3TypeAlias>) = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES($$"Aliases$package"),
             objectDef = Scala3ObjectDef(
