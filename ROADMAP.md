@@ -1445,7 +1445,7 @@ Plans:
 
 Plans:
 - [ ] 203-01-PLAN.md — V2: typed names in the testkit facts and class facts (about 49 sites; ASM Bridge overrides stay)
-- [ ] 203-02-PLAN.md — V3 spike: nullable `JvmInternalName?` stays unboxed (javap), invariant, owner module, sidecar conversion point
+- [x] 203-02-PLAN.md — V3 spike: nullable `JvmInternalName?` stays unboxed (javap), invariant, owner module, sidecar conversion point
 - [ ] 203-03-PLAN.md — V3a: `JvmInternalName` in the model, mapper readers and the RuntimeBackingSpec family and codec
 - [ ] 203-04-PLAN.md — V3b: remaining internal-name declarations (emitter, metadata-frontend, compiler-plugin, testkit)
 - [ ] 203-05-PLAN.md — V7: `Descriptor` type (about 38 sites); V4 moved to the 202 pilot
