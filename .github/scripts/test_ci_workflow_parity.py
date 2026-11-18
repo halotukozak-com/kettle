@@ -47,7 +47,7 @@ class DraftPullRequestSkip(unittest.TestCase):
         )
 
     def test_root_jobs_skip_draft_pull_requests(self):
-        for name in ["matrix", "lint"]:
+        for name in ["matrix", "lint", "detekt"]:
             with self.subTest(job=name):
                 self.assertIn(self.DRAFT_GUARD, job_block(self.text, name))
 
