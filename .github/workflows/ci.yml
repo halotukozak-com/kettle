@@ -313,6 +313,7 @@ jobs:
             **/build/reports/tests/**
             **/build/test-results/**/*.xml
           if-no-files-found: ignore
+          retention-days: 3
 
   # test-plugin owns :kettle-compiler-plugin:test (the longest single task); test-rest runs `build` minus exactly that
   # task. Their report uploads are path-disjoint, so collect-reports' merge is lossless.
@@ -360,6 +361,7 @@ jobs:
             **/build/reports/tests/**
             **/build/test-results/**/*.xml
           if-no-files-found: ignore
+          retention-days: 3
 
   test-rest:
     name: test-rest (Scala ${{ matrix.scala3-version }})
@@ -405,6 +407,7 @@ jobs:
             **/build/reports/tests/**
             **/build/test-results/**/*.xml
           if-no-files-found: ignore
+          retention-days: 3
 
   test-gradle-plugin:
     name: test-gradle-plugin (Scala ${{ matrix.scala3-version }})
@@ -458,6 +461,7 @@ jobs:
             **/build/reports/tests/**
             **/build/test-results/**/*.xml
           if-no-files-found: ignore
+          retention-days: 3
 
   # The launcher classes shell out to a real sbt, Mill and scala-cli (about half an hour), so only pull requests that touch
   # kettle-sbt-plugin or kettle-mill-plugin select this job; push, schedule and manual runs leave it to external-tools.yml.
@@ -512,6 +516,7 @@ jobs:
             **/build/reports/tests/**
             **/build/test-results/**/*.xml
           if-no-files-found: ignore
+          retention-days: 3
 
   # Showcases need only the published plugin modules, not test results, so they run beside the test jobs (read-only cache: not a writer).
   showcase:
@@ -624,6 +629,7 @@ jobs:
         with:
           name: skipped-tests-scala-${{ matrix.scala3-version }}
           path: skipped-tests-scala-${{ matrix.scala3-version }}.json
+          retention-days: 3
 
       - name: Upload merged test reports
         uses: actions/upload-artifact@v7
@@ -631,3 +637,4 @@ jobs:
           name: test-reports-scala-${{ matrix.scala3-version }}
           path: collected
           if-no-files-found: ignore
+          retention-days: 3
