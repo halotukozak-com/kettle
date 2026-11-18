@@ -239,37 +239,46 @@ object Scala3TypeMapping {
     // `Position.direct` is true for the reference a declaration site itself carries and false for any type
     // argument nested inside it. `genericValueClassBridged` is true only for a site whose generic value class is
     // bridged at runtime (a function parameter, return or receiver, or a read-only property).
-    private data class Position(val ref: KTypeRef, val direct: Boolean, val genericValueClassBridged: Boolean)
+    private data class Position(
+        val ref: KTypeRef,
+        val direct: Boolean,
+        val genericValueClassBridged: Boolean
+    )
 
-    private val unrepresentableInfoOf = DeepRecursiveFunction<Position, UnrepresentableInfo?> { (ref, direct, bridged) ->
-        when {
-            // A generic value class (other than kotlin.Result) in a direct declaration position erases to its
-            // own unboxed underlying under a mangled host name; unless the site bridges it, only the boxed
-            // type-argument position is representable.
-            direct && !bridged && ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME &&
-                ref.typeArguments.isNotEmpty() ->
-                UnrepresentableInfo(
-                    UnsupportedConstruct.VALUE_CLASS,
-                    "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
-                        "direct parameter, return, receiver and property positions are not yet representable " +
-                        "(only construction, member access and use as a type argument are)",
-                )
+    private val unrepresentableInfoOf =
+        DeepRecursiveFunction<Position, UnrepresentableInfo?> { (ref, direct, bridged) ->
+            when {
+                // A generic value class (other than kotlin.Result) in a direct declaration position erases to its
+                // own unboxed underlying under a mangled host name; unless the site bridges it, only the boxed
+                // type-argument position is representable.
+                direct && !bridged && ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME &&
+                    ref.typeArguments.isNotEmpty() ->
+                    UnrepresentableInfo(
+                        UnsupportedConstruct.VALUE_CLASS,
+                        "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
+                            "direct parameter, return, receiver and property positions are not yet representable " +
+                            "(only construction, member access and use as a type argument are)",
+                    )
 
-            '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
-                UnrepresentableInfo(
-                    UnsupportedConstruct.NESTED_TYPE_REFERENCE,
-                    "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable",
-                )
+                '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
+                    UnrepresentableInfo(
+                        UnsupportedConstruct.NESTED_TYPE_REFERENCE,
+                        "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable",
+                    )
 
-            // A type argument is itself a type reference and is subject to every rule above. Checked after
-            // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
-            // alias to a generic value class) are checked last.
-            else -> ref.typeArguments.firstNotNullOfOrNull { callRecursive(Position(it, direct = false, genericValueClassBridged = false)) }
-                ?: ref.abbreviation
-                    ?.typeArguments
-                    ?.firstNotNullOfOrNull { callRecursive(Position(it, direct = false, genericValueClassBridged = false)) }
+                // A type argument is itself a type reference and is subject to every rule above. Checked after
+                // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
+                // alias to a generic value class) are checked last.
+                else -> ref.typeArguments.firstNotNullOfOrNull {
+                    callRecursive(Position(it, direct = false, genericValueClassBridged = false))
+                }
+                    ?: ref.abbreviation
+                        ?.typeArguments
+                        ?.firstNotNullOfOrNull {
+                            callRecursive(Position(it, direct = false, genericValueClassBridged = false))
+                        }
+            }
         }
-    }
 
     fun unrepresentableReason(ref: KTypeRef): String? = unrepresentableInfo(ref)?.reason
 

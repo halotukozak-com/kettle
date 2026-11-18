@@ -6,9 +6,9 @@ import halotukozak.kettle.gradle.support.writeFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.equals.shouldEqual
 import java.io.File
 import java.net.URI
 import java.net.http.HttpClient
@@ -121,10 +121,7 @@ object MillPluginFixture {
             launcher = launcher,
         )
 
-        fun recordRung(
-            rung: String,
-            result: LaunchResult,
-        ) {
+        fun recordRung(rung: String, result: LaunchResult,) {
             log.appendLine("--- rung $rung ---")
             log.appendLine("command: ${result.command.joinToString(" ")}")
             log.appendLine("exit=${result.exitCode} timedOut=${result.timedOut}")

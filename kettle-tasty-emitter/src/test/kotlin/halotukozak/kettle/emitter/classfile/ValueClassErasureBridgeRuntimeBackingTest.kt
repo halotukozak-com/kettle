@@ -2,7 +2,6 @@
 
 package halotukozak.kettle.emitter.classfile
 
-import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.emitter.asm.APIVersion
 import halotukozak.kettle.emitter.asm.AccessFlag
 import halotukozak.kettle.emitter.asm.ClassFileVersion
@@ -21,6 +20,7 @@ import halotukozak.kettle.emitter.support.shouldHaveRootAndModule
 import halotukozak.kettle.emitter.testing.shouldBeConsumedByPass
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3PlainClass
@@ -36,10 +36,10 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -145,7 +145,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         name: String,
         descriptor: String,
         hostName: String = name,
-    ) = RuntimeBackingSpec.ValueClassErasureForwarder(NES(name), NES(descriptor), JvmInternalName(ROOT.toString()), NES(hostName))
+    ) = RuntimeBackingSpec
+        .ValueClassErasureForwarder(NES(name), NES(descriptor), JvmInternalName(ROOT.toString()), NES(hostName))
 
     private fun specFor(vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) =
         RuntimeBackingSpec.ValueClassErasureBridge(
@@ -400,7 +401,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             )
     }
 
-    private fun checkcastsOf(classBytes: ByteArray, methodName: String, methodDescriptor: String): List<String> {
+    private fun checkcastsOf(
+        classBytes: ByteArray,
+        methodName: String,
+        methodDescriptor: String
+    ): List<String> {
         val casts = mutableListOf<String>()
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {

@@ -11,7 +11,6 @@ import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
 
-
 /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
 internal fun MethodVisitor.loadArgs(descriptors: List<NonEmptyString>, firstSlot: Int) {
     var slot = firstSlot

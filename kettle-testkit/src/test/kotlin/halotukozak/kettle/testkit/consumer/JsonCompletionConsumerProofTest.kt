@@ -9,8 +9,8 @@ import halotukozak.kettle.testkit.ScalaCompileResult
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test

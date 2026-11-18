@@ -15,8 +15,8 @@ import halotukozak.kettle.util.substringAfterLast
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -164,7 +164,6 @@ class DifferentialEquivalenceTest {
     private fun fileIn(module: KModule, fileName: String): KFileDecl = module.files.single {
         it.fileName == NES(fileName)
     }
-
 }
 
 /**

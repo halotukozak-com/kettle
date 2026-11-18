@@ -96,7 +96,12 @@ object KettleCompilation {
             addAll(holdsInContractFlagArgs())
             if (platformSources.isNotEmpty()) {
                 add("-Xmulti-platform")
-                add("-Xcommon-sources=" + commonSources.joinToString(",") { sourcesDir.resolve(base.relativize(it).toString()).absolutePath })
+                add(
+                    "-Xcommon-sources=" +
+                        commonSources.joinToString(",") {
+                            sourcesDir.resolve(base.relativize(it).toString()).absolutePath
+                        },
+                )
             }
         }
         return run(
@@ -109,12 +114,11 @@ object KettleCompilation {
     }
 
     /** The deepest directory that contains every one of [files]. */
-    private fun commonDirectory(files: List<Path>): Path =
-        files.map { it.parent }.reduce { a, b ->
-            var common = a
-            while (!b.startsWith(common)) common = common.parent
-            common
-        }
+    private fun commonDirectory(files: List<Path>): Path = files.map { it.parent }.reduce { a, b ->
+        var common = a
+        while (!b.startsWith(common)) common = common.parent
+        common
+    }
 
     /** Matches a top-level `actual class`/`fun`/`object`/`interface`/`val`/`var`/`typealias` declaration. */
     private val ACTUAL_DECLARATION = Regex(

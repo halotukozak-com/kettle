@@ -1,6 +1,5 @@
 package halotukozak.kettle.emitter
 
-import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.support.AstAddress
 import halotukozak.kettle.emitter.support.AstDecoder
@@ -9,6 +8,7 @@ import halotukozak.kettle.emitter.support.TastyDump
 import halotukozak.kettle.emitter.support.flatTags
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
@@ -18,8 +18,8 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotContain
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir

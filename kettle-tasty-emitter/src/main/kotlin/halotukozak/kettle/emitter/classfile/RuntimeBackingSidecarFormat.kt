@@ -84,7 +84,8 @@ internal fun splitBoxedReturn(parts: List<NonEmptyString>): SplitBoxedReturn {
     val present = parts.size >= 4 && parts[parts.size - 4] == BOXED_RETURN
     return if (present) {
         SplitBoxedReturn(
-            RuntimeBackingSpec.BoxedReturn(parts[parts.size - 3].toInternalName(), parts[parts.size - 2], parts.last() == NES("1")),
+            RuntimeBackingSpec
+                .BoxedReturn(parts[parts.size - 3].toInternalName(), parts[parts.size - 2], parts.last() == NES("1")),
             parts.dropLast(4),
         )
     } else {
@@ -130,15 +131,13 @@ internal fun parseSidecarSuffixes(
     parts: List<NonEmptyString>,
     from: Int,
     originalLine: String,
-): Map<SidecarSuffixTag, List<NonEmptyString>> {
-    return buildMap {
-        var i = from
-        while (i < parts.size) {
-            val tag = SidecarSuffixTag.of(parts[i], originalLine)
-            require(i + 1 + tag.arity <= parts.size) { "malformed sidecar line '$originalLine'" }
-            put(tag, parts.subList(i + 1, i + 1 + tag.arity))
-            i += 1 + tag.arity
-        }
+): Map<SidecarSuffixTag, List<NonEmptyString>> = buildMap {
+    var i = from
+    while (i < parts.size) {
+        val tag = SidecarSuffixTag.of(parts[i], originalLine)
+        require(i + 1 + tag.arity <= parts.size) { "malformed sidecar line '$originalLine'" }
+        put(tag, parts.subList(i + 1, i + 1 + tag.arity))
+        i += 1 + tag.arity
     }
 }
 

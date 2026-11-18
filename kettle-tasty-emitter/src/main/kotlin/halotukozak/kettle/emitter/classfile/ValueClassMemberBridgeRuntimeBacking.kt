@@ -115,10 +115,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      *  [target] is a static twin (shape 1, [Target.fieldDescriptor] non-null); load every declared
      *  parameter from local slots; `INVOKEVIRTUAL`/`INVOKESTATIC` [target]; return [bridge]'s own return
      *  type (never [target]'s, which is always identical here by construction). */
-    fun MethodVisitor.emitBody(
-        bridge: RuntimeBackingSpec.ValueClassMemberBridge,
-        target: Target,
-    ) {
+    fun MethodVisitor.emitBody(bridge: RuntimeBackingSpec.ValueClassMemberBridge, target: Target,) {
         visitVarInsn(Opcode.ALOAD, 0)
         if (target.fieldDescriptor != null) {
             visitFieldInsn(

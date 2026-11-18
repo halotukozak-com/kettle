@@ -5,8 +5,8 @@ import halotukozak.kettle.plugin.support.KettleEmittedClasspath
 import halotukozak.kettle.plugin.support.RuntimeContract
 import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.paths.shouldExist
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -67,7 +67,6 @@ class DataClassRuntimeRoundTripTest {
             ) as String
             return out.classesDir to result
         }
-
     }
 
     @Test

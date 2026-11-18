@@ -463,8 +463,12 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             // invariant that every nestedClasses entry carries one) is threaded through as the nested companion's
             // OWN owner, so ITS moduleValue/moduleClass calls route through ownerReference too.
             val paired = obj.nestedClasses.flatMap { cls ->
-                listOf(pickleClass(cls)) + (obj.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
-                    ?.let { callRecursive(companionMembers, it, cls.owner) }.orEmpty())
+                listOf(pickleClass(cls)) + (
+                    obj.nestedObjects
+                        .firstOrNull { it.simpleName == cls.simpleName }
+                        ?.let { callRecursive(companionMembers, it, cls.owner) }
+                        .orEmpty()
+                )
             }
             // A `nestedObjects` entry with NO matching `nestedClasses` sibling is a
             // standalone nested singleton -- a Kotlin `object`/`data object` that is a sealed-hierarchy child
@@ -539,7 +543,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val scopeId = patchScopes.next()
         val typeParamLabels = alias.typeParams.associate { NES(it) to "alias$scopeId:$it" }
         val typeParamNodes = alias.typeParams.map { name ->
-            val picked = types.selfAwareConstructorLevelTypeParam(Scala3TypeParam(NES(name)), owner = null, typeParamLabels)
+            val picked = types
+                .selfAwareConstructorLevelTypeParam(Scala3TypeParam(NES(name)), owner = null, typeParamLabels)
             picked.copy(labels = picked.labels + (typeParamLabels.getValue(NES(name)) to 0))
         }
         val body = types.selfAwareTypeRef(alias.target, owner = null, typeParamLabels)
@@ -564,10 +569,11 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     /** A module class has no type parameters and no value parameters. */
     private fun moduleConstructor(): ByteArray = lengthFramed(
         TastyFormat.DEFDEF(),
-        buffer { writeNat(names.utf8(CONSTRUCTOR_NAME)) } + buffer { writeByte(TastyFormat.EMPTYCLAUSE()) } + types.typeRef(
-            Scala3TypeRef.UNIT,
-            owner = null,
-        ) + buffer { writeByte(TastyFormat.STABLE()) },
+        buffer { writeNat(names.utf8(CONSTRUCTOR_NAME)) } + buffer { writeByte(TastyFormat.EMPTYCLAUSE()) } +
+            types.typeRef(
+                Scala3TypeRef.UNIT,
+                owner = null,
+            ) + buffer { writeByte(TastyFormat.STABLE()) },
     )
 
     /** `Solo$` — an OBJECTCLASS name-table entry over the base name. */
@@ -585,27 +591,31 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     private fun moduleClassTypeRef(obj: Scala3ObjectDef, owner: Scala3TypeRef?): ByteArray = buffer {
         writeByte(TastyFormat.TYPEREF())
         writeNat(moduleClassNameRef(obj))
-    } + (if (owner != null) {
-        types.ownerReference(owner)
-    } else {
-        buffer {
-            writeByte(TastyFormat.TERMREFpkg())
-            writeNat(names.qualified(obj.packageName))
+    } + (
+        if (owner != null) {
+            types.ownerReference(owner)
+        } else {
+            buffer {
+                writeByte(TastyFormat.TERMREFpkg())
+                writeNat(names.qualified(obj.packageName))
+            }
         }
-    })
+    )
 
     /** By-name replacement for dotc's `TERMREFsymbol` reference to the module VALUE. See [moduleClassTypeRef]'s KDoc for [owner]. */
     private fun moduleValueTermRef(obj: Scala3ObjectDef, owner: Scala3TypeRef?): ByteArray = buffer {
         writeByte(TastyFormat.TERMREF())
         writeNat(names.utf8(obj.simpleName.toString()))
-    } + (if (owner != null) {
-        types.ownerReference(owner)
-    } else {
-        buffer {
-            writeByte(TastyFormat.TERMREFpkg())
-            writeNat(names.qualified(obj.packageName))
+    } + (
+        if (owner != null) {
+            types.ownerReference(owner)
+        } else {
+            buffer {
+                writeByte(TastyFormat.TERMREFpkg())
+                writeNat(names.qualified(obj.packageName))
+            }
         }
-    })
+    )
 
     // ---- type parameters ----------------------------------------------------------------------
 

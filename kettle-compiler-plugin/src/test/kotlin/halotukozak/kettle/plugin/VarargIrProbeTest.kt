@@ -9,9 +9,9 @@ import halotukozak.kettle.plugin.support.named
 import halotukozak.kettle.plugin.support.qualifiedName
 import halotukozak.kettle.plugin.support.shouldCompile
 import halotukozak.kettle.util.NES
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.equals.shouldEqual
 import org.jetbrains.kotlin.ir.types.IrType
 import org.junit.jupiter.api.Test
 
@@ -120,9 +120,15 @@ class VarargIrProbeTest {
         echo.valueParameters.single().varargElementType shouldEqual KTypeRef.STRING
 
         val countArray = file.topLevelFunctions.single { it.name == NES("countArray") }
-        countArray.valueParameters.single().varargElementType.shouldBeNull()
+        countArray.valueParameters
+            .single()
+            .varargElementType
+            .shouldBeNull()
 
         val plain = file.topLevelFunctions.single { it.name == NES("plain") }
-        plain.valueParameters.single().varargElementType.shouldBeNull()
+        plain.valueParameters
+            .single()
+            .varargElementType
+            .shouldBeNull()
     }
 }

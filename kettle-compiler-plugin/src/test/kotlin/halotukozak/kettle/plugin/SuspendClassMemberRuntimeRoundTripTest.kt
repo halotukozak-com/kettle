@@ -35,6 +35,7 @@ import java.nio.file.Paths
  * descriptors a real Scala consumer's scalac derives from Kettle's emitted TASTY for the same members, and
  * checks every one resolves on kotlinc's real class hierarchy.
  */
+
 /** One class's shape, as ASM measured it, without visiting any method bodies. */
 class SuspendClassMemberClassShape(
     val superName: String?,
@@ -435,8 +436,10 @@ class SuspendClassMemberRuntimeRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
-        val verified = out.attribution.runtimeBacking.verified.toSet()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
+        val verified = out.attribution.runtimeBacking.verified
+            .toSet()
         val expectedKeys = [
             "kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "kettle/sample/Counter.plus(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",

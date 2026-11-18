@@ -30,8 +30,8 @@ import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -159,7 +159,9 @@ class OperatorAliasRuntimeBackingSpecTest {
             .allFor(mapPointPackageUnit())
             .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
-        spec.facade.operatorAliases.filter { it.name == NES("\$plus") }.shouldBeEmpty()
+        spec.facade.operatorAliases
+            .filter { it.name == NES("\$plus") }
+            .shouldBeEmpty()
         val forwarder = spec.facade.forwarders.single { it.name == NES("\$plus") }
         forwarder.descriptor.toString() shouldEqual realDescriptor
         forwarder.hostName.toString() shouldEqual "plus"
@@ -187,7 +189,9 @@ class OperatorAliasRuntimeBackingSpecTest {
             }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
-        result.value.skippedMembers.filter { it.contains("\$plus") }.shouldBeEmpty()
+        result.value.skippedMembers
+            .filter { it.contains("\$plus") }
+            .shouldBeEmpty()
 
         // Bytecode-level proof (not just "it didn't throw"): ALOAD 1 (receiver); ALOAD 2 (other);
         // INVOKESTATIC PointKt.plus(...); ARETURN -- byte-for-byte the SAME shape the pre-existing,
@@ -227,7 +231,9 @@ class OperatorAliasRuntimeBackingSpecTest {
             result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         }
         val reason = withClue("a mismatched descriptor must be SKIPPED, never emitted as bytecode that lies") {
-            backed.value.skippedMembers.singleOrNull { it.contains("\$plus") }.shouldNotBeNull()
+            backed.value.skippedMembers
+                .singleOrNull { it.contains("\$plus") }
+                .shouldNotBeNull()
         }
         reason shouldContain "declares under"
     }
@@ -275,7 +281,11 @@ class OperatorAliasRuntimeBackingSpecTest {
             .filterIsInstance<RuntimeBackingSpec.ModuleFacade>()
             .single()
         spec.facade.forwarders shouldHaveForwarderNamed NES("doubled")
-        spec.facade.forwarders.filter { it.name != NES("doubled") && it.hostName == NES("doubled") }.shouldBeEmpty()
-        spec.facade.operatorAliases.filter { it.realMethodName == NES("doubled") }.shouldBeEmpty()
+        spec.facade.forwarders
+            .filter { it.name != NES("doubled") && it.hostName == NES("doubled") }
+            .shouldBeEmpty()
+        spec.facade.operatorAliases
+            .filter { it.realMethodName == NES("doubled") }
+            .shouldBeEmpty()
     }
 }

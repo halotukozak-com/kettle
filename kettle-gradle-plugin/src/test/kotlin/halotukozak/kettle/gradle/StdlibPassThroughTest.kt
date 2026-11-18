@@ -10,9 +10,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldBeAFile
-import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldStartWith
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
@@ -93,7 +93,7 @@ class StdlibPassThroughTest {
                             "Implementation-Title: kotlin-stdlib\r\n" +
                             "Kotlin-Runtime-Component: Main\r\n" +
                             "Kotlin-Version: 2.4\r\n"
-                        ).toByteArray(Charsets.UTF_8),
+                    ).toByteArray(Charsets.UTF_8),
                 )
                 zip.closeEntry()
             }

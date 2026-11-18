@@ -2,9 +2,9 @@ package halotukozak.kettle.testkit
 
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldNotCompile
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir

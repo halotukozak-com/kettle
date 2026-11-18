@@ -62,8 +62,11 @@ object JvmErasure {
         DeepRecursiveFunction { ref ->
             when (ref) {
                 is Scala3TypeRef.Alias -> callRecursive(ref.aliasExpansion)
+
                 is Scala3TypeRef.EmptyPackageAlias -> callRecursive(ref.aliasExpansion)
+
                 is Scala3TypeRef.EmptyPackageTopLevel -> JvmInternalName(ref.simpleName.toString())
+
                 is Scala3TypeRef.Nested -> {
                     val simpleNames = mutableListOf<String>()
                     var outermost: Scala3TypeRef = ref
@@ -78,7 +81,9 @@ object JvmErasure {
                 }
 
                 is Scala3TypeRef.TypeParam -> JvmInternalName(ref.simpleName.toString())
+
                 is Scala3TypeRef.UpperBoundedWildcard -> callRecursive(ref.upperBound)
+
                 is Scala3TypeRef.TopLevel ->
                     JvmInternalName("${ref.packageName.replace('.', '/')}/${ref.simpleName}")
             }
@@ -107,7 +112,7 @@ object JvmErasure {
         Map<NonEmptyString, Scala3TypeRef>,
         Map<NonEmptyString, NonEmptyString>,
         NonEmptyString,
-        > = DeepRecursiveFunction3 { [ref, typeParamBounds, hostAliases] ->
+    > = DeepRecursiveFunction3 { [ref, typeParamBounds, hostAliases] ->
         when (ref) {
             is Scala3TypeRef.Alias -> callRecursive(ref.aliasExpansion, typeParamBounds, hostAliases)
 
@@ -129,22 +134,22 @@ object JvmErasure {
 
             is Scala3TypeRef.TopLevel ->
                 hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
-                ?: when {
-                    ref.isApplied && ref.isScalaArray -> {
-                        require(ref.typeArguments.size == 1) {
-                            "JvmErasure.descriptorOf: scala.Array must carry exactly one type " +
-                                "argument, got ${ref.typeArguments.size} for ${ref.dottedName}"
+                    ?: when {
+                        ref.isApplied && ref.isScalaArray -> {
+                            require(ref.typeArguments.size == 1) {
+                                "JvmErasure.descriptorOf: scala.Array must carry exactly one type " +
+                                    "argument, got ${ref.typeArguments.size} for ${ref.dottedName}"
+                            }
+                            NES("[${callRecursive(ref.typeArguments[0], typeParamBounds, hostAliases)}")
                         }
-                        NES("[${callRecursive(ref.typeArguments[0], typeParamBounds, hostAliases)}")
-                    }
 
-                    ref.isApplied -> callRecursive(ref.withTypeArguments([]), emptyMap(), hostAliases)
+                        ref.isApplied -> callRecursive(ref.withTypeArguments([]), emptyMap(), hostAliases)
 
-                    else -> {
-                        val internalPackage = ref.packageName.toString().replace('.', '/') + "/"
-                        NES("L$internalPackage${ref.simpleName};")
+                        else -> {
+                            val internalPackage = ref.packageName.toString().replace('.', '/') + "/"
+                            NES("L$internalPackage${ref.simpleName};")
+                        }
                     }
-                }
         }
     }
 

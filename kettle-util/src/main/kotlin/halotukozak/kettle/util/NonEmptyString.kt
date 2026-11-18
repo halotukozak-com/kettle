@@ -9,37 +9,38 @@ fun NES(value: String): NonEmptyString = value.toNonEmpty()
  * scattered `require(x.isNotBlank())` guards with a type that cannot hold one.
  */
 @JvmInline
-value class NonEmptyString @PublishedApi internal constructor(@PublishedApi internal val value: String) :
-    CharSequence by value,
-    Comparable<NonEmptyString> {
+value class NonEmptyString
+    @PublishedApi
+    internal constructor(
+        @PublishedApi internal val value: String
+    ) : CharSequence by value,
+        Comparable<NonEmptyString> {
+        companion {
+            operator fun invoke(value: String): NonEmptyString = mkSafe(value)
+        }
 
-    companion {
-        operator fun invoke(value: String): NonEmptyString = mkSafe(value)
+        override fun toString(): String = value
+
+        operator fun component1(): String = value
+
+        override fun chars(): IntStream = value.chars()
+
+        override fun codePoints(): IntStream = value.codePoints()
+
+        override fun compareTo(other: NonEmptyString): Int = value compareTo other.value
+
+        @Deprecated("Name is never empty", ReplaceWith("false"))
+        fun isEmpty(): Boolean = false
+
+        @Deprecated("Name is never empty", ReplaceWith("true"))
+        fun isNotEmpty(): Boolean = true
+
+        @Deprecated("Name is never blank", ReplaceWith("false"))
+        fun isBlank(): Boolean = false
+
+        @Deprecated("Name is never blank", ReplaceWith("true"))
+        fun isNotBlank(): Boolean = true
     }
-
-    override fun toString(): String = value
-
-    operator fun component1(): String = value
-
-    override fun chars(): IntStream = value.chars()
-
-    override fun codePoints(): IntStream = value.codePoints()
-
-    override fun compareTo(other: NonEmptyString): Int = value compareTo other.value
-
-    @Deprecated("Name is never empty", ReplaceWith("false"))
-    fun isEmpty(): Boolean = false
-
-    @Deprecated("Name is never empty", ReplaceWith("true"))
-    fun isNotEmpty(): Boolean = true
-
-    @Deprecated("Name is never blank", ReplaceWith("false"))
-    fun isBlank(): Boolean = false
-
-    @Deprecated("Name is never blank", ReplaceWith("true"))
-    fun isNotBlank(): Boolean = true
-}
-
 
 fun String.toNonEmpty(): NonEmptyString = mkSafe(this)
 
@@ -69,38 +70,23 @@ fun NonEmptyString.replace(
     ignoreCase: Boolean = false,
 ): NonEmptyString = mkUnsafe(this.value.replace(oldValue, newValue, ignoreCase))
 
-fun NonEmptyString.substringAfterLast(
-    delimiter: Char,
-    missingDelimiterValue: String = this.value,
-): NonEmptyString =
+fun NonEmptyString.substringAfterLast(delimiter: Char, missingDelimiterValue: String = this.value,): NonEmptyString =
     mkSafe(this.value.substringAfterLast(delimiter, missingDelimiterValue))
 
-fun NonEmptyString.substringBeforeLast(
-    delimiter: Char,
-    missingDelimiterValue: String = this.value,
-): NonEmptyString =
+fun NonEmptyString.substringBeforeLast(delimiter: Char, missingDelimiterValue: String = this.value,): NonEmptyString =
     mkSafe(this.value.substringBeforeLast(delimiter, missingDelimiterValue))
 
-fun NonEmptyString.substringAfter(
-    delimiter: Char,
-    missingDelimiterValue: String = this.value,
-): NonEmptyString =
+fun NonEmptyString.substringAfter(delimiter: Char, missingDelimiterValue: String = this.value,): NonEmptyString =
     mkSafe(this.value.substringAfter(delimiter, missingDelimiterValue))
 
-fun NonEmptyString.substringBefore(
-    delimiter: Char,
-    missingDelimiterValue: String = this.value,
-): NonEmptyString =
+fun NonEmptyString.substringBefore(delimiter: Char, missingDelimiterValue: String = this.value,): NonEmptyString =
     mkSafe(this.value.substringBefore(delimiter, missingDelimiterValue))
 
-inline fun NonEmptyString.replaceFirstChar(transform: (Char) -> Char) =
-    mkUnsafe(this.value.replaceFirstChar(transform))
+inline fun NonEmptyString.replaceFirstChar(transform: (Char) -> Char) = mkUnsafe(this.value.replaceFirstChar(transform))
 
-fun NonEmptyString.removeSuffix(suffix: CharSequence): NonEmptyString =
-    mkSafe(this.value.removeSuffix(suffix))
+fun NonEmptyString.removeSuffix(suffix: CharSequence): NonEmptyString = mkSafe(this.value.removeSuffix(suffix))
 
-fun NonEmptyString.removePrefix(prefix: CharSequence): NonEmptyString =
-    mkSafe(this.value.removePrefix(prefix))
+fun NonEmptyString.removePrefix(prefix: CharSequence): NonEmptyString = mkSafe(this.value.removePrefix(prefix))
 
 operator fun NonEmptyString.plus(other: String): NonEmptyString = mkUnsafe(this.value + other)
 

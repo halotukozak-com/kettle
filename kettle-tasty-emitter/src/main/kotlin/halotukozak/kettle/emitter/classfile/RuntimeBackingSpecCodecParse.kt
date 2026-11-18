@@ -66,7 +66,9 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
             // IDENTICAL 5-or-8-part (+vararg/mangled) shape to "forwarder " -- see
             // [SuspendForward]'s own KDoc for why this is a separate list/directive rather than
             // folded into "forwarder ".
-            line.startsWith("suspendforwarder ") -> suspendForwarders += parseForwarder(line, line.removePrefix("suspendforwarder "))
+            line.startsWith("suspendforwarder ") ->
+                suspendForwarders +=
+                    parseForwarder(line, line.removePrefix("suspendforwarder "))
 
             line.startsWith("collision ") -> varargCollisionDiagnostics += line.removePrefix("collision ")
 
@@ -119,7 +121,11 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     boxedReturn = suffixes[SidecarSuffixTag.BOXED_RETURN]?.let { [box, root, nullable] ->
                         BoxedReturn(box.toInternalName(), root, nullable == NES("1"))
                     },
-                    reifiedClassParams = suffixes[SidecarSuffixTag.REIFIED]?.single()?.split(",")?.map { it.toNonEmpty() }.orEmpty(),
+                    reifiedClassParams = suffixes[SidecarSuffixTag.REIFIED]
+                        ?.single()
+                        ?.split(",")
+                        ?.map { it.toNonEmpty() }
+                        .orEmpty(),
                 )
             }
 
@@ -209,7 +215,8 @@ companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
                     hostName = NES(parts[3]).unescapeSidecarName(),
                     underlyingFieldName = NES(parts[4]),
                     returnBridged = parts.getOrNull(5) == "1",
-                    paramBridgedIndices = parts.getOrNull(6)
+                    paramBridgedIndices = parts
+                        .getOrNull(6)
                         ?.takeIf { it != "-" }
                         ?.split(",")
                         ?.map { it.toInt() }

@@ -1,6 +1,5 @@
 package halotukozak.kettle.emitter
 
-import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.emitter.classfile.KettleClassFileWriter
 import halotukozak.kettle.emitter.classfile.TastyAttributionPass
 import halotukozak.kettle.emitter.pickle.NameTableWriter
@@ -9,13 +8,14 @@ import halotukozak.kettle.emitter.pickle.TastyFileWriter
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir

@@ -16,8 +16,8 @@ import io.kotest.assertions.fail
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -328,8 +328,11 @@ class CaseClassRuntimeBackingTest {
 
     // ---- Task 2: augmenting kotlinc's root class ----
 
-
-    data class BackedFixture(val loader: ClassLoader, val pointClass: Class<*>, val moduleClass: Class<*>)
+    data class BackedFixture(
+        val loader: ClassLoader,
+        val pointClass: Class<*>,
+        val moduleClass: Class<*>
+    )
 
     private fun backedFixture(): BackedFixture {
         val result = CaseClassRuntimeBacking.apply(pointSpec, stubPointBytes())

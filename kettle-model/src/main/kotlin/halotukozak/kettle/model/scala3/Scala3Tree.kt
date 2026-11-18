@@ -33,18 +33,30 @@ private val dottedNameFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyStr
             val prefix = callRecursive(base).toString() + "."
             NES(simpleNames.asReversed().joinToString(".", prefix))
         }
+
         is Scala3TypeRef.TopLevel -> ref.packageName dot ref.simpleName
+
         is Scala3TypeRef.Alias -> ref.packageName dot ref.simpleName
+
         is Scala3TypeRef.EmptyPackageTopLevel -> ref.simpleName
+
         is Scala3TypeRef.EmptyPackageAlias -> ref.simpleName
+
         is Scala3TypeRef.TypeParam -> ref.simpleName
+
         is Scala3TypeRef.UpperBoundedWildcard -> NES("? <: ") + callRecursive(ref.upperBound)
     }
 }
 
 private val toStringFunction: DeepRecursiveFunction<Scala3TypeRef, String> = DeepRecursiveFunction { ref ->
     ref.dottedName.toString() +
-        if (ref.typeArguments.isEmpty()) "" else ref.typeArguments.map { callRecursive(it) }.joinToString(", ", "[", "]")
+        if (ref.typeArguments.isEmpty()) {
+            ""
+        } else {
+            ref.typeArguments
+                .map { callRecursive(it) }
+                .joinToString(", ", "[", "]")
+        }
 }
 
 /** Scala 3 declaration-site variance. Encoded as a COVARIANT/CONTRAVARIANT flag, or no flag at all. */
@@ -85,7 +97,8 @@ sealed class Scala3TypeRef {
         override val packageName: NonEmptyString,
         override val simpleName: NonEmptyString,
         override val typeArguments: List<Scala3TypeRef> = [],
-    ) : Scala3TypeRef(), PackageRooted {
+    ) : Scala3TypeRef(),
+        PackageRooted {
         override val isTypeParamRef: Boolean get() = false
         override val owner: Scala3TypeRef? get() = null
         override val aliasExpansion: Scala3TypeRef? get() = null
@@ -125,7 +138,8 @@ sealed class Scala3TypeRef {
         override val aliasExpansion: Scala3TypeRef,
         override val aliasModule: String? = null,
         override val typeArguments: List<Scala3TypeRef> = [],
-    ) : Scala3TypeRef(), PackageRooted {
+    ) : Scala3TypeRef(),
+        PackageRooted {
         override val isTypeParamRef: Boolean get() = false
         override val owner: Scala3TypeRef? get() = null
     }
@@ -228,7 +242,9 @@ sealed class Scala3TypeRef {
             }
             return when {
                 owner != null -> Nested(owner, simpleName, typeArguments)
+
                 isTypeParamRef -> TypeParam(simpleName, typeArguments)
+
                 inEmptyPackage -> if (aliasExpansion == null) {
                     EmptyPackageTopLevel(simpleName, typeArguments)
                 } else {

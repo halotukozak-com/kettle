@@ -228,11 +228,14 @@ internal fun mergeCrossFileToplevelCollisions(perFile: List<MappedFile>): List<M
     }
 
     return perFile.mapIndexed { fileIndex, [file, _] ->
-        MappedFile(file, working[fileIndex].filter { mappedUnit ->
-            val facade = mappedUnit.unit.asFacadeUnit()?.objectDef
-            facade == null || facade.methods.isNotEmpty() || facade.values.isNotEmpty() ||
-                facade.typeAliases.isNotEmpty()
-        })
+        MappedFile(
+            file,
+            working[fileIndex].filter { mappedUnit ->
+                val facade = mappedUnit.unit.asFacadeUnit()?.objectDef
+                facade == null || facade.methods.isNotEmpty() || facade.values.isNotEmpty() ||
+                    facade.typeAliases.isNotEmpty()
+            },
+        )
     }
 }
 

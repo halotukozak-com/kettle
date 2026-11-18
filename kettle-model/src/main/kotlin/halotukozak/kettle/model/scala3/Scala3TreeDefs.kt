@@ -6,7 +6,6 @@ import halotukozak.kettle.util.NonEmptyList
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
 
-
 /**
  * A declaration-site type parameter: `TYPEPARAM <name> TYPEBOUNDS(<lower>, <upper>) [PRIVATE LOCAL]
  * [COVARIANT|CONTRAVARIANT]`.

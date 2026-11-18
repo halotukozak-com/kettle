@@ -41,7 +41,8 @@ internal object DefaultForwarderRuntimeBacking {
         ) {
             return forwarder
         }
-        val candidates = ClassMemberTable.read(hostClassBytes)
+        val candidates = ClassMemberTable
+            .read(hostClassBytes)
             .mangledCandidates(forwarder.hostName, forwarder.defaultMethodDescriptor, static = true)
             .filter { it.endsWith($$"$default") }
         val resolved = candidates.singleOrNull() ?: return forwarder
@@ -91,7 +92,9 @@ internal object DefaultForwarderRuntimeBacking {
     fun reifiedBridgeDescriptor(forwarder: RuntimeBackingSpec.DefaultForwarder): NonEmptyString {
         val descriptor = forwarder.defaultMethodDescriptor.toString()
         val tailStart = descriptor.lastIndexOf(DEFAULT_TAIL)
-        require(tailStart >= 0) { "${forwarder.name}: $descriptor does not end in the mask and marker of a \$default bridge" }
+        require(tailStart >= 0) {
+            "${forwarder.name}: $descriptor does not end in the mask and marker of a \$default bridge"
+        }
         return NES(
             descriptor.substring(0, tailStart) + CLASS_TAG_DESCRIPTOR.repeat(forwarder.reifiedClassParams.size) +
                 descriptor.substring(tailStart),

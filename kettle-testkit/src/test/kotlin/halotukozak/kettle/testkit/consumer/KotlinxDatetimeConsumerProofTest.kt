@@ -17,11 +17,11 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -291,10 +291,14 @@ class KotlinxDatetimeConsumerProofTest {
 
         val localDateKt = facts.single { it.internalName == "kotlinx/datetime/LocalDateKt" }
         val localDateJvmKt = facts.single { it.internalName == "kotlinx/datetime/LocalDateJvmKt" }
-        withClue("expected LocalDateKt to decode as an ordinary FileFacade (k=2, Shape B), observed=${localDateKt.decoded}\n\n$content") {
+        withClue(
+            "expected LocalDateKt to decode as an ordinary FileFacade (k=2, Shape B), observed=${localDateKt.decoded}\n\n$content",
+        ) {
             localDateKt.decoded.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
         }
-        withClue("expected LocalDateJvmKt to decode as an ordinary FileFacade (k=2, Shape B), observed=${localDateJvmKt.decoded}\n\n$content") {
+        withClue(
+            "expected LocalDateJvmKt to decode as an ordinary FileFacade (k=2, Shape B), observed=${localDateJvmKt.decoded}\n\n$content",
+        ) {
             localDateJvmKt.decoded.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
         }
     }
@@ -606,7 +610,9 @@ class KotlinxDatetimeConsumerProofTest {
         // mentions the OverloadMarker/youShallNotPass sentinel this method proves is no longer needed.
         src shouldContain "atStartOfDayIn"
         src shouldContain "toInstant"
-        withClue("expected zero runtime-backing skip mentioning OverloadMarker/youShallNotPass; full skipped list: ${d.skipped}") {
+        withClue(
+            "expected zero runtime-backing skip mentioning OverloadMarker/youShallNotPass; full skipped list: ${d.skipped}",
+        ) {
             overloadMarkerSkips.shouldBeEmpty()
         }
     }

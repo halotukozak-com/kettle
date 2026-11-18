@@ -12,8 +12,8 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.comparables.shouldBeGreaterThan
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -47,7 +47,11 @@ class TastyFileWriterTest {
         // `names` is mutated by assemble (the padding name is interned into it), so the name table
         // embedded in the file is the POST-assembly one — compare against names.toByteArray() taken now.
         layout.nameTableBytes.toList() shouldEqual names.toByteArray().toList()
-        layout.section("ASTs").shouldNotBeNull().bytes.toList() shouldEqual asts.toList()
+        layout
+            .section("ASTs")
+            .shouldNotBeNull()
+            .bytes
+            .toList() shouldEqual asts.toList()
     }
 
     @Test
@@ -102,11 +106,20 @@ class TastyFileWriterTest {
         val astsEndingOnAbstract = byteArrayOf(1, 2, 3, 0x09)
         val file = TastyFileWriter.assemble(NameTableWriter(), astsEndingOnAbstract)
 
-        withClue("the file must end on writeNat(0)'s single 0x80 byte") { (file.last().toInt() and 0xFF) shouldEqual 0x80 }
+        withClue("the file must end on writeNat(0)'s single 0x80 byte") {
+            (file.last().toInt() and 0xFF) shouldEqual 0x80
+        }
 
         val layout = TastyDump.parse(file)
         withClue("framing changed, ASTs content did not — the ABSTRACT tag is still the ASTs section's last byte") {
-            (layout.section("ASTs").shouldNotBeNull().bytes.last().toInt() and 0xFF) shouldEqual 0x09
+            (
+                layout
+                    .section("ASTs")
+                    .shouldNotBeNull()
+                    .bytes
+                    .last()
+                    .toInt() and 0xFF
+            ) shouldEqual 0x09
         }
     }
 

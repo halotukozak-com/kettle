@@ -16,9 +16,9 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -145,7 +145,8 @@ class JvmDescriptorsTest {
 
     @Test
     fun `SCALA_IMMUTABLE_SEQ erases to the exact descriptor dotc's own repeated-parameter erasure produces`() {
-        JvmDescriptors.descriptorOf(Scala3TypeRef.SCALA_IMMUTABLE_SEQ) shouldEqual NES("Lscala/collection/immutable/Seq;")
+        JvmDescriptors.descriptorOf(Scala3TypeRef.SCALA_IMMUTABLE_SEQ) shouldEqual
+            NES("Lscala/collection/immutable/Seq;")
     }
 
     @Test
@@ -351,7 +352,8 @@ class JvmDescriptorsTest {
         module.unsupported.shouldBeEmpty()
         val def = module.units
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .single { it.name == NES("sortedOf") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
@@ -396,12 +398,15 @@ class JvmDescriptorsTest {
         result.unsupported.shouldBeEmpty()
         val def = result.units
             .single()
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
             .single { it.name == NES("pick") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
         descriptors?.host shouldEqual NES(expected)
-        withClue("no vararg in this shape -- facade must equal host") { descriptors?.facade shouldEqual descriptors?.host }
+        withClue("no vararg in this shape -- facade must equal host") {
+            descriptors?.facade shouldEqual descriptors?.host
+        }
     }
 
     // scalac 3.9.0's own erasure of scala.Nothing, javap-measured on scala-library-3.9.0: Predef.$qmark$qmark$qmark

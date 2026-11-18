@@ -14,9 +14,9 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -29,14 +29,13 @@ class TastyEmitterTest {
         val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
     }
 
-    private fun stubClassBytes(tmp: Path): ByteArray =
-        Files.readAllBytes(
-            JavaClassStub.compile(
-                BAR.packageName.toString(),
-                BAR.simpleName.toString(),
-                tmp.resolve("stub"),
-            ),
-        )
+    private fun stubClassBytes(tmp: Path): ByteArray = Files.readAllBytes(
+        JavaClassStub.compile(
+            BAR.packageName.toString(),
+            BAR.simpleName.toString(),
+            tmp.resolve("stub"),
+        ),
+    )
 
     @Test
     fun `emitted bytes are a well-formed 28_3-0 file with an ASTs section plus the zero-length KettlePadding section`() {

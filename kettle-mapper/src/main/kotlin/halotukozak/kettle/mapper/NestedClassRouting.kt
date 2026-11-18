@@ -12,13 +12,13 @@ import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
-import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3ValDef
-import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3ObjectUnit
+import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -289,7 +289,8 @@ private fun KClassDecl.hostNestedEnums(
 ) = emittableNested
     .filter { it.kind == KDeclKind.ENUM_CLASS }
     .mapNotNull { enumDecl ->
-        enumDecl.mapEnumDecls(pkg, owner = ownerRef)
+        enumDecl
+            .mapEnumDecls(pkg, owner = ownerRef)
             .also { if (it == null) mapper.refusedNestedTypeNames += fullName dot enumDecl.simpleName }
     }
 
@@ -357,7 +358,9 @@ private fun KClassDecl.mapHiddenChild(
     parentRewrite: ParentRewrite?,
 ): HostedHidden? = when (kind) {
     KDeclKind.OBJECT -> mapHiddenSealedObject(pkg, parentRewrite)?.let { HostedHidden([], [it]) }
+
     KDeclKind.ENUM_CLASS -> mapHiddenEnum(pkg, ownerRef)
+
     KDeclKind.CLASS, KDeclKind.INTERFACE -> if (isSealed) {
         mapHiddenSealedNode(pkg, ownerRef, hostPath, parentRewrite)
     } else {
@@ -427,8 +430,9 @@ private fun KClassDecl.hostCompanionNestedDecls(pkg: NonEmptyString?, ownerRef: 
         )
     }
     val enumFacades = prefixed
-        .filter { it.kind == KDeclKind.ENUM_CLASS && hostedEnums.any { hosted -> hosted.classDef.simpleName == it.simpleName } }
-        .map { it.enumFacade(pkg, prefix, ownerRef) }
+        .filter {
+            it.kind == KDeclKind.ENUM_CLASS && hostedEnums.any { hosted -> hosted.classDef.simpleName == it.simpleName }
+        }.map { it.enumFacade(pkg, prefix, ownerRef) }
     return CompanionHosted(
         classes,
         hostedClasses.mapNotNull { it.companion } + hostedObjects + hostedEnums.map { it.objectDef } + enumFacades,
@@ -441,7 +445,11 @@ private fun KClassDecl.hostCompanionNestedDecls(pkg: NonEmptyString?, ownerRef: 
  * companion is named `Companion$Kind` like its class, so this facade carries the bare name and forwards `values`,
  * `valueOf` and the entries to the static members of the real enum class.
  */
-private fun KClassDecl.enumFacade(pkg: NonEmptyString?, prefix: String, ownerRef: Scala3TypeRef): Scala3ObjectDef {
+private fun KClassDecl.enumFacade(
+    pkg: NonEmptyString?,
+    prefix: String,
+    ownerRef: Scala3TypeRef
+): Scala3ObjectDef {
     val enumRef = Scala3TypeRef(null, simpleName, owner = ownerRef)
     val enumInternalName = JvmErasure.internalNameOf(enumRef)
     return Scala3ObjectDef(

@@ -23,17 +23,16 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-
 
 /**
  * ASM-level proof for [DefaultForwarderRuntimeBacking.emitBody]: every dropped
@@ -518,7 +517,9 @@ class DefaultForwarderRuntimeBackingTest {
         val backed = result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
-        val applyMethod = facts.methods.single { it.name == NES("apply") && it.descriptor == NES("(I)Lkettle/sample/Cfg;") }
+        val applyMethod = facts.methods.single {
+            it.name == NES("apply") && it.descriptor == NES("(I)Lkettle/sample/Cfg;")
+        }
         applyMethod shouldHaveAccessFlag AccessFlag.PUBLIC.underlying
 
         val target = singleInvokestaticTarget(backed.value.rootBytes, "apply", "(I)Lkettle/sample/Cfg;")

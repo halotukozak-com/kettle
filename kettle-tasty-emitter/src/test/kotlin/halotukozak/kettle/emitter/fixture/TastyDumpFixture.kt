@@ -11,9 +11,9 @@ import halotukozak.kettle.testkit.discoverFixtureDirs
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.maps.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.equals.shouldEqual
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path

@@ -22,9 +22,9 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -67,7 +67,11 @@ class DefaultArgumentMappingTest {
         return KModule([file]).mapped()
     }
 
-    private fun MappedModule.methods(): List<Scala3DefDef> = units.single().unit.classDef.shouldNotBeNull().methods
+    private fun MappedModule.methods(): List<Scala3DefDef> = units
+        .single()
+        .unit.classDef
+        .shouldNotBeNull()
+        .methods
 
     // The top-level/file-facade sibling of mapHolder/methods above -- mirrors ExtensionMappingTest's own
     // topLevelFunctions helper shape.
@@ -78,7 +82,8 @@ class DefaultArgumentMappingTest {
 
     private fun MappedModule.facadeMethods(): List<Scala3DefDef> = units
         .single()
-        .unit.objectDef.shouldNotBeNull()
+        .unit.objectDef
+        .shouldNotBeNull()
         .methods
 
     @Test
@@ -531,7 +536,8 @@ class DefaultArgumentMappingTest {
             [["classes", "block"], ["classes"], [], ["block"]]
         val blockOnly = overloads.single { it.params.map { p -> p.name.toString() } == ["block"] }
         (blockOnly.synthesis as? Scala3DefaultForward)?.mask shouldEqual 1
-        (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual ["classes"]
+        (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual
+            ["classes"]
     }
 
     @Test
@@ -561,7 +567,8 @@ class DefaultArgumentMappingTest {
         val prefixBlock = overloads.single { it.params.map { p -> p.name.toString() } == ["prefix", "block"] }
         val blockOnly = overloads.single { it.params.map { p -> p.name.toString() } == ["block"] }
         (prefixBlock.synthesis as? Scala3DefaultForward)?.mask shouldEqual 2
-        (prefixBlock.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual ["count"]
+        (prefixBlock.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual
+            ["count"]
         (blockOnly.synthesis as? Scala3DefaultForward)?.mask shouldEqual 3
         (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual
             ["prefix", "count"]
@@ -661,9 +668,10 @@ class DefaultArgumentMappingTest {
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("k") }
         overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual [["a", "b", "c"], ["a", "b"], ["a"]]
-        overloads.filter {
-            (it.synthesis as? Scala3DefaultForward)?.mask == 2
-        }.shouldBeEmpty()
+        overloads
+            .filter {
+                (it.synthesis as? Scala3DefaultForward)?.mask == 2
+            }.shouldBeEmpty()
     }
 
     @Test

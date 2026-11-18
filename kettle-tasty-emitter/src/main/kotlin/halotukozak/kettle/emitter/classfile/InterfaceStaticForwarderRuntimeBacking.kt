@@ -49,7 +49,11 @@ internal object InterfaceStaticForwarderRuntimeBacking {
 
     private data class StaticMethod(val name: NonEmptyString, val descriptor: NonEmptyString)
 
-    private data class Member(val name: NonEmptyString, val descriptor: NonEmptyString, val viaDefaultImpls: Boolean)
+    private data class Member(
+        val name: NonEmptyString,
+        val descriptor: NonEmptyString,
+        val viaDefaultImpls: Boolean
+    )
 
     private fun staticMethods(classBytes: ByteArray): Set<StaticMethod> = buildSet {
         ClassReader(classBytes).visit(
@@ -58,26 +62,25 @@ internal object InterfaceStaticForwarderRuntimeBacking {
         )
     }
 
-    private fun forwardableMembers(
-        reader: ClassReader,
-        defaultImplsStatics: Set<StaticMethod>,
-    ): List<Member> = buildList {
-        reader.visit(
-            onField = { _, _, _ -> },
-            onMethod = { access, name, descriptor ->
-                val instanceMember = !access.isStatic && !access.isPrivate && !access.isBridgeOrSynthetic &&
-                    !name.startsWith("<")
-                if (instanceMember) {
-                    val staticDescriptor = NES("(L${reader.className};" + descriptor.toString().removePrefix("("))
-                    when {
-                        !access.isAbstract -> add(Member(name, descriptor, viaDefaultImpls = false))
-                        StaticMethod(name, staticDescriptor) in defaultImplsStatics ->
-                            add(Member(name, descriptor, viaDefaultImpls = true))
+    private fun forwardableMembers(reader: ClassReader, defaultImplsStatics: Set<StaticMethod>,): List<Member> =
+        buildList {
+            reader.visit(
+                onField = { _, _, _ -> },
+                onMethod = { access, name, descriptor ->
+                    val instanceMember = !access.isStatic && !access.isPrivate && !access.isBridgeOrSynthetic &&
+                        !name.startsWith("<")
+                    if (instanceMember) {
+                        val staticDescriptor = NES("(L${reader.className};" + descriptor.toString().removePrefix("("))
+                        when {
+                            !access.isAbstract -> add(Member(name, descriptor, viaDefaultImpls = false))
+
+                            StaticMethod(name, staticDescriptor) in defaultImplsStatics ->
+                                add(Member(name, descriptor, viaDefaultImpls = true))
+                        }
                     }
-                }
-            },
-        )
-    }
+                },
+            )
+        }
 
     private fun MethodVisitor.emitBody(
         opcode: Opcode,

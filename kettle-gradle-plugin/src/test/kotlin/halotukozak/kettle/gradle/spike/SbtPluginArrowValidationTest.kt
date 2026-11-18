@@ -8,8 +8,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -119,7 +119,9 @@ class SbtPluginArrowValidationTest {
         val runtimeCp = extractClasspathLine(exportRuntimeResult.output)
 
         val kotlinStdlibProbeJar = Path.of(
-            System.getProperty("kettle.arrowStdlibProbe.jar").shouldNotBeNull()
+            System
+                .getProperty("kettle.arrowStdlibProbe.jar")
+                .shouldNotBeNull()
                 .substringBefore(File.pathSeparatorChar),
         )
         withClue("the probe jar must be the stdlib version the sbt fixture pins") {

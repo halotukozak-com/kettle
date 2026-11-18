@@ -34,11 +34,13 @@ internal class InheritedPropertyNames private constructor(
     /** `true`/`false` when the supertypes decide it, `null` when some supertype was unreadable and no
      *  readable one matched. */
     fun overrides(name: NonEmptyString, jvmGetterName: NonEmptyString?): Boolean? = when {
-        name in kotlinPropertyNames || [name, jvmGetterName, BUILTIN_PROPERTY_JVM_RENAMES[name]].any { it in jvmNoArgMethodNames } -> true
+        name in kotlinPropertyNames ||
+            [name, jvmGetterName, BUILTIN_PROPERTY_JVM_RENAMES[name]].any { it in jvmNoArgMethodNames } -> true
+
         incomplete -> null
+
         else -> false
     }
-
 
     companion {
         private const val KOTLIN_ANY: ClassName = "kotlin/Any"
@@ -117,8 +119,10 @@ internal class InheritedPropertyNames private constructor(
                         is ResolvedClassifier.KotlinAuthored -> {
                             resolved.kmClass.properties
                                 .asSequence()
-                                .filter { it.visibility !in INVISIBLE && it.receiverParameterType == null && it.contextParameters.isEmpty() }
-                                .mapTo(kotlinPropertyNames) { it.name.toNonEmpty() }
+                                .filter {
+                                    it.visibility !in INVISIBLE && it.receiverParameterType == null &&
+                                        it.contextParameters.isEmpty()
+                                }.mapTo(kotlinPropertyNames) { it.name.toNonEmpty() }
 
                             enqueueKotlinSupertypes(resolved.kmClass)
                         }

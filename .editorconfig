@@ -56,6 +56,12 @@ ktlint_standard_trailing-comma-on-declaration-site = disabled
 ktlint_standard_multiline-expression-wrapping = disabled
 ktlint_standard_string-template-indent = disabled
 
+# Guarded `when` entries (`is X if cond ->`) lose their type condition under this rule's autofix.
+ktlint_standard_when-entry-bracing = disabled
+
+# SCREAMING_CASE vals inside companion objects are the repository's constant convention.
+ktlint_standard_property-naming = disabled
+
 # chain-method-continuation left at its ktlint_official default (enabled): a method chain of 3+
 # calls unfolds one call per line, even when the whole chain would fit under max_line_length --
 # deliberately chosen over the shorter single-line form for chains with an embedded multi-line

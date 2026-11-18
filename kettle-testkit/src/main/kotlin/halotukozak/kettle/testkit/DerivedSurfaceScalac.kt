@@ -2,8 +2,8 @@ package halotukozak.kettle.testkit
 
 import halotukozak.kettle.util.ZipFile
 import tastyquery.Contexts
-import tastyquery.Symbols
 import tastyquery.Exceptions.MemberNotFoundException
+import tastyquery.Symbols
 import java.nio.file.Path
 
 /**
@@ -59,7 +59,11 @@ object DerivedSurfaceScalac {
         data class Unreadable(val detail: String) : ReferenceForm
     }
 
-    data class SurfaceMember(val id: String, val kind: MemberKind, val form: ReferenceForm)
+    data class SurfaceMember(
+        val id: String,
+        val kind: MemberKind,
+        val form: ReferenceForm
+    )
 
     sealed interface MemberResult {
         val member: String
@@ -67,7 +71,11 @@ object DerivedSurfaceScalac {
         data class Ok(override val member: String) : MemberResult
 
         /** [cause] is `<code> <title>` of the scalac error block, or `scalac-unparsed`. */
-        data class Failed(override val member: String, val cause: String, val detail: String) : MemberResult
+        data class Failed(
+            override val member: String,
+            val cause: String,
+            val detail: String
+        ) : MemberResult
 
         data class Unreferenced(override val member: String, val reason: String) : MemberResult
     }
@@ -82,7 +90,9 @@ object DerivedSurfaceScalac {
 
         fun summary(): String = buildString {
             appendLine("members=${results.size} ok=${ok.size} failed=${failed.size} unreferenced=${unreferenced.size}")
-            failuresByCause.entries.sortedByDescending { it.value }.forEach { appendLine("  failed ${it.value} x ${it.key}") }
+            failuresByCause.entries.sortedByDescending { it.value }.forEach {
+                appendLine("  failed ${it.value} x ${it.key}")
+            }
             unreferencedByReason.entries.sortedByDescending { it.value }.forEach {
                 appendLine("  unreferenced ${it.value} x ${it.key}")
             }
@@ -109,6 +119,7 @@ object DerivedSurfaceScalac {
         val errors = mutableListOf<ScalacError>()
         var header: MatchResult? = null
         var message: String? = null
+
         fun flush() {
             header?.let { h ->
                 val [code, title, file, line] = h.destructured
@@ -122,7 +133,11 @@ object DerivedSurfaceScalac {
                 header = next
                 message = null
             } else if (header != null && message == null) {
-                val text = MESSAGE_LINE.matchEntire(raw)?.groupValues?.get(1)?.trim()
+                val text = MESSAGE_LINE
+                    .matchEntire(raw)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.trim()
                 if (!text.isNullOrEmpty() && !text.all { it == '^' }) message = text
             }
         }
@@ -148,7 +163,13 @@ object DerivedSurfaceScalac {
             try {
                 MemberLister(inspector.context).membersOf(entry)
             } catch (e: RuntimeException) {
-                [SurfaceMember(entry.removeSuffix(".tasty").replace('/', '.'), MemberKind.CLASS, ReferenceForm.Unreadable("${e::class.simpleName}: ${e.message}"))]
+                [
+                    SurfaceMember(
+                        entry.removeSuffix(".tasty").replace('/', '.'),
+                        MemberKind.CLASS,
+                        ReferenceForm.Unreadable("${e::class.simpleName}: ${e.message}"),
+                    ),
+                ]
             }
         }
         return withUniqueIds(members)
@@ -164,8 +185,16 @@ object DerivedSurfaceScalac {
     }
 
     /** Compiles one reference per member of [members] against [classpath] (derived jar first). */
-    fun check(members: List<SurfaceMember>, classpath: List<Path>, workDir: Path): SurfaceReport {
-        val duplicates = members.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys
+    fun check(
+        members: List<SurfaceMember>,
+        classpath: List<Path>,
+        workDir: Path
+    ): SurfaceReport {
+        val duplicates = members
+            .groupingBy { it.id }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
         require(duplicates.isEmpty()) { "member ids must be unique, repeated: $duplicates" }
         val results = mutableMapOf<String, MemberResult>()
         val referenced = mutableListOf<SurfaceMember>()
@@ -173,8 +202,10 @@ object DerivedSurfaceScalac {
             val form = member.form
             when (form) {
                 is ReferenceForm.None -> results[member.id] = MemberResult.Unreferenced(member.id, form.reason)
+
                 is ReferenceForm.Unreadable ->
                     results[member.id] = MemberResult.Failed(member.id, "tasty-unreadable", form.detail)
+
                 is ReferenceForm.Type, is ReferenceForm.Value -> referenced += member
             }
         }
@@ -185,8 +216,11 @@ object DerivedSurfaceScalac {
         return SurfaceReport(members.map { results.getValue(it.id) })
     }
 
-    fun check(derivedJar: Path, classpath: List<Path>, workDir: Path): SurfaceReport =
-        check(listMembers(derivedJar, classpath), [derivedJar] + classpath, workDir)
+    fun check(
+        derivedJar: Path,
+        classpath: List<Path>,
+        workDir: Path
+    ): SurfaceReport = check(listMembers(derivedJar, classpath), [derivedJar] + classpath, workDir)
 
     private fun renderLine(member: SurfaceMember, number: Int): String = when (val form = member.form) {
         is ReferenceForm.Type -> "type R$number = ${form.expression}"
@@ -207,7 +241,8 @@ object DerivedSurfaceScalac {
     ): Map<String, MemberResult> {
         val sourceLines = members.mapIndexed { index, member -> renderLine(member, index) }
         val source = (listOf(PACKAGE_HEADER) + sourceLines).joinToString("\n")
-        val compiled = ScalaOracle.compile(mapOf("Surface.scala" to source), dir.resolve("out"), classpath, SCALAC_OPTIONS)
+        val compiled = ScalaOracle
+            .compile(mapOf("Surface.scala" to source), dir.resolve("out"), classpath, SCALAC_OPTIONS)
         if (compiled.success) return members.associate { it.id to MemberResult.Ok(it.id) }
 
         val memberByLine = members.indices.associate { index -> index + 1 + HEADER_LINES to members[index].id }
@@ -216,12 +251,15 @@ object DerivedSurfaceScalac {
         val rest = members.filter { it.id !in failures }
         val restResults = when {
             rest.isEmpty() -> emptyMap()
+
             attribution.unattributed.isEmpty() && failures.isNotEmpty() ->
                 compileLines(rest, classpath, dir.resolve("rest"), split)
+
             split && rest.size > ISOLATION_GROUP_SIZE ->
                 rest.chunked(ISOLATION_GROUP_SIZE).withIndex().fold(emptyMap()) { acc, [index, group] ->
                     acc + compileLines(group, classpath, dir.resolve("group-$index"), split = false)
                 }
+
             else -> rest.associate { it.id to unparsed(it.id, compiled.output) }
         }
         return failures + restResults
@@ -246,7 +284,11 @@ object DerivedSurfaceScalac {
 private const val OVERLOADED_REASON = "overloaded name: siblings with the same parameter counts"
 
 private class MemberLister(private val context: Contexts.Context) {
-    private class Owner(val typePath: String, val termPath: String?, val isModule: Boolean)
+    private class Owner(
+        val typePath: String,
+        val termPath: String?,
+        val isModule: Boolean
+    )
 
     fun membersOf(tastyEntry: String): List<DerivedSurfaceScalac.SurfaceMember> {
         val fqn = tastyEntry.removeSuffix(".tasty").replace('/', '.')
@@ -267,12 +309,11 @@ private class MemberLister(private val context: Contexts.Context) {
         return members
     }
 
-    private fun topLevelOrNull(find: () -> Symbols.ClassSymbol): Symbols.ClassSymbol? =
-        try {
-            find()
-        } catch (_: MemberNotFoundException) {
-            null
-        }
+    private fun topLevelOrNull(find: () -> Symbols.ClassSymbol): Symbols.ClassSymbol? = try {
+        find()
+    } catch (_: MemberNotFoundException) {
+        null
+    }
 
     private fun wildcards(cls: Symbols.ClassSymbol): String {
         val count = cls.typeParams().length()
@@ -316,8 +357,10 @@ private class MemberLister(private val context: Contexts.Context) {
             val id = "$ownerId.$name$ordinal"
             val form = when {
                 isConstructor -> constructorForm(cls, term, owner, alternatives)
+
                 alternatives != null && !hasUniqueArity(term, alternatives) ->
                     DerivedSurfaceScalac.ReferenceForm.None(OVERLOADED_REASON)
+
                 else -> termForm(term, owner)
             }
             val kind = when {
@@ -386,11 +429,15 @@ private class MemberLister(private val context: Contexts.Context) {
         alternatives: List<Symbols.TermSymbol>?,
     ): DerivedSurfaceScalac.ReferenceForm = when {
         cls.isEnum() -> DerivedSurfaceScalac.ReferenceForm.None("constructor of an enum")
+
         cls.isTrait() || cls.isAbstractClass() ->
             DerivedSurfaceScalac.ReferenceForm.None("constructor of an abstract class or trait")
+
         alternatives != null && !hasUniqueArity(constructor, alternatives) ->
             DerivedSurfaceScalac.ReferenceForm.None(OVERLOADED_REASON)
+
         !cls.owner().isPackage() -> DerivedSurfaceScalac.ReferenceForm.None("constructor of a nested class")
+
         else -> DerivedSurfaceScalac.ReferenceForm.Value(
             applied("${owner.typePath.substringBefore('[')}.apply", constructorClauseSizes(constructor)),
         )
@@ -446,10 +493,48 @@ private class MemberLister(private val context: Contexts.Context) {
 
 private val SCALA_IDENTIFIER = Regex("[A-Za-z_$][A-Za-z0-9_$]*")
 private val SCALA_KEYWORDS = setOf(
-    "abstract", "case", "catch", "class", "def", "do", "else", "enum", "export", "extends", "false",
-    "final", "finally", "for", "given", "if", "implicit", "import", "lazy", "match", "new", "null",
-    "object", "override", "package", "private", "protected", "return", "sealed", "super", "then",
-    "this", "throw", "trait", "true", "try", "type", "val", "var", "while", "with", "yield",
+    "abstract",
+    "case",
+    "catch",
+    "class",
+    "def",
+    "do",
+    "else",
+    "enum",
+    "export",
+    "extends",
+    "false",
+    "final",
+    "finally",
+    "for",
+    "given",
+    "if",
+    "implicit",
+    "import",
+    "lazy",
+    "match",
+    "new",
+    "null",
+    "object",
+    "override",
+    "package",
+    "private",
+    "protected",
+    "return",
+    "sealed",
+    "super",
+    "then",
+    "this",
+    "throw",
+    "trait",
+    "true",
+    "try",
+    "type",
+    "val",
+    "var",
+    "while",
+    "with",
+    "yield",
 )
 
 /** [name] as a Scala identifier, in backticks when it is a keyword or not a plain identifier. */

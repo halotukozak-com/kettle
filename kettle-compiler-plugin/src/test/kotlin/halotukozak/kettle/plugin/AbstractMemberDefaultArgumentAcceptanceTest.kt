@@ -8,8 +8,8 @@ import halotukozak.kettle.testkit.shouldNotHaveAccessFlag
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -71,7 +71,8 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
             extraArgs = extraArgs,
         )
         out.kettleWarnings.shouldBeEmpty()
-        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
         assertPatchedBytecode(out.classesDir, legName)
     }
 

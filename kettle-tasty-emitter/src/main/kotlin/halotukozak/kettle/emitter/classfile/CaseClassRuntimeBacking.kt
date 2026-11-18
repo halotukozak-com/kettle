@@ -368,7 +368,8 @@ internal object CaseClassRuntimeBacking {
         // Each reduced apply targets a marker+mask `<init>` on the root class itself, so it is verified against
         // the real class file like every other forwarder; a failing one is skipped with a reason.
         val verifiedApplies = spec.ctorDefaultApplies.filter { forwarder ->
-            CtorDefaultForwarderRuntimeBacking.verify(forwarder, rootClassBytes)?.also { skippedForwarders += it } == null
+            CtorDefaultForwarderRuntimeBacking.verify(forwarder, rootClassBytes)?.also { skippedForwarders += it } ==
+                null
         }
         val moduleBytes = moduleClass(spec, ctorDescriptor, hostClassBytes, skippedForwarders, verifiedApplies)
         return BackingResult.Backed(Applied(augmentedRoot, moduleBytes, skippedForwarders))

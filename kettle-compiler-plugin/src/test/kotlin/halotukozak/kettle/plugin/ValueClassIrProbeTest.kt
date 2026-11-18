@@ -18,10 +18,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
-import io.kotest.matchers.maps.shouldContainKey
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.equals.shouldNotEqual
+import io.kotest.matchers.maps.shouldContainKey
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -144,27 +144,27 @@ class ValueClassIrProbeTest {
         }.flatMap { it.topLevelFunctions }
 
     /** The real compiled member (name+descriptor) whose name is exactly [base] or starts with `"$base-"` (kotlinc's own mangle-suffix convention). */
-    private fun realMember(info: ClassInfo, base: String): MemberInfo =
-        withClue(
-            {
-                "no method named '$base' or '$base-<hash>' found; measured: ${
-                    info.methods.map {
-                        it.nameDescriptor
-                    }.sorted()
-                }"
-            },
-        ) {
-            info.methods.singleOrNull { it.name == base || it.name.startsWith("$base-") }.shouldNotBeNull()
-        }
-
-    private fun IrModuleFragment.findClass(simpleName: String): IrClass = withClue("no class named $simpleName in module") {
-        files
-            .asSequence()
-            .flatMap { it.declarations.asSequence() }
-            .filterIsInstance<IrClass>()
-            .firstOrNull { it.name.asString() == simpleName }
-            .shouldNotBeNull()
+    private fun realMember(info: ClassInfo, base: String): MemberInfo = withClue(
+        {
+            "no method named '$base' or '$base-<hash>' found; measured: ${
+                info.methods.map {
+                    it.nameDescriptor
+                }.sorted()
+            }"
+        },
+    ) {
+        info.methods.singleOrNull { it.name == base || it.name.startsWith("$base-") }.shouldNotBeNull()
     }
+
+    private fun IrModuleFragment.findClass(simpleName: String): IrClass =
+        withClue("no class named $simpleName in module") {
+            files
+                .asSequence()
+                .flatMap { it.declarations.asSequence() }
+                .filterIsInstance<IrClass>()
+                .firstOrNull { it.name.asString() == simpleName }
+                .shouldNotBeNull()
+        }
 
     companion {
         val kotlinStdlibJar: Path by lazy {
@@ -485,7 +485,10 @@ class ValueClassIrProbeTest {
         val fieldNames = KTypeRef::class.java.declaredFields.map { it.name }
         fieldNames shouldContain "valueClassUnderlying"
         stretch.returnType.valueClassUnderlying?.dottedName shouldEqual NES("kotlin.Double")
-        stretch.valueParameters.single().type.valueClassUnderlying?.dottedName shouldEqual NES("kotlin.Double")
+        stretch.valueParameters
+            .single()
+            .type.valueClassUnderlying
+            ?.dottedName shouldEqual NES("kotlin.Double")
     }
 
     @Test
@@ -525,10 +528,16 @@ class ValueClassIrProbeTest {
         // The extracted model carries the underlying directly on the KTypeRef, from IR, with
         // no need to re-read the compiled .class.
         stretch.returnType.valueClassUnderlying?.dottedName shouldEqual NES("kotlin.Double")
-        raw.valueParameters.single().type.valueClassUnderlying?.dottedName shouldEqual NES("kotlin.Double")
+        raw.valueParameters
+            .single()
+            .type.valueClassUnderlying
+            ?.dottedName shouldEqual NES("kotlin.Double")
 
         val greet = fns.first { it.name == NES("greet") }
-        greet.valueParameters.single().type.valueClassUnderlying?.dottedName shouldEqual NES("kotlin.String")
+        greet.valueParameters
+            .single()
+            .type.valueClassUnderlying
+            ?.dottedName shouldEqual NES("kotlin.String")
 
         // kotlin.UInt reality (UINT_IR_MATCHES_SOURCE_VC = true): the extractor reads the
         // stdlib unsigned class's own primary constructor the same way it reads a source value class.
@@ -537,7 +546,10 @@ class ValueClassIrProbeTest {
             .first()
             .type.isValueClass
             .shouldBeTrue()
-        addU.valueParameters.first().type.valueClassUnderlying?.dottedName shouldEqual NES(UINT_UNDERLYING)
+        addU.valueParameters
+            .first()
+            .type.valueClassUnderlying
+            ?.dottedName shouldEqual NES(UINT_UNDERLYING)
     }
 
     @Test
@@ -762,9 +774,10 @@ class ValueClassIrProbeTest {
             initAccess[name] = info.methods.single { it.name == "<init>" }.access
 
             val kcf = MetadataReader.read(bytes)
-            val kmClass = withClue("$name carries no readable Kotlin @Metadata; kettle-metadata-frontend cannot see it") {
-                (kcf.metadata as? KotlinClassMetadata.Class)?.kmClass.shouldNotBeNull()
-            }
+            val kmClass =
+                withClue("$name carries no readable Kotlin @Metadata; kettle-metadata-frontend cannot see it") {
+                    (kcf.metadata as? KotlinClassMetadata.Class)?.kmClass.shouldNotBeNull()
+                }
             val primaryCtor = withClue("$name's metadata carries no primary constructor") {
                 kmClass.constructors.firstOrNull { !it.isSecondary }.shouldNotBeNull()
             }

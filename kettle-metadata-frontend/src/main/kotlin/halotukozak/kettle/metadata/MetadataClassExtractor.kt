@@ -142,9 +142,9 @@ class MetadataClassExtractor(
                         // Defensive backstop only -- the guard above already returns null for every ClassKind
                         // this branch could otherwise reach (ANNOTATION_CLASS/ENUM_ENTRY).
                         else -> return@DeepRecursiveFunction diagnostics.skip(
-                        NES(kmClass.name),
-                        "unhandled ClassKind ${kmClass.kind}",
-                    )
+                            NES(kmClass.name),
+                            "unhandled ClassKind ${kmClass.kind}",
+                        )
                     }
 
                     val candidates = kmClass.supertypes.mapNotNull { supertype ->
@@ -176,9 +176,15 @@ class MetadataClassExtractor(
 
                             else -> {
                                 when (val resolved = index.resolve(name.toAsmInternalName())) {
-                                    null -> diagnostics.skip(NES(name), "unresolved supertype classifier on the classpath")
+                                    null ->
+                                        diagnostics
+                                            .skip(NES(name), "unresolved supertype classifier on the classpath")
 
-                                    else -> SupertypeCandidate(supertype, isInterface = resolved.isInterface, isAny = false)
+                                    else -> SupertypeCandidate(
+                                        supertype,
+                                        isInterface = resolved.isInterface,
+                                        isAny = false,
+                                    )
                                 }
                             }
                         }
@@ -203,9 +209,10 @@ class MetadataClassExtractor(
                         .asSequence()
                         .filter { !it.isAny && it.isInterface }
                         .flatMap { candidate ->
-                            val name = (candidate.type.classifier
-                                as? KmClassifier.Class)
-                                ?.name
+                            val name = (
+                                candidate.type.classifier
+                                    as? KmClassifier.Class
+                            )?.name
                             val interfaceKm = name?.let { index.kmClassOf(it.toAsmInternalName()) }
                             interfaceKm?.primitiveBoundOverridePositions(candidate.type).orEmpty()
                         }.toSet()
@@ -366,8 +373,10 @@ class MetadataClassExtractor(
                                     decl.copy(
                                         hasDispatchableTwin =
                                             classFile.hasRealDispatchableTwin(decl.name) ||
-                                                (realName != null &&
-                                                    classFile.hasRealDispatchableTwin(realName)),
+                                                (
+                                                    realName != null &&
+                                                        classFile.hasRealDispatchableTwin(realName)
+                                                ),
                                     )
                                 } else {
                                     decl
@@ -488,12 +497,13 @@ class MetadataClassExtractor(
             .asSequence()
             .withIndex()
             .mapNotNull { [index, typeParam] ->
-                val argName = (appliedType.arguments
-                    .getOrNull(index)
-                    ?.type
-                    ?.classifier
-                    as? KmClassifier.Class)
-                    ?.name
+                val argName = (
+                    appliedType.arguments
+                        .getOrNull(index)
+                        ?.type
+                        ?.classifier
+                        as? KmClassifier.Class
+                )?.name
                 typeParam.id.takeIf { argName != null && argName in PRIMITIVE_BACKED_CLASS_NAMES }
             }.toSet()
         return functions
@@ -511,7 +521,10 @@ class MetadataClassExtractor(
      * the synthesized inner-class outer-instance parameter's type -- metadata carries no `KmType` at all for
      * that captured instance. */
     private fun outerTypeRefOf(ownerInternalName: JvmInternalName): KTypeRef {
-        val packageName = ownerInternalName.packagePath.takeIf { it.isNotEmpty() }?.replace('/', '.')?.toNonEmpty()
+        val packageName = ownerInternalName.packagePath
+            .takeIf { it.isNotEmpty() }
+            ?.replace('/', '.')
+            ?.toNonEmpty()
         val simpleName = ownerInternalName.simpleName.replace('$', '.').toNonEmpty()
         return KTypeRef(packageName = packageName, simpleName = simpleName, inEmptyPackage = packageName == null)
     }
