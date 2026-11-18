@@ -56,6 +56,7 @@ kettle-consumer/src/main/kotlin/halotukozak/kettle/consumer/SignedJarHygiene.kt
 kettle-gradle-plugin/src/main/kotlin/halotukozak/kettle/gradle/KettleConsumerGradlePlugin.kt
 kettle-gradle-plugin/src/main/kotlin/halotukozak/kettle/gradle/KettleGradlePlugin.kt
 kettle-gradle-plugin/src/main/kotlin/halotukozak/kettle/gradle/consumer/KettleDerivedJarTransform.kt
+kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/ArrowSecondModuleTransformAcceptanceTest.kt
 kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/ArrowTransformAcceptanceTest.kt
 kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/ConsumerTransformAcceptanceTest.kt
 kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/KettleKmpGroundTruthDualTargetTest.kt
@@ -71,6 +72,7 @@ kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtBspExpor
 kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtPluginArrowValidationTest.kt
 kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt
 kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtPluginPurityTest.kt
+kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/BuildToolOutcomeTest.kt
 kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/FunctionMappingErasure.kt
 kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/KotlinToScala3Mapper.kt
 kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/ModuleMapping.kt

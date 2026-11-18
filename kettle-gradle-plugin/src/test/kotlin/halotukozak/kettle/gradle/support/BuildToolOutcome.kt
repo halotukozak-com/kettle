@@ -31,14 +31,20 @@ object BuildToolOutcome {
         "run" to Regex("sbt run|mill \\S*run|run output|executed|forked run", RegexOption.IGNORE_CASE),
     ]
 
-    fun <T> record(tool: String, artifacts: List<String>, release: String, dir: Path = DEFAULT_DIR, body: () -> T): T =
-        try {
-            body().also { write(dir, tool, artifacts, release, "ok", "-", "-") }
-        } catch (failure: Throwable) {
-            val message = failure.message.orEmpty()
-            write(dir, tool, artifacts, release, "failed", causeOf(message), detailOf(message))
-            throw failure
-        }
+    @IgnorableReturnValue
+    fun <T> record(
+        tool: String,
+        artifacts: List<String>,
+        release: String,
+        dir: Path = DEFAULT_DIR,
+        body: () -> T,
+    ): T = try {
+        body().also { write(dir, tool, artifacts, release, "ok", "-", "-") }
+    } catch (failure: Throwable) {
+        val message = failure.message.orEmpty()
+        write(dir, tool, artifacts, release, "failed", causeOf(message), detailOf(message))
+        throw failure
+    }
 
     fun launcherMissing(
         tool: String,
@@ -55,8 +61,12 @@ object BuildToolOutcome {
     private fun causeOf(message: String): String =
         causeRules.firstOrNull { (_, pattern) -> pattern.containsMatchIn(message) }?.first ?: "other"
 
-    private fun detailOf(message: String): String =
-        message.lineSequence().firstOrNull().orEmpty().replace('\t', ' ').ifBlank { "-" }
+    private fun detailOf(message: String): String = message
+        .lineSequence()
+        .firstOrNull()
+        .orEmpty()
+        .replace('\t', ' ')
+        .ifBlank { "-" }
 
     private fun write(
         dir: Path,

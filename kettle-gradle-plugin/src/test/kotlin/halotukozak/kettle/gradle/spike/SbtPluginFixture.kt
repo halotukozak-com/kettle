@@ -209,12 +209,24 @@ object SbtPluginFixture {
     fun writeArrowConsumer(
         projectDir: Path,
         pluginRepo: Path,
-        glueRepo: Path,
+        glueRepo: Path?,
         scalaVersion: String,
         arrowCoreCoordinate: String = KettleConsumerSampleProject.ARROW_CORE_JVM_COORDINATE,
+        additionalArrowCoordinates: List<String> = [],
+        consumerSource: String = KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE,
+        consumerObject: String = "ArrowTransformConsumer",
     ): Path {
-        val (arrowGroup, arrowArtifact, arrowVersion) = arrowCoreCoordinate.split(":").let {
-            Triple(it[0], it[1], it[2])
+        val arrowDependencyLines = ([arrowCoreCoordinate] + additionalArrowCoordinates).joinToString("\n            ") {
+            val (group, artifact, version) = it.split(":")
+            """libraryDependencies += "$group" % "$artifact" % "$version""""
+        }
+        val glueLines = if (glueRepo == null) {
+            ""
+        } else {
+            listOf(
+                """resolvers += "glue-repo" at "${glueRepo.toUri()}"""",
+                """libraryDependencies += "${KettleConsumerSampleProject.FIXTURE_GROUP}" % "${KettleConsumerSampleProject.ARROW_GLUE_NAME}" % "${KettleConsumerSampleProject.ARROW_GLUE_VERSION}"""",
+            ).joinToString("\n            ")
         }
         val (stdlibGroup, stdlibArtifact, stdlibVersion) = KettleConsumerSampleProject.ARROW_STDLIB_COORDINATE
             .split(
@@ -226,12 +238,11 @@ object SbtPluginFixture {
         val buildSbtBody = """
             ThisBuild / scalaVersion := "$scalaVersion"
             name := "sbt-plugin-arrow-probe"
-            resolvers += "glue-repo" at "${glueRepo.toUri()}"
+            $glueLines
             // Real published Arrow, straight from Maven Central. sbt/Ivy has no Gradle variant selection, so the
             // JVM artifact Gradle variant-selects to is named directly -- the SAME published artifact, zero Kettle
             // involvement in Arrow's own build.
-            libraryDependencies += "$arrowGroup" % "$arrowArtifact" % "$arrowVersion"
-            libraryDependencies += "${KettleConsumerSampleProject.FIXTURE_GROUP}" % "${KettleConsumerSampleProject.ARROW_GLUE_NAME}" % "${KettleConsumerSampleProject.ARROW_GLUE_VERSION}"
+            $arrowDependencyLines
             // Arrow declares kotlin-stdlib as a runtime-only dependency, so it is absent from the compile classpath
             // -- but Arrow's derived TASTY references kotlin.jvm.functions.FunctionN, which scalac must see as a
             // Java-interop class. KotlinJarClassifier passes this jar through byte-unchanged.
@@ -246,7 +257,7 @@ object SbtPluginFixture {
 
             object ArrowSbtMain {
               def main(args: Array[String]): Unit = {
-                println("KETTLE-SBT-ARROW=" + ArrowTransformConsumer.run())
+                println("KETTLE-SBT-ARROW=" + $consumerObject.run())
               }
             }
         """.trimIndent()
@@ -256,8 +267,7 @@ object SbtPluginFixture {
             pluginRepo = pluginRepo,
             buildSbtBody = buildSbtBody,
             extraSourceFiles = mapOf(
-                "src/main/scala/kettle/consumer/arrow/ArrowTransformConsumer.scala" to
-                    KettleConsumerSampleProject.ARROW_CONSUMER_SOURCE,
+                "src/main/scala/kettle/consumer/arrow/$consumerObject.scala" to consumerSource,
                 "src/main/scala/kettle/consumer/arrow/ArrowSbtMain.scala" to arrowSbtMainSource,
             ),
         )
