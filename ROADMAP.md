@@ -772,7 +772,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 
 - [x] **Phase 145: SCALA-NIGHTLY-01** (v0.24) — three push Scala legs and manual nightlies; all five plans done, nightly run recorded (2026-11-14).
 - [x] **Phase 148: LINT-01** (v0.24) — ktlint in CI; all seven plans done, `lint` job green on main (run of 2026-11-14 09:05, 95a8f604).
-- [ ] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero. PARTIAL 2026-11-17: 9 of 18 entries retired, 9 remain (open b lifts, user-deferred reified, unproven c shapes); see 151-REGISTRY-AUDIT.md and 151-FOLLOWUPS.md.
+- [x] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero. Closed PARTIAL 2026-11-17 (user decision `close-partial`): 9 of 18 entries retired, 9 remain (open b lifts, user-deferred reified, unproven c shapes); UNSUP-ZERO-01 NOT ticked; see 151-CLOSURE.md, 151-REGISTRY-AUDIT.md and 151-FOLLOWUPS.md.
 - [ ] **Phase 152: CI-COST-01** (v0.29) — CI wall-clock time.
 
 ### Phases drafted for v0.24 (2026-11-14)
@@ -900,9 +900,10 @@ there is not reformatted twice.
 **Goal**: Every refusal Kettle declares today (the `UnsupportedConstruct` enum in `kettle-model`, `docs/UNSUPPORTED_CONSTRUCTS.md`, the refusals in `docs/FEATURE_PARITY.md`) is censused and classified as (a) liftable now, (b) liftable with a named mechanism (for example context-function DSL forwarders for `T.() -> R`, reified type parameters via inline-site analysis), or (c) fundamentally impossible with a documented proof; every (a) and (b) entry is then lifted one at a time, test-first, with real-library evidence, until the registry holds only proven (c) entries.
 **Milestone**: moved from v0.21 to v0.23 on 2026-11-13 (user decision); v0.21 closes without it.
 **Added 2026-11-12** (user decision).
+**Status**: closed PARTIAL 2026-11-17 by user decision (`close-partial`); all 70 plans have a SUMMARY, UNSUP-ZERO-01 is NOT ticked (9 of 18 registry entries retired, 9 remain); the 21 candidates in 151-FOLLOWUPS.md go to follow-ups and separate phases. See 151-CLOSURE.md.
 **Requirements**: UNSUP-ZERO-01
 **Depends on**: Phase 150 (test conventions); independent of 144-149 otherwise
-**Plans**: 69 plans (32 waves; plans 65-69 sit in waves 24, 29, 30, 31, 32 and plan 39 must re-check its reified counts after plan 69; at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, plan 55 in wave 22 and plan 56 in wave 14, plans 57 and 58 (empty-package reference in the models, then the UNNAMED_PACKAGE lift, after plan 47 landed only its pickler half) in waves 15 and 16, closing plans 31, 37, 20, 23, 13, 27, 39 moved to waves 14, 21, 22, 23, 24, 18, 25; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
+**Plans**: 70 plans, all with a SUMMARY (32 waves; plans 65-69 sit in waves 24, 29, 30, 31, 32 and plan 39 must re-check its reified counts after plan 69; at most 3 per wave except wave 8 with 5, pre-existing; added plans 45-48 sit in waves 10-12, plans 49-52 in waves 19-21, plans 53 and 54 in waves 20 and 21, plan 55 in wave 22 and plan 56 in wave 14, plans 57 and 58 (empty-package reference in the models, then the UNNAMED_PACKAGE lift, after plan 47 landed only its pickler half) in waves 15 and 16, closing plans 31, 37, 20, 23, 13, 27, 39 moved to waves 14, 21, 22, 23, 24, 18, 25; waves 1-2 are evidence-only census/spike plans, lift plans are test-first, lane closing plans 10/13/20/23/27/31/35/37 retire enum constants, plan 39 alone ticks UNSUP-ZERO-01)
 
 Plans:
 - [x] 151-01-PLAN.md — census and frozen per-library baselines (evidence only)
