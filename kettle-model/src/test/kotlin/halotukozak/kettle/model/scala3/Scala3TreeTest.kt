@@ -84,7 +84,12 @@ class Scala3TreeTest {
             Scala3ClassAndObjectUnit(pkg, NES("Foo"), classDef("Foo"), objectDef("Bar"))
         }
         shouldThrow<IllegalArgumentException> {
-            Scala3ClassAndObjectUnit(pkg, NES("Foo"), classDef("Foo").copy(packageName = NES("other.pkg")), objectDef("Foo"))
+            Scala3ClassAndObjectUnit(
+                pkg,
+                NES("Foo"),
+                classDef("Foo").copy(packageName = NES("other.pkg")),
+                objectDef("Foo"),
+            )
         }
     }
 

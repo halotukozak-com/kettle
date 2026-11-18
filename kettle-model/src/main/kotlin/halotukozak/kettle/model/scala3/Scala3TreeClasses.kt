@@ -322,9 +322,17 @@ sealed interface Scala3SourceUnit {
             classDef: Scala3ClassDef? = null,
             objectDef: Scala3ObjectDef? = null,
         ): Scala3SourceUnit = when {
-            classDef != null && objectDef != null -> Scala3ClassAndObjectUnit(packageName, rootName, classDef, objectDef)
+            classDef != null && objectDef != null -> Scala3ClassAndObjectUnit(
+                packageName,
+                rootName,
+                classDef,
+                objectDef,
+            )
+
             classDef != null -> Scala3ClassUnit(packageName, rootName, classDef)
+
             objectDef != null -> Scala3ObjectUnit(packageName, rootName, objectDef)
+
             else -> throw IllegalArgumentException("$packageName.$rootName has neither a class nor an object to emit")
         }
     }
