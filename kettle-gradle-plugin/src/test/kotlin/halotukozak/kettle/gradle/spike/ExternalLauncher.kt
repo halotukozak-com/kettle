@@ -265,7 +265,10 @@ object ExternalLauncher {
     @IgnorableReturnValue
     fun recordScalaCliEvidence(fileName: String, content: String): Path {
         val dirProperty = withClue(
-            { "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts" },
+            {
+                "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in " +
+                    "kettle-gradle-plugin/build.gradle.kts"
+            },
         ) {
             System.getProperty(SCALA_CLI_EVIDENCE_DIR_PROPERTY).shouldNotBeNull()
         }

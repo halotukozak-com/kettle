@@ -87,7 +87,8 @@ class DefaultArgumentGroundTruthTest {
         members shouldContainKey BOX_CLASS_NAME
         val boxStatics = members.getValue(BOX_CLASS_NAME).staticMethods
         withClue(
-            "expected '$RESIZE_DEFAULT_MEMBER' on $BOX_CLASS_NAME (Box as leading receiver param, INVOKESTATIC-callable " +
+            "expected '$RESIZE_DEFAULT_MEMBER' on $BOX_CLASS_NAME (Box as leading receiver param, " +
+                "INVOKESTATIC-callable " +
                 "even though resize() itself is an instance method)",
         ) {
             boxStatics shouldContain RESIZE_DEFAULT_MEMBER

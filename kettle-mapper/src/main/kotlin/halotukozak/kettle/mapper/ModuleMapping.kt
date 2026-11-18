@@ -103,7 +103,8 @@ internal fun mergeCrossFileToplevelCollisions(perFile: List<MappedFile>): List<M
                             "property",
                             facade.fullName dot name,
                             "is declared as a top-level property in more than one file of package $pkg; both getters " +
-                                "share the erased JVM signature $name(), which one Scala object cannot hold twice, so " +
+                                "share the erased JVM signature $name(), which one Scala object cannot hold twice, " +
+                                "so " +
                                 "$name stays split and selections may not resolve from Scala",
                         )
                     }

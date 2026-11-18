@@ -167,7 +167,8 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
                 UnsupportedConstruct.NESTED_TYPE_REFERENCE,
                 "nested class",
                 fullName dot bad.simpleName,
-                "its name `${bad.simpleName}` is not a plain identifier, so scalac would flat-encode it to a JVM class " +
+                "its name `${bad.simpleName}` is not a plain identifier, so scalac would flat-encode it to a JVM " +
+                    "class " +
                     "name other than the one kotlinc emitted and no Scala reference could reach the real class",
             )
         }

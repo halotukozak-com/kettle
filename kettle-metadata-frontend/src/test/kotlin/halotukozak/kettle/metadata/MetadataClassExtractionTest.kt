@@ -155,7 +155,8 @@ class MetadataClassExtractionTest {
         val isolatedMembers = MetadataMemberExtractor(isolatedTypes, isolatedDiagnostics)
         val isolatedExtractor =
             MetadataClassExtractor(isolatedIndex, isolatedTypes, isolatedMembers, isolatedDiagnostics)
-        val resolved = isolatedIndex.resolve(JvmInternalName("kettle/core/EnglishGreeter")) as ResolvedClassifier.KotlinAuthored
+        val resolved =
+            isolatedIndex.resolve(JvmInternalName("kettle/core/EnglishGreeter")) as ResolvedClassifier.KotlinAuthored
 
         val decl = isolatedExtractor.extractClass(resolved.classFile, resolved.kmClass)
 

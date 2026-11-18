@@ -157,23 +157,22 @@ class MillPluginPurityTest {
             }
         }
         withClue(
-            "TOOL_LEAK_DENYLIST/tasty-core entries leaked onto kettle-mill-plugin's own compileClasspath:\n$leakFindings\nfull classpath:\n${cp.joinToString(
-                "\n",
-            )}",
+            "TOOL_LEAK_DENYLIST/tasty-core entries leaked onto kettle-mill-plugin's own " +
+                "compileClasspath:\n$leakFindings\nfull classpath:\n" +
+                cp.joinToString("\n"),
         ) {
             leakFindings.toString().shouldBeEmpty()
         }
         withClue(
-            "kettle-consumer-support is NOT on kettle-mill-plugin's own compileClasspath -- 0 denylist hits would be vacuous:\n${cp.joinToString(
-                "\n",
-            )}",
+            "kettle-consumer-support is NOT on kettle-mill-plugin's own compileClasspath -- 0 denylist hits would be " +
+                "vacuous:\n" +
+                cp.joinToString("\n"),
         ) {
             supportOnCp.shouldBeTrue()
         }
         withClue(
-            "no mill-libs entry on kettle-mill-plugin's own compileClasspath -- the classpath may be empty/vacuous:\n${cp.joinToString(
-                "\n",
-            )}",
+            "no mill-libs entry on kettle-mill-plugin's own compileClasspath -- the classpath may be empty/vacuous:\n" +
+                cp.joinToString("\n"),
         ) {
             millLibsOnCp.shouldBeTrue()
         }

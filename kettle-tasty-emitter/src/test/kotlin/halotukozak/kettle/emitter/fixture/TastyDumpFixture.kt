@@ -196,7 +196,8 @@ object TastyDumpFixtureRunner {
                 }
                 val order = spec.sources ?: run {
                     withClue(
-                        "$dir has ${scalaSources.size} .scala files (${scalaSources.keys}); add 'sources=A.scala,B.scala' " +
+                        "$dir has ${scalaSources.size} .scala files (${scalaSources.keys}); add " +
+                            "'sources=A.scala,B.scala' " +
                             "to setup.properties to fix their compile order",
                     ) {
                         scalaSources shouldHaveSize 1

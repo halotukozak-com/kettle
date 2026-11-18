@@ -189,8 +189,11 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
     context(location: KSourceLocation)
     private fun isDeclaredAndRepresentable(property: KmProperty, owner: OwnerFacts): Boolean {
         val refusal = when {
-            property.contextParameters.isNotEmpty() -> "contextual property (has context parameters) is not representable here"
+            property.contextParameters.isNotEmpty() ->
+                "contextual property (has context parameters) is not representable here"
+
             property.kind == MemberKind.FAKE_OVERRIDE -> "MemberKind.${property.kind} property, not a declared member"
+
             else -> null
         }
         if (refusal != null) {

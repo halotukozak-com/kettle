@@ -276,7 +276,9 @@ class KotlinxDatetimeConsumerProofTest {
             ldtDecoded.shouldBeInstanceOf<KotlinClassMetadata.MultiFileClassFacade>()
         }
         val ldtParts = partsByFacade["kotlinx/datetime/LocalDateTimeKt"].orEmpty()
-        withClue("expected LocalDateTimeKt to have >=2 parts; observed=${ldtParts.map { it.internalName }}\n\n$content") {
+        withClue(
+            "expected LocalDateTimeKt to have >=2 parts; observed=${ldtParts.map { it.internalName }}\n\n$content",
+        ) {
             ldtParts.size shouldBeGreaterThanOrEqual 2
         }
         withClue(

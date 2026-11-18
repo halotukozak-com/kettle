@@ -151,7 +151,16 @@ internal fun NonEmptyString.escapeSidecarName(): NonEmptyString = replace("%", "
 internal fun NonEmptyString.unescapeSidecarName(): NonEmptyString = replace("%20", " ").replace("%25", "%")
 
 internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
-    val (name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) = forwarder
+    val (
+        name,
+        descriptor,
+        hostInternalName,
+        hostIsStatic,
+        hostName,
+        companionOuterInternalName,
+        companionFieldName,
+        hostNameResolution,
+    ) = forwarder
     val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
         " companion $companionOuterInternalName $companionFieldName"
     } else {

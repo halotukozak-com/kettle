@@ -431,7 +431,8 @@ internal object ModuleFacadeRuntimeBacking {
                 onMethod = { access, name, descriptor ->
                     val methodType = Type.getMethodType(descriptor)
                     when {
-                        name.startsWith("get") && !access.isStatic && !access.isBridgeOrSynthetic && access.isAccessible &&
+                        name.startsWith("get") && !access.isStatic && !access.isBridgeOrSynthetic &&
+                            access.isAccessible &&
                             descriptor.startsWith(
                                 "()",
                             ) -> {
@@ -633,7 +634,17 @@ internal object ModuleFacadeRuntimeBacking {
             // inline-body target) can only be told apart by walking this same verify chain.
             val resolvedForwarders = spec.facade.forwarders.mapNotNull { forwarder ->
                 nullable {
-                    val [name, _, hostInternalName, hostIsStatic, hostName, _, _, hostNameResolution, hostDescriptor] = forwarder
+                    val [
+                        name,
+                        _,
+                        hostInternalName,
+                        hostIsStatic,
+                        hostName,
+                        _,
+                        _,
+                        hostNameResolution,
+                        hostDescriptor,
+                    ] = forwarder
                     val shape = shapeOf(hostInternalName) ?: skip(
                         "kettle: $moduleInternalName.$name forwards to $hostInternalName, which has no compiled class file; skipped",
                     )
@@ -643,7 +654,9 @@ internal object ModuleFacadeRuntimeBacking {
                         RuntimeBackingSpec.HostNameResolution.EXACT -> {
                             val key = NES("$hostName$hostDescriptor")
                             actualAccess = shape[key] ?: skip(
-                                "kettle: $moduleInternalName.$name expected $hostInternalName.$hostName$hostDescriptor, but that host declares under '$hostName': " +
+                                "kettle: $moduleInternalName.$name expected " +
+                                    "$hostInternalName.$hostName$hostDescriptor, but that host declares under " +
+                                    "'$hostName': " +
                                     shape.keys.filter {
                                         it.startsWith(hostName)
                                     },
@@ -724,7 +737,18 @@ internal object ModuleFacadeRuntimeBacking {
             }
 
             for ((forwarder, effectiveHostName, transplantOps) in resolvedForwarders) {
-                val [name, descriptor, hostInternalName, hostIsStatic, _, companionOuterInternalName, companionFieldName, _, hostDescriptor, varargElementInternalName] = forwarder
+                val [
+                    name,
+                    descriptor,
+                    hostInternalName,
+                    hostIsStatic,
+                    _,
+                    companionOuterInternalName,
+                    companionFieldName,
+                    _,
+                    hostDescriptor,
+                    varargElementInternalName,
+                ] = forwarder
                 val descriptorTpe = Type.getMethodType(descriptor)
                 val hostParamTpe = Type.getMethodType(hostDescriptor)
 
@@ -1001,7 +1025,8 @@ internal object ModuleFacadeRuntimeBacking {
 
                         bridge.receiverSource == DefaultReceiverSource.NONE -> skip(
                             "kettle: $moduleInternalName.${bridge.name} forwards to " +
-                                "non-public static ${bridge.hostInternalName}.${bridge.hostName}${bridge.hostDescriptor}; " +
+                                "non-public static " +
+                                "${bridge.hostInternalName}.${bridge.hostName}${bridge.hostDescriptor}; " +
                                 "skipped (no safe way to call a private static target)",
                         )
 

@@ -175,7 +175,8 @@ class ExtensionShapeAcceptanceTest {
         } else {
             withClue(
                 "expected pre-SIP-54 Scala ${ScalaOracle.scalaVersion} to still reject multi-source extension " +
-                    "resolution (architecturally absent below 3.4.0, per ExtensionGroundTruthTest), but it compiled:\n" +
+                    "resolution (architecturally absent below 3.4.0, per ExtensionGroundTruthTest), but it " +
+                    "compiled:\n" +
                     ok.output,
             ) {
                 ok.shouldNotCompile()

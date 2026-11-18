@@ -50,7 +50,18 @@ private fun ClassFileEditor.Emitter.facadeForwarder(
     shapeOf: (JvmInternalName) -> ClassMemberTable?,
     skippedForwarders: MutableList<String>,
 ) {
-    val [name, descriptor, hostInternalName, _, _, _, _, _, hostDescriptor, varargElementInternalName] = forwarder
+    val [
+        name,
+        descriptor,
+        hostInternalName,
+        _,
+        _,
+        _,
+        _,
+        _,
+        hostDescriptor,
+        varargElementInternalName,
+    ] = forwarder
     // A repeated parameter is a Seq on the Scala side and the host's array on the Kotlin side, so
     // the host lookup and the call use the host descriptor and the trailing Seq is copied into an array.
     val callDescriptor = if (varargElementInternalName != null) hostDescriptor else descriptor
@@ -97,7 +108,18 @@ private fun ClassFileEditor.Emitter.forwarderMethod(
     forwarder: RuntimeBackingSpec.Forwarder,
     callDescriptor: NonEmptyString,
 ) {
-    val [name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, _, varargElementInternalName] = forwarder
+    val [
+        name,
+        descriptor,
+        hostInternalName,
+        hostIsStatic,
+        hostName,
+        companionOuterInternalName,
+        companionFieldName,
+        _,
+        _,
+        varargElementInternalName,
+    ] = forwarder
     val type = Type.getType(descriptor)
     val paramDescriptors = type.argumentTypes.map { it.descriptor }
     method(name, descriptor) {

@@ -624,7 +624,8 @@ class ValueClassIrProbeTest {
         val host = classes.getValue("kettle/sample/OrdinalKt")
         val bump = realMember(host, "bump")
         withClue(
-            "bump's real compiled descriptor drifted; measured: ${bump.nameDescriptor} -- records whether kotlinc boxed at the " +
+            "bump's real compiled descriptor drifted; measured: ${bump.nameDescriptor} -- records whether kotlinc " +
+                "boxed at the " +
                 "interface type (Ljava/lang/Comparable; or Lkettle/sample/Ordinal;) or erased to I",
         ) {
             bump.nameDescriptor shouldEqual BUMP_MEMBER

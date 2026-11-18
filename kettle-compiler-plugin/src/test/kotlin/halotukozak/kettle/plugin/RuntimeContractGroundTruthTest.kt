@@ -107,7 +107,10 @@ class RuntimeContractGroundTruthTest {
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
         val provided = RuntimeContract.REQUIRED.filter { ref ->
-            (ref.ownerInternalName == NES("kettle/sample/Point") || ref.ownerInternalName == NES("kettle/sample/Color")) &&
+            (
+                ref.ownerInternalName == NES("kettle/sample/Point") ||
+                    ref.ownerInternalName == NES("kettle/sample/Color")
+            ) &&
                 ref.name in [NES("equals"), NES("hashCode"), NES("toString")]
         }
         missing shouldNotContainAnyOf provided
