@@ -119,7 +119,7 @@ class KoinCoreRealLibraryConsumerProofTest {
                 // Exact subject match only -- a substring check would false-positive on unrelated
                 // classes sharing a word fragment (e.g. org/koin/core/module/KoinApplicationDslMarker, a
                 // DSL marker annotation, not the real KoinApplication class/modules member).
-                diag.subject.toString() == "org/koin/core/context/GlobalContext" || diag.subject.toString() == "org/koin/core/KoinApplication"
+                diag.subject.toString() in setOf("org/koin/core/context/GlobalContext", "org/koin/core/KoinApplication")
             }.shouldBeEmpty()
 
         // Koin.get(KClass,...) and Scope.get(KClass,...) (the real, working, non-reified overloads Task 3
