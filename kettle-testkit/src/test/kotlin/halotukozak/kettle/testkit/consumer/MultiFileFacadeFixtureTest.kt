@@ -8,6 +8,7 @@ import halotukozak.kettle.metadata.toKotlinMetadata
 import halotukozak.kettle.testkit.ConsumerJarOracle
 import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
 import halotukozak.kettle.util.catchToNull
@@ -17,6 +18,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -226,15 +228,15 @@ class MultiFileFacadeFixtureTest {
         withClue("$failureContext\n\n$content") {
             merged.topLevelProperties.map { it.name.toString() }.sorted() shouldBe listOf("commonTag", "jvmTag")
         }
-        withClue("$failureContext\n\n$content") { merged.jvmFacadeInternalName shouldBe NES("kettle/multifile/Merged") }
+        withClue("$failureContext\n\n$content") { merged.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/multifile/Merged") }
         merged.topLevelFunctions.forAll {
             withClue("function ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext") {
-                it.jvmOwnerInternalName shouldBe NES("kettle/multifile/Merged")
+                it.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/multifile/Merged")
             }
         }
         merged.topLevelProperties.forAll {
             withClue("property ${it.name}'s jvmOwnerInternalName must be the shared facade. $failureContext") {
-                it.jvmOwnerInternalName shouldBe NES("kettle/multifile/Merged")
+                it.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/multifile/Merged")
             }
         }
 

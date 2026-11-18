@@ -5,6 +5,7 @@ import halotukozak.kettle.model.scala3.Scala3DefDefSynthesis
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.Matcher
 import io.kotest.matchers.MatcherResult
@@ -87,7 +88,7 @@ fun haveDefaultForwardMasks(masks: List<Int?>): Matcher<Iterable<Scala3DefDef>> 
 }
 
 /** The method forwards to this JVM owner. */
-fun haveJvmOwner(internalName: NonEmptyString): Matcher<Scala3DefDef> = Matcher { def ->
+fun haveJvmOwner(internalName: JvmInternalName): Matcher<Scala3DefDef> = Matcher { def ->
     MatcherResult(
         def.jvmOwnerInternalName == internalName,
         { "${def.name} should have JVM owner $internalName but was ${def.jvmOwnerInternalName}" },
@@ -96,7 +97,7 @@ fun haveJvmOwner(internalName: NonEmptyString): Matcher<Scala3DefDef> = Matcher 
 }
 
 /** The value forwards to this JVM owner. */
-fun haveValueJvmOwner(internalName: NonEmptyString): Matcher<Scala3ValDef> = Matcher { value ->
+fun haveValueJvmOwner(internalName: JvmInternalName): Matcher<Scala3ValDef> = Matcher { value ->
     MatcherResult(
         value.jvmOwnerInternalName == internalName,
         { "${value.name} should have JVM owner $internalName but was ${value.jvmOwnerInternalName}" },
@@ -146,12 +147,12 @@ infix fun Iterable<Scala3DefDef>.shouldHaveDefaultForwardMasks(masks: List<Int?>
 
 /** Asserts the method forwards to this JVM owner. */
 @IgnorableReturnValue
-infix fun Scala3DefDef.shouldHaveJvmOwner(internalName: NonEmptyString): Scala3DefDef =
+infix fun Scala3DefDef.shouldHaveJvmOwner(internalName: JvmInternalName): Scala3DefDef =
     apply { this should haveJvmOwner(internalName) }
 
 /** Asserts the value forwards to this JVM owner. */
 @IgnorableReturnValue
-infix fun Scala3ValDef.shouldHaveJvmOwner(internalName: NonEmptyString): Scala3ValDef =
+infix fun Scala3ValDef.shouldHaveJvmOwner(internalName: JvmInternalName): Scala3ValDef =
     apply { this should haveValueJvmOwner(internalName) }
 
 /** Asserts exactly one method is named [name] and returns it. */

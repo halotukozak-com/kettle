@@ -9,6 +9,7 @@ import halotukozak.kettle.plugin.support.KettleCompilation
 import halotukozak.kettle.plugin.support.KettleCompilationResult
 import halotukozak.kettle.plugin.support.contextParametersFlagArgs
 import halotukozak.kettle.plugin.support.shouldCompile
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -19,6 +20,7 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -247,7 +249,7 @@ class IrModuleExtractorTest {
         val point = file.classes.single { it.simpleName == NES("Point") }
         val companion = point.companion.shouldNotBeNull()
         val origin = companion.functions.single { it.name == NES("origin") }
-        origin.jvmOwnerInternalName shouldBe NES($$"kettle/sample/Point$Companion")
+        origin.jvmOwnerInternalName shouldEqual JvmInternalName($$"kettle/sample/Point$Companion")
     }
 
     @Test
@@ -789,9 +791,9 @@ class IrModuleExtractorTest {
             fun greet(name: String): String = "hi $name"
             """.trimIndent(),
         )
-        file.jvmFacadeInternalName shouldBe NES(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME)
-        file.topLevelFunctions.single { it.name == NES("greet") }.jvmOwnerInternalName shouldBe
-            NES(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME)
+        file.jvmFacadeInternalName shouldEqual JvmInternalName(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME)
+        file.topLevelFunctions.single { it.name == NES("greet") }.jvmOwnerInternalName shouldEqual
+            JvmInternalName(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME)
     }
 
     @Test
@@ -809,7 +811,7 @@ class IrModuleExtractorTest {
             fun greet(name: String): String = "hi $name"
             """.trimIndent(),
         )
-        file.jvmFacadeInternalName shouldBe NES(FacadeJvmGroundTruthTest.JVMNAME_FACADE_CLASS_NAME)
+        file.jvmFacadeInternalName shouldEqual JvmInternalName(FacadeJvmGroundTruthTest.JVMNAME_FACADE_CLASS_NAME)
     }
 
     @Test
@@ -846,10 +848,11 @@ class IrModuleExtractorTest {
         val files = result.extractedModules.single().files
         val alphaFile = files.single { it.fileName == NES("EitherA.kt") }
         val betaFile = files.single { it.fileName == NES("EitherB.kt") }
-        alphaFile.jvmFacadeInternalName shouldBe NES(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
-        betaFile.jvmFacadeInternalName shouldBe NES(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
-        alphaFile.topLevelFunctions.single { it.name == NES("alpha") }.jvmOwnerInternalName shouldBe
-            NES(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
+        alphaFile.jvmFacadeInternalName shouldEqual
+            JvmInternalName(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
+        betaFile.jvmFacadeInternalName shouldEqual JvmInternalName(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
+        alphaFile.topLevelFunctions.single { it.name == NES("alpha") }.jvmOwnerInternalName shouldEqual
+            JvmInternalName(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
     }
 
     @Test
@@ -872,7 +875,8 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val solo = file.classes.single { it.simpleName == NES("Solo") }
-        solo.functions.single { it.name == NES("hi") }.jvmOwnerInternalName shouldBe NES("kettle/sample/Solo")
+        solo.functions.single { it.name == NES("hi") }.jvmOwnerInternalName shouldEqual
+            JvmInternalName("kettle/sample/Solo")
     }
 
     @Test

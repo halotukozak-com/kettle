@@ -14,6 +14,7 @@ import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -33,7 +34,7 @@ import org.objectweb.asm.Type
  */
 class GenericValueClassBridgeTest {
     private val pkg = NES("kettle.sample")
-    private val facadeInternalName = NES("kettle/sample/BoxKt")
+    private val facadeInternalName = JvmInternalName("kettle/sample/BoxKt")
     private val boxInternalName = "kettle/sample/Box"
     private val boxOfString = Scala3TypeRef(pkg, NES("Box"), typeArguments = [Scala3TypeRef.STRING])
     private val boxOfInt = Scala3TypeRef(pkg, NES("Box"), typeArguments = [Scala3TypeRef.INT])
@@ -98,7 +99,13 @@ class GenericValueClassBridgeTest {
         } else {
             allFor
         }
-        return ModuleFacadeRuntimeBacking.apply(spec) { host -> ifOrNull(host == facadeInternalName) { hostBytes } }
+        return ModuleFacadeRuntimeBacking.apply(
+            spec,
+        ) { host ->
+            ifOrNull(host == facadeInternalName.toNonEmptyString()) {
+                hostBytes
+            }
+        }
     }
 
     private fun moduleBytes(result: BackingResult<*>): ByteArray {
@@ -346,7 +353,7 @@ class GenericValueClassBridgeTest {
             name = NES("take"),
             returnType = Scala3TypeRef.STRING,
             params = [Scala3Param(NES("b"), boxOfString)],
-            jvmOwnerInternalName = NES("kettle/sample/Holder"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/Holder"),
             jvmOwnerIsStatic = false,
             valueClassMangledHost = true,
             directBridgeParamIndices = [0],
@@ -388,7 +395,7 @@ class GenericValueClassBridgeTest {
         val prop = Scala3ValDef(
             name = NES("prop"),
             type = boxOfString,
-            jvmOwnerInternalName = NES("kettle/sample/Holder"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/Holder"),
             jvmOwnerIsStatic = false,
             directBridgeGetter = true,
         )

@@ -71,7 +71,7 @@ object JvmDescriptors {
      * `arrow/core/Either$Left` for `Either.Left`, or `arrow/core/Either$Left$Deeper` for a two-level chain
      * — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
      */
-    fun internalNameOf(ref: Scala3TypeRef): NonEmptyString = JvmErasure.internalNameOf(ref)
+    fun internalNameOf(ref: Scala3TypeRef): NonEmptyString = JvmErasure.internalNameOf(ref).toNonEmptyString()
 
     /**
      * The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails.

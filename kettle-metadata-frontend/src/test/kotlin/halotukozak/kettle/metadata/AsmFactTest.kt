@@ -1,8 +1,10 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -27,7 +29,7 @@ class AsmFactTest {
         val companion = MetadataReader.classNodeOf(coreEntry($$"kettle/core/Widget$Companion.class"))
         val nesting = AsmClassFacts.nestingOf(companion)
         nesting.shouldNotBeNull()
-        nesting.outerInternalName shouldBe NES("kettle/core/Widget")
+        nesting.outerInternalName shouldEqual JvmInternalName("kettle/core/Widget")
         nesting.innerSimpleName shouldBe "Companion"
         nesting.isStatic.shouldBeTrue()
 

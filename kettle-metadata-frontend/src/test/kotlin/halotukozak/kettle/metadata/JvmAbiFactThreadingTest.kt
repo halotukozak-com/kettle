@@ -1,6 +1,7 @@
 package halotukozak.kettle.metadata
 
 import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -18,8 +19,14 @@ class JvmAbiFactThreadingTest {
     private val types = MetadataTypeMapperImpl(index, diagnostics)
     private val extractor = MetadataMemberExtractor(types, diagnostics)
 
-    private val signalCompanion = index.kmClassOf(NES($$"kettle/companion/Signal$Companion")).shouldNotBeNull()
-    private val envelopeCompanion = index.kmClassOf(NES($$"kettle/companion/Envelope$Companion")).shouldNotBeNull()
+    private val signalCompanion = index
+        .kmClassOf(
+            JvmInternalName($$"kettle/companion/Signal$Companion"),
+        ).shouldNotBeNull()
+    private val envelopeCompanion = index
+        .kmClassOf(
+            JvmInternalName($$"kettle/companion/Envelope$Companion"),
+        ).shouldNotBeNull()
 
     @Test
     fun `Signal Companion READY is JvmField-hoisted -- no getter, a real field named READY`() {
@@ -29,7 +36,7 @@ class JvmAbiFactThreadingTest {
         ready.fieldName shouldBe NES("READY")
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(ready, NES($$"kettle/companion/Signal$Companion")).properties.single()
+            extractor.extractProperty(ready, JvmInternalName($$"kettle/companion/Signal$Companion")).properties.single()
         }
         decl.jvmGetterName.shouldBeNull()
         decl.jvmFieldName shouldBe NES("READY")
@@ -43,7 +50,7 @@ class JvmAbiFactThreadingTest {
         done.fieldName shouldBe NES("DONE")
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(done, NES($$"kettle/companion/Signal$Companion")).properties.single()
+            extractor.extractProperty(done, JvmInternalName($$"kettle/companion/Signal$Companion")).properties.single()
         }
         decl.jvmGetterName.shouldBeNull()
         decl.jvmFieldName shouldBe NES("DONE")
@@ -57,7 +64,7 @@ class JvmAbiFactThreadingTest {
         plain.fieldName shouldBe NES("PLAIN")
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(plain, NES($$"kettle/companion/Signal$Companion")).properties.single()
+            extractor.extractProperty(plain, JvmInternalName($$"kettle/companion/Signal$Companion")).properties.single()
         }
         decl.jvmGetterName shouldBe NES("getPLAIN")
         decl.jvmFieldName shouldBe NES("PLAIN")
@@ -70,7 +77,11 @@ class JvmAbiFactThreadingTest {
         invoke.jvmName shouldBe NES("create")
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(invoke, NES($$"kettle/companion/Envelope$Companion")).shouldNotBeNull()
+            extractor
+                .extractFunction(
+                    invoke,
+                    JvmInternalName($$"kettle/companion/Envelope$Companion"),
+                ).shouldNotBeNull()
         }
         decl.name shouldBe NES("invoke")
         decl.jvmMethodName shouldBe NES("create")
@@ -83,7 +94,11 @@ class JvmAbiFactThreadingTest {
         plainFactory.jvmName shouldBe NES("plainFactory")
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(plainFactory, NES($$"kettle/companion/Envelope$Companion")).shouldNotBeNull()
+            extractor
+                .extractFunction(
+                    plainFactory,
+                    JvmInternalName($$"kettle/companion/Envelope$Companion"),
+                ).shouldNotBeNull()
         }
         decl.name shouldBe NES("plainFactory")
         decl.jvmMethodName.shouldBeNull()

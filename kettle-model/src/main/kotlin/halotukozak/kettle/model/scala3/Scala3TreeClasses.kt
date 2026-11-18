@@ -1,5 +1,6 @@
 package halotukozak.kettle.model.scala3
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
@@ -204,7 +205,7 @@ data class Scala3ObjectDef(
      * [Scala3DefDef.jvmOwnerInternalName] is `null`. `null` when unknown (e.g. a companion's real JVM
      * host, an unmeasured shape).
      */
-    val jvmFacadeInternalName: NonEmptyString? = null,
+    val jvmFacadeInternalName: JvmInternalName? = null,
     /**
      * Classes declared inside the Kotlin OUTER class's body (`Either.Left`, `Ior.Both`), emitted as TYPEDEF
      * members of THIS object's module-class TEMPLATE rather than nested in a class body, so a reference

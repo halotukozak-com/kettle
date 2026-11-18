@@ -17,6 +17,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.util.DeepRecursiveFunction3
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.OUTER_BASE_NAME
@@ -26,6 +27,7 @@ import halotukozak.kettle.util.invoke
 import halotukozak.kettle.util.replace
 import halotukozak.kettle.util.substring
 import halotukozak.kettle.util.substringAfterLast
+import halotukozak.kettle.util.toNonEmpty
 import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.ClassKind
 import kotlin.metadata.ClassName
@@ -96,7 +98,7 @@ class MetadataClassExtractor(
     private val diagnostics: MetadataDiagnostics,
 ) : MetadataTypeMapper by types {
     /** How a class is nested in its owner: the owner's JVM internal name and the type-parameter scope it opens. */
-    private class OwnerContext(val ownerInternalName: NonEmptyString?, val outerScope: TypeParameterScope)
+    private class OwnerContext(val ownerInternalName: JvmInternalName?, val outerScope: TypeParameterScope)
 
     /** One resolved candidate off `kmClass.supertypes`, prior to the `kotlin.Any` drop rule. */
     private data class SupertypeCandidate(
@@ -108,7 +110,7 @@ class MetadataClassExtractor(
     fun extractClass(
         classFile: KotlinClassFile,
         kmClass: KmClass,
-        ownerInternalName: NonEmptyString? = null,
+        ownerInternalName: JvmInternalName? = null,
         outerScope: TypeParameterScope = TypeParameterScope.EMPTY,
     ): KClassDecl? = extractClassFunction(classFile, kmClass, OwnerContext(ownerInternalName, outerScope))
 
@@ -260,7 +262,7 @@ class MetadataClassExtractor(
                         kmClass.kmEnumEntries.map { entry ->
                             KEnumEntry(
                                 name = NES(entry.name),
-                                hasBodyOverride = $$"$$classInternalName$$${entry.name}" in innerNames,
+                                hasBodyOverride = classInternalName.child(entry.name).toString() in innerNames,
                             )
                         }
                     } else {
@@ -271,12 +273,12 @@ class MetadataClassExtractor(
                         // nestedClasses gives a plain relative simple name (e.g. "Companion"), never a dot-nested
                         // ClassName -- joining it onto this class's own already-$-joined internalName needs no
                         // toAsmInternalName() translation at all (see this file's own class KDoc).
-                        val nestedInternalName = $$"$$classInternalName$$$nestedSimpleName"
-                        val resolved = index.resolve(NES(nestedInternalName))
+                        val nestedInternalName = classInternalName.child(nestedSimpleName)
+                        val resolved = index.resolve(nestedInternalName)
                         val nestedKmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
                         if (resolved == null || nestedKmClass == null) {
                             diagnostics.skip(
-                                NES(nestedInternalName),
+                                nestedInternalName.toNonEmptyString(),
                                 "unresolved nested class on the classpath",
                             )
                         } else {
@@ -434,7 +436,7 @@ class MetadataClassExtractor(
     private fun extractPrimaryConstructorParams(
         primaryCtor: KmConstructor?,
         isInner: Boolean,
-        ownerInternalName: NonEmptyString?,
+        ownerInternalName: JvmInternalName?,
     ): List<KValueParam> {
         val declaredCtorParams = primaryCtor?.valueParameters.orEmpty().map { it.toKotlin() }
         // Only the single-level case is supported; a generic outer's type parameters are promoted by the mapper.
@@ -508,11 +510,9 @@ class MetadataClassExtractor(
      * owning-chain `$` to `.` to match [KTypeRef]'s own dot-nested simpleName convention. The only caller is
      * the synthesized inner-class outer-instance parameter's type -- metadata carries no `KmType` at all for
      * that captured instance. */
-    private fun outerTypeRefOf(ownerInternalName: NonEmptyString): KTypeRef {
-        val slash = ownerInternalName.lastIndexOf('/')
-        val packageName = ifOrNull(slash >= 0) { ownerInternalName.substring(0, slash).replace('/', '.') }
-        val simpleName =
-            (if (slash < 0) ownerInternalName else ownerInternalName.substring(slash + 1)).replace('$', '.')
+    private fun outerTypeRefOf(ownerInternalName: JvmInternalName): KTypeRef {
+        val packageName = ownerInternalName.packagePath.takeIf { it.isNotEmpty() }?.replace('/', '.')?.toNonEmpty()
+        val simpleName = ownerInternalName.simpleName.replace('$', '.').toNonEmpty()
         return KTypeRef(packageName = packageName, simpleName = simpleName, inEmptyPackage = packageName == null)
     }
 
@@ -559,4 +559,4 @@ class MetadataClassExtractor(
  * `internal` (package-visible), not `private`, so [MetadataTypeMapperImpl.classifierRef] can apply the
  * identical normalization at its own resolve call site.
  */
-internal fun ClassName.toAsmInternalName(): NonEmptyString = NES(replace('.', '$'))
+internal fun ClassName.toAsmInternalName(): JvmInternalName = JvmInternalName(replace('.', '$'))

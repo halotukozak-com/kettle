@@ -6,11 +6,13 @@ import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.PropertyExtraction
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -53,7 +55,7 @@ class MetadataExtensionPropertyExtractionTest {
 
     private fun extract(property: KmProperty, owner: String = "kettle/sample/TopsKt"): PropertyExtraction =
         context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(property, NES(owner))
+            extractor.extractProperty(property, JvmInternalName(owner))
         }
 
     private val typeParameterT = KmTypeParameter("T", 0, KmVariance.INVARIANT)
@@ -87,7 +89,7 @@ class MetadataExtensionPropertyExtractionTest {
             .isTypeParameterRef
             .shouldBeTrue()
         getter.returnType.isTypeParameterRef.shouldBeTrue()
-        getter.jvmOwnerInternalName shouldBe NES("kettle/sample/TopsKt")
+        getter.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/TopsKt")
 
         setter.name shouldBe NES("value_=")
         setter.jvmMethodName shouldBe NES("setValue")
@@ -98,7 +100,7 @@ class MetadataExtensionPropertyExtractionTest {
             .type.isTypeParameterRef
             .shouldBeTrue()
         setter.returnType shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("Unit"))
-        setter.jvmOwnerInternalName shouldBe NES("kettle/sample/TopsKt")
+        setter.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/TopsKt")
     }
 
     @Test
@@ -194,7 +196,8 @@ class MetadataExtensionPropertyExtractionTest {
         val extraction = extract(qux, owner = "kettle/sample/Host")
 
         extraction.functions.map { it.name } shouldBe listOf(NES("qux"), NES("qux_="))
-        extraction.functions.map { it.jvmOwnerInternalName }.distinct() shouldBe listOf(NES("kettle/sample/Host"))
+        extraction.functions.map { it.jvmOwnerInternalName }.distinct() shouldEqual
+            listOf(JvmInternalName("kettle/sample/Host"))
     }
 
     @Test

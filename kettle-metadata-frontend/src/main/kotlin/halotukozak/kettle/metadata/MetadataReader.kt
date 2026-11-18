@@ -1,5 +1,6 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.catchToNull
@@ -15,7 +16,7 @@ const val METADATA_DESC = "Lkotlin/Metadata;"
 
 /** One compiled Kotlin/Java class, read once: its bytes, its ASM node, and its @Metadata (null if absent). */
 class KotlinClassFile(
-    val internalName: NonEmptyString,
+    val internalName: JvmInternalName,
     val node: ClassNode,
     val metadata: KotlinClassMetadata?,
 )
@@ -38,7 +39,8 @@ object MetadataReader {
 
     fun read(bytes: ByteArray): KotlinClassFile = read(classNodeOf(bytes))
 
-    fun read(node: ClassNode): KotlinClassFile = KotlinClassFile(NES(node.name), node, readMetadataLenient(node))
+    fun read(node: ClassNode): KotlinClassFile =
+        KotlinClassFile(JvmInternalName(node.name), node, readMetadataLenient(node))
 
     /**
      * The one and only lenient-metadata-read call site in this module; the strict reader is never used here.

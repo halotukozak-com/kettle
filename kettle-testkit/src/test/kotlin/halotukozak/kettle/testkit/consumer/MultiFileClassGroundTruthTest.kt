@@ -7,6 +7,7 @@ import halotukozak.kettle.metadata.metadataAnnotation
 import halotukozak.kettle.metadata.toKotlinMetadata
 import halotukozak.kettle.metadata.value
 import halotukozak.kettle.testkit.ConsumerJarOracle
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
 import halotukozak.kettle.util.catchToNull
@@ -15,6 +16,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
@@ -407,7 +409,7 @@ class MultiFileClassGroundTruthTest {
         }) {
             fixture.module.files.singleOrNull { it.fileName == NES("Utils.kt") }.shouldNotBeNull()
         }
-        mergedUtils.jvmFacadeInternalName shouldBe NES("kettle/core/Utils")
+        mergedUtils.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/core/Utils")
 
         // Every real multi-file-class facade (LocalDateTimeKt, DayOfWeekKt, MonthKt, LocalTimeKt, TimeZoneKt,
         // etc.) merges its parts into ONE KFileDecl, so no jvmFacadeInternalName group has >=2 members.

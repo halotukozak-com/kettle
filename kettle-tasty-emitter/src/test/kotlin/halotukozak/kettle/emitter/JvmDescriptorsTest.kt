@@ -11,6 +11,7 @@ import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
@@ -310,7 +311,7 @@ class JvmDescriptorsTest {
                 KFileDecl(
                     NES("bounds"),
                     NES("BoundedVararg.kt"),
-                    jvmFacadeInternalName = NES("bounds/BoundedVarargKt"),
+                    jvmFacadeInternalName = JvmInternalName("bounds/BoundedVarargKt"),
                     topLevelFunctions = [
                         KFunctionDecl(
                             name = NES("sortedOf"),

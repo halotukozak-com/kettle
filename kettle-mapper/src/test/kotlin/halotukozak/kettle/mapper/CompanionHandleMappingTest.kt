@@ -9,9 +9,11 @@ import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -61,7 +63,7 @@ class CompanionHandleMappingTest {
         handleVal.type shouldBe Scala3TypeRef(null, NES("Companion"), owner = owner)
         handleVal.jvmFieldName shouldBe NES("Companion")
         handleVal.jvmGetterName.shouldBeNull()
-        handleVal.jvmOwnerInternalName shouldBe NES($$"arrow/core/Widget$Companion")
+        handleVal.jvmOwnerInternalName shouldEqual JvmInternalName($$"arrow/core/Widget$Companion")
 
         objectDef.methods.shouldExist { it.name == NES("make") }
     }
@@ -165,7 +167,7 @@ class CompanionHandleMappingTest {
         val handleVal = objectDef.values.single { it.name == NES("Factory") }
         handleVal.type shouldBe Scala3TypeRef(null, NES("Factory"), owner = owner)
         handleVal.jvmFieldName shouldBe NES("Factory")
-        handleVal.jvmOwnerInternalName shouldBe NES("arrow/core/Widget\$Factory")
+        handleVal.jvmOwnerInternalName shouldEqual JvmInternalName("arrow/core/Widget\$Factory")
     }
 
     @Test

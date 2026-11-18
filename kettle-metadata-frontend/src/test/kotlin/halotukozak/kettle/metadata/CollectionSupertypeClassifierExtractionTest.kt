@@ -2,6 +2,7 @@ package halotukozak.kettle.metadata
 
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KTypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -33,7 +34,7 @@ class CollectionSupertypeClassifierExtractionTest {
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
-        val resolved = index.resolve(NES(internalName)) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(JvmInternalName(internalName)) as ResolvedClassifier.KotlinAuthored
         val decl = extractor.extractClass(resolved.classFile, resolved.kmClass).shouldNotBeNull()
         return decl to diagnostics
     }

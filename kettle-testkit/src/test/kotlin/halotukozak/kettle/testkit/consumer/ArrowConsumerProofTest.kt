@@ -530,7 +530,7 @@ class ArrowConsumerProofTest {
         }
         println("[ArrowConsumerProofTest] either/ensure/raise references from the compiled consumer: $eitherRefs")
         withClue("the compiled consumer must reference either, ensure AND raise") {
-            eitherRefs.map { it.name } shouldContainAll listOf("either", "ensure", "raise")
+            eitherRefs.map { it.name } shouldContainAll listOf(NES("either"), NES("ensure"), NES("raise"))
         }
         eitherRefs.shouldAllResolveToPackageFacade()
     }

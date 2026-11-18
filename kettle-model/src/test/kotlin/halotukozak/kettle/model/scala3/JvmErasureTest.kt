@@ -2,8 +2,10 @@ package halotukozak.kettle.model.scala3
 
 import halotukozak.kettle.model.scala3.JvmErasure.descriptor
 import halotukozak.kettle.model.scala3.JvmErasure.internalNameOf
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -48,7 +50,7 @@ class JvmErasureTest {
     @Test
     fun `internalNameOf for a top-level ref is the slash-joined package and simple name`() {
         val ref = Scala3TypeRef(NES("java.util"), NES("List"))
-        JvmErasure.internalNameOf(ref) shouldBe NES("java/util/List")
+        JvmErasure.internalNameOf(ref) shouldEqual JvmInternalName("java/util/List")
     }
 
     @Test
@@ -56,18 +58,18 @@ class JvmErasureTest {
         val root = Scala3TypeRef(NES("a.b"), NES("Root"))
         val mid = Scala3TypeRef(null, NES("Mid"), owner = root)
         val leaf = Scala3TypeRef(null, NES("Leaf"), owner = mid)
-        JvmErasure.internalNameOf(leaf) shouldBe NES($$"a/b/Root$Mid$Leaf")
+        JvmErasure.internalNameOf(leaf) shouldEqual JvmInternalName($$"a/b/Root$Mid$Leaf")
     }
 
     @Test
     fun `internalNameOf for an alias ref is its expansion's internal name`() {
         val alias = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
-        JvmErasure.internalNameOf(alias) shouldBe NES("java/lang/String")
+        JvmErasure.internalNameOf(alias) shouldEqual JvmInternalName("java/lang/String")
     }
 
     @Test
     fun `internalNameOf for a type-param ref is the bare name`() {
-        JvmErasure.internalNameOf(Scala3TypeRef.typeParam(NES("T"))) shouldBe NES("T")
+        JvmErasure.internalNameOf(Scala3TypeRef.typeParam(NES("T"))) shouldEqual JvmInternalName("T")
     }
 
     // --- descriptor, every Scala3TypeRef shape ---

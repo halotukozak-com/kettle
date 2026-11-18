@@ -26,6 +26,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.SuspendClause
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
@@ -364,7 +365,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("width"), Scala3TypeRef.INT),
             ],
             jvmMethodName = NES("Cfg"),
-            jvmOwnerInternalName = NES("kettle/sample/CfgFactoryKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
         )
         val reduced = full.copy(
             params = [Scala3Param(NES("width"), Scala3TypeRef.INT)],
@@ -500,7 +501,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("width"), Scala3TypeRef.INT),
             ],
             jvmMethodName = NES("Cfg-abc123"),
-            jvmOwnerInternalName = NES("kettle/sample/CfgFactoryKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
             valueClassMangledHost = true,
         )
         val reduced = full.copy(
@@ -526,7 +527,7 @@ class RuntimeBackingSpecTest {
             returnType = cfg,
             params = [Scala3Param(NES("from"), cfg), Scala3Param(NES("width"), Scala3TypeRef.INT)],
             jvmMethodName = NES("Cfg"),
-            jvmOwnerInternalName = NES("kettle/sample/CfgFactoryKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
             valueClassMangledHost = true,
             hostSourceName = NES("Cfg"),
         )
@@ -562,7 +563,7 @@ class RuntimeBackingSpecTest {
             packageName = pkg,
             simpleName = NES($$"Tops$package"),
             isSynthetic = true,
-            jvmFacadeInternalName = NES("kettle/sample/TopsKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/TopsKt"),
             methods = listOf(reduced),
         )
         val unit = Scala3SourceUnit(pkg, NES($$"Tops$package"), objectDef = facade)
@@ -818,10 +819,10 @@ class RuntimeBackingSpecTest {
                 Scala3ValDef(
                     NES("defaultOrigin"),
                     point,
-                    jvmOwnerInternalName = NES("kettle/sample/TopsKt"),
+                    jvmOwnerInternalName = JvmInternalName("kettle/sample/TopsKt"),
                 ),
             ),
-            jvmFacadeInternalName = NES("kettle/sample/TopsKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/TopsKt"),
         )
         val unit = Scala3SourceUnit(pkg, NES($$"Tops$package"), objectDef = objectDef)
 
@@ -847,11 +848,11 @@ class RuntimeBackingSpecTest {
                 halotukozak.kettle.model.scala3.Scala3DefDef(
                     name = NES("origin"),
                     returnType = point,
-                    jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
+                    jvmOwnerInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
                     jvmOwnerIsStatic = false,
                 ),
             ),
-            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
+            jvmFacadeInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
         )
         val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithOrigin)
 
@@ -1063,7 +1064,7 @@ class RuntimeBackingSpecTest {
             simpleName = NES($$"Ctx$package"),
             isSynthetic = true,
             methods = [method],
-            jvmFacadeInternalName = NES("kettle/sample/CtxKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/CtxKt"),
         )
         return Scala3SourceUnit(pkg, NES($$"Ctx$package"), objectDef = objectDef)
     }
@@ -1159,7 +1160,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("name"), Scala3TypeRef.STRING),
                 Scala3Param(NES("greeting"), Scala3TypeRef.STRING),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/TopsKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/TopsKt"),
         )
         val overload = primary.copy(
             params = listOf(Scala3Param(NES("name"), Scala3TypeRef.STRING)),
@@ -1173,7 +1174,7 @@ class RuntimeBackingSpecTest {
             simpleName = NES($$"Tops$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
-            jvmFacadeInternalName = NES("kettle/sample/TopsKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/TopsKt"),
         )
         val unit = Scala3SourceUnit(pkg, NES($$"Tops$package"), objectDef = objectDef)
 
@@ -1198,7 +1199,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("name"), Scala3TypeRef.STRING),
                 Scala3Param(NES("greeting"), Scala3TypeRef.STRING),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/TopsKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/TopsKt"),
             suspendClause = SuspendClause(
                 Scala3Param(NES($$"$completion"), Scala3TypeRef.continuation(Scala3TypeRef.STRING)),
             ),
@@ -1215,7 +1216,7 @@ class RuntimeBackingSpecTest {
             simpleName = NES($$"Tops$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
-            jvmFacadeInternalName = NES("kettle/sample/TopsKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/TopsKt"),
         )
         val unit = Scala3SourceUnit(pkg, NES($$"Tops$package"), objectDef = objectDef)
         return RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
@@ -1273,7 +1274,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("classes"), Scala3TypeRef.STRING),
                 Scala3Param(NES("block"), function1),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/TagsKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/TagsKt"),
         )
         val dropBlock = primary.copy(
             params = listOf(Scala3Param(NES("classes"), Scala3TypeRef.STRING)),
@@ -1297,7 +1298,7 @@ class RuntimeBackingSpecTest {
             simpleName = NES($$"Tags$package"),
             isSynthetic = true,
             methods = listOf(primary, dropBlock, dropBoth),
-            jvmFacadeInternalName = NES("kettle/sample/TagsKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/TagsKt"),
         )
         val unit = Scala3SourceUnit(pkg, NES($$"Tags$package"), objectDef = objectDef)
 
@@ -1329,7 +1330,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("key"), kRef),
                 Scala3Param(NES("label"), Scala3TypeRef.STRING),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/KeysKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/KeysKt"),
         )
         val overload = primary.copy(
             params = listOf(Scala3Param(NES("label"), Scala3TypeRef.STRING)),
@@ -1343,7 +1344,7 @@ class RuntimeBackingSpecTest {
             simpleName = NES($$"Keys$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
-            jvmFacadeInternalName = NES("kettle/sample/KeysKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/KeysKt"),
         )
         val unit = Scala3SourceUnit(pkg, NES($$"Keys$package"), objectDef = objectDef)
 
@@ -1370,7 +1371,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("label"), Scala3TypeRef.STRING),
                 Scala3Param(NES("count"), Scala3TypeRef.INT),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/TaggedKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/TaggedKt"),
         )
         val overload = primary.copy(
             params = listOf(Scala3Param(NES("label"), Scala3TypeRef.STRING)),
@@ -1384,7 +1385,7 @@ class RuntimeBackingSpecTest {
             simpleName = NES($$"Tagged$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
-            jvmFacadeInternalName = NES("kettle/sample/TaggedKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/TaggedKt"),
         )
         val unit = Scala3SourceUnit(pkg, NES($$"Tagged$package"), objectDef = objectDef)
 
@@ -1407,7 +1408,7 @@ class RuntimeBackingSpecTest {
                 ),
                 Scala3Param(NES("y"), Scala3TypeRef.INT),
             ],
-            jvmOwnerInternalName = NES("kettle/sample/Foo"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/Foo"),
             jvmOwnerIsStatic = false,
         )
         val overload = primary.copy(
@@ -1437,7 +1438,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("newW"), Scala3TypeRef.INT),
                 Scala3Param(NES("newH"), Scala3TypeRef.INT),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/Box"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/Box"),
             jvmOwnerIsStatic = false,
         )
         val overload = primary.copy(
@@ -1473,7 +1474,7 @@ class RuntimeBackingSpecTest {
             name = NES("greet"),
             returnType = Scala3TypeRef.STRING,
             params = listOf(Scala3Param(NES("name"), Scala3TypeRef.STRING)),
-            jvmOwnerInternalName = NES("kettle/sample/Widget"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/Widget"),
             jvmOwnerIsStatic = false,
         )
         val overload = primary.copy(
@@ -1507,7 +1508,7 @@ class RuntimeBackingSpecTest {
             simpleName = NES($$"Mixed$package"),
             isSynthetic = true,
             methods = listOf(primary, overload),
-            jvmFacadeInternalName = NES("kettle/sample/MixedKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/MixedKt"),
         )
         val unit = Scala3SourceUnit(pkg, NES($$"Mixed$package"), objectDef = objectDef)
         return RuntimeBackingSpec
@@ -1528,7 +1529,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("cache"), cache),
                 Scala3Param(NES("block"), function3),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/MixedKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/MixedKt"),
         )
         val overload = primary.copy(
             params = listOf(Scala3Param(NES("block"), function3)),
@@ -1556,7 +1557,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("f"), function1),
                 Scala3Param(NES("x"), Scala3TypeRef.INT),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/MixedKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/MixedKt"),
         )
         val overload = primary.copy(
             params = listOf(Scala3Param(NES("x"), Scala3TypeRef.INT)),
@@ -1581,7 +1582,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("sep"), Scala3TypeRef.STRING),
                 Scala3Param(NES("render"), function1),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/Box"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/Box"),
             jvmOwnerIsStatic = false,
         )
         val overload = primary.copy(
@@ -1622,7 +1623,7 @@ class RuntimeBackingSpecTest {
                 Scala3Param(NES("width"), Scala3TypeRef.INT),
                 Scala3Param(NES("label"), Scala3TypeRef.STRING),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/MixedKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/MixedKt"),
         )
         val overload = primary.copy(
             params = listOf(Scala3Param(NES("s"), Scala3TypeRef.STRING)),
@@ -1774,7 +1775,7 @@ class RuntimeBackingSpecTest {
             name = NES("plus"),
             returnType = vec,
             params = [Scala3Param(NES("other"), vec)],
-            jvmOwnerInternalName = NES("kettle/sample/Origin"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/Origin"),
             jvmOwnerIsStatic = false,
         )
         val alias = plus.copy(name = NES("+"), synthesis = Scala3OperatorAlias(NES("plus")))
@@ -1801,7 +1802,7 @@ class RuntimeBackingSpecTest {
             name = NES("plus"),
             returnType = vec,
             params = [Scala3Param(NES("other"), vec)],
-            jvmOwnerInternalName = NES("kettle/sample/Vec"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/Vec"),
             jvmOwnerIsStatic = false,
         )
         val alias = plus.copy(name = NES("+"), synthesis = Scala3OperatorAlias(NES("plus")))
@@ -1835,7 +1836,7 @@ class RuntimeBackingSpecTest {
             name = NES("invoke"),
             returnType = point,
             params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
-            jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
+            jvmOwnerInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
             jvmOwnerIsStatic = false,
         )
         val alias = invoke.copy(
@@ -1846,7 +1847,7 @@ class RuntimeBackingSpecTest {
             packageName = pkg,
             simpleName = NES("Point"),
             methods = [invoke, alias],
-            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
+            jvmFacadeInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
         )
         val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithInvoke)
 
@@ -1873,7 +1874,7 @@ class RuntimeBackingSpecTest {
         val unaryMinus = Scala3DefDef(
             name = NES("unaryMinus"),
             returnType = vec,
-            jvmOwnerInternalName = NES("kettle/sample/Vec"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/Vec"),
             jvmOwnerIsStatic = false,
         )
         val alias = unaryMinus.copy(
@@ -1943,7 +1944,7 @@ class RuntimeBackingSpecTest {
                 ),
                 Scala3Param(NES("x"), Scala3TypeRef.INT),
             ],
-            jvmOwnerInternalName = NES("kettle/sample/Box"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/Box"),
             jvmOwnerIsStatic = false,
         )
         val overload = primary.copy(
@@ -2044,13 +2045,13 @@ class RuntimeBackingSpecTest {
                 Scala3ValDef(
                     NES("READY"),
                     signalRef,
-                    jvmOwnerInternalName = NES($$"kettle/companion/Signal$Companion"),
+                    jvmOwnerInternalName = JvmInternalName($$"kettle/companion/Signal$Companion"),
                     jvmOwnerIsStatic = false,
                     jvmGetterName = null,
                     jvmFieldName = NES("READY"),
                 ),
             ],
-            jvmFacadeInternalName = NES($$"kettle/companion/Signal$Companion"),
+            jvmFacadeInternalName = JvmInternalName($$"kettle/companion/Signal$Companion"),
         )
         val classDef = Scala3ClassDef(
             packageName = NES("kettle.companion"),
@@ -2076,12 +2077,12 @@ class RuntimeBackingSpecTest {
             packageName = pkg,
             simpleName = NES($$"Tops$package"),
             isSynthetic = true,
-            jvmFacadeInternalName = NES("kettle/sample/TopsKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/TopsKt"),
             values = [
                 Scala3ValDef(
                     NES("tag"),
                     Scala3TypeRef.INT,
-                    jvmOwnerInternalName = NES("kettle/sample/AlphaKt"),
+                    jvmOwnerInternalName = JvmInternalName("kettle/sample/AlphaKt"),
                     jvmGetterName = null,
                     jvmFieldName = NES("tag"),
                     targetName = NES("getTag"),
@@ -2107,13 +2108,13 @@ class RuntimeBackingSpecTest {
                 Scala3ValDef(
                     NES("PLAIN"),
                     signalRef,
-                    jvmOwnerInternalName = NES($$"kettle/companion/Signal$Companion"),
+                    jvmOwnerInternalName = JvmInternalName($$"kettle/companion/Signal$Companion"),
                     jvmOwnerIsStatic = false,
                     jvmGetterName = NES("getPLAIN"),
                     jvmFieldName = NES("PLAIN"),
                 ),
             ],
-            jvmFacadeInternalName = NES($$"kettle/companion/Signal$Companion"),
+            jvmFacadeInternalName = JvmInternalName($$"kettle/companion/Signal$Companion"),
         )
         val classDef = Scala3ClassDef(
             packageName = NES("kettle.companion"),
@@ -2140,7 +2141,7 @@ class RuntimeBackingSpecTest {
         val invoke = Scala3DefDef(
             name = NES("invoke"),
             returnType = point,
-            jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
+            jvmOwnerInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
             jvmOwnerIsStatic = false,
             jvmMethodName = NES("create"),
         )
@@ -2148,7 +2149,7 @@ class RuntimeBackingSpecTest {
             packageName = pkg,
             simpleName = NES("Point"),
             methods = listOf(invoke),
-            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
+            jvmFacadeInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
         )
         val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithInvoke)
 
@@ -2165,7 +2166,7 @@ class RuntimeBackingSpecTest {
         val create = Scala3DefDef(
             name = NES("create"),
             returnType = point,
-            jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
+            jvmOwnerInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
             jvmOwnerIsStatic = false,
             jvmMethodName = NES("create"),
         )
@@ -2173,7 +2174,7 @@ class RuntimeBackingSpecTest {
             packageName = pkg,
             simpleName = NES("Point"),
             methods = [create],
-            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
+            jvmFacadeInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
         )
         val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithCreate)
 
@@ -2191,7 +2192,7 @@ class RuntimeBackingSpecTest {
         val invoke = Scala3DefDef(
             name = NES("invoke"),
             returnType = point,
-            jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
+            jvmOwnerInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
             jvmOwnerIsStatic = false,
             jvmMethodName = NES("create"),
         )
@@ -2204,7 +2205,7 @@ class RuntimeBackingSpecTest {
             packageName = pkg,
             simpleName = NES("Point"),
             methods = [invoke, alias],
-            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
+            jvmFacadeInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
         )
         val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithInvoke)
 
@@ -2222,7 +2223,7 @@ class RuntimeBackingSpecTest {
         val plainFactory = Scala3DefDef(
             name = NES("plainFactory"),
             returnType = point,
-            jvmOwnerInternalName = NES($$"kettle/sample/Point$Companion"),
+            jvmOwnerInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
             jvmOwnerIsStatic = false,
             jvmMethodName = null,
         )
@@ -2230,7 +2231,7 @@ class RuntimeBackingSpecTest {
             packageName = pkg,
             simpleName = NES("Point"),
             methods = [plainFactory],
-            jvmFacadeInternalName = NES($$"kettle/sample/Point$Companion"),
+            jvmFacadeInternalName = JvmInternalName($$"kettle/sample/Point$Companion"),
         )
         val unit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, companionWithPlainFactory)
 
@@ -2250,7 +2251,7 @@ class RuntimeBackingSpecTest {
             simpleName = NES($$"Vararg$package"),
             isSynthetic = true,
             methods = methods,
-            jvmFacadeInternalName = NES("kettle/sample/VarargKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/VarargKt"),
         )
         return Scala3SourceUnit(pkg, NES($$"Vararg$package"), objectDef = objectDef)
     }
@@ -2263,7 +2264,7 @@ class RuntimeBackingSpecTest {
             params = [
                 Scala3Param(NES("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true),
             ],
-            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/VarargKt"),
         )
         val spec = RuntimeBackingSpec.of(facadeUnitForAll([echo])).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
         val forwarder = spec.facade.forwarders.single()
@@ -2280,13 +2281,13 @@ class RuntimeBackingSpecTest {
         val noParams = Scala3DefDef(
             name = NES("plain"),
             returnType = Scala3TypeRef.STRING,
-            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/VarargKt"),
         )
         val nonVararg = Scala3DefDef(
             name = NES("countArray"),
             returnType = Scala3TypeRef.INT,
             params = [Scala3Param(NES("parts"), Scala3TypeRef.array(Scala3TypeRef.STRING))],
-            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/VarargKt"),
         )
         val spec =
             RuntimeBackingSpec
@@ -2306,7 +2307,7 @@ class RuntimeBackingSpecTest {
             params = [
                 Scala3Param(NES("values"), Scala3TypeRef.array(Scala3TypeRef.INT), isVararg = true),
             ],
-            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/VarargKt"),
         )
         val spec =
             RuntimeBackingSpec
@@ -2330,13 +2331,13 @@ class RuntimeBackingSpecTest {
             name = NES("routes"),
             returnType = handlerType,
             params = [Scala3Param(NES("handlers"), Scala3TypeRef.array(handlerType), isVararg = true)],
-            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/VarargKt"),
         )
         val routesByPair = Scala3DefDef(
             name = NES("routes"),
             returnType = handlerType,
             params = [Scala3Param(NES("pairs"), Scala3TypeRef.array(pairType), isVararg = true)],
-            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/VarargKt"),
         )
         val spec =
             RuntimeBackingSpec
@@ -2377,13 +2378,13 @@ class RuntimeBackingSpecTest {
             name = NES("routes"),
             returnType = handlerType,
             params = [Scala3Param(NES("boxesA"), Scala3TypeRef.array(boxA), isVararg = true)],
-            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/VarargKt"),
         )
         val routesByBoxB = Scala3DefDef(
             name = NES("routes"),
             returnType = handlerType,
             params = [Scala3Param(NES("boxesB"), Scala3TypeRef.array(boxB), isVararg = true)],
-            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/VarargKt"),
         )
         val spec =
             RuntimeBackingSpec
@@ -2423,7 +2424,7 @@ class RuntimeBackingSpecTest {
             name = NES("merge"),
             returnType = Scala3TypeRef.INT,
             params = [Scala3Param(NES("xs"), Scala3TypeRef.array(elementType), isVararg = true)],
-            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/VarargKt"),
             jvmMethodName = NES("mergeImpl"),
         )
 
@@ -2453,7 +2454,7 @@ class RuntimeBackingSpecTest {
             name = NES("+"),
             returnType = Scala3TypeRef.INT,
             params = listOf(Scala3Param(NES("xs"), Scala3TypeRef.array(elementType), isVararg = true)),
-            jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/VarargKt"),
             synthesis = Scala3OperatorAlias(NES("plus")),
         )
 

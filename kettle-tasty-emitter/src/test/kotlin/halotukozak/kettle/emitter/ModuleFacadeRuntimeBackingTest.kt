@@ -1054,15 +1054,15 @@ class ModuleFacadeRuntimeBackingTest {
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
         val echo = facts.methods.single { it.name == NES("echo") }
-        echo.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        echo.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
         echo shouldNotHaveAccessFlag AccessFlag.VARARGS.underlying
 
         val countArray = facts.methods.single { it.name == NES("countArray") }
-        countArray.descriptor shouldBe "([Ljava/lang/String;)I"
+        countArray.descriptor shouldBe NES("([Ljava/lang/String;)I")
         countArray shouldNotHaveAccessFlag AccessFlag.VARARGS.underlying
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
-        val refs = ClassFileFacts.referencesFrom(tmp, NES(""))
+        val refs = ClassFileFacts.referencesFrom(tmp, "")
         refs.shouldExist {
             it.kind == RefKind.METHOD &&
                 it.ownerInternalName == NES("kettle/sample/VarargKt") &&
@@ -1278,12 +1278,12 @@ class ModuleFacadeRuntimeBackingTest {
         val facts = ClassFileFacts.read(result.value.moduleBytes)
         facts.methods.filter { it.name == NES("merge") }.shouldBeEmpty()
         val mergeString = facts.methods.single { it.name == NES($$"merge$vararg$String") }
-        mergeString.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        mergeString.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
         val mergePair = facts.methods.single { it.name == NES($$"merge$vararg$Pair") }
-        mergePair.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        mergePair.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
-        val refs = ClassFileFacts.referencesFrom(tmp, NES(""))
+        val refs = ClassFileFacts.referencesFrom(tmp, "")
         refs.shouldExist {
             it.kind == RefKind.METHOD &&
                 it.ownerInternalName == NES("kettle/sample/MergeKt") &&

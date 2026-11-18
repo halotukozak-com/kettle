@@ -1,10 +1,12 @@
 package halotukozak.kettle.metadata
 
 import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -25,7 +27,7 @@ class MetadataReaderTest {
     @Test
     fun `reads an ordinary class through the single call site`() {
         val file = MetadataReader.read(coreEntry("kettle/core/Point.class"))
-        file.internalName shouldBe NES("kettle/core/Point")
+        file.internalName shouldEqual JvmInternalName("kettle/core/Point")
         file.metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
     }
 

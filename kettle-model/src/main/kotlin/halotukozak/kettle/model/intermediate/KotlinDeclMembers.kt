@@ -1,5 +1,6 @@
 package halotukozak.kettle.model.intermediate
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
 
@@ -71,7 +72,7 @@ data class KFunctionDecl(
      * facade for a top-level/extension function, or the owning class/object otherwise. `null` when
      * unknown; a runtime-backing forwarder is then skipped rather than guessed.
      */
-    val jvmOwnerInternalName: NonEmptyString? = null,
+    val jvmOwnerInternalName: JvmInternalName? = null,
     /**
      * True when this function carries Kotlin's `operator` modifier (`IrSimpleFunction.isOperator`). The
      * compiled JVM method name is unchanged by this modifier — `operator fun plus(...)` still compiles to
@@ -167,7 +168,7 @@ data class KPropertyDecl(
      * facade for a top-level/extension function, or the owning class/object otherwise. `null` when
      * unknown; a runtime-backing forwarder is then skipped rather than guessed.
      */
-    val jvmOwnerInternalName: NonEmptyString? = null,
+    val jvmOwnerInternalName: JvmInternalName? = null,
     /**
      * The real compiled getter-method name, or null when kotlinc compiled NO getter at all — the
      * `@JvmField` shape, where the property is a hoisted static field instead.

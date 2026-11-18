@@ -19,12 +19,14 @@ import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.testing.shouldHaveConstruct
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -80,7 +82,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("CfgFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = NES("kettle/sample/CfgFactoryKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
@@ -98,7 +100,7 @@ class CompanionFactoryRelocationTest {
 
         applies.forAll { (val jvmOwnerInternalName, val jvmOwnerIsStatic, val jvmMethodName) ->
             jvmMethodName shouldBe NES("Cfg")
-            jvmOwnerInternalName shouldBe NES("kettle/sample/CfgFactoryKt")
+            jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/CfgFactoryKt")
             jvmOwnerIsStatic.shouldBeTrue()
         }
 
@@ -118,7 +120,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("CfgFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = NES("kettle/sample/CfgFactoryKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
@@ -130,7 +132,7 @@ class CompanionFactoryRelocationTest {
             .methods.single { it.name == NES("apply") }
         apply.contextParams.map { it.name.toString() } shouldBe ["prefix"]
         apply.jvmMethodName shouldBe NES("Cfg")
-        apply.jvmOwnerInternalName shouldBe NES("kettle/sample/CfgFactoryKt")
+        apply.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/CfgFactoryKt")
     }
 
     private fun relocatedApplies(factory: KFunctionDecl): List<Scala3DefDef> {
@@ -139,7 +141,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("CfgFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = NES("kettle/sample/CfgFactoryKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
         )
         val result = KModule([cfgFile, factoryFile]).mapped()
         result.unsupported.shouldBeEmpty()
@@ -163,7 +165,7 @@ class CompanionFactoryRelocationTest {
 
         apply.suspendClause.shouldNotBeNull()
         apply.jvmMethodName shouldBe NES("Cfg")
-        apply.jvmOwnerInternalName shouldBe NES("kettle/sample/CfgFactoryKt")
+        apply.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/CfgFactoryKt")
         apply.jvmOwnerIsStatic.shouldBeTrue()
     }
 
@@ -198,7 +200,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("CfgFactory.kt"),
             topLevelFunctions = [factory, other],
-            jvmFacadeInternalName = NES("kettle/sample/CfgFactoryKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
@@ -225,7 +227,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("CfgFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = NES("kettle/sample/CfgFactoryKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
@@ -248,7 +250,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("JobFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = NES("kettle/sample/JobFactoryKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/JobFactoryKt"),
         )
 
         val result = KModule([jobFile, factoryFile]).mapped()
@@ -278,7 +280,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("ModeFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = NES("kettle/sample/ModeFactoryKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/ModeFactoryKt"),
         )
 
         val result = KModule([modeFile, factoryFile]).mapped()
@@ -313,7 +315,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("PlainFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = NES("kettle/sample/PlainFactoryKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/PlainFactoryKt"),
         )
 
         val result = KModule([plainFile, factoryFile]).mapped()
@@ -337,7 +339,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("CfgFactory.kt"),
             topLevelFunctions = [extensionFactory],
-            jvmFacadeInternalName = NES("kettle/sample/CfgFactoryKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
@@ -361,14 +363,14 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("A.kt"),
             topLevelFunctions = [factoryA],
-            jvmFacadeInternalName = NES("kettle/sample/AKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/AKt"),
         )
         val factoryB = KFunctionDecl(NES("Cfg"), CFG_REF)
         val bFile = KFileDecl(
             PKG,
             NES("B.kt"),
             topLevelFunctions = [factoryB],
-            jvmFacadeInternalName = NES("kettle/sample/BKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/BKt"),
         )
 
         val result = KModule([cfgFile, aFile, bFile]).mapped()
@@ -376,7 +378,7 @@ class CompanionFactoryRelocationTest {
         val objectDef = result.units.single { it.unit.fullName == NES("$PKG.Cfg") }.unit.objectDef.shouldNotBeNull()
         val applies = objectDef.methods.filter { it.name == NES("apply") }
         applies shouldHaveSize 1
-        applies.single().jvmOwnerInternalName shouldBe NES("kettle/sample/AKt")
+        applies.single().jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/AKt")
 
         result.units.filter { it.unit.rootName == NES($$"A$package") }.shouldBeEmpty()
         result.units.filter { it.unit.rootName == NES($$"B$package") }.shouldBeEmpty()
@@ -404,7 +406,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("PointFactory.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = NES("kettle/sample/PointFactoryKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/PointFactoryKt"),
         )
 
         val result = KModule([pointFile, factoryFile]).mapped()
@@ -429,7 +431,7 @@ class CompanionFactoryRelocationTest {
             OTHER_PKG,
             NES("OtherCfg.kt"),
             topLevelFunctions = [factory],
-            jvmFacadeInternalName = NES("kettle/other/OtherCfgKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/other/OtherCfgKt"),
         )
 
         val result = KModule([cfgFile, otherFile]).mapped()
@@ -455,7 +457,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("CfgFactory.kt"),
             topLevelFunctions = [extensionFactory],
-            jvmFacadeInternalName = NES("kettle/sample/CfgFactoryKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
         )
 
         val result = KModule([cfgFile, factoryFile]).mapped()
@@ -473,14 +475,14 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("A.kt"),
             topLevelFunctions = [factoryA],
-            jvmFacadeInternalName = NES("kettle/sample/AKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/AKt"),
         )
         val factoryB = KFunctionDecl(NES("Cfg"), CFG_REF)
         val bFile = KFileDecl(
             PKG,
             NES("B.kt"),
             topLevelFunctions = [factoryB],
-            jvmFacadeInternalName = NES("kettle/sample/BKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/BKt"),
         )
 
         val result = KModule([cfgFile, aFile, bFile]).mapped()
@@ -498,7 +500,7 @@ class CompanionFactoryRelocationTest {
             PKG,
             NES("CfgHolder.kt"),
             topLevelProperties = [property],
-            jvmFacadeInternalName = NES("kettle/sample/CfgHolderKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/CfgHolderKt"),
         )
 
         val result = KModule([cfgFile, propFile]).mapped()

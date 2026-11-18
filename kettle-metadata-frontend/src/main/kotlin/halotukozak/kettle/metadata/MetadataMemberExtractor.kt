@@ -7,6 +7,7 @@ import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.PropertyExtraction
 import halotukozak.kettle.model.intermediate.extensionPropertyAccessors
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
@@ -77,10 +78,10 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
     context(location: KSourceLocation, scope: TypeParameterScope)
     fun extractFunction(
         fn: KmFunction,
-        ownerInternalName: NonEmptyString,
+        ownerInternalName: JvmInternalName,
         owner: OwnerFacts = OwnerFacts.NONE,
         hostBytes: () -> ByteArray? = { null },
-        classBytes: (String) -> ByteArray? = { null },
+        classBytes: (JvmInternalName) -> ByteArray? = { null },
     ): KFunctionDecl? = when (fn.kind) {
         MemberKind.FAKE_OVERRIDE -> diagnostics.skip(NES(fn.name), "MemberKind.${fn.kind} function, not a declared member")
 
@@ -150,7 +151,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
     /** The metadata-front-end half of [KFunctionDecl.reifiedMarkersAreSimple]; `false` when the host bytes cannot be read. */
     private fun KmFunction.reifiedMarkersAreSimple(
         hostBytes: () -> ByteArray?,
-        classBytes: (String) -> ByteArray?,
+        classBytes: (JvmInternalName) -> ByteArray?,
     ): Boolean = nullable {
         assume(typeParameters.any { it.isReified })
         val bytes = hostBytes().nn()
@@ -169,7 +170,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
     context(location: KSourceLocation, scope: TypeParameterScope)
     fun extractProperty(
         property: KmProperty,
-        ownerInternalName: NonEmptyString,
+        ownerInternalName: JvmInternalName,
         owner: OwnerFacts = OwnerFacts.NONE,
     ): PropertyExtraction {
         if (!isDeclaredAndRepresentable(property, owner)) return PropertyExtraction()
@@ -204,7 +205,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
     private fun extractExtensionAccessors(
         property: KmProperty,
         receiver: KmType,
-        ownerInternalName: NonEmptyString,
+        ownerInternalName: JvmInternalName,
     ): List<KFunctionDecl>? {
         val getterName = property.getterName
             ?: return diagnostics.skip(NES(property.name), "extension property has no getter signature in its metadata")
@@ -229,7 +230,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
     }
 
     context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun extractOrdinaryProperty(property: KmProperty, ownerInternalName: NonEmptyString): KPropertyDecl {
+    private fun extractOrdinaryProperty(property: KmProperty, ownerInternalName: JvmInternalName): KPropertyDecl {
         val getterDescriptor = property.getterSignature?.descriptor?.toNonEmpty()
         val boxedReturn =
             property.kind == MemberKind.DELEGATION && returnsOwnBox(property.returnType, getterDescriptor)

@@ -9,6 +9,7 @@ import halotukozak.kettle.model.intermediate.KPropertyDecl
 import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 
 /**
@@ -23,8 +24,8 @@ import halotukozak.kettle.util.NES
  * than guess, so the toy would otherwise silently show up as a skip instead of proving anything.
  */
 object ToyKModule {
-    private val POINT_INTERNAL_NAME = NES("kettle/sample/Point")
-    private val BOX_INTERNAL_NAME = NES("kettle/sample/Box")
+    private val POINT_INTERNAL_NAME = JvmInternalName("kettle/sample/Point")
+    private val BOX_INTERNAL_NAME = JvmInternalName("kettle/sample/Box")
 
     /** `class Point(val x: Int, val y: Int) { fun sum(): Int = x + y }`. */
     private val POINT: KClassDecl = KClassDecl(

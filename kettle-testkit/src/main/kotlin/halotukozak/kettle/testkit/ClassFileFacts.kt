@@ -124,7 +124,7 @@ object ClassFileFacts {
      * Every member reference made by any `.class` under [rootDir] whose owner internal name starts with
      * [ownerPrefix]. Owners are internal names, so [ownerPrefix] is slash-separated, e.g. `kettle/sample/`.
      */
-    fun referencesFrom(rootDir: Path, ownerPrefix: NonEmptyString): Set<MemberRef> = buildSet {
+    fun referencesFrom(rootDir: Path, ownerPrefix: CharSequence): Set<MemberRef> = buildSet {
         for (file in classFilesUnder(rootDir)) {
             val bytes = Files.readAllBytes(file)
             val reader = ClassReader(bytes)

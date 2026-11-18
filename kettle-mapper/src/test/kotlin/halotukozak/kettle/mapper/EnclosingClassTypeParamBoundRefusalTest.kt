@@ -14,6 +14,7 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.testing.shouldHaveNoRefusals
 import halotukozak.kettle.model.testing.shouldHaveRefusals
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -47,7 +48,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
                 PKG,
                 NES("Fixture.kt"),
                 topLevelFunctions = [fn],
-                jvmFacadeInternalName = NES("kettle/enclosingbound/FixtureKt"),
+                jvmFacadeInternalName = JvmInternalName("kettle/enclosingbound/FixtureKt"),
             ),
         ],
     )
@@ -272,7 +273,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             returnType = tp("R"),
             typeParameters = [KTypeParam(NES("R"), upperBounds = [someTopLevelType])],
             valueParameters = [KValueParam(NES("x"), tp("R"))],
-            jvmOwnerInternalName = NES("kettle/enclosingbound/FixtureKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/enclosingbound/FixtureKt"),
         )
 
         val result = topLevelFileWith(fn).mapped()

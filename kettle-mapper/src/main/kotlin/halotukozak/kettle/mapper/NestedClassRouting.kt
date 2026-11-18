@@ -18,6 +18,7 @@ import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.BreakContext
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.asExtension
@@ -589,8 +590,8 @@ internal fun mapObjectDef(
             // member rather than guessing a host that is not actually correct.
             jvmFacadeInternalName = when {
                 decl.isCompanion -> null
-                pkg == null -> simpleName
-                else -> NES("${pkg.replace('.', '/')}/$simpleName")
+                pkg == null -> JvmInternalName(simpleName.toString())
+                else -> JvmInternalName("${pkg.replace('.', '/')}/$simpleName")
             },
         )
     }

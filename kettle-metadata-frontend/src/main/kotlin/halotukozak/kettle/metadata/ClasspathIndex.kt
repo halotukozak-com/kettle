@@ -2,6 +2,7 @@
 
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.ZipFile
@@ -29,19 +30,19 @@ class ClassLocation(val root: Path, val entryName: NonEmptyString)
  * classifier.
  */
 sealed interface ResolvedClassifier {
-    val internalName: NonEmptyString
+    val internalName: JvmInternalName
     val isInterface: Boolean
     val classFile: KotlinClassFile
 
     class KotlinAuthored(
-        override val internalName: NonEmptyString,
+        override val internalName: JvmInternalName,
         val kmClass: KmClass,
         override val classFile: KotlinClassFile,
     ) : ResolvedClassifier {
         override val isInterface: Boolean get() = kmClass.kind == ClassKind.INTERFACE
     }
 
-    class JavaOrMetadataless(override val internalName: NonEmptyString, override val classFile: KotlinClassFile) :
+    class JavaOrMetadataless(override val internalName: JvmInternalName, override val classFile: KotlinClassFile) :
         ResolvedClassifier {
         override val isInterface: Boolean get() = classFile.node.isInterfaceFlag
     }
@@ -59,29 +60,29 @@ sealed interface ResolvedClassifier {
  * the implicit `kotlin/Any` supertype rather than resolving it, mirroring `IrModuleExtractor`'s own rule.
  */
 class ClasspathIndex private constructor(
-    private val entries: Map<NonEmptyString, ClassLocation>,
+    private val entries: Map<JvmInternalName, ClassLocation>,
     val roots: List<Path>,
-    val duplicates: List<NonEmptyString>,
+    val duplicates: List<JvmInternalName>,
 ) {
-    private val cache = ConcurrentHashMap<NonEmptyString, Optional<ResolvedClassifier>>()
+    private val cache = ConcurrentHashMap<JvmInternalName, Optional<ResolvedClassifier>>()
 
     /** Every internal name indexed under [root], sorted and deterministic. */
-    fun internalNames(root: Path): List<NonEmptyString> = entries.filterValues { it.root == root }.keys.sorted()
+    fun internalNames(root: Path): List<JvmInternalName> = entries.filterValues { it.root == root }.keys.sorted()
 
     /** Raw `.class` bytes for [internalName], or `null` if it was never indexed. */
-    fun bytesOf(internalName: NonEmptyString): ByteArray? = entries[internalName]?.let(::readBytes)
+    fun bytesOf(internalName: JvmInternalName): ByteArray? = entries[internalName]?.let(::readBytes)
 
     /** Resolves [internalName] via [MetadataReader], memoized. Never throws — `null` means unresolved. */
-    fun resolve(internalName: NonEmptyString): ResolvedClassifier? = cache
+    fun resolve(internalName: JvmInternalName): ResolvedClassifier? = cache
         .computeIfAbsent(internalName) { name ->
             Optional.ofNullable(resolveUncached(name))
         }.orElse(null)
 
     /** Convenience over [resolve] for the common "I just need the `KmClass`" case. */
-    fun kmClassOf(internalName: NonEmptyString): KmClass? =
+    fun kmClassOf(internalName: JvmInternalName): KmClass? =
         (resolve(internalName) as? ResolvedClassifier.KotlinAuthored)?.kmClass
 
-    private fun resolveUncached(internalName: NonEmptyString): ResolvedClassifier? = nullable {
+    private fun resolveUncached(internalName: JvmInternalName): ResolvedClassifier? = nullable {
         val bytes = bytesOf(internalName) ?: bootstrapBytesOf(internalName)
         assumeNotNull(bytes)
         val classFile = MetadataReader.read(bytes)
@@ -105,7 +106,7 @@ class ClasspathIndex private constructor(
      * prefixes (e.g. an incomplete third-party classpath) must still diagnose as genuinely unresolved, never
      * silently paper over a real classpath gap.
      */
-    private fun bootstrapBytesOf(internalName: NonEmptyString): ByteArray? = ifOrNull(
+    private fun bootstrapBytesOf(internalName: JvmInternalName): ByteArray? = ifOrNull(
         internalName.startsWith("java/") || internalName.startsWith("javax/"),
     ) {
         ClassLoader
@@ -118,8 +119,8 @@ class ClasspathIndex private constructor(
         /** Performs one up-front TOC pass per root. First root wins on a duplicate internal name (classpath
          * first-match semantics); every shadowed root is recorded in [duplicates] for diagnostics. */
         fun of(roots: List<Path>): ClasspathIndex {
-            val entries = LinkedHashMap<NonEmptyString, ClassLocation>()
-            val duplicates = mutableListOf<NonEmptyString>()
+            val entries = LinkedHashMap<JvmInternalName, ClassLocation>()
+            val duplicates = mutableListOf<JvmInternalName>()
             for (root in roots) {
                 for ([internalName, entryName] in tocOf(root)) {
                     if (entries.containsKey(internalName)) {
@@ -137,7 +138,7 @@ class ClasspathIndex private constructor(
                 stream.asSequence()
                     .filter { !Files.isDirectory(it) && it.toString().endsWith(".class") }
                     .map { path -> NES(root.relativize(path).toString().replace(File.separatorChar, '/')) }
-                    .map { entryName -> TocEntry(entryName.removeSuffix(".class"), entryName) }
+                    .map { entryName -> TocEntry(JvmInternalName(entryName.removeSuffix(".class").toString()), entryName) }
                     .toList()
             }
         } else {
@@ -145,7 +146,7 @@ class ClasspathIndex private constructor(
                 zip
                     .classFiles()
                     .map { NES(it.name) }
-                    .map { TocEntry(it.removeSuffix(".class"), it) }
+                    .map { TocEntry(JvmInternalName(it.removeSuffix(".class").toString()), it) }
                     .toList()
             }
         }
@@ -159,4 +160,4 @@ private fun readBytes(location: ClassLocation): ByteArray = if (Files.isDirector
         ?: error("no entry '${location.entryName}' in ${location.root}")
 }
 
-private data class TocEntry(val internalName: NonEmptyString, val entryName: NonEmptyString)
+private data class TocEntry(val internalName: JvmInternalName, val entryName: NonEmptyString)

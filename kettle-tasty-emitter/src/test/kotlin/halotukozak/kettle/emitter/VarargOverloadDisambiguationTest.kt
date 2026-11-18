@@ -9,6 +9,7 @@ import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -32,7 +33,7 @@ class VarargOverloadDisambiguationTest {
     private val pkg = NES("kettle.sample")
 
     private fun Scala3DefDef.withStaticOwner() = copy(
-        jvmOwnerInternalName = NES("kettle/sample/VarargKt"),
+        jvmOwnerInternalName = JvmInternalName("kettle/sample/VarargKt"),
         jvmOwnerIsStatic = true,
     )
 
@@ -77,7 +78,7 @@ class VarargOverloadDisambiguationTest {
             name = NES("pick"),
             returnType = Scala3TypeRef.STRING,
             params = listOf(Scala3Param(NES("b"), Scala3TypeRef(pkg, NES("Box")))),
-            jvmOwnerInternalName = NES("kettle/sample/$owner"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/$owner"),
         )
         val alpha = pick("AlphaKt")
         val beta = pick("BetaKt")
@@ -391,7 +392,7 @@ class VarargOverloadDisambiguationTest {
             simpleName = NES($$"Target$package"),
             isSynthetic = true,
             methods = methods,
-            jvmFacadeInternalName = NES("kettle/sample/TargetKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/TargetKt"),
         )
         return Scala3SourceUnit(pkg, NES($$"Target$package"), objectDef = objectDef)
     }
@@ -478,7 +479,7 @@ class VarargOverloadDisambiguationTest {
                 ),
             ],
             params = [Scala3Param(NES("a"), t)],
-            jvmOwnerInternalName = NES("kettle/sample/PickKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/PickKt"),
         )
 
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()

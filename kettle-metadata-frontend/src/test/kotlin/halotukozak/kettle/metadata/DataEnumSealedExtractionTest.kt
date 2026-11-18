@@ -2,6 +2,7 @@ package halotukozak.kettle.metadata
 
 import halotukozak.kettle.model.intermediate.KDeclKind
 import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -88,10 +89,10 @@ class DataEnumSealedExtractionTest {
         val nonDataOwner = OwnerFacts(isData = false, kind = KDeclKind.CLASS)
 
         val copyDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(copy, NES("kettle/dataenum/NotAData"), owner = nonDataOwner)
+            extractor.extractFunction(copy, JvmInternalName("kettle/dataenum/NotAData"), owner = nonDataOwner)
         }
         val valuesDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(values, NES("kettle/dataenum/NotAData"), owner = nonDataOwner)
+            extractor.extractFunction(values, JvmInternalName("kettle/dataenum/NotAData"), owner = nonDataOwner)
         }
 
         copyDecl.shouldNotBeNull()

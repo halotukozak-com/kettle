@@ -258,15 +258,15 @@ class VarargFixtureTest {
         }) {
             countArrayMember.shouldNotBeNull()
         }
-        echo.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
-        echoPairs.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
-        countArray.descriptor shouldBe "([Ljava/lang/String;)I"
+        echo.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
+        echoPairs.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
+        countArray.descriptor shouldBe NES("([Ljava/lang/String;)I")
         val leadingVararg = withClue({
             "expected the facade to declare leadingVararg; methods were: ${facts.methodSignatures}"
         }) {
             leadingVarargMember.shouldNotBeNull()
         }
-        leadingVararg.descriptor shouldBe "([Ljava/lang/String;I)I"
+        leadingVararg.descriptor shouldBe NES("([Ljava/lang/String;I)I")
         varargsFlaggedMembers.shouldBeEmpty()
 
         directResult.shouldCompile()
@@ -442,8 +442,8 @@ class VarargFixtureTest {
         }) {
             mergePairMember.shouldNotBeNull()
         }
-        mergeString.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
-        mergePair.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        mergeString.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
+        mergePair.descriptor shouldBe NES("(Lscala/collection/immutable/Seq;)I")
         bareMergeMembers.shouldBeEmpty()
 
         mergeStringResult.shouldCompile()
@@ -486,9 +486,9 @@ class VarargFixtureTest {
         val sortedOfHost = plainFacts.methods.singleOrNull { it.name == NES("sortedOf") }
         val maxOfAllHost = plainFacts.methods.singleOrNull { it.name == NES("maxOfAll") }
         val totalLengthHost = plainFacts.methods.singleOrNull { it.name == NES("totalLength") }
-        sortedOfHost?.descriptor shouldBe "([Ljava/lang/Comparable;)Ljava/util/List;"
-        maxOfAllHost?.descriptor shouldBe "(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;"
-        totalLengthHost?.descriptor shouldBe "([Ljava/lang/CharSequence;)I"
+        sortedOfHost?.descriptor shouldBe NES("([Ljava/lang/Comparable;)Ljava/util/List;")
+        maxOfAllHost?.descriptor shouldBe NES("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;")
+        totalLengthHost?.descriptor shouldBe NES("([Ljava/lang/CharSequence;)I")
 
         val d = deriveRecording(tmp, "bounded-vararg")
 

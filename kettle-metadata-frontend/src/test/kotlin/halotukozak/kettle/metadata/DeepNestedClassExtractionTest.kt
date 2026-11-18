@@ -1,6 +1,7 @@
 package halotukozak.kettle.metadata
 
 import halotukozak.kettle.model.intermediate.KClassDecl
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -88,7 +89,7 @@ class DeepNestedClassExtractionTest {
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
-        val root = index.resolve(NES(topLevel)) as ResolvedClassifier.KotlinAuthored
+        val root = index.resolve(JvmInternalName(topLevel)) as ResolvedClassifier.KotlinAuthored
         onSmallStack(stackBytes) {
             val decl = extractor.extractClass(root.classFile, root.kmClass).shouldNotBeNull()
             chainDepthOf(decl) shouldBe depth

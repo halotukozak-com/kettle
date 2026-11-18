@@ -1,5 +1,6 @@
 package halotukozak.kettle.model.intermediate
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
 import halotukozak.kettle.util.replace
@@ -228,7 +229,7 @@ data class KFileDecl(
      * because `@file:JvmName` and `@file:JvmMultifileClass` both change it. `null` when the file declares
      * no top-level functions or properties.
      */
-    val jvmFacadeInternalName: NonEmptyString? = null,
+    val jvmFacadeInternalName: JvmInternalName? = null,
     /** Public top-level `typealias` declarations. */
     val topLevelTypeAliases: List<KTypeAliasDecl> = [],
 ) {
