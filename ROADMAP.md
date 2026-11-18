@@ -1950,7 +1950,7 @@ Plans:
 ### Phase 227: DETEKT-01 — Enforce the Config-Only Code Conventions with detekt
 
 **Milestone**: v0.24 (drafted 2026-11-18 on user decision `detekt-adoption` = `cheap-subset`)
-**Goal:** The conventions that detekt can express with configuration alone are enforced in CI, with per-module baselines for existing violations, so a new violation fails the build; no custom detekt rule is written in this phase.
+**Goal:** detekt is the standing guard of repo state (user direction 2026-11-18: use it for general upkeep, not only a few rules). The conventions it can express with configuration alone, plus the built-in rule sets whose findings measure as mostly true positives, are enforced in CI with per-module baselines and a count ratchet, so a new violation fails the build and old ones can only shrink; no custom detekt rule is written in this phase.
 **Requirements**: DETEKT-01
 **Depends on:** Phase 226 is independent (ktlint stays the formatter; detekt style rules stay off). The `shouldBe` import ban waits for the pull request that migrates tests to `shouldEqual` to merge (today 326 files import `shouldBe`). Plan 01 may start any time.
 **Measured in the spike (2026-11-18, `scratchpad/detekt-spike.md`):** only detekt 2.0.0-alpha.6 (plugin `dev.detekt`) works with our Kotlin; the type-resolved tasks take about 35 s on all modules and are required for `!!`, ForbiddenMethodCall and ElseCaseInsteadOfExhaustiveWhen; one analyzer crash on `RuntimeBackingSpecCodecParse.kt` (analyzer on Kotlin 2.4.10, sources on 2.5.0-Beta2) was worked around with an exclude; the configuration cache is compatible; no ratchet exists for shrinking baselines. Precise rules: `!!` (3 in main, about 33 in tests, 7/7 sampled true), ForbiddenImport for `java.util.zip.ZipFile` (6 files), ForbiddenComment regex for GSD ids and KNOWN-GAP (29 hits), `requireNotNull` (32 uses, some legitimate). Not expressible without a custom rule (out of scope here): `else -> error`, raw String `internalName`/`descriptor` parameters, `as?`, `continue`, ASM access flags.
@@ -1960,11 +1960,12 @@ Plans:
 3. Per-module baselines hold only the pre-existing violations (about 70 IDs expected for the config-only set); the summary lists the count per rule.
 4. The rules enforced are exactly the config-only subset (`!!`, `ZipFile` import, GSD-id and KNOWN-GAP comments, `requireNotNull` at non-boundary sites, and the `shouldBe` import ban once the test migration has merged); ktlint output is unchanged and no existing guard script is removed.
 5. `.planning/CONVENTIONS.md` and the build-hygiene skill state which rules detekt now enforces and which stay review-only.
-**Plans:** 2 plans
+**Plans:** 3 plans
 
 Plans:
 - [ ] 227-01-PLAN.md — scratch-branch spike: pin, minimal config, crash excludes, red-path proof, CI cost (no tracked change)
 - [ ] 227-02-PLAN.md — wire detekt into build and CI with baselines; docs and conventions update
+- [ ] 227-03-PLAN.md — measure the built-in rule sets (complexity, style, potential-bugs, performance, naming, comments, coroutines) over the whole repo; pick the rules whose findings are mostly true positives; add a ratchet so baseline counts can only shrink (detekt does not fail on stale baseline entries)
 
 ---
 
