@@ -199,7 +199,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == bridge.hostInternalName.toNonEmptyString()) { hostBytes }
+            ifOrNull(host == bridge.hostInternalName) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
@@ -232,7 +232,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == bridge.hostInternalName.toNonEmptyString()) { hostBytes }
+            ifOrNull(host == bridge.hostInternalName) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
@@ -500,7 +500,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == bridge.hostInternalName.toNonEmptyString()) { hostBytes }
+            ifOrNull(host == bridge.hostInternalName) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 

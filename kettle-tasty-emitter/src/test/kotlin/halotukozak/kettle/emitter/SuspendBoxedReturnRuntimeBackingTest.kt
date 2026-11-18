@@ -122,7 +122,7 @@ class SuspendBoxedReturnRuntimeBackingTest {
         val spec = facadeSpec()
         val host = hostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { owner ->
-            ifOrNull(owner == hostInternalName) { host }
+            ifOrNull(owner.toString() == hostInternalName.toString()) { host }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()

@@ -46,32 +46,38 @@ class JvmInternalNameModuleCaseClassTest {
         hostIsStatic = isStatic,
     )
 
-    private fun stubPoint(): ByteArray =
-        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, "kettle/sample/Point", null, "java/lang/Object", null)
-            visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
-            with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitVarInsn(Opcodes.ILOAD, 1)
-                visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "x", "I")
-                visitInsn(Opcodes.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-            with(visitMethod(Opcodes.ACC_PUBLIC, "getX", "()I", null, null)) {
-                visitCode()
-                visitVarInsn(Opcodes.ALOAD, 0)
-                visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/Point", "x", "I")
-                visitInsn(Opcodes.IRETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
+    private fun stubPoint(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            "kettle/sample/Point",
+            null,
+            "java/lang/Object",
+            null,
+        )
+        visitField(Opcodes.ACC_PRIVATE or Opcodes.ACC_FINAL, "x", "I", null, null)
+        with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitVarInsn(Opcodes.ILOAD, 1)
+            visitFieldInsn(Opcodes.PUTFIELD, "kettle/sample/Point", "x", "I")
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
             visitEnd()
-            toByteArray()
         }
+        with(visitMethod(Opcodes.ACC_PUBLIC, "getX", "()I", null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitFieldInsn(Opcodes.GETFIELD, "kettle/sample/Point", "x", "I")
+            visitInsn(Opcodes.IRETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        visitEnd()
+        toByteArray()
+    }
 
     @Test
     fun `a module facade reads hosts by internal name and emits the recorded bytes`() {
@@ -123,7 +129,9 @@ class JvmInternalNameModuleCaseClassTest {
     }
 
     @Test
-    fun `the pass driver reads external classes by internal name`(@TempDir tmp: Path) {
+    fun `the pass driver reads external classes by internal name`(
+        @TempDir tmp: Path
+    ) {
         val report = RuntimeBackingPass.run(tmp) { name: JvmInternalName -> name.toString().let { null } }
 
         report.backed shouldEqual emptyList()

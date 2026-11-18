@@ -23,6 +23,7 @@ import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.ZipFile
@@ -181,7 +182,7 @@ class OperatorAliasRuntimeBackingSpecTest {
             .single()
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/extctx/PointKt")) {
+            ifOrNull(host == JvmInternalName("kettle/extctx/PointKt")) {
                 pointKtBytes
             }
         }
@@ -218,7 +219,7 @@ class OperatorAliasRuntimeBackingSpecTest {
         val bogusSpec = realSpec.copy(facade = realSpec.facade.copy(forwarders = [bogus]))
 
         val result = ModuleFacadeRuntimeBacking.apply(bogusSpec) { host ->
-            ifOrNull(host == NES("kettle/extctx/PointKt")) {
+            ifOrNull(host == JvmInternalName("kettle/extctx/PointKt")) {
                 pointKtBytes
             }
         }
