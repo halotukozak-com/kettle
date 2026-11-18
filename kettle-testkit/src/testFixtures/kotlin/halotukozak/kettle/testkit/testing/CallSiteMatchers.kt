@@ -12,7 +12,11 @@ fun referenceMember(
     descriptor: String
 ): Matcher<Collection<MemberRef>> = Matcher { refs ->
     MatcherResult(
-        refs.any { it.ownerInternalName == ownerInternalName && it.name == name && it.descriptor == descriptor },
+        refs.any {
+            it.ownerInternalName.toString() == ownerInternalName &&
+                it.name.toString() == name &&
+                it.descriptor.toString() == descriptor
+        },
         {
             "references should include $ownerInternalName.$name$descriptor but none of the " +
                 "${refs.size} references does: $refs"
@@ -23,7 +27,7 @@ fun referenceMember(
 
 /** No reference is owned by [ownerInternalName]. */
 fun referenceNoMemberOf(ownerInternalName: String): Matcher<Collection<MemberRef>> = Matcher { refs ->
-    val hits = refs.filter { it.ownerInternalName == ownerInternalName }
+    val hits = refs.filter { it.ownerInternalName.toString() == ownerInternalName }
     MatcherResult(
         hits.isEmpty(),
         { "no reference should target $ownerInternalName but ${hits.size} of ${refs.size} do: $hits" },

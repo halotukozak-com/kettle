@@ -404,7 +404,7 @@ class RuntimeBackingPassTest {
         sidecarPath.shouldNotExist()
 
         val moduleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Tops$package$.class"))
-        moduleFacts.fields.shouldExist { it.name == $$"MODULE$" }
+        moduleFacts.fields.shouldExist { it.name == NES($$"MODULE$") }
         moduleFacts shouldHaveMethod ("greet" to "(Ljava/lang/String;)Ljava/lang/String;")
     }
 

@@ -396,7 +396,7 @@ class DefaultForwarderRuntimeBackingTest {
         val backed = result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
-        val bar = facts.methods.single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
+        val bar = facts.methods.single { it.name == NES("bar") && it.descriptor == NES("()Ljava/lang/String;") }
         bar shouldHaveAccessFlag AccessFlag.PUBLIC.underlying
         bar shouldNotHaveAccessFlag AccessFlag.ABSTRACT.underlying
 
@@ -517,7 +517,7 @@ class DefaultForwarderRuntimeBackingTest {
         val backed = result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
-        val applyMethod = facts.methods.single { it.name == "apply" && it.descriptor == "(I)Lkettle/sample/Cfg;" }
+        val applyMethod = facts.methods.single { it.name == NES("apply") && it.descriptor == NES("(I)Lkettle/sample/Cfg;") }
         applyMethod shouldHaveAccessFlag AccessFlag.PUBLIC.underlying
 
         val target = singleInvokestaticTarget(backed.value.rootBytes, "apply", "(I)Lkettle/sample/Cfg;")

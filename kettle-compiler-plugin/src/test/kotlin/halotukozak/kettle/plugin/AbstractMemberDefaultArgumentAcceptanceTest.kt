@@ -5,6 +5,7 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.RefKind
 import halotukozak.kettle.testkit.shouldHaveAccessFlag
 import halotukozak.kettle.testkit.shouldNotHaveAccessFlag
+import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -83,32 +84,32 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
     private fun assertPatchedBytecode(classesDir: Path, legName: String) {
         val facts = ClassFileFacts.readAll(classesDir)
         val svcBar = facts
-            .getValue("kettle/sample/Svc")
+            .getValue(NES("kettle/sample/Svc"))
             .methods
-            .single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
+            .single { it.name == NES("bar") && it.descriptor == NES("()Ljava/lang/String;") }
         svcBar shouldNotHaveAccessFlag Opcodes.ACC_ABSTRACT
         svcBar shouldHaveAccessFlag Opcodes.ACC_PUBLIC
 
         val baseBaz = facts
-            .getValue("kettle/sample/Base")
+            .getValue(NES("kettle/sample/Base"))
             .methods
-            .single { it.name == "baz" && it.descriptor == "()I" }
+            .single { it.name == NES("baz") && it.descriptor == NES("()I") }
         baseBaz shouldNotHaveAccessFlag Opcodes.ACC_ABSTRACT
         baseBaz shouldHaveAccessFlag Opcodes.ACC_PUBLIC
 
-        val refs = ClassFileFacts.referencesFrom(classesDir, "kettle/sample/")
+        val refs = ClassFileFacts.referencesFrom(classesDir, NES("kettle/sample/"))
         val barDefaultRef = withClue({ $$"expected an INVOKESTATIC to bar$default; found refs: $$refs" }) {
             (
-                refs.singleOrNull { it.name == $$"bar$default" }
+                refs.singleOrNull { it.name == NES($$"bar$default") }
                     ?: refs.singleOrNull {
-                        it.ownerInternalName.endsWith($$"$DefaultImpls") && it.name == $$"bar$default"
+                        it.ownerInternalName.endsWith($$"$DefaultImpls") && it.name == NES($$"bar$default")
                     }
             ).shouldNotBeNull()
         }
         val hostIsInterface = !barDefaultRef.ownerInternalName.endsWith($$"$DefaultImpls")
         barDefaultRef.kind shouldBe (if (hostIsInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD)
 
-        val bazDefaultRef = refs.single { it.name == $$"baz$default" }
+        val bazDefaultRef = refs.single { it.name == NES($$"baz$default") }
         bazDefaultRef.kind shouldBe RefKind.METHOD
 
         val destDir = Path.of("build/ground-truth/abstract-default-patched", legName)

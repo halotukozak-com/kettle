@@ -1,5 +1,6 @@
 package halotukozak.kettle.testkit
 
+import halotukozak.kettle.util.NES
 import io.kotest.matchers.Matcher
 import io.kotest.matchers.MatcherResult
 import io.kotest.matchers.should
@@ -12,7 +13,7 @@ private fun DeclaredMember.fieldSignature(): String = "$name:$descriptor"
 fun haveMethod(name: String, descriptor: String): Matcher<ClassFacts> = Matcher { facts ->
     val declared = facts.methods.map { it.methodSignature() }.sorted()
     MatcherResult(
-        facts.hasMethod(name, descriptor),
+        facts.hasMethod(NES(name), NES(descriptor)),
         { "${facts.internalName} should declare method $name$descriptor; declared methods were: $declared" },
         { "${facts.internalName} should not declare method $name$descriptor; declared methods were: $declared" },
     )
@@ -21,7 +22,7 @@ fun haveMethod(name: String, descriptor: String): Matcher<ClassFacts> = Matcher 
 fun haveField(name: String, descriptor: String): Matcher<ClassFacts> = Matcher { facts ->
     val declared = facts.fields.map { it.fieldSignature() }.sorted()
     MatcherResult(
-        facts.hasField(name, descriptor),
+        facts.hasField(NES(name), NES(descriptor)),
         { "${facts.internalName} should declare field $name:$descriptor; declared fields were: $declared" },
         { "${facts.internalName} should not declare field $name:$descriptor; declared fields were: $declared" },
     )
@@ -63,7 +64,7 @@ private fun DeclaredMember.hex(): String = "0x${access.toString(16)}"
 
 fun haveInternalName(name: String): Matcher<ClassFacts> = Matcher { facts ->
     MatcherResult(
-        facts.internalName == name,
+        facts.internalName == NES(name),
         { "class should be named $name but was ${facts.internalName}" },
         { "class should not be named $name" },
     )
@@ -71,7 +72,7 @@ fun haveInternalName(name: String): Matcher<ClassFacts> = Matcher { facts ->
 
 fun haveSuperName(superName: String?): Matcher<ClassFacts> = Matcher { facts ->
     MatcherResult(
-        facts.superName == superName,
+        facts.superName == superName?.let(::NES),
         { "${facts.internalName} should extend $superName but extended ${facts.superName}" },
         { "${facts.internalName} should not extend $superName" },
     )

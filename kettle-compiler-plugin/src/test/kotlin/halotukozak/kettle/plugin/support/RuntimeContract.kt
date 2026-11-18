@@ -4,6 +4,8 @@ import halotukozak.kettle.testkit.ClassFacts
 import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.MemberRef
 import halotukozak.kettle.testkit.RefKind
+import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Type
 import java.nio.file.Path
 
@@ -79,32 +81,37 @@ object RuntimeContract {
      * covered by `NativeScalaRuntimeShapeTest`).
      */
     val REQUIRED: Set<MemberRef> = [
-        MemberRef(RefKind.FIELD, "kettle/sample/Point$", "MODULE$", "Lkettle/sample/Point$;"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Point$", "apply", "(II)Lkettle/sample/Point;"),
+        MemberRef(RefKind.FIELD, NES("kettle/sample/Point$"), NES("MODULE$"), NES("Lkettle/sample/Point$;")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Point$"), NES("apply"), NES("(II)Lkettle/sample/Point;")),
         MemberRef(
             RefKind.METHOD,
-            "kettle/sample/Point$",
-            "unapply",
-            "(Lkettle/sample/Point;)Lkettle/sample/Point;",
+            NES("kettle/sample/Point$"),
+            NES("unapply"),
+            NES("(Lkettle/sample/Point;)Lkettle/sample/Point;"),
         ),
-        MemberRef(RefKind.METHOD, "kettle/sample/Point", "x", "()I"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Point", "y", "()I"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Point", "copy", "(II)Lkettle/sample/Point;"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Point", "hashCode", "()I"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Point", "toString", "()Ljava/lang/String;"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Point", "canEqual", "(Ljava/lang/Object;)Z"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Point", "productArity", "()I"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Point", "productElement", "(I)Ljava/lang/Object;"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Point", "productElementName", "(I)Ljava/lang/String;"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Point", "productPrefix", "()Ljava/lang/String;"),
-        MemberRef(RefKind.FIELD, "kettle/sample/Color$", "MODULE$", "Lkettle/sample/Color$;"),
-        MemberRef(RefKind.FIELD, "kettle/sample/Color$", "RED", "Lkettle/sample/Color;"),
-        MemberRef(RefKind.FIELD, "kettle/sample/Color$", "GREEN", "Lkettle/sample/Color;"),
-        MemberRef(RefKind.FIELD, "kettle/sample/Color$", "BLUE", "Lkettle/sample/Color;"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Color$", "values", "()[Lkettle/sample/Color;"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Color$", "valueOf", "(Ljava/lang/String;)Lkettle/sample/Color;"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Color$", "fromOrdinal", "(I)Lkettle/sample/Color;"),
-        MemberRef(RefKind.METHOD, "kettle/sample/Color", "ordinal", "()I"),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("x"), NES("()I")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("y"), NES("()I")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("copy"), NES("(II)Lkettle/sample/Point;")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("hashCode"), NES("()I")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("toString"), NES("()Ljava/lang/String;")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("canEqual"), NES("(Ljava/lang/Object;)Z")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("productArity"), NES("()I")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("productElement"), NES("(I)Ljava/lang/Object;")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("productElementName"), NES("(I)Ljava/lang/String;")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("productPrefix"), NES("()Ljava/lang/String;")),
+        MemberRef(RefKind.FIELD, NES("kettle/sample/Color$"), NES("MODULE$"), NES("Lkettle/sample/Color$;")),
+        MemberRef(RefKind.FIELD, NES("kettle/sample/Color$"), NES("RED"), NES("Lkettle/sample/Color;")),
+        MemberRef(RefKind.FIELD, NES("kettle/sample/Color$"), NES("GREEN"), NES("Lkettle/sample/Color;")),
+        MemberRef(RefKind.FIELD, NES("kettle/sample/Color$"), NES("BLUE"), NES("Lkettle/sample/Color;")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Color$"), NES("values"), NES("()[Lkettle/sample/Color;")),
+        MemberRef(
+            RefKind.METHOD,
+            NES("kettle/sample/Color$"),
+            NES("valueOf"),
+            NES("(Ljava/lang/String;)Lkettle/sample/Color;"),
+        ),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Color$"), NES("fromOrdinal"), NES("(I)Lkettle/sample/Color;")),
+        MemberRef(RefKind.METHOD, NES("kettle/sample/Color"), NES("ordinal"), NES("()I")),
     ]
 
     /** Contract entries that the class files under [classesDir] do NOT provide. */
@@ -113,7 +120,7 @@ object RuntimeContract {
         return REQUIRED.filterNot { ref -> isProvided(ref, declared) }.toSet()
     }
 
-    private fun isProvided(ref: MemberRef, declared: Map<String, ClassFacts>): Boolean {
+    private fun isProvided(ref: MemberRef, declared: Map<NonEmptyString, ClassFacts>): Boolean {
         var facts = declared[ref.ownerInternalName] ?: return providedByJvmSupertype(ref, ref.ownerInternalName)
         while (true) {
             val found = when (ref.kind) {
@@ -133,16 +140,16 @@ object RuntimeContract {
      * (e.g. `java/lang/Enum`) -- this is what lets `Color.ordinal()I` (final on `java.lang.Enum`) count as
      * provided once `Color` genuinely extends `java.lang.Enum` in the emitted bytecode.
      */
-    private fun providedByJvmSupertype(ref: MemberRef, internalName: String): Boolean {
+    private fun providedByJvmSupertype(ref: MemberRef, internalName: NonEmptyString): Boolean {
         if (ref.kind == RefKind.FIELD) return false
-        val binaryName = internalName.replace('/', '.')
+        val binaryName = internalName.toString().replace('/', '.')
         val cls = try {
             Class.forName(binaryName)
         } catch (_: ClassNotFoundException) {
             return false
         }
         return cls.declaredMethods.any { method ->
-            method.name == ref.name && Type.getMethodDescriptor(method) == ref.descriptor
+            method.name == ref.name.toString() && Type.getMethodDescriptor(method) == ref.descriptor.toString()
         }
     }
 }

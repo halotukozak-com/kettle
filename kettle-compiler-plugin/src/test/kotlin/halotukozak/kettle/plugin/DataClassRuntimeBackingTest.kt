@@ -6,6 +6,7 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.haveField
 import halotukozak.kettle.testkit.haveMethod
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.urlClassLoaderOf
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -54,7 +55,7 @@ class DataClassRuntimeBackingTest {
         root should haveMethod("_1", "()I")
         root should haveMethod("copy", "(II)Lkettle/sample/Point;")
         root should haveMethod("productElement", "(I)Ljava/lang/Object;")
-        root.interfaces shouldContain "scala/Product"
+        root.interfaces shouldContain NES("scala/Product")
     }
 
     @Test

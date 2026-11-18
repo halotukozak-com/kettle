@@ -8,6 +8,7 @@ import halotukozak.kettle.testkit.MemberRef
 import halotukozak.kettle.testkit.RefKind
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.ScalaVersions
+import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContainAnyOf
@@ -35,12 +36,12 @@ class RuntimeContractGroundTruthTest {
          * SAFE (intersection) set is what `RuntimeContract.REQUIRED` freezes.
          */
         private val UNSTABLE_REFS = [
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "_1", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "_2", "()I"),
+            MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("_1"), NES("()I")),
+            MemberRef(RefKind.METHOD, NES("kettle/sample/Point"), NES("_2"), NES("()I")),
         ]
 
         /** Scala 3.10 compiles the last case of an exhaustive enum match without touching that case's field. */
-        private val LAST_ENUM_CASE_REF = MemberRef(RefKind.FIELD, "kettle/sample/Color$", "BLUE", "Lkettle/sample/Color;")
+        private val LAST_ENUM_CASE_REF = MemberRef(RefKind.FIELD, NES("kettle/sample/Color$"), NES("BLUE"), NES("Lkettle/sample/Color;"))
 
         private fun requiredConsumerRefs(): Set<MemberRef> =
             if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 10)) {
@@ -66,7 +67,7 @@ class RuntimeContractGroundTruthTest {
         )
         ok.shouldCompile()
 
-        val actual = ClassFileFacts.referencesFrom(consumerOut, RuntimeContract.PACKAGE_PREFIX) - UNSTABLE_REFS
+        val actual = ClassFileFacts.referencesFrom(consumerOut, NES(RuntimeContract.PACKAGE_PREFIX)) - UNSTABLE_REFS
         actual.sortedBy { it.toString() } shouldBe requiredConsumerRefs().sortedBy { it.toString() }
     }
 
@@ -105,8 +106,8 @@ class RuntimeContractGroundTruthTest {
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
         val provided = RuntimeContract.REQUIRED.filter { ref ->
-            (ref.ownerInternalName == "kettle/sample/Point" || ref.ownerInternalName == "kettle/sample/Color") &&
-                ref.name in ["equals", "hashCode", "toString"]
+            (ref.ownerInternalName == NES("kettle/sample/Point") || ref.ownerInternalName == NES("kettle/sample/Color")) &&
+                ref.name in [NES("equals"), NES("hashCode"), NES("toString")]
         }
         missing shouldNotContainAnyOf provided
     }

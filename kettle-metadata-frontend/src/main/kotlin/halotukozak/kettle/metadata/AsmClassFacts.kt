@@ -1,5 +1,7 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import org.objectweb.asm.ClassReader
@@ -28,7 +30,7 @@ object AsmClassFacts {
     /** [outerInternalName] the enclosing class's own JVM internal name; [innerSimpleName] the nested
      * class's simple name (`null` for a local/anonymous entry); [isStatic] whether the nesting is static. */
     data class Nesting(
-        val outerInternalName: String,
+        val outerInternalName: NonEmptyString,
         val innerSimpleName: String?,
         val isStatic: Boolean,
     )
@@ -39,7 +41,7 @@ object AsmClassFacts {
     fun nestingOf(node: ClassNode): Nesting? = nullable {
         val entry = node.innerClasses?.firstOrNull { it.name == node.name }.nn()
         val outerName = entry.outerName.nn()
-        Nesting(outerName, entry.innerName, entry.isStatic)
+        Nesting(NES(outerName), entry.innerName, entry.isStatic)
     }
 
     /** Every nested/inner class's own internal name found in this class's `InnerClasses` table — the fallback
@@ -59,13 +61,15 @@ object AsmClassFacts {
      */
     fun hostHoldsReifiedMarker(
         bytes: ByteArray,
-        jvmName: String,
-        descriptor: String
+        jvmName: NonEmptyString,
+        descriptor: NonEmptyString,
     ): Boolean? {
         val node = ClassNode().also {
             ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
         }
-        val host = node.methods.firstOrNull { it.name == jvmName && it.desc == descriptor } ?: return null
+        val host =
+            node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
+                ?: return null
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
         return (listOf(host) + variants).any { it.callsReifiedMarker(node.name) }
     }
@@ -82,12 +86,14 @@ object AsmClassFacts {
      */
     fun reifiedMarkersAreSimple(
         bytes: ByteArray,
-        jvmName: String,
-        descriptor: String,
+        jvmName: NonEmptyString,
+        descriptor: NonEmptyString,
         classBytes: (String) -> ByteArray? = { null },
     ): Boolean {
         val node = readNode(bytes)
-        val host = node.methods.firstOrNull { it.name == jvmName && it.desc == descriptor } ?: return false
+        val host =
+            node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
+                ?: return false
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
         return (listOf(host) + variants).all { method ->
             method.instructions.all { insn -> insn.isSimpleForClassVariant(node.name, classBytes) }

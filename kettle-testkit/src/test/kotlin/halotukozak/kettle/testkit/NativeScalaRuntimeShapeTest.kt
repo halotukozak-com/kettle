@@ -3,6 +3,7 @@ package halotukozak.kettle.testkit
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldCompile
+import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldContain
@@ -69,47 +70,47 @@ class NativeScalaRuntimeShapeTest {
         """.trimIndent() + "\n"
 
         /** Scala 3.10 compiles the last case of an exhaustive enum match without touching that case's field. */
-        private val LAST_ENUM_CASE_REF = MemberRef(RefKind.FIELD, "kettle/gt/Color$", "Blue", "Lkettle/gt/Color;")
+        private val LAST_ENUM_CASE_REF = MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Blue"), NES("Lkettle/gt/Color;"))
 
         /** 24 rows, Red/Green/Blue expanded to 3 refs. */
         private val FROZEN_CONSUMER_REFS: Set<MemberRef> = [
-            MemberRef(RefKind.FIELD, "kettle/gt/Point$", "MODULE$", "Lkettle/gt/Point$;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point$", "apply", "(II)Lkettle/gt/Point;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point$", "unapply", "(Lkettle/gt/Point;)Lkettle/gt/Point;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "_1", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "_2", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "x", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "y", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "copy", "(II)Lkettle/gt/Point;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", $$"copy$default$1", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "hashCode", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "toString", "()Ljava/lang/String;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "canEqual", "(Ljava/lang/Object;)Z"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "productArity", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "productElement", "(I)Ljava/lang/Object;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "productElementName", "(I)Ljava/lang/String;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Point", "productPrefix", "()Ljava/lang/String;"),
-            MemberRef(RefKind.FIELD, "kettle/gt/Color$", "MODULE$", "Lkettle/gt/Color$;"),
-            MemberRef(RefKind.FIELD, "kettle/gt/Color$", "Red", "Lkettle/gt/Color;"),
-            MemberRef(RefKind.FIELD, "kettle/gt/Color$", "Green", "Lkettle/gt/Color;"),
-            MemberRef(RefKind.FIELD, "kettle/gt/Color$", "Blue", "Lkettle/gt/Color;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Color$", "values", "()[Lkettle/gt/Color;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Color$", "valueOf", "(Ljava/lang/String;)Lkettle/gt/Color;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Color$", "fromOrdinal", "(I)Lkettle/gt/Color;"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Color", "ordinal", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/gt/Color", "toString", "()Ljava/lang/String;"),
+            MemberRef(RefKind.FIELD, NES("kettle/gt/Point$"), NES("MODULE$"), NES("Lkettle/gt/Point$;")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point$"), NES("apply"), NES("(II)Lkettle/gt/Point;")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point$"), NES("unapply"), NES("(Lkettle/gt/Point;)Lkettle/gt/Point;")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("_1"), NES("()I")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("_2"), NES("()I")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("x"), NES("()I")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("y"), NES("()I")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("copy"), NES("(II)Lkettle/gt/Point;")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES($$"copy$default$1"), NES("()I")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("hashCode"), NES("()I")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("toString"), NES("()Ljava/lang/String;")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("canEqual"), NES("(Ljava/lang/Object;)Z")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("productArity"), NES("()I")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("productElement"), NES("(I)Ljava/lang/Object;")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("productElementName"), NES("(I)Ljava/lang/String;")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Point"), NES("productPrefix"), NES("()Ljava/lang/String;")),
+            MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("MODULE$"), NES("Lkettle/gt/Color$;")),
+            MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Red"), NES("Lkettle/gt/Color;")),
+            MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Green"), NES("Lkettle/gt/Color;")),
+            MemberRef(RefKind.FIELD, NES("kettle/gt/Color$"), NES("Blue"), NES("Lkettle/gt/Color;")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Color$"), NES("values"), NES("()[Lkettle/gt/Color;")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Color$"), NES("valueOf"), NES("(Ljava/lang/String;)Lkettle/gt/Color;")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Color$"), NES("fromOrdinal"), NES("(I)Lkettle/gt/Color;")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Color"), NES("ordinal"), NES("()I")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/Color"), NES("toString"), NES("()Ljava/lang/String;")),
             // The consumer package "kettle.gt.consumer" itself starts with the "kettle/gt/" scan
             // prefix, so Consumer's own static-forwarder class (Consumer, distinct from the Consumer$
             // singleton) also shows up: it references Consumer$.MODULE$/run() to delegate the static
             // `Consumer.run` call to the singleton instance.
             MemberRef(
                 RefKind.FIELD,
-                "kettle/gt/consumer/Consumer$",
-                "MODULE$",
-                "Lkettle/gt/consumer/Consumer$;",
+                NES("kettle/gt/consumer/Consumer$"),
+                NES("MODULE$"),
+                NES("Lkettle/gt/consumer/Consumer$;"),
             ),
-            MemberRef(RefKind.METHOD, "kettle/gt/consumer/Consumer$", "<init>", "()V"),
-            MemberRef(RefKind.METHOD, "kettle/gt/consumer/Consumer$", "run", "()Ljava/lang/String;"),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/consumer/Consumer$"), NES("<init>"), NES("()V")),
+            MemberRef(RefKind.METHOD, NES("kettle/gt/consumer/Consumer$"), NES("run"), NES("()Ljava/lang/String;")),
         ]
     }
 
@@ -134,7 +135,7 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Point")
+        val facts = ClassFileFacts.readAll(outDir).getValue(NES("kettle/gt/Point"))
 
         listOf(
             "x" to "()I",
@@ -152,8 +153,8 @@ class NativeScalaRuntimeShapeTest {
         ).forAll { [name, descriptor] ->
             facts.shouldHaveMethod(name, descriptor)
         }
-        facts.interfaces shouldContain "scala/Product"
-        facts.interfaces shouldContain "java/io/Serializable"
+        facts.interfaces shouldContain NES("scala/Product")
+        facts.interfaces shouldContain NES("java/io/Serializable")
     }
 
     @Test
@@ -161,14 +162,14 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Point$")
+        val facts = ClassFileFacts.readAll(outDir).getValue(NES("kettle/gt/Point$"))
 
         facts.shouldHaveField("MODULE$", "Lkettle/gt/Point$;")
         facts.shouldHaveMethod("apply", "(II)Lkettle/gt/Point;")
         facts.shouldHaveMethod("unapply", "(Lkettle/gt/Point;)Lkettle/gt/Point;")
         facts.shouldHaveMethod("fromProduct", "(Lscala/Product;)Lkettle/gt/Point;")
         facts.shouldHaveMethod("fromProduct", "(Lscala/Product;)Ljava/lang/Object;")
-        facts.interfaces shouldContain $$"scala/deriving/Mirror$Product"
+        facts.interfaces shouldContain NES($$"scala/deriving/Mirror$Product")
     }
 
     @Test
@@ -176,7 +177,7 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Color$")
+        val facts = ClassFileFacts.readAll(outDir).getValue(NES("kettle/gt/Color$"))
 
         listOf("Red", "Green", "Blue").forAll { case ->
             facts.shouldHaveField(case, "Lkettle/gt/Color;")
@@ -186,7 +187,7 @@ class NativeScalaRuntimeShapeTest {
         facts.shouldHaveMethod("fromOrdinal", "(I)Lkettle/gt/Color;")
         facts.shouldHaveMethod("ordinal", "(Lkettle/gt/Color;)I")
         facts.shouldHaveMethod("ordinal", "(Ljava/lang/Object;)I")
-        facts.interfaces shouldContain $$"scala/deriving/Mirror$Sum"
+        facts.interfaces shouldContain NES($$"scala/deriving/Mirror$Sum")
     }
 
     @Test
@@ -194,9 +195,9 @@ class NativeScalaRuntimeShapeTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileShapes(tmp)
-        val facts = ClassFileFacts.readAll(outDir).getValue("kettle/gt/Color")
+        val facts = ClassFileFacts.readAll(outDir).getValue(NES("kettle/gt/Color"))
 
-        facts.interfaces shouldContain "scala/reflect/Enum"
+        facts.interfaces shouldContain NES("scala/reflect/Enum")
     }
 
     @Test
@@ -206,7 +207,7 @@ class NativeScalaRuntimeShapeTest {
         val shapesOut = compileShapes(tmp.resolve("shapes"))
         val consumerOut = compileConsumer(shapesOut, tmp.resolve("consumer"))
 
-        val actual = ClassFileFacts.referencesFrom(consumerOut, "kettle/gt/")
+        val actual = ClassFileFacts.referencesFrom(consumerOut, NES("kettle/gt/"))
 
         val expected = if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 10)) {
             FROZEN_CONSUMER_REFS - LAST_ENUM_CASE_REF

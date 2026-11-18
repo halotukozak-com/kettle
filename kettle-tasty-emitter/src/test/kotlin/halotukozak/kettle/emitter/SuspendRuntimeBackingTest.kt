@@ -250,7 +250,7 @@ class SuspendRuntimeBackingTest {
         reason shouldContain "suspend forwarder"
 
         val facadeClass = ClassFileFacts.read(result.value.moduleBytes)
-        facadeClass.methods.filter { it.name == "answer" }.shouldBeEmpty()
+        facadeClass.methods.filter { it.name == NES("answer") }.shouldBeEmpty()
     }
 
     @Test

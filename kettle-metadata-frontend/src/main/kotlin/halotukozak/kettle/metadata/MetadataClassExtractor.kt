@@ -235,7 +235,7 @@ class MetadataClassExtractor(
                     // This class's own JVM internal name -- always read directly off classFile (its own self-reported
                     // ASM name), never re-derived from ownerInternalName/pkg/simpleName by hand (unlike
                     // IrModuleExtractor, which must build it because IR has no ASM node at all yet).
-                    val classInternalName = NES(classFile.internalName)
+                    val classInternalName = classFile.internalName
 
                     // The owning-class facts MetadataMemberExtractor's synthesized-member filter needs -- carried
                     // directly off this class's own already-computed isData/kind, never re-derived.
@@ -363,9 +363,9 @@ class MetadataClassExtractor(
                                     val realName = decl.jvmMethodName
                                     decl.copy(
                                         hasDispatchableTwin =
-                                            classFile.hasRealDispatchableTwin(decl.name.toString()) ||
+                                            classFile.hasRealDispatchableTwin(decl.name) ||
                                                 (realName != null &&
-                                                    classFile.hasRealDispatchableTwin(realName.toString())),
+                                                    classFile.hasRealDispatchableTwin(realName)),
                                     )
                                 } else {
                                     decl
@@ -384,7 +384,7 @@ class MetadataClassExtractor(
                                 if (kmClass.isValue) {
                                     decl.copy(
                                         hasDispatchableTwin = classFile.hasRealDispatchableTwin(
-                                            decl.jvmGetterName?.toString() ?: decl.name.toString(),
+                                            decl.jvmGetterName ?: decl.name,
                                         ),
                                     )
                                 } else {
@@ -529,9 +529,9 @@ class MetadataClassExtractor(
      * exactly [declaredName] or kotlinc's own `"$declaredName-<hash>"` mangle -- a value-class member's
      * genuine instance-dispatchable twin, as opposed to a static-only compiled shape.
      */
-    private fun KotlinClassFile.hasRealDispatchableTwin(declaredName: String): Boolean =
+    private fun KotlinClassFile.hasRealDispatchableTwin(declaredName: NonEmptyString): Boolean =
         node.methods.orEmpty().any { method ->
-            (method.name == declaredName || method.name.startsWith("$declaredName-")) && !method.isStatic
+            (method.name == declaredName.toString() || method.name.startsWith("$declaredName-")) && !method.isStatic
         }
 
     /**
