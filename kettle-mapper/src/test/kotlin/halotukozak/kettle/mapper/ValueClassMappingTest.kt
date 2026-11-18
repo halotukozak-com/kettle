@@ -1135,6 +1135,55 @@ class ValueClassMappingTest {
     }
 
     @Test
+    fun `a nullable generic value class parameter of a suspend function derives with no bridge`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("loadMaybe"),
+                KTypeRef.STRING,
+                isSuspend = true,
+                valueParameters = [KValueParam(NES("b"), boxOfStringRef.copy(isNullable = true))],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        topLevelMethod(result, "loadMaybe").directBridgeParamIndices.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a nullable generic value class parameter beside a default derives with no bridge`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("withDefault"),
+                KTypeRef.STRING,
+                valueParameters = [
+                    KValueParam(NES("b"), boxOfStringRef.copy(isNullable = true), hasDefault = true),
+                    KValueParam(NES("n"), KTypeRef.INT, hasDefault = true),
+                ],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("withDefault") }
+            .forEach { it.directBridgeParamIndices.shouldBeEmpty() }
+    }
+
+    @Test
+    fun `a nullable generic value class parameter of an abstract function stays refused`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("put"),
+                KTypeRef.STRING,
+                isAbstract = true,
+                valueParameters = [KValueParam(NES("b"), boxOfStringRef.copy(isNullable = true))],
+            ),
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("put", "direct parameter, return, receiver and property")
+    }
+
+    @Test
     fun `a nullable generic value class return keeps the boxed class with no bridge`() {
         val result = mapTopLevel(
             KFunctionDecl(

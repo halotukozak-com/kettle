@@ -118,6 +118,16 @@ class TypeAliasMappingTest {
 
     @Test
     fun `a generic alias to a refused target is refused with the target's own reason`() {
+        val target = KTypeRef(NES("kettle.sample"), NES("Outer.1Inner"))
+        val result = mapAlias(KTypeAliasDecl(NES("Id"), target, typeParameterNames = ["T"], location = loc))
+        result.units.shouldBeEmpty()
+        val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.NESTED_TYPE_REFERENCE
+        refusal.reason.toString() shouldBe Scala3TypeMapping.unrepresentableReason(target)
+        refusal shouldBeLocatedAt loc
+    }
+
+    @Test
+    fun `an alias to a generic value class maps successfully because an alias has no JVM descriptor`() {
         val target = KTypeRef(
             NES("kettle.sample"),
             NES("Box"),
@@ -126,31 +136,14 @@ class TypeAliasMappingTest {
             valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
         )
         val result = mapAlias(KTypeAliasDecl(NES("Id"), target, typeParameterNames = ["T"], location = loc))
-        result.units.shouldBeEmpty()
-        val refusal = result.unsupported.single() shouldHaveConstruct UnsupportedConstruct.VALUE_CLASS
-        refusal.reason.toString() shouldBe Scala3TypeMapping.unrepresentableReason(target)
-        refusal shouldBeLocatedAt loc
-    }
-
-    @Test
-    fun `an alias to a value-class target propagates the value-class reason, not a generic one`() {
-        // A single-level value class (like UserId) is representable now -- see ValueClassMappingTest's own
-        // class-derivation fixtures -- so this exercises the propagation mechanism against a value-class
-        // shape that stays refused: one declaring its own type parameter.
-        val target = KTypeRef(
-            NES("kettle.sample"),
-            NES("Box"),
-            isValueClass = true,
-            typeArguments = [KTypeRef.typeParameter(NES("T"))],
-            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
-        )
-        val result = mapAlias(KTypeAliasDecl(NES("Id"), target, location = loc))
-        result.units.shouldBeEmpty()
-        val refusal = result.unsupported.single()
-        refusal.construct shouldBe Scala3TypeMapping.unrepresentableConstruct(target)
-        refusal shouldHaveConstruct UnsupportedConstruct.VALUE_CLASS
-        refusal.reason.toString() shouldBe Scala3TypeMapping.unrepresentableReason(target)
-        refusal shouldBeLocatedAt loc
+        result.unsupported.shouldBeEmpty()
+        val alias = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .typeAliases
+            .single()
+        alias.name shouldBe NES("Id")
     }
 
     @Test
