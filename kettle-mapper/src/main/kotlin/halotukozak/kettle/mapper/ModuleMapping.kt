@@ -9,8 +9,10 @@ import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeAliasDecl
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
@@ -47,6 +49,9 @@ internal fun KModule.mapModule(): MappedModule {
  * moves the same way; its getter erases to `name()`, which a zero-argument overload would share, so the
  * property is aliased to its real getter name instead (a getter-less property skips that overload).
  */
+private fun Scala3SourceUnit.asFacadeUnit(): Scala3ObjectUnit? =
+    (this as? Scala3ObjectUnit)?.takeIf { it.objectDef.isSynthetic && it.objectDef.simpleName.endsWith($$"$package") }
+
 context(mapper: KotlinToScala3Mapper)
 internal fun mergeCrossFileToplevelCollisions(perFile: List<MappedFile>): List<MappedFile> {
     data class FacadeRef(
@@ -56,18 +61,9 @@ internal fun mergeCrossFileToplevelCollisions(perFile: List<MappedFile>): List<M
         val packageName: NonEmptyString?,
     )
 
-    fun isFacadeUnit(unit: Scala3SourceUnit): Boolean {
-        val facade = unit.objectDef
-        return unit.classDef == null && facade != null && facade.isSynthetic &&
-            facade.simpleName.endsWith($$"$package")
-    }
-
     val facadeRefs = perFile.flatMapIndexed { fileIndex, [file, units] ->
         units.mapIndexedNotNull { unitIndex, (unit) ->
-            val facade = unit.objectDef
-            ifOrNull(isFacadeUnit(unit) && facade != null) {
-                FacadeRef(fileIndex, unitIndex, file, facade.packageName)
-            }
+            unit.asFacadeUnit()?.let { FacadeRef(fileIndex, unitIndex, file, it.packageName) }
         }
     }
 
@@ -76,15 +72,15 @@ internal fun mergeCrossFileToplevelCollisions(perFile: List<MappedFile>): List<M
 
     val working = perFile.map { [_, units] -> units.toMutableList() }
 
-    fun objectDefAt(ref: FacadeRef): Scala3ObjectDef {
-        val unit = working[ref.fileIndex][ref.unitIndex].unit
-        return checkNotNull(unit.objectDef) {
+    fun facadeUnitAt(ref: FacadeRef): Scala3ObjectUnit =
+        checkNotNull(working[ref.fileIndex][ref.unitIndex].unit as? Scala3ObjectUnit) {
             "FacadeRef(${ref.fileIndex}, ${ref.unitIndex}) in package ${ref.packageName} no longer has an objectDef"
         }
-    }
+
+    fun objectDefAt(ref: FacadeRef): Scala3ObjectDef = facadeUnitAt(ref).objectDef
 
     fun updateFacade(ref: FacadeRef, newObjectDef: Scala3ObjectDef) {
-        val unit = working[ref.fileIndex][ref.unitIndex].unit
+        val unit = facadeUnitAt(ref)
         working[ref.fileIndex][ref.unitIndex] =
             working[ref.fileIndex][ref.unitIndex].copy(unit = unit.copy(objectDef = newObjectDef))
     }
@@ -233,13 +229,9 @@ internal fun mergeCrossFileToplevelCollisions(perFile: List<MappedFile>): List<M
 
     return perFile.mapIndexed { fileIndex, [file, _] ->
         MappedFile(file, working[fileIndex].filter { mappedUnit ->
-            val unit = mappedUnit.unit
-            if (!isFacadeUnit(unit)) {
-                true
-            } else {
-                val facade = checkNotNull(unit.objectDef) { "isFacadeUnit($unit) was true but objectDef is null" }
-                facade.methods.isNotEmpty() || facade.values.isNotEmpty() || facade.typeAliases.isNotEmpty()
-            }
+            val facade = mappedUnit.unit.asFacadeUnit()?.objectDef
+            facade == null || facade.methods.isNotEmpty() || facade.values.isNotEmpty() ||
+                facade.typeAliases.isNotEmpty()
         })
     }
 }
@@ -264,18 +256,14 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
     val companionIndex = flat
         .mapIndexedNotNull { i, [_, mappedUnit] ->
             val unit = mappedUnit.unit
-            val classDef = unit.classDef
-            ifOrNull(classDef != null && unit.objectDef != null && !classDef.isEnum) { unit.fullName to i }
+            ifOrNull(unit is Scala3ClassAndObjectUnit && !unit.classDef.isEnum) { unit.fullName to i }
         }.toMap()
 
     val removedIndices = flat.mapIndexedNotNull { i, [file, mappedUnit] ->
         nullable {
-            val unit = mappedUnit.unit
+            val unit = mappedUnit.unit.asFacadeUnit()
+            assume(unit != null)
             val facade = unit.objectDef
-
-            val isFacade = unit.classDef == null && facade != null && facade.isSynthetic &&
-                facade.simpleName.endsWith($$"$package")
-            assume(isFacade)
 
             context(KSourceLocation(file.fileName, 0)) {
                 val pkg = facade.packageName
@@ -307,10 +295,10 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
                                 jvmOwnerIsStatic = true,
                             )
                             val key = moved.jvmOverloadKey
-                            val targetUnit = result[targetIndex].unit
-                            val targetObjectDef = checkNotNull(targetUnit.objectDef) {
+                            val targetUnit = checkNotNull(result[targetIndex].unit as? Scala3ClassAndObjectUnit) {
                                 "companionIndex entry $pkg.${m.name} -> $targetIndex has no objectDef"
                             }
+                            val targetObjectDef = targetUnit.objectDef
                             if (targetObjectDef.methods.any { it.jvmOverloadKey == key }) {
                                 mapper.refuse(
                                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
@@ -398,7 +386,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
                     typeAliases = typeAliases,
                     jvmFacadeInternalName = jvmFacadeInternalName,
                 )
-                val unit = Scala3SourceUnit(
+                val unit = Scala3ObjectUnit(
                     packageName = packageName,
                     rootName = facadeName,
                     objectDef = objectDef,
