@@ -393,7 +393,7 @@ internal object ModuleFacadeRuntimeBacking {
 
             candidateCtorDescriptors.size > 1 && dispatchCtorDescriptors.isNotEmpty() -> {
                 val fullArityMatches = candidateCtorDescriptors.filter { candidate ->
-                    dispatchCtorDescriptors.any { it == candidate.withTrailingMarkerAndMask() }
+                    candidate.withTrailingMarkerAndMask() in dispatchCtorDescriptors
                 }
                 fullArityMatches.singleOrNull().nn()
             }

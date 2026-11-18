@@ -61,7 +61,7 @@ private val REQUIRED_SURFACE_FILES: Set<String> = ["Either.kt", "Option.kt", "Io
  * (`ComparisonKt.sort(Ljava/lang/Comparable;[Ljava/lang/Object;)`); absent from both the pre-fix list's
  * other entries and the full post-fix list.
  */
-private val COMPARISON_SORT_VARARG_SKIP_MARKER: String =
+private const val COMPARISON_SORT_VARARG_SKIP_MARKER: String =
     "ComparisonKt.sort(Ljava/lang/Comparable;[Ljava/lang/Object;)"
 
 /**
@@ -71,7 +71,7 @@ private val COMPARISON_SORT_VARARG_SKIP_MARKER: String =
  * `java.lang.Void` there) matched. Measured verbatim against the real `arrow-core-jvm:2.2.3` jar before the
  * fix; absent from the post-fix list.
  */
-private val RAISE_GET_VALUE_NOTHING_SKIP_MARKER: String =
+private const val RAISE_GET_VALUE_NOTHING_SKIP_MARKER: String =
     $$"RaiseKt.getValue(Larrow/core/raise/RaiseAccumulate$Value;Lscala/runtime/Nothing$;"
 
 /**
@@ -80,7 +80,7 @@ private val RAISE_GET_VALUE_NOTHING_SKIP_MARKER: String =
  * real host member (which declares `java.lang.Void` there) matched. Measured verbatim against the real
  * `arrow-core-jvm:2.2.3` jar before the fix; absent from the post-fix list.
  */
-private val RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER: String =
+private const val RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER: String =
     "RaiseContextualKt.raise(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;"
 
 private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = [

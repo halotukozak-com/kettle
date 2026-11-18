@@ -225,7 +225,7 @@ class MetadataClassExtractionTest {
                     ),
                     location = location,
                 ),
-                KSecondaryConstructor(params = listOf(), location = location),
+                KSecondaryConstructor(params = emptyList(), location = location),
             )
     }
 }
