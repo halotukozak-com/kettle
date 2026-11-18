@@ -114,7 +114,10 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             // Enum companions (values()/valueOf()/fromOrdinal()) are fully synthesized by
             // EnumSynthesis, never forwarded to real Kotlin bytecode -- objectDef is required
             // here (an enum root always gets a companion).
-            val obj = requireNotNull(objectDef) { "an enum root must have a companion objectDef" }
+            val obj =
+                // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                @Suppress("ForbiddenMethodCall")
+                requireNotNull(objectDef) { "an enum root must have a companion objectDef" }
             EnumClass(
                 rootInternalName = rootInternalName,
                 moduleInternalName = moduleInternalName,
@@ -333,6 +336,8 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                 ValueClassErasureForwarder(
                     scalaJvmName(d.name),
                     if (d.suspendClause != null) {
+                        // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                        @Suppress("ForbiddenMethodCall")
                         requireNotNull(VarargOverloadDisambiguation.descriptorsOf(d)).host
                     } else {
                         JvmDescriptors.methodDescriptor(d.params.map { it.type }, d.returnType)

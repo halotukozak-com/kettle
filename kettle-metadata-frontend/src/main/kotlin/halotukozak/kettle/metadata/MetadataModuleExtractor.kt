@@ -198,14 +198,16 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         group.functions += metadata.kmPackage.functions.mapNotNull {
                             members.extractFunction(
                                 it,
-                                requireNotNull(facadeInternalName),
+                                // the facade name is always read from a multi-file class part before this call
+                                @Suppress("ForbiddenMethodCall") requireNotNull(facadeInternalName),
                                 owner = OwnerFacts.NONE,
                                 hostBytes = { index.bytesOf(internalName) },
                                 classBytes = index::bytesOf,
                             )
                         }
                         val extractedProperties = metadata.kmPackage.properties.map {
-                            members.extractProperty(it, requireNotNull(facadeInternalName), owner = OwnerFacts.NONE)
+                            // the facade name is always read from a multi-file class part before this call
+                            members.extractProperty(it, @Suppress("ForbiddenMethodCall") requireNotNull(facadeInternalName), owner = OwnerFacts.NONE)
                         }
                         group.properties += extractedProperties.flatMap { it.properties }
                         group.functions += extractedProperties.flatMap { it.functions }

@@ -47,10 +47,13 @@ internal object SealedHierarchySynthesis {
         when {
             sub.isObject && '.' in sub.type.simpleName -> {
                 val qualified = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName)
-                val owner = requireNotNull(qualified.owner) {
-                    "$qualified came from a dotted simpleName (\"${sub.type.simpleName}\") so ownerQualified " +
-                        "must have built an owner"
-                }
+                val owner =
+                    // a dotted simple name always produces a qualified owner
+                    @Suppress("ForbiddenMethodCall")
+                    requireNotNull(qualified.owner) {
+                        "$qualified came from a dotted simpleName (\"${sub.type.simpleName}\") so ownerQualified " +
+                            "must have built an owner"
+                    }
                 Scala3Annotation(argument = TermOwnerArg(owner, qualified.simpleName))
             }
 

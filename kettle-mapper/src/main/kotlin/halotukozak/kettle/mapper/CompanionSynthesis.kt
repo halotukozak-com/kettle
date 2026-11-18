@@ -339,9 +339,12 @@ internal fun mapValueClassCompanion(
  * surface is skipped entirely rather than guessed at.
  */
 internal fun Scala3ClassDef.nestedCaseCompanion(pkg: NonEmptyString?): Scala3ObjectDef {
-    val owner = requireNotNull(owner) {
-        "$simpleName has no owner; Task 1's invariant was violated"
-    }
+    val owner =
+        // a nested case companion is only synthesized for a class that has an owner
+        @Suppress("ForbiddenMethodCall")
+        requireNotNull(owner) {
+            "$simpleName has no owner; Task 1's invariant was violated"
+        }
     val selfType = Scala3TypeRef(
         null,
         simpleName,

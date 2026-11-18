@@ -192,7 +192,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      *    <owner>$ ...`
      */
     private fun childArgument(ann: Scala3Annotation, owner: Scala3ClassDef?): ByteArray {
-        val argument = requireNotNull(ann.argument) { "annotation ${ann.type.dottedName} has no argument" }
+        // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+        val argument = @Suppress("ForbiddenMethodCall") requireNotNull(ann.argument) { "annotation ${ann.type.dottedName} has no argument" }
         return when (argument) {
             is TypeArg -> types.typeRef(argument.type, owner)
 
@@ -223,7 +224,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     private fun pickleParents(cls: Scala3ClassDef): ByteArray = if (cls.isTrait) {
         concat(cls.traitParents.map { types.typeRef(it, cls) })
     } else {
-        val classParent = requireNotNull(cls.classParent) { "${cls.fullName} is a class with no class parent" }
+        // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+        val classParent = @Suppress("ForbiddenMethodCall") requireNotNull(cls.classParent) { "${cls.fullName} is a class with no class parent" }
         classParentApply(classParent, cls) + concat(cls.traitParents.map { types.identTpt(it, cls) })
     }
 

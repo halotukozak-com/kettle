@@ -133,7 +133,9 @@ private fun Scala3ObjectDef.ownRef(owner: Scala3TypeRef?): Scala3TypeRef = if (o
 private val nestedSpecsForFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<RuntimeBackingSpec>> =
     DeepRecursiveFunction { (objectDef, objectOwner) ->
         objectDef.nestedClasses.filterNot { it.isPrivate }.flatMap { cls ->
-            val nestedRef = Scala3TypeRef(null, cls.simpleName, owner = requireNotNull(cls.owner))
+            val nestedRef =
+                // a nested class always has an owner when its parent is being walked
+                Scala3TypeRef(null, cls.simpleName, owner = @Suppress("ForbiddenMethodCall") requireNotNull(cls.owner))
             val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
             val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
             val ownSpecs = when {

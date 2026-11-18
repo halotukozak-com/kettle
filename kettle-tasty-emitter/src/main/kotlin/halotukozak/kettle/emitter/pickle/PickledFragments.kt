@@ -71,9 +71,12 @@ internal fun resolvePatches(picked: Picked): ByteArray {
     val buf = TastyBuffer(bytes.size)
     buf.writeBytes(bytes, bytes.size)
     for ((placeholderOffset, targetLabel) in picked.patches) {
-        val target = requireNotNull(picked.labels[targetLabel]) {
-            "no label '$targetLabel' for a method-type-parameter self-reference patch"
-        }
+        val target =
+            // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+            @Suppress("ForbiddenMethodCall")
+            requireNotNull(picked.labels[targetLabel]) {
+                "no label '$targetLabel' for a method-type-parameter self-reference patch"
+            }
         buf.putNat(placeholderOffset, target, TastyBuffer.AddrWidth())
     }
     return buf.bytes().copyOf(bytes.size)
