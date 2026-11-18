@@ -144,7 +144,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         val bytes = hostBytes().nn()
         val name = jvmName.nn()
         val descriptor = erasedDescriptor.nn()
-        AsmClassFacts.hostHoldsReifiedMarker(bytes, name.toString(), descriptor.toString()).nn()
+        AsmClassFacts.hostHoldsReifiedMarker(bytes, name, descriptor).nn()
     }
 
     /** The metadata-front-end half of [KFunctionDecl.reifiedMarkersAreSimple]; `false` when the host bytes cannot be read. */
@@ -156,7 +156,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         val bytes = hostBytes().nn()
         val name = jvmName.nn()
         val descriptor = erasedDescriptor.nn()
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, name.toString(), descriptor.toString(), classBytes)
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, name, descriptor, classBytes)
     } ?: false
 
     /**
