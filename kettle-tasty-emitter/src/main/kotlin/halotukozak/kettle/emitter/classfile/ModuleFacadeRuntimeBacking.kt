@@ -60,13 +60,6 @@ import org.objectweb.asm.Label
  * makes `long`/`double` parameters land in the right slots).
  */
 internal object ModuleFacadeRuntimeBacking {
-    private fun ((JvmInternalName) -> ByteArray?).byNonEmptyName(): (NonEmptyString) -> ByteArray? =
-        { name -> this(JvmInternalName(name.toString())) }
-
-    private fun MutableMap<JvmInternalName, ByteArray>.putAllByName(classes: Map<NonEmptyString, ByteArray>) {
-        for ((name, bytes) in classes) this[JvmInternalName(name.toString())] = bytes
-    }
-
     /** [apply]'s payload. [moduleBytes] is the freshly built module class; [skippedMembers] names every
      *  forwarder that was NOT emitted; [extraClasses] are the classes the emitted forwarders instantiate, by
      *  internal name, that the caller must write next to the module class. */
@@ -91,7 +84,7 @@ internal object ModuleFacadeRuntimeBacking {
      *  ever be `null`, so the cast never fails at runtime. */
     private fun MethodVisitor.castNothingArg(facadeParam: Type, hostParam: Type) {
         if (facadeParam.descriptor == SCALA_NOTHING_DESCRIPTOR && hostParam.descriptor == JAVA_VOID_DESCRIPTOR) {
-            visitTypeInsn(Opcode.CHECKCAST, NES("java/lang/Void"))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/lang/Void"))
         }
     }
 
@@ -99,7 +92,7 @@ internal object ModuleFacadeRuntimeBacking {
      *  when the real host method just returned a `Void` and the facade declares scalac's `Nothing$` shape. */
     private fun MethodVisitor.castNothingReturn(facadeReturn: NonEmptyString, hostReturn: NonEmptyString) {
         if (hostReturn == JAVA_VOID_DESCRIPTOR && facadeReturn == SCALA_NOTHING_DESCRIPTOR) {
-            visitTypeInsn(Opcode.CHECKCAST, NES("scala/runtime/Nothing$"))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("scala/runtime/Nothing$"))
         }
     }
 
@@ -411,7 +404,7 @@ internal object ModuleFacadeRuntimeBacking {
             []
         } else {
             generateSequence(rootInternalName to rootBytes) { [_, bytes] ->
-                val superName = JvmInternalName(ClassReader(bytes).superName.toString())
+                val superName = ClassReader(bytes).superName
                 ifOrNull(superName != OBJECT_INTERNAL_NAME) {
                     hostClassBytes(superName)?.let { superName to it }
                 }
@@ -482,7 +475,7 @@ internal object ModuleFacadeRuntimeBacking {
             args += when (match) {
                 is SuperCtorArgCandidate.InstanceGetter -> {
                     ClassFileEditor.SuperCtorArg.HostGetter(
-                        rootInternalName.toNonEmptyString(),
+                        rootInternalName,
                         match.name,
                         descriptor,
                     )
@@ -490,18 +483,18 @@ internal object ModuleFacadeRuntimeBacking {
 
                 is SuperCtorArgCandidate.StaticAccessor -> {
                     ClassFileEditor.SuperCtorArg.HostStaticAccessor(
-                        rootInternalName.toNonEmptyString(),
-                        match.ownerInternalName.toNonEmptyString(),
+                        rootInternalName,
+                        match.ownerInternalName,
                         match.name,
-                        match.paramInternalName.toNonEmptyString(),
+                        match.paramInternalName,
                         descriptor,
                     )
                 }
 
                 is SuperCtorArgCandidate.PrivateField -> {
                     ClassFileEditor.SuperCtorArg.HostPrivateField(
-                        rootInternalName.toNonEmptyString(),
-                        match.ownerInternalName.toNonEmptyString(),
+                        rootInternalName,
+                        match.ownerInternalName,
                         match.name,
                         descriptor,
                     )
@@ -552,7 +545,7 @@ internal object ModuleFacadeRuntimeBacking {
     ): Map<NonEmptyString, AccessFlag> {
         val access = readHostAccess(hostBytes).toMutableMap()
         val parents = generateSequence(hostBytes) { bytes ->
-            val superName = JvmInternalName(ClassReader(bytes).superName.toString())
+            val superName = ClassReader(bytes).superName
             ifOrNull(superName != OBJECT_INTERNAL_NAME) { classBytes(superName) }
         }.drop(1).take(MAX_SUPERCLASS_CHAIN_HOPS)
         for (parentBytes in parents) {
@@ -595,9 +588,6 @@ internal object ModuleFacadeRuntimeBacking {
                 "moduleInternalName='null' -- not a usable ModuleFacade spec",
         )
 
-        val hostClassBytesByName = hostClassBytes.byNonEmptyName()
-        val externalClassBytesByName = externalClassBytes.byNonEmptyName()
-
         // One real-class read per distinct host, not per member.
         val hostShapes = mutableMapOf<JvmInternalName, Map<NonEmptyString, AccessFlag>?>()
 
@@ -617,9 +607,9 @@ internal object ModuleFacadeRuntimeBacking {
         val superInit = resolveSuperInit(spec.parentInternalName, spec.rootInternalName, hostClassBytes)
 
         val moduleBytes = ClassFileEditor.moduleClass(
-            moduleInternalName.toNonEmptyString(),
-            interfaces = spec.interfaceInternalNames.map { it.toNonEmptyString() },
-            superInternalName = superInit.internalName.toNonEmptyString(),
+            moduleInternalName,
+            interfaces = spec.interfaceInternalNames.map { it },
+            superInternalName = superInit.internalName,
             superInitDescriptor = superInit.descriptor,
             superInitArgs = superInit.args,
         ) {
@@ -701,12 +691,12 @@ internal object ModuleFacadeRuntimeBacking {
                                 effectiveHostName,
                                 hostDescriptor,
                                 forwarder.reifiedClassParams,
-                                hostClassBytesByName,
-                                externalClassBytesByName,
+                                hostClassBytes,
+                                externalClassBytes,
                             )
                         ) {
                             is ReifiedClassVariantRewriter.Result.Ok -> {
-                                extraClasses.putAllByName(result.extraClasses)
+                                extraClasses.putAll(result.extraClasses)
                                 result.ops
                             }
 
@@ -957,15 +947,15 @@ internal object ModuleFacadeRuntimeBacking {
                                 bridge,
                                 forwarder.defaultMethodDescriptor,
                                 forwarder.reifiedClassParams,
-                                hostClassBytesByName,
-                                externalClassBytesByName,
+                                hostClassBytes,
+                                externalClassBytes,
                             )
                         }
                         when (rewritten) {
                             is ReifiedClassVariantRewriter.Result.Skip -> skippedMembers += rewritten.reason
 
                             is ReifiedClassVariantRewriter.Result.Ok -> {
-                                extraClasses.putAllByName(rewritten.extraClasses)
+                                extraClasses.putAll(rewritten.extraClasses)
                                 method(bridge, bridgeDescriptor, AccessFlag.PUBLIC or AccessFlag.SYNTHETIC) {
                                     for (op in rewritten.ops) op(this)
                                     emitReturn(Type.getReturnType(bridgeDescriptor))

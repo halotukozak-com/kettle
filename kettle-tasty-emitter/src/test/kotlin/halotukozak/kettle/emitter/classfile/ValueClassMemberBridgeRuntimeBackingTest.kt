@@ -250,14 +250,14 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     ) = RuntimeBackingSpec.ValueClassMemberBridge(
         NES(name),
         NES(descriptor),
-        JvmInternalName(ROOT.toString()),
+        ROOT,
         NES(hostName),
         NES(underlyingFieldName),
     )
 
     private fun specFor(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) =
         RuntimeBackingSpec.ValueClassMemberBridgeRoot(
-            rootInternalName = JvmInternalName(ROOT.toString()),
+            rootInternalName = ROOT,
             moduleInternalName = null,
             simpleName = NES("Meters"),
             valueClassMemberBridges = bridges.toList(),
@@ -303,7 +303,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
      *  -- just enough for [ClassMemberTable.read]/[ValueClassMemberBridgeRuntimeBacking.resolve] to see the
      *  real declared shape a synthetic value-class root would carry. */
     private fun buildRootBytes(
-        internalName: NonEmptyString,
+        internalName: JvmInternalName,
         fields: List<String> = [],
         methods: List<StubMethod> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
@@ -311,13 +311,13 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
             internalName,
-            superName = NES("java/lang/Object"),
+            superName = JvmInternalName("java/lang/Object"),
         )
 
         with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+            visitMethodInsn(Opcode.INVOKESPECIAL, JvmInternalName("java/lang/Object"), NES("<init>"), NES("()V"), false)
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -369,7 +369,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
                             override fun visitFieldInsn(
                                 opcode: Opcode,
-                                owner: NonEmptyString,
+                                owner: JvmInternalName,
                                 name: NonEmptyString,
                                 descriptor: NonEmptyString,
                             ) {
@@ -378,7 +378,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
                             override fun visitMethodInsn(
                                 opcode: Opcode,
-                                owner: NonEmptyString,
+                                owner: JvmInternalName,
                                 name: NonEmptyString,
                                 descriptor: NonEmptyString,
                                 isInterface: Boolean,
@@ -768,6 +768,6 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
     companion {
         private val PKG = NES("kettle.sample")
-        private val ROOT = NES("kettle/sample/Meters")
+        private val ROOT = JvmInternalName("kettle/sample/Meters")
     }
 }

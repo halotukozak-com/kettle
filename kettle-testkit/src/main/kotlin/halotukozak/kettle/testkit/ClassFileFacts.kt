@@ -1,5 +1,6 @@
 package halotukozak.kettle.testkit
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.ClassReader
@@ -16,7 +17,7 @@ enum class RefKind { METHOD, INTERFACE_METHOD, FIELD }
 /** One member a class file REFERENCES (constant-pool Methodref/InterfaceMethodref/Fieldref reached by code). */
 data class MemberRef(
     val kind: RefKind,
-    val ownerInternalName: NonEmptyString,
+    val ownerInternalName: JvmInternalName,
     val name: NonEmptyString,
     val descriptor: NonEmptyString,
 )
@@ -29,9 +30,9 @@ class DeclaredMember(
 )
 
 data class ClassFacts(
-    val internalName: NonEmptyString,
-    val superName: NonEmptyString?,
-    val interfaces: List<NonEmptyString>,
+    val internalName: JvmInternalName,
+    val superName: JvmInternalName?,
+    val interfaces: List<JvmInternalName>,
     val access: Int,
     val methods: List<DeclaredMember>,
     val fields: List<DeclaredMember>,
@@ -61,8 +62,8 @@ object ClassFileFacts {
     fun read(classBytes: ByteArray): ClassFacts {
         val reader = ClassReader(classBytes)
         var internalName = ""
-        var superName: NonEmptyString? = null
-        var interfaces: List<NonEmptyString> = []
+        var superName: JvmInternalName? = null
+        var interfaces: List<JvmInternalName> = []
         var classAccess = 0
         val methods = mutableListOf<DeclaredMember>()
         val fields = mutableListOf<DeclaredMember>()
@@ -78,8 +79,8 @@ object ClassFileFacts {
             ) {
                 internalName = name
                 classAccess = access
-                superName = superClassName?.let(::NES)
-                interfaces = interfaceNames?.map(::NES).orEmpty()
+                superName = superClassName?.let(::JvmInternalName)
+                interfaces = interfaceNames?.map(::JvmInternalName).orEmpty()
             }
 
             override fun visitMethod(
@@ -107,7 +108,7 @@ object ClassFileFacts {
         reader.accept(visitor, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
 
         return ClassFacts(
-            internalName = NES(internalName),
+            internalName = JvmInternalName(internalName),
             superName = superName,
             interfaces = interfaces,
             access = classAccess,
@@ -117,7 +118,7 @@ object ClassFileFacts {
     }
 
     /** internalName -> facts for every `.class` under [rootDir], recursively. */
-    fun readAll(rootDir: Path): Map<NonEmptyString, ClassFacts> =
+    fun readAll(rootDir: Path): Map<JvmInternalName, ClassFacts> =
         classFilesUnder(rootDir).map { read(it) }.associateBy { it.internalName }
 
     /**
@@ -156,7 +157,7 @@ object ClassFileFacts {
         ) {
             if (owner.startsWith(ownerPrefix)) {
                 val kind = if (isInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD
-                sink += MemberRef(kind, NES(owner), NES(insnName), NES(insnDescriptor))
+                sink += MemberRef(kind, JvmInternalName(owner), NES(insnName), NES(insnDescriptor))
             }
         }
 
@@ -167,7 +168,7 @@ object ClassFileFacts {
             insnDescriptor: String,
         ) {
             if (owner.startsWith(ownerPrefix)) {
-                sink += MemberRef(RefKind.FIELD, NES(owner), NES(insnName), NES(insnDescriptor))
+                sink += MemberRef(RefKind.FIELD, JvmInternalName(owner), NES(insnName), NES(insnDescriptor))
             }
         }
     }

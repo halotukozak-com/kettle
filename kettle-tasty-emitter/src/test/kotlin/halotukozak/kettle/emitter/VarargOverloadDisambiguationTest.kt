@@ -58,7 +58,7 @@ class VarargOverloadDisambiguationTest {
         val refDescriptors = VarargOverloadDisambiguation.descriptorsOf(referenceElementVararg).shouldNotBeNull()
         refDescriptors.facade shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
         refDescriptors.host shouldEqual NES("([Ljava/lang/String;)I")
-        refDescriptors.varargElementInternalName shouldEqual NES("java/lang/String")
+        refDescriptors.varargElementInternalName shouldEqual JvmInternalName("java/lang/String")
 
         val primitiveElementVararg = Scala3DefDef(
             name = NES("sumInts"),
@@ -70,7 +70,7 @@ class VarargOverloadDisambiguationTest {
         val primitiveDescriptors = VarargOverloadDisambiguation.descriptorsOf(primitiveElementVararg).shouldNotBeNull()
         primitiveDescriptors.facade shouldEqual NES("(Lscala/collection/immutable/Seq;)I")
         primitiveDescriptors.host shouldEqual NES("([I)I")
-        primitiveDescriptors.varargElementInternalName shouldEqual NES("[I")
+        primitiveDescriptors.varargElementInternalName shouldEqual JvmInternalName("[I")
     }
 
     @Test
@@ -149,7 +149,7 @@ class VarargOverloadDisambiguationTest {
         val d = VarargOverloadDisambiguation.descriptorsOf(bounded).shouldNotBeNull()
         d.host shouldEqual NES("(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/util/List;")
         d.facade shouldEqual NES("(Ljava/lang/Comparable;Lscala/collection/immutable/Seq;)Ljava/util/List;")
-        d.varargElementInternalName shouldEqual NES("java/lang/Comparable")
+        d.varargElementInternalName shouldEqual JvmInternalName("java/lang/Comparable")
 
         val unbounded = Scala3DefDef(
             name = NES("sort"),
@@ -170,7 +170,7 @@ class VarargOverloadDisambiguationTest {
         ).withStaticOwner()
         val unboundedDescriptors = VarargOverloadDisambiguation.descriptorsOf(unbounded).shouldNotBeNull()
         unboundedDescriptors.host shouldEqual NES("(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/util/List;")
-        unboundedDescriptors.varargElementInternalName shouldEqual NES("java/lang/Object")
+        unboundedDescriptors.varargElementInternalName shouldEqual JvmInternalName("java/lang/Object")
     }
 
     // scalac 3.9.0 always links a Scala call site against Lscala/runtime/Nothing$; (javap-measured on

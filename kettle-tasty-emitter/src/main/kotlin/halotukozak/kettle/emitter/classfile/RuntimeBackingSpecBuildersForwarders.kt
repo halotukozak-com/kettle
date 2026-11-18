@@ -416,7 +416,7 @@ internal fun classMemberSuspendForwarder(def: Scala3DefDef, host: JvmInternalNam
         name = def.name,
         descriptor = descriptors.facade,
         hostDescriptor = descriptors.host,
-        varargElementInternalName = descriptors.varargElementInternalName?.toInternalName(),
+        varargElementInternalName = descriptors.varargElementInternalName,
         hostInternalName = host,
         hostIsStatic = false,
         hostName = def.jvmMethodName ?: def.name,

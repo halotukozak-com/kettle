@@ -64,38 +64,21 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
 
     open fun visitVarInsn(opcode: Opcode, varIndex: Int) = underlying.visitVarInsn(opcode.underlying, varIndex)
 
-    open fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) =
+    open fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) =
         underlying.visitTypeInsn(opcode.underlying, typeName.toString())
-
-    fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) = visitTypeInsn(opcode, typeName.toNonEmptyString())
 
     fun visitTypeInsn(opcode: Opcode, type: Type) = visitTypeInsn(opcode, type.internalName)
 
     open fun visitFieldInsn(
         opcode: Opcode,
-        owner: NonEmptyString,
+        owner: JvmInternalName,
         name: NonEmptyString,
         descriptor: NonEmptyString,
     ) = underlying.visitFieldInsn(opcode.underlying, owner.toString(), name.toString(), descriptor.toString())
 
-    fun visitFieldInsn(
-        opcode: Opcode,
-        owner: JvmInternalName,
-        name: NonEmptyString,
-        descriptor: NonEmptyString,
-    ) = visitFieldInsn(opcode, owner.toNonEmptyString(), name, descriptor)
-
-    fun visitMethodInsn(
-        opcode: Opcode,
-        owner: JvmInternalName,
-        name: NonEmptyString,
-        descriptor: NonEmptyString,
-        isInterface: Boolean,
-    ) = visitMethodInsn(opcode, owner.toNonEmptyString(), name, descriptor, isInterface)
-
     open fun visitMethodInsn(
         opcode: Opcode,
-        owner: NonEmptyString,
+        owner: JvmInternalName,
         name: NonEmptyString,
         descriptor: NonEmptyString,
         isInterface: Boolean,
@@ -255,7 +238,8 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
 
         override fun visitVarInsn(opcode: Int, varIndex: Int) = wrapper.visitVarInsn(Opcode(opcode), varIndex)
 
-        override fun visitTypeInsn(opcode: Int, type: String) = wrapper.visitTypeInsn(Opcode(opcode), NES(type))
+        override fun visitTypeInsn(opcode: Int, type: String) =
+            wrapper.visitTypeInsn(Opcode(opcode), JvmInternalName(type))
 
         override fun visitFieldInsn(
             opcode: Int,
@@ -264,7 +248,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             descriptor: String,
         ) = wrapper.visitFieldInsn(
             Opcode(opcode),
-            NES(owner),
+            JvmInternalName(owner),
             NES(name),
             NES(descriptor),
         )
@@ -277,7 +261,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             isInterface: Boolean,
         ) = wrapper.visitMethodInsn(
             Opcode(opcode),
-            NES(owner),
+            JvmInternalName(owner),
             NES(name),
             NES(descriptor),
             isInterface,
@@ -335,7 +319,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             start,
             end,
             handler,
-            Type.getObjectType(NES(type ?: "java/lang/Throwable")),
+            Type.getObjectType(JvmInternalName(type ?: "java/lang/Throwable")),
         )
 
         override fun visitTryCatchAnnotation(

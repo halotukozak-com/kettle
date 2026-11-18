@@ -21,8 +21,8 @@ value class Type private constructor(val underlying: ASMType) {
     val className: NonEmptyString
         get() = NES(underlying.className)
 
-    val internalName: NonEmptyString
-        get() = NES(underlying.internalName)
+    val internalName: JvmInternalName
+        get() = JvmInternalName(underlying.internalName)
 
     val descriptor: NonEmptyString
         get() = NES(underlying.descriptor)
@@ -79,9 +79,7 @@ value class Type private constructor(val underlying: ASMType) {
 
         fun getType(method: Method): Type = Type(ASMType.getType(method))
 
-        fun getObjectType(internalName: NonEmptyString): Type = Type(ASMType.getObjectType(internalName.toString()))
-
-        fun getObjectType(internalName: JvmInternalName): Type = getObjectType(internalName.toNonEmptyString())
+        fun getObjectType(internalName: JvmInternalName): Type = Type(ASMType.getObjectType(internalName.toString()))
 
         fun getMethodType(methodDescriptor: NonEmptyString): Type =
             Type(ASMType.getMethodType(methodDescriptor.toString()))
@@ -105,7 +103,7 @@ value class Type private constructor(val underlying: ASMType) {
 
         fun getReturnType(method: Method): Type = Type(ASMType.getReturnType(method))
 
-        fun getInternalName(clazz: Class<*>): NonEmptyString = NES(ASMType.getInternalName(clazz))
+        fun getInternalName(clazz: Class<*>): JvmInternalName = JvmInternalName(ASMType.getInternalName(clazz))
 
         fun getDescriptor(clazz: Class<*>): NonEmptyString = NES(ASMType.getDescriptor(clazz))
 

@@ -7,6 +7,7 @@ import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldContainClassEntry
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
@@ -91,7 +92,7 @@ class ValueClassConsumerProofTest {
             println("[ValueClassConsumerProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
         } else {
             refusals.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
-            reachFixtureJar shouldContainClassEntry fallbackClassInternalName
+            reachFixtureJar shouldContainClassEntry JvmInternalName(fallbackClassInternalName)
             println("[ValueClassConsumerProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}")
         }
     }
@@ -219,7 +220,7 @@ class ValueClassConsumerProofTest {
                 }
         if (located.isNotEmpty()) {
             located.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
-            reachFixtureJar shouldContainClassEntry "kettle/reach/AppliedIntRepo"
+            reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/AppliedIntRepo")
             println(
                 "[ValueClassConsumerProofTest] AppliedIntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
@@ -244,7 +245,7 @@ class ValueClassConsumerProofTest {
             res.success.shouldBeTrue()
         }
         res.output shouldNotContain "scala.MatchError: 162"
-        reachFixtureJar shouldContainClassEntry "kettle/reach/AppliedIntRepo"
+        reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/AppliedIntRepo")
         // Real JVM execution, HARD-asserted: the generic-bridge boxing mismatch between Kettle's emitted
         // TASTY and real kotlinc's bytecode is fixed -- AppliedIntRepo(5).of() now returns 5, no
         // NoSuchMethodError.
@@ -286,7 +287,7 @@ class ValueClassConsumerProofTest {
                 }
         if (located.isNotEmpty()) {
             located.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
-            reachFixtureJar shouldContainClassEntry "kettle/reach/IntComparator"
+            reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/IntComparator")
             println(
                 "[ValueClassConsumerProofTest] IntComparator REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
@@ -337,7 +338,7 @@ class ValueClassConsumerProofTest {
                 }
         if (located.isNotEmpty()) {
             located.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
-            reachFixtureJar shouldContainClassEntry "kettle/reach/IntBox"
+            reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/IntBox")
             println(
                 "[ValueClassConsumerProofTest] IntBox REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )

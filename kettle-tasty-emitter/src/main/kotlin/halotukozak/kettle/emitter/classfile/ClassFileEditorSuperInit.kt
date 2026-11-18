@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.ClassFileEditor.SuperCtorArg
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 
 internal fun MethodVisitor.loadSuperInitArg(arg: SuperCtorArg) = when (arg) {
@@ -50,7 +51,7 @@ private fun MethodVisitor.loadHostPrivateField(arg: SuperCtorArg.HostPrivateFiel
     visitLdcInsn(arg.fieldName)
     visitMethodInsn(
         Opcode.INVOKEVIRTUAL,
-        NES("java/lang/Class"),
+        JvmInternalName("java/lang/Class"),
         NES("getDeclaredField"),
         NES("(Ljava/lang/String;)Ljava/lang/reflect/Field;"),
         false,
@@ -59,7 +60,7 @@ private fun MethodVisitor.loadHostPrivateField(arg: SuperCtorArg.HostPrivateFiel
     visitInsn(Opcode.ICONST_1)
     visitMethodInsn(
         Opcode.INVOKEVIRTUAL,
-        NES("java/lang/reflect/Field"),
+        JvmInternalName("java/lang/reflect/Field"),
         NES("setAccessible"),
         NES("(Z)V"),
         false,
@@ -72,7 +73,7 @@ private fun MethodVisitor.loadHostPrivateField(arg: SuperCtorArg.HostPrivateFiel
     )
     visitMethodInsn(
         Opcode.INVOKEVIRTUAL,
-        NES("java/lang/reflect/Field"),
+        JvmInternalName("java/lang/reflect/Field"),
         NES("get"),
         NES("(Ljava/lang/Object;)Ljava/lang/Object;"),
         false,

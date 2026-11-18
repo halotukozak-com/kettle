@@ -52,8 +52,8 @@ class GenericValueClassBridgeTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.SUPER,
-                NES(internalName),
-                superName = NES("java/lang/Object"),
+                JvmInternalName(internalName),
+                superName = JvmInternalName("java/lang/Object"),
             )
             for (method in methods) {
                 val access = AccessFlag.PUBLIC or (if (method.isStatic) AccessFlag.STATIC else AccessFlag(0))

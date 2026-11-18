@@ -1,5 +1,6 @@
 package halotukozak.kettle.testkit
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.equals.shouldEqual
@@ -10,8 +11,8 @@ import org.junit.jupiter.api.Test
 
 class ClassFactsMatchersTest {
     private val facts = ClassFacts(
-        internalName = NES("kettle/gt/Point"),
-        superName = NES("java/lang/Object"),
+        internalName = JvmInternalName("kettle/gt/Point"),
+        superName = JvmInternalName("java/lang/Object"),
         interfaces = [],
         access = 0,
         methods = [
@@ -74,26 +75,26 @@ class ClassFactsMatchersTest {
 
     @Test
     fun `shouldHaveInternalName passes for the class name, returns the receiver and reports a mismatch`() {
-        (facts shouldHaveInternalName "kettle/gt/Point") shouldEqual facts
+        (facts shouldHaveInternalName JvmInternalName("kettle/gt/Point")) shouldEqual facts
 
-        shouldThrow<AssertionError> { facts shouldHaveInternalName "kettle/gt/Other" }
+        shouldThrow<AssertionError> { facts shouldHaveInternalName JvmInternalName("kettle/gt/Other") }
             .message
             .orEmpty() shouldContain "class should be named kettle/gt/Other but was kettle/gt/Point"
     }
 
     @Test
     fun `shouldHaveSuperName passes for the super class, accepts null and reports a mismatch`() {
-        (facts shouldHaveSuperName "java/lang/Object") shouldEqual facts
+        (facts shouldHaveSuperName JvmInternalName("java/lang/Object")) shouldEqual facts
         (rootFacts shouldHaveSuperName null) shouldEqual rootFacts
 
-        shouldThrow<AssertionError> { facts shouldHaveSuperName "kettle/gt/Base" }
+        shouldThrow<AssertionError> { facts shouldHaveSuperName JvmInternalName("kettle/gt/Base") }
             .message
             .orEmpty() shouldContain
             "kettle/gt/Point should extend kettle/gt/Base but extended java/lang/Object"
         shouldThrow<AssertionError> { facts shouldHaveSuperName null }
             .message
             .orEmpty() shouldContain "kettle/gt/Point should extend null but extended java/lang/Object"
-        shouldThrow<AssertionError> { rootFacts shouldHaveSuperName "java/lang/Object" }
+        shouldThrow<AssertionError> { rootFacts shouldHaveSuperName JvmInternalName("java/lang/Object") }
             .message
             .orEmpty() shouldContain "java/lang/Object should extend java/lang/Object but extended null"
     }
@@ -114,7 +115,7 @@ class ClassFactsMatchersTest {
     }
 
     private val rootFacts = ClassFacts(
-        internalName = NES("java/lang/Object"),
+        internalName = JvmInternalName("java/lang/Object"),
         superName = null,
         interfaces = [],
         access = 0,

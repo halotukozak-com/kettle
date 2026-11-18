@@ -3,6 +3,7 @@ package halotukozak.kettle.testkit
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldCompile
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
@@ -42,9 +43,9 @@ class ClassFileFactsTest {
         val outDir = compileFixture(tmp)
         val facts = ClassFileFacts.read(outDir.resolve("kettle/factsfixture/Point.class"))
 
-        facts.internalName shouldEqual NES("kettle/factsfixture/Point")
-        facts.superName shouldEqual NES("java/lang/Object")
-        facts.interfaces shouldContain NES("scala/Product")
+        facts.internalName shouldEqual JvmInternalName("kettle/factsfixture/Point")
+        facts.superName shouldEqual JvmInternalName("java/lang/Object")
+        facts.interfaces shouldContain JvmInternalName("scala/Product")
     }
 
     @Test
@@ -77,7 +78,7 @@ class ClassFileFactsTest {
 
         refs shouldContain MemberRef(
             RefKind.METHOD,
-            NES("kettle/factsfixture/Point$"),
+            JvmInternalName("kettle/factsfixture/Point$"),
             NES("apply"),
             NES("(II)Lkettle/factsfixture/Point;"),
         )
@@ -90,7 +91,9 @@ class ClassFileFactsTest {
         val outDir = compileFixture(tmp)
         val refs = ClassFileFacts.referencesFrom(outDir, NES("kettle/factsfixture/"))
 
-        refs.shouldExist { it.kind == RefKind.FIELD && it.ownerInternalName == NES("kettle/factsfixture/Point$") }
+        refs.shouldExist {
+            it.kind == RefKind.FIELD && it.ownerInternalName == JvmInternalName("kettle/factsfixture/Point$")
+        }
     }
 
     @Test

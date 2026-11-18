@@ -47,7 +47,7 @@ internal object PlainAccessorRuntimeBacking {
             propertyName.replaceFirstChar { it.uppercaseChar() }
         }
 
-    private val OBJECT_INTERNAL_NAME = NES("java/lang/Object")
+    private val OBJECT_INTERNAL_NAME = JvmInternalName("java/lang/Object")
 
     /** A box class descriptor -> its primitive descriptor and the `<primitive>Value` unboxing method. */
     private val UNBOXED = listOf(
@@ -70,7 +70,7 @@ internal object PlainAccessorRuntimeBacking {
     private fun superclassBytes(classBytes: ByteArray, hostClassBytes: (JvmInternalName) -> ByteArray?): ByteArray? {
         val superName = ClassReader(classBytes).superName
         if (superName == OBJECT_INTERNAL_NAME) return null
-        return hostClassBytes(JvmInternalName(superName.toString()))
+        return hostClassBytes(superName)
     }
 
     /** Final, non-private instance methods declared anywhere up [rootClassBytes]' superclass chain, as far

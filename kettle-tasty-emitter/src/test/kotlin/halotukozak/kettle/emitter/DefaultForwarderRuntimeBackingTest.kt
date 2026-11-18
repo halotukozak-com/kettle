@@ -64,7 +64,7 @@ class DefaultForwarderRuntimeBackingTest {
 
         override fun visitFieldInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString,
         ) {
@@ -73,7 +73,7 @@ class DefaultForwarderRuntimeBackingTest {
 
         override fun visitMethodInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString,
             isInterface: Boolean,
@@ -301,12 +301,23 @@ class DefaultForwarderRuntimeBackingTest {
         } else {
             AccessFlag.PUBLIC or AccessFlag.SUPER
         }
-        visit(ClassFileVersion.V1_8, classAccess, NES(internalName), superName = NES("java/lang/Object"))
+        visit(
+            ClassFileVersion.V1_8,
+            classAccess,
+            JvmInternalName(internalName),
+            superName = JvmInternalName("java/lang/Object"),
+        )
         if (!isInterface) {
             with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+                visitMethodInsn(
+                    Opcode.INVOKESPECIAL,
+                    JvmInternalName("java/lang/Object"),
+                    NES("<init>"),
+                    NES("()V"),
+                    false,
+                )
                 visitInsn(Opcode.RETURN)
                 visitMaxs(1, 1)
                 visitEnd()
@@ -353,7 +364,7 @@ class DefaultForwarderRuntimeBackingTest {
                     object : MethodVisitor(APIVersion.ASM9) {
                         override fun visitMethodInsn(
                             opcode: Opcode,
-                            owner: NonEmptyString,
+                            owner: JvmInternalName,
                             name: NonEmptyString,
                             descriptor: NonEmptyString,
                             isInterface: Boolean,
@@ -389,7 +400,7 @@ class DefaultForwarderRuntimeBackingTest {
 
     @Test
     fun `a DEFAULT_FORWARD spec applied to an interface root emits a non-abstract method whose INVOKESTATIC is interface-flagged`() {
-        val root = NES("kettle/sample/Svc")
+        val root = JvmInternalName("kettle/sample/Svc")
         val spec = defaultForwarderSpec(root.toString())
         val result =
             DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = true, internalName = root.toString()))
@@ -406,7 +417,7 @@ class DefaultForwarderRuntimeBackingTest {
 
     @Test
     fun `the same DEFAULT_FORWARD spec applied to a CLASS root still emits itf = false -- regression guard`() {
-        val root = NES("kettle/sample/Box")
+        val root = JvmInternalName("kettle/sample/Box")
         val spec = defaultForwarderSpec(root.toString())
         val result =
             DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = false, internalName = root.toString()))
@@ -437,7 +448,7 @@ class DefaultForwarderRuntimeBackingTest {
                     object : MethodVisitor(APIVersion.ASM9) {
                         override fun visitMethodInsn(
                             opcode: Opcode,
-                            owner: NonEmptyString,
+                            owner: JvmInternalName,
                             name: NonEmptyString,
                             descriptor: NonEmptyString,
                             isInterface: Boolean,
@@ -463,13 +474,13 @@ class DefaultForwarderRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.SUPER,
-            NES(internalName),
-            superName = NES("java/lang/Object"),
+            JvmInternalName(internalName),
+            superName = JvmInternalName("java/lang/Object"),
         )
         with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+            visitMethodInsn(Opcode.INVOKESPECIAL, JvmInternalName("java/lang/Object"), NES("<init>"), NES("()V"), false)
             visitInsn(Opcode.RETURN)
             visitMaxs(1, 1)
             visitEnd()
@@ -490,9 +501,9 @@ class DefaultForwarderRuntimeBackingTest {
         // The relocated-apply shape: the emitted method must stay named "apply" (the Scala-visible identity
         // the mapper gave it), while its body must INVOKESTATIC the REAL host's "Cfg$default", never an
         // "apply$default" that kotlinc never compiles.
-        val root = NES("kettle/sample/CfgFactoryKt")
+        val root = JvmInternalName("kettle/sample/CfgFactoryKt")
         val spec = RuntimeBackingSpec.DefaultForward(
-            rootInternalName = JvmInternalName(root.toString()),
+            rootInternalName = root,
             moduleInternalName = null,
             simpleName = NES("Cfg"),
             defaultForwarders = [
@@ -500,7 +511,7 @@ class DefaultForwarderRuntimeBackingTest {
                     name = NES("apply"),
                     hostName = NES("Cfg"),
                     descriptor = NES("(I)Lkettle/sample/Cfg;"),
-                    hostInternalName = JvmInternalName(root.toString()),
+                    hostInternalName = root,
                     defaultMethodDescriptor = NES("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
                     receiverSource = DefaultReceiverSource.NONE,
                     mask = 1,
@@ -558,7 +569,7 @@ class DefaultForwarderRuntimeBackingTest {
     fun `pass integration -- RuntimeBackingPass dispatches a DEFAULT_FORWARD sidecar to DefaultForwarderRuntimeBacking`(
         @TempDir tempDir: Path,
     ) {
-        val root = NES("kettle/sample/Box")
+        val root = JvmInternalName("kettle/sample/Box")
         val spec = defaultForwarderSpec(root.toString())
         val rootBytes = buildRoot(isInterface = false, internalName = root.toString())
         val classFile = tempDir.resolve("$root.class")

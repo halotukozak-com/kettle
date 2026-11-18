@@ -5,6 +5,7 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.RefKind
 import halotukozak.kettle.testkit.shouldHaveAccessFlag
 import halotukozak.kettle.testkit.shouldNotHaveAccessFlag
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -85,14 +86,14 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
     private fun assertPatchedBytecode(classesDir: Path, legName: String) {
         val facts = ClassFileFacts.readAll(classesDir)
         val svcBar = facts
-            .getValue(NES("kettle/sample/Svc"))
+            .getValue(JvmInternalName("kettle/sample/Svc"))
             .methods
             .single { it.name == NES("bar") && it.descriptor == NES("()Ljava/lang/String;") }
         svcBar shouldNotHaveAccessFlag Opcodes.ACC_ABSTRACT
         svcBar shouldHaveAccessFlag Opcodes.ACC_PUBLIC
 
         val baseBaz = facts
-            .getValue(NES("kettle/sample/Base"))
+            .getValue(JvmInternalName("kettle/sample/Base"))
             .methods
             .single { it.name == NES("baz") && it.descriptor == NES("()I") }
         baseBaz shouldNotHaveAccessFlag Opcodes.ACC_ABSTRACT

@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.asm
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Handle
@@ -9,18 +10,18 @@ open class ClassWriter private constructor(override val underlying: ASMClassWrit
     constructor(
         flags: Int,
         reader: ClassReader? = null,
-        commonSuperClass: ((NonEmptyString, NonEmptyString) -> NonEmptyString)? = null,
+        commonSuperClass: ((JvmInternalName, JvmInternalName) -> JvmInternalName)? = null,
     ) : this(
         object : ASMClassWriter(reader?.underlying, flags) {
             override fun getCommonSuperClass(type1: String, type2: String): String = if (commonSuperClass != null) {
-                commonSuperClass(NES(type1), NES(type2)).toString()
+                commonSuperClass(JvmInternalName(type1), JvmInternalName(type2)).toString()
             } else {
                 super.getCommonSuperClass(type1, type2)
             }
         },
     )
 
-    open fun newClass(name: NonEmptyString): Int = underlying.newClass(name.toString())
+    open fun newClass(name: JvmInternalName): Int = underlying.newClass(name.toString())
 
     open fun newMethodType(methodDescriptor: NonEmptyString): Int =
         underlying.newMethodType(methodDescriptor.toString())
@@ -31,7 +32,7 @@ open class ClassWriter private constructor(override val underlying: ASMClassWrit
 
     open fun newHandle(
         tag: MethodHandleKind,
-        owner: NonEmptyString,
+        owner: JvmInternalName,
         name: NonEmptyString,
         descriptor: NonEmptyString,
         isInterface: Boolean = tag == MethodHandleKind.INVOKEINTERFACE,
@@ -62,13 +63,13 @@ open class ClassWriter private constructor(override val underlying: ASMClassWrit
     )
 
     open fun newField(
-        owner: NonEmptyString,
+        owner: JvmInternalName,
         name: NonEmptyString,
         descriptor: NonEmptyString,
     ): Int = underlying.newField(owner.toString(), name.toString(), descriptor.toString())
 
     open fun newMethod(
-        owner: NonEmptyString,
+        owner: JvmInternalName,
         name: NonEmptyString,
         descriptor: NonEmptyString,
         isInterface: Boolean,

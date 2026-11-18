@@ -12,6 +12,7 @@ import halotukozak.kettle.testkit.ScalaVersions
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldNotReferenceOwner
 import halotukozak.kettle.testkit.testing.shouldReferenceMember
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
@@ -286,8 +287,9 @@ class VarargFixtureTest {
         leadingResult.shouldCompile()
         leadingOutcome?.getOrThrow() shouldEqual 7
 
-        directRefs.shouldReferenceMember(facadeInternalName, "echo", "(Lscala/collection/immutable/Seq;)I")
-        directRefs shouldNotReferenceOwner "kettle/vararg/EchoKt"
+        directRefs
+            .shouldReferenceMember(JvmInternalName(facadeInternalName), "echo", "(Lscala/collection/immutable/Seq;)I")
+        directRefs shouldNotReferenceOwner JvmInternalName("kettle/vararg/EchoKt")
     }
 
     @Test
@@ -458,17 +460,17 @@ class VarargFixtureTest {
         mergeSpreadOutcome?.getOrThrow() shouldEqual 3
 
         mergeStringRefs.shouldReferenceMember(
-            facadeInternalName,
+            JvmInternalName(facadeInternalName),
             $$"merge$vararg$String",
             "(Lscala/collection/immutable/Seq;)I",
         )
         mergePairRefs.shouldReferenceMember(
-            facadeInternalName,
+            JvmInternalName(facadeInternalName),
             $$"merge$vararg$Pair",
             "(Lscala/collection/immutable/Seq;)I",
         )
-        mergeStringRefs shouldNotReferenceOwner "kettle/vararg/EchoKt"
-        mergePairRefs shouldNotReferenceOwner "kettle/vararg/EchoKt"
+        mergeStringRefs shouldNotReferenceOwner JvmInternalName("kettle/vararg/EchoKt")
+        mergePairRefs shouldNotReferenceOwner JvmInternalName("kettle/vararg/EchoKt")
     }
 
     /** Reads `kettle/vararg/EchoKt.class` directly out of the plain (pre-derivation) fixture jar -- the real,
@@ -581,7 +583,7 @@ class VarargFixtureTest {
             []
         }
         val sortedRefsToSeqSortedOf = sortedRefs.filter {
-            it.ownerInternalName == NES(facadeInternalName) && it.name == NES("sortedOf") &&
+            it.ownerInternalName == JvmInternalName(facadeInternalName) && it.name == NES("sortedOf") &&
                 "Lscala/collection/immutable/Seq;" in it.descriptor
         }
 
@@ -683,6 +685,6 @@ class VarargFixtureTest {
         ) {
             sortedRefsToSeqSortedOf.shouldNotBeEmpty()
         }
-        sortedRefs shouldNotReferenceOwner "kettle/vararg/EchoKt"
+        sortedRefs shouldNotReferenceOwner JvmInternalName("kettle/vararg/EchoKt")
     }
 }

@@ -19,6 +19,7 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Handle
@@ -86,14 +87,14 @@ internal object ReifiedClassVariantRewriter {
     sealed interface Result {
         data class Ok(
             val ops: List<(MethodVisitor) -> Unit>,
-            val extraClasses: Map<NonEmptyString, ByteArray> = emptyMap(),
+            val extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
         ) : Result
 
         data class Skip(val reason: String) : Result
     }
 
-    private val CLASS_TAG = NES("scala/reflect/ClassTag")
-    private val METHOD_TYPE = NES("java/lang/invoke/MethodType")
+    private val CLASS_TAG = JvmInternalName("scala/reflect/ClassTag")
+    private val METHOD_TYPE = JvmInternalName("java/lang/invoke/MethodType")
     private val INIT = NES("<init>")
     private val INSTANCE_FIELD = NES("INSTANCE")
     private const val DEFAULT_SUFFIX = "\$default"
@@ -105,8 +106,8 @@ internal object ReifiedClassVariantRewriter {
         hostName: NonEmptyString,
         hostDescriptor: NonEmptyString,
         reifiedParameterNames: List<NonEmptyString>,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
-        externalClassBytes: (NonEmptyString) -> ByteArray? = { null },
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): Result = rewrite(
         hostBytes,
         hostName,
@@ -122,8 +123,8 @@ internal object ReifiedClassVariantRewriter {
         hostName: NonEmptyString,
         hostDescriptor: NonEmptyString,
         reifiedParameterNames: List<NonEmptyString>,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
-        externalClassBytes: (NonEmptyString) -> ByteArray?,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        externalClassBytes: (JvmInternalName) -> ByteArray?,
         followStub: Boolean,
     ): Result {
         var captured: Capture? = null
@@ -182,7 +183,7 @@ internal object ReifiedClassVariantRewriter {
     }
 
     private data class MethodRef(
-        val owner: NonEmptyString,
+        val owner: JvmInternalName,
         val name: NonEmptyString,
         val descriptor: NonEmptyString
     )
@@ -191,8 +192,8 @@ internal object ReifiedClassVariantRewriter {
         private val reified: List<NonEmptyString>,
         private val hostParameterSlots: Int,
         private val tagSlot: Int,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
-        externalClassBytes: (NonEmptyString) -> ByteArray?,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        externalClassBytes: (JvmInternalName) -> ByteArray?,
         isStatic: Boolean,
     ) : MethodVisitor(APIVersion.ASM9) {
         private val access = ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) }
@@ -216,7 +217,7 @@ internal object ReifiedClassVariantRewriter {
 
         val reifiedConstructCount: Int get() = markerCount + clonedCount
 
-        val clones: Map<NonEmptyString, ByteArray> get() = cloner.clones
+        val clones: Map<JvmInternalName, ByteArray> get() = cloner.clones
         private val labelIndices = mutableSetOf<Int>()
         private val tryCatchOps = mutableListOf<(MethodVisitor) -> Unit>()
 
@@ -240,8 +241,8 @@ internal object ReifiedClassVariantRewriter {
          * input, and a return.
          */
         fun partTarget(
-            hostOwner: NonEmptyString,
-            hostClassBytes: (NonEmptyString) -> ByteArray?,
+            hostOwner: JvmInternalName,
+            hostClassBytes: (JvmInternalName) -> ByteArray?,
         ): Pair<ByteArray, MethodRef>? {
             val target = staticCalls.singleOrNull() ?: return null
             val forwardsOnly = lastReturnIndex >= 0 && instructionCount == loadCount + 2
@@ -363,7 +364,7 @@ internal object ReifiedClassVariantRewriter {
             }
         }
 
-        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
             val pendingKind = pendingKind
             val cls = boxedClassSlot(pendingParameter)
             when {
@@ -402,7 +403,7 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitFieldInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString,
         ) {
@@ -429,7 +430,7 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitMethodInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: NonEmptyString,
             isInterface: Boolean,
@@ -458,7 +459,7 @@ internal object ReifiedClassVariantRewriter {
         }
 
         /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
-        private fun replayClonedSingleton(owner: NonEmptyString) {
+        private fun replayClonedSingleton(owner: JvmInternalName) {
             val target = cloner.cloneName(owner)
             val constructor = cloner.withExtraParameters(NES("()V"))
             add { it.visitTypeInsn(Opcode.NEW, target) }
@@ -471,7 +472,7 @@ internal object ReifiedClassVariantRewriter {
         }
 
         /** The constructor of a cloned class takes the raw classes, then the boxed ones, after its own arguments. */
-        private fun replayClonedConstructorCall(owner: NonEmptyString, descriptor: NonEmptyString) {
+        private fun replayClonedConstructorCall(owner: JvmInternalName, descriptor: NonEmptyString) {
             val target = cloner.cloneName(owner)
             val extended = cloner.withExtraParameters(descriptor)
             add {

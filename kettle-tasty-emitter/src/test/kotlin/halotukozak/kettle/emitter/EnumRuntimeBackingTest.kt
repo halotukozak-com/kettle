@@ -59,9 +59,9 @@ class EnumRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER or AccessFlag.ENUM,
-            NES(internalName),
+            JvmInternalName(internalName),
             signature = "Ljava/lang/Enum<L$internalName;>;",
-            superName = NES("java/lang/Enum"),
+            superName = JvmInternalName("java/lang/Enum"),
         )
 
         entryNames.forEach { name ->
@@ -100,7 +100,7 @@ class EnumRuntimeBackingTest {
             visitVarInsn(Opcode.ILOAD, 2)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Enum"),
+                JvmInternalName("java/lang/Enum"),
                 NES("<init>"),
                 NES("(Ljava/lang/String;I)V"),
                 false,
@@ -113,32 +113,32 @@ class EnumRuntimeBackingTest {
         with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
             visitCode()
             entryNames.forEachIndexed { index, name ->
-                visitTypeInsn(Opcode.NEW, NES(internalName))
+                visitTypeInsn(Opcode.NEW, JvmInternalName(internalName))
                 visitInsn(Opcode.DUP)
                 visitLdcInsn(name)
                 visitLdcInsn(index)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES(internalName),
+                    JvmInternalName(internalName),
                     NES("<init>"),
                     NES("(Ljava/lang/String;I)V"),
                     false,
                 )
                 visitFieldInsn(
                     Opcode.PUTSTATIC,
-                    NES(internalName),
+                    JvmInternalName(internalName),
                     NES(name),
                     NES(descriptor),
                 )
             }
             visitLdcInsn(entryNames.size)
-            visitTypeInsn(Opcode.ANEWARRAY, NES(internalName))
+            visitTypeInsn(Opcode.ANEWARRAY, JvmInternalName(internalName))
             entryNames.forEachIndexed { index, name ->
                 visitInsn(Opcode.DUP)
                 visitLdcInsn(index)
                 visitFieldInsn(
                     Opcode.GETSTATIC,
-                    NES(internalName),
+                    JvmInternalName(internalName),
                     NES(name),
                     NES(descriptor),
                 )
@@ -146,7 +146,7 @@ class EnumRuntimeBackingTest {
             }
             visitFieldInsn(
                 Opcode.PUTSTATIC,
-                NES(internalName),
+                JvmInternalName(internalName),
                 NES($$"$VALUES"),
                 NES(arrayDescriptor),
             )
@@ -165,18 +165,18 @@ class EnumRuntimeBackingTest {
             visitCode()
             visitFieldInsn(
                 Opcode.GETSTATIC,
-                NES(internalName),
+                JvmInternalName(internalName),
                 NES($$"$VALUES"),
                 NES(arrayDescriptor),
             )
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                NES(arrayDescriptor),
+                JvmInternalName(arrayDescriptor),
                 NES("clone"),
                 NES("()Ljava/lang/Object;"),
                 false,
             )
-            visitTypeInsn(Opcode.CHECKCAST, NES(arrayDescriptor))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName(arrayDescriptor))
             visitInsn(Opcode.ARETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -197,12 +197,12 @@ class EnumRuntimeBackingTest {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
-                NES("java/lang/Enum"),
+                JvmInternalName("java/lang/Enum"),
                 NES("valueOf"),
                 NES("(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;"),
                 false,
             )
-            visitTypeInsn(Opcode.CHECKCAST, NES(internalName))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName(internalName))
             visitInsn(Opcode.ARETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -219,9 +219,9 @@ class EnumRuntimeBackingTest {
         val bytes = EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor))
         val facts = ClassFileFacts.read(bytes)
 
-        facts shouldHaveInternalName "kettle/sample/Color$"
-        facts.interfaces shouldContain NES($$"scala/deriving/Mirror$Sum")
-        facts.interfaces shouldContain NES("java/io/Serializable")
+        facts shouldHaveInternalName JvmInternalName("kettle/sample/Color$")
+        facts.interfaces shouldContain JvmInternalName($$"scala/deriving/Mirror$Sum")
+        facts.interfaces shouldContain JvmInternalName("java/io/Serializable")
         facts shouldHaveField ("MODULE$" to "Lkettle/sample/Color$;")
         facts shouldHaveField ("RED" to colorRootDescriptor)
         facts shouldHaveField ("GREEN" to colorRootDescriptor)

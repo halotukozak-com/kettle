@@ -2,7 +2,6 @@ package halotukozak.kettle.emitter.classfile
 
 import dotty.tools.tasty.TastyReader
 import halotukozak.kettle.util.JvmInternalName
-import halotukozak.kettle.util.toNonEmpty
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
@@ -100,7 +99,7 @@ object TastyAttributionPass {
                                 .toString()
                                 .removeSuffix(".class")
                                 .replace(java.io.File.separatorChar, '/')
-                                .toNonEmpty()
+                                .let(::JvmInternalName)
                             val bytes = KettleClassFileWriter.emptyClass(internalName)
                             Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
                             created.add(classFile)

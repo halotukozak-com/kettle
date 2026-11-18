@@ -7,6 +7,7 @@ import halotukozak.kettle.emitter.classfile.isObjectArrayDescriptor
 import halotukozak.kettle.emitter.classfile.isPrimitiveArrayDescriptor
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.catchToNull
@@ -32,7 +33,7 @@ internal object VarargOverloadDisambiguation {
         val host: NonEmptyString,
         /** The element's internal name for a reference array, or the whole array descriptor (`[B`) for a
          *  primitive array; null when the last parameter is not a repeated one. */
-        val varargElementInternalName: NonEmptyString?,
+        val varargElementInternalName: JvmInternalName?,
     )
 
     /**
@@ -89,7 +90,7 @@ internal object VarargOverloadDisambiguation {
             } else {
                 arrayDescriptor.removePrefix("[L").removeSuffix(";")
             }
-            ForwarderDescriptors(facade, host, element)
+            ForwarderDescriptors(facade, host, JvmInternalName(element.toString()))
         }
     }
 
@@ -176,10 +177,12 @@ internal object VarargOverloadDisambiguation {
         'D' to "Double",
     )
 
-    private fun simpleElementName(internalName: NonEmptyString): NonEmptyString =
-        if (internalName.isPrimitiveArrayDescriptor) {
-            NES(PRIMITIVE_ELEMENT_NAMES.getValue(internalName[1]))
+    private fun simpleElementName(internalName: JvmInternalName): String {
+        val name = internalName.toString()
+        return if (internalName.toNonEmptyString().isPrimitiveArrayDescriptor) {
+            PRIMITIVE_ELEMENT_NAMES.getValue(name[1])
         } else {
-            internalName.substringAfterLast('/').substringAfterLast('$')
+            name.substringAfterLast('/').substringAfterLast('$')
         }
+    }
 }

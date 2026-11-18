@@ -64,9 +64,9 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     val classDef = unit.classDef
     val objectDef = unit.objectDef
 
-    val rootInternalName = KettleClassFileWriter.jvmInternalName(unit.packageName, unit.rootName)
+    val rootInternalName = KettleClassFileWriter.internalName(unit.packageName, unit.rootName)
     val moduleInternalName =
-        objectDef?.let { KettleClassFileWriter.jvmInternalName(unit.packageName, it.moduleClassName) }
+        objectDef?.let { KettleClassFileWriter.internalName(unit.packageName, it.moduleClassName) }
 
     val ownSpec = when (unit) {
         is Scala3ObjectUnit -> {

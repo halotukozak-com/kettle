@@ -164,8 +164,8 @@ internal object CaseClassRuntimeBacking {
         }
 
         return ClassFileEditor.moduleClass(
-            module.toNonEmptyString(),
-            [MIRROR_PRODUCT_INTERNAL_NAME.toNonEmptyString(), SERIALIZABLE_INTERNAL_NAME.toNonEmptyString()],
+            module,
+            [MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             applyUnapplyToStringMethods(spec, root, rootDesc, ctorDescriptor)
             reducedApplyMethods(defaultApplies, root, rootDesc)
@@ -359,7 +359,7 @@ internal object CaseClassRuntimeBacking {
 
         val augmentedRoot = ClassFileEditor.augment(
             rootClassBytes,
-            addInterfaces = [PRODUCT_INTERNAL_NAME.toNonEmptyString(), SERIALIZABLE_INTERNAL_NAME.toNonEmptyString()],
+            addInterfaces = [PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             emitAccessorMethods(root, realAccessors)
             emitCopyMethods(spec, root, ctorDescriptor, realAccessors)
@@ -491,19 +491,19 @@ internal object CaseClassRuntimeBacking {
 
 /** The shared IOOBE block: `NEW ...; DUP; ILOAD indexSlot; Integer.toString; <init>(String); ATHROW`. */
 internal fun MethodVisitor.throwIndexOutOfBounds(indexSlot: Int) {
-    visitTypeInsn(Opcode.NEW, NES("java/lang/IndexOutOfBoundsException"))
+    visitTypeInsn(Opcode.NEW, JvmInternalName("java/lang/IndexOutOfBoundsException"))
     visitInsn(Opcode.DUP)
     visitVarInsn(Opcode.ILOAD, indexSlot)
     visitMethodInsn(
         Opcode.INVOKESTATIC,
-        NES("java/lang/Integer"),
+        JvmInternalName("java/lang/Integer"),
         NES("toString"),
         NES("(I)Ljava/lang/String;"),
         false,
     )
     visitMethodInsn(
         Opcode.INVOKESPECIAL,
-        NES("java/lang/IndexOutOfBoundsException"),
+        JvmInternalName("java/lang/IndexOutOfBoundsException"),
         CONSTRUCTOR_NAME,
         NES("(Ljava/lang/String;)V"),
         false,
