@@ -95,18 +95,12 @@ class Scala3TastyEmitter {
             // `RuntimeBackingSpec` sidecar written below drives `RuntimeBackingPass` ->
             // `ModuleFacadeRuntimeBacking.apply` after kotlinc has run, which overwrites this placeholder with a
             // real `MODULE$` plus forwarder bodies.
-            unit.moduleClassPath?.let { relative ->
-                val moduleName =
-                    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
-                    @Suppress("ForbiddenMethodCall")
-                    requireNotNull(unit.objectDef) {
-                        "moduleClassPath is derived from objectDef, so objectDef is non-null whenever moduleClassPath is"
-                    }.moduleClassName
-                val path = outDir.resolve(relative)
+            unit.objectDef?.let { objectDef ->
+                val path = tastyPath.resolveSibling("${objectDef.moduleClassName}.class")
                 Files.write(
                     path,
                     KettleClassFileWriter.emptyClass(
-                        KettleClassFileWriter.internalName(unit.packageName, moduleName),
+                        KettleClassFileWriter.internalName(unit.packageName, objectDef.moduleClassName),
                     ),
                 )
                 add(path)
