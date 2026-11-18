@@ -310,7 +310,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubTopsKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/TopsKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/TopsKt")) {
                 hostBytes
             }
         }
@@ -387,8 +387,8 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val [partBytes, facadeBytes] = stubMultifilePartAndFacade()
         val classes = mapOf(
-            NES("kettle/sample/TopsKt___Part") to partBytes,
-            NES("kettle/sample/TopsKt") to facadeBytes,
+            JvmInternalName("kettle/sample/TopsKt___Part") to partBytes,
+            JvmInternalName("kettle/sample/TopsKt") to facadeBytes,
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> classes[host] }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
@@ -424,7 +424,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubSoloBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/Solo")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/Solo")) {
                 hostBytes
             }
         }
@@ -463,7 +463,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubMathHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/MathHost")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/MathHost")) {
                 hostBytes
             }
         }
@@ -541,7 +541,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubTopsKtWrongDescriptorBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/TopsKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/TopsKt")) {
                 hostBytes
             }
         }
@@ -694,8 +694,8 @@ class ModuleFacadeRuntimeBackingTest {
         val companionBytes = stubPointCompanionBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             when (host) {
-                NES(outerInternalName) -> outerBytes
-                NES(companionInternalName) -> companionBytes
+                JvmInternalName(outerInternalName) -> outerBytes
+                JvmInternalName(companionInternalName) -> companionBytes
                 else -> null
             }
         }
@@ -728,7 +728,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubSoloBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/Solo")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/Solo")) {
                 hostBytes
             }
         }
@@ -812,7 +812,7 @@ class ModuleFacadeRuntimeBackingTest {
         val spec = mangledStretchSpec()
         val hostBytes = stubMetersKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/MetersKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/MetersKt")) {
                 hostBytes
             }
         }
@@ -858,7 +858,7 @@ class ModuleFacadeRuntimeBackingTest {
         }
         val hostBytes = cw.toByteArray()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/MetersKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/MetersKt")) {
                 hostBytes
             }
         }
@@ -903,7 +903,7 @@ class ModuleFacadeRuntimeBackingTest {
         }
         val hostBytes = cw.toByteArray()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/MetersKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/MetersKt")) {
                 hostBytes
             }
         }
@@ -941,7 +941,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubTopsKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(exactSpec) { host ->
-            ifOrNull(host == NES("kettle/sample/TopsKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/TopsKt")) {
                 hostBytes
             }
         }
@@ -1048,7 +1048,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubVarargKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/VarargKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/VarargKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
@@ -1103,7 +1103,7 @@ class ModuleFacadeRuntimeBackingTest {
         // moved to hostDescriptor, never the facade's own Seq-shaped descriptor.
         val hostBytes = stubTopsKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/VarargKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/VarargKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         val reason = withClue("skips were: ${result.value.skippedMembers}") {
@@ -1164,7 +1164,7 @@ class ModuleFacadeRuntimeBackingTest {
             )
             val hostBytes = stubPrimitiveVarargHostBytes(arrayDescriptor)
             val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-                ifOrNull(host == NES("kettle/sample/PrimitivesKt")) { hostBytes }
+                ifOrNull(host == JvmInternalName("kettle/sample/PrimitivesKt")) { hostBytes }
             }
             result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
             withClue(arrayDescriptor) {
@@ -1271,7 +1271,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubMergeKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/MergeKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/MergeKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()

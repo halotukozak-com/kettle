@@ -1,6 +1,6 @@
 package halotukozak.kettle.emitter.classfile
 
-import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.JvmInternalName
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -25,7 +25,7 @@ object RuntimeBackingPass {
     )
 
     /** Walks [rootDir], applies every `.kettle-backing` sidecar found, and deletes each sidecar afterwards. */
-    fun run(rootDir: Path, externalClassBytes: (NonEmptyString) -> ByteArray? = { null }): Report {
+    fun run(rootDir: Path, externalClassBytes: (JvmInternalName) -> ByteArray? = { null }): Report {
         if (!Files.isDirectory(rootDir)) return Report()
 
         val backedFiles = mutableListOf<Path>()
@@ -508,7 +508,7 @@ object RuntimeBackingPass {
     private fun applyModuleFacade(
         spec: RuntimeBackingSpec.ModuleFacade,
         rootDir: Path,
-        externalClassBytes: (NonEmptyString) -> ByteArray?,
+        externalClassBytes: (JvmInternalName) -> ByteArray?,
         backedFiles: MutableList<Path>,
         skippedReasons: MutableList<String>,
     ) {
@@ -523,7 +523,7 @@ object RuntimeBackingPass {
             is BackingResult.Backed -> {
                 val module = requireNotNull(spec.moduleInternalName) {
                     "${spec.rootInternalName}: a ModuleFacade spec always has a module"
-                }.toNonEmptyString()
+                }
                 val moduleClassFile = rootDir.resolve("$module.class")
                 Files.createDirectories(moduleClassFile.parent)
                 Files.write(moduleClassFile, result.value.moduleBytes)
@@ -549,7 +549,7 @@ object RuntimeBackingPass {
                     if (Files.exists(parentClassFile)) {
                         val patch = ClassFileEditor.addPermittedSubclass(
                             Files.readAllBytes(parentClassFile),
-                            module,
+                            module.toNonEmptyString(),
                         )
                         if (patch is ClassFileEditor.PermittedSubclassPatch.Patched) {
                             Files.write(parentClassFile, patch.classBytes)

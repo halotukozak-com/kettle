@@ -145,7 +145,7 @@ class SuspendRuntimeBackingTest {
         // this forwarder against a real (hand-built) host class and emits it with ZERO skips.
         val hostBytes = stubSuspKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/SuspKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
@@ -197,7 +197,7 @@ class SuspendRuntimeBackingTest {
         )
         val hostBytes = stubSuspKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/SuspKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
@@ -243,7 +243,7 @@ class SuspendRuntimeBackingTest {
         val brokenHostBytes = cw.toByteArray()
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/SuspKt")) { brokenHostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/SuspKt")) { brokenHostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers shouldHaveSize 1
@@ -311,7 +311,7 @@ class SuspendRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/SuspKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
@@ -576,7 +576,7 @@ class SuspendRuntimeBackingTest {
                 )
             }
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == forwarder.hostInternalName.toNonEmptyString()) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes
             }
         }
@@ -639,7 +639,7 @@ class SuspendRuntimeBackingTest {
                 visitInsn(Opcode.ACONST_NULL)
             }
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == forwarder.hostInternalName.toNonEmptyString()) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes
             }
         }
@@ -672,7 +672,7 @@ class SuspendRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == forwarder.hostInternalName.toNonEmptyString()) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes
             }
         }
@@ -731,7 +731,7 @@ class SuspendRuntimeBackingTest {
                 )
             }
         val syncResult = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == forwarder.hostInternalName.toNonEmptyString()) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 syncHostBytes
             }
         }
@@ -776,7 +776,7 @@ class SuspendRuntimeBackingTest {
                 )
             }
         val suspendedResult = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == forwarder.hostInternalName.toNonEmptyString()) {
+            ifOrNull(host == forwarder.hostInternalName) {
                 suspendedHostBytes
             }
         }
