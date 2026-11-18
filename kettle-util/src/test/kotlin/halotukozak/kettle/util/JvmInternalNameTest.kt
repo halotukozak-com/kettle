@@ -46,6 +46,16 @@ class JvmInternalNameTest {
     }
 
     @Test
+    fun `is a CharSequence so string predicates work without toString`() {
+        val name = JvmInternalName($$"kettle/sample/Point$DefaultImpls")
+        (name as CharSequence).length shouldEqual 32
+        name.endsWith($$"$DefaultImpls") shouldEqual true
+        name.startsWith("kettle/") shouldEqual true
+        name.contains("sample") shouldEqual true
+        name[0] shouldEqual 'k'
+    }
+
+    @Test
     fun `toNonEmptyString bridges to the shared name type`() {
         JvmInternalName("kettle/sample/Widget").toNonEmptyString() shouldEqual NES("kettle/sample/Widget")
     }

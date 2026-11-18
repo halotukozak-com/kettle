@@ -104,11 +104,11 @@ class AbstractMemberDefaultArgumentAcceptanceTest {
             (
                 refs.singleOrNull { it.name == NES($$"bar$default") }
                     ?: refs.singleOrNull {
-                        it.ownerInternalName.toString().endsWith($$"$DefaultImpls") && it.name == NES($$"bar$default")
+                        it.ownerInternalName.endsWith($$"$DefaultImpls") && it.name == NES($$"bar$default")
                     }
             ).shouldNotBeNull()
         }
-        val hostIsInterface = !barDefaultRef.ownerInternalName.toString().endsWith($$"$DefaultImpls")
+        val hostIsInterface = !barDefaultRef.ownerInternalName.endsWith($$"$DefaultImpls")
         barDefaultRef.kind shouldEqual (if (hostIsInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD)
 
         val bazDefaultRef = refs.single { it.name == NES($$"baz$default") }

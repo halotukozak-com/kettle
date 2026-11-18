@@ -9,7 +9,7 @@ private const val FACADE_SUFFIX = $$"$package$"
 
 /** Every reference is owned by a derived package facade, an owner whose internal name ends in `$package$`. */
 fun resolveToPackageFacade(): Matcher<Collection<MemberRef>> = Matcher { refs ->
-    val bypassing = refs.filterNot { it.ownerInternalName.toString().endsWith(FACADE_SUFFIX) }
+    val bypassing = refs.filterNot { it.ownerInternalName.endsWith(FACADE_SUFFIX) }
     MatcherResult(
         bypassing.isEmpty(),
         {

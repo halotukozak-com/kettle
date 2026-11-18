@@ -5,7 +5,9 @@ package halotukozak.kettle.util
  * `ANEWARRAY` (`[I`, `[Ljava/lang/String;`). Never a dotted name and never a method or field descriptor.
  */
 @JvmInline
-value class JvmInternalName(private val value: String) : Comparable<JvmInternalName> {
+value class JvmInternalName(private val value: String) :
+    CharSequence,
+    Comparable<JvmInternalName> {
     init {
         require(value.isNotBlank()) { "an internal name is never blank" }
         require('.' !in value) { "'$value' is a dotted name, not an internal name" }
@@ -23,7 +25,11 @@ value class JvmInternalName(private val value: String) : Comparable<JvmInternalN
 
     fun child(nestedSimpleName: String): JvmInternalName = JvmInternalName("$value\$$nestedSimpleName")
 
-    fun startsWith(prefix: String): Boolean = value.startsWith(prefix)
+    override val length: Int get() = value.length
+
+    override fun get(index: Int): Char = value[index]
+
+    override fun subSequence(startIndex: Int, endIndex: Int): CharSequence = value.subSequence(startIndex, endIndex)
 
     fun toNonEmptyString(): NonEmptyString = NES(value)
 
