@@ -2,6 +2,7 @@
 
 package halotukozak.kettle.emitter.classfile
 
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.emitter.asm.APIVersion
 import halotukozak.kettle.emitter.asm.AccessFlag
 import halotukozak.kettle.emitter.asm.ClassFileVersion
@@ -71,7 +72,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 ),
             ],
         )
-        return Scala3SourceUnit(PKG, NES("Ruler"), classDef)
+        return Scala3ClassUnit(PKG, NES("Ruler"), classDef)
     }
 
     @Test
@@ -454,7 +455,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             isAbstract = isAbstract,
             isSealed = isSealed,
         )
-        return Scala3SourceUnit(PKG, NES("Box"), classDef)
+        return Scala3ClassUnit(PKG, NES("Box"), classDef)
     }
 
     @Test

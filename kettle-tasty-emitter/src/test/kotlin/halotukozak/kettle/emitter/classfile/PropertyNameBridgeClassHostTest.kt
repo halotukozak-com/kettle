@@ -1,7 +1,7 @@
 package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.model.scala3.Scala3ClassDef
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.util.NES
@@ -98,11 +98,10 @@ class PropertyNameBridgeClassHostTest {
         )
         val spec = RuntimeBackingSpec
             .of(
-                Scala3SourceUnit(
+                Scala3ClassUnit(
                     NES("kettle.sample"),
                     NES("AbstractBody"),
                     classDef,
-                    objectDef = null,
                 ),
             ).shouldBeInstanceOf<RuntimeBackingSpec.DirectBoxBridgeRoot>()
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, abstractHostBytes())
