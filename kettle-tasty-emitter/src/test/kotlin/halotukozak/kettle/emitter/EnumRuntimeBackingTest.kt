@@ -12,6 +12,7 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveInternalName
 import halotukozak.kettle.testkit.shouldHaveMethod
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
@@ -33,8 +34,8 @@ import java.lang.reflect.InvocationTargetException
  */
 class EnumRuntimeBackingTest {
     private val colorSpec = RuntimeBackingSpec.EnumClass(
-        rootInternalName = NES("kettle/sample/Color"),
-        moduleInternalName = NES("kettle/sample/Color$"),
+        rootInternalName = JvmInternalName("kettle/sample/Color"),
+        moduleInternalName = JvmInternalName("kettle/sample/Color$"),
         simpleName = NES("Color"),
         entryNames = [NES("RED"), NES("GREEN"), NES("BLUE")],
     )
@@ -396,8 +397,8 @@ class EnumRuntimeBackingTest {
     }
 
     private val propertySpec = RuntimeBackingSpec.EnumClass(
-        rootInternalName = NES("kettle/sample/Color"),
-        moduleInternalName = NES("kettle/sample/Color$"),
+        rootInternalName = JvmInternalName("kettle/sample/Color"),
+        moduleInternalName = JvmInternalName("kettle/sample/Color$"),
         simpleName = NES("Color"),
         entryNames = [NES("RED"), NES("GREEN"), NES("BLUE")],
         accessors = [

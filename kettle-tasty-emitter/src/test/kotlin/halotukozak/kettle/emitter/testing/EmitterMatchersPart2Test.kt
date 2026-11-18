@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingPass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.support.shouldHaveNoVarargElement
 import halotukozak.kettle.emitter.support.shouldHaveVarargElement
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.string.shouldContain
@@ -16,9 +17,9 @@ class EmitterMatchersPart2Test {
     private fun forwarder(varargElement: String?) = RuntimeBackingSpec.Forwarder(
         name = NES("routes"),
         descriptor = NES("(Lscala/collection/immutable/Seq;)I"),
-        hostInternalName = NES("kettle/sample/VarargKt"),
+        hostInternalName = JvmInternalName("kettle/sample/VarargKt"),
         hostIsStatic = true,
-        varargElementInternalName = varargElement?.let { NES(it) },
+        varargElementInternalName = varargElement?.let { JvmInternalName(it) },
     )
 
     @Test

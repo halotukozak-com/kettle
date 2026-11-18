@@ -19,6 +19,7 @@ import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.shouldHaveAccessFlag
 import halotukozak.kettle.testkit.shouldNotHaveAccessFlag
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -126,7 +127,7 @@ class DefaultForwarderRuntimeBackingTest {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
             descriptor = NES("(I)I"),
-            hostInternalName = NES("kettle/sample/F"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
             defaultMethodDescriptor = NES("(IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
@@ -142,7 +143,7 @@ class DefaultForwarderRuntimeBackingTest {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
             descriptor = NES("(II)I"),
-            hostInternalName = NES("kettle/sample/F"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
             defaultMethodDescriptor = NES("(IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
@@ -167,7 +168,7 @@ class DefaultForwarderRuntimeBackingTest {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
             descriptor = NES("(Lkotlin/Result;)Lkotlin/Result;"),
-            hostInternalName = NES("kettle/sample/F"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
             defaultMethodDescriptor = NES("(Ljava/lang/Object;IILjava/lang/Object;)Ljava/lang/Object;"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
@@ -193,7 +194,7 @@ class DefaultForwarderRuntimeBackingTest {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
             descriptor = NES("(JJ)J"),
-            hostInternalName = NES("kettle/sample/F"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
             defaultMethodDescriptor = NES("(JJJILjava/lang/Object;)J"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
@@ -219,7 +220,7 @@ class DefaultForwarderRuntimeBackingTest {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
             descriptor = NES("(II)I"),
-            hostInternalName = NES("kettle/sample/Box"),
+            hostInternalName = JvmInternalName("kettle/sample/Box"),
             defaultMethodDescriptor = NES("(Lkettle/sample/Box;IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
             mask = 2,
@@ -246,7 +247,7 @@ class DefaultForwarderRuntimeBackingTest {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
             descriptor = NES("(Lkettle/sample/Box;I)I"),
-            hostInternalName = NES("kettle/sample/F"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
             defaultMethodDescriptor = NES("(Lkettle/sample/Box;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 2,
@@ -271,7 +272,7 @@ class DefaultForwarderRuntimeBackingTest {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
             descriptor = NES("(Lkettle/sample/Box;II)I"),
-            hostInternalName = NES("kettle/sample/F"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
             defaultMethodDescriptor = NES("(Lkettle/sample/Box;IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 2,
@@ -371,14 +372,14 @@ class DefaultForwarderRuntimeBackingTest {
 
     private fun defaultForwarderSpec(rootInternalName: String): RuntimeBackingSpec.DefaultForward =
         RuntimeBackingSpec.DefaultForward(
-            rootInternalName = NES(rootInternalName),
+            rootInternalName = JvmInternalName(rootInternalName),
             moduleInternalName = null,
             simpleName = NES("Svc"),
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
                     name = NES("bar"),
                     descriptor = NES("()Ljava/lang/String;"),
-                    hostInternalName = NES(rootInternalName),
+                    hostInternalName = JvmInternalName(rootInternalName),
                     defaultMethodDescriptor = NES("(L$rootInternalName;IILjava/lang/Object;)Ljava/lang/String;"),
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                     mask = 1,
@@ -492,7 +493,7 @@ class DefaultForwarderRuntimeBackingTest {
         // "apply$default" that kotlinc never compiles.
         val root = NES("kettle/sample/CfgFactoryKt")
         val spec = RuntimeBackingSpec.DefaultForward(
-            rootInternalName = root,
+            rootInternalName = JvmInternalName(root.toString()),
             moduleInternalName = null,
             simpleName = NES("Cfg"),
             defaultForwarders = [
@@ -500,7 +501,7 @@ class DefaultForwarderRuntimeBackingTest {
                     name = NES("apply"),
                     hostName = NES("Cfg"),
                     descriptor = NES("(I)Lkettle/sample/Cfg;"),
-                    hostInternalName = root,
+                    hostInternalName = JvmInternalName(root.toString()),
                     defaultMethodDescriptor = NES("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
                     receiverSource = DefaultReceiverSource.NONE,
                     mask = 1,
@@ -530,7 +531,7 @@ class DefaultForwarderRuntimeBackingTest {
             name = NES("apply"),
             hostName = NES("Cfg"),
             descriptor = NES("(I)Lkettle/sample/Cfg;"),
-            hostInternalName = NES("kettle/sample/CfgFactoryKt"),
+            hostInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
             defaultMethodDescriptor = NES("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 1,

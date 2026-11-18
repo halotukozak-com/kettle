@@ -41,7 +41,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      * a crash, never emitted bytecode.
      */
     fun resolve(bridge: RuntimeBackingSpec.ValueClassMemberBridge, table: ClassMemberTable): BackingResult<Target> {
-        val loc = bridge.hostInternalName dot bridge.name dot bridge.descriptor
+        val loc = bridge.hostInternalName.toNonEmptyString() dot bridge.name dot bridge.descriptor
         val hostDescriptor = hostDescriptorOf(bridge)
 
         // table.mangledCandidates returns bare names (its own descriptor suffix already stripped); map

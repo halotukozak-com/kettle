@@ -18,6 +18,7 @@ import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Ok
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter.Result.Skip
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.throwables.shouldThrow
@@ -984,14 +985,14 @@ class ReifiedClassVariantRewriterTest {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("guarded"),
             descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
-            hostInternalName = rkt,
+            hostInternalName = JvmInternalName(rkt.toString()),
             hostIsStatic = true,
             hostDescriptor = NES("(Ljava/lang/Object;)Z"),
             reifiedClassParams = [NES("T")],
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/Tops\$package"),
-            moduleInternalName = NES("kettle/sample/Tops\$package\$"),
+            rootInternalName = JvmInternalName("kettle/sample/Tops\$package"),
+            moduleInternalName = JvmInternalName("kettle/sample/Tops\$package\$"),
             simpleName = NES("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
         )
@@ -1027,7 +1028,7 @@ class ReifiedClassVariantRewriterTest {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("isA"),
             descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
-            hostInternalName = rkt,
+            hostInternalName = JvmInternalName(rkt.toString()),
             hostIsStatic = true,
             hostDescriptor = NES("(Ljava/lang/Object;)Z"),
             reifiedClassParams = [NES("T")],
@@ -1036,8 +1037,8 @@ class ReifiedClassVariantRewriterTest {
             forwarder
 
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/Tops\$package"),
-            moduleInternalName = NES("kettle/sample/Tops\$package\$"),
+            rootInternalName = JvmInternalName("kettle/sample/Tops\$package"),
+            moduleInternalName = JvmInternalName("kettle/sample/Tops\$package\$"),
             simpleName = NES("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
         )
@@ -1068,7 +1069,7 @@ class ReifiedClassVariantRewriterTest {
         val full = RuntimeBackingSpec.Forwarder(
             name = NES("isA"),
             descriptor = NES("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
-            hostInternalName = rkt,
+            hostInternalName = JvmInternalName(rkt.toString()),
             hostIsStatic = true,
             hostDescriptor = NES("(Ljava/lang/Object;)Z"),
             reifiedClassParams = [NES("T")],
@@ -1076,7 +1077,7 @@ class ReifiedClassVariantRewriterTest {
         val dropped = RuntimeBackingSpec.DefaultForwarder(
             name = NES("isA"),
             descriptor = NES("(Lscala/reflect/ClassTag;)Z"),
-            hostInternalName = rkt,
+            hostInternalName = JvmInternalName(rkt.toString()),
             defaultMethodDescriptor = NES("(Ljava/lang/Object;ILjava/lang/Object;)Z"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 1,
@@ -1084,8 +1085,8 @@ class ReifiedClassVariantRewriterTest {
             reifiedClassParams = [NES("T")],
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/Tops\$package"),
-            moduleInternalName = NES("kettle/sample/Tops\$package\$"),
+            rootInternalName = JvmInternalName("kettle/sample/Tops\$package"),
+            moduleInternalName = JvmInternalName("kettle/sample/Tops\$package\$"),
             simpleName = NES("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [full], defaultForwarders = [dropped]),
         )
@@ -1328,14 +1329,14 @@ class ReifiedClassVariantRewriterTest {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES("matcher"),
             descriptor = NES("(Lscala/reflect/ClassTag;)Ljava/lang/Object;"),
-            hostInternalName = rkt,
+            hostInternalName = JvmInternalName(rkt.toString()),
             hostIsStatic = true,
             hostDescriptor = NES("()Ljava/lang/Object;"),
             reifiedClassParams = [NES("T")],
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/Tops\$package"),
-            moduleInternalName = NES("kettle/sample/Tops\$package\$"),
+            rootInternalName = JvmInternalName("kettle/sample/Tops\$package"),
+            moduleInternalName = JvmInternalName("kettle/sample/Tops\$package\$"),
             simpleName = NES("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
         )

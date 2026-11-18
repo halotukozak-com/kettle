@@ -39,7 +39,7 @@ internal object InterfaceStaticForwarderRuntimeBacking {
                     if (viaDefaultImpls) {
                         emitBody(Opcode.INVOKESTATIC, defaultImplsOwner, name, staticDescriptor, false)
                     } else {
-                        emitBody(Opcode.INVOKESPECIAL, spec.rootInternalName, name, descriptor, true)
+                        emitBody(Opcode.INVOKESPECIAL, spec.rootInternalName.toNonEmptyString(), name, descriptor, true)
                     }
                 }
             }

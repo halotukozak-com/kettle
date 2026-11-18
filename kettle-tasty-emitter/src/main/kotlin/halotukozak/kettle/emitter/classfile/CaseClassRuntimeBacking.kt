@@ -149,8 +149,8 @@ internal object CaseClassRuntimeBacking {
         skippedForwarders: MutableList<String> = [],
         defaultApplies: List<RuntimeBackingSpec.CtorDefaultForwarder> = [],
     ): ByteArray {
-        val root = spec.rootInternalName
-        val module = requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
+        val root = spec.rootInternalName.toNonEmptyString()
+        val module = requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }.toNonEmptyString()
         val rootDesc = "L$root;"
 
         val hostShapes = mutableMapOf<NonEmptyString, ClassMemberTable?>()
@@ -335,7 +335,7 @@ internal object CaseClassRuntimeBacking {
         hostClassBytes: (NonEmptyString) -> ByteArray? = { null },
     ): BackingResult<Applied> {
         val shape = readRootShape(rootClassBytes)
-        val root = spec.rootInternalName
+        val root = spec.rootInternalName.toNonEmptyString()
 
         val realDescriptors = spec.accessors.map { (name) ->
             shape.fieldDescriptors[name] ?: return BackingResult.Skipped(

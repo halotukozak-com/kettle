@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.classfile
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.replace
@@ -63,6 +64,9 @@ object KettleClassFileWriter {
     /** Convenience: `("kettle.emitted", "Solo$")` -> `kettle/emitted/Solo$`. */
     fun internalName(packageName: NonEmptyString?, simpleName: NonEmptyString): NonEmptyString =
         if (packageName == null) simpleName else packageName.replace('.', '/') + "/" + simpleName
+
+    fun jvmInternalName(packageName: NonEmptyString?, simpleName: NonEmptyString): JvmInternalName =
+        JvmInternalName(internalName(packageName, simpleName).toString())
 
     private fun ByteArrayOutputStream.writeUtf8(text: String) {
         val bytes = text.toByteArray(Charsets.UTF_8)

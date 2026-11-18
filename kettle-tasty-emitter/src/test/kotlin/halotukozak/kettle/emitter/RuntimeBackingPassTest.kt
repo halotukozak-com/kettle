@@ -30,6 +30,7 @@ import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.shouldNotHaveMethod
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.urlClassLoaderOf
@@ -168,8 +169,8 @@ class RuntimeBackingPassTest {
     }
 
     private val colorSpec = RuntimeBackingSpec.EnumClass(
-        rootInternalName = NES("kettle/sample/Color"),
-        moduleInternalName = NES($$"kettle/sample/Color$"),
+        rootInternalName = JvmInternalName("kettle/sample/Color"),
+        moduleInternalName = JvmInternalName($$"kettle/sample/Color$"),
         simpleName = NES("Color"),
         entryNames = [NES("RED"), NES("GREEN"), NES("BLUE")],
     )
@@ -346,15 +347,15 @@ class RuntimeBackingPassTest {
     // ---- 08-05: MODULE_FACADE sidecars ----
 
     private val facadeSpec = RuntimeBackingSpec.ModuleFacade(
-        rootInternalName = NES($$"kettle/sample/Tops$package"),
-        moduleInternalName = NES($$"kettle/sample/Tops$package$"),
+        rootInternalName = JvmInternalName($$"kettle/sample/Tops$package"),
+        moduleInternalName = JvmInternalName($$"kettle/sample/Tops$package$"),
         simpleName = NES("Tops"),
         facade = RuntimeBackingSpec.FacadeForwarders(
             forwarders = [
                 RuntimeBackingSpec.Forwarder(
                     name = NES("greet"),
                     descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
-                    hostInternalName = NES("kettle/sample/TopsKt"),
+                    hostInternalName = JvmInternalName("kettle/sample/TopsKt"),
                     hostIsStatic = true,
                 ),
             ],
@@ -428,14 +429,14 @@ class RuntimeBackingPassTest {
     // ---- 08-07: two sidecars for one Scala3TastyEmitter.writeTo call (a unit plus its nested case class) ----
 
     private val nestedLeftSpec = RuntimeBackingSpec.CaseClass(
-        rootInternalName = NES($$"kettle/sample/Either$Left"),
-        moduleInternalName = NES($$"kettle/sample/Either$Left$"),
+        rootInternalName = JvmInternalName($$"kettle/sample/Either$Left"),
+        moduleInternalName = JvmInternalName($$"kettle/sample/Either$Left$"),
         simpleName = NES("Left"),
         accessors = [RuntimeBackingSpec.Accessor(NES("value"), NES("I"))],
     )
     private val nestedRightSpec = nestedLeftSpec.copy(
-        rootInternalName = NES($$"kettle/sample/Either$Right"),
-        moduleInternalName = NES($$"kettle/sample/Either$Right$"),
+        rootInternalName = JvmInternalName($$"kettle/sample/Either$Right"),
+        moduleInternalName = JvmInternalName($$"kettle/sample/Either$Right$"),
         simpleName = NES("Right"),
     )
 
@@ -539,10 +540,10 @@ class RuntimeBackingPassTest {
     ) {
         Files.createDirectories(tmp.resolve("kettle/sample"))
         val dotSpec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/Dot"),
-            moduleInternalName = NES($$"kettle/sample/Dot$"),
+            rootInternalName = JvmInternalName("kettle/sample/Dot"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Dot$"),
             simpleName = NES("Dot"),
-            interfaceInternalNames = [NES("kettle/sample/Shape")],
+            interfaceInternalNames = [JvmInternalName("kettle/sample/Shape")],
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -720,7 +721,7 @@ class RuntimeBackingPassTest {
     }
 
     private fun leafAccessorSpec(isMutable: Boolean = false) = RuntimeBackingSpec.PlainAccessors(
-        rootInternalName = NES("kettle/sample/Leaf"),
+        rootInternalName = JvmInternalName("kettle/sample/Leaf"),
         moduleInternalName = null,
         simpleName = NES("Leaf"),
         accessors = [RuntimeBackingSpec.Accessor(NES("size"), NES("I"), isMutable = isMutable)],
@@ -970,7 +971,7 @@ class RuntimeBackingPassTest {
         writeSidecar(
             tmp,
             RuntimeBackingSpec.PlainAccessors(
-                rootInternalName = NES("kettle/sample/Leaf"),
+                rootInternalName = JvmInternalName("kettle/sample/Leaf"),
                 moduleInternalName = null,
                 simpleName = NES("Leaf"),
                 accessors = [
@@ -1100,7 +1101,7 @@ class RuntimeBackingPassTest {
         writeSidecar(
             tmp,
             RuntimeBackingSpec.PlainAccessors(
-                rootInternalName = NES("kettle/sample/IntCell"),
+                rootInternalName = JvmInternalName("kettle/sample/IntCell"),
                 moduleInternalName = null,
                 simpleName = NES("IntCell"),
                 accessors = [RuntimeBackingSpec.Accessor(NES("value"), NES("Ljava/lang/Integer;"), isMutable = true)],
@@ -1135,7 +1136,7 @@ class RuntimeBackingPassTest {
     )
 
     private fun interfaceStaticForwardersSpec() = RuntimeBackingSpec.InterfaceStaticForwarders(
-        rootInternalName = NES("kettle/sample/Greeter"),
+        rootInternalName = JvmInternalName("kettle/sample/Greeter"),
         moduleInternalName = null,
         simpleName = NES("Greeter"),
     )
@@ -1168,14 +1169,14 @@ class RuntimeBackingPassTest {
         @TempDir tmp: Path,
     ) {
         val defaultForwardSpec = RuntimeBackingSpec.DefaultForward(
-            rootInternalName = NES("kettle/sample/Greeter"),
+            rootInternalName = JvmInternalName("kettle/sample/Greeter"),
             moduleInternalName = null,
             simpleName = NES("Greeter"),
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
                     name = NES("hello"),
                     descriptor = NES("()Ljava/lang/String;"),
-                    hostInternalName = NES("kettle/sample/Greeter"),
+                    hostInternalName = JvmInternalName("kettle/sample/Greeter"),
                     defaultMethodDescriptor = NES("(Lkettle/sample/Greeter;IJILjava/lang/Object;)Ljava/lang/String;"),
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                     mask = 3,

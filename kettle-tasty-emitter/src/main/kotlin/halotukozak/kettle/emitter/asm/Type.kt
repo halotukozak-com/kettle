@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.asm
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import java.lang.reflect.Constructor
@@ -79,6 +80,8 @@ value class Type private constructor(val underlying: ASMType) {
         fun getType(method: Method): Type = Type(ASMType.getType(method))
 
         fun getObjectType(internalName: NonEmptyString): Type = Type(ASMType.getObjectType(internalName.toString()))
+
+        fun getObjectType(internalName: JvmInternalName): Type = getObjectType(internalName.toNonEmptyString())
 
         fun getMethodType(methodDescriptor: NonEmptyString): Type =
             Type(ASMType.getMethodType(methodDescriptor.toString()))

@@ -2,6 +2,7 @@ package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.replace
 
@@ -63,8 +64,8 @@ enum class DefaultReceiverSource {
  * `RuntimeBackingSpec.Companion` so every `RuntimeBackingSpec.xxx(...)` call site keeps working unchanged.
  */
 sealed interface RuntimeBackingSpec {
-    val rootInternalName: NonEmptyString
-    val moduleInternalName: NonEmptyString?
+    val rootInternalName: JvmInternalName
+    val moduleInternalName: JvmInternalName?
     val simpleName: NonEmptyString
 
     /**
@@ -73,8 +74,8 @@ sealed interface RuntimeBackingSpec {
      * `apply`/`unapply`.
      */
     data class CaseClass(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val accessors: List<Accessor> = [],
         val facade: FacadeForwarders? = null,
@@ -89,8 +90,8 @@ sealed interface RuntimeBackingSpec {
      * (companions are fully synthesized, never forwarded; see [allFor]'s own enum branch).
      */
     data class EnumClass(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val entryNames: List<NonEmptyString> = [],
         val accessors: List<Accessor> = [],
@@ -101,18 +102,18 @@ sealed interface RuntimeBackingSpec {
      * always built here (never null), unlike [CaseClass]'s own.
      */
     data class ModuleFacade(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val facade: FacadeForwarders,
-        val parentInternalName: NonEmptyString? = null,
-        val interfaceInternalNames: List<NonEmptyString> = [],
+        val parentInternalName: JvmInternalName? = null,
+        val interfaceInternalNames: List<JvmInternalName> = [],
     ) : RuntimeBackingSpec
 
     /** A plain (non-case, non-enum) class's own constructor `val`/`var` property accessors. */
     data class PlainAccessors(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val accessors: List<Accessor> = [],
     ) : RuntimeBackingSpec
@@ -121,16 +122,16 @@ sealed interface RuntimeBackingSpec {
      *  forwarder calls. Always applied after every other spec that adds members to the same interface, so it
      *  sees the final member set. */
     data class InterfaceStaticForwarders(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
     ) : RuntimeBackingSpec
 
     /** A Kotlin class member method's own trailing-default-suffix overload (root-direct: an ordinary
      *  class member's default-suffix overload, patched directly onto [rootInternalName]). */
     data class DefaultForward(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val defaultForwarders: List<DefaultForwarder> = [],
     ) : RuntimeBackingSpec
@@ -139,8 +140,8 @@ sealed interface RuntimeBackingSpec {
      *  [DefaultForward] since every parameter is always supplied (no dummy values, no mask). Named *Root*
      *  to avoid colliding with the nested [OperatorAlias] entry-payload type. */
     data class OperatorAliasRoot(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val operatorAliases: List<OperatorAlias> = [],
     ) : RuntimeBackingSpec
@@ -149,8 +150,8 @@ sealed interface RuntimeBackingSpec {
      *  kotlinc never compiles a static `<init>$default` (a JVM `<init>` can't be `INVOKESTATIC`d), so each
      *  new overload's body `INVOKESPECIAL`s kotlinc's own real marker+mask `<init>` instead. */
     data class CtorDefaultForward(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val ctorDefaultForwarders: List<CtorDefaultForwarder> = [],
     ) : RuntimeBackingSpec
@@ -159,8 +160,8 @@ sealed interface RuntimeBackingSpec {
      *  [FacadeForwarders.suspendForwarders], backs a top-level/object/companion suspend member instead,
      *  reusing the same forwarder shape. */
     data class SuspendForward(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val suspendForwarders: List<Forwarder> = [],
     ) : RuntimeBackingSpec
@@ -169,8 +170,8 @@ sealed interface RuntimeBackingSpec {
      *  (`value_class`) deliberately sorts AFTER [ModuleFacade]'s (`module_facade`) in the sidecar walk, so
      *  the companion module class already exists by the time this augments it. */
     data class ValueClass(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val accessors: List<Accessor> = [],
     ) : RuntimeBackingSpec
@@ -178,8 +179,8 @@ sealed interface RuntimeBackingSpec {
     /** A class member method's own direct-position `kotlin.Result<T>` box/unbox bridge (root-direct).
      *  Named *Root* to avoid colliding with the nested [DirectBoxBridge] entry-payload type. */
     data class DirectBoxBridgeRoot(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val directBoxBridges: List<DirectBoxBridge> = [],
     ) : RuntimeBackingSpec
@@ -187,8 +188,8 @@ sealed interface RuntimeBackingSpec {
     /** A `@JvmInline value class`'s own member whose real compiled form kotlinc gave a different name.
      *  Named *Root* to avoid colliding with the nested [ValueClassMemberBridge] entry-payload type. */
     data class ValueClassMemberBridgeRoot(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val valueClassMemberBridges: List<ValueClassMemberBridge> = [],
     ) : RuntimeBackingSpec
@@ -198,8 +199,8 @@ sealed interface RuntimeBackingSpec {
      *  parameter. [valueClassErasureForwarders] and [erasedCtorDescriptor] are independently optional -- a
      *  class can have one, the other, or both (ctor-only erasure with no erased member still gets a spec). */
     data class ValueClassErasureBridge(
-        override val rootInternalName: NonEmptyString,
-        override val moduleInternalName: NonEmptyString?,
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val valueClassErasureForwarders: List<ValueClassErasureForwarder> = [],
         /** Set when the primary constructor erased a value-class parameter -- kotlinc compiles that ctor
@@ -287,7 +288,7 @@ sealed interface RuntimeBackingSpec {
         /** This new method's OWN descriptor, exactly as declared on the target class — its params are the SUPPLIED leading parameters only (no receiver: every new method is an instance method reached the same way this spec's other members are). */
         val descriptor: NonEmptyString,
         /** JVM internal name of the class that declares the real `<name>$default` static method kotlinc generated — also the class [DefaultReceiverSource.ALOAD_THIS]/[DefaultReceiverSource.GETSTATIC_INSTANCE] read the receiver's static type from. */
-        val hostInternalName: NonEmptyString,
+        val hostInternalName: JvmInternalName,
         /** The real, full `<name>$default` descriptor on [hostInternalName]: `(<receiver?>, <all original value-parameter types>, int, java.lang.Object)<returnType>` — measured by `DefaultArgumentGroundTruthTest`. */
         val defaultMethodDescriptor: NonEmptyString,
         /** How to obtain the `$default` call's leading receiver argument, or [DefaultReceiverSource.NONE] when the original function is static. */
@@ -300,7 +301,7 @@ sealed interface RuntimeBackingSpec {
          *  (0/0L/0.0f/0.0d/`aconst_null`) is pushed for each. */
         val droppedParamDescriptors: List<NonEmptyString>,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionOuterInternalName]. */
-        val companionOuterInternalName: NonEmptyString? = null,
+        val companionOuterInternalName: JvmInternalName? = null,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [Forwarder.companionFieldName]. */
         val companionFieldName: NonEmptyString? = null,
         /** Real compiled name whose `<hostName>$default` static the body calls; differs from [name] when
@@ -350,13 +351,13 @@ sealed interface RuntimeBackingSpec {
         /** This new method's OWN descriptor — IDENTICAL to [realMethodName]'s real descriptor on [hostInternalName] (no receiver, no mask/dummy suffix: every parameter is always supplied). */
         val descriptor: NonEmptyString,
         /** JVM internal name of the class that declares the real [realMethodName] instance method kotlinc compiled — also the class [DefaultReceiverSource.ALOAD_THIS]/[DefaultReceiverSource.GETSTATIC_INSTANCE] read the receiver's static type from. */
-        val hostInternalName: NonEmptyString,
+        val hostInternalName: JvmInternalName,
         /** The ORIGINAL, plain-named Kotlin method this alias forwards to — always genuinely declared on [hostInternalName] with [descriptor] (verified against the real class file, never trusted blind). */
         val realMethodName: NonEmptyString,
         /** How to obtain the receiver this new method calls [realMethodName] on. */
         val receiverSource: DefaultReceiverSource,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [DefaultForwarder.companionOuterInternalName]. */
-        val companionOuterInternalName: NonEmptyString? = null,
+        val companionOuterInternalName: JvmInternalName? = null,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [DefaultForwarder.companionFieldName]. */
         val companionFieldName: NonEmptyString? = null,
     )
@@ -379,7 +380,7 @@ sealed interface RuntimeBackingSpec {
         /** This new method's OWN descriptor — the TASTY-declared shape, real `kotlin.Result[T]` at every bridged position. */
         val descriptor: NonEmptyString,
         /** JVM internal name of the class that declares the real host method kotlinc compiled. */
-        val hostInternalName: NonEmptyString,
+        val hostInternalName: JvmInternalName,
         /** The real host method's own name — equal to [name] unless `@JvmName` diverges it. */
         val hostName: NonEmptyString = name,
         /** The real host method's own descriptor — [descriptor] with `Ljava/lang/Object;` substituted at [returnBridged]'s return position and at each [paramBridgedIndices] parameter position; every other position is identical to [descriptor]. */
@@ -396,7 +397,7 @@ sealed interface RuntimeBackingSpec {
         /** How to obtain the receiver this new method calls the real host method on. */
         val receiverSource: DefaultReceiverSource,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [OperatorAlias.companionOuterInternalName]. */
-        val companionOuterInternalName: NonEmptyString? = null,
+        val companionOuterInternalName: JvmInternalName? = null,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [OperatorAlias.companionFieldName]. */
         val companionFieldName: NonEmptyString? = null,
     ) {
@@ -420,7 +421,7 @@ sealed interface RuntimeBackingSpec {
         /** Its own descriptor -- the already-erased TASTY shape, e.g. `(J)J` for Duration.plus. */
         val descriptor: NonEmptyString,
         /** The value class's own root class; the patch target and the real target's owner. */
-        val hostInternalName: NonEmptyString,
+        val hostInternalName: JvmInternalName,
         /** Name prefix of the real target (`<hostName>-impl` or `<hostName>-<hash>`). */
         val hostName: NonEmptyString,
         /** The value class's single underlying instance field, read only when the target is static. */
@@ -444,7 +445,7 @@ sealed interface RuntimeBackingSpec {
         /** Its own descriptor -- the already-erased TASTY shape, e.g. `(D)D`. */
         val descriptor: NonEmptyString,
         /** The host class's own root; the patch target and the real target's owner. */
-        val hostInternalName: NonEmptyString,
+        val hostInternalName: JvmInternalName,
         /** Name prefix of the real, kotlinc-compiled target (`<hostName>-<hash>`). */
         val hostName: NonEmptyString,
         /** Non-null for a suspend member returning a value class over a reference type; see [BoxedReturn]. */
@@ -459,7 +460,7 @@ sealed interface RuntimeBackingSpec {
      */
     data class BoxedReturn(
         /** Internal name of the value class, the owner of `box-impl`. */
-        val boxInternalName: NonEmptyString,
+        val boxInternalName: JvmInternalName,
         /** JVM descriptor of the root underlying type, the single parameter of `box-impl`. */
         val rootDescriptor: NonEmptyString,
         /** True when the declared return is nullable: a `null` result is an absent value, not a boxed `null`. */
@@ -472,7 +473,7 @@ sealed interface RuntimeBackingSpec {
         val name: NonEmptyString,
         /** Its JVM descriptor, computed by [JvmDescriptors] from the [halotukozak.kettle.model.scala3.Scala3DefDef]. */
         val descriptor: NonEmptyString,
-        val hostInternalName: NonEmptyString,
+        val hostInternalName: JvmInternalName,
         val hostIsStatic: Boolean,
         /**
          * The REAL JVM method name on [hostInternalName] this forwarder invokes — defaults to [name] for a
@@ -493,7 +494,7 @@ sealed interface RuntimeBackingSpec {
          * set, this is that outer class's internal name (this forwarder's own [RuntimeBackingSpec.rootInternalName]
          * for every current caller); [companionFieldName] is the field to `GETSTATIC` on it.
          */
-        val companionOuterInternalName: NonEmptyString? = null,
+        val companionOuterInternalName: JvmInternalName? = null,
         /** The static field name on [companionOuterInternalName] holding the companion instance — see
          *  [companionOuterInternalName]'s own KDoc. Non-null exactly when that field is. */
         val companionFieldName: NonEmptyString? = null,
@@ -518,7 +519,7 @@ sealed interface RuntimeBackingSpec {
         val hostDescriptor: NonEmptyString = descriptor,
         /** The JVM internal name of the repeated parameter's element (`java/lang/String`, `kotlin/Pair`),
          *  non-null exactly when [descriptor] and [hostDescriptor] diverge on a vararg. */
-        val varargElementInternalName: NonEmptyString? = null,
+        val varargElementInternalName: JvmInternalName? = null,
         /**
          * True when this suspend forwarder's own real, synchronous fast-path return needs the conditional
          * `COROUTINE_SUSPENDED`-check-then-`box-impl` sequence kotlinc's own compiled `invokeSuspend`
@@ -591,7 +592,7 @@ sealed interface RuntimeBackingSpec {
         /** Its JVM method descriptor, e.g. `()Lkettle/companion/Signal;`. */
         val descriptor: NonEmptyString,
         /** The class that really declares the static field -- the companion's OUTER class. */
-        val fieldOwnerInternalName: NonEmptyString,
+        val fieldOwnerInternalName: JvmInternalName,
         /** The real field name ([halotukozak.kettle.model.scala3.Scala3ValDef.jvmFieldName]). */
         val fieldName: NonEmptyString,
     ) {
