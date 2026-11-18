@@ -1,5 +1,6 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
 import io.kotest.inspectors.forAll
@@ -7,6 +8,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -81,10 +83,10 @@ class MetadataModuleExtractionTest {
         val utils = result.module.files.single { it.fileName == NES("Utils.kt") }
         utils.topLevelFunctions.map { it.name.toString() }.sorted() shouldBe listOf("alpha", "beta")
         utils.topLevelProperties.map { it.name.toString() }.sorted() shouldBe listOf("alphaTag", "betaTag")
-        utils.jvmFacadeInternalName shouldBe NES("kettle/core/Utils")
+        utils.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/core/Utils")
         utils.facadeBaseName shouldBe NES("Utils")
-        utils.topLevelFunctions.forAll { it.jvmOwnerInternalName shouldBe NES("kettle/core/Utils") }
-        utils.topLevelProperties.forAll { it.jvmOwnerInternalName shouldBe NES("kettle/core/Utils") }
+        utils.topLevelFunctions.forAll { it.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/core/Utils") }
+        utils.topLevelProperties.forAll { it.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/core/Utils") }
 
         // Per-member source locations are PRESERVED across the merge -- grouping changed, diagnostic
         // location quality did not.

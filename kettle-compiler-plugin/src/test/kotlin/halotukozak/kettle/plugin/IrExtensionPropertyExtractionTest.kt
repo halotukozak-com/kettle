@@ -4,12 +4,14 @@ import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.plugin.support.KettleCompilation
 import halotukozak.kettle.plugin.support.contextParametersFlagArgs
 import halotukozak.kettle.plugin.support.shouldCompile
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -136,7 +138,8 @@ class IrExtensionPropertyExtractionTest {
         host.functions.map { it.name } shouldContain NES("baz")
         host.functions.map { it.name } shouldContain NES("qux")
         host.functions.map { it.name } shouldContain NES("qux_=")
-        host.functions.single { it.name == NES("baz") }.jvmOwnerInternalName shouldBe NES("kettle/sample/Host")
+        host.functions.single { it.name == NES("baz") }.jvmOwnerInternalName shouldEqual
+            JvmInternalName("kettle/sample/Host")
         host.properties.shouldBeEmpty()
     }
 

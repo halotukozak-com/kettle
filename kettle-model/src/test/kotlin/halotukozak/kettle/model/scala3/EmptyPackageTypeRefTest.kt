@@ -3,10 +3,12 @@ package halotukozak.kettle.model.scala3
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.scala3.JvmErasure.descriptor
 import halotukozak.kettle.model.scala3.JvmErasure.internalNameOf
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -54,7 +56,7 @@ class EmptyPackageTypeRefTest {
         ref.packageName.shouldBeNull()
         ref.dottedName shouldBe plain
         ref.descriptor() shouldBe NES("LPlain;")
-        internalNameOf(ref) shouldBe plain
+        internalNameOf(ref) shouldEqual JvmInternalName(plain.toString())
     }
 
     @Test
@@ -72,7 +74,7 @@ class EmptyPackageTypeRefTest {
 
         ref.shouldBeInstanceOf<Scala3TypeRef.EmptyPackageAlias>()
         ref.descriptor() shouldBe NES("Ljava/util/List;")
-        internalNameOf(ref) shouldBe NES("java/util/List")
+        internalNameOf(ref) shouldEqual JvmInternalName("java/util/List")
     }
 
     @Test
@@ -97,6 +99,6 @@ class EmptyPackageTypeRefTest {
         val nested = Scala3TypeRef(null, NES("Inner"), owner = owner)
 
         nested.dottedName shouldBe NES("Plain.Inner")
-        internalNameOf(nested) shouldBe NES($$"Plain$Inner")
+        internalNameOf(nested) shouldEqual JvmInternalName($$"Plain$Inner")
     }
 }

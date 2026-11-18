@@ -18,6 +18,7 @@ import halotukozak.kettle.model.scala3.Scala3Trait
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
 import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -183,7 +184,7 @@ class SuspendOverloadShapeAcceptanceTest {
         )
 
         fun forwarder(def: Scala3DefDef): Scala3DefDef =
-            def.copy(jvmOwnerInternalName = NES(JVM_OWNER), jvmOwnerIsStatic = true)
+            def.copy(jvmOwnerInternalName = JvmInternalName(JVM_OWNER), jvmOwnerIsStatic = true)
 
         val PAIR_FACADE_UNIT = Scala3SourceUnit(
             PKG,

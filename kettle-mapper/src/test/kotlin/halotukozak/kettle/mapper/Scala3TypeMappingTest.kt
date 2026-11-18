@@ -5,12 +5,14 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.JvmErasure.descriptor
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -193,7 +195,7 @@ class Scala3TypeMappingTest {
                 NES("Companion"),
                 owner = Scala3TypeRef(NES("org.http4k.websocket"), NES("WsMessage")),
             )
-        JvmErasure.internalNameOf(result) shouldBe NES($$"org/http4k/websocket/WsMessage$Companion")
+        JvmErasure.internalNameOf(result) shouldEqual JvmInternalName($$"org/http4k/websocket/WsMessage$Companion")
     }
 
     @Test

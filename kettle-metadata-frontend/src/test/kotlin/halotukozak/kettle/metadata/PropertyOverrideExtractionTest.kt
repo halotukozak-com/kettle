@@ -1,6 +1,7 @@
 package halotukozak.kettle.metadata
 
 import halotukozak.kettle.model.intermediate.KClassDecl
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -34,7 +35,7 @@ class PropertyOverrideExtractionTest {
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
-        val resolved = index.resolve(NES(internalName)) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(JvmInternalName(internalName)) as ResolvedClassifier.KotlinAuthored
         return extractor.extractClass(resolved.classFile, resolved.kmClass).shouldNotBeNull()
     }
 
@@ -57,7 +58,11 @@ class PropertyOverrideExtractionTest {
         val classpath = listOf(overrideFixtureJar, kotlinStdlibJar)
         val index = ClasspathIndex.of(classpath)
         val km =
-            (index.resolve(NES("kettle/overridefixture/StillAbstract")) as ResolvedClassifier.KotlinAuthored).kmClass
+            (
+                index.resolve(
+                    JvmInternalName("kettle/overridefixture/StillAbstract"),
+                ) as ResolvedClassifier.KotlinAuthored
+            ).kmClass
         InheritedPropertyNames.of(km, index).overrides(NES("note"), NES("getNote")).shouldBeTrue()
         extract(
             "kettle/overridefixture/StillAbstract",
@@ -94,7 +99,7 @@ class PropertyOverrideExtractionTest {
         val withoutStdlib = [overrideFixtureJar]
         val classifier = ClasspathIndex
             .of(withoutStdlib)
-            .resolve(NES("kettle/overridefixture/SizedList"))
+            .resolve(JvmInternalName("kettle/overridefixture/SizedList"))
             .shouldBeInstanceOf<ResolvedClassifier.KotlinAuthored>()
         val inherited = InheritedPropertyNames.of(classifier.kmClass, ClasspathIndex.of(withoutStdlib))
         inherited.overrides(NES("size"), NES("getSize")).shouldBeNull()

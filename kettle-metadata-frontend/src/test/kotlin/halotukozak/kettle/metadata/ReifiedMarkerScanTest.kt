@@ -159,7 +159,7 @@ class ReifiedMarkerScanTest {
     private fun nestedIsSimple(nested: ByteArray?): Boolean {
         val bytes = hostClass { staticMethod("viaObject") { instantiateNestedClassThenReturnArgument() } }
         return AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("viaObject"), NES(ID_DESC)) { name ->
-            nested.takeIf { name == NESTED }
+            nested.takeIf { name.toString() == NESTED }
         }
     }
 

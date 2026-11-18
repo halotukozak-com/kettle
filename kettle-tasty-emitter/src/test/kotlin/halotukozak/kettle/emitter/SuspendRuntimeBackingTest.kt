@@ -24,6 +24,7 @@ import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
 import halotukozak.kettle.testkit.ClassFileFacts
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -109,14 +110,14 @@ class SuspendRuntimeBackingTest {
             suspendClause = SuspendClause(
                 Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/SuspKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspKt"),
         )
         val objectDef = Scala3ObjectDef(
             packageName = NES("kettle.sample"),
             simpleName = NES($$"Susp$package"),
             isSynthetic = true,
             methods = [def],
-            jvmFacadeInternalName = NES("kettle/sample/SuspKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspKt"),
         )
         val unit = Scala3SourceUnit(
             packageName = NES("kettle.sample"),
@@ -473,7 +474,7 @@ class SuspendRuntimeBackingTest {
             returnType = resultOfInt,
             params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             suspendClause = SuspendClause(Scala3Param(NES("c"), Scala3TypeRef.continuation(resultOfInt))),
-            jvmOwnerInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
             directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
@@ -481,7 +482,7 @@ class SuspendRuntimeBackingTest {
             simpleName = NES($$"SuspResult$package"),
             isSynthetic = true,
             methods = [f],
-            jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
         val unit = Scala3SourceUnit(
             packageName = NES("kettle.sample"),
@@ -506,7 +507,7 @@ class SuspendRuntimeBackingTest {
             suspendClause = SuspendClause(
                 Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN)),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
             directBridgeParamIndices = [0],
         )
         val objectDef = Scala3ObjectDef(
@@ -514,7 +515,7 @@ class SuspendRuntimeBackingTest {
             simpleName = NES($$"SuspResult$package"),
             isSynthetic = true,
             methods = [g],
-            jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
         val unit = Scala3SourceUnit(
             packageName = NES("kettle.sample"),
@@ -540,7 +541,7 @@ class SuspendRuntimeBackingTest {
             returnType = resultOfInt,
             params = listOf(Scala3Param(NES("x"), Scala3TypeRef.INT)),
             suspendClause = SuspendClause(Scala3Param(NES("c"), Scala3TypeRef.continuation(resultOfInt))),
-            jvmOwnerInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
             directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
@@ -548,7 +549,7 @@ class SuspendRuntimeBackingTest {
             simpleName = NES($$"SuspResult$package"),
             isSynthetic = true,
             methods = listOf(f),
-            jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
         val unit = Scala3SourceUnit(
             packageName = NES("kettle.sample"),
@@ -601,7 +602,7 @@ class SuspendRuntimeBackingTest {
             suspendClause = SuspendClause(
                 Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN)),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
             directBridgeParamIndices = [0],
         )
         val objectDef = Scala3ObjectDef(
@@ -609,7 +610,7 @@ class SuspendRuntimeBackingTest {
             simpleName = NES($$"SuspResult$package"),
             isSynthetic = true,
             methods = [g],
-            jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
         val unit = Scala3SourceUnit(
             packageName = NES("kettle.sample"),
@@ -683,7 +684,7 @@ class SuspendRuntimeBackingTest {
             returnType = resultOfInt,
             params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             suspendClause = SuspendClause(Scala3Param(NES("c"), Scala3TypeRef.continuation(resultOfInt))),
-            jvmOwnerInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
             directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
@@ -691,7 +692,7 @@ class SuspendRuntimeBackingTest {
             simpleName = NES($$"SuspResult$package"),
             isSynthetic = true,
             methods = [f],
-            jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
         val unit = Scala3SourceUnit(
             packageName = NES("kettle.sample"),

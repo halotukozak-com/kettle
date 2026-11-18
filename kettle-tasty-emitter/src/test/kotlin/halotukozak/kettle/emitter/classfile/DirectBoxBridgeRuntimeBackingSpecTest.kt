@@ -15,6 +15,7 @@ import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
@@ -45,7 +46,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
     private val pkg = NES("kettle.sample")
     private val resultOfInt =
         Scala3TypeRef(NES("kotlin"), NES("Result"), typeArguments = [Scala3TypeRef.INT])
-    private val hostInternalName = NES("kettle/sample/BridgeKt")
+    private val hostInternalName = JvmInternalName("kettle/sample/BridgeKt")
     private val function1Ref = Scala3TypeRef(
         NES("kotlin.jvm.functions"),
         NES("Function1"),

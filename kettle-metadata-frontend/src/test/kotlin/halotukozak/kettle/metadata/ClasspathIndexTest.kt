@@ -1,5 +1,6 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -18,8 +19,8 @@ class ClasspathIndexTest {
     fun `indexes both roots up front, class entries findable per root`() {
         val index = ClasspathIndex.of([coreFixtureJar, kotlinStdlibJar])
         val names = index.internalNames(coreFixtureJar)
-        names shouldContain NES("kettle/core/Point")
-        names shouldContain NES("kettle/core/Utils")
+        names shouldContain JvmInternalName("kettle/core/Point")
+        names shouldContain JvmInternalName("kettle/core/Utils")
     }
 
     @Test
@@ -30,8 +31,8 @@ class ClasspathIndexTest {
         // final-class pair that DOES ship a genuine .class + @Metadata in kotlin-stdlib instead, out of the
         // SAME different-from-the-fixture jar the test intends to exercise.
         val index = ClasspathIndex.of([coreFixtureJar, kotlinStdlibJar])
-        val sequence = index.resolve(NES("kotlin/sequences/Sequence"))
-        val pair = index.resolve(NES("kotlin/Pair"))
+        val sequence = index.resolve(JvmInternalName("kotlin/sequences/Sequence"))
+        val pair = index.resolve(JvmInternalName("kotlin/Pair"))
         sequence.shouldNotBeNull().isInterface.shouldBeTrue()
         pair.shouldNotBeNull().isInterface.shouldBeFalse()
     }
@@ -39,8 +40,8 @@ class ClasspathIndexTest {
     @Test
     fun `same-jar resolution partitions the fixture's own interface-impl pair as KotlinAuthored`() {
         val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
-        val greeter = index.resolve(NES("kettle/core/Greeter"))
-        val english = index.resolve(NES("kettle/core/EnglishGreeter"))
+        val greeter = index.resolve(JvmInternalName("kettle/core/Greeter"))
+        val english = index.resolve(JvmInternalName("kettle/core/EnglishGreeter"))
 
         greeter.shouldBeInstanceOf<ResolvedClassifier.KotlinAuthored>()
         english.shouldBeInstanceOf<ResolvedClassifier.KotlinAuthored>()
@@ -53,7 +54,7 @@ class ClasspathIndexTest {
     @Test
     fun `an unresolved name returns null and nothing is thrown`() {
         val index = ClasspathIndex.of(listOf(coreFixtureJar, kotlinStdlibJar))
-        index.resolve(NES("does/not/Exist")).shouldBeNull()
+        index.resolve(JvmInternalName("does/not/Exist")).shouldBeNull()
     }
 
     @Test
@@ -62,7 +63,7 @@ class ClasspathIndexTest {
     ) {
         explode(coreFixtureJar, tempDir)
         val index = ClasspathIndex.of(listOf(tempDir))
-        val point = index.resolve(NES("kettle/core/Point"))
+        val point = index.resolve(JvmInternalName("kettle/core/Point"))
         point.shouldBeInstanceOf<ResolvedClassifier.KotlinAuthored>()
     }
 
@@ -76,7 +77,7 @@ class ClasspathIndexTest {
         Files.write(target, stripped)
 
         val index = ClasspathIndex.of(listOf(tempDir))
-        val resolved = index.resolve(NES("kettle/core/Greeter"))
+        val resolved = index.resolve(JvmInternalName("kettle/core/Greeter"))
         resolved.shouldBeInstanceOf<ResolvedClassifier.JavaOrMetadataless>()
         resolved.isInterface.shouldBeTrue()
     }

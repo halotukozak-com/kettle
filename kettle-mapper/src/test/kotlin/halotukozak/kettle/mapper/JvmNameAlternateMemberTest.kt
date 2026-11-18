@@ -8,9 +8,11 @@ import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -74,7 +76,7 @@ class JvmNameAlternateMemberTest {
         realName.params shouldBe primary.params
         realName.returnType shouldBe primary.returnType
         realName.typeParams shouldBe primary.typeParams
-        realName.jvmOwnerInternalName shouldBe primary.jvmOwnerInternalName
+        realName.jvmOwnerInternalName shouldEqual primary.jvmOwnerInternalName
         realName.jvmOwnerIsStatic shouldBe primary.jvmOwnerIsStatic
     }
 

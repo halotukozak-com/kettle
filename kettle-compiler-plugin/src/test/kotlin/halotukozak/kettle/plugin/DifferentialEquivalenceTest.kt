@@ -8,6 +8,7 @@ import halotukozak.kettle.plugin.support.KModuleNormalizer
 import halotukozak.kettle.plugin.support.assertClassesEqual
 import halotukozak.kettle.plugin.support.compileDifferentialFixture
 import halotukozak.kettle.plugin.support.renameFunction
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.substringAfterLast
@@ -127,14 +128,14 @@ class DifferentialEquivalenceTest {
     fun `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`() {
         val oracleUtilsFiles = oracle.files
             .filter {
-                it.jvmFacadeInternalName == NES("kettle/core/Utils")
+                it.jvmFacadeInternalName == JvmInternalName("kettle/core/Utils")
             }.map { it.fileName }
             .toSet()
         oracleUtilsFiles shouldBe setOf(NES("UtilsA.kt"), NES("UtilsB.kt"))
 
         val metadataUtilsFiles = metadata.module.files
             .filter {
-                it.jvmFacadeInternalName == NES("kettle/core/Utils")
+                it.jvmFacadeInternalName == JvmInternalName("kettle/core/Utils")
             }.map { it.fileName }
             .toSet()
         metadataUtilsFiles shouldBe setOf(NES("Utils.kt"))
@@ -184,7 +185,7 @@ private fun mergeMultifileFacades(module: KModule): KModule {
             val [packageName, facade] = key
             KFileDecl(
                 packageName = packageName,
-                fileName = facade.substringAfterLast('/') + ".kt",
+                fileName = NES(facade.simpleName + ".kt"),
                 classes = parts.flatMap { it.classes },
                 topLevelFunctions = parts.flatMap { it.topLevelFunctions },
                 topLevelProperties = parts.flatMap { it.topLevelProperties },

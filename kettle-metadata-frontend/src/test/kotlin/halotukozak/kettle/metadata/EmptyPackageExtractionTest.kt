@@ -2,6 +2,7 @@ package halotukozak.kettle.metadata
 
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -90,7 +91,7 @@ class EmptyPackageExtractionTest {
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
-        val root = index.resolve(NES("Plain")) as ResolvedClassifier.KotlinAuthored
+        val root = index.resolve(JvmInternalName("Plain")) as ResolvedClassifier.KotlinAuthored
 
         val decl = extractor.extractClass(root.classFile, root.kmClass).shouldNotBeNull()
         decl.packageName.shouldBeNull()

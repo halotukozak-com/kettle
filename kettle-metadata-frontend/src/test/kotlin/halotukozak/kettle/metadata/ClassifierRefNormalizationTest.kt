@@ -3,12 +3,14 @@ package halotukozak.kettle.metadata
 import halotukozak.kettle.metadata.support.shouldHaveSingleDiagnostic
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -48,10 +50,10 @@ class ClassifierRefNormalizationTest {
     fun `toAsmInternalName is package-visible (internal) and still a lossless dot-to-dollar replace`() {
         // Package-visible from this test's own package (halotukozak.kettle.metadata) -- would not compile at all if
         // MetadataClassExtractor.kt's toAsmInternalName were still `private`.
-        "kettle/nested/Tree.Leaf".toAsmInternalName() shouldBe NES($$"kettle/nested/Tree$Leaf")
-        "kettle/nested/Node.Impl".toAsmInternalName() shouldBe NES($$"kettle/nested/Node$Impl")
+        "kettle/nested/Tree.Leaf".toAsmInternalName() shouldEqual JvmInternalName($$"kettle/nested/Tree$Leaf")
+        "kettle/nested/Node.Impl".toAsmInternalName() shouldEqual JvmInternalName($$"kettle/nested/Node$Impl")
         // A top-level name (no dot) is unaffected.
-        "kettle/nested/Wrapper".toAsmInternalName() shouldBe NES("kettle/nested/Wrapper")
+        "kettle/nested/Wrapper".toAsmInternalName() shouldEqual JvmInternalName("kettle/nested/Wrapper")
     }
 
     @Test

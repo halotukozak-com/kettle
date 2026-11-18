@@ -4,6 +4,7 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -20,7 +21,7 @@ import org.junit.jupiter.api.Test
  */
 class VarargOverloadDisambiguationSuspendTest {
     private fun ownerStatic(def: Scala3DefDef) = def.copy(
-        jvmOwnerInternalName = NES("kettle/sample/SuspendKt"),
+        jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspendKt"),
         jvmOwnerIsStatic = true,
     )
 

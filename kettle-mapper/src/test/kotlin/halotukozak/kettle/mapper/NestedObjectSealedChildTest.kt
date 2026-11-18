@@ -13,6 +13,7 @@ import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.TermOwnerArg
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -20,6 +21,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -77,8 +79,8 @@ class NestedObjectSealedChildTest {
         val str = objectDef.nestedObjects.single { it.simpleName == NES("Str") }
         mem.simpleName.toString() shouldNotContain "."
         mem.classParent.simpleName shouldBe NES("Body2")
-        mem.jvmFacadeInternalName shouldBe NES("kettle/dataobj/Body2\$Mem")
-        str.jvmFacadeInternalName shouldBe NES("kettle/dataobj/Body2\$Str")
+        mem.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/dataobj/Body2\$Mem")
+        str.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/dataobj/Body2\$Str")
     }
 
     @Test
@@ -91,7 +93,7 @@ class NestedObjectSealedChildTest {
             .unit.objectDef
             .shouldNotBeNull()
         val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
-        mem.jvmFacadeInternalName shouldBe NES("kettle/dataobj/Body2\$Mem")
+        mem.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/dataobj/Body2\$Mem")
         mem.classParent.simpleName shouldBe NES("Body2")
     }
 
@@ -146,7 +148,7 @@ class NestedObjectSealedChildTest {
             .shouldNotBeNull()
             .nestedObjects
             .single { it.simpleName == NES("Inner") }
-        hosted.jvmFacadeInternalName shouldBe NES("kettle/dataobj/Outer\$Inner")
+        hosted.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/dataobj/Outer\$Inner")
     }
 
     @Test

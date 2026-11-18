@@ -125,7 +125,13 @@ object AsmClassFacts {
         is FieldInsnNode -> {
             opcode != Opcodes.GETSTATIC || name != INSTANCE_FIELD ||
                 !owner.startsWith("$ownerInternalName\$") ||
-                isCloneableClass(JvmInternalName(owner), ownerInternalName, classBytes, mutableSetOf(), singleton = true)
+                isCloneableClass(
+                    JvmInternalName(owner),
+                    ownerInternalName,
+                    classBytes,
+                    mutableSetOf(),
+                    singleton = true,
+                )
         }
 
         else -> {

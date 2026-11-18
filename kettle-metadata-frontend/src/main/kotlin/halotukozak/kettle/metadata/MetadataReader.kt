@@ -39,7 +39,8 @@ object MetadataReader {
 
     fun read(bytes: ByteArray): KotlinClassFile = read(classNodeOf(bytes))
 
-    fun read(node: ClassNode): KotlinClassFile = KotlinClassFile(JvmInternalName(node.name), node, readMetadataLenient(node))
+    fun read(node: ClassNode): KotlinClassFile =
+        KotlinClassFile(JvmInternalName(node.name), node, readMetadataLenient(node))
 
     /**
      * The one and only lenient-metadata-read call site in this module; the strict reader is never used here.

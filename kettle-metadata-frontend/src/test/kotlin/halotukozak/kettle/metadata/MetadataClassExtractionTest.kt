@@ -8,9 +8,11 @@ import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVariance
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -45,7 +47,7 @@ class MetadataClassExtractionTest {
     private val extractor = MetadataClassExtractor(index, types, members, diagnostics)
 
     private fun classFileOf(internalName: String): Pair<KotlinClassFile, kotlin.metadata.KmClass> {
-        val resolved = index.resolve(NES(internalName)) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(JvmInternalName(internalName)) as ResolvedClassifier.KotlinAuthored
         return resolved.classFile to resolved.kmClass
     }
 
@@ -107,7 +109,7 @@ class MetadataClassExtractionTest {
         companion.simpleName.toString() shouldBe "Companion"
         companion.kind shouldBe KDeclKind.OBJECT
         val create = companion.functions.single { it.name == NES("create") }
-        create.jvmOwnerInternalName shouldBe NES($$"kettle/core/Widget$Companion")
+        create.jvmOwnerInternalName shouldEqual JvmInternalName($$"kettle/core/Widget$Companion")
     }
 
     @Test
@@ -154,7 +156,7 @@ class MetadataClassExtractionTest {
         val isolatedMembers = MetadataMemberExtractor(isolatedTypes, isolatedDiagnostics)
         val isolatedExtractor =
             MetadataClassExtractor(isolatedIndex, isolatedTypes, isolatedMembers, isolatedDiagnostics)
-        val resolved = isolatedIndex.resolve(NES("kettle/core/EnglishGreeter")) as ResolvedClassifier.KotlinAuthored
+        val resolved = isolatedIndex.resolve(JvmInternalName("kettle/core/EnglishGreeter")) as ResolvedClassifier.KotlinAuthored
 
         val decl = isolatedExtractor.extractClass(resolved.classFile, resolved.kmClass)
 
@@ -200,7 +202,7 @@ class MetadataClassExtractionTest {
             superName = "java/lang/Object"
             access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER
         }
-        return KotlinClassFile(NES("kettle/sample/Widget"), node, null) to kmClass
+        return KotlinClassFile(JvmInternalName("kettle/sample/Widget"), node, null) to kmClass
     }
 
     @Test

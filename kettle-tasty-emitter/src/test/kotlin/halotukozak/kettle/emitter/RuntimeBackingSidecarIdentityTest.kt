@@ -8,7 +8,13 @@ import org.junit.jupiter.api.Test
 
 /** Writing back a parsed sidecar reproduces the original bytes, whatever the internal-name representation. */
 class RuntimeBackingSidecarIdentityTest {
-    private fun sidecar(kind: String, root: String, module: String?, simple: String, vararg lines: String): String =
+    private fun sidecar(
+        kind: String,
+        root: String,
+        module: String?,
+        simple: String,
+        vararg lines: String
+    ): String =
         listOf("kettle-backing 1", "kind $kind", "root $root", "module ${module.orEmpty()}", "simple $simple", *lines)
             .joinToString("\n", postfix = "\n")
 
@@ -97,7 +103,7 @@ class RuntimeBackingSidecarIdentityTest {
     @Test
     fun `parse then render reproduces every sidecar in the corpus byte for byte`() {
         corpus.forEach { (_, text) ->
-            RuntimeBackingSpec.render(RuntimeBackingSpec.parse(text))shouldEqual text
+            RuntimeBackingSpec.render(RuntimeBackingSpec.parse(text)) shouldEqual text
         }
     }
 }

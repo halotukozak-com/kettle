@@ -11,9 +11,11 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.extensionPropertyAccessors
 import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -34,7 +36,7 @@ class ExtensionPropertyMappingTest {
         isAbstract = false,
         visibility = KVisibility.PUBLIC,
         location = KSourceLocation(NES("Ext.kt"), 1),
-        jvmOwnerInternalName = NES("kettle/sample/ExtKt"),
+        jvmOwnerInternalName = JvmInternalName("kettle/sample/ExtKt"),
     )
 
     private fun mapMethods(isVar: Boolean): List<Scala3DefDef> {

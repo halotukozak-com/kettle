@@ -10,6 +10,7 @@ import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -35,7 +36,7 @@ class NonIdentifierNameBackingSpecTest {
                     Scala3DefDef(
                         NES("list all"),
                         Scala3TypeRef.STRING,
-                        jvmOwnerInternalName = NES("kettle/sample/Registry"),
+                        jvmOwnerInternalName = JvmInternalName("kettle/sample/Registry"),
                         jvmOwnerIsStatic = false,
                     ),
                 ],
