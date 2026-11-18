@@ -81,7 +81,12 @@ class DeepRuntimeBackingSpecTest {
     fun `allFor internal name length grows quadratically with depth`() {
         fun totalNameLength(depth: Int): Double {
             val specs = RuntimeBackingSpec.allFor(unitOf(standaloneObjectChain(depth)))
-            return specs.sumOf { it.rootInternalName.length.toDouble() }
+            return specs.sumOf {
+                it.rootInternalName
+                    .toString()
+                    .length
+                    .toDouble()
+            }
         }
         val ratio = totalNameLength(GROWTH_DEPTH * 2) / totalNameLength(GROWTH_DEPTH)
         ratio shouldBeGreaterThan 3.5

@@ -152,13 +152,13 @@ class NonIdentifierNameBackingSpecTest {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES($$"a$u0020b"),
             descriptor = NES("()I"),
-            hostInternalName = NES("kettle/sample/Registry"),
+            hostInternalName = JvmInternalName("kettle/sample/Registry"),
             hostIsStatic = true,
             hostName = NES("a b%20c"),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/Registry"),
-            moduleInternalName = NES($$"kettle/sample/Registry$"),
+            rootInternalName = JvmInternalName("kettle/sample/Registry"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Registry$"),
             simpleName = NES("Registry"),
             facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
         )

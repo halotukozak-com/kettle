@@ -56,7 +56,8 @@ class JvmInternalNameBackingSpecTest {
         val text = "kettle-backing 1\nkind facade\nroot kettle.sample.Point\nmodule \nsimple Point\n"
 
         shouldThrow<IllegalArgumentException> { RuntimeBackingSpec.parse(text) }
-            .message.shouldNotBeNull() shouldContain "kettle.sample.Point"
+            .message
+            .shouldNotBeNull() shouldContain "kettle.sample.Point"
     }
 
     @Test
@@ -65,52 +66,59 @@ class JvmInternalNameBackingSpecTest {
             "interface Lkettle/sample/Named;\n"
 
         shouldThrow<IllegalArgumentException> { RuntimeBackingSpec.parse(text) }
-            .message.shouldNotBeNull() shouldContain "Lkettle/sample/Named;"
+            .message
+            .shouldNotBeNull() shouldContain "Lkettle/sample/Named;"
     }
 
     @Test
     fun `internal name overloads of the ASM wrapper emit the same bytes as their string twins`() {
-        fun emit(typed: Boolean): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            val name = JvmInternalName("kettle/sample/Twin")
-            val superName = JvmInternalName("java/lang/Object")
-            val iface = JvmInternalName("java/io/Serializable")
-            if (typed) {
-                visit(ClassFileVersion.V1_8, AccessFlag.PUBLIC or AccessFlag.SUPER, name, null, superName, [iface])
-            } else {
-                visit(
-                    ClassFileVersion.V1_8,
-                    AccessFlag.PUBLIC or AccessFlag.SUPER,
-                    NES("kettle/sample/Twin"),
-                    null,
-                    NES("java/lang/Object"),
-                    [NES("java/io/Serializable")],
-                )
-            }
-            with(visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES("run"), NES("()V")).shouldNotBeNull()) {
-                visitCode()
+        fun emit(typed: Boolean): ByteArray =
+            with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+                val name = JvmInternalName("kettle/sample/Twin")
+                val superName = JvmInternalName("java/lang/Object")
+                val iface = JvmInternalName("java/io/Serializable")
                 if (typed) {
-                    visitTypeInsn(Opcode.NEW, superName)
-                    visitInsn(Opcode.DUP)
-                    visitMethodInsn(Opcode.INVOKESPECIAL, superName, NES("<init>"), NES("()V"), false)
-                    visitFieldInsn(Opcode.GETSTATIC, name, NES("INSTANCE"), NES("Lkettle/sample/Twin;"))
-                    visitInsn(Opcode.POP)
-                    visitInsn(Opcode.POP)
+                    visit(ClassFileVersion.V1_8, AccessFlag.PUBLIC or AccessFlag.SUPER, name, null, superName, [iface])
                 } else {
-                    visitTypeInsn(Opcode.NEW, NES("java/lang/Object"))
-                    visitInsn(Opcode.DUP)
-                    visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
-                    visitFieldInsn(Opcode.GETSTATIC, NES("kettle/sample/Twin"), NES("INSTANCE"), NES("Lkettle/sample/Twin;"))
-                    visitInsn(Opcode.POP)
-                    visitInsn(Opcode.POP)
+                    visit(
+                        ClassFileVersion.V1_8,
+                        AccessFlag.PUBLIC or AccessFlag.SUPER,
+                        NES("kettle/sample/Twin"),
+                        null,
+                        NES("java/lang/Object"),
+                        [NES("java/io/Serializable")],
+                    )
                 }
-                visitInsn(Opcode.RETURN)
-                visitMaxs(0, 0)
+                with(visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES("run"), NES("()V")).shouldNotBeNull()) {
+                    visitCode()
+                    if (typed) {
+                        visitTypeInsn(Opcode.NEW, superName)
+                        visitInsn(Opcode.DUP)
+                        visitMethodInsn(Opcode.INVOKESPECIAL, superName, NES("<init>"), NES("()V"), false)
+                        visitFieldInsn(Opcode.GETSTATIC, name, NES("INSTANCE"), NES("Lkettle/sample/Twin;"))
+                        visitInsn(Opcode.POP)
+                        visitInsn(Opcode.POP)
+                    } else {
+                        visitTypeInsn(Opcode.NEW, NES("java/lang/Object"))
+                        visitInsn(Opcode.DUP)
+                        visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+                        visitFieldInsn(
+                            Opcode.GETSTATIC,
+                            NES("kettle/sample/Twin"),
+                            NES("INSTANCE"),
+                            NES("Lkettle/sample/Twin;"),
+                        )
+                        visitInsn(Opcode.POP)
+                        visitInsn(Opcode.POP)
+                    }
+                    visitInsn(Opcode.RETURN)
+                    visitMaxs(0, 0)
+                    visitEnd()
+                }
+                visitField(AccessFlag.PUBLIC or AccessFlag.STATIC, NES("INSTANCE"), NES("Lkettle/sample/Twin;"))
                 visitEnd()
+                toByteArray()
             }
-            visitField(AccessFlag.PUBLIC or AccessFlag.STATIC, NES("INSTANCE"), NES("Lkettle/sample/Twin;"))
-            visitEnd()
-            toByteArray()
-        }
 
         emit(typed = true).toList() shouldEqual emit(typed = false).toList()
     }

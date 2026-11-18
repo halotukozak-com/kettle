@@ -14,6 +14,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.parse
 import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.equals.shouldEqual
@@ -32,13 +33,16 @@ class SuspendBoxedReturnRuntimeBackingTest {
     private val boxInternalName = NES("halotukozak/kettle/emitter/StubUserId")
     private val descriptor = NES("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
 
-    private fun boxed(nullableReturn: Boolean) =
-        RuntimeBackingSpec.BoxedReturn(boxInternalName, NES("Ljava/lang/String;"), nullableReturn)
+    private fun boxed(nullableReturn: Boolean) = RuntimeBackingSpec.BoxedReturn(
+        JvmInternalName(boxInternalName.toString()),
+        NES("Ljava/lang/String;"),
+        nullableReturn,
+    )
 
     private fun forwarder(name: String, boxed: RuntimeBackingSpec.BoxedReturn?,) = RuntimeBackingSpec.Forwarder(
         name = NES(name),
         descriptor = descriptor,
-        hostInternalName = hostInternalName,
+        hostInternalName = JvmInternalName(hostInternalName.toString()),
         hostIsStatic = true,
         boxedReturn = boxed,
     )
@@ -104,8 +108,8 @@ class SuspendBoxedReturnRuntimeBackingTest {
     ]
 
     private fun facadeSpec() = RuntimeBackingSpec.ModuleFacade(
-        rootInternalName = NES($$"kettle/sample/Users$package"),
-        moduleInternalName = NES($$"kettle/sample/Users$package$"),
+        rootInternalName = JvmInternalName($$"kettle/sample/Users$package"),
+        moduleInternalName = JvmInternalName($$"kettle/sample/Users$package$"),
         simpleName = NES("Users"),
         facade = RuntimeBackingSpec.FacadeForwarders(
             forwarders = [],
@@ -176,14 +180,14 @@ class SuspendBoxedReturnRuntimeBackingTest {
     @Test
     fun `a boxed return round-trips through the sidecar format on an erasure forwarder and a default forwarder`() {
         val erasure = RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = NES("kettle/sample/Registry"),
+            rootInternalName = JvmInternalName("kettle/sample/Registry"),
             moduleInternalName = null,
             simpleName = NES("Registry"),
             valueClassErasureForwarders = [
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     name = NES("userOf"),
                     descriptor = NES("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-                    hostInternalName = NES("kettle/sample/Registry"),
+                    hostInternalName = JvmInternalName("kettle/sample/Registry"),
                     hostName = NES("userOf"),
                     boxedReturn = boxed(nullableReturn = true),
                 ),
@@ -195,14 +199,14 @@ class SuspendBoxedReturnRuntimeBackingTest {
             .valueClassErasureForwarders shouldEqual erasure.valueClassErasureForwarders
 
         val defaults = RuntimeBackingSpec.DefaultForward(
-            rootInternalName = NES("kettle/sample/Registry"),
+            rootInternalName = JvmInternalName("kettle/sample/Registry"),
             moduleInternalName = null,
             simpleName = NES("Registry"),
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
                     name = NES("userOf"),
                     descriptor = NES("(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-                    hostInternalName = NES("kettle/sample/Registry"),
+                    hostInternalName = JvmInternalName("kettle/sample/Registry"),
                     defaultMethodDescriptor = NES(
                         "(Lkettle/sample/Registry;Ljava/lang/String;Ljava/lang/String;" +
                             "Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;",

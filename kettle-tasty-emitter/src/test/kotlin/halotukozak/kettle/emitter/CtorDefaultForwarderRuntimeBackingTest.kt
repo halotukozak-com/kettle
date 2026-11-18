@@ -13,6 +13,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingPass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.parse
 import halotukozak.kettle.emitter.classfile.render
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -156,8 +157,8 @@ class CtorDefaultForwarderRuntimeBackingTest {
             droppedParamDescriptors = [NES("I")],
         )
         val spec = RuntimeBackingSpec.CaseClass(
-            rootInternalName = NES("kettle/sample/Point"),
-            moduleInternalName = NES("kettle/sample/Point\$"),
+            rootInternalName = JvmInternalName("kettle/sample/Point"),
+            moduleInternalName = JvmInternalName("kettle/sample/Point\$"),
             simpleName = NES("Point"),
             accessors = [
                 RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
@@ -211,7 +212,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
         reason.shouldNotBeNull() shouldContain forwarder.defaultCtorDescriptor.toString()
 
         val spec = RuntimeBackingSpec.CtorDefaultForward(
-            rootInternalName = NES("kettle/sample/Sized"),
+            rootInternalName = JvmInternalName("kettle/sample/Sized"),
             moduleInternalName = null,
             simpleName = NES("Sized"),
             ctorDefaultForwarders = [forwarder],
@@ -231,7 +232,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             droppedParamDescriptors = [NES("I")],
         )
         val spec = RuntimeBackingSpec.CtorDefaultForward(
-            rootInternalName = NES("kettle/sample/Sized"),
+            rootInternalName = JvmInternalName("kettle/sample/Sized"),
             moduleInternalName = null,
             simpleName = NES("Sized"),
             ctorDefaultForwarders = [forwarder],

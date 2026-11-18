@@ -78,7 +78,7 @@ class JvmDescriptorsTest {
     fun `internalNameOf dollar-joins a one-level nested ref`() {
         val owner = Scala3TypeRef(NES("arrow.core"), NES("Either"))
         val left = Scala3TypeRef(null, NES("Left"), owner = owner)
-        JvmDescriptors.internalNameOf(left) shouldEqual NES("arrow/core/Either\$Left")
+        JvmDescriptors.internalNameOf(left) shouldEqual JvmInternalName("arrow/core/Either\$Left")
     }
 
     @Test
@@ -86,7 +86,7 @@ class JvmDescriptorsTest {
         val outer = Scala3TypeRef(NES("arrow.core"), NES("Either"))
         val middle = Scala3TypeRef(null, NES("Left"), owner = outer)
         val inner = Scala3TypeRef(null, NES("Deeper"), owner = middle)
-        JvmDescriptors.internalNameOf(inner) shouldEqual NES("arrow/core/Either\$Left\$Deeper")
+        JvmDescriptors.internalNameOf(inner) shouldEqual JvmInternalName("arrow/core/Either\$Left\$Deeper")
     }
 
     @Test
@@ -181,7 +181,7 @@ class JvmDescriptorsTest {
     @Test
     fun `internalNameOf returns the slash-qualified internal name`() {
         JvmDescriptors.internalNameOf(Scala3TypeRef(NES("kettle.sample"), NES("Point"))) shouldEqual
-            NES("kettle/sample/Point")
+            JvmInternalName("kettle/sample/Point")
     }
 
     @Test

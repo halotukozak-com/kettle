@@ -10,6 +10,7 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveInternalName
 import halotukozak.kettle.testkit.shouldHaveMethod
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.fail
 import io.kotest.assertions.throwables.shouldThrow
@@ -36,8 +37,8 @@ import java.lang.reflect.Proxy
  */
 class CaseClassRuntimeBackingTest {
     private val pointSpec = RuntimeBackingSpec.CaseClass(
-        rootInternalName = NES("kettle/sample/Point"),
-        moduleInternalName = NES("kettle/sample/Point$"),
+        rootInternalName = JvmInternalName("kettle/sample/Point"),
+        moduleInternalName = JvmInternalName("kettle/sample/Point$"),
         simpleName = NES("Point"),
         accessors = [
             RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
@@ -124,8 +125,8 @@ class CaseClassRuntimeBackingTest {
 
     /** A second fixture with a reference-typed accessor, to cover the CHECKCAST bullet. */
     private val namedSpec = RuntimeBackingSpec.CaseClass(
-        rootInternalName = NES("kettle/sample/Named"),
-        moduleInternalName = NES("kettle/sample/Named$"),
+        rootInternalName = JvmInternalName("kettle/sample/Named"),
+        moduleInternalName = JvmInternalName("kettle/sample/Named$"),
         simpleName = NES("Named"),
         accessors = [RuntimeBackingSpec.Accessor(NES("name"), NES("Ljava/lang/String;"))],
     )
@@ -210,7 +211,7 @@ class CaseClassRuntimeBackingTest {
         val fieldForwarder = RuntimeBackingSpec.FieldForwarder(
             name = NES("Companion"),
             descriptor = NES($$"()Lkettle/sample/Point$Companion;"),
-            fieldOwnerInternalName = NES("kettle/sample/Point"),
+            fieldOwnerInternalName = JvmInternalName("kettle/sample/Point"),
             fieldName = NES("Companion"),
         )
         val spec = pointSpec.copy(

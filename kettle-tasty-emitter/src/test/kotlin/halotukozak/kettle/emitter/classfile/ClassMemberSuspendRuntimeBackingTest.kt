@@ -8,6 +8,7 @@ import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3Trait
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -343,7 +344,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         val classBytes = cw.toByteArray()
 
         writeClass(tmp, "kettle/sample/UserDao", classBytes)
-        writeSidecar(tmp, spec.copy(rootInternalName = NES("kettle/sample/UserDao")))
+        writeSidecar(tmp, spec.copy(rootInternalName = JvmInternalName("kettle/sample/UserDao")))
 
         val report = RuntimeBackingPass.run(tmp)
 

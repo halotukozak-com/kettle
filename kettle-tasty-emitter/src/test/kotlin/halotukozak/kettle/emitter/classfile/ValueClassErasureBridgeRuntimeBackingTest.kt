@@ -26,6 +26,7 @@ import halotukozak.kettle.model.scala3.Scala3PlainClass
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassRoot
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.toNonEmpty
@@ -87,7 +88,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     NES("lengthPlusOne"),
                     NES("(D)D"),
-                    NES("kettle/sample/Ruler"),
+                    JvmInternalName("kettle/sample/Ruler"),
                     NES("lengthPlusOne"),
                 ),
             )
@@ -116,20 +117,20 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_ERASURE_BRIDGE spec round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = NES("kettle/sample/Ruler"),
+            rootInternalName = JvmInternalName("kettle/sample/Ruler"),
             moduleInternalName = null,
             simpleName = NES("Ruler"),
             valueClassErasureForwarders = [
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     NES("lengthPlusOne"),
                     NES("(D)D"),
-                    NES("kettle/sample/Ruler"),
+                    JvmInternalName("kettle/sample/Ruler"),
                     NES("lengthPlusOne"),
                 ),
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     NES("scaled"),
                     NES("(DI)D"),
-                    NES("kettle/sample/Ruler"),
+                    JvmInternalName("kettle/sample/Ruler"),
                     NES("scaled"),
                 ),
             ],
@@ -143,11 +144,11 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         name: String,
         descriptor: String,
         hostName: String = name,
-    ) = RuntimeBackingSpec.ValueClassErasureForwarder(NES(name), NES(descriptor), ROOT, NES(hostName))
+    ) = RuntimeBackingSpec.ValueClassErasureForwarder(NES(name), NES(descriptor), JvmInternalName(ROOT.toString()), NES(hostName))
 
     private fun specFor(vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) =
         RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = ROOT,
+            rootInternalName = JvmInternalName(ROOT.toString()),
             moduleInternalName = null,
             simpleName = NES("Ruler"),
             valueClassErasureForwarders = forwarders.toList(),
@@ -353,7 +354,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     // ---- PlainAccessorRuntimeBacking: kotlinc's mangled getter/setter fallback (Task 3) ----
 
     private fun accessorSpec(name: String, descriptor: String) = RuntimeBackingSpec.PlainAccessors(
-        rootInternalName = ROOT,
+        rootInternalName = JvmInternalName(ROOT.toString()),
         moduleInternalName = null,
         simpleName = NES("Lazy"),
         accessors = [RuntimeBackingSpec.Accessor(NES(name), NES(descriptor))],
@@ -503,7 +504,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_ERASURE_BRIDGE spec with only erasedCtorDescriptor round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = ROOT,
+            rootInternalName = JvmInternalName(ROOT.toString()),
             moduleInternalName = null,
             simpleName = NES("Box"),
             erasedCtorDescriptor = NES("(D)V"),
@@ -545,7 +546,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         erasedCtorDescriptor: String?,
         vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder,
     ) = RuntimeBackingSpec.ValueClassErasureBridge(
-        rootInternalName = ROOT,
+        rootInternalName = JvmInternalName(ROOT.toString()),
         moduleInternalName = null,
         simpleName = NES("Box"),
         valueClassErasureForwarders = forwarders.toList(),

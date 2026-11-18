@@ -199,7 +199,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == bridge.hostInternalName) { hostBytes }
+            ifOrNull(host == bridge.hostInternalName.toNonEmptyString()) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
@@ -232,7 +232,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == bridge.hostInternalName) { hostBytes }
+            ifOrNull(host == bridge.hostInternalName.toNonEmptyString()) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
@@ -253,13 +253,13 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val bridge = RuntimeBackingSpec.DirectBoxBridge(
             name = NES("f"),
             descriptor = NES("(I)Lkotlin/Result;"),
-            hostInternalName = NES("kettle/sample/Container"),
+            hostInternalName = JvmInternalName("kettle/sample/Container"),
             hostDescriptor = NES("(I)Ljava/lang/Object;"),
             returnBridged = true,
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-            rootInternalName = NES("kettle/sample/Container"),
+            rootInternalName = JvmInternalName("kettle/sample/Container"),
             moduleInternalName = null,
             simpleName = NES("Container"),
             directBoxBridges = [bridge],
@@ -328,14 +328,14 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val bridge = RuntimeBackingSpec.DirectBoxBridge(
             name = NES("f"),
             descriptor = NES("(JLkotlin/Result;)V"),
-            hostInternalName = NES("kettle/sample/Container"),
+            hostInternalName = JvmInternalName("kettle/sample/Container"),
             hostDescriptor = NES("(JLjava/lang/Object;)V"),
             returnBridged = false,
             paramBridgedIndices = [1],
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-            rootInternalName = NES("kettle/sample/Container"),
+            rootInternalName = JvmInternalName("kettle/sample/Container"),
             moduleInternalName = null,
             simpleName = NES("Container"),
             directBoxBridges = [bridge],
@@ -363,13 +363,13 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val bridge = RuntimeBackingSpec.DirectBoxBridge(
             name = NES("f"),
             descriptor = NES("(I)Lkotlin/Result;"),
-            hostInternalName = NES("kettle/sample/Container"),
+            hostInternalName = JvmInternalName("kettle/sample/Container"),
             hostDescriptor = NES("(I)Ljava/lang/Object;"),
             returnBridged = true,
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-            rootInternalName = NES("kettle/sample/Container"),
+            rootInternalName = JvmInternalName("kettle/sample/Container"),
             moduleInternalName = null,
             simpleName = NES("Container"),
             directBoxBridges = [bridge],
@@ -500,7 +500,7 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         )
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == bridge.hostInternalName) { hostBytes }
+            ifOrNull(host == bridge.hostInternalName.toNonEmptyString()) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
@@ -636,13 +636,13 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         val bridge = RuntimeBackingSpec.DirectBoxBridge(
             name = NES("f"),
             descriptor = NES("(I)Lkotlin/Result;"),
-            hostInternalName = NES("kettle/sample/Container"),
+            hostInternalName = JvmInternalName("kettle/sample/Container"),
             hostDescriptor = NES("(I)Ljava/lang/Object;"),
             returnBridged = true,
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
         val spec = RuntimeBackingSpec.DirectBoxBridgeRoot(
-            rootInternalName = NES("kettle/sample/Container"),
+            rootInternalName = JvmInternalName("kettle/sample/Container"),
             moduleInternalName = null,
             simpleName = NES("Container"),
             directBoxBridges = [bridge],

@@ -1,6 +1,7 @@
 package halotukozak.kettle.emitter.support
 
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.equals.shouldEqual
@@ -9,12 +10,12 @@ import org.junit.jupiter.api.Test
 
 class RuntimeBackingSpecMatchersTest {
     private val withModule = RuntimeBackingSpec.PlainAccessors(
-        rootInternalName = NES("kettle/sample/Point"),
-        moduleInternalName = NES("kettle/sample/Point$"),
+        rootInternalName = JvmInternalName("kettle/sample/Point"),
+        moduleInternalName = JvmInternalName("kettle/sample/Point$"),
         simpleName = NES("Point"),
     )
     private val withoutModule = RuntimeBackingSpec.PlainAccessors(
-        rootInternalName = NES("kettle/sample/Widget"),
+        rootInternalName = JvmInternalName("kettle/sample/Widget"),
         moduleInternalName = null,
         simpleName = NES("Widget"),
     )
