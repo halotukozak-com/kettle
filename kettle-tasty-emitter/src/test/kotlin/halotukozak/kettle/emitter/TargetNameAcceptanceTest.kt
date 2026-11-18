@@ -58,17 +58,17 @@ class TargetNameAcceptanceTest {
         )
         ok.shouldCompile()
 
-        val refs = ClassFileFacts.referencesFrom(ok.outDir, "kettle/emitted/")
+        val refs = ClassFileFacts.referencesFrom(ok.outDir, NES("kettle/emitted/"))
         val seqDescriptor = "(Lscala/collection/immutable/Seq;)I"
         refs.shouldExist {
-            it.kind == RefKind.METHOD && it.name == $$"merge$vararg$String" &&
-                it.descriptor == seqDescriptor
+            it.kind == RefKind.METHOD && it.name == NES($$"merge$vararg$String") &&
+                it.descriptor == NES(seqDescriptor)
         }
         refs.shouldExist {
-            it.kind == RefKind.METHOD && it.name == $$"merge$vararg$Integer" &&
-                it.descriptor == seqDescriptor
+            it.kind == RefKind.METHOD && it.name == NES($$"merge$vararg$Integer") &&
+                it.descriptor == NES(seqDescriptor)
         }
-        refs.filter { it.name == "merge" }.shouldBeEmpty()
+        refs.filter { it.name == NES("merge") }.shouldBeEmpty()
     }
 
     companion {

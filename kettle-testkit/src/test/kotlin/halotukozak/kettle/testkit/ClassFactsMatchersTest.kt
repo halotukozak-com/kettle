@@ -1,5 +1,6 @@
 package halotukozak.kettle.testkit
 
+import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
@@ -9,12 +10,18 @@ import org.junit.jupiter.api.Test
 
 class ClassFactsMatchersTest {
     private val facts = ClassFacts(
-        internalName = "kettle/gt/Point",
-        superName = "java/lang/Object",
+        internalName = NES("kettle/gt/Point"),
+        superName = NES("java/lang/Object"),
         interfaces = [],
         access = 0,
-        methods = [DeclaredMember("x", "()I", 0), DeclaredMember("copy", "(II)Lkettle/gt/Point;", 0)],
-        fields = [DeclaredMember("x", "I", 0)],
+        methods = [
+            DeclaredMember(
+                NES("x"),
+                NES("()I"),
+                0,
+            ), DeclaredMember(NES("copy"), NES("(II)Lkettle/gt/Point;"), 0),
+        ],
+        fields = [DeclaredMember(NES("x"), NES("I"), 0)],
     )
 
     @Test
@@ -93,7 +100,7 @@ class ClassFactsMatchersTest {
 
     @Test
     fun `shouldHaveAccessFlag and shouldNotHaveAccessFlag check one flag and report the raw access`() {
-        val publicFinal = DeclaredMember("x", "()I", PUBLIC or FINAL)
+        val publicFinal = DeclaredMember(NES("x"), NES("()I"), PUBLIC or FINAL)
 
         (publicFinal shouldHaveAccessFlag PUBLIC) shouldBe publicFinal
         (publicFinal shouldNotHaveAccessFlag STATIC) shouldBe publicFinal
@@ -107,7 +114,7 @@ class ClassFactsMatchersTest {
     }
 
     private val rootFacts = ClassFacts(
-        internalName = "java/lang/Object",
+        internalName = NES("java/lang/Object"),
         superName = null,
         interfaces = [],
         access = 0,

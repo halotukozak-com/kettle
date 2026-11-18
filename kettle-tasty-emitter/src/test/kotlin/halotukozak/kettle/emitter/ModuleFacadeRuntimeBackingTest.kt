@@ -1053,27 +1053,27 @@ class ModuleFacadeRuntimeBackingTest {
         result.value.skippedMembers.shouldBeEmpty()
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
-        val echo = facts.methods.single { it.name == "echo" }
+        val echo = facts.methods.single { it.name == NES("echo") }
         echo.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
         echo shouldNotHaveAccessFlag AccessFlag.VARARGS.underlying
 
-        val countArray = facts.methods.single { it.name == "countArray" }
+        val countArray = facts.methods.single { it.name == NES("countArray") }
         countArray.descriptor shouldBe "([Ljava/lang/String;)I"
         countArray shouldNotHaveAccessFlag AccessFlag.VARARGS.underlying
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
-        val refs = ClassFileFacts.referencesFrom(tmp, "")
+        val refs = ClassFileFacts.referencesFrom(tmp, NES(""))
         refs.shouldExist {
             it.kind == RefKind.METHOD &&
-                it.ownerInternalName == "kettle/sample/VarargKt" &&
-                it.name == "echo" &&
-                it.descriptor == "([Ljava/lang/String;)I"
+                it.ownerInternalName == NES("kettle/sample/VarargKt") &&
+                it.name == NES("echo") &&
+                it.descriptor == NES("([Ljava/lang/String;)I")
         }
         refs.shouldExist {
             it.kind == RefKind.INTERFACE_METHOD &&
-                it.ownerInternalName == "scala/collection/immutable/Seq" &&
-                it.name == "copyToArray" &&
-                it.descriptor == "(Ljava/lang/Object;)I"
+                it.ownerInternalName == NES("scala/collection/immutable/Seq") &&
+                it.name == NES("copyToArray") &&
+                it.descriptor == NES("(Ljava/lang/Object;)I")
         }
 
         val verifyOutput = StringWriter()
@@ -1276,31 +1276,31 @@ class ModuleFacadeRuntimeBackingTest {
         result.value.skippedMembers.shouldBeEmpty()
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
-        facts.methods.filter { it.name == "merge" }.shouldBeEmpty()
-        val mergeString = facts.methods.single { it.name == $$"merge$vararg$String" }
+        facts.methods.filter { it.name == NES("merge") }.shouldBeEmpty()
+        val mergeString = facts.methods.single { it.name == NES($$"merge$vararg$String") }
         mergeString.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
-        val mergePair = facts.methods.single { it.name == $$"merge$vararg$Pair" }
+        val mergePair = facts.methods.single { it.name == NES($$"merge$vararg$Pair") }
         mergePair.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
-        val refs = ClassFileFacts.referencesFrom(tmp, "")
+        val refs = ClassFileFacts.referencesFrom(tmp, NES(""))
         refs.shouldExist {
             it.kind == RefKind.METHOD &&
-                it.ownerInternalName == "kettle/sample/MergeKt" &&
-                it.name == "merge" &&
-                it.descriptor == "([Ljava/lang/String;)I"
+                it.ownerInternalName == NES("kettle/sample/MergeKt") &&
+                it.name == NES("merge") &&
+                it.descriptor == NES("([Ljava/lang/String;)I")
         }
         refs.shouldExist {
             it.kind == RefKind.METHOD &&
-                it.ownerInternalName == "kettle/sample/MergeKt" &&
-                it.name == "merge" &&
-                it.descriptor == "([Lkotlin/Pair;)I"
+                it.ownerInternalName == NES("kettle/sample/MergeKt") &&
+                it.name == NES("merge") &&
+                it.descriptor == NES("([Lkotlin/Pair;)I")
         }
         refs.shouldExist {
             it.kind == RefKind.INTERFACE_METHOD &&
-                it.ownerInternalName == "scala/collection/immutable/Seq" &&
-                it.name == "copyToArray" &&
-                it.descriptor == "(Ljava/lang/Object;)I"
+                it.ownerInternalName == NES("scala/collection/immutable/Seq") &&
+                it.name == NES("copyToArray") &&
+                it.descriptor == NES("(Ljava/lang/Object;)I")
         }
 
         val verifyOutput = StringWriter()

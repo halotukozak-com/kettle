@@ -8,6 +8,7 @@ import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldAllResolveToPackageFacade
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.classBytesFromJar
 import halotukozak.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.throwables.shouldThrow
@@ -462,13 +463,13 @@ class ArrowConsumerProofTest {
 
         // The compiled call resolves to the package-facade raise, never to the Raise interface's own
         // abstract member (the out-of-scope interface-member gap).
-        val raiseRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-raise"), "arrow/core/raise/").filter {
-            it.name == "raise"
+        val raiseRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-raise"), NES("arrow/core/raise/")).filter {
+            it.name == NES("raise")
         }
         println("[ArrowConsumerProofTest] raise() references from the compiled consumer: $raiseRefs")
         raiseRefs.shouldExist {
-            it.ownerInternalName == $$"arrow/core/raise/context/RaiseContextualKt$package$" &&
-                it.descriptor == "(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;"
+            it.ownerInternalName == NES($$"arrow/core/raise/context/RaiseContextualKt$package$") &&
+                it.descriptor == NES("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;")
         }
     }
 
@@ -524,8 +525,8 @@ class ArrowConsumerProofTest {
             value shouldBe expected
         }
 
-        val eitherRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-either"), "arrow/core/raise/").filter {
-            it.name == "either" || it.name == "ensure" || it.name == "raise"
+        val eitherRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-either"), NES("arrow/core/raise/")).filter {
+            it.name == NES("either") || it.name == NES("ensure") || it.name == NES("raise")
         }
         println("[ArrowConsumerProofTest] either/ensure/raise references from the compiled consumer: $eitherRefs")
         withClue("the compiled consumer must reference either, ensure AND raise") {
@@ -585,8 +586,8 @@ class ArrowConsumerProofTest {
             value shouldBe expected
         }
 
-        val recoverRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-recover"), "arrow/core/raise/").filter {
-            it.name == "recover" || it.name == "ensure"
+        val recoverRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-recover"), NES("arrow/core/raise/")).filter {
+            it.name == NES("recover") || it.name == NES("ensure")
         }
         println("[ArrowConsumerProofTest] recover/ensure references from the compiled consumer: $recoverRefs")
         recoverRefs.shouldNotBeEmpty()
@@ -644,8 +645,8 @@ class ArrowConsumerProofTest {
             value shouldBe expected
         }
 
-        val resultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-result"), "arrow/core/raise/").filter {
-            it.name == "result"
+        val resultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-result"), NES("arrow/core/raise/")).filter {
+            it.name == NES("result")
         }
         println("[ArrowConsumerProofTest] result references from the compiled consumer: $resultRefs")
         resultRefs.shouldNotBeEmpty()
@@ -729,8 +730,8 @@ class ArrowConsumerProofTest {
             value shouldBe expected
         }
 
-        val toResultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-toresult"), "arrow/core/raise/").filter {
-            it.name == "toResult" || it.name == "eagerEffect"
+        val toResultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-toresult"), NES("arrow/core/raise/")).filter {
+            it.name == NES("toResult") || it.name == NES("eagerEffect")
         }
         println("[ArrowConsumerProofTest] toResult/eagerEffect references from the compiled consumer: $toResultRefs")
         toResultRefs.shouldNotBeEmpty()
@@ -801,13 +802,13 @@ class ArrowConsumerProofTest {
             value shouldBe expected
         }
 
-        val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-bind"), "arrow/core/raise/").filter {
-            it.name == "bind"
+        val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-bind"), NES("arrow/core/raise/")).filter {
+            it.name == NES("bind")
         }
         println("[ArrowConsumerProofTest] bind references from the compiled consumer: $bindRefs")
         bindRefs.shouldExist {
-            it.ownerInternalName == $$"arrow/core/raise/context/RaiseContextualKt$package$" &&
-                it.descriptor == "(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;"
+            it.ownerInternalName == NES($$"arrow/core/raise/context/RaiseContextualKt$package$") &&
+                it.descriptor == NES("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;")
         }
     }
 
@@ -859,13 +860,13 @@ class ArrowConsumerProofTest {
             value shouldBe expected
         }
 
-        val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-member-bind"), "arrow/core/raise/").filter {
-            it.name == "bind"
+        val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-member-bind"), NES("arrow/core/raise/")).filter {
+            it.name == NES("bind")
         }
         println("[ArrowConsumerProofTest] member bind references from the compiled consumer: $bindRefs")
         bindRefs.shouldExist {
-            it.ownerInternalName == "arrow/core/raise/ResultRaise" &&
-                it.descriptor == "(Lkotlin/Result;)Ljava/lang/Object;"
+            it.ownerInternalName == NES("arrow/core/raise/ResultRaise") &&
+                it.descriptor == NES("(Lkotlin/Result;)Ljava/lang/Object;")
         }
 
         val resultRaiseFacts = ClassFileFacts.read(

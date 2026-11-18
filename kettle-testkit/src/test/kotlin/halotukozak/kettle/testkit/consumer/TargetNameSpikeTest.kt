@@ -7,6 +7,7 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldNotCompile
+import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -117,9 +118,9 @@ class TargetNameSpikeTest {
         report.appendLine("measured member list: ${arm1Facts?.methodSignatures}")
         report.appendLine()
         if (verdict.startsWith("@targetName WORKS")) {
-            val stringMember = arm1Facts?.methods?.firstOrNull { it.name == $$"pick$vararg$String" }
-            val integerMember = arm1Facts?.methods?.firstOrNull { it.name == $$"pick$vararg$Integer" }
-            val barePick = arm1Facts?.methods?.firstOrNull { it.name == "pick" }
+            val stringMember = arm1Facts?.methods?.firstOrNull { it.name == NES($$"pick$vararg$String") }
+            val integerMember = arm1Facts?.methods?.firstOrNull { it.name == NES($$"pick$vararg$Integer") }
+            val barePick = arm1Facts?.methods?.firstOrNull { it.name == NES("pick") }
             verdict = when {
                 !arm1.success || arm1.errorCount != 0 -> {
                     "Arm 1 failed to compile with -Werror: ${arm1.output}"
@@ -129,11 +130,11 @@ class TargetNameSpikeTest {
                     $$"Arm 1: Lib$.class not found at $$libFacadeFile"
                 }
 
-                stringMember == null || stringMember.descriptor != "(Lscala/collection/immutable/Seq;)I" -> {
+                stringMember == null || stringMember.descriptor != NES("(Lscala/collection/immutable/Seq;)I") -> {
                     $$"Arm 1: pick$vararg$String missing or wrong descriptor -- measured: $$stringMember, full list: $${arm1Facts.methodSignatures}"
                 }
 
-                integerMember == null || integerMember.descriptor != "(Lscala/collection/immutable/Seq;)I" -> {
+                integerMember == null || integerMember.descriptor != NES("(Lscala/collection/immutable/Seq;)I") -> {
                     $$"Arm 1: pick$vararg$Integer missing or wrong descriptor -- measured: $$integerMember, full list: $${arm1Facts.methodSignatures}"
                 }
 
@@ -155,7 +156,7 @@ class TargetNameSpikeTest {
             extraClasspath = [stage1Dir],
             options = ["-Werror"],
         )
-        val arm2Refs = if (arm2.success) ClassFileFacts.referencesFrom(stage2Dir, "kettle/spike/") else []
+        val arm2Refs = if (arm2.success) ClassFileFacts.referencesFrom(stage2Dir, NES("kettle/spike/")) else []
         report.appendLine("=== ARM 2: separate compilation (stage2, extraClasspath = stage1 only) ===")
         report.appendLine(consumerSource())
         report.appendLine("compile.success = ${arm2.success}, errorCount = ${arm2.errorCount}")
@@ -168,15 +169,15 @@ class TargetNameSpikeTest {
                     "Arm 2 failed to compile with -Werror: ${arm2.output}"
                 }
 
-                arm2Refs.none { it.name == $$"pick$vararg$String" } -> {
+                arm2Refs.none { it.name == NES($$"pick$vararg$String") } -> {
                     $$"Arm 2: consumer does not reference pick$vararg$String -- refs were: $$arm2Refs"
                 }
 
-                arm2Refs.none { it.name == $$"pick$vararg$Integer" } -> {
+                arm2Refs.none { it.name == NES($$"pick$vararg$Integer") } -> {
                     $$"Arm 2: consumer does not reference pick$vararg$Integer -- refs were: $$arm2Refs"
                 }
 
-                arm2Refs.any { it.name == "pick" } -> {
+                arm2Refs.any { it.name == NES("pick") } -> {
                     "Arm 2: consumer unexpectedly references a bare 'pick' member -- refs were: $arm2Refs"
                 }
 
@@ -222,17 +223,17 @@ class TargetNameSpikeTest {
         val libFacts = withClue({ $$"Lib$.class not found at $$libFacadeFile" }) { arm1Facts.shouldNotBeNull() }
         libFacts.shouldHaveMethod($$"pick$vararg$String", "(Lscala/collection/immutable/Seq;)I")
         libFacts.shouldHaveMethod($$"pick$vararg$Integer", "(Lscala/collection/immutable/Seq;)I")
-        libFacts.methods.filter { it.name == "pick" }.shouldBeEmpty()
+        libFacts.methods.filter { it.name == NES("pick") }.shouldBeEmpty()
 
         arm2.shouldCompile()
         arm2.errorCount shouldBe 0
         withClue($$"expected the consumer to reference pick$vararg$String: $$arm2Refs") {
-            arm2Refs shouldExist { it.name == $$"pick$vararg$String" }
+            arm2Refs shouldExist { it.name == NES($$"pick$vararg$String") }
         }
         withClue($$"expected the consumer to reference pick$vararg$Integer: $$arm2Refs") {
-            arm2Refs shouldExist { it.name == $$"pick$vararg$Integer" }
+            arm2Refs shouldExist { it.name == NES($$"pick$vararg$Integer") }
         }
-        arm2Refs.filter { it.name == "pick" }.shouldBeEmpty()
+        arm2Refs.filter { it.name == NES("pick") }.shouldBeEmpty()
 
         withClue("expected correct per-overload dispatch (2 from String* + 10 from Integer*)") {
             arm3Outcome.getOrThrow() shouldBe 12

@@ -66,7 +66,7 @@ class ClassFileEditorTest {
         val facts = ClassFileFacts.read(augmented)
         facts shouldHaveInternalName "kettle/fixture/Widget"
         facts shouldHaveSuperName "java/lang/Object"
-        facts.interfaces shouldContain "java/io/Serializable"
+        facts.interfaces shouldContain NES("java/io/Serializable")
         facts shouldHaveMethod ("answer" to "()I")
     }
 

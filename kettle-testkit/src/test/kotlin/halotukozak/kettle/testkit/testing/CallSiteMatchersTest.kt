@@ -2,6 +2,7 @@ package halotukozak.kettle.testkit.testing
 
 import halotukozak.kettle.testkit.MemberRef
 import halotukozak.kettle.testkit.RefKind
+import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -9,8 +10,14 @@ import org.junit.jupiter.api.Test
 
 class CallSiteMatchersTest {
     private val facadeRef =
-        MemberRef(RefKind.METHOD, $$"kettle/vararg/EchoKt$package$", "echo", "(Lscala/collection/immutable/Seq;)I")
-    private val bareRef = MemberRef(RefKind.METHOD, "kettle/vararg/EchoKt", "echo", "([Ljava/lang/String;)I")
+        MemberRef(
+            RefKind.METHOD,
+            NES($$"kettle/vararg/EchoKt$package$"),
+            NES("echo"),
+            NES("(Lscala/collection/immutable/Seq;)I"),
+        )
+    private val bareRef =
+        MemberRef(RefKind.METHOD, NES("kettle/vararg/EchoKt"), NES("echo"), NES("([Ljava/lang/String;)I"))
 
     @Test
     fun `shouldReferenceMember returns the references when one matches owner, name and descriptor`() {

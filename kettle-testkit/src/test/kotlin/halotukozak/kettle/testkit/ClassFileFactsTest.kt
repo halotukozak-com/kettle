@@ -73,7 +73,7 @@ class ClassFileFactsTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileFixture(tmp)
-        val refs = ClassFileFacts.referencesFrom(outDir, "kettle/factsfixture/")
+        val refs = ClassFileFacts.referencesFrom(outDir, NES("kettle/factsfixture/"))
 
         refs shouldContain MemberRef(
             RefKind.METHOD,
@@ -88,7 +88,7 @@ class ClassFileFactsTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileFixture(tmp)
-        val refs = ClassFileFacts.referencesFrom(outDir, "kettle/factsfixture/")
+        val refs = ClassFileFacts.referencesFrom(outDir, NES("kettle/factsfixture/"))
 
         refs.shouldExist { it.kind == RefKind.FIELD && it.ownerInternalName == NES("kettle/factsfixture/Point$") }
     }
@@ -98,7 +98,7 @@ class ClassFileFactsTest {
         @TempDir tmp: Path,
     ) {
         val outDir = tempDirWithMirrorConsumer(tmp)
-        val refs = ClassFileFacts.referencesFrom(outDir, "scala/deriving/")
+        val refs = ClassFileFacts.referencesFrom(outDir, NES("scala/deriving/"))
 
         refs.shouldExist { it.kind == RefKind.INTERFACE_METHOD && it.name == NES("fromProduct") }
     }

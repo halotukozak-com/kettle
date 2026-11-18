@@ -200,7 +200,7 @@ class MetadataClassExtractionTest {
             superName = "java/lang/Object"
             access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER
         }
-        return KotlinClassFile("kettle/sample/Widget", node, null) to kmClass
+        return KotlinClassFile(NES("kettle/sample/Widget"), node, null) to kmClass
     }
 
     @Test

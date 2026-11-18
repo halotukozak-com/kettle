@@ -507,7 +507,7 @@ class Http4kConsumerProofTest {
                 "org/http4k/lens/BiDiLensSpec (37-04's own pre-fix baseline recorded java/lang/Object -- " +
                 "see evidence/37-04-lens-rung3-scala-3.8.4.txt); measured: ${facts.superName}",
         ) {
-            facts.superName shouldBe "org/http4k/lens/BiDiLensSpec"
+            facts.superName shouldBe NES("org/http4k/lens/BiDiLensSpec")
         }
         result.shouldCompile()
         val executedValue = executionOutcome?.getOrNull()

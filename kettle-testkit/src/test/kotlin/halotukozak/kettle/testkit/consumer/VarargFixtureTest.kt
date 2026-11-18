@@ -12,6 +12,7 @@ import halotukozak.kettle.testkit.ScalaVersions
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldNotReferenceOwner
 import halotukozak.kettle.testkit.testing.shouldReferenceMember
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -90,10 +91,10 @@ class VarargFixtureTest {
         // (c) the derived facade's own declared shape.
         val [facadeInternalName, facadeBytes] = facadeClassBytes(d.jar)
         val facts = ClassFileFacts.read(facadeBytes)
-        val echoMember = facts.methods.singleOrNull { it.name == "echo" }
-        val echoPairsMember = facts.methods.singleOrNull { it.name == "echoPairs" }
-        val leadingVarargMember = facts.methods.singleOrNull { it.name == "leadingVararg" }
-        val countArrayMember = facts.methods.singleOrNull { it.name == "countArray" }
+        val echoMember = facts.methods.singleOrNull { it.name == NES("echo") }
+        val echoPairsMember = facts.methods.singleOrNull { it.name == NES("echoPairs") }
+        val leadingVarargMember = facts.methods.singleOrNull { it.name == NES("leadingVararg") }
+        val countArrayMember = facts.methods.singleOrNull { it.name == NES("countArray") }
         val varargsFlaggedMembers = facts.methods.filter { it.access and Opcodes.ACC_VARARGS != 0 }
 
         // (d) the four consumer probes, each its own compilation unit / out-dir / classpath entry --
@@ -174,7 +175,7 @@ class VarargFixtureTest {
 
         // (e) the call-site shape the whole phase turns on.
         val directRefs = if (directResult.success) {
-            ClassFileFacts.referencesFrom(directOutDir, "kettle/vararg/")
+            ClassFileFacts.referencesFrom(directOutDir, NES("kettle/vararg/"))
         } else {
             []
         }
@@ -301,9 +302,9 @@ class VarargFixtureTest {
         // (c) the derived facade's own declared shape: two distinct, disambiguated names, no bare `merge`.
         val [facadeInternalName, facadeBytes] = facadeClassBytes(d.jar)
         val facts = ClassFileFacts.read(facadeBytes)
-        val mergeStringMember = facts.methods.singleOrNull { it.name == $$"merge$vararg$String" }
-        val mergePairMember = facts.methods.singleOrNull { it.name == $$"merge$vararg$Pair" }
-        val bareMergeMembers = facts.methods.filter { it.name == "merge" }
+        val mergeStringMember = facts.methods.singleOrNull { it.name == NES($$"merge$vararg$String") }
+        val mergePairMember = facts.methods.singleOrNull { it.name == NES($$"merge$vararg$Pair") }
+        val bareMergeMembers = facts.methods.filter { it.name == NES("merge") }
 
         // (d) three consumer probes, each its own compilation unit / out-dir.
         val classpath = [d.jar, ConsumerJarOracle.kotlinStdlibJar]
@@ -365,7 +366,7 @@ class VarargFixtureTest {
         val mergeStringRefs = if (mergeStringResult.success) {
             ClassFileFacts.referencesFrom(
                 mergeStringOutDir,
-                "kettle/vararg/",
+                NES("kettle/vararg/"),
             )
         } else {
             []
@@ -373,7 +374,7 @@ class VarargFixtureTest {
         val mergePairRefs = if (mergePairResult.success) {
             ClassFileFacts.referencesFrom(
                 mergePairOutDir,
-                "kettle/vararg/",
+                NES("kettle/vararg/"),
             )
         } else {
             []
@@ -482,9 +483,9 @@ class VarargFixtureTest {
         // javap-equivalent real-bytecode check. (Also confirmed by hand via
         // `javap -p -s -cp <fixture jar> kettle.vararg.EchoKt`; the measured lines are recorded in SUMMARY.)
         val plainFacts = plainEchoKtFacts()
-        val sortedOfHost = plainFacts.methods.singleOrNull { it.name == "sortedOf" }
-        val maxOfAllHost = plainFacts.methods.singleOrNull { it.name == "maxOfAll" }
-        val totalLengthHost = plainFacts.methods.singleOrNull { it.name == "totalLength" }
+        val sortedOfHost = plainFacts.methods.singleOrNull { it.name == NES("sortedOf") }
+        val maxOfAllHost = plainFacts.methods.singleOrNull { it.name == NES("maxOfAll") }
+        val totalLengthHost = plainFacts.methods.singleOrNull { it.name == NES("totalLength") }
         sortedOfHost?.descriptor shouldBe "([Ljava/lang/Comparable;)Ljava/util/List;"
         maxOfAllHost?.descriptor shouldBe "(Ljava/lang/Comparable;[Ljava/lang/Comparable;)Ljava/lang/Comparable;"
         totalLengthHost?.descriptor shouldBe "([Ljava/lang/CharSequence;)I"
@@ -503,11 +504,11 @@ class VarargFixtureTest {
         // ACC_VARARGS flag.
         val [facadeInternalName, facadeBytes] = facadeClassBytes(d.jar)
         val facts = ClassFileFacts.read(facadeBytes)
-        val sortedOfMember = facts.methods.singleOrNull { it.name == "sortedOf" }
-        val maxOfAllMember = facts.methods.singleOrNull { it.name == "maxOfAll" }
-        val totalLengthMember = facts.methods.singleOrNull { it.name == "totalLength" }
+        val sortedOfMember = facts.methods.singleOrNull { it.name == NES("sortedOf") }
+        val maxOfAllMember = facts.methods.singleOrNull { it.name == NES("maxOfAll") }
+        val totalLengthMember = facts.methods.singleOrNull { it.name == NES("totalLength") }
         val varargsFlaggedMembers = facts.methods.filter {
-            it.name in concerning && it.access and Opcodes.ACC_VARARGS != 0
+            it.name.toString() in concerning && it.access and Opcodes.ACC_VARARGS != 0
         }
 
         val classpath = [d.jar, ConsumerJarOracle.kotlinStdlibJar]
@@ -572,12 +573,12 @@ class VarargFixtureTest {
         // Call-site shape: the SortedProbe's own call site reaches the facade's Seq-shaped sortedOf, never
         // EchoKt directly.
         val sortedRefs = if (sortedResult.success) {
-            ClassFileFacts.referencesFrom(sortedOutDir, "kettle/vararg/")
+            ClassFileFacts.referencesFrom(sortedOutDir, NES("kettle/vararg/"))
         } else {
             []
         }
         val sortedRefsToSeqSortedOf = sortedRefs.filter {
-            it.ownerInternalName == facadeInternalName && it.name == "sortedOf" &&
+            it.ownerInternalName == NES(facadeInternalName) && it.name == NES("sortedOf") &&
                 "Lscala/collection/immutable/Seq;" in it.descriptor
         }
 
@@ -656,9 +657,9 @@ class VarargFixtureTest {
         }) {
             totalLengthMember.shouldNotBeNull()
         }
-        sortedOf.descriptor shouldContain "Lscala/collection/immutable/Seq;"
-        maxOfAll.descriptor shouldContain "Lscala/collection/immutable/Seq;"
-        totalLength.descriptor shouldContain "Lscala/collection/immutable/Seq;"
+        sortedOf.descriptor.toString() shouldContain "Lscala/collection/immutable/Seq;"
+        maxOfAll.descriptor.toString() shouldContain "Lscala/collection/immutable/Seq;"
+        totalLength.descriptor.toString() shouldContain "Lscala/collection/immutable/Seq;"
         varargsFlaggedMembers.shouldBeEmpty()
 
         sortedResult.shouldCompile()
