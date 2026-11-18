@@ -695,10 +695,10 @@ internal object ModuleFacadeRuntimeBacking {
                         )
 
                         else -> when (val result = InlineBodyTransplantRuntimeBacking.capture(
-                            hostInternalName.toNonEmptyString(),
+                            hostInternalName,
                             effectiveHostName,
                             hostDescriptor,
-                            hostClassBytesByName,
+                            hostClassBytes,
                         )) {
                             is Ok -> result.ops
                             is Skip -> skip(result.reason)
@@ -926,7 +926,7 @@ internal object ModuleFacadeRuntimeBacking {
                                     emitReturn(Type.getReturnType(bridgeDescriptor))
                                 }
                                 method(forwarder.name, forwarder.descriptor) {
-                                    emitBody(forwarder, reifiedBridgeOwner = moduleInternalName.toNonEmptyString())
+                                    emitBody(forwarder, reifiedBridgeOwner = moduleInternalName)
                                 }
                             }
                         }
@@ -981,10 +981,10 @@ internal object ModuleFacadeRuntimeBacking {
                         )
 
                         else -> when (val result = InlineBodyTransplantRuntimeBacking.capture(
-                            bridge.hostInternalName.toNonEmptyString(),
+                            bridge.hostInternalName,
                             bridge.hostName,
                             bridge.hostDescriptor,
-                            hostClassBytesByName,
+                            hostClassBytes,
                         )) {
                             is Ok -> result.ops
                             is Skip -> skip(result.reason)

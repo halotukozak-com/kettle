@@ -8,6 +8,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.RESULT_INTERNAL_NAME
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
@@ -302,7 +303,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> {
                 visitCompanionFieldGetStatic(
                     bridge.name,
-                    bridge.companionOuterInternalName?.toNonEmptyString(),
+                    bridge.companionOuterInternalName,
                     bridge.companionFieldName,
                     NES("L${bridge.hostInternalName};"),
                 )
@@ -366,7 +367,7 @@ internal object DirectBoxBridgeRuntimeBacking {
      */
     fun MethodVisitor.emitReverseBody(
         bridge: RuntimeBackingSpec.DirectBoxBridge,
-        ownerInternalName: NonEmptyString,
+        ownerInternalName: JvmInternalName,
         ownerIsInterface: Boolean,
     ) {
         visitVarInsn(Opcode.ALOAD, 0)
@@ -476,7 +477,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             }
             for (bridge in reverseTargets) {
                 method(bridge.hostName, bridge.hostDescriptor) {
-                    emitReverseBody(bridge, spec.rootInternalName.toNonEmptyString(), hostIsInterface)
+                    emitReverseBody(bridge, spec.rootInternalName, hostIsInterface)
                 }
             }
         }

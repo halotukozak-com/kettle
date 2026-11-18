@@ -564,7 +564,7 @@ class DefaultForwarderRuntimeBackingTest {
         Files.createDirectories(classFile.parent)
         Files.write(classFile, rootBytes)
 
-        val hostClassBytes = { host: String ->
+        val hostClassBytes = { host: JvmInternalName ->
             tempDir.resolve("$host.class").takeIf(Files::exists)?.let(Files::readAllBytes)
         }
         val expected = DefaultForwarderRuntimeBacking.apply(spec, rootBytes, hostClassBytes)

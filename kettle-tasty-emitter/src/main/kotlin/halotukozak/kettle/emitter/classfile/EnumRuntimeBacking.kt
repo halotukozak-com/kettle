@@ -7,6 +7,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.EnumRuntimeBacking.pushInt
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
@@ -55,15 +56,15 @@ internal object EnumRuntimeBacking {
      * [apply] computes it from kotlinc's REAL class, and both halves must agree byte for byte.
      */
     fun moduleClass(spec: RuntimeBackingSpec.EnumClass, rootDescriptor: NonEmptyString): ByteArray {
-        val root = Type.getType(rootDescriptor).internalName
+        val root = JvmInternalName(Type.getType(rootDescriptor).internalName.toString())
         val module = requireNotNull(spec.moduleInternalName) {
             "$root: an EnumClass spec always has a module"
-        }.toNonEmptyString()
+        }
         val entryNames = spec.entryNames
         val arrayDescriptor = NES("[$rootDescriptor")
 
         return ClassFileEditor.moduleClass(
-            module,
+            module.toNonEmptyString(),
             [MIRROR_SUM_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
             for (name in entryNames) {
@@ -88,8 +89,8 @@ internal object EnumRuntimeBacking {
 
     private fun ClassFileEditor.Emitter.valuesMethod(
         entryNames: List<NonEmptyString>,
-        module: NonEmptyString,
-        root: NonEmptyString,
+        module: JvmInternalName,
+        root: JvmInternalName,
         rootDescriptor: NonEmptyString,
         arrayDescriptor: NonEmptyString,
     ) {
@@ -106,7 +107,7 @@ internal object EnumRuntimeBacking {
         }
     }
 
-    private fun ClassFileEditor.Emitter.valueOfMethod(root: NonEmptyString, rootDescriptor: NonEmptyString) {
+    private fun ClassFileEditor.Emitter.valueOfMethod(root: JvmInternalName, rootDescriptor: NonEmptyString) {
         // Delegates straight to kotlinc's OWN Enum.valueOf-backed static, which already throws the
         // right IllegalArgumentException for an unknown name — no Kettle-added catch.
         method(ScalaRuntimeMemberNames.VALUE_OF, NES("(Ljava/lang/String;)$rootDescriptor")) {
@@ -123,7 +124,7 @@ internal object EnumRuntimeBacking {
     }
 
     private fun ClassFileEditor.Emitter.fromOrdinalMethod(
-        module: NonEmptyString,
+        module: JvmInternalName,
         rootDescriptor: NonEmptyString,
         arrayDescriptor: NonEmptyString,
     ) {
@@ -145,8 +146,8 @@ internal object EnumRuntimeBacking {
     }
 
     private fun ClassFileEditor.Emitter.ordinalMethods(
-        module: NonEmptyString,
-        root: NonEmptyString,
+        module: JvmInternalName,
+        root: JvmInternalName,
         rootDescriptor: NonEmptyString,
     ) {
         method(ScalaRuntimeMemberNames.ORDINAL, NES("($rootDescriptor)I")) {
@@ -214,7 +215,7 @@ internal object EnumRuntimeBacking {
      * rule: never trusts the sidecar blindly. Missing -> [BackingResult.Skipped].
      */
     fun apply(spec: RuntimeBackingSpec.EnumClass, rootClassBytes: ByteArray): BackingResult<Applied> {
-        val root = spec.rootInternalName.toNonEmptyString()
+        val root = spec.rootInternalName
         val rootDescriptor = NES("L$root;")
         val declaredEntryFields = readEntryFieldNames(rootClassBytes, rootDescriptor)
 
@@ -238,7 +239,7 @@ internal object EnumRuntimeBacking {
         return BackingResult.Backed(Applied(rootBytes, moduleBytes))
     }
 
-    private fun ClassFileEditor.Emitter.rootProtocolMethods(root: NonEmptyString) {
+    private fun ClassFileEditor.Emitter.rootProtocolMethods(root: JvmInternalName) {
         method(NES("canEqual"), NES("(Ljava/lang/Object;)Z")) {
             visitVarInsn(Opcode.ALOAD, 1)
             visitTypeInsn(Opcode.INSTANCEOF, root)

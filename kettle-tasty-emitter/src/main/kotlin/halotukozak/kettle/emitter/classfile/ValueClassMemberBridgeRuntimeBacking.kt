@@ -5,7 +5,6 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
-import halotukozak.kettle.util.dot
 import halotukozak.kettle.util.plus
 
 /**
@@ -41,7 +40,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      * a crash, never emitted bytecode.
      */
     fun resolve(bridge: RuntimeBackingSpec.ValueClassMemberBridge, table: ClassMemberTable): BackingResult<Target> {
-        val loc = bridge.hostInternalName.toNonEmptyString() dot bridge.name dot bridge.descriptor
+        val loc = "${bridge.hostInternalName}.${bridge.name}.${bridge.descriptor}"
         val hostDescriptor = hostDescriptorOf(bridge)
 
         // table.mangledCandidates returns bare names (its own descriptor suffix already stripped); map

@@ -8,6 +8,7 @@ import halotukozak.kettle.emitter.asm.FrameType
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume
@@ -40,7 +41,7 @@ internal object InlineBodyTransplantRuntimeBacking {
         classBytes: ByteArray,
         name: NonEmptyString,
         descriptor: NonEmptyString,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): CapturingMethodVisitor? {
         var captured: CapturingMethodVisitor? = null
         val wantedName = name
@@ -70,8 +71,8 @@ internal object InlineBodyTransplantRuntimeBacking {
      *  with [descriptor]. Reads fresh every call -- transplant targets are rare, a dedicated cache would be
      *  premature. */
     internal fun isPublicMember(
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
-        owner: NonEmptyString,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        owner: JvmInternalName,
         name: NonEmptyString,
         descriptor: NonEmptyString,
         isField: Boolean,
@@ -102,7 +103,7 @@ internal object InlineBodyTransplantRuntimeBacking {
      * accepted instruction as a replay closure in [ops], or setting [rejected] the first time an instruction
      * falls outside the safety whitelist the object KDoc describes.
      */
-    private class CapturingMethodVisitor(private val hostClassBytes: (NonEmptyString) -> ByteArray?) :
+    private class CapturingMethodVisitor(private val hostClassBytes: (JvmInternalName) -> ByteArray?) :
         MethodVisitor(APIVersion.ASM9) {
         val ops = mutableListOf<(MethodVisitor) -> Unit>()
         var rejected: String? = null
@@ -184,7 +185,7 @@ internal object InlineBodyTransplantRuntimeBacking {
 
             !isPublicMember(
                 hostClassBytes,
-                owner,
+                JvmInternalName(owner.toString()),
                 name,
                 descriptor,
                 isField = true,
@@ -206,7 +207,7 @@ internal object InlineBodyTransplantRuntimeBacking {
 
             !isPublicMember(
                 hostClassBytes,
-                owner,
+                JvmInternalName(owner.toString()),
                 name,
                 descriptor,
                 isField = false,
@@ -305,10 +306,10 @@ internal object InlineBodyTransplantRuntimeBacking {
      * the facade class, so a rejection never leaves behind a half-emitted method.
      */
     fun capture(
-        hostInternalName: NonEmptyString,
+        hostInternalName: JvmInternalName,
         hostName: NonEmptyString,
         hostDescriptor: NonEmptyString,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): CaptureResult = CaptureResult.Skip(
         reason {
             val bytes = hostClassBytes(hostInternalName) ?: abort {

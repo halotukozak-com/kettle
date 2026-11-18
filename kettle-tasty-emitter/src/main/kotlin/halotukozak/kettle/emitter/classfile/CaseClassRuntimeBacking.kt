@@ -208,7 +208,7 @@ internal object CaseClassRuntimeBacking {
         for (forwarder in defaultApplies) {
             val paramDescriptors = Type.getArgumentTypes(forwarder.descriptor).map { it.descriptor }
             method(ScalaRuntimeMemberNames.APPLY, paramDescriptors.asMethodDescriptor(rootDesc)) {
-                emitApplyBody(forwarder, root.toNonEmptyString())
+                emitApplyBody(forwarder, root)
             }
         }
     }

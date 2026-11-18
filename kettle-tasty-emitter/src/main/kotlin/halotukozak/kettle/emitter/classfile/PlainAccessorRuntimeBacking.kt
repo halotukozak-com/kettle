@@ -6,6 +6,7 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.model.scala3.startsWithIsPrefix
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
@@ -66,21 +67,22 @@ internal object PlainAccessorRuntimeBacking {
 
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
 
+    private fun superclassBytes(classBytes: ByteArray, hostClassBytes: (JvmInternalName) -> ByteArray?): ByteArray? {
+        val superName = ClassReader(classBytes).superName
+        if (superName == OBJECT_INTERNAL_NAME) return null
+        return hostClassBytes(JvmInternalName(superName.toString()))
+    }
+
     /** Final, non-private instance methods declared anywhere up [rootClassBytes]' superclass chain, as far
      *  as [hostClassBytes] can read it. A subclass that re-declares one of these fails to load with
      *  IncompatibleClassChangeError, and kotlinc's own final Java-interop bridges (`size()` over
      *  `getSize()`) already dispatch virtually to the subclass's getter, so no accessor is needed there. */
     private fun inheritedFinalMethods(
         rootClassBytes: ByteArray,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): Set<NonEmptyString> {
-        val firstHostBytes = ClassReader(rootClassBytes)
-            .superName
-            .takeIf { it != OBJECT_INTERNAL_NAME }
-            ?.let(hostClassBytes)
-        return generateSequence(firstHostBytes) { bytes ->
-            ClassReader(bytes).superName.takeIf { it != OBJECT_INTERNAL_NAME }?.let(hostClassBytes)
-        }.take(MAX_SUPERCLASS_CHAIN_HOPS)
+        val firstHostBytes = superclassBytes(rootClassBytes, hostClassBytes)
+        return generateSequence(firstHostBytes) { bytes -> superclassBytes(bytes, hostClassBytes) }.take(MAX_SUPERCLASS_CHAIN_HOPS)
             .flatMap { ClassMemberTable.read(it).finalInstanceMethods }
             .toSet()
     }
@@ -138,9 +140,9 @@ internal object PlainAccessorRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.PlainAccessors,
         rootClassBytes: ByteArray,
-        hostClassBytes: (NonEmptyString) -> ByteArray? = { null },
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): BackingResult<ByteArray> {
-        val root = spec.rootInternalName.toNonEmptyString()
+        val root = spec.rootInternalName
         val table = ClassMemberTable.read(rootClassBytes)
 
         val realAccessors = resolveAccessors(spec, table)
@@ -249,7 +251,7 @@ internal object PlainAccessorRuntimeBacking {
         }
     }
 
-    private fun ClassFileEditor.Emitter.accessorMethod(root: NonEmptyString, accessor: ResolvedAccessor) {
+    private fun ClassFileEditor.Emitter.accessorMethod(root: JvmInternalName, accessor: ResolvedAccessor) {
         method(accessor.name, accessor.descriptor.asNoArgMethodDescriptor()) {
             visitVarInsn(Opcode.ALOAD, 0)
             when (accessor) {
@@ -272,7 +274,7 @@ internal object PlainAccessorRuntimeBacking {
         }
     }
 
-    private fun ClassFileEditor.Emitter.setterMethod(root: NonEmptyString, setter: ResolvedSetter) {
+    private fun ClassFileEditor.Emitter.setterMethod(root: JvmInternalName, setter: ResolvedSetter) {
         // NameTransformer encoding: TASTY's own
         // setter name stays the bare `x_=` (Scala3TreePickler.mutableSetterDefDef's own name,
         // matching real dotc's own TASTY spelling, measured by MutablePropertyGroundTruthTest),

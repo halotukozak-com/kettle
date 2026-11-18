@@ -71,9 +71,9 @@ class CtorDefaultForwarderRuntimeBackingTest {
 
     private fun emit(
         forwarder: RuntimeBackingSpec.CtorDefaultForwarder,
-        rootInternalName: String = "kettle/sample/Sized",
+        rootInternalName: JvmInternalName = JvmInternalName("kettle/sample/Sized"),
     ): List<String> = with(Recorder()) {
-        emitBody(forwarder, NES(rootInternalName))
+        emitBody(forwarder, rootInternalName)
         insns
     }
 
@@ -142,7 +142,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             droppedParamDescriptors = [NES("I")],
         )
         with(Recorder()) {
-            emitApplyBody(forwarder, NES("kettle/sample/Point"))
+            emitApplyBody(forwarder, JvmInternalName("kettle/sample/Point"))
             insns
         } shouldEqual
             listOf("NEW kettle/sample/Point", "DUP", "ILOAD 1", "ICONST_0", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "ARETURN")
@@ -179,7 +179,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("I")],
         )
-        emit(forwarder, rootInternalName = "kettle/sample/Middle") shouldEqual
+        emit(forwarder, rootInternalName = JvmInternalName("kettle/sample/Middle")) shouldEqual
             listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "ILOAD 2", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
     }
 
@@ -193,7 +193,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             mask = 2,
             droppedParamDescriptors = [NES("J")],
         )
-        emit(forwarder, rootInternalName = "kettle/sample/Wide") shouldEqual
+        emit(forwarder, rootInternalName = JvmInternalName("kettle/sample/Wide")) shouldEqual
             listOf("ALOAD 0", "LLOAD 1", "LCONST_0", "LLOAD 3", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
     }
 
