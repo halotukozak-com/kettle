@@ -71,7 +71,7 @@ kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtBspExpor
 kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtPluginArrowValidationTest.kt
 kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtPluginHostileNeighborTest.kt
 kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtPluginPurityTest.kt
-kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/FunctionMapping.kt
+kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/FunctionMappingErasure.kt
 kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/KotlinToScala3Mapper.kt
 kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/ModuleMapping.kt
 kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/NestedClassRouting.kt
