@@ -394,9 +394,12 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
                 }
 
                 is Scala3TypeRef.TypeParam -> {
-                    val enclosing = requireNotNull(owner) {
-                        "type-parameter reference '${ref.simpleName}' has no enclosing class to qualify it"
-                    }
+                    val enclosing =
+                        // guard on a type parameter bound shape that an unsupported input can violate
+                        @Suppress("ForbiddenMethodCall")
+                        requireNotNull(owner) {
+                            "type-parameter reference '${ref.simpleName}' has no enclosing class to qualify it"
+                        }
                     // The enclosing qualifier routes through the EXISTING typeRef()/ownerReference() writers
                     // rather than a hardcoded package-rooted pair, so a NESTED enclosing class (Either.Left)
                     // resolves too: `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg

@@ -278,6 +278,8 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
                 ValueClassErasureForwarder(
                     scalaJvmName(d.name),
                     if (d.suspendClause != null) {
+                        // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                        @Suppress("ForbiddenMethodCall")
                         requireNotNull(VarargOverloadDisambiguation.descriptorsOf(d)).host
                     } else {
                         JvmDescriptors.methodDescriptor(d.params.map { it.type }, d.returnType)

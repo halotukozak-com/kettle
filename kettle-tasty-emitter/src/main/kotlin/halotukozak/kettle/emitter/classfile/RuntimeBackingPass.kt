@@ -197,9 +197,12 @@ object RuntimeBackingPass {
         ) {
             is BackingResult.Backed -> {
                 Files.write(rootClassFile, result.value.rootBytes)
-                val module = requireNotNull(spec.moduleInternalName) {
-                    "${spec.rootInternalName}: a CaseClass spec always has a module"
-                }
+                val module =
+                    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                    @Suppress("ForbiddenMethodCall")
+                    requireNotNull(spec.moduleInternalName) {
+                        "${spec.rootInternalName}: a CaseClass spec always has a module"
+                    }
                 val moduleClassFile = rootDir.resolve("$module.class")
                 Files.createDirectories(moduleClassFile.parent)
                 Files.write(moduleClassFile, result.value.moduleBytes)
@@ -374,9 +377,12 @@ object RuntimeBackingPass {
         when (val result = EnumRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))) {
             is BackingResult.Backed -> {
                 Files.write(rootClassFile, result.value.rootBytes)
-                val module = requireNotNull(spec.moduleInternalName) {
-                    "${spec.rootInternalName}: an EnumClass spec always has a module"
-                }
+                val module =
+                    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                    @Suppress("ForbiddenMethodCall")
+                    requireNotNull(spec.moduleInternalName) {
+                        "${spec.rootInternalName}: an EnumClass spec always has a module"
+                    }
                 val moduleClassFile = rootDir.resolve("$module.class")
                 Files.createDirectories(moduleClassFile.parent)
                 Files.write(moduleClassFile, result.value.moduleBytes)
@@ -425,9 +431,12 @@ object RuntimeBackingPass {
         // ("...module_facade...") sorts before this one's ("...value_class...") in the
         // sorted walk above, so MODULE$ and any ordinary companion members already exist
         // on disk by the time this runs.
-        val module = requireNotNull(spec.moduleInternalName) {
-            "${spec.rootInternalName}: a ValueClass spec always has a module"
-        }
+        val module =
+            // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+            @Suppress("ForbiddenMethodCall")
+            requireNotNull(spec.moduleInternalName) {
+                "${spec.rootInternalName}: a ValueClass spec always has a module"
+            }
         val moduleClassFile = rootDir.resolve("$module.class")
         if (!Files.exists(moduleClassFile)) {
             skippedReasons += "kettle: $module.class not found; value-class " +
@@ -521,9 +530,12 @@ object RuntimeBackingPass {
             }
         ) {
             is BackingResult.Backed -> {
-                val module = requireNotNull(spec.moduleInternalName) {
-                    "${spec.rootInternalName}: a ModuleFacade spec always has a module"
-                }
+                val module =
+                    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                    @Suppress("ForbiddenMethodCall")
+                    requireNotNull(spec.moduleInternalName) {
+                        "${spec.rootInternalName}: a ModuleFacade spec always has a module"
+                    }
                 val moduleClassFile = rootDir.resolve("$module.class")
                 Files.createDirectories(moduleClassFile.parent)
                 Files.write(moduleClassFile, result.value.moduleBytes)
