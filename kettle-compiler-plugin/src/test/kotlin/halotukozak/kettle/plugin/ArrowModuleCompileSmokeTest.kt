@@ -15,7 +15,6 @@ import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -137,7 +136,7 @@ class ArrowModuleCompileSmokeTest {
             "the baseline was measured for another Arrow pin; re-measure it and update its 'pin:' line together " +
                 "with kettleArrowPin in gradle.properties",
         ) {
-            baseline.pin shouldBe ArrowSourceFixture.arrowPin
+            baseline.pin shouldEqual ArrowSourceFixture.arrowPin
         }
         val emittedTastyCount = out.files.count { it.endsWith(".tasty") }
         withClue(

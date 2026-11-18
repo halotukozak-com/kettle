@@ -10,8 +10,8 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveAtLeastSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -47,7 +47,7 @@ class ArrowSourceFixtureTest {
                 .toString()
                 .replace('\\', '/')
         }
-        generated.sorted() shouldBe ArrowSourceFixture.manifestPaths().sorted()
+        generated.sorted() shouldEqual ArrowSourceFixture.manifestPaths().sorted()
     }
 
     @Test
