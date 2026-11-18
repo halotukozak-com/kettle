@@ -5,7 +5,9 @@ import halotukozak.kettle.plugin.support.KettleCompilation
 import halotukozak.kettle.plugin.support.shouldCompile
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveAtLeastSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -35,10 +37,39 @@ class ArrowSourceFixtureTest {
         sources.shouldExist { it.endsWith("Either.kt") }
         sources.shouldExist { it.endsWith("Option.kt") }
         sources.shouldExist { it.endsWith("Ior.kt") }
-        val pin = ArrowSourceFixture.root.resolve("ARROW-PIN.md")
-        withClue("ARROW-PIN.md missing next to the vendored tree: $pin") { Files.exists(pin).shouldBeTrue() }
-        val pinText = Files.readString(pin)
-        pinText shouldContain ArrowSourceFixture.ARROW_TAG
+    }
+
+    @Test
+    fun `the generated file set equals the manifest`() {
+        val generated = ArrowSourceFixture.sources().map {
+            ArrowSourceFixture.root.relativize(it).toString().replace('\\', '/')
+        }
+        generated.sorted() shouldBe ArrowSourceFixture.manifestPaths().sorted()
+    }
+
+    @Test
+    fun `the pin tag is recorded in the generated provenance file`() {
+        val provenance = ArrowSourceFixture.root.resolve("PROVENANCE.txt")
+        withClue("provenance file missing: $provenance") { Files.exists(provenance).shouldBeTrue() }
+        Files.readString(provenance) shouldContain "tag: ${ArrowSourceFixture.ARROW_TAG}"
+    }
+
+    @Test
+    fun `a manifest row without a generated file is reported by name`(
+        @TempDir tmp: Path,
+    ) {
+        Files.createDirectories(tmp.resolve("arrow/core"))
+        Files.writeString(tmp.resolve("arrow/core/Either.kt"), "")
+        val failure = shouldThrow<IllegalStateException> {
+            ArrowSourceFixture.verifyRows(tmp, listOf("arrow/core/Either.kt", "arrow/core/Missing.kt"))
+        }
+        failure.message shouldContain "arrow/core/Missing.kt"
+    }
+
+    @Test
+    fun `a missing system property fails and names the gradle task`() {
+        val failure = shouldThrow<IllegalStateException> { ArrowSourceFixture.requiredProperty("kettle.noSuchProperty") }
+        failure.message shouldContain ":kettle-compiler-plugin:prepareArrowSources"
     }
 
     @Test
