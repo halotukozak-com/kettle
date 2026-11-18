@@ -23,10 +23,8 @@ ANNOTATION = re.compile(r"^\s*@")
 TRAILING_COMMENT = re.compile(r"(?://|/\*)\s*\S")
 COMMENT_ABOVE = re.compile(r"^\s*(?://+\s*\S|/\*+\s*\S|\*+\s*\S|.*\S\s*\*/\s*$)")
 
-# Vendored third-party sources kept byte-identical, and the feature showcase, which is example code mirroring Kotlin
-# features rather than Kettle code.
+# The feature showcase is example code mirroring Kotlin features rather than Kettle code.
 EXCLUDED_PREFIXES = (
-    "kettle-compiler-plugin/src/test/resources/arrow/",
     "examples/feature-showcase/",
 )
 

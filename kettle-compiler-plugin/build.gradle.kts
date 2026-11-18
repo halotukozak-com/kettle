@@ -184,6 +184,33 @@ val nestedClassifierFixtureSrcDir =
 // IR oracle over the same kettle.reach.* .kt files the fixture jar was built from.
 val reachFixtureSrcDir = rootProject.layout.projectDirectory.dir("kettle-testkit/src/reachFixture/kotlin")
 
+// The pinned Arrow sources the Arrow tests compile: a sparse clone of the pinned commit, then a manifest-driven copy
+// into a flat tree. Both outputs live under build/ and are cacheable.
+val (arrowTag, arrowCommit) = parseGitPin(providers.gradleProperty("kettleArrowPin").get())
+val arrowManifestFile = layout.projectDirectory.file("arrow-sources.manifest")
+val fetchArrowSources = tasks.register<FetchGitSources>("fetchArrowSources") {
+    description = "Fetches the pinned Arrow sources (sparse clone at kettleArrowPin)."
+    url.set("https://github.com/arrow-kt/arrow.git")
+    commit.set(arrowCommit)
+    tag.set(arrowTag)
+    val coreModules = listOf("arrow-core", "arrow-atomic", "arrow-exception-utils")
+    sparsePaths.set(
+        coreModules.flatMap { module ->
+            listOf("commonMain", "androidAndJvmMain").map { "arrow-libs/core/$module/src/$it" }
+        },
+    )
+    outputDir.set(layout.buildDirectory.dir("arrow-clone"))
+}
+val prepareArrowSources = tasks.register<MergeGitSources>("prepareArrowSources") {
+    description = "Merges the pinned Arrow clone into the flat tree the Arrow tests compile."
+    checkoutDir.set(fetchArrowSources.flatMap { it.outputDir })
+    checkout.from(fetchArrowSources.flatMap { it.outputDir }.map { it.asFileTree.matching { exclude(".git/**") } })
+    manifest.set(arrowManifestFile)
+    tag.set(arrowTag)
+    commit.set(arrowCommit)
+    outputDir.set(layout.buildDirectory.dir("generated/arrow"))
+}
+
 // Shared by the default `test` task and every per-line `testKt<line>` task: the Scala oracle, fixture
 // source dirs, and derived-stdlib classpath reordering are identical across all legs -- only
 // testClassesDirs/classpath (set by each caller BEFORE invoking this function, since it reorders
@@ -215,6 +242,10 @@ fun Test.configureKettlePluginTest() {
     inputs.dir(nestedClassifierFixtureSrcDir).withPropertyName("nestedClassifierFixtureSrcDir")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(reachFixtureSrcDir).withPropertyName("reachFixtureSrcDir").withPathSensitivity(PathSensitivity.RELATIVE)
+    dependsOn(prepareArrowSources)
+    inputs.dir(prepareArrowSources.flatMap { it.outputDir }).withPropertyName("arrowSourcesDir")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(arrowManifestFile).withPropertyName("arrowManifest").withPathSensitivity(PathSensitivity.NONE)
     // Captured at configuration time: a CommandLineArgumentProvider is part of the task state the
     // configuration cache serializes, and reading script-level vals from inside it drags the build-script
     // object along. The classpath stays a FileCollection so `.asPath` still resolves at execution time; the
@@ -226,6 +257,9 @@ fun Test.configureKettlePluginTest() {
     val dataEnumSealedFixtureSrcPath = dataEnumSealedFixtureSrcDir.asFile.absolutePath
     val nestedClassifierFixtureSrcPath = nestedClassifierFixtureSrcDir.asFile.absolutePath
     val reachFixtureSrcPath = reachFixtureSrcDir.asFile.absolutePath
+    val arrowSourcesPath = layout.buildDirectory.dir("generated/arrow").get().asFile.absolutePath
+    val arrowManifestPath = arrowManifestFile.asFile.absolutePath
+    val arrowPinValue = "$arrowTag:$arrowCommit"
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -235,6 +269,9 @@ fun Test.configureKettlePluginTest() {
                 "-Dkettle.dataEnumSealedFixture.srcDir=$dataEnumSealedFixtureSrcPath",
                 "-Dkettle.nestedClassifierFixture.srcDir=$nestedClassifierFixtureSrcPath",
                 "-Dkettle.reachFixture.srcDir=$reachFixtureSrcPath",
+                "-Dkettle.arrowSources.dir=$arrowSourcesPath",
+                "-Dkettle.arrowSources.manifest=$arrowManifestPath",
+                "-Dkettle.arrowPin=$arrowPinValue",
                 "-Dkettle.runtime.derivedStdlibJar=${derivedStdlibJarFiles.asPath}",
                 "-Dkettle.kotlinReflect.jar=${kotlinReflectProbeFiles.asPath}",
             )

@@ -74,7 +74,7 @@ class RuleTableTest(unittest.TestCase):
         ("kettle-consumer-support/src/main/X.kt", ["test-rest", "test-gradle-plugin", "showcase"]),
         ("kettle-compiler-plugin/src/test/kotlin/T.kt", ["test-plugin", "test-kt"]),
         ("kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/x/expected.check", ["test-plugin", "test-kt"]),
-        ("kettle-compiler-plugin/src/test/resources/arrow/ARROW-PIN.md", ["test-plugin", "test-kt"]),
+        ("kettle-compiler-plugin/src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md", ["test-plugin", "test-kt"]),
         (
             "kettle-compiler-plugin/src/main/kotlin/P.kt",
             ["test-plugin", "test-kt", "test-gradle-plugin", "showcase"],
@@ -127,7 +127,7 @@ class RuleTableTest(unittest.TestCase):
         self.assertFalse(jobs["collect-reports"])
 
     def test_markdown_in_test_resources_is_not_lint_only(self):
-        self.assertTrue(pr("kettle-compiler-plugin/src/test/resources/arrow/ARROW-PIN.md")["build"])
+        self.assertTrue(pr("kettle-compiler-plugin/src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md")["build"])
 
 
 class SafetyRuleTest(unittest.TestCase):

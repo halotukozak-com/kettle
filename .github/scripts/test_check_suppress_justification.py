@@ -15,7 +15,6 @@ spec.loader.exec_module(check)
 
 BUDGET = ".github/suppress-budget.txt"
 ALLOW_LIST = ".github/suppress-allowlist.txt"
-ARROW = "kettle-compiler-plugin/src/test/resources/arrow/Vendored.kt"
 
 
 class Repo:
@@ -108,11 +107,6 @@ class CheckSuppressJustificationTest(unittest.TestCase):
     def test_other_examples_are_still_counted(self):
         files = {"examples/arrow-showcase/A.kt": '@file:Suppress("unused")\nclass A\n'}
         self.assertEqual(self.repo(files).run()[0], 1)
-
-    def test_arrow_directory_is_excluded(self):
-        files = {ARROW: '@Suppress("unused")\nclass A\n'}
-        code, _, err = self.repo(files).run()
-        self.assertEqual(code, 0, err)
 
     def test_allow_list_entry_passes_unjustified_suppress(self):
         files = {
