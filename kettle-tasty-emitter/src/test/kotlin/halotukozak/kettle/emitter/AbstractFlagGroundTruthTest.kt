@@ -19,6 +19,8 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3EnumCase
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3TypeRef.INT
@@ -86,7 +88,7 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `a concrete method carries exactly one UNITconst placeholder immediately after its return-type node`() {
-        val unit = Scala3SourceUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
+        val unit = Scala3ClassUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
         val (asts, names) = pickled(unit)
         val method = templateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single { it.name == "concreteMethod" }
         // DEFDEF children: [EMPTYCLAUSE (no own params), returnType tpt, UNITconst, ...flags]
@@ -97,7 +99,7 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `an abstract method carries no UNITconst placeholder -- its rhs stays empty exactly as before`() {
-        val unit = Scala3SourceUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
+        val unit = Scala3ClassUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
         val (asts, names) = pickled(unit)
         val method = templateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single { it.name == "abstractMethod" }
         method shouldNotHaveChildTag TastyFormat.UNITconst()
@@ -105,7 +107,7 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `an abstract method also carries the explicit ABSTRACT flag, a concrete one does not`() {
-        val unit = Scala3SourceUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
+        val unit = Scala3ClassUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
         val (asts, names) = pickled(unit)
         val template = templateOf(asts, names)
         val abstractMethod = template.childrenWith(TastyFormat.DEFDEF()).single { it.name == "abstractMethod" }
@@ -118,7 +120,7 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `a concrete val carries exactly one UNITconst placeholder immediately after its type node`() {
-        val unit = Scala3SourceUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
+        val unit = Scala3ClassUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
         val (asts, names) = pickled(unit)
         val valDef = templateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single { it.name == "concreteVal" }
         val tpt = valDef.children.first()
@@ -128,7 +130,7 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `an abstract val carries no UNITconst placeholder and carries the explicit ABSTRACT flag`() {
-        val unit = Scala3SourceUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
+        val unit = Scala3ClassUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
         val (asts, names) = pickled(unit)
         val valDef = templateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single { it.name == "abstractVal" }
         valDef shouldNotHaveChildTag TastyFormat.UNITconst()
@@ -137,7 +139,7 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `a concrete val carries no ABSTRACT flag`() {
-        val unit = Scala3SourceUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
+        val unit = Scala3ClassUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
         val (asts, names) = pickled(unit)
         val valDef = templateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single { it.name == "concreteVal" }
         valDef shouldNotHaveChildTag TastyFormat.ABSTRACT()
@@ -147,7 +149,7 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `a mutable var's synthesized x_= setter always carries the placeholder, immediately before MUTABLE and FIELDaccessor`() {
-        val unit = Scala3SourceUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
+        val unit = Scala3ClassUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
         val (asts, names) = pickled(unit)
         val setter = templateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single { it.name == "mutableVar_=" }
         // children: [PARAM, returnType(Unit) tpt, UNITconst, MUTABLE, FIELDaccessor]
@@ -162,7 +164,7 @@ class AbstractFlagGroundTruthTest {
 
     @Test
     fun `the placeholder appears in exactly one position -- immediately after the type node -- across every concrete member kind`() {
-        val unit = Scala3SourceUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
+        val unit = Scala3ClassUnit(PKG, NES("AbstractFlagFixture"), memberFixture())
         val (asts, names) = pickled(unit)
         val template = templateOf(asts, names)
         val concreteMembers = listOf(
@@ -197,7 +199,7 @@ class AbstractFlagGroundTruthTest {
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("x"), INT)]),
             ctorParams = [Scala3Param(NES("x"), INT)],
         )
-        val unit = Scala3SourceUnit(PKG, NES("Point"), cls)
+        val unit = Scala3ClassUnit(PKG, NES("Point"), cls)
         val (asts, names) = pickled(unit)
         val ctor = templateOf(asts, names).childrenWith(TastyFormat.DEFDEF())
             .single { it.name == CONSTRUCTOR_NAME.toString() }
@@ -215,7 +217,7 @@ class AbstractFlagGroundTruthTest {
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("x"), INT)]),
             ctorParams = [Scala3Param(NES("x"), INT)],
         )
-        val unit = Scala3SourceUnit(PKG, NES("Point2"), cls)
+        val unit = Scala3ClassUnit(PKG, NES("Point2"), cls)
         val (asts, names) = pickled(unit)
         val accessor = templateOf(asts, names).childrenWith(TastyFormat.PARAM()).single { it.name == "x" }
         accessor shouldHaveChildTags listOf(TastyFormat.TYPEREF(), TastyFormat.CASEaccessor())
@@ -224,7 +226,7 @@ class AbstractFlagGroundTruthTest {
     @Test
     fun `moduleValue stays byte-unchanged -- a real constructorApply initializer, no UNITconst inserted`() {
         val obj = Scala3ObjectDef(packageName = PKG, simpleName = NES("Solo"))
-        val unit = Scala3SourceUnit(PKG, NES("Solo"), classDef = null, objectDef = obj)
+        val unit = Scala3ObjectUnit(PKG, NES("Solo"), objectDef = obj)
         val (asts, names) = pickled(unit)
         val root = AstDecoder.decode(asts, names).single()
         val moduleValDef = root.children.first { it.tag == TastyFormat.VALDEF() && it.name == "Solo" }
@@ -237,7 +239,7 @@ class AbstractFlagGroundTruthTest {
     @Test
     fun `moduleConstructor stays byte-unchanged -- EMPTYCLAUSE, typeRef(Unit), STABLE, no UNITconst`() {
         val obj = Scala3ObjectDef(packageName = PKG, simpleName = NES("Solo2"))
-        val unit = Scala3SourceUnit(PKG, NES("Solo2"), classDef = null, objectDef = obj)
+        val unit = Scala3ObjectUnit(PKG, NES("Solo2"), objectDef = obj)
         val (asts, names) = pickled(unit)
         val moduleCtor = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.DEFDEF()).single {
             it.name == CONSTRUCTOR_NAME.toString()
@@ -255,7 +257,7 @@ class AbstractFlagGroundTruthTest {
                 Scala3EnumCase(NES("Red"), 0, Scala3TypeRef(PKG, NES("Color"))),
             ],
         )
-        val unit = Scala3SourceUnit(PKG, NES("Color"), classDef = null, objectDef = obj)
+        val unit = Scala3ObjectUnit(PKG, NES("Color"), objectDef = obj)
         val (asts, names) = pickled(unit)
         val caseValDef = moduleClassTemplateOf(asts, names).childrenWith(TastyFormat.VALDEF()).single {
             it.name == "Red"
