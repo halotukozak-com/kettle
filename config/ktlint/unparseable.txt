@@ -94,6 +94,7 @@ kettle-model/src/main/kotlin/halotukozak/kettle/model/intermediate/KotlinDecls.k
 kettle-model/src/main/kotlin/halotukozak/kettle/model/intermediate/UnsupportedFeature.kt
 kettle-model/src/main/kotlin/halotukozak/kettle/model/scala3/JvmErasure.kt
 kettle-model/src/main/kotlin/halotukozak/kettle/model/scala3/Scala3Tree.kt
+kettle-model/src/main/kotlin/halotukozak/kettle/model/scala3/Scala3TreeDefs.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/VarargOverloadDisambiguation.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/asm/ClassWriter.kt
 kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/CaseClassModuleForwarders.kt
