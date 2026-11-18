@@ -8,7 +8,6 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -92,7 +91,6 @@ class CliktRealLibraryConsumerProofTest {
             "com/github/ajalt/clikt/core/CliktCommand.tasty"
         d.frontEndDiagnostics.filter { it.subject == "CliktCommand" }.shouldBeEmpty()
         withClue("a front-end diagnostic outside the Mordant context files: ${d.frontEndDiagnostics}") {
-            d.frontEndDiagnostics.shouldNotBeEmpty()
             d.frontEndDiagnostics.forAll { it.location.toString() shouldContain "Mordant" }
         }
     }

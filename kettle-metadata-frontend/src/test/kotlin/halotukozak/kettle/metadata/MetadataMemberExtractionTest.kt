@@ -115,7 +115,7 @@ class MetadataMemberExtractionTest {
         val x = point.properties.single { it.name == "x" }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(x, NES("kettle/core/Point")).shouldNotBeNull()
+            extractor.extractProperty(x, NES("kettle/core/Point")).properties.single()
         }
 
         decl.name shouldBe NES("x")
@@ -128,13 +128,13 @@ class MetadataMemberExtractionTest {
         val registry = index.kmClassOf(NES("kettle/core/Registry")).shouldNotBeNull()
         val size = registry.properties.single { it.name == "size" }
         val sizeDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(size, NES("kettle/core/Registry")).shouldNotBeNull()
+            extractor.extractProperty(size, NES("kettle/core/Registry")).properties.single()
         }
         sizeDecl.isMutable.shouldBeFalse()
     }
 
     @Test
-    fun `an extension property and a contextual property are both skipped with a recorded diagnostic`() {
+    fun `an extension property without a getter signature and a contextual property are both skipped with a recorded diagnostic`() {
         val localDiagnostics = MetadataDiagnostics()
         val localTypes = MetadataTypeMapperImpl(index, localDiagnostics)
         val localExtractor = MetadataMemberExtractor(localTypes, localDiagnostics)
@@ -150,8 +150,8 @@ class MetadataMemberExtractionTest {
         }
 
         context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            localExtractor.extractProperty(extensionProperty, NES("owner")).shouldBeNull()
-            localExtractor.extractProperty(contextualProperty, NES("owner")).shouldBeNull()
+            localExtractor.extractProperty(extensionProperty, NES("owner")).properties.shouldBeEmpty()
+            localExtractor.extractProperty(contextualProperty, NES("owner")).properties.shouldBeEmpty()
         }
         localDiagnostics.all shouldHaveSize 2
     }
@@ -249,7 +249,10 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(uses, NES("kettle/deleg/LoudGreeter"))
+            h.extractor
+                .extractProperty(uses, NES("kettle/deleg/LoudGreeter"))
+                .properties
+                .singleOrNull()
         }
 
         decl?.name shouldBe NES("uses")
@@ -270,7 +273,10 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(v, NES("kettle/deleg/IntBox"))
+            h.extractor
+                .extractProperty(v, NES("kettle/deleg/IntBox"))
+                .properties
+                .singleOrNull()
         }
 
         decl?.name shouldBe NES("v")
@@ -306,7 +312,10 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(w, NES("kettle/deleg/Whatever"))
+            h.extractor
+                .extractProperty(w, NES("kettle/deleg/Whatever"))
+                .properties
+                .singleOrNull()
         }
 
         decl.shouldNotBeNull().type.shouldNotOverridePrimitiveGenericSupertypeMember()

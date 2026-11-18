@@ -312,6 +312,14 @@ class MetadataClassExtractor(
 
                         KDeclKind.ENUM_CLASS -> KEnumClass(entries = enumEntries)
                     }
+                    val declaredFunctions = kmClass.functions.mapNotNull { fn ->
+                        members.extractFunction(fn, classInternalName, owner = ownerFacts) {
+                            index.bytesOf(classInternalName)
+                        }
+                    }
+                    val extractedProperties = kmClass.properties.map { property ->
+                        members.extractProperty(property, classInternalName, owner = ownerFacts)
+                    }
                     return@DeepRecursiveFunction KClassDecl(
                         packageName = packageName,
                         simpleName = simpleName,
@@ -319,13 +327,8 @@ class MetadataClassExtractor(
                         typeParameters = kmClass.typeParameters.map { it.toKotlin() },
                         superClass = superClass,
                         superInterfaces = superInterfaces,
-                        functions = kmClass.functions
+                        functions = (declaredFunctions + extractedProperties.flatMap { it.functions })
                             .asSequence()
-                            .mapNotNull { fn ->
-                                members.extractFunction(fn, classInternalName, owner = ownerFacts) {
-                                    index.bytesOf(classInternalName)
-                                }
-                            }
                             .map { decl ->
                                 val position = decl.name.toString() to decl.valueParameters.size
                                 if (position in primitiveBoundOverridePositions) {
@@ -368,11 +371,9 @@ class MetadataClassExtractor(
                                     decl
                                 }
                             }.toList(),
-                        properties = kmClass.properties
+                        properties = extractedProperties
                             .asSequence()
-                            .mapNotNull { property ->
-                                members.extractProperty(property, classInternalName, owner = ownerFacts)
-                            }
+                            .flatMap { it.properties }
                             .map { decl ->
                                 // Only a value class's own property can compile its getter static-only -- every
                                 // other property keeps the default `true` unconditionally, mirroring the sibling

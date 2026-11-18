@@ -301,5 +301,5 @@ Diagnostic: `[member name collision with a synthesized member]`.
 Some limits never produce one of these diagnostics. They live in
 [`feature-parity.md`](feature-parity.md): the Deferred table (unmeasured value-class positions, remaining
 default-argument limits), the permanent-boundary table (contracts, `@DslMarker`, `expect` declarations), and
-the known-gaps list (for example a `Nothing`-typed class member and extension properties, which the metadata
-front end skips with its own diagnostic).
+the known-gaps list (for example a `Nothing`-typed class member and an extension property with context parameters, which the
+metadata front end skips with its own diagnostic).

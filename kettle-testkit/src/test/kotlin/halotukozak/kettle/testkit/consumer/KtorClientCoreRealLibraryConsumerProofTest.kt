@@ -4,7 +4,6 @@ import halotukozak.kettle.consumer.DerivedJarAssembler
 import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -22,16 +21,7 @@ import java.util.concurrent.TimeUnit
  * typealias` (`ProxyConfig = java.net.Proxy`, `SocketTimeoutException = java.net.SocketTimeoutException`)
  * and `actual class` + `actual constructor` (`ConnectTimeoutException`).
  *
- * `ProxyConfig.type` (an `actual val` EXTENSION property) is deliberately NOT exercised through the Scala
- * probe: measured, pre-existing, general representability limit -- Kettle's metadata front-end refuses
- * EVERY extension property with a receiver type (`MetadataDiagnostic(subject=type, reason=extension
- * property (has a receiver type) is not representable here, location=ProxyConfigJvm.kt)`), the exact same
- * limit this derivation hits ~15 more times for entirely unrelated, non-`actual` extension properties in
- * this SAME jar (`name`, `isSaved`, `expectSuccess`, `supportsRequestTimeout`, `converter`, `pingInterval`,
- * `host`, `port`, `content`, `request`) and that `KotlinxDatetimeConsumerProofTest`'s own KDoc already
- * documents for `isoDayNumber`. Not `expect`/`actual`-specific (an identical plain, non-`actual` extension
- * property fails the same way); see the evidence file's own `## Gap found` section for the full
- * classification.
+ * `ProxyConfig.type` (an `actual val` extension property) is not exercised through the Scala probe.
  *
  * This consumer deliberately NEVER calls `HttpClient { }` -- `ktor-client-core` ships no engine of its own,
  * and the real `ServiceLoader` lookup that zero-arg factory performs throws at runtime when no engine is on
@@ -104,23 +94,6 @@ class KtorClientCoreRealLibraryConsumerProofTest {
         val dispatcherSwitchingKey = $$"io/ktor/client/statement/DispatcherSwitching_jvm$package.tasty"
         println("KMP-06-KTOR-PLATFORMSTATICCONFIG-TASTY-PRESENT: ${platformStaticConfigKey in tastyKeys}")
         println("KMP-06-KTOR-DISPATCHERSWITCHING-TASTY-PRESENT: ${dispatcherSwitchingKey in tastyKeys}")
-
-        // Positive confirmation of the known, general (non-actual-specific) limit this plan's own KDoc
-        // documents: the front-end refuses EVERY extension property with a receiver type, including
-        // `ProxyConfig.type`. Asserted TRUE (not just printed) so a future fix silently landing without
-        // updating this test's own Scala probe is caught, not missed.
-        val typeExtensionPropertyRefused = d.frontEndDiagnostics.any {
-            it.subject == "type" && "ProxyConfigJvm.kt" in it.location.toString() &&
-                it.reason.contains("extension property", ignoreCase = true) &&
-                it.reason.contains("receiver type", ignoreCase = true)
-        }
-        println("KMP-06-KTOR-TYPE-EXTENSION-PROPERTY-REFUSED: $typeExtensionPropertyRefused")
-        withClue(
-            "expected the front-end's own general extension-property-with-receiver-type refusal to still " +
-                "apply to ProxyConfig.type; frontEndDiagnostics=${d.frontEndDiagnostics}",
-        ) {
-            typeExtensionPropertyRefused.shouldBeTrue()
-        }
 
         val forbidden = [
             "ProxyBuilder",

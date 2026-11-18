@@ -102,7 +102,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         val caseAccessors = cls.caseAccessors.map { caseAccessor(it, cls) }
         val parents = pickleParents(cls)
         val constructor = primaryConstructor(cls)
-        val members = cls.methods.map { defDef(it, cls) } + cls.values.flatMap { value ->
+        val members = cls.methods.map { defDef(it, cls, it.targetName?.toString()) } + cls.values.flatMap { value ->
             // A MUTABLE value gets its own setter DEFDEF as an immediately-following sibling,
             // matching real scalac's own placement.
             listOfNotNull(
