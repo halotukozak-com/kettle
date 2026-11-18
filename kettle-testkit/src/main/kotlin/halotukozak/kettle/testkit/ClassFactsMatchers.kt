@@ -2,7 +2,6 @@ package halotukozak.kettle.testkit
 
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.Matcher
-import halotukozak.kettle.util.NES
 import io.kotest.matchers.MatcherResult
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldNot

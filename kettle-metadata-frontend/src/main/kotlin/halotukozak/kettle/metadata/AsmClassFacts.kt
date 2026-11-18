@@ -67,7 +67,9 @@ object AsmClassFacts {
         val node = ClassNode().also {
             ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
         }
-        val host = node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() } ?: return null
+        val host =
+            node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
+                ?: return null
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
         return (listOf(host) + variants).any { it.callsReifiedMarker(node.name) }
     }
@@ -89,7 +91,9 @@ object AsmClassFacts {
         classBytes: (String) -> ByteArray? = { null },
     ): Boolean {
         val node = readNode(bytes)
-        val host = node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() } ?: return false
+        val host =
+            node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
+                ?: return false
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
         return (listOf(host) + variants).all { method ->
             method.instructions.all { insn -> insn.isSimpleForClassVariant(node.name, classBytes) }

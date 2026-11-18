@@ -1057,7 +1057,7 @@ val cliktProbe = resolvableProbe("cliktProbe")
 
 dependencies {
     implementation(project(":kettle-model"))
-    implementation(project(":kettle-util"))
+    api(project(":kettle-util"))
     implementation(libs.tasty.query)
     implementation(libs.asm)
     api(libs.kotest.assertions.core)
