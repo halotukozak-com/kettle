@@ -1022,7 +1022,9 @@ internal object ModuleFacadeRuntimeBacking {
                         DirectBoxBridgeRuntimeBacking.isPublicTarget(
                             bridge,
                             // the value is set by the preceding pass; a missing one is a bug that must fail loudly
-                            @Suppress("ForbiddenMethodCall") requireNotNull(hostBytesForBridge) { "verify already confirmed $bridge has host bytes" },
+                            @Suppress("ForbiddenMethodCall") requireNotNull(hostBytesForBridge) {
+                                "verify already confirmed $bridge has host bytes"
+                            },
                         ) -> null
 
                         bridge.receiverSource == DefaultReceiverSource.NONE -> skip(
