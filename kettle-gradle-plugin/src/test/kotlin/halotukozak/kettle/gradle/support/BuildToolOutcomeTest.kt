@@ -2,7 +2,7 @@ package halotukozak.kettle.gradle.support
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.opentest4j.TestAbortedException
@@ -17,7 +17,7 @@ class BuildToolOutcomeTest {
     fun `a body that succeeds writes one ok line per artifact and returns the body value`(@TempDir dir: Path) {
         val value = BuildToolOutcome.record("gradle", ["arrow-core", "arrow-fx-coroutines"], "2.3.0", dir) { 42 }
 
-        value shouldBe 42
+        value shouldEqual 42
         lines(dir, "gradle", "arrow-core") shouldContainExactly ["gradle\tarrow-core\t2.3.0\tok\t-\t-"]
         lines(dir, "gradle", "arrow-fx-coroutines") shouldContainExactly
             ["gradle\tarrow-fx-coroutines\t2.3.0\tok\t-\t-"]
@@ -33,7 +33,7 @@ class BuildToolOutcomeTest {
             BuildToolOutcome.record("sbt", ["arrow-core"], "2.3.0", dir) { throw original }
         }
 
-        (thrown === original) shouldBe true
+        (thrown === original) shouldEqual true
         lines(dir, "sbt", "arrow-core") shouldContainExactly
             ["sbt\tarrow-core\t2.3.0\tfailed\trun\tsbt run failed (exit=1)"]
     }
