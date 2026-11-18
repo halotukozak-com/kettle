@@ -1,5 +1,24 @@
 # Milestones
 
+## v0.23 Unsupported Constructs to Zero (Closed PARTIAL: 2026-11-17)
+
+**Phases completed:** 1 phase (151), 70 plans, all with a SUMMARY. No audit. Timeline: 2026-11-12 → 2026-11-17.
+
+**Delivered:** Half of the `UnsupportedConstruct` registry is gone: 9 of the 18 original entries are retired, with the
+lifted features on `main` (generic type aliases, suspend functions with defaults and value classes, `Array<*>`, non-last and
+interface vararg, non-identifier names via `@targetName`, nested and inner shapes, sealed non-public children, name
+collisions, value-class bridges and generic value classes in direct position, multi-bound type parameters, the empty
+package, marker-free reified functions) and a `reason` for every remaining refusal (plan 151-70).
+
+**Closed PARTIAL (user decision `close-partial`, 2026-11-17):** UNSUP-ZERO-01 is NOT satisfied and NOT ticked. 9 entries
+remain: two open (b) lifts (`CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER`), marker-bearing reified
+functions (deferred by the user to the KType-macro milestone), and shapes without a committed pinned-compiler (c) proof.
+The 21 candidates in `151-FOLLOWUPS.md` go to follow-ups and separate phases.
+
+**Known debt:** no milestone audit; plan 151-37 closed PARTIAL (KDoc and guide only, CI rows unresolved); 151-38 closed with
+a spike verdict and no code. The phase directory stays in `phases/` (active plans reference it). UNSUP-ZERO-01 stays pending
+with no owning milestone; archive in `milestones/v0.23-ROADMAP.md` and `milestones/v0.23-REQUIREMENTS.md`.
+
 ## v0.22 Repository Move & Rename (Shipped: 2026-11-13)
 
 **Phases completed:** 4 phases (155-158), 14 plans planned, 12 with a SUMMARY. No audit (user decision). Timeline: 2026-11-12 → 2026-11-13.

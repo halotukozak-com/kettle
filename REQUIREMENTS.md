@@ -24,9 +24,9 @@ v0.22 is archived in `milestones/v0.22-REQUIREMENTS.md`. Research behind this mi
 
 ## Carried over (not part of v0.29)
 
-SCALA-NIGHTLY-01 (145), LINT-01 (148), WARN-ZERO-01 (153) stay with v0.24; UNSUP-ZERO-01 (151) with v0.23. They are re-listed when their milestones start.
+SCALA-NIGHTLY-01 (145), LINT-01 (148), WARN-ZERO-01 (153) stay with v0.24; UNSUP-ZERO-01 (151) has no owning milestone since v0.23 closed PARTIAL on 2026-11-17 (see below). They are re-listed when their milestones start.
 
-UNSUP-ZERO-01 status 2026-11-17: PARTIAL, not ticked. 9 of the 18 original registry entries are retired; 9 remain, and not all are proven (c): CLASS_LEVEL_APPLIED_FBOUND and FBOUNDED_METHOD_TYPE_PARAMETER are open (b) lifts, marker-bearing reified functions are user-deferred to the KType-macro milestone, and the generic value class residuals, sealed foreign-owner children, DEFAULT_ARGUMENT and INNER_CLASS shapes lack a committed pinned-compiler (c) proof (151-REGISTRY-AUDIT.md, 151-FOLLOWUPS.md).
+UNSUP-ZERO-01 status 2026-11-17: v0.23 closed PARTIAL by user decision (`close-partial`); the requirement is NOT satisfied, NOT ticked, and stays pending with no owning milestone until a follow-up phase or milestone takes it (archive: `milestones/v0.23-REQUIREMENTS.md`). Details: PARTIAL, not ticked. 9 of the 18 original registry entries are retired; 9 remain, and not all are proven (c): CLASS_LEVEL_APPLIED_FBOUND and FBOUNDED_METHOD_TYPE_PARAMETER are open (b) lifts, marker-bearing reified functions are user-deferred to the KType-macro milestone, and the generic value class residuals, sealed foreign-owner children, DEFAULT_ARGUMENT and INNER_CLASS shapes lack a committed pinned-compiler (c) proof (`phases/151-*/151-REGISTRY-AUDIT.md`, `151-FOLLOWUPS.md`, `151-CLOSURE.md`).
 
 ## Out of Scope
 

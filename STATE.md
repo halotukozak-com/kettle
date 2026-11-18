@@ -25,14 +25,13 @@ See: `.planning/PROJECT.md`.
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
 **Current focus:** v0.22 shipped (Phase 158 PARTIAL). Several milestones run in parallel on main: v0.29 CI Speed-Up
-(Phases 160-165), v0.26 refactor/audit (Phases 185-192), v0.32 Full Arrow Support (Phases 205-215), plus the
-UNSUP-ZERO-01 lane (Phase 151, 64 of 70 plans have a SUMMARY). Carry-over requirements (145, 148, 151, 152, 153) are in
+(Phases 160-165), v0.26 refactor/audit (Phases 185-192), v0.32 Full Arrow Support (Phases 205-215), plus follow-ups
+from v0.23 (closed PARTIAL 2026-11-17, Phase 151: all 70 plans have a SUMMARY, UNSUP-ZERO-01 pending). Carry-over requirements (145, 148, 151, 152, 153) are in
 `.planning/milestones/v0.22-ROADMAP.md` and ROADMAP Phase Details.
 
 ## Current Position
 
-Updated 2026-11-17. Milestones in progress in parallel on main (all still listed PLANNED in ROADMAP): v0.23 (Phase 151: 66 of 70
-plans have a SUMMARY; open 151-37, 151-38, 151-39, 151-64), v0.26 (185, 186, 187 done; 188 and 192 partly), v0.29 (160, 161, 163 done;
+Updated 2026-11-17. v0.23 is closed (Phase 151: all 70 plans have a SUMMARY; CLOSED PARTIAL 2026-11-17 by user decision, UNSUP-ZERO-01 pending). Milestones in progress in parallel on main (all still listed PLANNED in ROADMAP): v0.26 (185, 186, 187, 192 done; 188 partly), v0.29 (160, 161, 163 done;
 152, 162, 164 open), v0.30 (199 and 200 done, 201 half), v0.32 (205 done, 206 not started) and v0.34 (220 and 221 done; 222 has
 three plan summaries but is not ticked; its scope is still marked not approved in ROADMAP). Phases whose plans all have a SUMMARY: 145,
 148, 160, 161, 163, 165, 166, 177, 178, 179, 180, 182, 185, 186, 187, 199, 200, 205, 222. Written VERIFICATION.md (status): 145 passed, 148 passed,
