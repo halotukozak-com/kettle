@@ -1,0 +1,8 @@
+# TASTY byte-equality, kettle-tasty-emitter test corpus (PR #176)
+# tool: 188-tools/tasty-hash.py (temporary hook around Scala3TreePickler.pickle, env KETTLE_TASTY_DUMP; sha256 of pickled bytes + name table per unit)
+# before: clean origin/main 0140aee30, hook only; after: branch with the split, hook only
+before=158 after=158 differences=0
+# test results (kettle-tasty-emitter): before tests=933 failures=0 errors=0; after tests=933 failures=0 errors=0
+# javap-parity.py and test-counts.py compare not run: a class split moves members between classes, so differences=0 cannot hold; TASTY hash plus identical test totals used instead (as in the previous split plan).
+
+ACCEPTED_FUN ClassPickler.kt:pickle
