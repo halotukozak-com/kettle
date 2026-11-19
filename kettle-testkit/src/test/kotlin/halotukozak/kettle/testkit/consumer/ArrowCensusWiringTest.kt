@@ -96,7 +96,7 @@ class ArrowCensusWiringTest {
         .map(::File)
 
     private fun classEntries(module: String): Set<String> =
-        probeJars(module).flatMapTo(mutableSetOf()) { jar -> ZipFile(jar).use { it.names } }
+        probeJars(module).flatMapTo(mutableSetOf()) { jar -> ZipFile(jar).names }
 
     @TestFactory
     fun `every census module resolves a class path`(): List<DynamicTest> = modules.map { module ->
