@@ -235,18 +235,23 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
      * `APPLY(SELECTin(nat(ctorRef), NEW, <type>, <type>))` — a parent constructor call.
      *
      * The owner type is written a SECOND time in place of dotc's `SHAREDtype` address back-reference,
-     * accepted by scalac and tasty-query.
+     * accepted by scalac and tasty-query. It must be the class reference itself ([ownerTree]), never an applied
+     * type: tasty-query reads it as a plain `TypeRef`, and dotc writes the unapplied class there.
      *
      * [ctorRef] MUST already be interned by the caller before [typeTree] is built: the parent's SIGNED
      * `<init>` name (and, inside it, the parent's dotted parts) must intern ahead of the bare
      * `TYPEREF`/`TERMREFpkg` pair. Reordering silently shifts every later name-table index with no
      * compile-time signal.
      */
-    private fun constructorApply(ctorRef: Int, typeTree: ByteArray): ByteArray {
+    private fun constructorApply(
+        ctorRef: Int,
+        typeTree: ByteArray,
+        ownerTree: ByteArray = typeTree,
+    ): ByteArray {
         val selectIn = buffer {
             writeNat(ctorRef)
             writeByte(TastyFormat.NEW())
-        } + typeTree + typeTree
+        } + typeTree + ownerTree
         return lengthFramed(TastyFormat.APPLY(), lengthFramed(TastyFormat.SELECTin(), selectIn))
     }
 
@@ -262,7 +267,13 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
     private fun classParentApply(parent: Scala3TypeRef, owner: Scala3ClassDef? = null): ByteArray {
         types.requireSupportedReference(parent)
         val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME), names.qualified(parent.dottedName))
-        return constructorApply(ctorRef, types.typeRef(parent, owner, semantic = true))
+        val parentTree = types.typeRef(parent, owner, semantic = true)
+        val ownerTree = if (parent.isApplied) {
+            types.typeRef(parent.withTypeArguments([]), owner, semantic = true)
+        } else {
+            parentTree
+        }
+        return constructorApply(ctorRef, parentTree, ownerTree)
     }
 
     /**
