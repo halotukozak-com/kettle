@@ -11,6 +11,7 @@ import halotukozak.kettle.metadata.MetadataDiagnostic
 import halotukozak.kettle.metadata.MetadataModuleExtractor
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.UnsupportedFeature
+import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.ZipFile
 import java.io.BufferedOutputStream
@@ -71,6 +72,15 @@ object DerivedJarAssembler {
         classpath: List<Path> = [],
         workRoot: Path,
         outJar: Path,
+    ): DerivedJar = assemble(plainJar, classpath, workRoot, outJar, specsFor = { RuntimeBackingSpec.allFor(it) })
+
+    /** [assemble] with an injectable spec function; internal so tests can observe how often it is called. */
+    internal fun assemble(
+        plainJar: Path,
+        classpath: List<Path>,
+        workRoot: Path,
+        outJar: Path,
+        specsFor: (Scala3SourceUnit) -> List<RuntimeBackingSpec>,
     ): DerivedJar {
         val extracted = MetadataModuleExtractor.extractFrom(plainJar, classpath)
         val classpathIndex = ClasspathIndex.of(classpath)
@@ -81,6 +91,7 @@ object DerivedJarAssembler {
             workRoot,
             outJar,
             classpathIndex::bytesOf,
+            specsFor,
         )
     }
 
@@ -91,6 +102,7 @@ object DerivedJarAssembler {
         workRoot: Path,
         outJar: Path,
         classpathClassBytes: (JvmInternalName) -> ByteArray?,
+        specsFor: (Scala3SourceUnit) -> List<RuntimeBackingSpec>,
     ): DerivedJar {
         val work = Files.createDirectories(workRoot.resolve("derived-work"))
 
@@ -117,6 +129,7 @@ object DerivedJarAssembler {
             try {
                 Scala3TastyEmitter().writeTo(
                     unit,
+                    specsFor(unit),
                     work,
                     createRootClassFile =
                         kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.classPath)),
@@ -131,7 +144,7 @@ object DerivedJarAssembler {
         // the same function Scala3TastyEmitter.writeTo itself calls to decide what to write. Zero is a
         // legitimate outcome for a jar whose every class is plain (no constructor property, companion, enum,
         // or default/operator member).
-        val expectedSidecarCount = mapped.units.sumOf { RuntimeBackingSpec.allFor(it.unit).size }
+        val expectedSidecarCount = mapped.units.sumOf { specsFor(it.unit).size }
         checkRuntimeBackingSidecarExpectation(work, expectedSidecarCount)
 
         // Runs RuntimeBackingPass.run(work) first, then attributes every .tasty's sibling .class with the
