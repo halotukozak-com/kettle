@@ -33,6 +33,8 @@ dependencies {
     implementation(project(":kettle-metadata-frontend"))
     implementation(project(":kettle-mapper"))
     implementation(project(":kettle-tasty-emitter"))
+    // Per-unit emission runs on a bounded Dispatchers.Default view (DerivedJarAssembler).
+    implementation(libs.kotlinx.coroutines.core.jvm)
 
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)

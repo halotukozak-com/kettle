@@ -15,6 +15,10 @@ import halotukozak.kettle.model.intermediate.UnsupportedFeature
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.ZipFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import java.io.BufferedOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -39,6 +43,9 @@ import kotlin.io.path.outputStream
  * input always produces a byte-identical derived jar.
  */
 object DerivedJarAssembler {
+    /** Production worker count for per-unit emission: the available processors, capped at 4. */
+    private val DEFAULT_EMISSION_WORKERS = minOf(Runtime.getRuntime().availableProcessors(), 4)
+
     /** The derived jar plus everything a caller needs to judge it. `skipped` non-empty means a unit did not
      *  make it into a fully-formed derived jar, on either of two channels: a runtime-backing forwarder could
      *  not be verified against the real class, or the emitter itself threw while pickling that unit and the
@@ -73,7 +80,13 @@ object DerivedJarAssembler {
         classpath: List<Path> = [],
         workRoot: Path,
         outJar: Path,
-    ): DerivedJar = assemble(plainJar, classpath, workRoot, outJar, specsFor = { RuntimeBackingSpec.allFor(it) })
+    ): DerivedJar = assemble(
+        plainJar,
+        classpath,
+        workRoot,
+        outJar,
+        specsFor = { RuntimeBackingSpec.allFor(it) },
+    )
 
     /**
      * [assemble] with an injectable spec function and, for tests, an [emissionWorkers] count and a
@@ -85,7 +98,7 @@ object DerivedJarAssembler {
         workRoot: Path,
         outJar: Path,
         specsFor: (Scala3SourceUnit) -> List<RuntimeBackingSpec>,
-        emissionWorkers: Int = 1,
+        emissionWorkers: Int = DEFAULT_EMISSION_WORKERS,
         beforeEmission: (Scala3SourceUnit) -> Unit = {},
     ): DerivedJar {
         val extracted = MetadataModuleExtractor.extractFrom(plainJar, classpath)
@@ -171,6 +184,14 @@ object DerivedJarAssembler {
 
     private class Emission(val failures: List<String>, val expectedSidecarCount: Int)
 
+    /** What emitting one unit produced: how many sidecars it expects, and its skip message if pickling threw. */
+    private class UnitOutcome(val sidecarCount: Int, val failure: String?)
+
+    /**
+     * Emits every unit on at most [emissionWorkers] threads. Units write disjoint files and share no mutable
+     * state, and the outcomes are awaited in [units] order, so the skip list and the expected sidecar count do
+     * not depend on completion order. An `Error` (or a throwing [specsFor]) cancels the siblings and escapes.
+     */
     private fun emitUnits(
         units: List<MappedUnit>,
         work: Path,
@@ -179,15 +200,24 @@ object DerivedJarAssembler {
         beforeEmission: (Scala3SourceUnit) -> Unit,
     ): Emission {
         require(emissionWorkers >= 1) { "emissionWorkers must be at least 1, was $emissionWorkers" }
-        val failures = mutableListOf<String>()
-        var expectedSidecarCount = 0
-        for ((unit, kettleMustCreateRootClassFile) in units) {
-            val specs = specsFor(unit)
-            expectedSidecarCount += specs.size
-            val failure = emitUnit(unit, kettleMustCreateRootClassFile, specs, work, beforeEmission)
-            if (failure != null) failures += failure
+        val outcomes = runBlocking {
+            val dispatcher = Dispatchers.Default.limitedParallelism(emissionWorkers)
+            units
+                .map { mapped ->
+                    async(dispatcher) {
+                        val specs = specsFor(mapped.unit)
+                        val failure = emitUnit(
+                            mapped.unit,
+                            mapped.kettleMustCreateRootClassFile,
+                            specs,
+                            work,
+                            beforeEmission,
+                        )
+                        UnitOutcome(specs.size, failure)
+                    }
+                }.awaitAll()
         }
-        return Emission(failures, expectedSidecarCount)
+        return Emission(outcomes.mapNotNull { it.failure }, outcomes.sumOf { it.sidecarCount })
     }
 
     /** Emits one unit; returns the located skip message when its pickling throws, null otherwise. */

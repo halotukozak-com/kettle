@@ -14,6 +14,7 @@ import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Pins how often the runtime-backing spec list of a unit is computed during one derivation: once per unit.
@@ -38,8 +39,8 @@ class SpecComputationCountTest {
     fun `every unit's backing specs are computed exactly once per derivation`(
         @TempDir tmp: Path,
     ) {
-        val calls = mutableMapOf<String, Int>()
-        val sizes = mutableMapOf<String, Int>()
+        val calls = ConcurrentHashMap<String, Int>()
+        val sizes = ConcurrentHashMap<String, Int>()
         val result = DerivedJarAssembler.assemble(
             plainJar = dataEnumSealedFixtureJar,
             classpath = [kotlinStdlibJar],
