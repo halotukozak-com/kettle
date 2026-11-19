@@ -210,7 +210,7 @@ object DerivedSurfaceSmoke {
         val packageByLine = mutableMapOf<Int, String>()
         candidates.forEachIndexed { index, candidate ->
             lines += "  def p$index(): String = try { val _ = ${candidate.call}; \"ok\" } " +
-                "catch { case t: Throwable => outcome(t) }"
+                "catch { case t @ (_: Exception | _: Error) => outcome(t) }"
             packageByLine[lines.size] = candidate.pkg
         }
         lines +=
