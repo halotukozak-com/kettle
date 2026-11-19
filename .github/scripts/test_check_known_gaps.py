@@ -12,15 +12,19 @@ check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check)
 
 GOOD = "// KNOWN-GAP: thing is missing; flips when thing lands"
+URL = "https://github.com/scala/scala3/issues/1"
+UPSTREAM = f"// KNOWN-GAP-UPSTREAM: thing is missing; flips when scala/scala3#1 is fixed; {URL}"
 BUDGET = ".github/known-gaps-budget.txt"
+UPSTREAM_BUDGET = ".github/known-gaps-upstream-budget.txt"
 
 
 class Repo:
-    def __init__(self, files, budget="0"):
+    def __init__(self, files, budget="0", upstream_budget="0"):
         self.dir = tempfile.TemporaryDirectory()
         self.root = self.dir.name
         files = dict(files)
         files.setdefault(BUDGET, budget + "\n")
+        files.setdefault(UPSTREAM_BUDGET, upstream_budget + "\n")
         for path, text in files.items():
             full = os.path.join(self.root, path)
             os.makedirs(os.path.dirname(full), exist_ok=True)
@@ -40,8 +44,8 @@ class Repo:
 
 
 class CheckKnownGapsTest(unittest.TestCase):
-    def repo(self, files, budget="0"):
-        repo = Repo(files, budget)
+    def repo(self, files, budget="0", upstream_budget="0"):
+        repo = Repo(files, budget, upstream_budget)
         self.addCleanup(repo.close)
         return repo
 
@@ -123,6 +127,48 @@ class CheckKnownGapsTest(unittest.TestCase):
     def test_missing_budget_file_fails(self):
         repo = self.repo({"A.kt": "class A\n"})
         subprocess.run(["git", "rm", "-q", "-f", BUDGET], cwd=repo.root, check=True)
+        self.assertEqual(repo.run()[0], 1)
+
+    def test_upstream_marker_with_url_counts_against_its_own_budget(self):
+        files = {"A.kt": f"{UPSTREAM}\n@Disabled\nclass A\n"}
+        self.assertEqual(self.repo(files, budget="0", upstream_budget="1").run()[0], 0)
+
+    def test_upstream_marker_is_not_counted_as_own_work(self):
+        code, _, err = self.repo({"A.kt": f"{UPSTREAM}\n"}, budget="1", upstream_budget="1").run()
+        self.assertEqual(code, 1)
+        self.assertIn("lower", err)
+
+    def test_upstream_marker_without_url_fails(self):
+        files = {"A.kt": "// KNOWN-GAP-UPSTREAM: thing; flips when it lands\n"}
+        code, _, err = self.repo(files, upstream_budget="1").run()
+        self.assertEqual(code, 1)
+        self.assertIn("upstream issue URL", err)
+
+    def test_upstream_marker_without_flips_when_fails(self):
+        files = {"A.kt": "// KNOWN-GAP-UPSTREAM: thing https://github.com/scala/scala3/issues/1\n"}
+        self.assertEqual(self.repo(files, upstream_budget="1").run()[0], 1)
+
+    def test_upstream_count_above_budget_fails(self):
+        files = {"A.kt": f"{UPSTREAM}\n{UPSTREAM}\n"}
+        code, _, err = self.repo(files, upstream_budget="1").run()
+        self.assertEqual(code, 1)
+        self.assertIn("upstream", err)
+
+    def test_upstream_count_below_budget_fails_until_budget_is_lowered(self):
+        code, _, err = self.repo({"A.kt": f"{UPSTREAM}\n"}, upstream_budget="2").run()
+        self.assertEqual(code, 1)
+        self.assertIn("lower", err)
+
+    def test_upstream_fixture_key_counts_and_is_validated(self):
+        url = "https://github.com/scala/scala3/issues/1"
+        good = {"f/setup.properties": f"knownGapUpstreamReason=a; flips when b; {url}\n"}
+        self.assertEqual(self.repo(good, upstream_budget="1").run()[0], 0)
+        bad = {"f/setup.properties": "knownGapUpstreamReason=a; flips when b\n"}
+        self.assertEqual(self.repo(bad, upstream_budget="1").run()[0], 1)
+
+    def test_missing_upstream_budget_file_fails(self):
+        repo = self.repo({"A.kt": "class A\n"})
+        subprocess.run(["git", "rm", "-q", "-f", UPSTREAM_BUDGET], cwd=repo.root, check=True)
         self.assertEqual(repo.run()[0], 1)
 
 

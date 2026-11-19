@@ -7,8 +7,7 @@ import kotlin.io.path.name
 
 /**
  * A fixture that pins non-target behaviour carries `knownGapReason=<reason>; flips when <condition>` in its
- * `setup.properties`. The same marker, `KNOWN-GAP: <reason>; flips when <condition>`, tags a pinning
- * `@Test` in source.
+ * `setup.properties`. A pinning `@Test` in source carries the same reason as a known-gap comment directly above it.
  */
 object FixtureKnownGap {
     private const val FLIPS_WHEN = "; flips when "

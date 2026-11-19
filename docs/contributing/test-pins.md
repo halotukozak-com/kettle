@@ -32,3 +32,15 @@ git grep -nE 'KNOWN-GAP:|^knownGapReason=' -- '*.kt' '*.scala' '*setup.propertie
 line above its annotations, on a marker without `; flips when `, and on a pin count above the ceiling in
 `.github/known-gaps-budget.txt`. The count may only go down: when a fix removes pins, lower the number in the same
 change. A budget above the real count fails the guard too, so the ceiling always equals the count. The script carries an allow-list for files whose `@Disabled` tests are exempt from the marker rule; it is empty, and an entry whose file no longer has a `@Disabled` is reported as stale.
+
+## Upstream gaps
+
+A gap that only an upstream project can fix (a bug in the Scala 3 compiler, say) is counted apart from our own work.
+It uses a different marker, which must name the upstream issue URL:
+
+```
+KNOWN-GAP-UPSTREAM: <reason>; flips when <condition>; https://github.com/<org>/<repo>/issues/<n>
+```
+
+In a fixture the key is `knownGapUpstreamReason=`. The guard counts these pins against their own ceiling in
+`.github/known-gaps-upstream-budget.txt`, with the same only-goes-down rule, and fails on one that names no issue URL.
