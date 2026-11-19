@@ -88,12 +88,14 @@ class ModuleExtractionScansTest {
                 (larger.toDouble() / smaller) shouldBeLessThan MAX_RATIO_PER_DOUBLING
             }
         }
+        withClue("allocation for ${sizes.last()} classes") { allocations.last() shouldBeLessThan MAX_BYTES_AT_LARGEST }
     }
 
     private companion object {
         const val READ_COUNT_CLASSES = 50
         const val STACK_BYTES = 64L shl 20
         const val MAX_RATIO_PER_DOUBLING = 2.2
+        const val MAX_BYTES_AT_LARGEST = 90L shl 20
         val PINNED: Map<String, String> = mapOf(
             "core" to
                 "710bc90afd75569f45c2cb0f7197a1821e3fbe4a28739f2e8ef945bf3919b814",

@@ -51,7 +51,10 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
         // A pre-pass over `target`'s own entries, BEFORE the main pass below, registering every
         // public, emittable local `typealias` this jar declares -- the jar-locality scoping precondition
         // `MetadataTypeMapper.abbreviationOf` needs to know about BEFORE it maps a single use site.
-        val localAliases = localAliasesOf(target)
+        val parsed = index.internalNames(target).mapNotNull { internalName ->
+            index.bytesOf(internalName)?.let { internalName to MetadataReader.read(it) }
+        }
+        val localAliases = localAliasesOf(parsed)
         val types = MetadataTypeMapperImpl(index, diagnostics, localAliases)
         val members = MetadataMemberExtractor(types, diagnostics)
         val classExtractor = MetadataClassExtractor(index, types, members, diagnostics)
@@ -68,19 +71,10 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
             groups.getOrPut(FileGroupKey(packageName, fileName)) { FileGroup(packageName, fileName) }
 
         // Step 1: enumerate + bucket. Every entry under `target` (never a classpath-only root) is read
-        // EXACTLY ONCE through MetadataReader.read -- the SAME read gives both the ClassNode (AsmClassFacts
-        // facts below) and the KotlinClassMetadata (the bucketing `when`), satisfying step 4's "same pass
-        // over the same already-open bytes" requirement. Recursion over `remaining` (tail call per entry)
-        // stands in for the earlier imperative `for` + `continue` loop -- each guard below recurses straight
-        // to the next entry instead of `continue`ing past the rest of the body.
-        tailrec fun processEntries(remaining: List<JvmInternalName>) {
-            if (remaining.isEmpty()) return
-            val internalName = remaining.first()
-            val rest = remaining.drop(1)
-
-            val bytes = index.bytesOf(internalName) ?: return processEntries(rest)
-            val classFile = MetadataReader.read(bytes)
-
+        // EXACTLY ONCE through MetadataReader.read (`parsed` above, shared with the alias pre-pass) -- the
+        // SAME read gives both the ClassNode (AsmClassFacts facts below) and the KotlinClassMetadata (the
+        // bucketing `when`). Each guard below returns from this entry's handler to move on to the next.
+        fun processEntry(internalName: JvmInternalName, classFile: KotlinClassFile) {
             // Too-new `mv` -> exactly one module-level diagnostic, then fall through to the
             // normal dispatch UNCHANGED (never skip the class for this reason alone -- the lenient read
             // already produced a usable model). `JvmMetadataVersion` is `Comparable`, so no int-array
@@ -103,7 +97,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // A NESTED class (including a companion, e.g. Widget$Companion) is reached exclusively
                     // through its owner's `nestedClasses` recursion (MetadataClassExtractor) -- skip it here
                     // so it is never ALSO surfaced as a spurious top-level file member.
-                    if (AsmClassFacts.nestingOf(classFile.node) != null) return processEntries(rest)
+                    if (AsmClassFacts.nestingOf(classFile.node) != null) return
                     // Forced by real Arrow's inline `Sequence.kt` zip/etc. helpers: a LOCAL class or
                     // anonymous object (`KmClass.name` starting with '.' -- `ClassName.isLocalClassName()`,
                     // kotlin-metadata-jvm's own documented convention "used by the Kotlin compiler to
@@ -114,14 +108,14 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // SyntheticClass already is below, never fed to `splitClassName` (which would otherwise
                     // treat the leading '.' as a real path segment and mis-derive a malformed,
                     // `.`-prefixed package name).
-                    if (metadata.kmClass.name.isLocalClassName()) return processEntries(rest)
-                    val decl = classExtractor.extractClass(classFile, metadata.kmClass) ?: return processEntries(rest)
+                    if (metadata.kmClass.name.isLocalClassName()) return
+                    val decl = classExtractor.extractClass(classFile, metadata.kmClass) ?: return
                     val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
                         diagnostics.skip(
                             internalName.toNonEmptyString(),
                             "no SourceFile attribute -- cannot group into a KFileDecl",
                         )
-                        return processEntries(rest)
+                        return
                     }
                     groupFor(decl.packageName, fileName).classes += decl
                 }
@@ -132,7 +126,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
                             internalName.toNonEmptyString(),
                             "no SourceFile attribute -- cannot group into a KFileDecl",
                         )
-                        return processEntries(rest)
+                        return
                     }
                     context(KSourceLocation(fileName, 0), TypeParameterScope.EMPTY) {
                         val group = groupFor(packageNameOf(internalName), fileName)
@@ -163,7 +157,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
                             internalName.toNonEmptyString(),
                             "no SourceFile attribute -- cannot group into a KFileDecl",
                         )
-                        return processEntries(rest)
+                        return
                     }
                     context(KSourceLocation(fileName, 0), TypeParameterScope.EMPTY) {
                         val facadeInternalName = metadata.facadeClassName
@@ -245,10 +239,8 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     )
                 }
             }
-
-            processEntries(rest)
         }
-        processEntries(index.internalNames(target))
+        for ([internalName, classFile] in parsed) processEntry(internalName, classFile)
 
         // Step 4: merge + KFileDecl's own contract (jvmFacadeInternalName = null when the file declares no
         // top-level function/property) + deterministic ordering.
@@ -287,7 +279,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
     ): NonEmptyString = if (facadeInternalName == null) fallbackFileName else NES(facadeInternalName.simpleName + ".kt")
 
     /**
-     * The jar-locality pre-pass: every PUBLIC, emittable top-level `typealias` [target] itself declares,
+     * The jar-locality pre-pass: every PUBLIC, emittable top-level `typealias` the already parsed target classes [parsed] declare,
      * keyed by its own metadata [ClassName] (e.g. `"kettle/aliasfix/AtomicRef"`, slash-package + bare name --
      * the same spelling [kotlin.metadata.KmClassifier.TypeAlias.name] carries), mapped to the facade base
      * name ([KFileDecl.facadeBaseName]) the alias will land under. "Emittable" here means either the alias is
@@ -299,7 +291,9 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
      * [MetadataTypeMapperImpl.expandsToPlatformClass] without leaking a diagnostic from this pre-pass -- the real
      * mapper built afterwards re-derives every per-class diagnostic on its own, real pass.
      */
-    private fun localAliasesOf(target: Path): Map<ClassName, NonEmptyString> = buildMap {
+    private fun localAliasesOf(
+        parsed: List<Pair<JvmInternalName, KotlinClassFile>>,
+    ): Map<ClassName, NonEmptyString> = buildMap {
         val throwaway = MetadataTypeMapperImpl(index, MetadataDiagnostics())
 
         fun registerAliasesOf(
@@ -325,12 +319,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
             }
         }
 
-        val classes = index
-            .internalNames(target)
-            .asSequence()
-            .mapNotNull { internalName -> index.bytesOf(internalName)?.let { internalName to it } }
-        for ([internalName, bytes] in classes) {
-            val classFile = MetadataReader.read(bytes)
+        for ([internalName, classFile] in parsed) {
             val fileName = classFile.node.sourceFile?.toNonEmptyOrNull()
             if (fileName != null) {
                 when (val metadata = classFile.metadata) {
