@@ -1,0 +1,38 @@
+PLAN_COMMITS=PENDING
+Plan 217-01 parity record. States: BEFORE = 3ba9bc39d (original production code, final tests; no test commit followed, so no cherry-pick was needed), AFTER = a9023ef47 (branch perf/linear-recopy, PR #218, draft).
+BEFORE worktree: /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p217/before ; AFTER worktree: /Users/bartlomiejkozak/IdeaProjects/kettle-linear-recopy. Every Gradle command ran from the root of its own state, one module per invocation.
+
+R0 = 5.31 (595344360 allocated / 112176037 name-floor bytes, depth 4000, unmodified). R1 = 1.06 (119180272 / 112176037). K rule: ceil(1.5*1.06)=2; 2 <= R0/2 (2.65), so K = 2, equal to the provisional value; no K commit was needed.
+
+Allocation table (bytes, 256 KiB stack): site, n -> 2n, ratio before, ratio after
+ toString:        1000 13062904 -> 351912; 2000 51125904 -> 703360; 3.91 -> 2.00
+ pickle plain:    1000 21370600 -> 1639560; 2000 83756800 -> 3278560; 3.92 -> 2.00
+ pickle semantic: 1000 21370600 -> 1591560; 2000 83756800 -> 3182560; 3.92 -> 2.00
+ pickle wildcard: 1000 76840696 -> 3710616; 2000 307057288 -> 7230280; 4.00 -> 1.95
+ pickle plain n=20000: 9298652560 -> 31838224
+ nested spec object chain n=4000: 595344360 -> 402354288 (list change) -> 119180272 (final); floor 112176037
+ nested case class chain: 1000 14527264 -> 2201968; 2000 53051264 -> 4404512; 3.65 -> 2.00
+
+Step 1 TASTY snapshot (hook applied with tasty-hash.py apply, dump via KETTLE_TASTY_DUMP, selection: Scala3TreePicklerTest, *ShapeAcceptanceTest, *RuntimeBackingTest, DeepTreePicklerTest; both runs BUILD SUCCESSFUL; dump 278 lines each, non-empty; hook reverted, git status clean in both states):
+ normalize -> units=113 (before) and units=113 (after)
+ compare: before=113 after=113 differences=0, exit 0
+
+Step 2 derived jar (:kettle-consumer:test --tests DeterministicAssemblyTest -i), both BUILD SUCCESSFUL:
+ BEFORE: Kettle evidence: derived jar SHA-256 (both assemblies) = ff62d7e64d50625f72be28f5a9605fc09b89a1b58735c712a77abdfc37d79ed1
+ AFTER:  Kettle evidence: derived jar SHA-256 (both assemblies) = ff62d7e64d50625f72be28f5a9605fc09b89a1b58735c712a77abdfc37d79ed1
+ Equal.
+
+Step 3 javap (classes compared=1087, differences=13). Every difference, by class:
+ Scala3TreeKt$toStringFunction$1, Scala3TreeKt (field type): toStringFunction now takes (ref, StringBuilder) and returns Unit. ACCEPTED.
+ Scala3TypeRef.class toString(): now creates a StringBuilder and calls toStringFunction. This class is NOT in the plan's allow-list; it is the one-line caller of the changed function in the same file, so the difference is the intended edit. ACCEPTED, flagged as a deviation from the allow-list wording.
+ Scala3TypePickler, Scala3TypePickler$typeRefFunction$1, $appliedTypeFunction$1: functions return ByteRope instead of byte[]; new private framedAs. ACCEPTED.
+ RuntimeBackingSpecBuildersKt__RuntimeBackingSpecBuildersNestedKt, its $nestedSpecsForFunction$1 and $standaloneNestedModuleSpecsForFunction$1: functions take NestedWalk and return Unit; lazy-name lambda. ACCEPTED.
+ CLASS-SET-DIFF: new NestedWalk (private argument class); two sortedBy lambda classes of nestedSpecsForFunction and one lazy lambda class of standaloneNestedModuleSpecsForFunction appear/disappear with the rewritten bodies. ACCEPTED.
+ No test class differs, no other class differs.
+ Full output: see the javap run in the scratch build directory (kettle-linear-recopy/build/javap.txt).
+
+Step 4 test counts (test-counts.py): consumer 4/0/0 and kettle-tasty-emitter 349/0/0 are identical in both states. The raw diff of the two outputs is NOT empty: AFTER additionally lists kettle-model 26/0/0 and kettle-util 2/0/0 because those modules' class-scoped tests were run only in AFTER; BEFORE has no such reports. So the empty-diff criterion was not met literally; the shared modules match.
+ Allocation test classes: BEFORE (red runs) 1 failing in kettle-model and 6 failing in kettle-tasty-emitter; AFTER all pass.
+
+Gates run on AFTER: ktlintCheck, detekt (model, tasty-emitter main+test, util test+testFixtures) BUILD SUCCESSFUL; check_suppress_justification.py and check_known_gaps.py exit 0; no budget file changed.
+CI: PR #218 is a draft and ci.yml skips draft PRs, so `gh pr checks 218` reports no checks. CI has NOT run.
