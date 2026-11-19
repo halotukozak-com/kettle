@@ -1,0 +1,33 @@
+235-04 PARITY (cut origin/main 91d5bf979, branch fix/nested-data-class-copy, head 9d7b3b156bbcd9932fb6358f6a4e60aa65ed04f2, PR https://github.com/halotukozak-com/kettle/pull/231)
+SCRATCH: /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p235-04
+cwd of every command: /Users/bartlomiejkozak/IdeaProjects/kettle/.claude/worktrees/agent-a86f213bd2c7e2e91 (BEFORE = same tree before the fix edits; AFTER = with fix)
+
+1. TASTY hash snapshot (Scala3TreePicklerTest, *ShapeAcceptanceTest, *RuntimeBackingTest, Scala3TastyEmitterTest in kettle-tasty-emitter; DerivedJarAssemblerTest, DeterministicAssemblyTest in kettle-consumer)
+   tasty-hash.py compare (tasty-before.tsv vs tasty-after.tsv): before=118 after=118 differences=0
+   (the hook script was adapted in SCRATCH only: pickle is `internal fun` on this cut)
+2. Derived-jar digests
+   DeterministicAssemblyTest derived jar SHA-256 before == after: ff62d7e64d50625f72be28f5a9605fc09b89a1b58735c712a77abdfc37d79ed1
+   kotlin-stdlib 2.4.21 derived jar + 298 .tasty entries: identical before/after (diff of digest-stdlib.tsv: 0 lines)
+   arrow-core / arrow-eval / arrow-fx-coroutines (2.3.0) derived jars: jar digest differs (expected); differing .tasty entries:
+     arrow-core: Either.tasty, Ior.tasty
+     arrow-eval: Eval.tasty, SuspendEval.tasty
+     arrow-fx-coroutines: ExitCase.tasty, Race3.tasty
+   all subset of the expected list in the DIAGNOSIS (nested data class owners); every other .tasty entry equal (each diff is exactly 6 lines = jar + 2 entries x before/after).
+3. javap-parity (kettle-mapper, 215 classes): differences=3, all confined to the changed seam:
+   ClassDefMappingKt and ClassDefMappingKt__ClassDefMappingKt: mapClassDef signature `boolean nested` -> `Scala3TypeRef owner` (and $default synthetic)
+   NestedClassRoutingKt: call sites mapHostedClass (iconst_1 -> aload owner) and buildCompanionObjectDef (iconst_0 -> aconst_null)
+   ACCEPTED all three. Other modules untouched.
+4. Test counts: only new tests differ: kettle-mapper +5 (NestedClassShapeAcceptanceTest), kettle-testkit +3 (ArrowNestedCopyProofTest).
+5. Hygiene: check_detekt_ratchet.py, check_known_gaps.py, check_suppress_justification.py silent (exit 0); no budget/baseline file changed; text-rule grep over added lines empty.
+
+Targeted re-measurement (scalac -Werror over the derived jar; members failed / "is not defined in inferred type" count)
+              3.3.9                 3.9.0                 3.10.1
+ arrow-core   15 -> 10 / 5 -> 0     5 -> 0 / 5 -> 0       5 -> 0 / 5 -> 0
+ arrow-eval   15 -> 3  / 9 -> 0     15 -> 3 / 9 -> 0      15 -> 3 / 9 -> 0
+ arrow-fx     10 -> 5  / 5 -> 0     7 -> 2 / 5 -> 0       7 -> 2 / 5 -> 0
+ Eval.Later copy overloads (3 members) also pass after the fix; remaining arrow-eval 3 are the value-vs-value() cause, not touched.
+ Remaining after fix on 3.9.0/3.10.1: arrow-core 0, arrow-eval 3, arrow-fx 2 (package-named function); 3.3.9 adds the parameterised-alias members (arrow-core 10, fx 3 incl.).
+
+differing outside the list: 0
+legs: 3.3.9 3.9.0 3.10.1 pass
+PR jobs: PENDING at time of writing (see SUMMARY / final report; line to be updated by the coordinator once green)
