@@ -318,18 +318,28 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
         ref: Scala3TypeRef,
         owner: Scala3ClassDef?,
         semantic: Boolean = false,
-    ): ByteArray = typeRefFunction(ref, owner, semantic)
+    ): ByteArray = typeRefFunction(ref, owner, semantic).toByteArray()
 
-    private val typeRefFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, Boolean, ByteArray> =
+    /** Frames [this] with [tag] and its length without copying it; the bytes are copied once, by `toByteArray`. */
+    private fun ByteRope.framedAs(tag: Int): ByteRope = lengthFramedPicked(tag, Picked(this)).content
+
+    /**
+     * Builds a [ByteRope] rather than a [ByteArray] so that a level adds its own few bytes and a reference to its
+     * children instead of copying everything below it; a nested type-argument chain would otherwise copy its
+     * whole tail once per level.
+     */
+    private val typeRefFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, Boolean, ByteRope> =
         DeepRecursiveFunction { (ref, owner, semantic) ->
             requireSupportedReference(ref)
             if (ref.isApplied) return@DeepRecursiveFunction callRecursive(appliedTypeFunction, ref, owner, semantic)
             return@DeepRecursiveFunction when (ref) {
                 is Scala3TypeRef.Nested -> {
-                    buffer {
-                        writeByte(TastyFormat.TYPEREF())
-                        writeNat(names.utf8(ref.simpleName.toString()))
-                    } + ownerReference(ref.owner)
+                    ByteRope(
+                        buffer {
+                            writeByte(TastyFormat.TYPEREF())
+                            writeNat(names.utf8(ref.simpleName.toString()))
+                        } + ownerReference(ref.owner),
+                    )
                 }
 
                 // A use-site reference to a top-level alias: TYPEREF <alias name>, qualified EITHER by a
@@ -338,44 +348,46 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
                 // (cross-package — GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package). Never the expansion's own name.
                 is Scala3TypeRef.Alias, is Scala3TypeRef.EmptyPackageAlias -> {
                     val aliasModule = ref.aliasModule
-                    buffer {
-                        writeByte(TastyFormat.TYPEREF())
-                        writeNat(names.utf8(ref.simpleName.toString()))
-                    } + if (aliasModule != null) {
+                    ByteRope(
                         buffer {
-                            writeByte(TastyFormat.TERMREF())
-                            writeNat(names.utf8(aliasModule))
-                            writeByte(TastyFormat.TERMREFpkg())
-                            writeNat(names.qualified(ref.packageName))
-                        }
-                    } else {
-                        buffer {
-                            writeByte(TastyFormat.TERMREFpkg())
-                            writeNat(names.qualified(ref.packageName))
-                        }
-                    }
+                            writeByte(TastyFormat.TYPEREF())
+                            writeNat(names.utf8(ref.simpleName.toString()))
+                        } + if (aliasModule != null) {
+                            buffer {
+                                writeByte(TastyFormat.TERMREF())
+                                writeNat(names.utf8(aliasModule))
+                                writeByte(TastyFormat.TERMREFpkg())
+                                writeNat(names.qualified(ref.packageName))
+                            }
+                        } else {
+                            buffer {
+                                writeByte(TastyFormat.TERMREFpkg())
+                                writeNat(names.qualified(ref.packageName))
+                            }
+                        },
+                    )
                 }
 
                 is Scala3TypeRef.TopLevel, is Scala3TypeRef.EmptyPackageTopLevel -> {
-                    buffer {
-                        writeByte(TastyFormat.TYPEREF())
-                        writeNat(names.utf8(ref.simpleName.toString()))
-                        writeByte(TastyFormat.TERMREFpkg())
-                        writeNat(names.qualified(ref.packageName))
-                    }
+                    ByteRope(
+                        buffer {
+                            writeByte(TastyFormat.TYPEREF())
+                            writeNat(names.utf8(ref.simpleName.toString()))
+                            writeByte(TastyFormat.TERMREFpkg())
+                            writeNat(names.qualified(ref.packageName))
+                        },
+                    )
                 }
 
                 // A wildcard type argument is a bounds node in place of a type: `TYPEBOUNDStpt(Nothing, <upper>)` in
                 // tree position and `TYPEBOUNDS` where the semantic reader resolves the argument.
                 is Scala3TypeRef.UpperBoundedWildcard -> {
-                    lengthFramed(
-                        if (semantic) TastyFormat.TYPEBOUNDS() else TastyFormat.TYPEBOUNDStpt(),
-                        callRecursive(Scala3TypeRef.NOTHING, owner, semantic) + callRecursive(
-                            ref.upperBound,
-                            owner,
-                            semantic,
-                        ),
-                    )
+                    ByteRope(
+                        [
+                            callRecursive(Scala3TypeRef.NOTHING, owner, semantic),
+                            callRecursive(ref.upperBound, owner, semantic),
+                        ],
+                    ).framedAs(if (semantic) TastyFormat.TYPEBOUNDS() else TastyFormat.TYPEBOUNDStpt())
                 }
 
                 is Scala3TypeRef.TypeParam -> {
@@ -390,10 +402,17 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
                     // resolves too: `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg
                     // arrow.core`.
                     val enclosingRef = enclosing.selfRef()
-                    buffer {
-                        writeByte(TastyFormat.TYPEREF())
-                        writeNat(names.utf8(ref.simpleName.toString()))
-                    } + buffer { writeByte(TastyFormat.THIS()) } + callRecursive(enclosingRef, null, false)
+                    ByteRope(
+                        [
+                            ByteRope(
+                                buffer {
+                                    writeByte(TastyFormat.TYPEREF())
+                                    writeNat(names.utf8(ref.simpleName.toString()))
+                                } + buffer { writeByte(TastyFormat.THIS()) },
+                            ),
+                            callRecursive(enclosingRef, null, false),
+                        ],
+                    )
                 }
             }
         }
@@ -419,15 +438,14 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
      * applied type. [semantic] says which reader position is being written; it recurses into the type constructor AND
      * every type argument so a nested applied argument (`Map<String, List<Int>>`) gets the correct tag.
      */
-    private val appliedTypeFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, Boolean, ByteArray> =
+    private val appliedTypeFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, Boolean, ByteRope> =
         DeepRecursiveFunction { (ref, owner, semantic) ->
             val head = ref.withTypeArguments([])
             val tag = if (semantic) Scala3TreePickler.SEMANTIC_APPLIED_TYPE_TAG else Scala3TreePickler.APPLIED_TYPE_TAG
-            lengthFramed(
-                tag,
-                callRecursive(typeRefFunction, head, owner, semantic) +
-                    concat(ref.typeArguments.map { callRecursive(typeRefFunction, it, owner, semantic) }),
-            )
+            ByteRope(
+                [callRecursive(typeRefFunction, head, owner, semantic)] +
+                    ref.typeArguments.map { callRecursive(typeRefFunction, it, owner, semantic) },
+            ).framedAs(tag)
         }
 
     /**
