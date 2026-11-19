@@ -783,7 +783,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 215: ARROW-CLOSE-01** (v0.32) — zero refusals on every lane, ratchet guard, docs.
 - [x] **Phase 216: PERF-CENSUS-01** (v0.33) — census of recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, with measurements.
 - [x] **Phase 217: PERF-FIX-01** (v0.33) — fix the sites the census proves superlinear, test first, bytes unchanged.
-- [ ] **Phase 218: PERF-ALGO-01** (v0.33) — algorithmic review of the whole derivation pipeline on large inputs (module size, class count, member count).
+- [x] **Phase 218: PERF-ALGO-01** (v0.33) — algorithmic review of the whole derivation pipeline on large inputs (module size, class count, member count).
 - [ ] **Phase 219: PERF-GUARD-01** (v0.33) — guards for the fixed sites, docs, closure.
 - [x] **Phase 220: RUNTIME-AUDIT-01** (v0.34) — audit of Scala-Kotlin interop friction with real Scala code, gap list with consumer evidence.
 - [x] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
@@ -1545,8 +1545,8 @@ Plans:
 Plans:
 - [x] 218-01-PLAN.md — per-stage measurement of the derivation pipeline at three input sizes plus stdlib subsets, growth per stage, named causes, lost-work and shared-state check of the cache and the parallel emission, KEEP/DROP decision per candidate (no source change)
 - [x] 218-02-PLAN.md — fixes for the KEEP candidates test first with bytes unchanged, accepted entries for every other stage; parallel extraction and per-jar batching gated by dashboard decisions (default accept)
-- [ ] 218-03-PLAN.md — batched jars per process, kept only if the measured gain clears the gate (parallel extract/map dropped by the user 2026-11-19)
-- [ ] 218-04-PLAN.md — verification of cold/warm Gradle, sbt and Mill builds and the Compile/Runtime cache-miss race
+- [x] 218-03-PLAN.md — batched jars per process, kept only if the measured gain clears the gate (parallel extract/map dropped by the user 2026-11-19)
+- [x] 218-04-PLAN.md — verification of cold/warm Gradle, sbt and Mill builds and the Compile/Runtime cache-miss race
 
 ### Phase 219: PERF-GUARD-01 — Growth Guards and Closure
 
@@ -1855,7 +1855,7 @@ Plans:
 
 - [x] **PERF-01** (Phase 216): A committed census covers recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, each row with its input dimension and a measurement; harmless ones state their bound.
 - [x] **PERF-02** (Phase 217): Each item the census proves superlinear or wasteful is fixed test-first, with emitted bytes unchanged (pickle pins, javap parity).
-- [ ] **PERF-03** (Phase 218): Per-stage cost of the pipeline is measured at three input sizes; every stage that grows faster than linear is fixed or accepted with a reason.
+- [x] **PERF-03** (Phase 218): Per-stage cost of the pipeline is measured at three input sizes; every stage that grows faster than linear is fixed or accepted with a reason.
 - [ ] **PERF-04** (Phase 219): Guard tests keep each fixed item from regressing, and the contributor docs state the rules.
 
 ## v0.34 Requirements
