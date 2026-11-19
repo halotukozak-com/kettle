@@ -57,9 +57,17 @@ val arrowCensusModules: List<Pair<String, String>> =
         .get()
         .lineSequence()
         .map { it.trim().split(' ') }
-        .filter { it.size == 3 && (it[2] == "candidate" || it[2] == "pending-decision") }
+        .filter { it.size == 3 && (it[2] == "candidate" || it[2] == "pending-decision" || it[2].startsWith("informational")) }
         .map { (artifact, packaging) -> artifact to packaging }
         .toList()
+
+// Libraries a published module needs at run time but its POM does not declare (the host supplies them):
+// without them the probe would count a missing class path entry as a Kettle gap.
+val arrowCensusExtraDependencies: Map<String, List<String>> =
+    mapOf(
+        "arrow-core-retrofit" to listOf("com.squareup.retrofit2:retrofit:3.0.0"),
+        "arrow-optics-compiler-plugin" to listOf("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21"),
+    )
 
 val arrowCensusProbes: Map<String, Configuration> =
     arrowCensusModules.associate { (artifact, _) -> artifact to resolvableProbe("arrowCensusProbe-$artifact") }
@@ -1229,6 +1237,9 @@ dependencies {
             if (packaging == "kmp") "io.arrow-kt:$artifact-jvm:$kettleArrowRelease" else "io.arrow-kt:$artifact:$kettleArrowRelease"
         add(arrowCensusProbes.getValue(artifact).name, coordinate)
         add(arrowCensusProbes.getValue(artifact).name, kotlin("stdlib"))
+        arrowCensusExtraDependencies[artifact].orEmpty().forEach { extra ->
+            add(arrowCensusProbes.getValue(artifact).name, extra)
+        }
     }
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO com.halotukozak here.
     "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:$kettleArrowCoreProofRelease")

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import java.io.File
+import java.util.zip.ZipFile
 
 /**
  * Proves every module of the Arrow census resolves to a class path at the one pinned release: the
@@ -48,6 +49,62 @@ class ArrowCensusWiringTest {
         }
         excluded.map { it[0] } shouldContain "arrow-optics-compose"
     }
+
+    @Test
+    fun `every informational census entry carries a reason`() {
+        val censusFile = System.getProperty("kettle.arrowCensus.file").shouldNotBeNull()
+        val informational = File(censusFile)
+            .readLines()
+            .map { it.trim().split(' ') }
+            .filter { it.size == 3 && it[2].startsWith("informational") }
+        informational.shouldNotBeEmpty()
+        informational.forEach { (artifact, _, status) ->
+            withClue("$artifact has no reason after 'informational:'") {
+                status.substringAfter("informational:", "").shouldNotBeBlank()
+            }
+        }
+    }
+
+    @Test
+    fun `the retrofit module carries retrofit and okhttp`() {
+        val classes = classEntries("arrow-core-retrofit")
+        withClue("no jar of the arrow-core-retrofit class path has retrofit2/Retrofit.class") {
+            classes shouldContain "retrofit2/Retrofit.class"
+        }
+        withClue("no jar of the arrow-core-retrofit class path has okhttp3/OkHttpClient.class") {
+            classes shouldContain "okhttp3/OkHttpClient.class"
+        }
+    }
+
+    @Test
+    fun `both optics plugin jars are census modules that resolve`() {
+        listOf("arrow-optics-compiler-plugin", "arrow-optics-ksp-plugin").forEach { module ->
+            withClue("$module is not a census module") { modules shouldContain module }
+            val unresolved = System.getProperty("kettle.arrowCensus.$module.unresolved").orEmpty()
+            withClue("$module has unresolved dependencies: $unresolved") { unresolved.shouldBeEmpty() }
+            withClue("$module resolved no jar named $module-$release.jar") {
+                probeJars(module).map { it.name } shouldContain "$module-$release.jar"
+            }
+        }
+    }
+
+    private fun probeJars(module: String): List<File> = System
+        .getProperty("kettle.arrowCensus.$module.files")
+        .orEmpty()
+        .split(File.pathSeparatorChar)
+        .filter { it.isNotBlank() }
+        .map(::File)
+
+    private fun classEntries(module: String): Set<String> = probeJars(module)
+        .flatMap { jar ->
+            ZipFile(jar).use { zip ->
+                zip
+                    .entries()
+                    .asSequence()
+                    .map { it.name }
+                    .toList()
+            }
+        }.toSet()
 
     @TestFactory
     fun `every census module resolves a class path`(): List<DynamicTest> = modules.map { module ->
