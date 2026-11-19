@@ -15,25 +15,6 @@ internal class NameTableWriter {
     private val entries = mutableListOf<ByteArray>()
     private val interned = mutableMapOf<Key, Int>()
 
-    private val qualifiedFunction = DeepRecursiveFunction<NonEmptyString?, Int> { dottedName ->
-        when {
-            dottedName == null -> utf8(EMPTY_PACKAGE_NAME)
-
-            '.' !in dottedName -> utf8(dottedName.toString())
-
-            interned[Key.Qualified(dottedName)] != null -> interned.getValue(Key.Qualified(dottedName))
-
-            else -> {
-                val qualifierRef = callRecursive(NES(dottedName.toString().substringBeforeLast('.')))
-                val selectorRef = utf8(dottedName.toString().substringAfterLast('.'))
-                intern(Key.Qualified(dottedName), QUALIFIED) {
-                    it.writeNat(qualifierRef)
-                    it.writeNat(selectorRef)
-                }
-            }
-        }
-    }
-
     init {
         // Real dotc output always has the "ASTs" section name at index 0; match it.
         utf8(ASTS_SECTION_NAME)
@@ -52,11 +33,29 @@ internal class NameTableWriter {
     }
 
     /**
-     * Interns a dotted name, recursively. `"a.b.c"` becomes QUALIFIED(QUALIFIED(a, b), c).
-     * A name with no dot degrades to [utf8].
+     * Interns a dotted name. `"a.b.c"` becomes QUALIFIED(QUALIFIED(a, b), c). A name with no dot degrades to
+     * [utf8].
+     *
+     * The segments are interned left to right, each QUALIFIED entry keyed by the refs of its qualifier and
+     * selector, so a name of any depth is a loop (no call-stack depth) and no prefix string is built.
      */
     @IgnorableReturnValue
-    internal fun qualified(dottedName: NonEmptyString?): Int = qualifiedFunction(dottedName)
+    internal fun qualified(dottedName: NonEmptyString?): Int {
+        if (dottedName == null) return utf8(EMPTY_PACKAGE_NAME)
+        val name = dottedName.toString()
+        if ('.' !in name) return utf8(name)
+        val segments = name.split('.')
+        var ref = utf8(NES(segments.first()).toString())
+        for (selector in segments.drop(1)) {
+            val qualifierRef = ref
+            val selectorRef = utf8(selector)
+            ref = intern(Key.Qualified(qualifierRef, selectorRef), QUALIFIED) {
+                it.writeNat(qualifierRef)
+                it.writeNat(selectorRef)
+            }
+        }
+        return ref
+    }
 
     /**
      * Interns a signed method name, e.g. the `<init>` of a superclass constructor call.
@@ -137,7 +136,7 @@ internal class NameTableWriter {
     private sealed interface Key {
         data class Utf8(val text: String) : Key
 
-        data class Qualified(val dottedName: NonEmptyString) : Key
+        data class Qualified(val qualifier: Int, val selector: Int) : Key
 
         data class Signed(
             val original: String,
