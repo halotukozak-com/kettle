@@ -1,4 +1,4 @@
-PLAN_COMMITS=PENDING
+PLAN_COMMITS=530870542 530870542
 Plan 217-01 parity record. States: BEFORE = 3ba9bc39d (original production code, final tests; no test commit followed, so no cherry-pick was needed), AFTER = a9023ef47 (branch perf/linear-recopy, PR #218, draft).
 BEFORE worktree: /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p217/before ; AFTER worktree: /Users/bartlomiejkozak/IdeaProjects/kettle-linear-recopy. Every Gradle command ran from the root of its own state, one module per invocation.
 
