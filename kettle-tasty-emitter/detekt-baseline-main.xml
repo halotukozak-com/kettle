@@ -17,7 +17,7 @@
     <ID>CyclomaticComplexMethod:ModuleFacadeRuntimeBacking.kt:ModuleFacadeRuntimeBacking$private fun getterSourcedSuperInit: SuperInit?</ID>
     <ID>CyclomaticComplexMethod:ReifiedClassVariantRewriter.kt:ReifiedClassVariantRewriter.Capture$override fun visitMethodInsn</ID>
     <ID>CyclomaticComplexMethod:ReifiedClassVariantRewriter.kt:ReifiedClassVariantRewriter.Capture$override fun visitTypeInsn</ID>
-    <ID>CyclomaticComplexMethod:RuntimeBackingPass.kt:RuntimeBackingPass$fun run: Report</ID>
+    <ID>CyclomaticComplexMethod:RuntimeBackingPass.kt:RuntimeBackingPass.Application$fun apply</ID>
     <ID>CyclomaticComplexMethod:RuntimeBackingSidecarFormat.kt:internal fun forwarderLine: String</ID>
     <ID>CyclomaticComplexMethod:RuntimeBackingSidecarFormat.kt:internal fun parseForwarder: Forwarder</ID>
     <ID>CyclomaticComplexMethod:RuntimeBackingSpecBuilders.kt:companion fun RuntimeBackingSpec.allFor: List&lt;RuntimeBackingSpec&gt;</ID>
@@ -28,7 +28,6 @@
     <ID>LongMethod:DefaultForwarderRuntimeBacking.kt:DefaultForwarderRuntimeBacking$fun MethodVisitor.emitBody</ID>
     <ID>LongMethod:ModuleFacadeRuntimeBacking.kt:ModuleFacadeRuntimeBacking$fun apply: BackingResult&lt;Applied&gt;</ID>
     <ID>LongMethod:ModuleFacadeRuntimeBacking.kt:ModuleFacadeRuntimeBacking$private fun getterSourcedSuperInit: SuperInit?</ID>
-    <ID>LongMethod:RuntimeBackingPass.kt:RuntimeBackingPass$fun run: Report</ID>
     <ID>LongMethod:RuntimeBackingSpecBuilders.kt:companion fun RuntimeBackingSpec.allFor: List&lt;RuntimeBackingSpec&gt;</ID>
     <ID>LongMethod:RuntimeBackingSpecBuildersFacade.kt:companion fun RuntimeBackingSpec.facadeForwarders: FacadeForwarders</ID>
     <ID>LongMethod:RuntimeBackingSpecBuildersForwarders.kt:internal fun buildDefaultForwarder: DefaultForwarder?</ID>
