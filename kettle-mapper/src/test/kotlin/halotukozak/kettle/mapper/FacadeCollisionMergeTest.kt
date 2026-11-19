@@ -8,14 +8,19 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.allocatedBytes
+import halotukozak.kettle.util.onSmallStack
 import halotukozak.kettle.util.sha256
+import io.kotest.assertions.withClue
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
 /**
  * Same-named top-level functions of several facades of one package are merged into one facade. The pinned
- * hashes cover the facades (member order and owners) and the refusals of fixed and seeded shapes.
+ * hashes cover the facades (member order and owners) and the refusals of fixed and seeded shapes; the
+ * allocation tests bound the cost of the merge when many facades share many names.
  */
 class FacadeCollisionMergeTest {
     private val pkg = NES("kettle.sample")
@@ -129,10 +134,41 @@ class FacadeCollisionMergeTest {
         actual shouldEqual PINNED
     }
 
+    private fun mergeAllocation(facades: Int, names: Int): Long {
+        val files = List(facades) { i -> file("File$i", List(names) { j -> fn("fn$j", KTypeRef.INT) }) }
+        val mapper = KotlinToScala3Mapper()
+        val perFile = with(mapper) { files.map { MappedFile(it, it.toScala3()) } }
+        var bytes = 0L
+        var merged: List<MappedFile> = listOf()
+        onSmallStack(STACK_BYTES) {
+            bytes = allocatedBytes { merged = with(mapper) { mergeCrossFileToplevelCollisions(perFile) } }
+        }
+        merged.size shouldEqual facades
+        return bytes
+    }
+
+    private fun assertDoublingsBounded(allocations: List<Long>) {
+        for ((smaller, larger) in allocations.zipWithNext()) {
+            withClue("allocation $smaller then $larger bytes for a doubled size") {
+                (larger.toDouble() / smaller) shouldBeLessThan MAX_RATIO_PER_DOUBLING
+            }
+        }
+    }
+
+    @Test
+    fun `allocation at most doubles with the number of facades`() =
+        assertDoublingsBounded(listOf(50, 100, 200).map { mergeAllocation(facades = it, names = 20) })
+
+    @Test
+    fun `allocation at most doubles with the number of colliding names`() =
+        assertDoublingsBounded(listOf(25, 50, 100).map { mergeAllocation(facades = 50, names = it) })
+
     private companion object {
         const val SEEDS = 20
         const val MAX_FACADES = 8
         const val MAX_NAMES = 6
+        const val STACK_BYTES = 64L shl 20
+        const val MAX_RATIO_PER_DOUBLING = 2.3
         val PINNED: Map<String, String> = mapOf(
             "two facades one name" to
                 "ebf64be197ce8eb440a897d2408f7909053caaf7f55a3be7e3f9c9d3e772190f",
