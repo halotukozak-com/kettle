@@ -801,7 +801,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 201: IDIOM-03** (v0.30) — inline audit with measurements; both plans done, PR #155 merged, main green at 96d9eb1d 2026-11-17.
 - [x] **Phase 202: IDIOM-04** (v0.30) — value-class audit, ranked candidates, pilot; both plans done, pilot PR #177 merged 2026-11-18.
 - [x] **Phase 203: IDIOM-05** (v0.30) — value-class and Name batches.
-- [ ] **Phase 204: IDIOM-06** (v0.30) — idiom guard, explicit API mode, closing census.
+- [x] **Phase 204: IDIOM-06** (v0.30) — idiom guard, explicit API mode, closing census.
 - [x] **Phase 205: ARROW-MEASURE-01** (v0.32) — extend the census to every `io.arrow-kt` module from Maven metadata.
 - [ ] **Phase 206: ARROW-MEASURE-02** (v0.32) — scalac over the whole derived surface, JVM smoke per module, Gradle/sbt/Mill on Arrow, dashboard JSON as ratchet source.
 - [ ] **Phase 207: ARROW-VALUE-01** (v0.32) — value class in direct position (existing plans 151-62, 151-64).
@@ -1388,9 +1388,9 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 204-01-PLAN.md — idiom guard on the census lenses, ktlint rules, CI wiring (autonomous)
-- [ ] 204-02-PLAN.md — closing census and roadmap close (after 204-03)
-- [ ] 204-03-PLAN.md — `explicitApi()` and `internal` by default, API diff, user approval checkpoint (not autonomous)
+- [x] 204-01-PLAN.md — idiom guard on the census lenses, ktlint rules, CI wiring (autonomous)
+- [x] 204-02-PLAN.md — closing census and roadmap close (after 204-03)
+- [x] 204-03-PLAN.md — `explicitApi()` and `internal` by default, API diff, user approval checkpoint (not autonomous)
 
 
 ### Phase 205: ARROW-MEASURE-01 — Module Census
@@ -2054,7 +2054,7 @@ Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3
 - [x] **IDIOM-03** (Phase 201): Every `inline fun` and higher-order function is judged by a written rule; each added or removed `inline` is backed by a bytecode-size or allocation measurement.
 - [x] **IDIOM-04** (Phase 202): The existing value classes are audited, domain-concept String and primitive candidates are ranked with boxing, mangling, Java and reflection cost, and one pilot is migrated test-first.
 - [x] **IDIOM-05** (Phase 203): The approved candidates V2 (typed names in testkit and class facts), V3 (`JvmInternalName`, five slices after the spike) and V7 (`Descriptor`) are migrated in batches of at most about 600 sites, each proven before the next.
-- [ ] **IDIOM-06** (Phase 204): A guard keeps the fixed idioms fixed, explicit API mode with deliberate `internal` is on for the published modules, and a closing census shows before and after.
+- [x] **IDIOM-06** (Phase 204): A guard keeps the fixed idioms fixed, explicit API mode with deliberate `internal` is on for the published modules, and a closing census shows before and after.
 
 ## Ad-hoc merged work
 
