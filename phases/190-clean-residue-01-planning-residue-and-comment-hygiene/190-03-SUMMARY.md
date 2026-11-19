@@ -17,3 +17,12 @@ Deviations / not done:
 ## Orchestrator verification (2026-11-18/19)
 
 PR #215 verified against GitHub: merged by the user, head 34be9e166, 26 files (+55/-55), none under `src/main`, no planning identifiers in the diff or PR body. The plan is PARTIAL: the comment-volume trim of files over 500 lines (item B) was not done, the residue checker script is not on main (its PR was closed), `test-counts.py` has no `compare` mode (a JUnit testcase diff was used instead: 67 testcases before and after, one rename). Remaining residue: the functional `.planning` exclusions in `KettleScalafmt` and the `select_tests.py` hits need an allow-list entry; `docs/guide/feature-parity.md:339` belongs to 190-02's area. CLEAN-02 stays open until item B is either done or dropped by the user.
+## Addendum: item B comment-volume trim (2026-11-19)
+
+PR https://github.com/halotukozak-com/kettle/pull/216 (head 792e4eadacb97dd8da0d5a86d1863dfb0e845f71), 11 files, 123 insertions, 289 deletions, all comment lines, 8 commits. The PR is not merged.
+
+Scope per the user's decision: the 14 production .kt files above 500 lines only. Comment lines over the 14 files: 2206 before, 2040 after (per-file numbers in 190-03-ITEM-B-PROOF.txt). Three files (AnonymousClassCloner, ReifiedClassVariantRewriter, DerivedSurfaceScalac) were read and left unchanged: their comments are real reasons.
+
+Proof: javap parity differences=0 for tasty-emitter (290 classes), compiler-plugin (22), mapper (50), metadata-frontend (57); testkit untouched. Tests (JUnit XML): mapper 585, metadata-frontend 204, compiler-plugin 1103 (1 skipped), tasty-emitter 950, 0 failures. ktlintCheck, detektMain x4 and the ratchet script pass.
+
+Not done: files of 500 lines or fewer and test sources were not touched; no modules without changes were tested. CLEAN-02 not ticked.

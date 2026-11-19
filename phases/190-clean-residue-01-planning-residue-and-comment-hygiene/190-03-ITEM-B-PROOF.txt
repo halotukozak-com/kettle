@@ -1,0 +1,36 @@
+# 190-03 item B proof
+PR https://github.com/halotukozak-com/kettle/pull/216 head 792e4eadacb97dd8da0d5a86d1863dfb0e845f71 base e0ffe6e30
+
+## comment lines before -> after
+236 -> 188  kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/ModuleFacadeRuntimeBacking.kt
+246 -> 229  kettle-compiler-plugin/src/main/kotlin/halotukozak/kettle/plugin/ir/IrModuleExtractor.kt
+36 -> 36  kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/reified/AnonymousClassCloner.kt
+205 -> 179  kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/pickle/Scala3TypePickler.kt
+247 -> 233  kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/pickle/Scala3TreePickler.kt
+326 -> 319  kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/RuntimeBackingSpec.kt
+119 -> 113  kettle-mapper/src/main/kotlin/halotukozak/kettle/mapper/NestedClassRouting.kt
+70 -> 70  kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/reified/ReifiedClassVariantRewriter.kt
+150 -> 140  kettle-metadata-frontend/src/main/kotlin/halotukozak/kettle/metadata/MetadataClassExtractor.kt
+49 -> 49  kettle-testkit/src/main/kotlin/halotukozak/kettle/testkit/DerivedSurfaceScalac.kt
+151 -> 133  kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/RuntimeBackingSpecBuilders.kt
+152 -> 142  kettle-metadata-frontend/src/main/kotlin/halotukozak/kettle/metadata/MetadataTypeMapperImpl.kt
+77 -> 74  kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/CaseClassRuntimeBacking.kt
+142 -> 135  kettle-tasty-emitter/src/main/kotlin/halotukozak/kettle/emitter/classfile/DirectBoxBridgeRuntimeBacking.kt
+total 2206 -> 2040
+
+## javap parity (verbatim)
+kettle-tasty-emitter: classes compared=290 normalised-noise=0 differences=0
+kettle-compiler-plugin: classes compared=22 normalised-noise=0 differences=0
+kettle-mapper: classes compared=50 normalised-noise=0 differences=0
+kettle-metadata-frontend: classes compared=57 normalised-noise=0 differences=0
+combined: classes compared=419 normalised-noise=0 differences=0
+
+## tests (JUnit XML)
+kettle-mapper: 
+  xml files=49 tests=585 failures=0 errors=0 skipped=0
+kettle-metadata-frontend: 
+  xml files=31 tests=204 failures=0 errors=0 skipped=0
+kettle-compiler-plugin: 
+  xml files=90 tests=1103 failures=0 errors=0 skipped=1
+kettle-tasty-emitter: 
+  xml files=84 tests=950 failures=0 errors=0 skipped=0
