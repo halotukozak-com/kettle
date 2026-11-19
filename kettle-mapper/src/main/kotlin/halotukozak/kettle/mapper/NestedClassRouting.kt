@@ -211,7 +211,7 @@ private class HostedClass(val classDef: Scala3ClassDef, val companion: Scala3Obj
  */
 context(mapper: KotlinToScala3Mapper, _: BreakContext)
 private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3TypeRef): HostedClass? {
-    val classDef = mapClassDef(pkg, nested = true)?.copy(owner = ownerRef) ?: return null
+    val classDef = mapClassDef(pkg, owner = ownerRef) ?: return null
     val selfRef = Scala3TypeRef(null, simpleName, owner = ownerRef)
     val emittableNested = emittableNestedDecls()
     val hostedClasses = emittableNested
