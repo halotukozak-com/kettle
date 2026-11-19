@@ -90,7 +90,7 @@ import org.jetbrains.kotlin.types.Variance
  * carries BOTH a DispatchReceiver for the enclosing class's `this` AND an ExtensionReceiver for the
  * extended type (verified by [ExtensionReceiverIrProbeTest][halotukozak.kettle.plugin.ExtensionReceiverIrProbeTest]).
  */
-class IrModuleExtractor {
+internal class IrModuleExtractor {
     companion {
         private val COMPONENT_N = Regex("^component[0-9]+$")
         private val DATA_CLASS_OVERRIDABLE = ["equals", "hashCode", "toString"]
@@ -101,7 +101,7 @@ class IrModuleExtractor {
         private const val SYNTHESIZED_MEMBER_ORIGIN = "GENERATED_DATA_CLASS_MEMBER"
 
         /** Kettle's synthesized extension-receiver name when Kotlin's own IR name is not a legal identifier. */
-        const val RECEIVER_BASE_NAME: String = "self"
+        internal const val RECEIVER_BASE_NAME: String = "self"
 
         private val PLAIN_IDENTIFIER = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -137,7 +137,7 @@ class IrModuleExtractor {
      */
     private var expectDefaults: Set<ParameterKey> = emptySet()
 
-    fun extract(module: IrModuleFragment): KModule {
+    internal fun extract(module: IrModuleFragment): KModule {
         expectDefaults = collectExpectDefaults(module.files.flatMap { it.declarations })
         return KModule(files = module.files.map { extractFile(it) })
     }
@@ -249,10 +249,7 @@ class IrModuleExtractor {
             nullable {
                 // ANNOTATION_CLASS/ENUM_ENTRY stay out of scope (toKDeclKind returns null for both, as a
                 // defensive backstop for any caller that bypasses this guard). A single unsupported declaration
-                // SKIPS gracefully here rather than aborting the whole module's extraction. A `value class`
-                // DECLARATION is no longer excluded here: it is extracted into a genuine, ABI-aware KClassDecl
-                // (isValueClass = true below) so the mapper can derive or refuse it with real data instead of it
-                // silently vanishing before ever reaching the mapper.
+                // skips gracefully here rather than aborting the whole module's extraction.
                 assume(irClass.kind != ClassKind.ANNOTATION_CLASS && irClass.kind != ClassKind.ENUM_ENTRY)
                 // superTypes is FLAT with no guaranteed ordering — partition, never index.
                 val [interfaces, classes] = irClass.superTypes.partition { it.isInterfaceType() }
@@ -314,9 +311,7 @@ class IrModuleExtractor {
                 // Kotlin synthesizes `entries` as a PROPERTY (`val entries: EnumEntries<T>`), not a function --
                 // `isEligibleMember()` below only screens IrSimpleFunction, so without this filter the property
                 // leaks straight into the mapper, which has no representation for the generic
-                // `kotlin.enums.EnumEntries` type and reports a diagnostic on every real Kotlin enum. Reuses
-                // ENUM_SYNTHETIC_NAMES for consistency even though "values"/"valueOf" never occur as property
-                // names.
+                // `kotlin.enums.EnumEntries` type and reports a diagnostic on every real Kotlin enum.
                 //
                 // `!it.isFakeOverride` matters here too: every `enum class` genuinely inherits `name`/`ordinal`
                 // from `kotlin.Enum<T>` as real, materialized FAKE_OVERRIDE `IrProperty` declarations in the
@@ -359,7 +354,6 @@ class IrModuleExtractor {
                     },
                     primaryConstructorParams = ctorParams,
                     secondaryConstructors = secondaryConstructors,
-                    // A nested class's location is in the same file as its owner.
                     nested = irClass.declarations.filterIsInstance<IrClass>().mapNotNull {
                         callRecursive(it, site, classInternalName)
                     },
@@ -446,8 +440,7 @@ class IrModuleExtractor {
     ): JvmInternalName {
         // The owning class/object's own JVM class -- `<pkg>/<ClassName>` for a top-level declaration (e.g.
         // `kettle/sample/Solo`), or `<ownerInternalName>$<ClassName>` for one nested one level down (e.g. a
-        // companion object) -- matching kotlinc's own `$`-joined nested-class naming. Still only a single
-        // `$`-join: a class nested more than one level down is out of scope here.
+        // companion object) -- matching kotlinc's own `$`-joined nested-class naming.
         return when {
             ownerInternalName != null -> ownerInternalName.child(irClass.name.asString())
             pkg.isEmpty() -> JvmInternalName(irClass.name.asString())
@@ -460,10 +453,6 @@ class IrModuleExtractor {
         file: IrFile,
         ownerIsValueClass: Boolean = false,
     ): KFunctionDecl {
-        // DispatchReceiver (the implicit `this`) is simply ignored; it has no representation in
-        // KFunctionDecl, which is already correct for a member extension function declared inside a class
-        // body, since it carries BOTH a DispatchReceiver and an ExtensionReceiver (verified by
-        // ExtensionReceiverIrProbeTest).
         val regular = function.regularParameters()
         val receiver = function.extensionReceiver()
         // Kotlin context parameters (`context(name: Type)`) are represented here, like the ExtensionReceiver
@@ -537,8 +526,6 @@ class IrModuleExtractor {
      * names — Kotlin's own compiler already rejects a source-level collision between a context parameter
      * and a value parameter, but nothing stops a SYNTHESIZED receiver name from colliding with a real
      * context-parameter name unless it is included here too.
-     *
-     * Translated method bodies reference the receiver by exactly this name, so it must stay stable.
      */
     private fun receiverName(receiver: IrValueParameter, takenNames: List<String>): NonEmptyString {
         val raw = receiver.name.asString()
@@ -612,7 +599,6 @@ class IrModuleExtractor {
         if (startOffset < 0) 0 else file.fileEntry.getLineNumber(startOffset) + 1,
     )
 
-    /** True for `val`/`var Receiver.name: T`. */
     private fun IrProperty.hasExtensionReceiver(): Boolean = (getter ?: setter)?.extensionReceiver() != null
 
     /** True when this accessor carries `@kotlin.jvm.JvmName`, so its real compiled name differs from the default. */
@@ -804,8 +790,7 @@ class IrModuleExtractor {
 
     /**
      * Safe here: `IrGenerationExtension.generate` runs after IR construction is complete, and every symbol
-     * in `sealedSubclasses` was bound during Fir2Ir. The opt-in this once needed per declaration now lives
-     * on the compilation itself (see build.gradle.kts).
+     * in `sealedSubclasses` was bound during Fir2Ir.
      */
     private fun IrClassSymbol.toKSealedSubclass(): KSealedSubclass {
         val subclass = owner

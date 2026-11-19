@@ -61,7 +61,7 @@ class ClassPicklerTest {
             0x20,
         )
 
-        val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
+        internal val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
     }
 
     /**

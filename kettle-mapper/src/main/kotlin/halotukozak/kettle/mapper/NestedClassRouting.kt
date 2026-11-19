@@ -132,10 +132,9 @@ internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit>
 
         KDeclKind.CLASS, KDeclKind.INTERFACE -> {
             // A nested (non-`inner`) public class, interface, object or enum class becomes a member of the
-            // OUTER's companion object (Scala3ObjectDef.nestedClasses / nestedObjects), following the
-            // companion-object-member model -- never a class-body-nested Scala3ClassDef. Computed
-            // BEFORE mapClassDef(decl) so a sealed decl's own childIsEmittable predicate (below) can see
-            // which nested children actually mapped.
+            // OUTER's companion object (Scala3ObjectDef.nestedClasses / nestedObjects) -- never a
+            // class-body-nested Scala3ClassDef. Computed BEFORE mapClassDef(decl) so a sealed decl's own
+            // childIsEmittable predicate (below) can see which nested children actually mapped.
             val emittableNested = emittableNestedDecls()
             val mapped = buildCompanionObjectDef(pkg, emittableNested)
             val objectDef = mapped.objectDef
@@ -181,19 +180,15 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
         // class never reaches `mapper.refuse`.
         .map { if (it.isInner && it.isOuterGeneric) promoteOuterTypeParams(this, it) else it }
         .toList()
-    // An `inner class` is routed through the SAME companion-hosted
-    // nested-class mechanism as a static nested class — with its outer instance
-    // folded into primaryConstructorParams as a leading value parameter by IrModuleExtractor
-    // ("Option B"). That is deliberately NOT Scala's own path-dependent
-    // `outer.Inner` model (Option A needs SELECTtpt, a node this pickler has never written);
-    // it is an honest, documented partial. This branch must be evaluated BEFORE `nestedDecls`
-    // is consumed below, so a refused sub-case never reaches the routing that would emit it —
-    // and it must never alter the non-`inner` path, whose TASTY triple
-    // (TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)) is frozen by
-    // ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS and carries Arrow's Either.Left /
-    // Ior.Both. The extractor cannot mapper.refuse anything itself (the UnsupportedFeature registry is
-    // populated exclusively by `mapper.refuse` here), so it threads flags through instead — the same
-    // pattern mapTypeAlias uses for a generic alias.
+    // An `inner class` is routed through the SAME companion-hosted nested-class mechanism as a static nested
+    // class, with its outer instance folded into primaryConstructorParams as a leading value parameter by
+    // IrModuleExtractor -- not Scala's path-dependent `outer.Inner` model (needs SELECTtpt, which this
+    // pickler never writes). This branch must be evaluated BEFORE `nestedDecls` is consumed below, so a
+    // refused sub-case never reaches the routing that would emit it, and it must never alter the non-`inner`
+    // path, whose TASTY triple (TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)) is frozen by
+    // ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS. The extractor cannot mapper.refuse anything itself
+    // (the UnsupportedFeature registry is populated exclusively by `mapper.refuse` here), so it threads flags
+    // through instead.
     val refusedInner = nestedDecls
         .filter { it.isInner }
         .mapNotNull { inner -> innerRefusalReason(this, inner)?.let { inner to it } }
@@ -596,9 +591,8 @@ internal fun mapObjectDef(
             values = values,
             isSynthetic = isSynthetic,
             // Only a PLAIN top-level object's own class carries jvmFacadeInternalName here -- a companion's
-            // real JVM host (e.g. `Widget$Companion`) is a different, unmeasured shape this plan's scope
-            // does not cover; leaving it null means ModuleFacadeRuntimeBacking safely SKIPS a companion
-            // member rather than guessing a host that is not actually correct.
+            // real JVM host (e.g. `Widget$Companion`) is a different, unmeasured shape; leaving it null means
+            // ModuleFacadeRuntimeBacking safely SKIPS a companion member rather than guessing a host.
             jvmFacadeInternalName = when {
                 decl.isCompanion -> null
                 pkg == null -> JvmInternalName(simpleName.toString())

@@ -20,7 +20,7 @@ import java.security.MessageDigest
  * @param cacheRoot the directory this cache owns. Caller-supplied and caller-overridable -- never a
  *   build-tool-specific location. [defaultCacheRoot] is a convenience default, not a requirement.
  */
-class DerivedJarCache(private val cacheRoot: File) {
+public class DerivedJarCache(private val cacheRoot: File) {
     /** Path a derived jar for [jarContentHash]/[kettleVersion]/[scalaVersion] would live at (hit or miss). */
     private fun entryFile(
         jarContentHash: String,
@@ -29,7 +29,7 @@ class DerivedJarCache(private val cacheRoot: File) {
     ): File = File(cacheRoot, "$jarContentHash-$kettleVersion-$scalaVersion.jar")
 
     /** The cached derived jar for this key, or `null` on a miss. Never returns a partially-written file. */
-    fun lookup(
+    public fun lookup(
         jarContentHash: String,
         kettleVersion: String,
         scalaVersion: String,
@@ -41,7 +41,7 @@ class DerivedJarCache(private val cacheRoot: File) {
      * temp-file-then-atomic-rename so a crash mid-write never leaves a file [lookup] would treat as a hit.
      */
     @IgnorableReturnValue
-    fun store(
+    public fun store(
         jarContentHash: String,
         kettleVersion: String,
         scalaVersion: String,
@@ -62,13 +62,13 @@ class DerivedJarCache(private val cacheRoot: File) {
 
     companion {
         /** SHA-256 hex digest of [jar]'s full bytes -- the `jarContentHash` component of a cache key. */
-        fun contentHash(jar: File): String {
+        public fun contentHash(jar: File): String {
             val digest = MessageDigest.getInstance("SHA-256")
             jar.inputStream().use { it.transferTo(DigestOutputStream(OutputStream.nullOutputStream(), digest)) }
             return digest.digest().toHexString()
         }
 
         /** Convenience default cache root: `<user.home>/.kettle/consumer-cache`. Callers may override. */
-        fun defaultCacheRoot(): File = File(System.getProperty("user.home"), ".kettle/consumer-cache")
+        internal fun defaultCacheRoot(): File = File(System.getProperty("user.home"), ".kettle/consumer-cache")
     }
 }

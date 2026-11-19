@@ -8,7 +8,7 @@ import halotukozak.kettle.util.dot
  * A minimal Scala 3 class shape. Deliberately tiny: the general-purpose
  * `kettle-model.scala3tree` model handles the rest, this is just the bootstrap subset.
  */
-data class MinimalClassDef(
+internal data class MinimalClassDef(
     val packageName: NonEmptyString,
     val simpleName: NonEmptyString,
     val parents: NonEmptyList<QualifiedRef> = [QualifiedRef.OBJECT],

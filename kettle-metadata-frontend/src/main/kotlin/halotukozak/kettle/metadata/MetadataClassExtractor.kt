@@ -83,16 +83,12 @@ private val COLLECTION_SUPERTYPE_CLASSIFIERS: Set<ClassName> =
  * (`"kettle/core/Widget.Companion"`), while every physical `.class` entry / [ClasspathIndex] TOC key is
  * `$`-joined (`"kettle/core/Widget$Companion"`). [ClasspathIndex.resolve] is always keyed by the `$`-joined
  * ASM form, so any classifier name this file needs to actually resolve (as opposed to merely name/display)
- * goes through [toAsmInternalName] first -- a lossless normalization for any `ClassName` (the package
- * segment is always slash-separated and never itself contains a literal `.`, so a top-level name has no dot
- * to translate). The one place that does not need the translation is nested-class recursion itself:
+ * goes through [toAsmInternalName] first. Nested-class recursion needs no translation:
  * `KmClass.nestedClasses` already gives plain relative simple names (`"Companion"`, never
  * `"Widget.Companion"`), so joining one onto this class's own already-`$`-joined `classFile.internalName`
- * needs no normalization at all. [MetadataTypeMapperImpl.classifierRef] applies the identical
- * [toAsmInternalName] normalization at its own resolve call site, so a nested-class-shaped
- * supertype/sealed-subclass reference resolves correctly there too.
+ * is correct as is.
  */
-class MetadataClassExtractor(
+internal class MetadataClassExtractor(
     private val index: ClasspathIndex,
     types: MetadataTypeMapper,
     private val members: MetadataMemberExtractor,
@@ -108,7 +104,7 @@ class MetadataClassExtractor(
         val isAny: Boolean,
     )
 
-    fun extractClass(
+    internal fun extractClass(
         classFile: KotlinClassFile,
         kmClass: KmClass,
         ownerInternalName: JvmInternalName? = null,
@@ -122,8 +118,7 @@ class MetadataClassExtractor(
             context(locationOf(classFile.node)) {
                 // Out-of-scope guard first, same semantics as IrModuleExtractor.extractClass: a single unsupported
                 // declaration is skipped, never aborts the whole module's extraction. The skip is located at the
-                // declaration's own SourceFile, never silent/unlocated. A `value class` is no longer excluded
-                // here -- see isValueClass below.
+                // declaration's own SourceFile, never silent/unlocated.
                 if (kmClass.kind == ClassKind.ANNOTATION_CLASS || kmClass.kind == ClassKind.ENUM_ENTRY) {
                     diagnostics.skip(NES(kmClass.name), "out of scope: ANNOTATION_CLASS/ENUM_ENTRY")
                 }
@@ -247,8 +242,7 @@ class MetadataClassExtractor(
                     // IrModuleExtractor, which must build it because IR has no ASM node at all yet).
                     val classInternalName = classFile.internalName
 
-                    // The owning-class facts MetadataMemberExtractor's synthesized-member filter needs -- carried
-                    // directly off this class's own already-computed isData/kind, never re-derived.
+                    // The owning-class facts MetadataMemberExtractor's synthesized-member filter needs.
                     val ownerFacts = OwnerFacts(isData = kmClass.isData, kind = kind)
                     val inheritedProperties by lazy { InheritedPropertyNames.of(kmClass, index) }
 
@@ -278,9 +272,8 @@ class MetadataClassExtractor(
                     }
 
                     val nested = kmClass.nestedClasses.mapNotNull { nestedSimpleName ->
-                        // nestedClasses gives a plain relative simple name (e.g. "Companion"), never a dot-nested
-                        // ClassName -- joining it onto this class's own already-$-joined internalName needs no
-                        // toAsmInternalName() translation at all (see this file's own class KDoc).
+                        // nestedClasses gives a plain relative simple name, so no toAsmInternalName() is needed
+                        // (see this file's own class KDoc).
                         val nestedInternalName = classInternalName.child(nestedSimpleName)
                         val resolved = index.resolve(nestedInternalName)
                         val nestedKmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
@@ -366,9 +359,7 @@ class MetadataClassExtractor(
                                 // has jvmMethodName pointing at its UNRELATED static "-impl" companion function
                                 // (measured: equals's jvmMethodName is "equals-impl", a static method, even though
                                 // the real instance "equals" exists under the bare declared name) and only
-                                // resolves under decl.name. Checking decl.name first (cheap, correct for the
-                                // overwhelming majority of cases) and falling back to jvmMethodName covers both
-                                // shapes without needing to tell them apart.
+                                // resolves under decl.name.
                                 if (kmClass.isValue || kind == KDeclKind.OBJECT) {
                                     val realName = decl.jvmMethodName
                                     decl.copy(
@@ -490,8 +481,8 @@ class MetadataClassExtractor(
      * `IrModuleExtractor`'s sibling detection reads `overriddenSymbols` directly; metadata carries no such
      * link, so this reconstructs the same fact from the resolved interface's own declared signature.
      *
-     * `internal`, not `private` -- exposed so the signature-matching logic itself can be proven directly
-     * against hand-built `KmClass`/`KmType` inputs, independent of a real classfile round-trip.
+     * `internal` so the signature-matching logic can be tested directly against hand-built
+     * `KmClass`/`KmType` inputs.
      */
     internal fun KmClass.primitiveBoundOverridePositions(appliedType: KmType): Set<Pair<String, Int>> {
         val primitiveBoundParamIds = typeParameters
@@ -570,7 +561,6 @@ class MetadataClassExtractor(
  * (and every `.class` TOC key) is always keyed by the `$`-joined ASM form, so every classifier-name lookup
  * this file performs against the resolver goes through this normalization first.
  *
- * `internal` (package-visible), not `private`, so [MetadataTypeMapperImpl.classifierRef] can apply the
- * identical normalization at its own resolve call site.
+ * `internal` so [MetadataTypeMapperImpl.classifierRef] can apply the identical normalization.
  */
 internal fun ClassName.toAsmInternalName(): JvmInternalName = JvmInternalName(replace('.', '$'))

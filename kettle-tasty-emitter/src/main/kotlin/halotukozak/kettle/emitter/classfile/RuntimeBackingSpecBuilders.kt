@@ -40,11 +40,8 @@ import halotukozak.kettle.util.plus
 /*
  * Builds a [RuntimeBackingSpec] from the Scala 3 model -- [RuntimeBackingSpec.allFor]/[RuntimeBackingSpec.of]
  * (top-level entry points) plus [RuntimeBackingSpec.facadeForwarders] and every per-variant builder they
- * delegate to. Declared as extension functions on `RuntimeBackingSpec.Companion` rather than genuine
- * members, so every existing `RuntimeBackingSpec.allFor(...)`/`RuntimeBackingSpec.of(...)`/
- * `RuntimeBackingSpec.facadeForwarders(...)` call site -- in production code and in tests alike -- keeps
- * resolving identically while the bulk of this logic lives in its own file, physically apart from the
- * sealed-interface model in `RuntimeBackingSpec.kt` and the sidecar codec in `RuntimeBackingSpecCodec.kt`.
+ * delegate to. Declared as extension functions on `RuntimeBackingSpec.Companion`, so every
+ * `RuntimeBackingSpec.allFor(...)`/`of(...)`/`facadeForwarders(...)` call site resolves as a member call.
  */
 
 /**
@@ -56,11 +53,10 @@ import halotukozak.kettle.util.plus
  * carry a further level of nesting -- the current mapper never builds one, but this walk
  * does not assume it never will.
  *
- * The unit's own spec follows exactly [RuntimeBackingSpec.of]'s rules (see its own KDoc, preserved here
- * verbatim); [RuntimeBackingSpec.of] delegates to `allFor(unit).firstOrNull()` so no pre-existing caller's
- * behaviour changes.
+ * The unit's own spec follows exactly [RuntimeBackingSpec.of]'s rules; [RuntimeBackingSpec.of] delegates
+ * to `allFor(unit).firstOrNull()`.
  */
-companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBackingSpec> {
+public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBackingSpec> {
     val classDef = unit.classDef
     val objectDef = unit.objectDef
 
@@ -97,16 +93,11 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
     // (or lack of one) that root class's `ownSpec` above is. A trailing-default-suffix overload
     // among them therefore needs its OWN spec, independent of `ownSpec`'s branch, that patches
     // [rootInternalName] DIRECTLY (kotlinc's real, already-compiled class) rather than a
-    // Kettle-authored facade. Deliberately does NOT recurse into a nested class's own methods
-    // (`nestedSpecsFor` below) -- out of scope, same "documented gap, not this phase's job" shape
-    // [nestedSpecsFor]'s own KDoc already accepts for nested case classes' methods in general.
+    // Kettle-authored facade. Does NOT recurse into a nested class's own methods (`nestedSpecsFor` below).
     //
-    // A constructor overload REUSES `Scala3DefDef.synthesis` as a [Scala3DefaultForward] (see `CONSTRUCTOR_NAME`'s own
-    // KDoc) rather than adding a new marker type, so it must be excluded HERE -- otherwise this
-    // ordinary default-forwarder walk also tries to build a static `<init>$default` forwarder for
-    // it (which never exists; a
-    // JVM `<init>` can never be `INVOKESTATIC`d), producing a spurious runtime-backing skip even
-    // though [ctorDefaultForwardSpec] below already builds its correct `INVOKESPECIAL` forwarder.
+    // A constructor overload reuses `Scala3DefDef.synthesis` as a [Scala3DefaultForward] (see `CONSTRUCTOR_NAME`'s
+    // KDoc), so it must be excluded HERE -- a JVM `<init>` can never be `INVOKESTATIC`d, and
+    // [ctorDefaultForwardSpec] below already builds its correct `INVOKESPECIAL` forwarder.
     val defaultForwardSpec = classDef
         ?.methods
         ?.filter { it.name != CONSTRUCTOR_NAME }
@@ -352,15 +343,11 @@ companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBac
             )
         }
 
-    // Companion-facade gap: a PLAIN (non-case, non-enum) class's own companion object previously
-    // got NO runtime backing at all -- `Point$.class` was written as a completely empty stub
-    // (`ClassFileEditor`'s zero-member shape) with no `MODULE$` field, so ANY companion member
-    // call, including the "companion factory" `operator fun invoke(...)` idiom, threw a real,
-    // reproduced `NoSuchFieldError: MODULE$` at the CONSUMER's runtime -- only ever typechecked.
-    // Independent of `ownSpec` above (a plain
-    // class can have BOTH its own constructor properties -- PlainAccessors -- AND a companion at
-    // once), reusing the EXACT SAME ModuleFacade machinery a plain top-level object and a case
-    // class's own companion already get: [objectDef] is the companion's own model,
+    // A PLAIN (non-case, non-enum) class's own companion object gets a ModuleFacade: without one,
+    // `Point$.class` is an empty stub with no `MODULE$` field and any companion member call (including the
+    // "companion factory" `operator fun invoke(...)` idiom) throws `NoSuchFieldError: MODULE$` at the
+    // consumer's runtime. Independent of `ownSpec` above (a plain class can have BOTH its own constructor
+    // properties -- PlainAccessors -- AND a companion): [objectDef] is the companion's own model,
     // `companionOuterInternalName = rootInternalName` (the outer class holding the static
     // `Companion` field), [moduleInternalName] is the companion's Kettle-authored facade class
     // (`Point$`).
@@ -441,9 +428,8 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
             // A data class's OWN Kotlin companion can declare extra methods
             // beyond the synthesized apply/unapply (e.g. a custom `origin()` factory).
             // KotlinToScala3Mapper.mapDataClassCompanion already merges those into this
-            // unit's objectDef; without this, they typecheck (TASTY says they're companion
-            // members) but had NO runtime backing at all -- a real, reproduced
-            // NoSuchMethodError. Null when there is no companion (a data class can be
+            // unit's objectDef; without this facade they would typecheck but throw NoSuchMethodError.
+            // Null when there is no companion (a data class can be
             // declared with none) or it declares nothing beyond apply/unapply.
             val facade = objectDef
                 ?.let { facadeForwarders(it, companionOuterInternalName = rootInternalName) }
@@ -484,13 +470,11 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
 
         // A PLAIN (non-case, non-enum) Kotlin class's own constructor `val`/`var`
         // properties (Scala3ClassDef.values, pickled as real class-body VALDEFs by
-        // Scala3TreePickler regardless of case-ness) had NO runtime backing at all -- TASTY
+        // Scala3TreePickler regardless of case-ness) need runtime backing -- TASTY
         // says e.g. `Box.value` is a real member, but kotlinc's own root class only ever
-        // declares `getValue()`, not `value()`; a real, reproduced NoSuchMethodError. Needs no
-        // objectDef (a plain class need not have a companion at all, e.g. `class
-        // Box<out T>(val value: T)`). A companion's own extra methods, if this class DOES have
-        // one, get their OWN separate spec below (`companionFacadeSpec`) -- independent of this
-        // `ownSpec` branch, since a plain class can have both properties AND a companion.
+        // declares `getValue()`, not `value()`. Needs no objectDef (a plain class need not have a
+        // companion at all, e.g. `class Box<out T>(val value: T)`). A companion's own extra methods get
+        // their OWN separate spec below (`companionFacadeSpec`).
         // Abstract-only or value-class-member-bridge-only values (nothing a plain field-backed
         // accessor can back, see plainAccessorsSpec's own KDoc) must not trigger a spurious
         // empty-accessors spec here. An interface's own abstract property has no root-class
@@ -512,10 +496,8 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
  *
  * Returns null only when [unit] carries a [Scala3ClassDef][halotukozak.kettle.model.scala3.Scala3ClassDef]
  * but no [halotukozak.kettle.model.scala3.Scala3ObjectDef] companion (CaseClass/EnumClass backing needs
- * both). A plain `object` or the `$package` facade — a [Scala3ObjectUnit] — now ALWAYS
- * gets a [ModuleFacade] spec: the `NoSuchFieldError: MODULE$` gap this
- * closes affects every such class file Kettle authors, not only the ones with a forwarder to build
- * (a spec with an empty forwarders list still gets a real `MODULE$`, which is strictly better
- * than [KettleClassFileWriter.emptyClass]'s zero-member stub).
+ * both). A plain `object` or the `$package` facade — a [Scala3ObjectUnit] — ALWAYS gets a [ModuleFacade]
+ * spec, even with an empty forwarders list, so the class has a real `MODULE$` rather than
+ * [KettleClassFileWriter.emptyClass]'s zero-member stub.
  */
-companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()
+public companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()

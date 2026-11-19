@@ -4,10 +4,10 @@ package halotukozak.kettle.emitter.classfile
  * What one `*RuntimeBacking` file's own `apply` produced: either the augmented bytecode ([Backed], whose
  * payload shape is specific to that backing kind) or a [Skipped] reason, safe to print in a build log.
  */
-sealed interface BackingResult<out T> {
-    data class Backed<out T>(val value: T) : BackingResult<T>
+internal sealed interface BackingResult<out T> {
+    public data class Backed<out T>(val value: T) : BackingResult<T>
 
-    data class Skipped(val reason: String) : BackingResult<Nothing>
+    public data class Skipped(val reason: String) : BackingResult<Nothing>
 }
 
 /**
@@ -18,4 +18,4 @@ sealed interface BackingResult<out T> {
  * [ValueClassMemberBridgeRuntimeBacking], [ValueClassErasureBridgeRuntimeBacking], and
  * [DirectBoxBridgeRuntimeBacking] all return `BackingResult<RootBytesWithSkips>`.
  */
-class RootBytesWithSkips(val rootBytes: ByteArray, val skipped: List<String>)
+internal class RootBytesWithSkips(internal val rootBytes: ByteArray, public val skipped: List<String>)

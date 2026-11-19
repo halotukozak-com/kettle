@@ -21,9 +21,9 @@ import java.nio.file.Path
  * trade. The [UnsupportedFeature] registry
  * NEVER escalates past [CompilerMessageSeverity.WARNING] — a diagnosable gap must not fail a user's build.
  */
-class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
+internal class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
     /** What one module produced. Returned so tests can assert without reading the filesystem. */
-    data class Report(
+    internal data class Report(
         val writtenFiles: List<Path>,
         val diagnostics: List<String>,
         val unsupported: List<UnsupportedFeature> = [],
@@ -31,7 +31,7 @@ class KettleTastyPipeline(private val configuration: CompilerConfiguration) {
     )
 
     @IgnorableReturnValue
-    fun run(module: KModule): Report = when (val outDir = resolveOutputDir()) {
+    internal fun run(module: KModule): Report = when (val outDir = resolveOutputDir()) {
         null -> {
             warn(
                 "no output directory available (neither the '${KettleCommandLineProcessor.OUTPUT_DIR_OPTION}' " +

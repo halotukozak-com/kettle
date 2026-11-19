@@ -2,26 +2,26 @@ package halotukozak.kettle.util
 
 import java.util.stream.IntStream
 
-fun NES(value: String): NonEmptyString = value.toNonEmpty()
+public fun NES(value: String): NonEmptyString = value.toNonEmpty()
 
 /**
  * A non-blank name -- a bare identifier or a dotted/qualified one (`dottedName`, `fullName`). Replaces
  * scattered `require(x.isNotBlank())` guards with a type that cannot hold one.
  */
 @JvmInline
-value class NonEmptyString
+public value class NonEmptyString
     @PublishedApi
     internal constructor(
         @PublishedApi internal val value: String
     ) : CharSequence by value,
         Comparable<NonEmptyString> {
         companion {
-            operator fun invoke(value: String): NonEmptyString = mkSafe(value)
+            public operator fun invoke(value: String): NonEmptyString = mkSafe(value)
         }
 
         override fun toString(): String = value
 
-        operator fun component1(): String = value
+        internal operator fun component1(): String = value
 
         override fun chars(): IntStream = value.chars()
 
@@ -30,21 +30,21 @@ value class NonEmptyString
         override fun compareTo(other: NonEmptyString): Int = value compareTo other.value
 
         @Deprecated("Name is never empty", ReplaceWith("false"))
-        fun isEmpty(): Boolean = false
+        internal fun isEmpty(): Boolean = false
 
         @Deprecated("Name is never empty", ReplaceWith("true"))
-        fun isNotEmpty(): Boolean = true
+        internal fun isNotEmpty(): Boolean = true
 
         @Deprecated("Name is never blank", ReplaceWith("false"))
-        fun isBlank(): Boolean = false
+        internal fun isBlank(): Boolean = false
 
         @Deprecated("Name is never blank", ReplaceWith("true"))
-        fun isNotBlank(): Boolean = true
+        internal fun isNotBlank(): Boolean = true
     }
 
-fun String.toNonEmpty(): NonEmptyString = mkSafe(this)
+public fun String.toNonEmpty(): NonEmptyString = mkSafe(this)
 
-fun String.toNonEmptyOrNull(): NonEmptyString? = if (isNotBlank()) mkUnsafe(this) else null
+public fun String.toNonEmptyOrNull(): NonEmptyString? = if (isNotBlank()) mkUnsafe(this) else null
 
 @PublishedApi
 internal fun mkUnsafe(value: String): NonEmptyString = NonEmptyString(value)
@@ -55,45 +55,52 @@ internal fun mkSafe(value: String): NonEmptyString {
     return NonEmptyString(value)
 }
 
-fun NonEmptyString.substring(startIndex: Int, endIndex: Int = length): NonEmptyString =
+public fun NonEmptyString.substring(startIndex: Int, endIndex: Int = length): NonEmptyString =
     mkSafe(this.value.substring(startIndex, endIndex))
 
-fun NonEmptyString.replace(
+public fun NonEmptyString.replace(
     oldChar: Char,
     newChar: Char,
     ignoreCase: Boolean = false,
 ): NonEmptyString = mkUnsafe(this.value.replace(oldChar, newChar, ignoreCase))
 
-fun NonEmptyString.replace(
+public fun NonEmptyString.replace(
     oldValue: String,
     newValue: String,
     ignoreCase: Boolean = false,
 ): NonEmptyString = mkUnsafe(this.value.replace(oldValue, newValue, ignoreCase))
 
-fun NonEmptyString.substringAfterLast(delimiter: Char, missingDelimiterValue: String = this.value,): NonEmptyString =
-    mkSafe(this.value.substringAfterLast(delimiter, missingDelimiterValue))
+public fun NonEmptyString.substringAfterLast(
+    delimiter: Char,
+    missingDelimiterValue: String = this.value,
+): NonEmptyString = mkSafe(this.value.substringAfterLast(delimiter, missingDelimiterValue))
 
-fun NonEmptyString.substringBeforeLast(delimiter: Char, missingDelimiterValue: String = this.value,): NonEmptyString =
-    mkSafe(this.value.substringBeforeLast(delimiter, missingDelimiterValue))
+public fun NonEmptyString.substringBeforeLast(
+    delimiter: Char,
+    missingDelimiterValue: String = this.value,
+): NonEmptyString = mkSafe(this.value.substringBeforeLast(delimiter, missingDelimiterValue))
 
-fun NonEmptyString.substringAfter(delimiter: Char, missingDelimiterValue: String = this.value,): NonEmptyString =
+public fun NonEmptyString.substringAfter(delimiter: Char, missingDelimiterValue: String = this.value,): NonEmptyString =
     mkSafe(this.value.substringAfter(delimiter, missingDelimiterValue))
 
-fun NonEmptyString.substringBefore(delimiter: Char, missingDelimiterValue: String = this.value,): NonEmptyString =
-    mkSafe(this.value.substringBefore(delimiter, missingDelimiterValue))
+public fun NonEmptyString.substringBefore(
+    delimiter: Char,
+    missingDelimiterValue: String = this.value,
+): NonEmptyString = mkSafe(this.value.substringBefore(delimiter, missingDelimiterValue))
 
-inline fun NonEmptyString.replaceFirstChar(transform: (Char) -> Char) = mkUnsafe(this.value.replaceFirstChar(transform))
+public inline fun NonEmptyString.replaceFirstChar(transform: (Char) -> Char): NonEmptyString =
+    mkUnsafe(this.value.replaceFirstChar(transform))
 
-fun NonEmptyString.removeSuffix(suffix: CharSequence): NonEmptyString = mkSafe(this.value.removeSuffix(suffix))
+public fun NonEmptyString.removeSuffix(suffix: CharSequence): NonEmptyString = mkSafe(this.value.removeSuffix(suffix))
 
-fun NonEmptyString.removePrefix(prefix: CharSequence): NonEmptyString = mkSafe(this.value.removePrefix(prefix))
+public fun NonEmptyString.removePrefix(prefix: CharSequence): NonEmptyString = mkSafe(this.value.removePrefix(prefix))
 
-operator fun NonEmptyString.plus(other: String): NonEmptyString = mkUnsafe(this.value + other)
+public operator fun NonEmptyString.plus(other: String): NonEmptyString = mkUnsafe(this.value + other)
 
-operator fun NonEmptyString.plus(other: NonEmptyString): NonEmptyString = this + other.value
+public operator fun NonEmptyString.plus(other: NonEmptyString): NonEmptyString = this + other.value
 
-fun NonEmptyString.removeSurrounding(prefix: CharSequence, suffix: CharSequence): NonEmptyString =
+public fun NonEmptyString.removeSurrounding(prefix: CharSequence, suffix: CharSequence): NonEmptyString =
     mkSafe(this.value.removeSurrounding(prefix, suffix))
 
-infix fun NonEmptyString?.dot(other: CharSequence): NonEmptyString =
+public infix fun NonEmptyString?.dot(other: CharSequence): NonEmptyString =
     if (this == null) mkSafe(other.toString()) else mkUnsafe("$this.$other")

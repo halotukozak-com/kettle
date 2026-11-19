@@ -6,19 +6,19 @@ import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
 import halotukozak.kettle.util.plus
 
-sealed interface Scala3AnnotationArgument
+public sealed interface Scala3AnnotationArgument
 
 /** A member term of another declaration, e.g. an enum case `val` in the enum's companion.
  *  Pickles as `TERMREF <name> -> THIS -> TYPEREF <owner>$`. */
-data class TermOwnerArg(val owner: Scala3TypeRef, val name: NonEmptyString) : Scala3AnnotationArgument
+public data class TermOwnerArg(val owner: Scala3TypeRef, val name: NonEmptyString) : Scala3AnnotationArgument
 
 /** A TOP-LEVEL term, e.g. a Kotlin `object` sealed subtype.
  *  Pickles as `TERMREF <name> -> TERMREFpkg <package>`. */
-data class TermPackageArg(val packageName: NonEmptyString?, val name: NonEmptyString) : Scala3AnnotationArgument
+public data class TermPackageArg(val packageName: NonEmptyString?, val name: NonEmptyString) : Scala3AnnotationArgument
 
 /** A TYPE child, e.g. a case-class sealed subtype.
  *  Pickles as the ordinary `TYPEREF <simple> -> TERMREFpkg <package>` pair. */
-data class TypeArg(val type: Scala3TypeRef) : Scala3AnnotationArgument
+public data class TypeArg(val type: Scala3TypeRef) : Scala3AnnotationArgument
 
 /**
  * An annotation on a declaration. Kettle emits exactly one: `@scala.annotation.internal.Child` on an
@@ -27,7 +27,7 @@ data class TypeArg(val type: Scala3TypeRef) : Scala3AnnotationArgument
  * current call site constructs that one kind -- kept as a real parameter, not hardcoded, in case a
  * second annotation kind is ever needed.
  */
-data class Scala3Annotation(
+public data class Scala3Annotation(
     val type: Scala3TypeRef = Scala3TypeRef.CHILD_ANNOTATION,
     val argument: Scala3AnnotationArgument? = null,
 )
@@ -38,23 +38,23 @@ data class Scala3Annotation(
  * (`isTrait`/`isCase`/`isEnum`/`isValueClass`) cross-checked by require() -- the same idiom
  * [Scala3DefDefSynthesis] already uses for [Scala3DefDef].
  */
-sealed interface Scala3ClassKind
+public sealed interface Scala3ClassKind
 
 /** A trait -- [Scala3ClassDef.classParent] is always null for this kind; see its own init. */
-object Scala3Trait : Scala3ClassKind
+public object Scala3Trait : Scala3ClassKind
 
 /** An ordinary (non-case, non-enum, non-value-class) class. */
-object Scala3PlainClass : Scala3ClassKind
+public object Scala3PlainClass : Scala3ClassKind
 
 /**
  * A case class. [caseAccessors] mirror [Scala3ClassDef.ctorParams] one-to-one by name and order --
  * [Scala3ClassDef]'s own init still checks that match, since [Scala3ClassDef.ctorParams] lives outside
  * this variant.
  */
-class Scala3CaseClass(val caseAccessors: List<Scala3ValDef>) : Scala3ClassKind
+public class Scala3CaseClass(public val caseAccessors: List<Scala3ValDef>) : Scala3ClassKind
 
 /** An enum root. */
-object Scala3EnumRoot : Scala3ClassKind
+public object Scala3EnumRoot : Scala3ClassKind
 
 /**
  * A derived `@JvmInline value class` root -- forced [Scala3ClassDef.isAbstract], real `<init>`
@@ -67,7 +67,7 @@ object Scala3EnumRoot : Scala3ClassKind
  * non-value class whose own ctor param happens to be value-class-typed -- see that field's own KDoc),
  * a value class's own ctor param is always unerased, so this variant has nothing extra to say.
  */
-object Scala3ValueClassRoot : Scala3ClassKind
+public object Scala3ValueClassRoot : Scala3ClassKind
 
 /**
  * A class or trait: `TYPEDEF <name> TEMPLATE(<typeParams>, <parents>, <members>) [TRAIT]`.
@@ -77,7 +77,7 @@ object Scala3ValueClassRoot : Scala3ClassKind
  *    `IDENTtpt`
  *  - a trait writes its single parent as a BARE type and has no [classParent] at all
  */
-data class Scala3ClassDef(
+public data class Scala3ClassDef(
     val packageName: NonEmptyString?,
     val simpleName: NonEmptyString,
     val kind: Scala3ClassKind = Scala3PlainClass,
@@ -167,7 +167,7 @@ data class Scala3ClassDef(
  * One type alias in an enum's companion, e.g. `type Value = Color` — needed so enum-case `val`s can be
  * typed against the enum root without repeating its full applied form.
  */
-data class Scala3TypeAlias(
+public data class Scala3TypeAlias(
     val name: NonEmptyString,
     val target: Scala3TypeRef,
     /** The alias's own type-parameter names, e.g. `["T"]` for `type AtomicRef[T] = AtomicReference[T]`.
@@ -188,7 +188,7 @@ data class Scala3TypeAlias(
  * [isSynthetic] is true for the `<File>$package` facade that holds a Kotlin file's top-level declarations;
  * scalac flags that module `SYNTHETIC` and resolves its members as package members.
  */
-data class Scala3ObjectDef(
+public data class Scala3ObjectDef(
     val packageName: NonEmptyString?,
     val simpleName: NonEmptyString,
     val classParent: Scala3TypeRef = Scala3TypeRef.OBJECT,
@@ -295,25 +295,25 @@ data class Scala3ObjectDef(
  * For a Kotlin file's top-level declarations, [rootName] is `<FileBase>$package` and the unit is a
  * [Scala3ObjectUnit] holding the synthetic facade module.
  */
-sealed interface Scala3SourceUnit {
-    val packageName: NonEmptyString?
-    val rootName: NonEmptyString
-    val classDef: Scala3ClassDef?
-    val objectDef: Scala3ObjectDef?
+public sealed interface Scala3SourceUnit {
+    public val packageName: NonEmptyString?
+    public val rootName: NonEmptyString
+    public val classDef: Scala3ClassDef?
+    public val objectDef: Scala3ObjectDef?
 
     private val dir: String
         get() = if (packageName == null) "" else packageName.toString().replace('.', '/') + "/"
 
     /** e.g. `kettle/emitted/Pair.tasty`. */
-    val tastyPath: String get() = "$dir$rootName.tasty"
+    public val tastyPath: String get() = "$dir$rootName.tasty"
 
     /** The class file that must carry the TASTY + Scala attributes, e.g. `kettle/emitted/Pair.class`. */
-    val classPath: String get() = "$dir$rootName.class"
+    public val classPath: String get() = "$dir$rootName.class"
 
     /** The module class file, e.g. `kettle/emitted/Pair$.class`. Null when there is no object. */
-    val moduleClassPath: String? get() = objectDef?.let { "$dir${it.moduleClassName}.class" }
+    public val moduleClassPath: String? get() = objectDef?.let { "$dir${it.moduleClassName}.class" }
 
-    val fullName: NonEmptyString get() = packageName dot rootName
+    public val fullName: NonEmptyString get() = packageName dot rootName
 }
 
 private fun Scala3SourceUnit.requirePartsMatchRoot() {
@@ -329,7 +329,7 @@ private fun Scala3SourceUnit.requirePartsMatchRoot() {
     }
 }
 
-data class Scala3ClassUnit(
+public data class Scala3ClassUnit(
     override val packageName: NonEmptyString?,
     override val rootName: NonEmptyString,
     override val classDef: Scala3ClassDef,
@@ -341,7 +341,7 @@ data class Scala3ClassUnit(
     }
 }
 
-data class Scala3ObjectUnit(
+public data class Scala3ObjectUnit(
     override val packageName: NonEmptyString?,
     override val rootName: NonEmptyString,
     override val objectDef: Scala3ObjectDef,
@@ -353,7 +353,7 @@ data class Scala3ObjectUnit(
     }
 }
 
-data class Scala3ClassAndObjectUnit(
+public data class Scala3ClassAndObjectUnit(
     override val packageName: NonEmptyString?,
     override val rootName: NonEmptyString,
     override val classDef: Scala3ClassDef,

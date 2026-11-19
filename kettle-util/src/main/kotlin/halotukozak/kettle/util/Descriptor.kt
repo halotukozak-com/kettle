@@ -7,14 +7,14 @@ import java.util.stream.IntStream
  * an internal class name and never a dotted name.
  */
 @JvmInline
-value class Descriptor(private val value: String) :
+public value class Descriptor(private val value: String) :
     CharSequence by value,
     Comparable<Descriptor> {
     init {
         require(isValid(value)) { "'$value' is not a JVM field or method descriptor" }
     }
 
-    fun toNonEmptyString(): NonEmptyString = NES(value)
+    public fun toNonEmptyString(): NonEmptyString = NES(value)
 
     override fun chars(): IntStream = value.chars()
 
@@ -25,9 +25,10 @@ value class Descriptor(private val value: String) :
     override fun toString(): String = value
 }
 
-fun CharSequence.toDescriptor(): Descriptor = Descriptor(toString())
+public fun CharSequence.toDescriptor(): Descriptor = Descriptor(toString())
 
-fun CharSequence.toDescriptorOrNull(): Descriptor? = toString().let { if (isValid(it)) Descriptor(it) else null }
+internal fun CharSequence.toDescriptorOrNull(): Descriptor? =
+    toString().let { if (isValid(it)) Descriptor(it) else null }
 
 private const val PRIMITIVES = "ZBCSIJFD"
 

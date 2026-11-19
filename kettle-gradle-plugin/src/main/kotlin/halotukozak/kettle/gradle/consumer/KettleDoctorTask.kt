@@ -17,23 +17,23 @@ import org.gradle.api.tasks.UntrackedTask
  * transform never runs.
  */
 @UntrackedTask(because = "reports live classpath and cache state")
-abstract class KettleDoctorTask : DefaultTask() {
+internal abstract class KettleDoctorTask : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.ABSOLUTE)
-    abstract val compileEntries: ConfigurableFileCollection
+    public abstract val compileEntries: ConfigurableFileCollection
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.ABSOLUTE)
-    abstract val runtimeEntries: ConfigurableFileCollection
+    public abstract val runtimeEntries: ConfigurableFileCollection
 
     @get:Input
-    abstract val kettleVersion: Property<String>
+    public abstract val kettleVersion: Property<String>
 
     @get:Input
-    abstract val scalaVersion: Property<String>
+    public abstract val scalaVersion: Property<String>
 
     @TaskAction
-    fun report() {
+    public fun report() {
         printReport("compile", compileEntries)
         printReport("runtime", runtimeEntries)
     }

@@ -6,36 +6,36 @@ import java.io.InputStream
 import java.util.zip.ZipEntry
 
 @JvmInline
-value class ZipFile(private val underlying: java.util.zip.ZipFile) :
+public value class ZipFile(private val underlying: java.util.zip.ZipFile) :
     AutoCloseable,
     Closeable by underlying {
-    constructor(file: File) : this(java.util.zip.ZipFile(file))
+    public constructor(file: File) : this(java.util.zip.ZipFile(file))
 
-    fun all(): ZipEntries = ZipEntries(underlying.entries().asSequence())
+    public fun all(): ZipEntries = ZipEntries(underlying.entries().asSequence())
 
-    fun getInputStream(entry: ZipEntry): InputStream = underlying.getInputStream(entry)
+    public fun getInputStream(entry: ZipEntry): InputStream = underlying.getInputStream(entry)
 
-    fun getEntry(name: String): ZipEntry? = underlying.getEntry(name)
+    public fun getEntry(name: String): ZipEntry? = underlying.getEntry(name)
 
-    fun getBytes(entry: ZipEntry): ByteArray = getInputStream(entry).use { it.readBytes() }
+    public fun getBytes(entry: ZipEntry): ByteArray = getInputStream(entry).use { it.readBytes() }
 
-    fun getBytes(name: String): ByteArray? = getEntry(name)?.let(::getBytes)
+    public fun getBytes(name: String): ByteArray? = getEntry(name)?.let(::getBytes)
 
-    operator fun get(name: String): ZipEntry? = getEntry(name)
+    public operator fun get(name: String): ZipEntry? = getEntry(name)
 
-    fun classFiles(): ZipEntries = ZipEntries(files().filter { it.name.endsWith(".class") })
+    public fun classFiles(): ZipEntries = ZipEntries(files().filter { it.name.endsWith(".class") })
 
-    fun tastyFiles(): ZipEntries = ZipEntries(files().filter { it.name.endsWith(".tasty") })
+    public fun tastyFiles(): ZipEntries = ZipEntries(files().filter { it.name.endsWith(".tasty") })
 
-    fun directories(): ZipEntries = ZipEntries(all().filter { it.isDirectory })
+    internal fun directories(): ZipEntries = ZipEntries(all().filter { it.isDirectory })
 
     // we assume files are not directories
-    fun files(): ZipEntries = ZipEntries(all().filter { !it.isDirectory })
+    public fun files(): ZipEntries = ZipEntries(all().filter { !it.isDirectory })
 
-    val names: Set<String> get() = all().map { it.name }.toSet()
+    public val names: Set<String> get() = all().map { it.name }.toSet()
 
     @JvmInline
-    value class ZipEntries(private val underlying: Sequence<ZipEntry>) : Sequence<ZipEntry> by underlying {
-        val names: Set<String> get() = underlying.map { it.name }.toSet()
+    public value class ZipEntries(private val underlying: Sequence<ZipEntry>) : Sequence<ZipEntry> by underlying {
+        public val names: Set<String> get() = underlying.map { it.name }.toSet()
     }
 }

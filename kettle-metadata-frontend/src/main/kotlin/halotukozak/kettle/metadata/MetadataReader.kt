@@ -12,13 +12,13 @@ import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
-const val METADATA_DESC = "Lkotlin/Metadata;"
+public const val METADATA_DESC: String = "Lkotlin/Metadata;"
 
 /** One compiled Kotlin/Java class, read once: its bytes, its ASM node, and its @Metadata (null if absent). */
-class KotlinClassFile(
-    val internalName: JvmInternalName,
-    val node: ClassNode,
-    val metadata: KotlinClassMetadata?,
+public class KotlinClassFile(
+    internal val internalName: JvmInternalName,
+    internal val node: ClassNode,
+    public val metadata: KotlinClassMetadata?,
 )
 
 /**
@@ -28,18 +28,18 @@ class KotlinClassFile(
  * is never used anywhere in this module: a too-new `mv` must still read successfully with a usable model,
  * never abort the whole module.
  */
-object MetadataReader {
+public object MetadataReader {
     /**
      * Parses [bytes] into an ASM [ClassNode]. Method bodies are skipped (`ClassReader.SKIP_CODE`) — nothing
      * in this front-end executes a class, it only reads its static shape.
      */
-    fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
+    public fun classNodeOf(bytes: ByteArray): ClassNode = ClassNode().also {
         ClassReader(bytes).accept(it, ClassReader.SKIP_CODE)
     }
 
-    fun read(bytes: ByteArray): KotlinClassFile = read(classNodeOf(bytes))
+    public fun read(bytes: ByteArray): KotlinClassFile = read(classNodeOf(bytes))
 
-    fun read(node: ClassNode): KotlinClassFile =
+    public fun read(node: ClassNode): KotlinClassFile =
         KotlinClassFile(JvmInternalName(node.name), node, readMetadataLenient(node))
 
     /**
@@ -51,7 +51,7 @@ object MetadataReader {
      * caller decides whether a `null` means "Java class" or "malformed" and issues the located per-class
      * refusal.
      */
-    fun readMetadataLenient(node: ClassNode): KotlinClassMetadata? = nullable {
+    internal fun readMetadataLenient(node: ClassNode): KotlinClassMetadata? = nullable {
         val metadata = node.metadataAnnotation()?.toKotlinMetadata().nn()
         catchToNull {
             KotlinClassMetadata.readLenient(metadata)
@@ -60,7 +60,7 @@ object MetadataReader {
 }
 
 /** This class's `@kotlin.Metadata` annotation node, or `null` if it carries none. */
-fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstOrNull {
+public fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstOrNull {
     it.desc == METADATA_DESC
 }
 
@@ -68,14 +68,14 @@ fun ClassNode.metadataAnnotation(): AnnotationNode? = visibleAnnotations?.firstO
  * The value stored under [key] in this annotation's flat `[key, value, ...]` list, or `null` if absent or not a [T].
  * Type arguments of a generic [T] are not checked, only its class.
  */
-inline fun <reified T> AnnotationNode.value(key: String): T? = nullable {
+public inline fun <reified T> AnnotationNode.value(key: String): T? = nullable {
     val vs = values.nn()
     val index = (0..<vs.size / 2).firstOrNull { vs[it * 2] == key }.nn()
     vs[index * 2 + 1] as? T
 }
 
 /** Reconstructs a [Metadata] annotation instance from this class's `@kotlin.Metadata` ASM annotation node. */
-fun AnnotationNode.toKotlinMetadata(): Metadata = Metadata(
+public fun AnnotationNode.toKotlinMetadata(): Metadata = Metadata(
     kind = value<Int>("k"),
     metadataVersion = value<List<Int>>("mv")?.toIntArray(),
     data1 = value<List<String>>("d1")?.toTypedArray(),

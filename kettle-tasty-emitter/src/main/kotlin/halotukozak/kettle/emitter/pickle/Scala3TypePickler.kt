@@ -23,9 +23,6 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
      * only bound, or a left-nested `ANDtype` (tag 165) intersection `A & B [& C ...]` when
      * [Scala3TypeParam.additionalUpperBounds] is non-empty.
      *
-     * An EMPTY [Scala3TypeParam.additionalUpperBounds] writes the single bound's \`TYPEREF\` alone, never an
-     * \`ANDtype\` wrapper.
-     *
      * Measured shape: `andtype hi-position: other` /
      * `andtype nesting: left-associative`. Operands are written BARE (no `IDENTtpt` sugar), matching the
      * class-level `TYPEBOUNDS` native encoding and this file's established simplification for every other
@@ -51,7 +48,6 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
         lengthFramed(TastyFormat.ANDtype(), acc + typeRef(r, owner, semantic))
     }
 
-    /** [upperBoundTree]'s self-aware `Picked` counterpart for [selfAwareConstructorLevelTypeParam]. */
     private fun upperBoundTreePicked(
         param: Scala3TypeParam,
         owner: Scala3ClassDef?,
@@ -79,11 +75,8 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
 
     /**
      * `ORtype(left, right)` — [andTypePicked]'s union-type counterpart, used ONLY for a suspend-derived
-     * DEFDEF's return type (`T | CoroutineSuspended`). Modeled 1:1 on [andTypePicked]: swap
-     * `TastyFormat.ANDtype()` for `TastyFormat.ORtype()`, both operands through [selfAwareTypeRef] with
-     * `semantic = true` (matching [upperBoundTree]'s own `semantic=true` convention for a semantic,
-     * non-tree-position type). Exactly two operands, never a fold — a suspend return is always a binary
-     * union, unlike [andTypePicked]'s multi-bound intersection.
+     * DEFDEF's return type (`T | CoroutineSuspended`). Both operands go through [selfAwareTypeRef] with
+     * `semantic = true`. Exactly two operands, never a fold.
      */
     internal fun orTypePicked(
         left: Scala3TypeRef,
@@ -104,10 +97,8 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
      * `TYPEPARAM name TYPEBOUNDS(lo, hi) PRIVATE LOCAL [COVARIANT|CONTRAVARIANT]`.
      *
      * **Intern order matters here.** The name must be interned BEFORE the bounds — the golden name-table
-     * indices intern the type parameter's own name first, then its lower
-     * and upper bounds. Computing `bounds` as a `val` before the name buffer would intern the bounds
-     * first and shift every later index; the name ref is captured into its own `val` up front so it is
-     * guaranteed to intern first regardless of how the rest of this function is edited later.
+     * indices intern the type parameter's own name first, then its lower and upper bounds. Computing `bounds`
+     * before the name buffer would shift every later index, so the name ref is captured up front.
      *
      * A self-referencing bound (`Sorter<T : Comparable<T>>`, `Builder<T : Builder<T>>`) routes through
      * [selfBoundType] instead of the plain [typeRef]/[upperBoundTree] chain: the by-name form needs this
@@ -172,7 +163,6 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
         )
     }
 
-    /** The `PRIVATE LOCAL [COVARIANT|CONTRAVARIANT]` flag set every class-level `TYPEPARAM` carries. */
     private fun classLevelTypeParamFlags(param: Scala3TypeParam): ByteArray = buffer {
         writeByte(TastyFormat.PRIVATE())
         writeByte(TastyFormat.LOCAL())
@@ -210,7 +200,6 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
         return refs(param.upperBound) || param.additionalUpperBounds.any { refs(it) }
     }
 
-    /** True when [ref] names [owner] itself — same package, simple name and owner qualifier. */
     private fun namesOwnerClass(ref: Scala3TypeRef, owner: Scala3ClassDef): Boolean =
         !ref.isTypeParamRef && ref.packageName == owner.packageName && ref.simpleName == owner.simpleName &&
             ref.owner == owner.owner
@@ -228,7 +217,6 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
         typeParamLabels: Map<NonEmptyString, String>,
     ): Picked = selfBoundTypeFunction(ref, owner, SelfBoundLabels(classLabel, typeParamLabels))
 
-    /** The class-level hi bound of [param]: one bound, or a left-nested `ANDtype` over each of them. */
     private fun selfBoundIntersection(
         param: Scala3TypeParam,
         owner: Scala3ClassDef,
@@ -285,11 +273,8 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
      * [owner] threads the REAL enclosing [Scala3ClassDef] so a bound naming an
      * ENCLOSING class's own type parameter (http4k's `class LensInjector<IN, OUT> { fun <R : OUT>
      * invoke(...) }`) resolves through [typeRef]'s `TYPEREF -> THIS -> TYPEREF <owner>` writer instead of
-     * throwing.
-     * [defDef] passes its own real `owner`; [primaryConstructor] DELIBERATELY passes `owner = null` — see
-     * [primaryConstructor]'s own call site for the rationale.
-     * Bounds are written UNWRAPPED (no [identTpt] sugar), matching [constructorLevelTypeParam]'s own
-     * established simplification for every other bound.
+     * throwing. [defDef] passes its own real `owner`; [primaryConstructor] DELIBERATELY passes `owner = null`.
+     * Bounds are written UNWRAPPED (no [identTpt] sugar).
      */
     internal fun selfAwareConstructorLevelTypeParam(
         param: Scala3TypeParam,
@@ -333,18 +318,28 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
         ref: Scala3TypeRef,
         owner: Scala3ClassDef?,
         semantic: Boolean = false,
-    ): ByteArray = typeRefFunction(ref, owner, semantic)
+    ): ByteArray = typeRefFunction(ref, owner, semantic).toByteArray()
 
-    private val typeRefFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, Boolean, ByteArray> =
+    /** Frames [this] with [tag] and its length without copying it; the bytes are copied once, by `toByteArray`. */
+    private fun ByteRope.framedAs(tag: Int): ByteRope = lengthFramedPicked(tag, Picked(this)).content
+
+    /**
+     * Builds a [ByteRope] rather than a [ByteArray] so that a level adds its own few bytes and a reference to its
+     * children instead of copying everything below it; a nested type-argument chain would otherwise copy its
+     * whole tail once per level.
+     */
+    private val typeRefFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, Boolean, ByteRope> =
         DeepRecursiveFunction { (ref, owner, semantic) ->
             requireSupportedReference(ref)
             if (ref.isApplied) return@DeepRecursiveFunction callRecursive(appliedTypeFunction, ref, owner, semantic)
             return@DeepRecursiveFunction when (ref) {
                 is Scala3TypeRef.Nested -> {
-                    buffer {
-                        writeByte(TastyFormat.TYPEREF())
-                        writeNat(names.utf8(ref.simpleName.toString()))
-                    } + ownerReference(ref.owner)
+                    ByteRope(
+                        buffer {
+                            writeByte(TastyFormat.TYPEREF())
+                            writeNat(names.utf8(ref.simpleName.toString()))
+                        } + ownerReference(ref.owner),
+                    )
                 }
 
                 // A use-site reference to a top-level alias: TYPEREF <alias name>, qualified EITHER by a
@@ -353,44 +348,46 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
                 // (cross-package — GT-ALIAS-REF-PREFIX-CROSS-PACKAGE: package). Never the expansion's own name.
                 is Scala3TypeRef.Alias, is Scala3TypeRef.EmptyPackageAlias -> {
                     val aliasModule = ref.aliasModule
-                    buffer {
-                        writeByte(TastyFormat.TYPEREF())
-                        writeNat(names.utf8(ref.simpleName.toString()))
-                    } + if (aliasModule != null) {
+                    ByteRope(
                         buffer {
-                            writeByte(TastyFormat.TERMREF())
-                            writeNat(names.utf8(aliasModule))
-                            writeByte(TastyFormat.TERMREFpkg())
-                            writeNat(names.qualified(ref.packageName))
-                        }
-                    } else {
-                        buffer {
-                            writeByte(TastyFormat.TERMREFpkg())
-                            writeNat(names.qualified(ref.packageName))
-                        }
-                    }
+                            writeByte(TastyFormat.TYPEREF())
+                            writeNat(names.utf8(ref.simpleName.toString()))
+                        } + if (aliasModule != null) {
+                            buffer {
+                                writeByte(TastyFormat.TERMREF())
+                                writeNat(names.utf8(aliasModule))
+                                writeByte(TastyFormat.TERMREFpkg())
+                                writeNat(names.qualified(ref.packageName))
+                            }
+                        } else {
+                            buffer {
+                                writeByte(TastyFormat.TERMREFpkg())
+                                writeNat(names.qualified(ref.packageName))
+                            }
+                        },
+                    )
                 }
 
                 is Scala3TypeRef.TopLevel, is Scala3TypeRef.EmptyPackageTopLevel -> {
-                    buffer {
-                        writeByte(TastyFormat.TYPEREF())
-                        writeNat(names.utf8(ref.simpleName.toString()))
-                        writeByte(TastyFormat.TERMREFpkg())
-                        writeNat(names.qualified(ref.packageName))
-                    }
+                    ByteRope(
+                        buffer {
+                            writeByte(TastyFormat.TYPEREF())
+                            writeNat(names.utf8(ref.simpleName.toString()))
+                            writeByte(TastyFormat.TERMREFpkg())
+                            writeNat(names.qualified(ref.packageName))
+                        },
+                    )
                 }
 
                 // A wildcard type argument is a bounds node in place of a type: `TYPEBOUNDStpt(Nothing, <upper>)` in
                 // tree position and `TYPEBOUNDS` where the semantic reader resolves the argument.
                 is Scala3TypeRef.UpperBoundedWildcard -> {
-                    lengthFramed(
-                        if (semantic) TastyFormat.TYPEBOUNDS() else TastyFormat.TYPEBOUNDStpt(),
-                        callRecursive(Scala3TypeRef.NOTHING, owner, semantic) + callRecursive(
-                            ref.upperBound,
-                            owner,
-                            semantic,
-                        ),
-                    )
+                    ByteRope(
+                        [
+                            callRecursive(Scala3TypeRef.NOTHING, owner, semantic),
+                            callRecursive(ref.upperBound, owner, semantic),
+                        ],
+                    ).framedAs(if (semantic) TastyFormat.TYPEBOUNDS() else TastyFormat.TYPEBOUNDStpt())
                 }
 
                 is Scala3TypeRef.TypeParam -> {
@@ -405,10 +402,17 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
                     // resolves too: `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg
                     // arrow.core`.
                     val enclosingRef = enclosing.selfRef()
-                    buffer {
-                        writeByte(TastyFormat.TYPEREF())
-                        writeNat(names.utf8(ref.simpleName.toString()))
-                    } + buffer { writeByte(TastyFormat.THIS()) } + callRecursive(enclosingRef, null, false)
+                    ByteRope(
+                        [
+                            ByteRope(
+                                buffer {
+                                    writeByte(TastyFormat.TYPEREF())
+                                    writeNat(names.utf8(ref.simpleName.toString()))
+                                } + buffer { writeByte(TastyFormat.THIS()) },
+                            ),
+                            callRecursive(enclosingRef, null, false),
+                        ],
+                    )
                 }
             }
         }
@@ -424,27 +428,24 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
      * `scala.Array[Color]`. `APPLIEDtpt` is the tag a *declared* result type uses
      * (proof: `EnumGroundTruthTest.ENUM_VALUES_APPLIED_TAG`).
      *
-     * This distinction IS one this pickler's writer needs to make. Real dotc reads a type child through
-     * one of TWO readers depending on the surrounding TASTY grammar production, never based on whether
-     * the reference happens to be
-     * applied: `readTpt()`/`readTree()` (the tree reader) has an explicit `case APPLIEDtpt` (162) and is
+     * Real dotc reads a type child through one of TWO readers depending on the surrounding TASTY grammar
+     * production, never on whether the reference is applied: `readTpt()`/`readTree()` (the tree reader) has
+     * an explicit `case APPLIEDtpt` (162) and is
      * used for genuine tree positions; `readType()` (the semantic reader) has a case for `APPLIEDtype`
      * (161) and NO case for 162 at all, and is used for a handful of positions always resolved as a
      * computed Type — an `IDENTtpt` node's own trailing type, a class-level (non-`tpt`) `TYPEBOUNDS`'s
      * lo/hi, and (transitively, through [selfAwareApplied]) a primary-constructor value parameter's
-     * applied type. [semantic] threads the caller's own knowledge of which reader position it is writing
-     * into all the way down to this tag selection, and recurses into the type constructor AND every type
-     * argument so a nested applied argument (`Map<String, List<Int>>`) gets the correct tag at every level.
+     * applied type. [semantic] says which reader position is being written; it recurses into the type constructor AND
+     * every type argument so a nested applied argument (`Map<String, List<Int>>`) gets the correct tag.
      */
-    private val appliedTypeFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, Boolean, ByteArray> =
+    private val appliedTypeFunction: DeepRecursiveFunction3<Scala3TypeRef, Scala3ClassDef?, Boolean, ByteRope> =
         DeepRecursiveFunction { (ref, owner, semantic) ->
             val head = ref.withTypeArguments([])
             val tag = if (semantic) Scala3TreePickler.SEMANTIC_APPLIED_TYPE_TAG else Scala3TreePickler.APPLIED_TYPE_TAG
-            lengthFramed(
-                tag,
-                callRecursive(typeRefFunction, head, owner, semantic) +
-                    concat(ref.typeArguments.map { callRecursive(typeRefFunction, it, owner, semantic) }),
-            )
+            ByteRope(
+                [callRecursive(typeRefFunction, head, owner, semantic)] +
+                    ref.typeArguments.map { callRecursive(typeRefFunction, it, owner, semantic) },
+            ).framedAs(tag)
         }
 
     /**
@@ -556,18 +557,12 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
      * [selfAwareTpt]'s primary-constructor-only counterpart. [primaryConstructor]'s own value-parameter
      * PARAM type always uses [identTpt] UNCONDITIONALLY, even for a plain `Int` — real scalac's own
      * primary-constructor idiosyncrasy (proof: tastyDumpFixtures/scala-case-class-constructor-params) —
-     * unlike [selfAwareTpt]
-     * (used by [defDef]'s ordinary method params), which only wraps [identTpt] when [ref] is itself a
-     * type-param reference — [tpt]'s own conditional rule. Reusing [selfAwareTpt] verbatim for
-     * [primaryConstructor] would silently DROP that unconditional wrap for every NON-type-param-typed
-     * constructor value parameter (`class Circle(val radius: Double)`, `class Plain(val n: Int)`) — a real
-     * byte-shape regression, caught by re-deriving `GOLDEN_GENERIC_CTOR_ASTS`'s own
-     * non-generic control. This function restores the always-wrap invariant for the non-self-referencing,
-     * non-applied case while keeping [selfAwareTpt]'s new capability (a fresh ctor `TYPEPARAM` self-reference
-     * resolves via [selfReference], and an applied ctor-param type's own type ARGUMENTS route through
-     * [selfAwareApplied] so a `Box[T]`-typed constructor parameter's `T` would resolve too, if ever exercised
-     * — not measured, not currently exercised by any test, added only for internal consistency with
-     * [selfAwareTpt]'s own applied-type branch).
+     * unlike [selfAwareTpt] (used by [defDef]'s ordinary method params), which only wraps [identTpt] when
+     * [ref] is itself a type-param reference. Reusing [selfAwareTpt] for [primaryConstructor] would drop that
+     * unconditional wrap for every non-type-param-typed constructor value parameter
+     * (`class Circle(val radius: Double)`). A fresh ctor `TYPEPARAM` self-reference resolves via
+     * [selfReference], and an applied ctor-param type's own type ARGUMENTS route through [selfAwareApplied]
+     * (not measured, not exercised by any test).
      */
     internal fun selfAwareCtorParamTpt(
         ref: Scala3TypeRef,
@@ -656,10 +651,7 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
      * `defDef()`'s own KDoc) for a reference to a method's own type parameter: `IDENTtpt(name) ->
      * TYPEREFdirect(<address of the TYPEPARAM's own tag byte>)`. Kettle always writes a FRESH
      * `TYPEREFdirect` for every occurrence — never dotc's own `SHAREDtype` de-duplication for a second
-     * reference to the same parameter — the same "write it again" idiom this pickler uses everywhere else
-     * instead of reusing an address back-reference, applied here to the one part that genuinely has no
-     * by-name alternative (the address itself; `TastyFormat.scala`'s own grammar comment: "A reference to
-     * a local symbol (without a prefix). Reference is to definition node of symbol."). [label] is the
+     * reference to the same parameter. [label] is the
      * SCOPED label (see [defDef]'s own KDoc) this reference's patch targets, never the bare parameter name.
      */
     private fun selfReference(

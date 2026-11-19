@@ -4,10 +4,10 @@ import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.util.NonEmptyString
 
 /** One thing this front-end refused to read, and why — never a bare string (mirrors `UnsupportedFeature`). */
-class MetadataDiagnostic(
-    val subject: NonEmptyString,
-    val reason: String,
-    val location: KSourceLocation,
+public class MetadataDiagnostic(
+    public val subject: NonEmptyString,
+    public val reason: String,
+    public val location: KSourceLocation,
 )
 
 /**
@@ -17,14 +17,14 @@ class MetadataDiagnostic(
  * metadata read ([MetadataReader]), a too-new metadata version — is recorded here instead of thrown.
  * Declaration order is preserved.
  */
-class MetadataDiagnostics {
+internal class MetadataDiagnostics {
     private val items = mutableListOf<MetadataDiagnostic>()
 
     context(location: KSourceLocation)
-    fun skip(subject: NonEmptyString, reason: String): Nothing? {
+    internal fun skip(subject: NonEmptyString, reason: String): Nothing? {
         items += MetadataDiagnostic(subject, reason, location)
         return null
     }
 
-    val all: List<MetadataDiagnostic> get() = items.toList()
+    public val all: List<MetadataDiagnostic> get() = items.toList()
 }

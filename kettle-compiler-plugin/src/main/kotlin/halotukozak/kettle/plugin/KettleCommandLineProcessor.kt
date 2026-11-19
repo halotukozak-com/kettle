@@ -13,7 +13,7 @@ import org.jetbrains.kotlin.config.CompilerConfiguration
  * [OUTPUT_DIR_OPTION] is a public constant because the Gradle plugin passes the exact same string in a
  * `SubpluginOption`; a mismatch would make kotlinc reject the build with an opaque message.
  */
-class KettleCommandLineProcessor : CommandLineProcessor {
+internal class KettleCommandLineProcessor : CommandLineProcessor {
     override val pluginId: String = KettlePluginCoordinates.PLUGIN_ID
 
     override val pluginOptions: Collection<AbstractCliOption> = [
@@ -39,6 +39,6 @@ class KettleCommandLineProcessor : CommandLineProcessor {
 
     companion {
         /** Single source of truth lives in kettle-model so kettle-gradle-plugin can use it too. */
-        const val OUTPUT_DIR_OPTION: String = KettlePluginCoordinates.OUTPUT_DIR_OPTION
+        internal const val OUTPUT_DIR_OPTION: String = KettlePluginCoordinates.OUTPUT_DIR_OPTION
     }
 }

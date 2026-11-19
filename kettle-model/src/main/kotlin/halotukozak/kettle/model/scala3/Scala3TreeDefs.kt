@@ -18,7 +18,7 @@ import halotukozak.kettle.util.plus
  * non-empty, the pickler emits a Scala 3 intersection upper bound (`T <: A & B`), a slot-dependent
  * encoding.
  */
-data class Scala3TypeParam(
+public data class Scala3TypeParam(
     val name: NonEmptyString,
     val variance: Scala3Variance = Scala3Variance.INVARIANT,
     val lowerBound: Scala3TypeRef = Scala3TypeRef.NOTHING,
@@ -30,7 +30,7 @@ data class Scala3TypeParam(
 )
 
 /** One value parameter: `PARAM <name> <type tpt>`. */
-data class Scala3Param(
+public data class Scala3Param(
     val name: NonEmptyString,
     val type: Scala3TypeRef,
     /** True when this is a Kotlin `vararg` / Scala repeated parameter. [type] stays the ARRAY shape the
@@ -65,7 +65,7 @@ data class Scala3Param(
  * these, or none" a property of the type itself rather than a set of require()s cross-checking four
  * separately-nullable fields for mutual exclusion.
  */
-sealed interface Scala3DefDefSynthesis
+public sealed interface Scala3DefDefSynthesis
 
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED trailing-default-suffix overload, deliberately scoped to a
@@ -79,19 +79,19 @@ sealed interface Scala3DefDefSynthesis
  * (`owningDefDef.params + droppedParams`, in order) so it can compute both the real `<name>$default`
  * descriptor and [mask].
  */
-class Scala3DefaultForward(
-    val droppedParams: NonEmptyList<Scala3Param>,
+public class Scala3DefaultForward(
+    public val droppedParams: NonEmptyList<Scala3Param>,
     /**
      * Bitmask over ALL of the original function's value parameters (0-indexed, receiver/context NOT
      * counted): bit `i` set means value-parameter `i` is dropped by this overload. One bit per dropped
      * parameter: a trailing run, or a single non-trailing index.
      */
-    val mask: Int,
+    public val mask: Int,
     /**
      * Original-position indices (the same space as [mask]) of dropped parameters that are a direct,
      * non-nullable `kotlin.Result`: kotlinc compiles those positions of `<name>$default` as bare `Object`.
      */
-    val droppedDirectResultIndices: Set<Int> = [],
+    public val droppedDirectResultIndices: Set<Int> = [],
 ) : Scala3DefDefSynthesis
 
 /**
@@ -101,7 +101,7 @@ class Scala3DefaultForward(
  * `kettle-tasty-emitter`'s runtime backing needs no dummy values or mask (unlike [Scala3DefaultForward]) —
  * just a pure pass-through call to the real method under this different name.
  */
-class Scala3OperatorAlias(val realMethodName: NonEmptyString) : Scala3DefDefSynthesis
+public class Scala3OperatorAlias(public val realMethodName: NonEmptyString) : Scala3DefDefSynthesis
 
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED value-class companion `apply(underlying: U): V` -- the sole
@@ -112,7 +112,7 @@ class Scala3OperatorAlias(val realMethodName: NonEmptyString) : Scala3DefDefSynt
  * does not ALSO try to forward it as an ordinary same-named companion method (which never exists on any
  * real compiled host).
  */
-object Scala3ValueClassConstructor : Scala3DefDefSynthesis
+public object Scala3ValueClassConstructor : Scala3DefDefSynthesis
 
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED reduced-arity companion `apply` of a data class with a defaulted
@@ -122,7 +122,7 @@ object Scala3ValueClassConstructor : Scala3DefDefSynthesis
  * ordinary companion overload through the existing pickler machinery); the facade-forwarder walk skips it because
  * no real compiled host declares such an `apply`.
  */
-class Scala3CtorDefaultApply(val forward: Scala3DefaultForward) : Scala3DefDefSynthesis
+public class Scala3CtorDefaultApply(public val forward: Scala3DefaultForward) : Scala3DefDefSynthesis
 
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED PARTIAL-`copy` overload.
@@ -140,7 +140,7 @@ class Scala3CtorDefaultApply(val forward: Scala3DefaultForward) : Scala3DefDefSy
  * pre-existing generic `Scala3TreePickler.defDef()` writer, and the pickler never reads this field. It
  * exists purely as the signal `kettle-tasty-emitter`'s runtime backing needs.
  */
-class Scala3CopyOverload(val suppliedIndices: List<Int>) : Scala3DefDefSynthesis {
+public class Scala3CopyOverload(public val suppliedIndices: List<Int>) : Scala3DefDefSynthesis {
     init {
         require(suppliedIndices == suppliedIndices.sorted()) {
             "copyOverload.suppliedIndices must be in ascending constructor-parameter order, got $suppliedIndices"
@@ -156,7 +156,7 @@ class Scala3CopyOverload(val suppliedIndices: List<Int>) : Scala3DefDefSynthesis
  * `Continuation`). [Scala3DefDef.suspendClause] being non-null IS the suspend signal — there is no
  * separate boolean to keep paired with it.
  */
-class SuspendClause(val param: Scala3Param, val boxedReturn: SuspendBoxedReturn? = null)
+public class SuspendClause(public val param: Scala3Param, public val boxedReturn: SuspendBoxedReturn? = null)
 
 /**
  * Marks a suspend function whose return type is a `@JvmInline` value class over a reference type. kotlinc
@@ -166,13 +166,13 @@ class SuspendClause(val param: Scala3Param, val boxedReturn: SuspendBoxedReturn?
  * [nullableReturn] is true when the declared return is nullable, in which case a `null` result is an absent
  * value and stays `null` instead of being boxed.
  */
-data class SuspendBoxedReturn(val rootUnderlying: Scala3TypeRef, val nullableReturn: Boolean)
+public data class SuspendBoxedReturn(val rootUnderlying: Scala3TypeRef, val nullableReturn: Boolean)
 
 /** A Scala 3 member whose runtime backing forwards to a member of a real Kotlin JVM class. */
-sealed interface Scala3JvmBackedMember {
+internal sealed interface Scala3JvmBackedMember {
     /** True when the forwarded-to member is a JVM STATIC (a file facade) rather than an instance method on a
      *  Kotlin `object` singleton reached through its `INSTANCE` field. */
-    val jvmOwnerIsStatic: Boolean
+    public val jvmOwnerIsStatic: Boolean
 }
 
 /**
@@ -186,7 +186,7 @@ sealed interface Scala3JvmBackedMember {
  *   turns them into the bytecode patches that forward to the real compiled Kotlin method. Each defaults to
  *   its no-op value, so a construction site sets only the ones that apply.
  */
-data class Scala3DefDef(
+public data class Scala3DefDef(
     val name: NonEmptyString,
     val returnType: Scala3TypeRef,
     val typeParams: List<Scala3TypeParam> = [],
@@ -358,7 +358,7 @@ data class Scala3DefDef(
 }
 
 /** A value: `VALDEF <name> <type tpt>`. No initialiser — see [Scala3DefDef]. */
-data class Scala3ValDef(
+public data class Scala3ValDef(
     val name: NonEmptyString,
     val type: Scala3TypeRef,
     /**
@@ -418,7 +418,7 @@ data class Scala3ValDef(
 ) : Scala3JvmBackedMember
 
 /** One Scala 3 enum case, emitted as a `val` in the enum's companion. */
-data class Scala3EnumCase(
+public data class Scala3EnumCase(
     val name: NonEmptyString,
     val ordinal: Int,
     val enumType: Scala3TypeRef,

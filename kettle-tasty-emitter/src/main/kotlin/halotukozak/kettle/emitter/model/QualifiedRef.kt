@@ -14,25 +14,25 @@ import halotukozak.kettle.util.substringBeforeLast
  * are split here rather than carried as one dotted string.
  */
 @JvmInline
-value class QualifiedRef(val dottedName: NonEmptyString) {
+internal value class QualifiedRef(internal val dottedName: NonEmptyString) {
     init {
         require('.' in dottedName) { "QualifiedRef needs a package-qualified name, got: $dottedName" }
         require(!dottedName.startsWith(".") && !dottedName.endsWith(".")) { "malformed dotted name: $dottedName" }
     }
 
     /** Package part, e.g. `java.lang` for `java.lang.Object`. */
-    val packageName: NonEmptyString get() = dottedName.substringBeforeLast('.')
+    internal val packageName: NonEmptyString get() = dottedName.substringBeforeLast('.')
 
     /** Simple type name, e.g. `Object` for `java.lang.Object`. */
-    val simpleName: NonEmptyString get() = dottedName.substringAfterLast('.')
+    internal val simpleName: NonEmptyString get() = dottedName.substringAfterLast('.')
 
     override fun toString(): String = dottedName.toString()
 
     companion {
-        val ANY: QualifiedRef = QualifiedRef(NES("scala.Any"))
-        val ANY_REF: QualifiedRef = QualifiedRef(NES("scala.AnyRef"))
-        val OBJECT: QualifiedRef = QualifiedRef(NES("java.lang.Object"))
-        val PRODUCT: QualifiedRef = QualifiedRef(NES("scala.Product"))
-        val UNIT: QualifiedRef = QualifiedRef(NES("scala.Unit"))
+        internal val ANY: QualifiedRef = QualifiedRef(NES("scala.Any"))
+        internal val ANY_REF: QualifiedRef = QualifiedRef(NES("scala.AnyRef"))
+        internal val OBJECT: QualifiedRef = QualifiedRef(NES("java.lang.Object"))
+        internal val PRODUCT: QualifiedRef = QualifiedRef(NES("scala.Product"))
+        internal val UNIT: QualifiedRef = QualifiedRef(NES("scala.Unit"))
     }
 }

@@ -4,11 +4,11 @@ import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyHash
 
 /** One named, length-framed TASTY section. */
-class TastySectionData(
-    val name: String,
+internal class TastySectionData(
+    internal val name: String,
     /** This section's name-table index, as returned by [NameTableWriter.utf8]. "ASTs" is always 0. */
-    val nameRef: Int,
-    val bytes: ByteArray,
+    internal val nameRef: Int,
+    internal val bytes: ByteArray,
 )
 
 /**
@@ -25,7 +25,7 @@ class TastySectionData(
  * The "Positions and Comments are optional and proven omittable" claim stays
  * true for content-correctness but is incomplete for structural safety — hence this unconditional padding.
  */
-object TastyFileWriter {
+internal object TastyFileWriter {
     /** Magic prefix: 0x5C 0xA1 0xAB 0x1F. */
     private val MAGIC = intArrayOf(0x5C, 0xA1, 0xAB, 0x1F)
 
@@ -37,7 +37,7 @@ object TastyFileWriter {
      *   high = pjwHash64(nameTable) xor pjwHash64(ASTs)
      *   low  = xor of pjwHash64 over every OTHER section
      */
-    fun uuidBytes(
+    internal fun uuidBytes(
         nameTable: ByteArray,
         asts: ByteArray,
         otherSections: List<ByteArray> = [],
@@ -55,7 +55,7 @@ object TastyFileWriter {
      * trailing section. This is the production entry point; [names] is mutated (the padding name is
      * interned into it) and MUST be the same instance the ASTs bytes were pickled with.
      */
-    fun assemble(names: NameTableWriter, asts: ByteArray): ByteArray {
+    internal fun assemble(names: NameTableWriter, asts: ByteArray): ByteArray {
         val paddingRef = names.utf8(NameTableWriter.PADDING_SECTION_NAME)
         return assemble(
             names.toByteArray(),
@@ -71,7 +71,7 @@ object TastyFileWriter {
      * name too (idempotent — [NameTableWriter.utf8] returns the existing index for a repeated name), so
      * both functions hash the IDENTICAL final name table regardless of which is called first.
      */
-    fun uuidBytes(names: NameTableWriter, asts: ByteArray): ByteArray {
+    internal fun uuidBytes(names: NameTableWriter, asts: ByteArray): ByteArray {
         names.utf8(NameTableWriter.PADDING_SECTION_NAME)
         return uuidBytes(names.toByteArray(), asts, otherSections = [ByteArray(0)])
     }
@@ -80,7 +80,7 @@ object TastyFileWriter {
      * Assembles a file from [sections] in order. [nameTable] must already contain an entry for every
      * section name; each section carries its own [TastySectionData.nameRef] into that table.
      */
-    fun assemble(nameTable: ByteArray, sections: List<TastySectionData>): ByteArray {
+    internal fun assemble(nameTable: ByteArray, sections: List<TastySectionData>): ByteArray {
         require(sections.isNotEmpty()) { "a TASTY file needs at least one section" }
         require(
             sections.first().name == NameTableWriter.ASTS_SECTION_NAME && sections.first().nameRef == 0,

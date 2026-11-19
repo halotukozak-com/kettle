@@ -23,7 +23,7 @@ class TastyHeaderVersionTest {
     companion {
         private val emitter: TastyEmitter = openEmitter()
 
-        val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
+        internal val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
     }
 
     @Test

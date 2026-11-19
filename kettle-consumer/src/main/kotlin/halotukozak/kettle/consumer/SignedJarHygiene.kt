@@ -19,7 +19,7 @@ import java.util.jar.Manifest
  * section left with zero attributes after stripping is removed entirely rather than emitted as a pointless
  * `Name:`-only stanza.
  */
-object SignedJarHygiene {
+internal object SignedJarHygiene {
     /** Case-sensitive, matching jarsigner's own uppercased output: `.SF`, `.RSA`, `.DSA`, `.EC`. */
     private val SIGNATURE_EXTENSIONS = ["SF", "RSA", "DSA", "EC"]
 
@@ -30,7 +30,7 @@ object SignedJarHygiene {
      * (no nested path), any alias; false for everything else, including `META-INF/MANIFEST.MF` itself and
      * lowercase-extension look-alikes.
      */
-    fun isSignatureFile(entryName: String): Boolean = holds {
+    internal fun isSignatureFile(entryName: String): Boolean = holds {
         assume(entryName.startsWith(META_INF))
         val rest = entryName.substring(META_INF.length)
         assume(rest.isNotEmpty() && '/' !in rest)
@@ -43,7 +43,7 @@ object SignedJarHygiene {
      * Regenerate [manifestBytes] with every signature-related attribute removed. See the class KDoc for the
      * exact retain/drop rules.
      */
-    fun stripSignature(manifestBytes: ByteArray): ByteArray {
+    internal fun stripSignature(manifestBytes: ByteArray): ByteArray {
         val original = Manifest(ByteArrayInputStream(manifestBytes))
         val regenerated = Manifest()
 

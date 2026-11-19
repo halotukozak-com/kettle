@@ -21,7 +21,7 @@ import kotlin.metadata.kind
 import kotlin.streams.asSequence
 
 /** Where a `.class` entry physically lives: a jar entry, or a file under an exploded directory root. */
-class ClassLocation(val root: Path, val entryName: NonEmptyString)
+internal class ClassLocation(public val root: Path, public val entryName: NonEmptyString)
 
 /**
  * A classifier resolved off an N-root classpath. `isInterface` (the class-vs-interface question) is
@@ -29,21 +29,23 @@ class ClassLocation(val root: Path, val entryName: NonEmptyString)
  * `ACC_INTERFACE` is the fallback only for a `@Metadata`-less (Java-authored, or metadata-stripped)
  * classifier.
  */
-sealed interface ResolvedClassifier {
-    val internalName: JvmInternalName
-    val isInterface: Boolean
-    val classFile: KotlinClassFile
+internal sealed interface ResolvedClassifier {
+    public val internalName: JvmInternalName
+    public val isInterface: Boolean
+    public val classFile: KotlinClassFile
 
-    class KotlinAuthored(
+    public class KotlinAuthored(
         override val internalName: JvmInternalName,
-        val kmClass: KmClass,
+        internal val kmClass: KmClass,
         override val classFile: KotlinClassFile,
     ) : ResolvedClassifier {
         override val isInterface: Boolean get() = kmClass.kind == ClassKind.INTERFACE
     }
 
-    class JavaOrMetadataless(override val internalName: JvmInternalName, override val classFile: KotlinClassFile) :
-        ResolvedClassifier {
+    public class JavaOrMetadataless(
+        override val internalName: JvmInternalName,
+        override val classFile: KotlinClassFile
+    ) : ResolvedClassifier {
         override val isInterface: Boolean get() = classFile.node.isInterfaceFlag
     }
 }
@@ -59,27 +61,28 @@ sealed interface ResolvedClassifier {
  * `kotlin/Any` is kept resolvable like any other classifier here — the extractor is the one that filters
  * the implicit `kotlin/Any` supertype rather than resolving it, mirroring `IrModuleExtractor`'s own rule.
  */
-class ClasspathIndex private constructor(
+public class ClasspathIndex private constructor(
     private val entries: Map<JvmInternalName, ClassLocation>,
-    val roots: List<Path>,
-    val duplicates: List<JvmInternalName>,
+    internal val roots: List<Path>,
+    internal val duplicates: List<JvmInternalName>,
 ) {
     private val cache = ConcurrentHashMap<JvmInternalName, Optional<ResolvedClassifier>>()
 
     /** Every internal name indexed under [root], sorted and deterministic. */
-    fun internalNames(root: Path): List<JvmInternalName> = entries.filterValues { it.root == root }.keys.sorted()
+    internal fun internalNames(root: Path): List<JvmInternalName> =
+        entries.filterValues { it.root == root }.keys.sorted()
 
     /** Raw `.class` bytes for [internalName], or `null` if it was never indexed. */
-    fun bytesOf(internalName: JvmInternalName): ByteArray? = entries[internalName]?.let(::readBytes)
+    public fun bytesOf(internalName: JvmInternalName): ByteArray? = entries[internalName]?.let(::readBytes)
 
     /** Resolves [internalName] via [MetadataReader], memoized. Never throws — `null` means unresolved. */
-    fun resolve(internalName: JvmInternalName): ResolvedClassifier? = cache
+    internal fun resolve(internalName: JvmInternalName): ResolvedClassifier? = cache
         .computeIfAbsent(internalName) { name ->
             Optional.ofNullable(resolveUncached(name))
         }.orElse(null)
 
     /** Convenience over [resolve] for the common "I just need the `KmClass`" case. */
-    fun kmClassOf(internalName: JvmInternalName): KmClass? =
+    internal fun kmClassOf(internalName: JvmInternalName): KmClass? =
         (resolve(internalName) as? ResolvedClassifier.KotlinAuthored)?.kmClass
 
     private fun resolveUncached(internalName: JvmInternalName): ResolvedClassifier? = nullable {
@@ -118,7 +121,7 @@ class ClasspathIndex private constructor(
     companion {
         /** Performs one up-front TOC pass per root. First root wins on a duplicate internal name (classpath
          * first-match semantics); every shadowed root is recorded in [duplicates] for diagnostics. */
-        fun of(roots: List<Path>): ClasspathIndex {
+        public fun of(roots: List<Path>): ClasspathIndex {
             val entries = LinkedHashMap<JvmInternalName, ClassLocation>()
             val duplicates = mutableListOf<JvmInternalName>()
             for (root in roots) {

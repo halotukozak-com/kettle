@@ -14,18 +14,18 @@ import java.nio.file.Path
  * trip ([ClassFileEditor.augment]) drops the non-standard `TASTY`/`Scala` attributes, so attributing
  * before backing would silently un-attribute every augmented class.
  */
-object RuntimeBackingPass {
+public object RuntimeBackingPass {
     /** What the pass did. [backed] lists every class file rewritten (root and module); [skipped] is
      * human-readable reasons, safe to print in a build log; [verified] lists every member whose real
      * descriptor was confirmed without writing any bytes. */
-    data class Report(
+    public data class Report(
         val backed: List<Path> = [],
         val skipped: List<String> = [],
         val verified: List<String> = [],
     )
 
     /** Walks [rootDir], applies every `.kettle-backing` sidecar found, and deletes each sidecar afterwards. */
-    fun run(rootDir: Path, externalClassBytes: (JvmInternalName) -> ByteArray? = { null }): Report =
+    public fun run(rootDir: Path, externalClassBytes: (JvmInternalName) -> ByteArray? = { null }): Report =
         run(rootDir, externalClassBytes, ClassFileStore())
 
     internal fun run(

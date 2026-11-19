@@ -42,7 +42,7 @@ import kotlin.io.path.outputStream
  * artifact. The re-jar step is deterministic (sorted entry names, `ZipEntry.time = 0L`) so byte-identical
  * input always produces a byte-identical derived jar.
  */
-object DerivedJarAssembler {
+public object DerivedJarAssembler {
     /** Production worker count for per-unit emission: the available processors, capped at 4. */
     private val DEFAULT_EMISSION_WORKERS = minOf(Runtime.getRuntime().availableProcessors(), 4)
 
@@ -58,7 +58,7 @@ object DerivedJarAssembler {
      *  silently swallowed, and neither aborts the assembly: the mapper itself already degrades gracefully
      *  past a non-fatal refusal, so this assembler must too -- a real, arbitrary published jar will
      *  legitimately carry constructs this project cannot yet represent. */
-    data class DerivedJar(
+    public data class DerivedJar(
         val jar: Path,
         val skipped: List<String>,
         val report: TastyAttributionPass.Report,
@@ -75,7 +75,7 @@ object DerivedJarAssembler {
      * supertype/classifier resolution (e.g. kotlin-stdlib). [workRoot] must be a real, disposable temp
      * directory -- never the directory the resolved [plainJar] itself lives in.
      */
-    fun assemble(
+    public fun assemble(
         plainJar: Path,
         classpath: List<Path> = [],
         workRoot: Path,

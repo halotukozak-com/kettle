@@ -21,7 +21,7 @@ import halotukozak.kettle.util.toNonEmpty
  * other unit kotlinc produces a class file whose name already matches [Scala3SourceUnit.rootName], which
  * the emitter patches with the TASTY attribute rather than replacing.
  */
-data class MappedUnit(val unit: Scala3SourceUnit, val kettleMustCreateRootClassFile: Boolean)
+public data class MappedUnit(val unit: Scala3SourceUnit, val kettleMustCreateRootClassFile: Boolean)
 
 /**
  * Everything one Kotlin module maps to, plus every declaration that could not be mapped.
@@ -31,15 +31,15 @@ data class MappedUnit(val unit: Scala3SourceUnit, val kettleMustCreateRootClassF
  * rendered line as a warning. Non-public declarations are omitted without a diagnostic: they are
  * intentionally not part of the exported API surface.
  */
-class MappedModule(val units: List<MappedUnit>, val unsupported: List<UnsupportedFeature>) {
+public class MappedModule(public val units: List<MappedUnit>, public val unsupported: List<UnsupportedFeature>) {
     /** Backward-compatible rendered diagnostics; existing callers read this and are unaffected. */
-    val diagnostics: List<String> get() = unsupported.map { it.render() }
+    public val diagnostics: List<String> get() = unsupported.map { it.render() }
 }
 
 /** Fresh [KotlinToScala3Mapper] instance per call -- [KotlinToScala3Mapper.unsupported]/
  * [KotlinToScala3Mapper.topLevelDeclsByFullName] are per-mapping-run state, never shared across calls or
  * callers. */
-fun KModule.mapped(): MappedModule = with(KotlinToScala3Mapper()) { this@mapped.mapModule() }
+public fun KModule.mapped(): MappedModule = with(KotlinToScala3Mapper()) { this@mapped.mapModule() }
 
 /**
  * Turns the language-neutral [KModule] the IR extractor produces into the [Scala3SourceUnit] values the
@@ -68,7 +68,7 @@ fun KModule.mapped(): MappedModule = with(KotlinToScala3Mapper()) { this@mapped.
  * Behaviour is unchanged: `mapNotNull`-and-continue is still what skips one declaration and lets the rest
  * of the module emit; this only makes WHY diagnosable.
  */
-class KotlinToScala3Mapper {
+public class KotlinToScala3Mapper {
     companion {
         /**
          * Operator alias table: Kotlin `operator` function name -> the Scala 3 method name a caller needs
@@ -79,7 +79,7 @@ class KotlinToScala3Mapper {
          * `update` for indexing/call syntax (`a(i)`, `a(i) = v`, `a(x)`). Unary operators use Scala's own
          * `unary_X` convention, distinct from infix `X`.
          */
-        val OPERATOR_ALIAS_MAP: Map<NonEmptyString, NonEmptyString> = listOf(
+        internal val OPERATOR_ALIAS_MAP: Map<NonEmptyString, NonEmptyString> = listOf(
             "plus" to "+",
             "minus" to "-",
             "times" to "*",
@@ -94,7 +94,7 @@ class KotlinToScala3Mapper {
         ).associate { [key, value] -> NES(key) to NES(value) }
 
         /** The Scala value types that erase to a JVM primitive; an `Array` of one is a JVM primitive array. */
-        val SCALA_PRIMITIVE_NAMES: Set<NonEmptyString> = [
+        internal val SCALA_PRIMITIVE_NAMES: Set<NonEmptyString> = [
             "Int", "Long", "Short", "Byte", "Boolean", "Char", "Float", "Double", "Unit",
         ].map { NES(it) }.toSet()
 
@@ -103,7 +103,7 @@ class KotlinToScala3Mapper {
          * enumeration site. Over the cap, the shipped trailing-suffix-plus-single-drop set is kept
          * unchanged, so a pathological signature never gains new overloads or new diagnostics.
          */
-        const val MAX_DEFAULT_SUBSET_CANDIDATES: Int = 64
+        internal const val MAX_DEFAULT_SUBSET_CANDIDATES: Int = 64
     }
 
     internal val unsupported: MutableList<UnsupportedFeature> = []
