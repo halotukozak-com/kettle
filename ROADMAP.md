@@ -735,7 +735,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 165: README-01** (v0.24) — reader-first README.
 - [x] **Phase 166: DOCS-SPLIT-01** (v0.24) — docs split into a user guide and contributor internals; all four plans done, the split is on main (docs/guide, docs/contributing; 9da19efe1).
 - [ ] **Phase 167: DOCS-FEATURES-01** (v0.24) — full Kotlin-feature list and the not-working register (blocked on Phase 151).
-- [ ] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE (Apache-2.0, decided 2026-11-15), CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, templates.
+- [ ] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE (Apache-2.0, decided 2026-11-15), CONTRIBUTING, SECURITY, templates (CODE_OF_CONDUCT deferred by the user 2026-11-19 until the first outside contributor).
 - [ ] **Phase 169: PUBLIC-AUDIT-01** (v0.24) — public-readiness audit.
 - [ ] **Phase 170: COORDS-01** (v0.24) — publishing coordinates.
 - [ ] **Phase 226: KTLINT-02** (v0.24) — bump ktlint 1.8.0 to 2.0.0-ALPHA-4 and empty `config/ktlint/unparseable.txt` (195 files today); drafted 2026-11-18, supersedes backlog 999.10; the bump itself waits for the window after Phase 151 closes (user decision 2026-11-15, `alpha-after-151`); only plan 226-01 (spike) may run earlier.
@@ -1633,7 +1633,7 @@ Plans:
 - [x] **DOCS-01** (Phase 165): `README.md` is reader-first: what Kettle is, a 5-minute example that was run, install coordinates, supported Kotlin and Scala versions, status and limits, links to the guide.
 - [x] **DOCS-02** (Phase 166): `docs/` has a user guide (adopting Kettle) and a contributor part (architecture, modules, CI, pins) in separate places, and every existing page has a home or is deleted.
 - [ ] **DOCS-03** (Phase 167): A complete list of supported Kotlin features, each with the mechanism that implements it, and a list of what does not work, each with the reason; both generated from or checked against the real registry and tests.
-- [ ] **DOCS-04** (Phase 168): The repository root has `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and issue and pull-request templates; the licence is the one the user chose.
+- [ ] **DOCS-04** (Phase 168): The repository root has `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md` and issue and pull-request templates (`CODE_OF_CONDUCT.md` deferred by the user 2026-11-19); the licence is the one the user chose.
 - [ ] **DOCS-05** (Phase 169): A written public-readiness audit (secrets, personal data, internal paths and runner names, third-party licences, clean-clone build) with every finding fixed or accepted by the user.
 - [ ] **DOCS-06** (Phase 170): Publishing coordinates (Maven Central group, Gradle plugin id, artifact names, POM metadata) are fixed, documented and checked locally; no publishing CI.
 - [ ] **DOCS-07** (Phases 145, 148, 999.8, 999.9, 999.10): tooling closure carried into v0.24 as listed in the v0.24 milestone bullet (LINT-01, SCALA-NIGHTLY-01 and the backlog items); their requirement IDs stay with those phases.
@@ -1693,7 +1693,7 @@ Plans:
 **Depends on:** the licence decision; Phase 169 third-party licence results (the chosen licence must be compatible with the dependencies).
 **Success criteria:**
 1. `LICENSE` holds the chosen licence text unchanged; the README and the published POM metadata name it (POM part checked in Phase 170); the file-header decision (headers or none) is the user's answer, applied or consistently not applied.
-2. `CONTRIBUTING.md` (build, test, format commands that were run), `SECURITY.md` (a private reporting channel the user named), `CODE_OF_CONDUCT.md` and issue and PR templates exist under `.github/`; the contact address is supplied by the user, not invented.
+2. `CONTRIBUTING.md` (build, test, format commands that were run), `SECURITY.md` (a private reporting channel the user named) and issue and PR templates (`CODE_OF_CONDUCT.md` deferred by the user 2026-11-19) exist under `.github/`; the contact address is supplied by the user, not invented.
 3. The templates render (checked on a draft in the private repo, no comments posted) and the commands in `CONTRIBUTING.md` match `docs/CI.md`.
 **Plans:** 0 plans
 
