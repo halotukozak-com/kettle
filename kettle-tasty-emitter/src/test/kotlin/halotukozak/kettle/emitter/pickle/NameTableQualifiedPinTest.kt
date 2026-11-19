@@ -49,7 +49,21 @@ class NameTableQualifiedPinTest {
         )
         returned shouldEqual
             listOf(
-                "1", "2", "7", "5", "7", "11", "13", "16", FAILED, "15", FAILED, "23", "27", "29", "30",
+                "1",
+                "2",
+                "7",
+                "5",
+                "7",
+                "11",
+                "13",
+                "16",
+                FAILED,
+                "15",
+                FAILED,
+                "23",
+                "27",
+                "29",
+                "30",
             )
         writer.size shouldEqual 31
         sha256(writer.toByteArray()) shouldEqual "7e351d7e28a9d02b5d58a7b86c29c4dc11a050b0241bd307151916077de99f39"

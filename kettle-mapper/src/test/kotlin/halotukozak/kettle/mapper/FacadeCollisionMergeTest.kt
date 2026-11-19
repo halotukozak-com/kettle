@@ -31,14 +31,17 @@ class FacadeCollisionMergeTest {
         valueParameters = params.mapIndexed { i, type -> KValueParam(NES("p$i"), type) },
     )
 
-    private fun file(base: String, functions: List<KFunctionDecl>, properties: List<KPropertyDecl> = listOf()) =
-        KFileDecl(
-            pkg,
-            NES("$base.kt"),
-            topLevelFunctions = functions,
-            topLevelProperties = properties,
-            jvmFacadeInternalName = JvmInternalName("kettle/sample/${base}Kt"),
-        )
+    private fun file(
+        base: String,
+        functions: List<KFunctionDecl>,
+        properties: List<KPropertyDecl> = []
+    ) = KFileDecl(
+        pkg,
+        NES("$base.kt"),
+        topLevelFunctions = functions,
+        topLevelProperties = properties,
+        jvmFacadeInternalName = JvmInternalName("kettle/sample/${base}Kt"),
+    )
 
     private fun prop(name: String) = KPropertyDecl(NES(name), KTypeRef.INT)
 
@@ -89,16 +92,16 @@ class FacadeCollisionMergeTest {
             ),
             "name is a method and a value" to listOf(
                 file("A", listOf(fn("tag", int))),
-                file("B", listOf(), listOf(prop("tag"))),
+                file("B", [], listOf(prop("tag"))),
             ),
             "value and value" to listOf(
-                file("A", listOf(), listOf(prop("tag"))),
-                file("B", listOf(), listOf(prop("tag"))),
+                file("A", [], listOf(prop("tag"))),
+                file("B", [], listOf(prop("tag"))),
                 file("C", listOf(fn("tag", int))),
             ),
             "property clashes with a no-arg function" to listOf(
                 file("A", listOf(fn("tag"))),
-                file("B", listOf(), listOf(prop("tag"))),
+                file("B", [], listOf(prop("tag"))),
             ),
             "one name in five facades" to List(5) { i ->
                 file("F$i", listOf(fn("shared", *Array(i) { int }), fn("own$i")))
@@ -119,9 +122,17 @@ class FacadeCollisionMergeTest {
             for (n in 0 until names) {
                 when (random.nextInt(4)) {
                     0 -> Unit
+
                     1 -> functions += fn("n$n")
+
                     2 -> functions += fn("n$n", types[random.nextInt(types.size)])
-                    else -> if (random.nextBoolean()) properties += prop("n$n") else functions += fn("n$n", types[i % 3])
+
+                    else -> if (random.nextBoolean()) {
+                        properties += prop("n$n")
+                    } else {
+                        functions +=
+                            fn("n$n", types[i % 3])
+                    }
                 }
             }
             file("S$i", functions, properties)
@@ -139,7 +150,7 @@ class FacadeCollisionMergeTest {
         val mapper = KotlinToScala3Mapper()
         val perFile = with(mapper) { files.map { MappedFile(it, it.toScala3()) } }
         var bytes = 0L
-        var merged: List<MappedFile> = listOf()
+        var merged: List<MappedFile> = []
         onSmallStack(STACK_BYTES) {
             bytes = allocatedBytes { merged = with(mapper) { mergeCrossFileToplevelCollisions(perFile) } }
         }
