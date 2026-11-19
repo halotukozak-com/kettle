@@ -16,12 +16,9 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
-import halotukozak.kettle.util.DeepRecursiveFunction2
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
-import halotukozak.kettle.util.callRecursive
-import halotukozak.kettle.util.invoke
 
 /**
  * A private nested class or object is a hidden implementor of a sealed type that exists in the Scala view only;
@@ -40,23 +37,31 @@ import halotukozak.kettle.util.invoke
  * even though the current mapper never nests one two levels deep.
  */
 private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
-    standaloneNestedModuleSpecsForFunction(objectDef, null)
+    mutableListOf<RuntimeBackingSpec>().also {
+        standaloneNestedModuleSpecsForFunction(NestedWalk(objectDef, null, it))
+    }
 
 /**
- * The second argument is the owner of [Scala3ObjectDef] itself (`null` for a top-level object), so an
- * object hosted in a nested class companion qualifies its own nested objects by the real chain
- * (`Outer$Mid$Deep$`), not by a flat `pkg.Mid`.
+ * One step of the walk over nested objects and classes: [objectDef], the owner of [objectDef] itself (`null` for a
+ * top-level object, so an object hosted in a nested class companion qualifies its own nested objects by the real
+ * chain `Outer$Mid$Deep$`, not by a flat `pkg.Mid`), and the one list every spec is appended to, so no level copies
+ * the list below it.
  */
-private val standaloneNestedModuleSpecsForFunction:
-    DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<RuntimeBackingSpec>> =
-    DeepRecursiveFunction { (objectDef, objectOwner) ->
+private data class NestedWalk(
+    val objectDef: Scala3ObjectDef,
+    val objectOwner: Scala3TypeRef?,
+    val out: MutableList<RuntimeBackingSpec>,
+)
+
+private val standaloneNestedModuleSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
+    DeepRecursiveFunction { (objectDef, objectOwner, out) ->
         val pairedNames = objectDef.nestedClasses.map { it.simpleName }.toSet()
         val ownerRef = objectDef.ownRef(objectOwner)
-        objectDef.nestedObjects.filterNot { it.simpleName in pairedNames || it.isPrivate }.flatMap { nested ->
+        for (nested in objectDef.nestedObjects.filterNot { it.simpleName in pairedNames || it.isPrivate }) {
             val nestedRef = Scala3TypeRef(null, nested.simpleName, owner = ownerRef)
             val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
             val facade = RuntimeBackingSpec.facadeForwarders(nested)
-            val ownSpec = ModuleFacade(
+            out += ModuleFacade(
                 rootInternalName = nestedRootInternalName,
                 moduleInternalName = JvmInternalName("$nestedRootInternalName\$"),
                 simpleName = nested.simpleName,
@@ -66,7 +71,7 @@ private val standaloneNestedModuleSpecsForFunction:
                     ?.let { JvmDescriptors.internalNameOf(it) },
                 interfaceInternalNames = nested.traitParents.map { JvmDescriptors.internalNameOf(it) },
             )
-            [ownSpec] + callRecursive(nestedSpecsForFunction, nested, ownerRef)
+            nestedSpecsForFunction.callRecursive(NestedWalk(nested, ownerRef, out))
         }
     }
 
@@ -121,7 +126,7 @@ internal fun plainAccessorsSpec(
  * [standaloneNestedModuleSpecsFor].
  */
 internal fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
-    nestedSpecsForFunction(objectDef, null)
+    mutableListOf<RuntimeBackingSpec>().also { nestedSpecsForFunction(NestedWalk(objectDef, null, it)) }
 
 private fun Scala3ObjectDef.ownRef(owner: Scala3TypeRef?): Scala3TypeRef = if (owner ==
     null
@@ -131,9 +136,10 @@ private fun Scala3ObjectDef.ownRef(owner: Scala3TypeRef?): Scala3TypeRef = if (o
     Scala3TypeRef(null, simpleName, owner = owner)
 }
 
-private val nestedSpecsForFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<RuntimeBackingSpec>> =
-    DeepRecursiveFunction { (objectDef, objectOwner) ->
-        objectDef.nestedClasses.filterNot { it.isPrivate }.flatMap { cls ->
+private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
+    DeepRecursiveFunction { walk ->
+        val (objectDef, _, out) = walk
+        for (cls in objectDef.nestedClasses.filterNot { it.isPrivate }) {
             val nestedRef =
                 // a nested class always has an owner when its parent is being walked
                 Scala3TypeRef(null, cls.simpleName, owner = @Suppress("ForbiddenMethodCall") requireNotNull(cls.owner))
@@ -183,6 +189,8 @@ private val nestedSpecsForFunction: DeepRecursiveFunction2<Scala3ObjectDef, Scal
                     []
                 }
             }
-            ownSpecs + (nestedCompanion?.let { callRecursive(nestedSpecsForFunction, it, cls.owner) }.orEmpty())
-        } + callRecursive(standaloneNestedModuleSpecsForFunction, objectDef, objectOwner)
+            out += ownSpecs
+            if (nestedCompanion != null) callRecursive(NestedWalk(nestedCompanion, cls.owner, out))
+        }
+        standaloneNestedModuleSpecsForFunction.callRecursive(walk)
     }
