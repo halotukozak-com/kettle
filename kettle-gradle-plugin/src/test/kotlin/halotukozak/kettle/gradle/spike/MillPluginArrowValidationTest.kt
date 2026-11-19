@@ -116,7 +116,7 @@ class MillPluginArrowValidationTest {
 
         withClue(
             "expected 'KETTLE-MILL-ARROW=${KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT}' in the " +
-                "forked run output -- rung-3 real-JVM execution against the v0.3 Gradle / sbt precedent's " +
+                "forked run output -- rung-3 real-JVM execution against the Gradle / sbt precedent's " +
                 "exact expected string. output:\n${runResult.output}",
         ) {
             runResult.output shouldContain "KETTLE-MILL-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT
@@ -202,7 +202,7 @@ class MillPluginArrowValidationTest {
                     if (mill03MainVerdict) "PASS" else "FAIL",
             )
             appendLine(
-                "executed output matches the v0.3 Gradle / sbt precedent byte-for-byte: " +
+                "executed output matches the Gradle / sbt precedent byte-for-byte: " +
                     if (mill03OutputVerdict) "PASS" else "FAIL",
             )
         }

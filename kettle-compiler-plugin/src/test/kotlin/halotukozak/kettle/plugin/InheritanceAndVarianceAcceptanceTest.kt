@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 /**
- * Proven the way ROADMAP.md words it: from REAL Kotlin source, through the real
+ * Proven from REAL Kotlin source, through the real
  * Kettle compiler plugin, into TASTY a real Scala 3 compiler resolves and typechecks.
  *
  * The Scala-consumer legs (the inheritance-hierarchy compile checks and the Cov/Con/Inv widen/narrow

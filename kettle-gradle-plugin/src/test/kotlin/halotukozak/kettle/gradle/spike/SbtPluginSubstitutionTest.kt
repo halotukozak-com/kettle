@@ -46,7 +46,7 @@ class SbtPluginSubstitutionTest {
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
 
-        // The TASTY-only discriminator (measured in v0.3, KettleConsumerSampleProject.transformConsumerSource)
+        // The TASTY-only discriminator (see KettleConsumerSampleProject.transformConsumerSource)
         // plus a `@main`-style entry point that prints a value only reachable by actually running
         // TransformConsumer.run -- rung-3 (real forked JVM) evidence, never .compile().success alone.
         val transformSource = """
@@ -189,7 +189,7 @@ class SbtPluginSubstitutionTest {
             appendLine(compileResult.output)
             appendLine("--- sbt run output ---")
             appendLine(runResult.output)
-            appendLine("SBT-01 both-scope substitution + rung-3 execution: PASS")
+            appendLine("both-scope substitution + rung-3 execution: PASS")
         }
         ExternalLauncher.recordDeliveryEvidence("27-02-sbt01-run-output.txt", runOutputEvidence)
     }

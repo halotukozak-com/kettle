@@ -85,7 +85,7 @@ class SerializationCoreRealLibraryConsumerProofTest {
 
         val tastyKeys = DerivedTastyInspector.tastyEntries(d.jar).keys
         val mergedFacadeKey = $$"kotlinx/serialization/SerializersKt$package.tasty"
-        println("KMP-06-SERIALIZATION-MULTIFILE-TASTY: $mergedFacadeKey")
+        println("SERIALIZATION-MULTIFILE-TASTY: $mergedFacadeKey")
         tastyKeys shouldContain mergedFacadeKey
 
         // Scoped to each entry's OWN fully-qualified owner.member declaration (not a bare member-name
@@ -99,9 +99,9 @@ class SerializationCoreRealLibraryConsumerProofTest {
             $$"kotlinx/serialization/builtins/BuiltinSerializers$package$.ListSerializer",
         ]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
-        println("KMP-06-SERIALIZATION-SKIPPED: ${d.skipped.size}")
+        println("SERIALIZATION-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }
-        println("KMP-06-SERIALIZATION-UNSUPPORTED: ${d.mapperUnsupported.size}")
+        println("SERIALIZATION-UNSUPPORTED: ${d.mapperUnsupported.size}")
         mapperUnsupportedText.forEach { println("  $it") }
         forbiddenDeclarations.forAll { fqn ->
             d.skipped.filter { declarationNameOf(it) == fqn }.shouldBeEmpty()

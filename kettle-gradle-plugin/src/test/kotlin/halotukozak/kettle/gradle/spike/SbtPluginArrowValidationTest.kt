@@ -135,7 +135,7 @@ class SbtPluginArrowValidationTest {
 
         withClue(
             "expected 'KETTLE-SBT-ARROW=${KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT}' in the " +
-                "forked run output -- rung-3 real-JVM execution against the v0.3 Gradle precedent's exact " +
+                "forked run output -- rung-3 real-JVM execution against the Gradle precedent's exact " +
                 "expected string. output:\n${runResult.output}",
         ) {
             runResult.output shouldContain "KETTLE-SBT-ARROW=" + KettleConsumerSampleProject.ARROW_EXPECTED_RUN_OUTPUT
@@ -216,20 +216,20 @@ class SbtPluginArrowValidationTest {
             appendLine("--- sbt run output ---")
             appendLine(runResult.output)
             appendLine(
-                "SBT-04 real published Arrow via only addSbtPlugin: " +
+                "real published Arrow via only addSbtPlugin: " +
                     if (sbt04MainVerdict) "PASS" else "FAIL",
             )
             appendLine(
-                "SBT-04 executed output matches the v0.3 Gradle precedent byte-for-byte: " +
+                "executed output matches the Gradle precedent byte-for-byte: " +
                     if (sbt04OutputVerdict) "PASS" else "FAIL",
             )
         }
         ExternalLauncher.recordDeliveryEvidence("27-04-sbt04-arrow.txt", evidence)
 
-        withClue("SBT-04 classpath-content bar failed -- see committed evidence for detail") {
+        withClue("classpath-content bar failed -- see committed evidence for detail") {
             sbt04MainVerdict.shouldBeTrue()
         }
-        withClue("SBT-04 executed-output bar failed -- see committed evidence for detail") {
+        withClue("executed-output bar failed -- see committed evidence for detail") {
             sbt04OutputVerdict.shouldBeTrue()
         }
     }

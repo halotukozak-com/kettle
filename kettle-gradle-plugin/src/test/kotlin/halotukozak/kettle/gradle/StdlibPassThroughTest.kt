@@ -29,7 +29,7 @@ import java.util.zip.ZipOutputStream
  * `org.jetbrains:annotations` jar through UNCHANGED even though every one of them carries `@Metadata` and
  * `kotlin-stdlib` is an MRJAR -- this MUST land before the Arrow end-to-end run, which
  * would otherwise choke sending the whole real stdlib to `ConsumerMain`. `kotlinx-coroutines` was ALSO once
- * denylisted here (pre-v0.8, before suspend fun/coroutines had any representable Scala 3 shape); it is now
+ * denylisted here (before suspend fun/coroutines had any representable Scala 3 shape); it is now
  * fully derivable and was removed from the denylist (see `KotlinJarClassifier`'s own history).
  *
  * Two layers of proof:

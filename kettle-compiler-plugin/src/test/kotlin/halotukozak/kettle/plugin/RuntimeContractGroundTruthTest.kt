@@ -87,8 +87,8 @@ class RuntimeContractGroundTruthTest {
      * holds when a real Scala 3 consumer is compiled and EXECUTED, not just reflectively probed.
      *
      * If this test ever fails again, something regressed a previously-fixed member — do NOT silently
-     * re-invert it back to expecting a non-empty set without first adding a matching entry to
-     * STATE.md's Blockers/Concerns section explaining what regressed and why.
+     * re-invert it back to expecting a non-empty set without first documenting
+     * what regressed and why.
      */
     @Test
     fun `case-class and enum runtime backing together close the whole contract`(

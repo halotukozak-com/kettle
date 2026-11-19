@@ -206,9 +206,9 @@ class SbtPluginHostileNeighborTest {
         }
         evidence.appendLine()
 
-        val purityVerdictLine = "SBT-03 hostile-neighbour classpath purity: " + if (purityVerdictYes) "PASS" else "FAIL"
+        val purityVerdictLine = "hostile-neighbour classpath purity: " + if (purityVerdictYes) "PASS" else "FAIL"
         val tastyVerdictLine =
-            "SBT-03 tasty-core absent from (or Scala-toolchain-only on) both scoped consumer classpaths: " +
+            "tasty-core absent from (or Scala-toolchain-only on) both scoped consumer classpaths: " +
                 if (tastyVerdictYes) "PASS" else "FAIL"
         evidence.appendLine(purityVerdictLine)
         evidence.appendLine(tastyVerdictLine)
@@ -223,7 +223,7 @@ class SbtPluginHostileNeighborTest {
         // to this SAME evidence file.
         ExternalLauncher.recordDeliveryEvidence("27-03-sbt03-hostile-neighbor.txt", evidence.toString())
 
-        withClue("SBT-03 Test A failed -- see committed evidence for detail:\n$purityFailures\n$tastyFailures") {
+        withClue("Test A failed -- see committed evidence for detail:\n$purityFailures\n$tastyFailures") {
             purityVerdictYes.shouldBeTrue()
             tastyVerdictYes.shouldBeTrue()
         }
@@ -382,7 +382,7 @@ class SbtPluginHostileNeighborTest {
                 appendLine("failure detail:")
                 appendLine(failures.toString())
             }
-            appendLine("SBT-03 derivation is a genuine out-of-process fork: " + if (verdictYes) "PASS" else "FAIL")
+            appendLine("derivation is a genuine out-of-process fork: " + if (verdictYes) "PASS" else "FAIL")
         }
 
         ExternalLauncher.recordDeliveryEvidence(
@@ -390,7 +390,7 @@ class SbtPluginHostileNeighborTest {
             existing.trimEnd('\n') + "\n" + section,
         )
 
-        withClue("SBT-03 Test B (out-of-process fork proof) failed -- see committed evidence:\n$failures") {
+        withClue("Test B (out-of-process fork proof) failed -- see committed evidence:\n$failures") {
             verdictYes.shouldBeTrue()
         }
     }

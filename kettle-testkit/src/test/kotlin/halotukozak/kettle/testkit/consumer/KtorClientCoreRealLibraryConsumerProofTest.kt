@@ -92,8 +92,8 @@ class KtorClientCoreRealLibraryConsumerProofTest {
         // whether they derived a facade of their own, either way.
         val platformStaticConfigKey = $$"io/ktor/client/io/PlatformStaticConfig_jvm$package.tasty"
         val dispatcherSwitchingKey = $$"io/ktor/client/statement/DispatcherSwitching_jvm$package.tasty"
-        println("KMP-06-KTOR-PLATFORMSTATICCONFIG-TASTY-PRESENT: ${platformStaticConfigKey in tastyKeys}")
-        println("KMP-06-KTOR-DISPATCHERSWITCHING-TASTY-PRESENT: ${dispatcherSwitchingKey in tastyKeys}")
+        println("KTOR-PLATFORMSTATICCONFIG-TASTY-PRESENT: ${platformStaticConfigKey in tastyKeys}")
+        println("KTOR-DISPATCHERSWITCHING-TASTY-PRESENT: ${dispatcherSwitchingKey in tastyKeys}")
 
         val forbidden = [
             "ProxyBuilder",
@@ -106,9 +106,9 @@ class KtorClientCoreRealLibraryConsumerProofTest {
             $$"jvm$package",
         ]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
-        println("KMP-06-KTOR-SKIPPED: ${d.skipped.size}")
+        println("KTOR-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }
-        println("KMP-06-KTOR-UNSUPPORTED: ${d.mapperUnsupported.size}")
+        println("KTOR-UNSUPPORTED: ${d.mapperUnsupported.size}")
         mapperUnsupportedText.forEach { println("  $it") }
         // Scoped to each entry's own declaration name (see AtomicfuRealLibraryConsumerProofTest's
         // declarationNameOf for the identical rationale).

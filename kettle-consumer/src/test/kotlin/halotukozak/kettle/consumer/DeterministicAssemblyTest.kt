@@ -64,7 +64,7 @@ class DeterministicAssemblyTest {
         val digestB = sha256(bytesB)
         digestB shouldEqual digestA
 
-        println("Kettle DJAR-03 evidence: derived jar SHA-256 (both assemblies) = $digestA")
+        println("Kettle evidence: derived jar SHA-256 (both assemblies) = $digestA")
     }
 
     @Test

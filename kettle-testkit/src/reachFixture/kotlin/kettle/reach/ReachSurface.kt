@@ -93,7 +93,7 @@ class Widget private constructor(val id: Int) {
 
 // --- 5. Default arguments --------------------------------------------------------------------------
 // KmValueParameter.declaresDefaultValue -> hasDefault. Metadata carries the flag, not the expression --
-// all Kettle needs. Top-level classes only; nested-class default args stay refused (the v0.2 boundary).
+// all Kettle needs. Top-level classes only; nested-class default args stay refused (a known boundary).
 data class Prefs(
     val theme: String = "dark",
     val fontSize: Int = 14,
@@ -118,7 +118,7 @@ fun greet(
 }
 
 /** A NESTED class with defaulted constructor parameters stays REFUSED (nested-class default args are out
- *  of v0.2 scope). `FidelityReachProofTest` asserts the located refusal. */
+ *  of scope). `FidelityReachProofTest` asserts the located refusal. */
 class DefaultsOuter {
     class Nested(val v: Int = 5, val w: Int = 7)
 }
