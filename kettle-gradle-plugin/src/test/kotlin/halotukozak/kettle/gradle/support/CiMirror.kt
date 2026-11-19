@@ -21,7 +21,11 @@ val ciMirrorArgs: Array<String> = ciMirrorInitScript?.let { arrayOf("-I", it) } 
  * mirror when `KETTLE_MAVEN_MIRROR_URL` names one, Maven Central itself otherwise. Maven Central answers HTTP 429 to
  * the shared CI runner IPs, which fails a direct download.
  */
-val mavenCentralBase: String = ciMirrorUrl?.trimEnd('/') ?: "https://repo1.maven.org/maven2"
+val mavenCentralBase: String = ciMirrorUrl?.trimEnd('/') ?: MAVEN_CENTRAL
+
+private const val MAVEN_CENTRAL: String = "https://repo1.maven.org/maven2"
+
+private const val MAVEN_CENTRAL_APACHE: String = "https://repo.maven.apache.org/maven2"
 
 /** Content of an sbt launcher repositories file naming `local` and [mirrorUrl]; `null` when there is no mirror. */
 fun sbtRepositoriesFileContent(mirrorUrl: String?): String? = mirrorUrl?.let {
@@ -43,3 +47,31 @@ fun sbtMirrorLauncherArgs(mirrorUrl: String?, dir: Path): List<String> {
 
 /** [sbtMirrorLauncherArgs] for the mirror this CI run is configured with. */
 fun ciSbtLauncherArgs(dir: Path): List<String> = sbtMirrorLauncherArgs(ciMirrorUrl, dir)
+
+/**
+ * Content of a coursier mirrors file (`COURSIER_MIRRORS`) that redirects both Maven Central hosts to [mirrorUrl];
+ * `null` when there is no mirror. Each host gets its own entry because coursier ignores a `|`-joined `from`. coursier applies it to every request, including a build's explicit
+ * `Resolver.mavenCentral`, which the sbt repositories file does not reach.
+ */
+fun coursierMirrorsFileContent(mirrorUrl: String?): String? = mirrorUrl?.let {
+    val to = it.trimEnd('/')
+    "central.from=$MAVEN_CENTRAL\ncentral.to=$to\n" +
+        "central-apache.from=$MAVEN_CENTRAL_APACHE\ncentral-apache.to=$to\n"
+}
+
+/** Environment for a coursier-based child process (sbt, Mill, scala-cli), with the mirrors file written into [dir]. */
+fun coursierMirrorEnv(mirrorUrl: String?, dir: Path): Map<String, String> {
+    val content = coursierMirrorsFileContent(mirrorUrl) ?: return emptyMap()
+    val file = dir.resolve("coursier-mirrors.properties")
+    Files.writeString(file, content)
+    return mapOf("COURSIER_MIRRORS" to file.toString())
+}
+
+/** [coursierMirrorEnv] for the mirror this CI run is configured with. */
+fun ciCoursierMirrorEnv(dir: Path): Map<String, String> = coursierMirrorEnv(ciMirrorUrl, dir)
+
+/** [script] with every Maven Central URL pointing at [base]; the Mill launcher script hardcodes Central. */
+fun rewriteMavenCentralUrls(script: String, base: String): String = script.replace(MAVEN_CENTRAL, base)
+
+/** [rewriteMavenCentralUrls] towards the mirror this CI run is configured with. */
+fun ciMirroredScript(script: String): String = rewriteMavenCentralUrls(script, mavenCentralBase)

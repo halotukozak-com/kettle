@@ -1,6 +1,7 @@
 package halotukozak.kettle.gradle.spike
 
 import halotukozak.kettle.gradle.support.KettleConsumerSampleProject
+import halotukozak.kettle.gradle.support.ciMirroredScript
 import halotukozak.kettle.gradle.support.mavenCentralBase
 import halotukozak.kettle.gradle.support.writeFile
 import io.kotest.assertions.withClue
@@ -82,7 +83,7 @@ object MillPluginFixture {
             response.body().shouldNotBeEmpty()
         }
         Files.createDirectories(dest.parent)
-        Files.write(dest, response.body())
+        Files.writeString(dest, ciMirroredScript(String(response.body(), Charsets.UTF_8)))
         Files.setPosixFilePermissions(dest, PosixFilePermissions.fromString("rwxr-xr-x"))
         cachedLauncher = dest
         return dest

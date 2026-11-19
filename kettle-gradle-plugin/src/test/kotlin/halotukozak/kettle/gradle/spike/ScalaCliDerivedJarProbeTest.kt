@@ -1,5 +1,6 @@
 package halotukozak.kettle.gradle.spike
 
+import halotukozak.kettle.gradle.support.ciCoursierMirrorEnv
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -529,6 +530,7 @@ class ScalaCliDerivedJarProbeTest {
         val builder = ProcessBuilder(argv).directory(projectDir.toFile())
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment()["SCALA_CLI_HOME"] = isolation.resolve("scalacli").toString()
+        builder.environment().putAll(ciCoursierMirrorEnv(isolation))
         return BspStdioSession(builder).use { session ->
             session.request(
                 1,

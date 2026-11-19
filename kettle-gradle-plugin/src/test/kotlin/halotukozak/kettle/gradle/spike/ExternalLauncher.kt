@@ -1,6 +1,7 @@
 package halotukozak.kettle.gradle.spike
 
 import halotukozak.kettle.gradle.spike.ExternalLauncher.launch
+import halotukozak.kettle.gradle.support.ciCoursierMirrorEnv
 import halotukozak.kettle.gradle.support.ciSbtLauncherArgs
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
@@ -115,6 +116,7 @@ object ExternalLauncher {
             .directory(projectDir.toFile())
             .redirectErrorStream(true)
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
+        builder.environment().putAll(ciCoursierMirrorEnv(isolation))
         builder.environment().remove("SBT_OPTS")
         builder.environment().remove("JAVA_OPTS")
         builder.environment().remove("SBT_CREDENTIALS")
@@ -161,6 +163,7 @@ object ExternalLauncher {
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment()["MILL_HOME"] = isolation.resolve("millhome").toString()
         builder.environment()["XDG_CACHE_HOME"] = isolation.resolve("xdg").toString()
+        builder.environment().putAll(ciCoursierMirrorEnv(isolation))
         builder.environment().remove("MILL_VERSION")
         for ([k, v] in extraEnv) {
             builder.environment()[k] = v
@@ -189,6 +192,7 @@ object ExternalLauncher {
             .redirectErrorStream(true)
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment()["SCALA_CLI_HOME"] = isolation.resolve("scalacli").toString()
+        builder.environment().putAll(ciCoursierMirrorEnv(isolation))
         builder.environment().remove("JAVA_OPTS")
         for ([k, v] in extraEnv) {
             builder.environment()[k] = v

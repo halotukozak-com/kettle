@@ -1,5 +1,6 @@
 package halotukozak.kettle.gradle.spike
 
+import halotukozak.kettle.gradle.support.ciMirroredScript
 import halotukozak.kettle.gradle.testing.shouldNotLeakToolEntry
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
@@ -107,6 +108,7 @@ class ScalaCliExportMillTest {
         // Edit 1 -- the Mill version pin (the exact `-jvm` suffix MillPluginFixture.writeConsumer uses).
         Files.writeString(exportDir.resolve(".mill-version"), "1.0.6-jvm\n")
         val exportedMill = exportDir.resolve("mill")
+        Files.writeString(exportedMill, ciMirroredScript(Files.readString(exportedMill)))
         if (!Files.isExecutable(exportedMill)) {
             Files.setPosixFilePermissions(exportedMill, PosixFilePermissions.fromString("rwxr-xr-x"))
         }
