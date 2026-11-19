@@ -37,10 +37,11 @@ context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapClassDef(
     pkg: NonEmptyString?,
     childIsEmittable: (KSealedSubclass) -> Boolean = { it.isTopLevel },
-    nested: Boolean = false,
+    owner: Scala3TypeRef? = null,
     hostedHiddenChildren: Map<NonEmptyString, KSealedSubclass> = emptyMap(),
 ): Scala3ClassDef? = nullable {
     context(location) {
+        val nested = owner != null
         val typeParams = typeParameters.map { it.toScala3(fullName, ownerIsClass = true).nn() }
 
         val isTrait = kind == KDeclKind.INTERFACE
@@ -53,11 +54,12 @@ internal fun KClassDecl.mapClassDef(
         // so a synthesized member returning "the class's own type" -- copy's return type, most directly --
         // actually names Some[T], not the un-parametrized (and TASTY-invalid for a generic class) bare
         // `Some`. Non-generic classes (typeParams empty) keep the exact prior bare-reference shape.
-        val selfType = Scala3TypeRef.inPackage(
-            pkg,
-            simpleName,
-            typeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name) },
-        )
+        val selfTypeArguments = typeParams.map { Scala3TypeRef.typeParam(it.name) }
+        val selfType = if (owner != null) {
+            Scala3TypeRef(null, simpleName, typeArguments = selfTypeArguments, owner = owner)
+        } else {
+            Scala3TypeRef.inPackage(pkg, simpleName, typeArguments = selfTypeArguments)
+        }
 
         // A root class's own methods get no module-class forwarder -- CASE_CLASS runtime backing
         // already owns the root class itself; jvmOwnerIsStatic is irrelevant here.
@@ -142,6 +144,7 @@ internal fun KClassDecl.mapClassDef(
             // enum root un-instantiable while still declaring real constructor parameters.
             isAbstract = (isAbstract || isValueClass) && !isTrait,
             annotations = sealedAnnotations.annotations,
+            owner = owner,
         )
     }
 }
