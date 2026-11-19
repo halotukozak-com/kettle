@@ -1326,7 +1326,7 @@ Plans:
 
 **Goal:** A release version can come from a tag without touching the snapshot default, and every published module ships the artifact set Maven Central requires.
 **Requirements**: PUBLISH-01
-**Depends on:** Phase 170 (checker and metadata). Blocker: Phase 170 is not on main yet; its plans 170-01 to 170-04 must be executed and merged first (`check_publication.py`, `docs/PUBLISHING.md`).
+**Depends on:** Phase 170 (checker and metadata). Blocker: Phase 170 is not on main yet; its plans 170-01 to 170-03 must be executed and merged first (POM metadata and `docs/contributing/publishing.md`; there is no committed checker).
 **Success criteria:**
 1. `release_version.py` maps `v1.0.0` and `v1.2.3-rc.1` to versions and rejects malformed tags, tests first.
 2. `-PreleaseVersion=X` sets the version of every module; without it the version stays `0.1.0-SNAPSHOT` and CI is unchanged.
@@ -1930,13 +1930,12 @@ Plans:
 2. Each published POM has name, description, URL, licence, developers and SCM; the licence entry stays a placeholder-free value only after the decision, and the plan says which fields wait.
 3. A test or script fails when a publishable module lacks the metadata or uses a different group.
 4. Nothing is uploaded to any remote repository.
-**Plans:** 4 plans
+**Plans:** 3 plans (replanned 2026-11-19: no committed checker; criterion 3 is met by scratch RED/GREEN evidence, the lasting guard is the failing lookup of a module's description in the shared POM block, nothing guards the group)
 
 Plans:
-- [ ] 170-01-PLAN.md — publication metadata and coordinates checker, test-first
-- [ ] 170-02-PLAN.md — shared POM metadata for every publication, verified with a temporary local publish
-- [ ] 170-03-PLAN.md — docs/PUBLISHING.md checked against the publish output; sbt and Mill metadata aligned
-- [ ] 170-04-PLAN.md — licence in every POM (waits for decision licence-choice), checker enforces it
+- [ ] 170-01-PLAN.md — shared POM metadata and Apache-2.0 licence for every Gradle publication, verified by a scratch check against a temporary local publish
+- [ ] 170-02-PLAN.md — sbt and Mill metadata aligned with the Gradle POM
+- [ ] 170-03-PLAN.md — docs/contributing/publishing.md checked against the publish output (after 170-01 and 170-02 are merged)
 
 ### Phase 226: KTLINT-02 — Bump ktlint to 2.0 and Empty the Unparseable List
 
