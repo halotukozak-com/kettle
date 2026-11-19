@@ -471,6 +471,7 @@ Full goals, requirements, success criteria and plan lists: [
 Maven Central rate-limit condition, `BOUNDS-02` method-level half a pre-existing open scope decision; neither
 is a new engineering gap, so the milestone completed with both recorded as known gaps rather than forcing a
 tick or a gap-closure phase).
+Addendum 2026-11-19: `COROUTINES-02/03/04` are Validated (23/24) after main run 44546793073; see the addendum in `v0.9-MILESTONE-AUDIT.md`.
 
 </details>
 
