@@ -1510,8 +1510,8 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 216-01-PLAN.md — static census across the eight areas
-- [ ] 216-02-PLAN.md — measurements for every suspect and the ranked table
+- [x] 216-01-PLAN.md — static census across the eight areas
+- [x] 216-02-PLAN.md — measurements for every suspect and the ranked table
 
 ### Phase 217: PERF-FIX-01 — Fix Proven Superlinear Sites
 
@@ -1527,7 +1527,7 @@ Plans:
 **Plans:** not yet sized (see list)
 
 Plans:
-- [ ] 217-01-PLAN.md — plans after Phase 216 (one per item group, whatever area the census ranks highest)
+- [x] 217-01-PLAN.md — plans after Phase 216 (one per item group, whatever area the census ranks highest)
 
 ### Phase 218: PERF-ALGO-01 — Pipeline Algorithm Review on Large Inputs
 
@@ -1849,8 +1849,8 @@ Plans:
 
 ## v0.33 Requirements
 
-- [ ] **PERF-01** (Phase 216): A committed census covers recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, each row with its input dimension and a measurement; harmless ones state their bound.
-- [ ] **PERF-02** (Phase 217): Each item the census proves superlinear or wasteful is fixed test-first, with emitted bytes unchanged (pickle pins, javap parity).
+- [x] **PERF-01** (Phase 216): A committed census covers recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, each row with its input dimension and a measurement; harmless ones state their bound.
+- [x] **PERF-02** (Phase 217): Each item the census proves superlinear or wasteful is fixed test-first, with emitted bytes unchanged (pickle pins, javap parity).
 - [ ] **PERF-03** (Phase 218): Per-stage cost of the pipeline is measured at three input sizes; every stage that grows faster than linear is fixed or accepted with a reason.
 - [ ] **PERF-04** (Phase 219): Guard tests keep each fixed item from regressing, and the contributor docs state the rules.
 

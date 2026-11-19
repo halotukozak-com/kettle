@@ -30,4 +30,4 @@ Targeted re-measurement (scalac -Werror over the derived jar; members failed / "
 
 differing outside the list: 0
 legs: 3.3.9 3.9.0 3.10.1 pass
-PR jobs: PENDING at time of writing (see SUMMARY / final report; line to be updated by the coordinator once green)
+PR jobs: all pass (main run 44546793073 on fe2b45727, 38/38 jobs green; the PR itself merged before its own run finished)
