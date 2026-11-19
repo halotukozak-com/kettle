@@ -1540,11 +1540,12 @@ Plans:
 1. Derivation wall-clock and allocations are measured at three input sizes (a small module, `arrow-core`, a stdlib-sized jar) and per stage (metadata extraction, mapping, emission, pickling, jar assembly), and the growth per stage is stated.
 2. Any stage whose cost grows faster than linear in class count or member count has a cause named in code (the data structure or the repeated scan) and a fix or an accepted-with-reason entry.
 3. The derived-jar cache and the parallel per-unit emission are checked for lost work (repeated derivation, repeated reads) and for shared mutable state.
-**Plans:** 2 plans
+**Plans:** 3 plans
 
 Plans:
-- [ ] 218-01-PLAN.md — per-stage measurement of the derivation pipeline at three input sizes plus stdlib subsets, growth per stage, named causes, lost-work and shared-state check of the cache and the parallel emission, KEEP/DROP decision per candidate (no source change)
-- [ ] 218-02-PLAN.md — fixes for the KEEP candidates test first with bytes unchanged, accepted entries for every other stage; parallel extraction and per-jar batching gated by dashboard decisions (default accept)
+- [x] 218-01-PLAN.md — per-stage measurement of the derivation pipeline at three input sizes plus stdlib subsets, growth per stage, named causes, lost-work and shared-state check of the cache and the parallel emission, KEEP/DROP decision per candidate (no source change)
+- [x] 218-02-PLAN.md — fixes for the KEEP candidates test first with bytes unchanged, accepted entries for every other stage; parallel extraction and per-jar batching gated by dashboard decisions (default accept)
+- [ ] 218-03-PLAN.md — batched jars per process and parallel extract/map, each kept only if the measured gain clears the noise floor; verifies cold/warm builds and the Compile/Runtime cache-miss race
 
 ### Phase 219: PERF-GUARD-01 — Growth Guards and Closure
 
