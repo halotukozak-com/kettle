@@ -1,5 +1,25 @@
 # Milestones
 
+## v0.26 Refactor, Cleanup & Idiomatic Kotlin III (Shipped: 2026-11-19)
+
+**Phases completed:** 5 phases (185-188, 192), 18 plans, all with a SUMMARY. Audit: tech_debt, no blockers
+(`milestones/v0.26-MILESTONE-AUDIT.md`). Timeline: 2026-11-14 → 2026-11-19.
+
+**Delivered:** A tested metrics and inspection census with a conflict map; the open duplication list closed (shared
+class-loading helper, redundant `jvmOwnerIsStatic`, Gradle probe boilerplate; PR #136); reinvented hex and digest helpers
+replaced by the stdlib after equivalence verdicts (PR #138); the largest engine files and functions split along documented
+seams (pickler 1767 to 646 lines with an identical TASTY hash snapshot, mapper, model, runtime-backing files and
+`RuntimeBackingPass`; PRs #74, #174, #175, #176, #169, #163, #213); every suppress removed or justified with a CI guard and a
+one-way ceiling (PR #165). Main CI runs 44524652767 and 44529663196: 37 of 38 jobs green; the red `test-launchers (Scala 3.9.0)`
+job is an HTTP 429 from Maven Central.
+
+**Accepted deviation:** the 10 javap differences in the `RuntimeBackingPass*` classes (plan 188-04) are accepted as final by the user.
+
+**Known debt:** headless IDEA inspection not run (recorded fallback); no VERIFICATION.md for phases 186-188 and 192; six files
+still above 500 lines and some long functions kept with reasons; javap differences for facade splits recorded as ACCEPTED;
+per-module test-count comparison skipped for several 188 plans (CI covers them). Idiomatic Kotlin and the type-driven
+migration queue moved to v0.30. Archive in `milestones/v0.26-ROADMAP.md` and `milestones/v0.26-REQUIREMENTS.md`.
+
 ## v0.23 Unsupported Constructs to Zero (Closed PARTIAL: 2026-11-17)
 
 **Phases completed:** 1 phase (151), 70 plans, all with a SUMMARY. No audit. Timeline: 2026-11-12 → 2026-11-17.

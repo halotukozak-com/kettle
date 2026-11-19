@@ -144,22 +144,9 @@ before any batch is migrated.
   reaches zero; (5) re-enable or replace the `@Disabled` tests of 999.2 (the Deep tests: design the fix early, implement after Phase 151 because it touches `RuntimeBackingSpec` and `Scala3TreePickler`; 999.4 moved to v0.29 by the user 2026-11-13). User decisions 2026-11-14 (DECISIONS-2026-11-14.md): "never" pins become documented intended negatives; upstream-blocked pins (scala/scala3#27176) get a separate counter; only small single-place mapper gaps get a fix phase (178-180), larger gaps go to a next-milestone list and the own-work budget is 0; Deep tests get both the pickler fix and a reduced depth with a growth-rate assertion; the `Weird name` case is refused early with a diagnostic. Phases 178-182 depend on Phase 177 (PR #64, the guard and budget file). The user approves the final scope
   before `/gsd:new-milestone` runs.
   <!-- phases: 999.2 -->
-- 📋 **v0.26 Refactor, Cleanup & Idiomatic Kotlin III (PLANNED, scope approved to plan by the user 2026-11-14; drafted 2026-11-13)** — user
-  request 2026-11-13: a future milestone for refactoring, code cleanup, removing duplicates, IntelliJ IDEA code
-  inspection, idiomatic Kotlin, and removing reinvented wheels. Starts after v0.25; the order is the user's and can
-  be swapped. Draft scope, building on the earlier sweeps (v0.19 production-ready audit, v0.20 refactor II) and on
-  the items they left open: (1) a fresh IDEA inspection run over every module (the IDE integration was not
-  reachable when this was drafted, so the inspection profile and the way to run it headless, for example
-  `idea inspect`, are to be settled first) with findings triaged by severity and by module; (2) duplicate
-  removal: the open code-duplication list (constants, type literals, `jvmOwnerIsStatic`, `URLClassLoader` use,
-  fixture descriptions, Gradle probes) plus `AnnotationNode.value` deduplication and the `RuntimeBackingPass.kt`
-  decomposition once the classfile/asm blocker clears; (3) reinvented wheels: hand-rolled helpers that the Kotlin
-  stdlib, kotlinx libraries or JDK already provide, found by a census and replaced one by one; (4) idiomatic Kotlin: MOVED to milestone v0.30 (user
-  decision 2026-11-13);
-  (5) smaller functions and files, for example splitting `Scala3TreePickler.defDef`, and trimming comment prose;
-  (6) the type-driven migration queue: MOVED to milestone v0.30 (value-class slice). Each slice is behaviour-preserving, proven the way 148-03..05 proved the ktlint format
-  (javap parity and per-module test counts before and after). The user approves the final scope before
-  `/gsd:new-milestone` runs.
+- ✅ **v0.26 Refactor, Cleanup & Idiomatic Kotlin III** — Phases 185-188, 192 (SHIPPED 2026-11-19; audit tech_debt, no blockers; the 10 javap
+  differences in `RuntimeBackingPass*` accepted by the user) — see [`.planning/milestones/v0.26-ROADMAP.md`](milestones/v0.26-ROADMAP.md) and
+  [`.planning/MILESTONES.md`](MILESTONES.md).
   <!-- phases: 185, 186, 187, 188, 192 -->
 
 - 📋 **v0.27 Repository Cleanup (PLANNED, scope approved to plan by the user 2026-11-14; drafted 2026-11-13)** — user request 2026-11-13: a
@@ -1181,94 +1168,9 @@ Plans:
   Closed 2026-11-16: PR #123 and PR #132 merged; `test-rest` green on 3.3.9, 3.9.0 and 3.10.1 in main run 43890381718 (about 2 min 30 s each, was about 10 min and red on 3.9.0); see 182-02-SUMMARY.md.
 
 
-### Phase 185: REFAC3-CENSUS-01 — Inspection and Metrics Census
+### Phases 185-188, 192: REFAC3 — shipped 2026-11-19 (v0.26)
 
-**Milestone**: v0.26
-**Goal:** The numbers behind every later slice exist: file and function sizes, the re-measured duplication list, a headless IDEA inspection triaged by module and severity, and a file-by-file conflict map against the open Phase 151 PRs.
-**Requirements**: REFAC3-01
-**Depends on:** none (read-only on sources, so it can start while Phase 151 PRs are open).
-**Success criteria:**
-1. A tested script lists files above 500 lines (13 at planning time) and functions above 40 lines per module; the thresholds are recorded as the milestone's targets.
-2. A headless IDEA inspection runs from the command line with a named profile and no quick-fixes applied, or its impossibility is recorded with the fallback; every finding is routed to Phase 186, 187, 188 or dropped with a reason.
-3. `SLICE-MAP.md` marks each slice file startable or `waits for Phase 151` from the changed files of the open PRs.
-**Plans:** 3 plans
-
-Plans:
-- [x] 185-01-PLAN.md — metrics script (tested) and measurements
-- [x] 185-02-PLAN.md — headless IDEA inspection and triage
-- [x] 185-03-PLAN.md — file-to-slice map and conflict map
-
-### Phase 186: REFAC3-DEDUP-01 — Remove Duplicate Helpers and Literals
-
-**Milestone**: v0.26
-**Goal:** The open duplication list is closed with no behaviour change: redundant arguments, class-body constants, well-known type constants, shared class-loading and annotation helpers, Gradle probe boilerplate.
-**Requirements**: REFAC3-02
-**Depends on:** Phase 185-03. Test sources and testkit first; main sources of engine modules only where SLICE-MAP.md says startable.
-**Success criteria:**
-1. `jvmOwnerIsStatic = true` remains only where it is deliberate (62 sites, 28 `= true`, each kept site listed with a reason). Class-body literal constants and well-known type constants need no work (0 sites remain; the Nothing literal at KotlinDecls.kt:210 moves to 188-05).
-2. The existing kettle-util `urlClassLoaderOf` is extended with a temp-dir/bytes variant used by the 7 emitter and testkit sites (10 files mention `URLClassLoader` in total); `AnnotationNode.value` is already single; the Gradle probe boilerplate in kettle-testkit and kettle-compiler-plugin build scripts is shared and the task graph is identical before and after.
-3. Every PR records javap parity differences=0 and per-testcase compare exit 0.
-**Plans:** 2 plans
-
-Plans:
-- [x] 186-01-PLAN.md — redundant `jvmOwnerIsStatic = true` in tests
-- [x] 186-02-PLAN.md — extend kettle-util class-loading helper, Gradle probe boilerplate
-
-### Phase 187: REFAC3-WHEELS-01 — Replace Reinvented Wheels
-
-**Milestone**: v0.26
-**Goal:** Hand-rolled helpers that the Kotlin stdlib, kotlinx or the JDK already provide are replaced, only where the replacement is proven equivalent.
-**Requirements**: REFAC3-03
-**Depends on:** Phase 185-03.
-**Success criteria:**
-1. A candidate table has an equivalence verdict per helper; no `unknown` remains, each resolved by a characterisation test run on both implementations.
-2. `equal` helpers are replaced and deleted module by module; `differs` helpers stay with a one-line reason.
-3. Per-testcase compare exit 0; any legitimate javap difference is in an ACCEPTED table with its characterisation test.
-**Plans:** 2 plans
-
-Plans:
-- [x] 187-01-PLAN.md — candidate census with equivalence verdicts
-- [x] 187-02-PLAN.md — replacement, module by module
-
-### Phase 188: REFAC3-SPLIT-01 — Smaller Functions and Files
-
-**Milestone**: v0.26
-**Goal:** The largest engine functions and files are split along documented seams with no change in emitted output.
-**Requirements**: REFAC3-04
-**Depends on:** Phase 185-03; per-plan `blockers:` name the Phase 151 PRs that must merge first (recheck `gh pr list` at the start of each plan); 188-04 also needs the classfile/asm blocker (this file, line 160 and the v2.x tech-debt note near line 745) cleared, otherwise it is recorded as deferred.
-**Success criteria:**
-1. `Scala3TreePickler.defDef` (97) and `pickleClass` (60) are at most 40 lines (`moduleClass` already is) and the file is under 800 lines; proven by a TASTY per-unit hash snapshot before and after (identical), javap differences=0 and per-testcase compare exit 0.
-2. RuntimeBackingSpecBuilders.kt (1351), Scala3Tree.kt (1040), ModuleFacadeRuntimeBacking.kt (969), FunctionMapping.kt (760), IrModuleExtractor.kt (733), KotlinDecls.kt (699), RuntimeBackingSpecCodec.kt (640), MetadataClassExtractor.kt (569), RuntimeBackingSpec.kt (562) and MetadataTypeMapperImpl.kt (514) each have an owning plan and are at most 500 lines (a target, not a CI gate) or accepted with a reason in an ACCEPTED list that `.planning/tools/code_metrics.py` is checked against; pure-move commits are separate from extraction commits; files whose PRs have merged or never conflicted (listed in the phase context) start first.
-3. RuntimeBackingPass.kt is decomposed when the blocker is clear, or the deferral is recorded with the issue link.
-**Plans:** 6 plans
-
-Plans:
-- [x] 188-01-PLAN.md — Scala3TreePickler split with TASTY hash proof
-- [x] 188-02-PLAN.md — runtime-backing files no open PR touches (CaseClassRuntimeBacking, ClassFileEditor, PlainAccessorRuntimeBacking, EnumRuntimeBacking; startable now)
-- [x] 188-03-PLAN.md — mapper, IR extractor and metadata-frontend files (FunctionMapping, ModuleMapping, ClassDefMapping, CompanionSynthesis, IrModuleExtractor, MetadataClassExtractor, MetadataModuleExtractor)
-- [x] 188-04-PLAN.md — RuntimeBackingPass.kt decomposition (blocked on classfile/asm)
-- [x] 188-05-PLAN.md — model files Scala3Tree.kt and KotlinDecls.kt: split by sealed family or accept; adds `KTypeRef.NOTHING` (the :210 Nothing literal)
-- [x] 188-06-PLAN.md — runtime-backing files that waited for PRs #40/#42, now merged (RuntimeBackingSpecBuilders, ModuleFacadeRuntimeBacking, RuntimeBackingSpecCodec, RuntimeBackingSpec)
-
-### Phase 192: REFAC3-SUPPRESS-01 — Remove or Justify Every Suppress
-
-**Milestone**: v0.26
-**Goal:** Every `@Suppress`, `@file:Suppress` and `@nowarn` in the repo is either removed or carries a comment with the reason, and a CI guard keeps it that way.
-**Requirements**: REFAC3-SUPPRESS-01
-**Depends on:** PR #55 merged (its verified keep-list is used, not redone) and PR #64 merged (guard pattern and the lint-job step); 192-02..04 depend on 192-01; 192-03 touches `AnnotationNode.value` only after the Phase 186 slice that dedupes it; 192-05 depends on 192-02..04. Per-plan `blockers:` name the open PRs (#40, #42, #48, #52, #58, #59, #60, #61, #68 on 2026-11-14) whose files a batch must leave until they merge; the list is in 192-CONTEXT.md.
-**Success criteria:**
-1. A tested guard (`.github/scripts/check_suppress_justification.py`, allow-list and ratchet budget file in `.github/`, arrow fixtures excluded) fails in the lint job on a suppress without a justification comment, proven red then green on a DRAFT PR.
-2. The 134 ktlint max-line-length suppresses are wrapped or extracted module by module, or covered by a file-scoped `.editorconfig` section the user approved at the single checkpoint, or kept with a comment.
-3. UNCHECKED_CAST, UNUSED_PARAMETER, DEPRECATION and the single-case test suppresses are removed or justified; the main-code ones (filename, `unused`, UnusedReceiverParameter, UnstableApiUsage, NOTHING_TO_INLINE) are renamed, deleted or justified, with javap `differences=0` for any renamed main file.
-4. At close the dashboard shows no unexplained suppress outside fixture input, the ceiling equals the final count, and compile with `allWarningsAsErrors` and `ktlintCheck` are green on CI.
-**Plans:** 5 plans
-
-Plans:
-- [x] 192-01-PLAN.md — justification guard script, allow-list and ratchet budget, lint-job wiring
-- [x] 192-02-PLAN.md — max-line-length cases (134), module by module (moot: commit e04c4a218 removed 130 via ktlint_ignore_back_ticked_identifier; 0 remain on main)
-- [x] 192-03-PLAN.md — UNCHECKED_CAST, UNUSED_PARAMETER, DEPRECATION and single-case test/fixture suppresses (moot: nothing left to change on main, see 192-03-SUMMARY.md)
-- [x] 192-04-PLAN.md — main-code suppresses: filename renames, `unused`, UnusedReceiverParameter, UnstableApiUsage, NOTHING_TO_INLINE (moot: nothing left to change on main, see 192-04-SUMMARY.md)
-- [x] 192-05-PLAN.md — closing: all justified, ceiling at the final number, contributor rule, dashboard note
+Phase details moved to [`.planning/milestones/v0.26-ROADMAP.md`](milestones/v0.26-ROADMAP.md); phase files stay in `.planning/phases/185-*`, `186-*`, `187-*`, `188-*`, `192-*`.
 
 ### Phase 189: CLEAN-FILES-01 — Remove Files Without Consumers
 
