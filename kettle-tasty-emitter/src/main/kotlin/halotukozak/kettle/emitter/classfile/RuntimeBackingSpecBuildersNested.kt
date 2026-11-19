@@ -38,28 +38,31 @@ import halotukozak.kettle.util.NonEmptyString
  */
 private fun standaloneNestedModuleSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
     mutableListOf<RuntimeBackingSpec>().also {
-        standaloneNestedModuleSpecsForFunction(NestedWalk(objectDef, null, it))
+        standaloneNestedModuleSpecsForFunction(NestedWalk(objectDef, null, null, it))
     }
 
 /**
  * One step of the walk over nested objects and classes: [objectDef], the owner of [objectDef] itself (`null` for a
  * top-level object, so an object hosted in a nested class companion qualifies its own nested objects by the real
- * chain `Outer$Mid$Deep$`, not by a flat `pkg.Mid`), and the one list every spec is appended to, so no level copies
- * the list below it.
+ * chain `Outer$Mid$Deep$`, not by a flat `pkg.Mid`), the internal name of [objectDef]'s own reference when the
+ * caller already knows it (`null` otherwise), so a nested object is named from its parent's name instead of by
+ * walking the whole owner chain again, and the one list every spec is appended to, so no level copies the list
+ * below it.
  */
 private data class NestedWalk(
     val objectDef: Scala3ObjectDef,
     val objectOwner: Scala3TypeRef?,
+    val objectInternalName: JvmInternalName?,
     val out: MutableList<RuntimeBackingSpec>,
 )
 
 private val standaloneNestedModuleSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
-    DeepRecursiveFunction { (objectDef, objectOwner, out) ->
+    DeepRecursiveFunction { (objectDef, objectOwner, objectInternalName, out) ->
         val pairedNames = objectDef.nestedClasses.map { it.simpleName }.toSet()
         val ownerRef = objectDef.ownRef(objectOwner)
+        val ownerInternalName by lazy { objectInternalName ?: JvmDescriptors.internalNameOf(ownerRef) }
         for (nested in objectDef.nestedObjects.filterNot { it.simpleName in pairedNames || it.isPrivate }) {
-            val nestedRef = Scala3TypeRef(null, nested.simpleName, owner = ownerRef)
-            val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
+            val nestedRootInternalName = ownerInternalName.child(nested.simpleName.toString())
             val facade = RuntimeBackingSpec.facadeForwarders(nested)
             out += ModuleFacade(
                 rootInternalName = nestedRootInternalName,
@@ -71,7 +74,7 @@ private val standaloneNestedModuleSpecsForFunction: DeepRecursiveFunction<Nested
                     ?.let { JvmDescriptors.internalNameOf(it) },
                 interfaceInternalNames = nested.traitParents.map { JvmDescriptors.internalNameOf(it) },
             )
-            nestedSpecsForFunction.callRecursive(NestedWalk(nested, ownerRef, out))
+            nestedSpecsForFunction.callRecursive(NestedWalk(nested, ownerRef, nestedRootInternalName, out))
         }
     }
 
@@ -126,7 +129,7 @@ internal fun plainAccessorsSpec(
  * [standaloneNestedModuleSpecsFor].
  */
 internal fun nestedSpecsFor(objectDef: Scala3ObjectDef): List<RuntimeBackingSpec> =
-    mutableListOf<RuntimeBackingSpec>().also { nestedSpecsForFunction(NestedWalk(objectDef, null, it)) }
+    mutableListOf<RuntimeBackingSpec>().also { nestedSpecsForFunction(NestedWalk(objectDef, null, null, it)) }
 
 private fun Scala3ObjectDef.ownRef(owner: Scala3TypeRef?): Scala3TypeRef = if (owner ==
     null
@@ -138,7 +141,7 @@ private fun Scala3ObjectDef.ownRef(owner: Scala3TypeRef?): Scala3TypeRef = if (o
 
 private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
     DeepRecursiveFunction { walk ->
-        val (objectDef, _, out) = walk
+        val (objectDef, _, _, out) = walk
         for (cls in objectDef.nestedClasses.filterNot { it.isPrivate }) {
             val nestedRef =
                 // a nested class always has an owner when its parent is being walked
@@ -190,7 +193,7 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                 }
             }
             out += ownSpecs
-            if (nestedCompanion != null) callRecursive(NestedWalk(nestedCompanion, cls.owner, out))
+            if (nestedCompanion != null) callRecursive(NestedWalk(nestedCompanion, cls.owner, null, out))
         }
         standaloneNestedModuleSpecsForFunction.callRecursive(walk)
     }
