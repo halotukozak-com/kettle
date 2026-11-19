@@ -1,5 +1,6 @@
 package halotukozak.kettle.testkit.consumer
 
+import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -11,7 +12,6 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import java.io.File
-import java.util.zip.ZipFile
 
 /**
  * Proves every module of the Arrow census resolves to a class path at the one pinned release: the
@@ -95,16 +95,8 @@ class ArrowCensusWiringTest {
         .filter { it.isNotBlank() }
         .map(::File)
 
-    private fun classEntries(module: String): Set<String> = probeJars(module)
-        .flatMap { jar ->
-            ZipFile(jar).use { zip ->
-                zip
-                    .entries()
-                    .asSequence()
-                    .map { it.name }
-                    .toList()
-            }
-        }.toSet()
+    private fun classEntries(module: String): Set<String> =
+        probeJars(module).flatMapTo(mutableSetOf()) { jar -> ZipFile(jar).names }
 
     @TestFactory
     fun `every census module resolves a class path`(): List<DynamicTest> = modules.map { module ->
