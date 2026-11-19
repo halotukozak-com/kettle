@@ -193,12 +193,9 @@ class TypeParameterScope private constructor(private val frames: List<Map<Int, S
  * [MetadataTypeMapperImpl]'s own public surface, extracted so a composing class (e.g. [MetadataClassExtractor],
  * [MetadataMemberExtractor]) can take this interface rather than the concrete impl and delegate to a held
  * instance (`: MetadataTypeMapper by types`), calling [toKotlin] and friends unqualified instead of wrapping
- * every call site in `types.run { ... }`. This is
- * purely a dispatch-receiver convenience: the `context(KSourceLocation, TypeParameterScope)` parameters
- * [toKotlin] (on [KmType]/[KmTypeParameter]/[KmValueParameter]) still require remain exactly as declared --
- * delegation resolves the receiver, never a context value, so a caller still needs those two values in
- * scope (an enclosing `context(...)` parameter list, or an explicit `context(...) { }` block) exactly as
- * before this interface existed.
+ * every call site in `types.run { ... }`. This is purely a dispatch-receiver convenience: delegation
+ * resolves the receiver, never a context value, so a caller still needs the
+ * `context(KSourceLocation, TypeParameterScope)` values [toKotlin] requires in scope.
  */
 interface MetadataTypeMapper {
     context(location: KSourceLocation, scope: TypeParameterScope)
@@ -240,8 +237,7 @@ private class ResolvedTarget(
  * `"kettle/aliasfix/AtomicRef"`) to the facade base name ([halotukozak.kettle.model.intermediate.KFileDecl.facadeBaseName])
  * it will be emitted under -- built by the caller ([MetadataModuleExtractor]'s own pre-pass) BEFORE this
  * mapper runs. It scopes [KTypeAbbreviation] recovery to a jar-LOCAL alias only; a consumed alias (stdlib's
- * own `ArrayList`/`HashMap`/etc.) is never in this map, so it keeps expanding with no abbreviation, exactly
- * as it always has.
+ * own `ArrayList`/`HashMap`/etc.) is never in this map, so it keeps expanding with no abbreviation.
  */
 class MetadataTypeMapperImpl(
     private val index: ClasspathIndex,
@@ -254,7 +250,7 @@ class MetadataTypeMapperImpl(
      * expand-at-use-site behavior exactly, so the reference built below always carries the EXPANDED
      * identity. [abbreviationOfFunction] additionally recovers the alias name itself (never its expansion) when the
      * jar-locality scoping rule holds (see [localAliases], [expandsToPlatformClass]) -- every other call
-     * site keeps `abbreviation == null`, unchanged from before this field existed.
+     * site keeps `abbreviation == null`.
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
     override fun KmType.toKotlin(): KTypeRef = toKotlinFunction(this, TypeMappingContext(location, scope))
@@ -297,8 +293,8 @@ class MetadataTypeMapperImpl(
      * replaced by its sound substitute (see [KTypeRef.starProjectionSubstitute]) against [target]'s own
      * declared type parameter at that slot. [target] is null for an unresolved or built-in classifier, which
      * leaves every slot without a substitute. If even one star in this list has no substitute, the whole
-     * list drops every star, exactly as before this rule existed -- this guarantees the result never carries
-     * a different arity than the declaration without a sound reason for every slot.
+     * list drops every star, so the result never carries a different arity than the declaration without a
+     * sound reason for every slot.
      */
     private val typeArgumentsOfFunction:
         DeepRecursiveFunction3<KmType, ResolvedTarget, TypeMappingContext, List<KTypeRef>> =
@@ -342,8 +338,7 @@ class MetadataTypeMapperImpl(
                 // classifier (missing from an incomplete classpath) is still diagnosed below, after typeArguments.
                 // `name` is the raw, dot-joined metadata ClassName (e.g. "arrow/core/Either.Left" for a nested
                 // sealed subclass) but ClasspathIndex.resolve is always keyed by the $-joined ASM internal name --
-                // toAsmInternalName() normalizes the lookup key only; `name` itself (and packageName/simpleName
-                // below) stays untouched, so KTypeRef's own dot-nested simpleName is unaffected.
+                // toAsmInternalName() normalizes the lookup key only; `name` itself stays untouched.
                 val resolved = ifOrNull(!name.isKnownUnbackedBuiltin()) { index.resolve(name.toAsmInternalName()) }
                 val kmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
                 val typeArguments =
@@ -382,10 +377,8 @@ class MetadataTypeMapperImpl(
                     isNullable = type.isNullable,
                     isInterface = isInterface,
                     isValueClass = isValueClass,
-                    // `KmClass.inlineClassUnderlyingType`/`.inlineClassUnderlyingPropertyName` is a more direct
-                    // candidate for this read, but this reads the primary constructor's single parameter instead,
-                    // mirroring `IrModuleExtractor.toKTypeRef`'s own
-                    // `primaryConstructor?.parameters?.singleOrNull{...}` shape exactly.
+                    // Reads the primary constructor's single parameter, mirroring `IrModuleExtractor.toKTypeRef`'s
+                    // own `primaryConstructor?.parameters?.singleOrNull{...}` shape.
                     valueClassUnderlying = ifOrNull(isValueClass) {
                         callRecursive(valueClassUnderlyingOfFunction, kmClass, bundle.location)
                     },
@@ -399,8 +392,7 @@ class MetadataTypeMapperImpl(
      * the jar-locality precondition half of [abbreviationOfFunction]'s scoping rule. `kotlin-stdlib` itself declares
      * many JVM `actual typealias`es straight to Java classes (`ArrayList`, `HashMap`, `Exception`,
      * `Comparator`, ...) -- this check alone is NOT enough to safely preserve an alias name (see
-     * [abbreviationOfFunction]'s own KDoc); it only answers "does this type's real classifier resolve as Java, not
-     * Kotlin-authored metadata".
+     * [abbreviationOfFunction]'s own KDoc).
      */
     override fun KmType.expandsToPlatformClass(): Boolean {
         val classifier = classifier
@@ -468,16 +460,14 @@ class MetadataTypeMapperImpl(
      * merely reads off `superTypes` verbatim) -- `@Metadata`'s `KmTypeParameter.upperBounds` is genuinely
      * empty for the same unbounded case. This is the type-parameter-level sibling of
      * `MetadataClassExtractor`'s own already-documented `kotlin.Any` implicit-superclass rule -- the same
-     * synthesis, applied here so `KTypeParam.upperBounds` matches the IR oracle exactly.
+     * synthesis, applied here so `KTypeParam.upperBounds` matches the IR oracle.
      */
     context(location: KSourceLocation, scope: TypeParameterScope)
     override fun KmTypeParameter.toKotlin(): KTypeParam = KTypeParam(
         name = NES(name),
         variance = variance.toKotlin(),
         upperBounds = upperBounds.takeIf { it.isNotEmpty() }?.map { it.toKotlin() }
-            // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable),
-            // per the language spec -- confirmed here by direct equality against the IR oracle's own
-            // synthesized bound.
+            // Kotlin's own default upper bound for an unbounded type parameter is `Any?` (nullable).
             ?: [KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any"), isNullable = true)],
         isReified = isReified,
     )
@@ -494,7 +484,7 @@ class MetadataTypeMapperImpl(
      * shape, with the one deliberate refinement `PRIVATE_TO_THIS -> KVisibility.PRIVATE` (closest semantic
      * match — still hidden from a Scala consumer). `Visibility.LOCAL` is structurally unreachable at this
      * layer (a local declaration lives inside a function body, which metadata does not model at all) but
-     * falls through the same defensive `else`, per this project's "never assume, always defend" convention. */
+     * falls through the same defensive `else`. */
     override fun Visibility.toKotlin(): KVisibility = when (this) {
         Visibility.PUBLIC -> KVisibility.PUBLIC
         Visibility.PROTECTED -> KVisibility.PROTECTED
