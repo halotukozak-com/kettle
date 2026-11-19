@@ -42,13 +42,8 @@ import org.objectweb.asm.Label
  * Generates real, executable JVM bytecode for a `$package` facade or a plain Kotlin `object`'s module
  * class: `MODULE$` (from [ClassFileEditor.moduleClass]) plus one thin forwarding method per member.
  *
- * This is the THIRD and simplest of Kettle's three runtime-backing shapes — no field reads, no branching,
- * no `StackMapTable` complexity, just `<load args>; INVOKESTATIC|INVOKEVIRTUAL; <return>`. It closes the
- * `NoSuchFieldError: MODULE$` gap carried forward for `$package` facades and plain objects, whose
- * module class Kettle previously wrote as [KettleClassFileWriter.emptyClass]'s zero-member stub. Follows
- * [CaseClassRuntimeBacking]'s own never-trust-a-computed-descriptor-over-the-real-class-file rule: a
- * forwarder is emitted ONLY when the real, kotlinc-emitted host `.class` declares the exact
- * `name + descriptor` it targets, with the expected `STATIC`-ness — anything else is SKIPPED with a
+ * Following [CaseClassRuntimeBacking], a forwarder is emitted ONLY when the real, kotlinc-emitted host `.class`
+ * declares the exact `name + descriptor` it targets, with the expected `STATIC`-ness — anything else is SKIPPED with a
  * reason rather than emitted as bytecode that lies (a wrong forwarder is a `NoSuchMethodError` at the
  * consumer's runtime, which no typecheck catches).
  *
@@ -57,8 +52,6 @@ import org.objectweb.asm.Label
  * // static host (a file facade): ALOAD 1..N; INVOKESTATIC host.name descriptor; <return>
  * // instance host (a plain object): GETSTATIC host.INSTANCE Lhost;; ALOAD 1..N; INVOKEVIRTUAL host.name descriptor; <return>
  * ```
- * `loadArgs` is copied verbatim from [CaseClassRuntimeBacking] (it advances by `Type.size`, which is what
- * makes `long`/`double` parameters land in the right slots).
  */
 internal object ModuleFacadeRuntimeBacking {
     /** [apply]'s payload. [moduleBytes] is the freshly built module class; [skippedMembers] names every
@@ -70,7 +63,6 @@ internal object ModuleFacadeRuntimeBacking {
         val extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
     )
 
-    /** Loads `descriptors` onto the stack starting at [firstSlot], advancing by each type's real slot width. */
     private fun MethodVisitor.loadArgs(args: List<Type>, firstSlot: Int) = args.fold(firstSlot) { slot, arg ->
         visitVarInsn(arg.getOpcode(Opcode.ILOAD), slot)
         slot + arg.size
@@ -200,7 +192,6 @@ internal object ModuleFacadeRuntimeBacking {
         'D' to NewArrayType.DOUBLE,
     )
 
-    /** Pops the length and pushes a new array: `NEWARRAY` for a primitive-array descriptor, else `ANEWARRAY`. */
     private fun MethodVisitor.visitNewArray(elementInternalName: JvmInternalName) {
         if (elementInternalName.isPrimitiveArrayDescriptor) {
             visitIntInsn(Opcode.NEWARRAY, NEW_ARRAY_TYPES.getValue(elementInternalName.toString()[1]).underlying)
@@ -521,9 +512,6 @@ internal object ModuleFacadeRuntimeBacking {
         return found
     }
 
-    /** Reads [hostClassBytes]' declared method members (name+descriptor -> is-static, is-public) via the
-     *  shared `readDeclaredMembers` walker. */
-
     private fun readHostAccess(hostClassBytes: ByteArray) = buildMap {
         ClassReader(hostClassBytes).visit(
             onMethod = { access, name, descriptor ->
@@ -590,7 +578,6 @@ internal object ModuleFacadeRuntimeBacking {
                 "moduleInternalName='null' -- not a usable ModuleFacade spec",
         )
 
-        // One real-class read per distinct host, not per member.
         val hostShapes = mutableMapOf<JvmInternalName, Map<NonEmptyString, AccessFlag>?>()
 
         fun shapeOf(host: JvmInternalName): Map<NonEmptyString, AccessFlag>? = hostShapes.getOrPut(host) {
@@ -781,13 +768,6 @@ internal object ModuleFacadeRuntimeBacking {
                         else -> {
                             // Companion-facade gap: a COMPANION's singleton
                             // is a named static field on its OUTER class (`GETSTATIC outer.<CompanionName>`),
-                            // never an INSTANCE field on the companion class itself -- mirrors
-                            // CaseClassRuntimeBacking's own identical branch. Before this fix, a plain
-                            // class's own companion facade (now built by `allFor`'s `companionFacadeSpec`)
-                            // was the FIRST caller to ever reach this INSTANCE-only branch with a companion
-                            // host, producing bytecode that read a real, reproduced
-                            // `NoSuchFieldError: <Companion> INSTANCE` -- a companion class never declares
-                            // one.
                             if (companionOuterInternalName != null && companionFieldName != null) {
                                 visitFieldInsn(
                                     Opcode.GETSTATIC,
@@ -835,12 +815,6 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
 
-            // One thin forwarder per suspend member -- IDENTICAL loadArgs/INVOKESTATIC|INVOKEVIRTUAL/
-            // emitReturn body shape the spec.facade.forwarders loop above already uses (measured directly: a
-            // suspend forwarder's real ABI, one extra trailing reference parameter and an Object return, is
-            // already handled correctly by this SAME mechanism with zero new emission code). Verified by
-            // SuspendRuntimeBacking.resolve FIRST, whose own skip reason is "suspend forwarder"-prefixed, so a
-            // suspend-specific real-descriptor mismatch is diagnosable as such in a build log.
             for (forwarder in spec.facade.suspendForwarders) {
                 when (
                     val resolved = SuspendRuntimeBacking
@@ -903,11 +877,6 @@ internal object ModuleFacadeRuntimeBacking {
                                     )
                                 }
 
-// A suspend function's own synchronous fast-path return -- a genuine, direct,
-                                // non-nullable kotlin.Result<T> -- needs the COROUTINE_SUSPENDED-check-then-box-impl
-                                // sequence kotlinc's own compiled invokeSuspend already uses at this exact position
-                                // (measured directly); every OTHER suspend forwarder keeps the plain, unmodified
-                                // emitReturn shape.
                             }
                             // A suspend function's own synchronous fast-path return -- a genuine, direct,
                             // non-nullable kotlin.Result<T> -- needs the COROUTINE_SUSPENDED-check-then-box-impl
@@ -925,11 +894,6 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
 
-            // One new reduced-arity INSTANCE method per trailing-
-            // default-suffix overload (default-value half) -- identical body shape to CaseClassRuntimeBacking's own use of
-            // DefaultForwarderRuntimeBacking, just landing on THIS (facade/module/companion) class
-            // instead of a real root class. Verified against the real host's own compiled bytes before
-            // being emitted -- never bytecode that lies.
             val rewrittenDefaultBridges =
                 mutableMapOf<Pair<NonEmptyString, Descriptor>, ReifiedClassVariantRewriter.Result>()
             for (declared in spec.facade.defaultForwarders) {
@@ -975,11 +939,6 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
 
-            // One new INSTANCE method per operator-alias forwarder -- identical shape to
-            // this object's own use of DefaultForwarderRuntimeBacking just above, just calling through
-            // to the real, unchanged, plain-named method (INVOKEVIRTUAL, no mask/dummy suffix) instead
-            // of bouncing through kotlinc's own `$default`. Verified against the real host's own
-            // compiled bytes before being emitted -- never bytecode that lies.
             for (alias in spec.facade.operatorAliases) {
                 val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
                 if (reason != null) {
@@ -991,10 +950,6 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
 
-            // One new INSTANCE method per direct-position kotlin.Result box/unbox bridge -- identical
-            // shape to this object's own use of OperatorAliasRuntimeBacking just above, plus the
-            // unbox-impl/box-impl steps real kotlinc never inserts itself at this position. Verified
-            // against the real host's own compiled bytes before being emitted -- never bytecode that lies.
             // Same real, measured gap InlineBodyTransplantRuntimeBacking's own KDoc describes
             // (IllegalAccessError on kotlin.Result.Companion.success/.failure, both `public inline fun`
             // compiled to a `private` JVM method) -- `verify` below only confirms EXISTENCE and
@@ -1052,10 +1007,6 @@ internal object ModuleFacadeRuntimeBacking {
                 }
             }
 
-            // One new method per getter-less, @JvmField-hoisted companion val -- identical
-            // verify-then-emit shape to spec.facade.operatorAliases just above, targeting a real STATIC FIELD
-            // instead of a real method. Verified against the real field owner's own compiled bytes
-            // before being emitted -- never bytecode that lies.
             for (forwarder in spec.facade.fieldForwarders) {
                 val reason = CompanionFieldRuntimeBacking.verify(
                     forwarder,
