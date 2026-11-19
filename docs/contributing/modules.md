@@ -270,6 +270,8 @@ delivery-correctness one — see `feature-parity.md`). `kettleVersion` in `build
 literal kept in sync with the root Gradle build's own `version`; there is no automated single source of
 truth across the Gradle/Mill boundary.
 
+The published coordinates of every module and both plugins are listed in [`publishing.md`](publishing.md).
+
 **Not yet added (planned or explicitly out of scope):**
 
 - **A scala-cli plugin/wrapper** — not planned. scala-cli exposes no post-resolution extension point at all,
