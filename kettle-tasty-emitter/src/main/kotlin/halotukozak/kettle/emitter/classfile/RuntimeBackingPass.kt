@@ -127,10 +127,9 @@ object RuntimeBackingPass {
             .takeIf(store::exists)
             ?.let(store::read)
 
-        /** Writes [moduleBytes] to the module class file [module] names, creating its directory. */
+        /** Writes [moduleBytes] to the module class file [module] names. */
         private fun writeModuleClass(module: JvmInternalName, moduleBytes: ByteArray): Path {
             val moduleClassFile = rootDir.resolve("$module.class")
-            Files.createDirectories(moduleClassFile.parent)
             store.write(moduleClassFile, moduleBytes)
             return moduleClassFile
         }
