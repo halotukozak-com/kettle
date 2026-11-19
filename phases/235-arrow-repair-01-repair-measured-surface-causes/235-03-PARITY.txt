@@ -1,0 +1,26 @@
+235-03 PARITY (PR https://github.com/halotukozak-com/kettle/pull/228, branch fix/tasty-unreadable-classes, head b9fac566f, cut commit 04153f422)
+SCRATCH: /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad
+
+1. TASTY hash snapshot (hook placed in Scala3TastyEmitter.emit because the Scala3TreePickler.pickle anchor of the old tool no longer exists; hook reverted, tree clean).
+   Suites: emitter Scala3TreePicklerTest, *ShapeAcceptanceTest, *RuntimeBackingTest, Scala3TastyEmitterTest; consumer DerivedJarAssemblerTest, DeterministicAssemblyTest.
+   before 51 units, after 51 units (235-03-tasty-before.tsv, 235-03-tasty-after.tsv); diff: 0 differing units.
+2. Derived-jar digests (scratch test; before = cut commit worktree, after = branch): 5 jars, 394 .tasty entries per side.
+   Differing .tasty entries: 35 = the 18 unreadable Arrow classes (arrow-core 5, jackson 10, eval 1, fx-coroutines 2) + 17 kotlin-stdlib classes with an applied class parent.
+   Normalised TastyPrinter diff of all 35: only type-tree lines (APPLIEDtype/TYPEREF/TERMREFpkg/THIS) differ; 0 entries with any other line kind.
+3. javap-parity (kettle-tasty-emitter): compared=972, differences=2: Scala3TreePickler (constructorApply gains an owner parameter and a $default) and the new TastyUnreadableGroupsTest class.
+4. Hygiene: check_detekt_ratchet, check_suppress_justification, check_known_gaps exit 0; detektMain/detektTest green; ktlintCheck green; ci.yml version-literal snippet exit 0; text-rule grep of added lines and commit messages: 0 matches.
+5. Targeted consumer measurement, 5 modules (arrow-core, eval, fx-coroutines, jackson, jackson2), consumer lane with widened smoke helper overlaid in scratch:
+   tasty-unreadable: before 28, after 0 on 3.3.9, 3.9.0, 3.10.1.
+   SCALACSUM (total ok failed unreferenced), 3.9.0 = 3.10.1: core 1160/731/5/424, eval 282/234/15/33, fx-coroutines 276/141/7/128, jackson 156/137/14/5, jackson2 154/136/13/5.
+   3.3.9 differs only by type-alias reference failures (core 15 failed, fx-coroutines 10 failed).
+   NEW causes surfaced (were hidden behind the unreadable entry; not fixed here; feed 214-02):
+   - `<Case>.copy`: "X is not defined in inferred type X[...]" (Either.Left/Right, Ior.Both/Left/Right, Eval.Memoize/Now/Always/Defer, SuspendEval.*, Race3.*, ExitCase.*)
+   - Eval.Later: value "must be called with ()", copy "Cannot resolve reference to type arrow.eval.type.Later"
+   - jackson/jackson2: "Missing type parameter for ValueDeserializer/JsonDeserializer" (resolver methods, createContextual, ElementDeserializer)
+   - fx-coroutines: Resource$package.resource "does not take parameters"
+6. PR jobs, final run on head b9fac566f: build, detekt, lint, resolve matrix, showcase, test-rest, test-plugin, test-gradle-plugin, plugin on Kotlin 1.9/2.0/2.1/2.2/2.3/2.4, collect-reports: pass; test-launchers: skipping; CodeRabbit: pass (review rate limited).
+   First run (head 0971daeb4): test-rest failed on Http4kConsumerProofTest "classParentApply bytes now write tag 161" (expected 2 applied tags, found 1 because the owner is now unapplied); test updated to expect 1 in b9fac566f, rerun green.
+
+differing outside the list: 0
+PR jobs: all pass
+legs: 3.3.9 3.9.0 3.10.1 pass

@@ -1,0 +1,10 @@
+# 235-03 Summary: tasty-unreadable classes
+
+Status: DONE (code), PR #228 open and green on its PR jobs; awaiting the user's merge. Requirement ARROW-13 must NOT be ticked until plan 08 regenerates the measurement.
+
+- Diagnosis: VERDICT generator-bug, one group of 28 (arrow-core 5, jackson 10, jackson2 10, arrow-eval 1, arrow-fx-coroutines 2). All fail with `ClassCastException: AppliedType cannot be cast to TypeRef` in tasty-query `TreeUnpickler.readTypeRef` on the parent-constructor SELECTin. Cause: `Scala3TreePickler.constructorApply` wrote the owner as a copy of the NEW type, which is applied for a parent with type arguments; dotc writes the unapplied class. scalac accepts both; only tasty-query rejects.
+- Fix (PR #228, head b9fac566f): `classParentApply` writes the owner as the unapplied parent; unapplied parents byte-identical. Tests first: TastyUnreadableGroupsTest (3 of 4 red on main) and ArrowTastyReadableProofTest (2 red); green 4/4 and 2/2 on 3.3.9, 3.9.0, 3.10.1. Http4kConsumerProofTest byte probe now expects 1 applied tag.
+- Parity: TASTY snapshot 51 units before/after, 0 differ; derived jars 394 .tasty entries, 35 differ (18 Arrow, 17 kotlin-stdlib), all only applied-to-unapplied type-tree lines; javap-parity 972 classes, 2 expected differences. Targeted measurement tasty-unreadable 28 -> 0 on all three legs.
+- Gaps: ArrowTastyReadableProofTest gates only arrow-core and arrow-eval (jackson and fx-coroutines covered by measurement only); PR ran only the default Scala leg; Jackson count not re-measured after the star-projection fix.
+- Newly visible causes for the classification plan: `<Case>.copy` not defined in inferred type; Eval.Later value/copy; Jackson missing type parameter for ValueDeserializer/JsonDeserializer; `Resource$package.resource` does not take parameters. Remaining scalac failures on 3.9.0/3.10.1: core 5, eval 15, fx-coroutines 7, jackson 14, jackson2 13 (3.3.9: core 15, fx-coroutines 10 from type-alias references).
+- Process: agent could not write to `.planning`; DIAGNOSIS and PARITY copied from scratch by the orchestrator.
