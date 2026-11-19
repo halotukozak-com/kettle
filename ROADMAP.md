@@ -1687,15 +1687,15 @@ Plans:
 
 ### Phase 168: REPO-FILES-01 — Licence and Community Files
 
-**BLOCKED on the user's licence decision** (dashboard decision `licence-choice`, queued 2026-11-14). Do not pick a licence in the plan.
+Licence decided 2026-11-15: Apache-2.0, no file headers (dashboard `licence-choice` = apache2, `licence-headers` = none); `LICENSE` and `NOTICE` are already on main. Security channel: GitHub private vulnerability reporting (`security-contact` = github-advisory); the user enables the setting before the repository goes public.
 **Goal:** The repository carries a licence and the standard community files.
 **Requirements**: DOCS-04
-**Depends on:** the licence decision; Phase 169 third-party licence results (the chosen licence must be compatible with the dependencies).
+**Depends on:** Phase 169 third-party licence results (the chosen licence must be compatible with the dependencies).
 **Success criteria:**
 1. `LICENSE` holds the chosen licence text unchanged; the README and the published POM metadata name it (POM part checked in Phase 170); the file-header decision (headers or none) is the user's answer, applied or consistently not applied.
 2. `CONTRIBUTING.md` (build, test, format commands that were run), `SECURITY.md` (a private reporting channel the user named) and issue and PR templates (`CODE_OF_CONDUCT.md` deferred by the user 2026-11-19) exist under `.github/`; the contact address is supplied by the user, not invented.
-3. The templates render (checked on a draft in the private repo, no comments posted) and the commands in `CONTRIBUTING.md` match `docs/CI.md`.
-**Plans:** 0 plans
+3. The templates render (the PR template and issue forms apply from the default branch, so the final look is after the user's merge; the pull request is opened non-draft, no comments posted) and the commands in `CONTRIBUTING.md` match `docs/contributing/ci.md`.
+**Plans:** 4 plans (3 waves)
 
 ### Phase 169: PUBLIC-AUDIT-01 — Public-Readiness Audit
 
