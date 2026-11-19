@@ -2226,3 +2226,14 @@ Plans:
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
 
+
+### Phase 999.11: Make derived forwarders call the Kotlin accessor when a field-backed property has a custom getter or setter body (BACKLOG, decided 2026-11-19: fix in the next engine-fix milestone, site limitation entry already written)
+**Goal:** A Kotlin property with a backing field and a custom accessor body (for example `var celsius: Int` with `set(value) { field = value.coerceIn(-50, 50) }`) behaves the same from Scala as from Kotlin. Today the derived Scala forwarders `celsius()` and `celsius_$eq` read and write the private field directly, so the accessor body is skipped silently (`thermostat.celsius = 90` then reads 90 instead of 50). A computed property without a backing field is not affected (its forwarders call `getX`/`setX`).
+**Evidence:** found 2026-11-19 while building the site's "Custom getters and setters" example; `javap` on the derived jar shows `getCelsius`/`setCelsius` keep the Kotlin bodies while the Scala forwarders bypass them; the real run printed 90 where the Kotlin semantics give 50. Silent behaviour change, so worse than a refusal.
+**Method (to scope when promoted):** measurement first: hand-write the Scala forwarder that calls `getX`/`setX` against a real derived jar on Scala 3.3.9, 3.9.0, 3.10.1; classify the shapes (val vs var, private setter, `lateinit`, `const`, delegated, default accessor with no body, custom getter only, custom setter only, inline-class types, `@JvmField` which has no accessor to call); decide whether to call the accessor only when the body is custom or always; keep emitted behaviour for default accessors byte-identical (parity proof); tests first with the Thermostat example; then remove the bullet from `docs/guide/feature-parity.md` and extend the site's Custom getters and setters card with the field-backed variant. Related: the v2.6 gap candidates pool in memory.
+**Status of the user-facing note:** a bullet at the top of "Known gaps and limitations found along the way" in `docs/guide/feature-parity.md` exists on the local branch `feat/docs-site-landing` (commit 5abf4a8dc, not pushed); it reaches main with the site branch push.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
