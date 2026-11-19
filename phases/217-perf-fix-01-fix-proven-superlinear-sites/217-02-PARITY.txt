@@ -124,3 +124,10 @@ PROBE arrow iter=6 emit ms=53 alloc=64M | allFor-again ms=8 alloc=21M specs=69 |
  Emission stage and total wall: unchanged by this change (no parallelism); not re-measured.
 
 8. Parallel emission (the third item): NOT implemented. Audit verdict VERDICT: SHARED STATE FOUND (217-02-AUDIT.md): sections A (no shared mutable state reachable), B (small 256 KB stack emits both jars) and C (write sets pairwise disjoint: stdlib 936 paths/293 units, arrow-core 165 paths/43 units, zero overlaps) came out clean, but D (new coroutines dependency vs sbt, Mill, offline test repository legs) could not be shown to need no change outside kettle-consumer, so the gate stopped it. Kettle-consumer build.gradle.kts is unchanged. No worker-count digests exist for that reason.
+
+6. Parallel emission (head f7cbf9c46; PR head after merge of main 01b2be8be)
+ TASTY snapshot: before=118 after=118 differences=0, sha256 dc58885ba46d58f141265ba12fc82e17f45cd095f412ddb23bc6689b3ac5c1d1 (same as sections 1).
+ Real jars at workers 1, 2, 4, 8: every digest line (jar sha256, skipped count, skippedListSha, backed, tastyCount, tastyAllSha) identical to the sequential before file for stdlib and arrow-core (stdlib jar 8914c946d4a63a839ee6a1ffb4f962602386fb1ebe826dcea215f4514017c311, arrow-core jar dcacaa235fbb6cb3cb6dbd250afebc2a1ce147d72a33c5bbf1c3cb60ce1e1623).
+ Whole-assemble wall ms (warm, 2nd pass): stdlib 1264 / 1112 / 1030 / 1028; arrow-core 232 / 197 / 201 / 200 (workers 1/2/4/8). Cold first pass at 1 worker: stdlib 3061, arrow-core 317.
+ ParallelEmissionTest (6 tests) and the consumer suite green locally; ktlint and detekt green; CI see SUMMARY.
+ javap parity for the new head was not re-run (new class set limited to DerivedJarAssembler and its lambdas, ParallelEmissionTest).
