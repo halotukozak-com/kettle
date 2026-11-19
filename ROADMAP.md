@@ -1539,11 +1539,11 @@ Plans:
 1. Derivation wall-clock and allocations are measured at three input sizes (a small module, `arrow-core`, a stdlib-sized jar) and per stage (metadata extraction, mapping, emission, pickling, jar assembly), and the growth per stage is stated.
 2. Any stage whose cost grows faster than linear in class count or member count has a cause named in code (the data structure or the repeated scan) and a fix or an accepted-with-reason entry.
 3. The derived-jar cache and the parallel per-unit emission are checked for lost work (repeated derivation, repeated reads) and for shared mutable state.
-**Plans:** not yet sized
+**Plans:** 2 plans
 
 Plans:
-- [ ] 218-01-PLAN.md — per-stage measurement at three sizes
-- [ ] 218-02-PLAN.md — fixes or accepted entries
+- [ ] 218-01-PLAN.md — per-stage measurement of the derivation pipeline at three input sizes plus stdlib subsets, growth per stage, named causes, lost-work and shared-state check of the cache and the parallel emission, KEEP/DROP decision per candidate (no source change)
+- [ ] 218-02-PLAN.md — fixes for the KEEP candidates test first with bytes unchanged, accepted entries for every other stage; parallel extraction and per-jar batching gated by dashboard decisions (default accept)
 
 ### Phase 219: PERF-GUARD-01 — Growth Guards and Closure
 
@@ -1555,10 +1555,11 @@ Plans:
 1. Each fixed item keeps a guard in the normal suite (a growth ratio, allocation or call-count bound at a small n, not a wall-clock limit), cheap enough to run on every PR; the two Deep tests of backlog 999.2 stay enabled.
 2. The contributor docs state the rules the census produced (for example: no immutable-collection or string `+` around `callRecursive`, index instead of scanning, read a class file once) and point at the guard tests.
 3. The census table is refreshed and every row is closed, fixed or accepted with a reason.
-**Plans:** not yet sized
+**Plans:** 2 plans
 
 Plans:
-- [ ] 219-01-PLAN.md — guard tests and docs
+- [ ] 219-01-PLAN.md — guard map: every fixed site has a guard in the normal suite, proven by reverting its fix; missing guards added test first; no wall-clock assertion
+- [ ] 219-02-PLAN.md — contributor page docs/contributing/performance.md with rules, evidence and guard links, docs index line, census closed row by row
 
 
 ### Phase 220: RUNTIME-AUDIT-01 — Interop Audit
