@@ -108,7 +108,7 @@ class ActualDeclarationKindAcceptanceTest {
         val plain = plainControl(tmp.resolve("plain"))
         val kmpTasty = kmp.files.filter { it.endsWith(".tasty") }
         val plainTasty = plain.files.filter { it.endsWith(".tasty") }
-        println("KMP-02-PARITY-TASTY: kmp=$kmpTasty plain=$plainTasty")
+        println("PARITY-TASTY: kmp=$kmpTasty plain=$plainTasty")
         kmpTasty shouldEqual plainTasty
     }
 }

@@ -54,7 +54,7 @@ class ArrowExtensionFunctionAcceptanceTest {
     }
 
     @Test
-    fun `two same-named arrow extension functions exist on different receivers but real arrow cannot exercise EXT-02's dual-import resolution`() {
+    fun `two same-named arrow extension functions exist on different receivers but real arrow cannot exercise dual-import resolution`() {
         val out = ArrowEmittedClasspath.output
         // A REAL same-named pair on different receivers, both zero-parameter:
         //   Either.kt:  fun <A, B> Either<A, Either<A, B>>.flatten(): Either<A, B>
