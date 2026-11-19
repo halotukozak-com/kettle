@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.TastyAttributionPass
 import halotukozak.kettle.emitter.classfile.allFor
 import halotukozak.kettle.mapper.KotlinToScala3Mapper
+import halotukozak.kettle.mapper.MappedUnit
 import halotukozak.kettle.mapper.mapped
 import halotukozak.kettle.metadata.ClasspathIndex
 import halotukozak.kettle.metadata.MetadataDiagnostic
@@ -74,13 +75,18 @@ object DerivedJarAssembler {
         outJar: Path,
     ): DerivedJar = assemble(plainJar, classpath, workRoot, outJar, specsFor = { RuntimeBackingSpec.allFor(it) })
 
-    /** [assemble] with an injectable spec function; internal so tests can observe how often it is called. */
+    /**
+     * [assemble] with an injectable spec function and, for tests, an [emissionWorkers] count and a
+     * [beforeEmission] hook run inside each unit's emission guard.
+     */
     internal fun assemble(
         plainJar: Path,
         classpath: List<Path>,
         workRoot: Path,
         outJar: Path,
         specsFor: (Scala3SourceUnit) -> List<RuntimeBackingSpec>,
+        emissionWorkers: Int = 1,
+        beforeEmission: (Scala3SourceUnit) -> Unit = {},
     ): DerivedJar {
         val extracted = MetadataModuleExtractor.extractFrom(plainJar, classpath)
         val classpathIndex = ClasspathIndex.of(classpath)
@@ -92,6 +98,8 @@ object DerivedJarAssembler {
             outJar,
             classpathIndex::bytesOf,
             specsFor,
+            emissionWorkers,
+            beforeEmission,
         )
     }
 
@@ -103,6 +111,8 @@ object DerivedJarAssembler {
         outJar: Path,
         classpathClassBytes: (JvmInternalName) -> ByteArray?,
         specsFor: (Scala3SourceUnit) -> List<RuntimeBackingSpec>,
+        emissionWorkers: Int,
+        beforeEmission: (Scala3SourceUnit) -> Unit,
     ): DerivedJar {
         val work = Files.createDirectories(workRoot.resolve("derived-work"))
 
@@ -131,24 +141,9 @@ object DerivedJarAssembler {
         // The positive signal for the sidecar guard below: how many RuntimeBackingSpec sidecars the mapper's
         // own output says this module NEEDS. Zero is a legitimate outcome for a jar whose every class is
         // plain (no constructor property, companion, enum, or default/operator member).
-        val emissionFailures = mutableListOf<String>()
-        var expectedSidecarCount = 0
-        for ((unit, kettleMustCreateRootClassFile) in mapped.units) {
-            val specs = specsFor(unit)
-            expectedSidecarCount += specs.size
-            try {
-                Scala3TastyEmitter().writeTo(
-                    unit,
-                    specs,
-                    work,
-                    createRootClassFile =
-                        kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.classPath)),
-                )
-            } catch (e: RuntimeException) {
-                emissionFailures += "kettle: ${unit.packageName}.${unit.rootName} emission failed " +
-                    "(${e::class.simpleName}: ${e.message}); unit skipped from the derived jar"
-            }
-        }
+        val emission = emitUnits(mapped.units, work, specsFor, emissionWorkers, beforeEmission)
+        val emissionFailures = emission.failures
+        val expectedSidecarCount = emission.expectedSidecarCount
 
         checkRuntimeBackingSidecarExpectation(work, expectedSidecarCount)
 
@@ -172,6 +167,51 @@ object DerivedJarAssembler {
             mapped.unsupported,
             mrjarReport,
         )
+    }
+
+    private class Emission(val failures: List<String>, val expectedSidecarCount: Int)
+
+    private fun emitUnits(
+        units: List<MappedUnit>,
+        work: Path,
+        specsFor: (Scala3SourceUnit) -> List<RuntimeBackingSpec>,
+        emissionWorkers: Int,
+        beforeEmission: (Scala3SourceUnit) -> Unit,
+    ): Emission {
+        require(emissionWorkers >= 1) { "emissionWorkers must be at least 1, was $emissionWorkers" }
+        val failures = mutableListOf<String>()
+        var expectedSidecarCount = 0
+        for ((unit, kettleMustCreateRootClassFile) in units) {
+            val specs = specsFor(unit)
+            expectedSidecarCount += specs.size
+            val failure = emitUnit(unit, kettleMustCreateRootClassFile, specs, work, beforeEmission)
+            if (failure != null) failures += failure
+        }
+        return Emission(failures, expectedSidecarCount)
+    }
+
+    /** Emits one unit; returns the located skip message when its pickling throws, null otherwise. */
+    private fun emitUnit(
+        unit: Scala3SourceUnit,
+        kettleMustCreateRootClassFile: Boolean,
+        specs: List<RuntimeBackingSpec>,
+        work: Path,
+        beforeEmission: (Scala3SourceUnit) -> Unit,
+    ): String? {
+        try {
+            beforeEmission(unit)
+            Scala3TastyEmitter().writeTo(
+                unit,
+                specs,
+                work,
+                createRootClassFile =
+                    kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.classPath)),
+            )
+            return null
+        } catch (e: RuntimeException) {
+            return "kettle: ${unit.packageName}.${unit.rootName} emission failed " +
+                "(${e::class.simpleName}: ${e.message}); unit skipped from the derived jar"
+        }
     }
 
     // Explode plainJar into work first (COPY-FIRST): never point any pass at the resolved artifact's
