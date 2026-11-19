@@ -1,14 +1,14 @@
 ---
 phase: 204-idiom-06-guard-and-closure
 plan: 02
-status: partial
+status: complete
 requirements: [IDIOM-06]
 completed: 2026-11-19
 ---
 
-# 204-02 Summary: closing census (PARTIAL)
+# 204-02 Summary: closing census
 
-Status: PARTIAL. The census part of Task 1 is done; the roadmap tick part is not, by user decision. The orchestrator ticks the IDIOM lines and Phase 199-204 lines in ROADMAP.md after a green main run. ROADMAP.md, REQUIREMENTS.md and STATE.md were not touched.
+Status: complete (2026-11-19). The census is done and the roadmap ticks were made by the orchestrator (IDIOM-01..06 and phases 199-204 in commits cb27df599 and a993f4a58).
 
 ## Done
 
@@ -20,9 +20,14 @@ Status: PARTIAL. The census part of Task 1 is done; the roadmap tick part is not
 - Totals: `as?` 31 to 41, `else -> error/throw` 6 to 8 (both reproduce the requested figures); `mutable*Of` 87 to 117 and `.let {` 105 to 131 (the requested 108 and 128 were not reproduced).
 - The window is 555 commits of general main work, so rises come from feature, fix, perf and testkit code, not from the idiom slices.
 
-## Not verified / not done
+## Resolved by user decisions (2026-11-19)
 
-- Test counts after: not measured (no existing evidence file for current main; no suites run). The "identical test counts" success criterion is unverified.
-- Residual: one `mutable*Of` point unattributed; commits 88c8c2154 and 90a594b6f are a likely duplicate (not confirmed).
-- Deferred routes are recommendations, not user decisions; MetadataDiagnostic.subject outcome and string_name_param not re-audited.
-- ROADMAP ticks: pending, orchestrator.
+- The "identical test counts" criterion is waived: not measurable across 555 commits that also added features and tests.
+- The idiom guard PR #171 was closed unmerged; the three rules live in `.planning/CONVENTIONS.md`, which satisfies the guard criterion.
+- The merge of explicit-API PR #217 counts as approval of the API diff, including the second narrowing pass (about 78 declarations made internal; no regenerated API-DIFF.md).
+- Main CI runs 44524652767 and 44529663196: 37 of 38 jobs green, the red job is a Maven Central HTTP 429, unrelated.
+
+## Still open (tech debt, listed in the milestone audit)
+
+- One `mutable*Of` point unattributed; commits 88c8c2154 and 90a594b6f are a likely duplicate (not confirmed).
+- Deferred routes in CLOSING-CENSUS.md are recommendations; MetadataDiagnostic.subject outcome and string_name_param were not re-audited.
