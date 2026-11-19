@@ -825,6 +825,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 212: ARROW-SEALED-01** (v0.32) — sealed child declared inside another class.
 - [x] **Phase 213: ARROW-EXTPROP-01** (v0.32) — extension properties in general (getter `def value`, setter `def value_=`, generic receivers such as `Atomic<T>.value`, plus `errorOrNull`), measured first, then derived and callable from Scala.
 - [ ] **Phase 214: ARROW-NEW-01** (v0.32) — PLACEHOLDER: causes the extended census finds (plans after Phases 205-206).
+- [ ] **Phase 235: ARROW-REPAIR-01** (v0.32) — repair the causes found by the first full Arrow surface measurement; plans 235-01..08.
 - [ ] **Phase 215: ARROW-CLOSE-01** (v0.32) — zero refusals on every lane, ratchet guard, docs.
 - [ ] **Phase 216: PERF-CENSUS-01** (v0.33) — census of recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, with measurements.
 - [ ] **Phase 217: PERF-FIX-01** (v0.33) — fix the sites the census proves superlinear, test first, bytes unchanged.
@@ -1690,12 +1691,32 @@ NEW causes from the Phase 205 census (`205-CENSUS.md`, Arrow 2.3.0, `origin/main
 | runtime-backing skip: host declares no such member | arrow-resilience | 1 | `SagaScope.invoke()` |
 
 
+### Phase 235: ARROW-REPAIR-01 — Repair Measured Surface Causes
+
+**Milestone**: v0.32
+**Goal:** Each cause of the first measured Arrow surface is diagnosed from emitted output, then fixed test first or documented and kept counted.
+**Requirements**: ARROW-12, ARROW-13, ARROW-14
+**Depends on:** Phase 206 (measurement), Phase 217 (parity protocol).
+**Plans:** 8 plans
+
+Plans:
+- [ ] 235-01-PLAN.md — retrofit2/okhttp3 probe classpath and optics plugin lanes (wave 1)
+- [ ] 235-02-PLAN.md — star projection wildcard; Jackson E056 x17, E141 x6 (wave 1)
+- [ ] 235-03-PLAN.md — 28 tasty-unreadable reads (wave 1)
+- [ ] 235-04-PLAN.md — 13 copy-not-defined members of nested data classes (wave 2, after 235-03)
+- [ ] 235-07-PLAN.md — arrow-collectors Bad superClass (wave 2, after 235-01)
+- [ ] 235-05-PLAN.md — 2 E050 on resource (wave 3)
+- [ ] 235-06-PLAN.md — function arity above 22 (wave 4)
+- [ ] 235-08-PLAN.md — widened smoke helper, 16 no-candidate packages, docs, final measurement (wave 5)
+
+Phase 214 gains `214-02-PLAN.md` (wave 2, after 235-02).
+
 ### Phase 215: ARROW-CLOSE-01 — Closure, Ratchet Guard and Docs
 
 **Milestone**: v0.32
 **Goal:** Full Arrow support is proven on every lane and kept: a CI ratchet stops the Arrow refusal count from ever rising, and the docs say what Arrow support means.
 **Requirements**: ARROW-11
-**Depends on:** Phases 207-214 (every cause fixed or on the approved list).
+**Depends on:** Phases 207-214 and 235 (every cause fixed or on the approved list; totals come from the post-repair measurement).
 **Success criteria:**
 1. Every lane (every in-scope module in the consumer lane, the arrow-core plugin-source lane, Gradle, sbt and Mill) reports refused = 0 and failed = 0, except entries on the committed, user-approved intended-negatives list, which names each declaration and its reason.
 2. `scalac -Werror` compiles the full derived surface of every in-scope module, and the real-JVM smoke call per module passes.
@@ -2075,6 +2096,9 @@ Plans:
 - [ ] **ARROW-08** (Phase 212): A sealed type with a child declared inside another class is emitted sealed with exhaustiveness.
 - [ ] **ARROW-09** (Phase 213): Extension properties derive and are callable.
 - [ ] **ARROW-10** (Phase 214): Every cause found by the extended census is fixed or on the user-approved intended-negatives list.
+- [ ] **ARROW-12** (Phase 235): The optics plugin jars are measured lanes and the retrofit2/okhttp3 probe dependencies are part of the repo.
+- [ ] **ARROW-13** (Phase 235): Every cause found by the first full Arrow surface measurement is diagnosed on emitted output and either fixed with a proof test or documented as a counted real Kotlin limit.
+- [ ] **ARROW-14** (Phase 235): The widened smoke helper is in the repo, the no-candidate packages have causes, and the arity-23 members compile.
 - [ ] **ARROW-11** (Phase 215): Every lane shows refused = 0 and failed = 0 except approved intended negatives; scalac compiles the full derived surface; a CI ratchet keeps the Arrow counts from rising; docs match the census.
 
 ## v0.33 Requirements
