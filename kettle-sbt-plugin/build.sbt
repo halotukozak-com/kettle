@@ -28,6 +28,16 @@ kettleRepoDir :=
 
 sbtPlugin := true
 name := "kettle-sbt-plugin"
+description := "Kettle Kotlin-jar substitution for sbt"
+homepage := Some(url("https://github.com/halotukozak-com/kettle"))
+scmInfo := Some(
+  ScmInfo(
+    url("https://github.com/halotukozak-com/kettle"),
+    "scm:git:https://github.com/halotukozak-com/kettle.git",
+  ),
+)
+developers := List(Developer("halotukozak", "Bartłomiej Kozak", "", url("https://github.com/halotukozak")))
+licenses := Seq("Apache-2.0" -> url("https://www.apache.org/licenses/LICENSE-2.0.txt"))
 publishMavenStyle := true
 
 // mavenCentral MUST be kept alongside the local repo -- the Gradle analogue was measured of dropping
