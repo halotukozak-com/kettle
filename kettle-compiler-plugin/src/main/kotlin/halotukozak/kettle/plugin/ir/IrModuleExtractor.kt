@@ -703,18 +703,18 @@ internal class IrModuleExtractor {
             val classId = classSymbol.owner.classIdOrFail
             val packageName = classId.packageFqName.asString()
             val ownPackage = packageName.toNonEmptyOrNull()
-            // A star projection (`typeOrNull == null`) is replaced by its sound substitute, the same rule the
-            // metadata front end applies, so both producer paths agree on the same reference's arity.
+            // A star projection (`typeOrNull == null`) keeps its slot as a sound substitute or a wildcard, the same
+            // rule the metadata front end applies, so both producer paths agree on the same reference's arity.
             val arguments = (this as? IrSimpleType)?.arguments.orEmpty()
             val ownParameters = classSymbol.owner.typeParameters
             val substitutes = arguments.mapIndexed { index, argument ->
                 ifOrNull(argument.typeOrNull == null && ownPackage != null) {
                     KTypeRef.arrayStarProjection(ownPackage, NES(classId.relativeClassName.asString()))
-                        ?: ownParameters.getOrNull(index)?.let { parameter ->
-                            KTypeRef.starProjectionSubstitute(
+                        ?: ownParameters.getOrNull(index).let { parameter ->
+                            KTypeRef.starProjectionArgument(
                                 ownPackage,
-                                parameter.variance.toKotlin(),
-                                boundedOnlyByAny = parameter.superTypes.all { it.isKotlinAnyClassifier() },
+                                parameter?.variance?.toKotlin(),
+                                boundedOnlyByAny = parameter?.superTypes?.all { it.isKotlinAnyClassifier() } == true,
                             )
                         }
                 }

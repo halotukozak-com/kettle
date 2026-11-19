@@ -189,8 +189,8 @@ public data class KTypeRef(
         val NOTHING: KTypeRef = KTypeRef(Named(kotlinPkg), NES("Nothing"))
 
         /**
-         * The element type of a star-projected `kotlin.Array<*>`: a wildcard rather than a type, so the array keeps
-         * its single type argument. Only [arrayStarProjection] produces it.
+         * The wildcard argument of a star-projected slot that has no single sound substitute, such as the element
+         * of `kotlin.Array<*>`: a wildcard rather than a type, so the applied type keeps its arity.
          */
         val STAR_PROJECTION: KTypeRef = KTypeRef(Wildcard, NES("*"))
 
@@ -216,6 +216,23 @@ public data class KTypeRef(
             variance == KVariance.IN -> NOTHING
             variance == KVariance.OUT && boundedOnlyByAny -> ANY
             else -> null
+        }
+
+        /**
+         * The argument one star-projected slot (`Box<*>`) keeps at a use site: the [starProjectionSubstitute] when a
+         * single type is sound, otherwise [STAR_PROJECTION], so the applied type keeps its arity instead of
+         * decaying into a bare unapplied type. Null only for a `kotlin`/`kotlin.*` target, whose Scala-side mapping
+         * does not carry the declared variance; the whole star list is then dropped. [variance] is null when the
+         * target's own parameter is unknown (a Java class carries no Kotlin metadata).
+         */
+        public fun starProjectionArgument(
+            targetPackageName: NonEmptyString,
+            variance: KVariance?,
+            boundedOnlyByAny: Boolean,
+        ): KTypeRef? = when {
+            targetPackageName == kotlinPkg || targetPackageName.startsWith("kotlin.") -> null
+            variance == null -> STAR_PROJECTION
+            else -> starProjectionSubstitute(targetPackageName, variance, boundedOnlyByAny) ?: STAR_PROJECTION
         }
     }
 }

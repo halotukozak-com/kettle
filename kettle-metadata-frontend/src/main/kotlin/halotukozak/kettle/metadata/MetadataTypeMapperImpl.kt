@@ -289,12 +289,11 @@ internal class MetadataTypeMapperImpl(
     }
 
     /**
-     * A type's own argument list, with every star projection (`KmTypeProjection.STAR`, a null `.type`)
-     * replaced by its sound substitute (see [KTypeRef.starProjectionSubstitute]) against [target]'s own
-     * declared type parameter at that slot. [target] is null for an unresolved or built-in classifier, which
-     * leaves every slot without a substitute. If even one star in this list has no substitute, the whole
-     * list drops every star, so the result never carries a different arity than the declaration without a
-     * sound reason for every slot.
+     * A type's own argument list, with every star projection (`KmTypeProjection.STAR`, a null `.type`) kept in
+     * its slot as the argument [KTypeRef.starProjectionArgument] picks against [target]'s own declared type
+     * parameter at that slot: the sound substitute when there is one, the wildcard otherwise. [target] is null
+     * for a Java class or an unresolved classifier, so every slot of it gets the wildcard. If a slot has no
+     * argument at all (a built-in `kotlin`/`kotlin.*` target), the whole list drops every star.
      */
     private val typeArgumentsOfFunction:
         DeepRecursiveFunction3<KmType, ResolvedTarget, TypeMappingContext, List<KTypeRef>> =
@@ -305,11 +304,11 @@ internal class MetadataTypeMapperImpl(
             val substitutes = type.arguments.mapIndexed { index, projection ->
                 ifOrNull(projection.type == null && packageName != null) {
                     KTypeRef.arrayStarProjection(packageName, simpleName)
-                        ?: target?.typeParameters?.getOrNull(index)?.let { parameter ->
-                            KTypeRef.starProjectionSubstitute(
+                        ?: target?.typeParameters?.getOrNull(index).let { parameter ->
+                            KTypeRef.starProjectionArgument(
                                 packageName,
-                                parameter.variance.toKotlin(),
-                                boundedOnlyByAny = parameter.upperBounds.all { it.isKotlinAny() },
+                                parameter?.variance?.toKotlin(),
+                                boundedOnlyByAny = parameter?.upperBounds?.all { it.isKotlinAny() } == true,
                             )
                         }
                 }
