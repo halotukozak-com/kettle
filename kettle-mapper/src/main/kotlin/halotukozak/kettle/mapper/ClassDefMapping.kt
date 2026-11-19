@@ -26,11 +26,13 @@ import halotukozak.kettle.model.scala3.Scala3Trait
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.Scala3ValueClassRoot
+import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
+import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.toNonEmpty
 
 context(mapper: KotlinToScala3Mapper)
@@ -86,6 +88,7 @@ internal fun KClassDecl.mapClassDef(
                     abstractAccessorBridged = !isTrait && !nested,
                 )
             }.toList()
+            .aliasGettersClashingWith(methods)
 
         methods += synthesizeCtorDefaultOverloads(ctorParams.mapped, nested)
 
@@ -404,6 +407,23 @@ private fun KClassDecl.diagnoseSecondaryConstructors(eligibleClass: Boolean) {
                         "primary constructor, or supply every parameter through a factory function",
                 )
             }
+        }
+    }
+}
+
+/**
+ * A property getter erases to `getX()`, so a Scala `def x` pickled without an alias is looked up under the
+ * JVM name `x()` and meets a same-named function of the class instead. A property whose name matches a
+ * parameterless function of the same class is therefore aliased to its real accessor name, which lets
+ * `x` and `x()` both resolve.
+ */
+private fun List<Scala3ValDef>.aliasGettersClashingWith(methods: List<Scala3DefDef>): List<Scala3ValDef> {
+    val parameterless = methods.filter { it.jvmOverloadKey == it.name + "()" }.map { it.name }.toSet()
+    return map {
+        if (it.targetName == null && it.name in parameterless) {
+            it.copy(targetName = it.jvmGetterName ?: kotlinGetterName(it.name))
+        } else {
+            it
         }
     }
 }
