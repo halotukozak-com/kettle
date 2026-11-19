@@ -31,6 +31,8 @@ people who work on Kettle itself. [`COMPATIBILITY.md`](COMPATIBILITY.md) belongs
 - [`contributing/ci.md`](contributing/ci.md) — what `.github/workflows/ci.yml` runs and when.
 - [`contributing/test-pins.md`](contributing/test-pins.md) — tests that lock behaviour which is not the target, and
   the marker that lists them.
+- [`contributing/performance.md`](contributing/performance.md) — the rules that keep growth with input size in
+  check, each with its measured evidence and the test that guards it.
 - [`contributing/tasty-version-target.md`](contributing/tasty-version-target.md) — the TASTy version Kettle emits.
 - [`contributing/version-configuration.md`](contributing/version-configuration.md) — the Kotlin and Scala 3 versions
   the repository builds and tests against, and the properties that set them.
