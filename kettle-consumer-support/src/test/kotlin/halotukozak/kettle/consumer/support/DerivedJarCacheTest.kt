@@ -9,6 +9,10 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Real-filesystem round-trip coverage of [DerivedJarCache]. Every test runs against a genuine JUnit
@@ -107,6 +111,53 @@ class DerivedJarCacheTest {
             stream.filter { it.fileName.toString().endsWith(".tmp") }.count()
         }
         tmpCount shouldEqual 0L
+    }
+
+    // --- 6b: concurrent same-key stores on a cold cache ----------------------------------------
+
+    @Test
+    fun `concurrent stores of one key never expose a partial jar and leave no temp files`(
+        @TempDir cacheRoot: File,
+    ) {
+        val cache = DerivedJarCache(cacheRoot)
+        val payload = ByteArray(2_000_000) { (it % 251).toByte() }
+        val writers = 8
+        val readers = 4
+        val start = CountDownLatch(1)
+        val writersDone = AtomicBoolean(false)
+        val pool = Executors.newFixedThreadPool(writers + readers)
+        try {
+            val storeFutures = List(writers) {
+                pool.submit {
+                    start.await()
+                    cache.store(hash, kettleVersion, scalaVersion, payload)
+                }
+            }
+            val partialReads = List(readers) {
+                pool.submit<Int> {
+                    start.await()
+                    var partial = 0
+                    while (!writersDone.get()) {
+                        val seen = cache.lookup(hash, kettleVersion, scalaVersion)
+                        if (seen != null && !seen.readBytes().contentEquals(payload)) partial++
+                    }
+                    partial
+                }
+            }
+            start.countDown()
+            storeFutures.forEach { it.get(60, TimeUnit.SECONDS) }
+            writersDone.set(true)
+            partialReads.sumOf { it.get(60, TimeUnit.SECONDS) } shouldEqual 0
+        } finally {
+            pool.shutdownNow()
+        }
+
+        val finalHit = cache.lookup(hash, kettleVersion, scalaVersion).shouldNotBeNull()
+        finalHit.readBytes().toList() shouldEqual payload.toList()
+        val leftovers = Files.list(cacheRoot.toPath()).use { stream ->
+            stream.filter { it.fileName.toString().startsWith(".kettle-derived-") }.count()
+        }
+        leftovers shouldEqual 0L
     }
 
     // --- 7: contentHash is a stable 64-char lowercase hex ------------------------------------
