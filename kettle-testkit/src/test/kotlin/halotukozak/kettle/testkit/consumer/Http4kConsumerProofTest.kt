@@ -683,9 +683,9 @@ class Http4kConsumerProofTest {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
                 appendLine("org/http4k/routing/RoutingHttpHandler.tasty ASTs section length = ${asts.size}")
                 appendLine(
-                    "MARKER: classParentApply's own doubled-typeTree occurrences tagged APPLIEDtype(161) " +
-                        "-> $appliedTypeCount (expected 2, matching constructorApply's own 'typeTree + " +
-                        "typeTree' KDoc)",
+                    "MARKER: classParentApply's NEW type tagged APPLIEDtype(161) " +
+                        "-> $appliedTypeCount (expected 1; the owner type of the constructor call is the " +
+                        "unapplied class reference, so it carries no applied tag)",
                 )
                 appendLine(
                     "MARKER: classParentApply's own doubled-typeTree occurrences tagged APPLIEDtpt(162) " +
@@ -698,11 +698,10 @@ class Http4kConsumerProofTest {
             },
         )
         withClue(
-            "expected classParentApply's own two doubled-typeTree occurrences (constructorApply's " +
-                "'typeTree + typeTree') in RoutingHttpHandler.tasty's ASTs section to carry the semantic " +
-                "APPLIEDtype(161) tag; found $appliedTypeCount",
+            "expected classParentApply's NEW type in RoutingHttpHandler.tasty's ASTs section to carry the " +
+                "semantic APPLIEDtype(161) tag exactly once (its owner type is unapplied); found $appliedTypeCount",
         ) {
-            appliedTypeCount shouldEqual 2
+            appliedTypeCount shouldEqual 1
         }
         appliedTptCount shouldEqual 0
 
