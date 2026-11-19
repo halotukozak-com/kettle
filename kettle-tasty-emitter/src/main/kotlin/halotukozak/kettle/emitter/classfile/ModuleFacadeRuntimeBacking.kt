@@ -876,7 +876,6 @@ internal object ModuleFacadeRuntimeBacking {
                                         false,
                                     )
                                 }
-
                             }
                             // A suspend function's own synchronous fast-path return -- a genuine, direct,
                             // non-nullable kotlin.Result<T> -- needs the COROUTINE_SUSPENDED-check-then-box-impl

@@ -418,6 +418,8 @@ class IrModuleExtractor {
     }
 
     private fun extractSecondaryConstructors(irClass: IrClass, file: IrFile): List<KSecondaryConstructor> {
+        // `IrConstructor` is a distinct IR type from `IrSimpleFunction` and stays excluded from every
+        // `filterIsInstance<IrSimpleFunction>()` walk below; this is the one additional `IrConstructor` read.
         return irClass.declarations
             .asSequence()
             .filterIsInstance<IrConstructor>()
