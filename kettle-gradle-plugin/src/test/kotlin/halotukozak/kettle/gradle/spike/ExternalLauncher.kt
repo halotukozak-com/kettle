@@ -1,6 +1,7 @@
 package halotukozak.kettle.gradle.spike
 
 import halotukozak.kettle.gradle.spike.ExternalLauncher.launch
+import halotukozak.kettle.gradle.support.ciSbtLauncherArgs
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -109,8 +110,7 @@ object ExternalLauncher {
             "-Dsbt.global.base=${isolation.resolve("gb")}",
             "-Dsbt.boot.directory=${isolation.resolve("boot")}",
             "-Dsbt.ivy.home=${isolation.resolve("ivy")}",
-            "-batch",
-        ) + commands
+        ) + ciSbtLauncherArgs(isolation) + listOf("-batch") + commands
         val builder = ProcessBuilder(command)
             .directory(projectDir.toFile())
             .redirectErrorStream(true)
