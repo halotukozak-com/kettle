@@ -1,0 +1,115 @@
+217-03 PARITY: proof that output is unchanged, and measured allocations
+=======================================================================
+
+SCRATCH = /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad
+BEFORE  = $SCRATCH/names-before  (detached worktree at the recorded cut commit 380414222500097113ffa103fb73812143650f0c = origin/main after PR 219 merged)
+AFTER   = /Users/bartlomiejkozak/IdeaProjects/kettle-name-table-and-collisions (branch perf/name-table-and-collisions, head 8c9529e620c51d6faa9eef6de491c4feabe85f74)
+Pull request: https://github.com/halotukozak-com/kettle/pull/221 (non-draft)
+
+Branch commits (cut commit..HEAD):
+  c47a98e2b test: pin name-table bytes and indices for dotted names           (green on unmodified code)
+  e51110561 test: bound allocation of dotted name interning                    (RED on unmodified code)
+  0804833d8 perf: intern dotted names one segment at a time                    (GREEN)
+  e7e4365d0 test: pin facade merge output for colliding top-level names        (green on unmodified code)
+  dfa419038 test: bound allocation of the facade collision merge               (RED on unmodified code)
+  f63811970 perf: resolve colliding facade names in one rebuild per facade     (GREEN)
+  8c9529e62 style: format the new pin tests                                    (ktlintFormat of the two pin test files)
+
+Decisions followed from 217-03-MEASUREMENTS.md: name-table-qualified KEEP, migrate-methods KEEP; classpath-read-bytes, nested-extraction, explode-walks-jar DROP (no source change for them).
+
+1. Measured allocations (thread-allocated bytes, minimum of three runs after three warm-ups; driver: allocation tests of this branch; before = unmodified code at the cut commit)
+--------------------------------------------------------------------------------------------------------------------------
+item                                   size                    before        after       ratio after/before
+NameTableWriter.qualified              2500 segments           7,659,792     1,088,512   0.142
+                                       5000 segments           27,829,248    2,194,640   0.079
+                                       10000 segments          ~105,038,544  4,427,648   0.042   (before taken from the measurement run)
+                                       20000 segments          411,273,952   8,687,408   0.021
+  ratio per doubling                   2500->5000 / 5000->10000 / 10000->20000
+                                       before 3.63 / 3.77 / 3.91   after 2.02 / 2.02 / 1.96
+mergeCrossFileToplevelCollisions       F=50  K=20              6,144,152     963,240     0.157
+                                       F=100 K=20              18,588,224    1,729,848   0.093
+                                       F=200 K=20              68,720,712    3,329,112   0.048
+                                       F=50  K=25              7,944,136     1,070,120   0.135
+                                       F=50  K=50              28,569,632    2,050,512   0.072
+                                       F=50  K=100             110,073,568   4,011,472   0.036
+  ratio per doubling                   F sweep before 3.03 / 3.70, after 1.80 / 1.92; K sweep before 3.60 / 3.85, after 1.92 / 1.96
+Bounds in the new tests: 2.2 per doubling and under 40 MB at 20000 segments (name table); 2.3 per doubling (facade merge).
+
+RED evidence (before the fix, unmodified code, from the committed tests):
+  NameTableQualifiedAllocationTest: "allocated 411273952 bytes" (20000 segments, bound 40,000,000) and "allocation 7659792 then 27829248 bytes for a doubled segment count" 3.633 should be < 2.2  -> 2 failed, 0 passed
+  FacadeCollisionMergeTest: "allocation 6049504 then 18588224 bytes for a doubled size" and "allocation 7809648 then 28569632 bytes for a doubled size" -> both allocation tests failed, pin test passed
+
+2. TASTY hash snapshot (class-scoped)
+-------------------------------------
+Hook: the planning helper's anchor line `    fun pickle(unit: Scala3SourceUnit): ByteArray {` has moved to `    internal fun pickle(unit: Scala3SourceUnit): ByteArray {` in Scala3TreePickler.kt. A scratch copy of tasty-hash.py with only the anchor and the hooked signature changed was used (SCRATCH/tasty-hash-internal.py); the planning copy was not edited. Note: the helper truncates the target file to zero bytes when `apply` raises "pickle signature not found" (it opens the file for writing before computing the result); this happened once in BEFORE and the file was restored with `git checkout -- <that file>` before any proof ran.
+Runs, in each state, one module per invocation, KETTLE_TASTY_DUMP=<state>/build/tasty-dump.txt:
+  ./gradlew :kettle-tasty-emitter:test --tests 'halotukozak.kettle.emitter.Scala3TreePicklerTest' --tests 'halotukozak.kettle.emitter.*ShapeAcceptanceTest' --tests 'halotukozak.kettle.emitter.*RuntimeBackingTest' --tests 'halotukozak.kettle.emitter.Scala3TastyEmitterTest'   -> BUILD SUCCESSFUL (both states)
+  ./gradlew :kettle-consumer:test --tests 'halotukozak.kettle.consumer.DerivedJarAssemblerTest' --tests 'halotukozak.kettle.consumer.DeterministicAssemblyTest' -i   -> BUILD SUCCESSFUL (both states)
+Dump line count after both modules: 389 (BEFORE) and 389 (AFTER). Hook reverted in both states; `git status --short` empty in both afterwards.
+normalize: units=118 (before) / units=118 (after)
+compare:   before=118 after=118 differences=0, exit 0
+SHA-256 of the snapshots (kept in SCRATCH, not committed):
+  dc58885ba46d58f141265ba12fc82e17f45cd095f412ddb23bc6689b3ac5c1d1  217-03-tasty-before.tsv
+  dc58885ba46d58f141265ba12fc82e17f45cd095f412ddb23bc6689b3ac5c1d1  217-03-tasty-after.tsv
+
+3. Derived jars
+---------------
+(a) DeterministicAssemblyTest `-i` in each state (cwd = state root):
+  BEFORE: Kettle evidence: derived jar SHA-256 (both assemblies) = ff62d7e64d50625f72be28f5a9605fc09b89a1b58735c712a77abdfc37d79ed1
+  AFTER:  Kettle evidence: derived jar SHA-256 (both assemblies) = ff62d7e64d50625f72be28f5a9605fc09b89a1b58735c712a77abdfc37d79ed1
+(b) Scratch test (untracked, deleted afterwards, `git status --short` clean in both states) that derives kotlin-stdlib 2.5.0-Beta2 (classpath = itself) and arrow-core-jvm 2.2.3 (classpath = stdlib + arrow-annotations-jvm 2.2.3 + arrow-atomic-jvm 2.2.3) and prints the SHA-256 of the derived jar and of every .tasty inside it (338 lines: 2 jar digests and 336 .tasty digests):
+  `cmp $BEFORE/build/real-digests.txt $AFTER/build/real-digests.txt` -> IDENTICAL
+  stdlib jar 8914c946d4a63a839ee6a1ffb4f962602386fb1ebe826dcea215f4514017c311 (before and after)
+
+4. javap parity (javap-parity.py, kettle-tasty-emitter, kettle-mapper, kettle-consumer; cwd = AFTER)
+-------------------------------------------------------------------------------------------------
+Final line: classes compared=1266 normalised-noise=0 differences=28. kettle-consumer reports no difference. Reported differences, each explained:
+  kettle-tasty-emitter
+    CLASS-SET-DIFF NameTableWriter$qualifiedFunction$1.class                ACCEPTED: the DeepRecursiveFunction lambda is gone, qualified() is a loop
+    CLASS-SET-DIFF NameTableQualifiedAllocationTest* (11 classes), NameTableQualifiedPinTest, NameTableQualifiedPinTest$Companion   ACCEPTED: new test classes only (withClue inline classes included)
+    STRUCTURAL-DIFF NameTableWriter$Key$Qualified.class                     ACCEPTED: key now holds (qualifier ref, selector ref) instead of the dotted name string
+    STRUCTURAL-DIFF NameTableWriter.class                                   ACCEPTED: only before: field qualifiedFunction, access$getInterned$p, access$intern; only after: lambda qualified_XxDw8cg$lambda$0(int,int,TastyBuffer)
+  kettle-mapper
+    CLASS-SET-DIFF CollisionPlan.class, FacadeMoves.class, FacadeRef.class, ModuleMappingKt$planName-BLXGsDA$$inlined$sortedBy$1.class     ACCEPTED: new private helper classes (FacadeRef moved out of the function)
+    CLASS-SET-DIFF ModuleMappingKt$mergeCrossFileToplevelCollisions$FacadeRef.class, ModuleMappingKt$mergeCrossFileToplevelCollisions$resolveNameCollision$lambda$5$$inlined$sortedBy$1.class    ACCEPTED: removed local class and comparator of the old per-name resolution
+    CLASS-SET-DIFF FacadeCollisionMergeTest* (6 classes)                    ACCEPTED: new test classes only
+    STRUCTURAL-DIFF ModuleMappingKt.class                                   ACCEPTED: the old local functions (resolveNameCollision, backfillOwnership, migrateMethods, migrateValue, filterErasureClashes, refuseValueValueCollisions, resolveCollisionsInPackage) are replaced by planCollisions, planName, getterAliasIfClashing, applyCollisionPlans, withOwner; FacadeRef-typed signatures retargeted
+Full verbatim tool output: AFTER/build/javap-parity.txt (16623 bytes).
+
+5. Test counts (test-counts.py, per state root; related existing tests only, same --tests set in both states)
+----------------------------------------------------------------------------------------------------------
+Set: emitter NameTableWriterTest, DeepNameTableTest, Scala3TreePicklerTest; mapper CrossFileToplevelMergeTest, CompanionFactoryRelocationTest.
+  before:                    kettle-mapper test 33 0 0 ; kettle-tasty-emitter test 85 0 0
+  after (same set):          identical (diff empty)
+  after (+ new test classes): kettle-mapper test 36 0 0 ; kettle-tasty-emitter test 88 0 0   -> difference exactly +3 and +3
+  New tests: NameTableQualifiedPinTest (1), NameTableQualifiedAllocationTest (2), FacadeCollisionMergeTest (3).
+(The whole-module suites are left to CI per the run rules.)
+
+6. Budgets and hygiene (cwd = AFTER)
+------------------------------------
+check_known_gaps.py exit=0; check_suppress_justification.py exit=0; check_detekt_ratchet.py exit=0.
+git diff origin/main --name-only: five files (ModuleMapping.kt, FacadeCollisionMergeTest.kt, NameTableWriter.kt, NameTableQualifiedAllocationTest.kt, NameTableQualifiedPinTest.kt); neither budget file nor a detekt baseline touched.
+Added lines containing Suppress: 0.
+ID grep over added lines and commit messages (census|PERF-n|phase n|plan n, and the bare numbers 216/217): no match.
+ktlintCheck (root, own invocation): BUILD SUCCESSFUL. detektMain/detektTest for kettle-tasty-emitter and kettle-mapper: BUILD SUCCESSFUL (one CognitiveComplexMethod and five UseEmptyCounterpart findings on the first draft were fixed before commit: applyCollisionPlans split into a FacadeMoves class, `listOf()` replaced by `[]`).
+
+7. CI (pull request 221)
+-------------------------
+`gh pr checks 221` at head 8c9529e62 (all jobs finished about 35 minutes after the push; none was left pending):
+  resolve Scala 3 matrix            pass  9s
+  build (Scala 3.9.0)               pass  49s
+  lint (Scala 3.9.0)                pass  59s
+  detekt (Scala 3.9.0)              pass  36s
+  test-rest (Scala 3.9.0)           pass  2m23s
+  test-gradle-plugin (Scala 3.9.0)  pass  22s
+  test-plugin (Scala 3.9.0)         pass  2m46s
+  plugin on Kotlin 1.9              pass  2m13s
+  plugin on Kotlin 2.0              pass  2m6s
+  plugin on Kotlin 2.1              pass  2m11s
+  plugin on Kotlin 2.2              pass  2m35s
+  plugin on Kotlin 2.3              pass  2m29s
+  plugin on Kotlin 2.4              pass  2m27s
+  showcase (Scala 3.9.0)            pass  31s
+  collect-reports (Scala 3.9.0)     pass  11s
+  test-launchers                    skipping (matrix job not expanded)
+  CodeRabbit                        pass (review completed)
