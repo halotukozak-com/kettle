@@ -108,3 +108,8 @@ Intended negatives: none are proposed or decided here. [USER DECISION pending (d
 ## Verification
 
 Spot check of three modules (raw file against JSON, counted by a script from the raw dump): arrow-core TASTY 43, MAP 43, distinct failing members 5, linkage 0 against JSON 43 / 43 / 5 / 0; arrow-eval 3 / 0 / 6 / 0 against 3 / 0 / 6 / 0; arrow-fx-coroutines 23 / 13 / 6 / 0 against 23 / 13 / 6 / 0. Column totals recomputed from the JSON: 239, 122, 77, 1; surface members 3690 = 1878 ok + 77 failed + 1735 unreferenced (arrow-collectors excluded from the surface sums).
+
+## Decisions after the first full run (2026-11-19, dashboard)
+
+- `arrow-scalac-generator-limits` = `count-all`: no scalac cause is filtered out of the measurement. All 77 failures count as gaps, to be fixed or accepted one by one. The `arrow-collectors` `Bad superClass for class Collectors` assertion is still uninvestigated.
+- `arrow-no-candidate-smoke` = `widen-table`: widen the smoke parameter table, and record a reason for every package that still has no candidate.
