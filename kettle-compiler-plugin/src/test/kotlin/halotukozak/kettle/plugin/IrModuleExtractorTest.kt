@@ -204,7 +204,6 @@ class IrModuleExtractorTest {
         ref.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION)
     }
 
-    // KNOWN-GAP: Stdlib star projection dropped; flips when invariant star projection gets a safe representation
     @Test
     fun `a star projection on a kotlin stdlib type is still dropped on the IR path`() {
         val ref = starProbeParamType("list")

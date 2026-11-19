@@ -2377,7 +2377,6 @@ class RuntimeBackingSpecTest {
         spec.facade.varargCollisionDiagnostics.shouldBeEmpty()
     }
 
-    // KNOWN-GAP: Same-erasure vararg overloads revert to array descriptors (Scala T* call links to wrong method); flips when colliding vararg overloads are disambiguated via @targetName
     @Test
     fun `two same-named vararg overloads whose elements share a simple name decline disambiguation and both revert to their array descriptors, with a diagnostic`() {
         // a.Box and b.Box collapse to the same proposed name ("routes$vararg$Box") -- the disambiguation

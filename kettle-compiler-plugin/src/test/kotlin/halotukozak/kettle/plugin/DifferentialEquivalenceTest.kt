@@ -67,7 +67,7 @@ class DifferentialEquivalenceTest {
      * split-per-part `KFileDecl`s the SAME way the metadata front-end now groups them BEFORE comparing, so
      * the two front ends can still be compared field-for-field on everything else. The divergence this
      * compensates for is REAL, DELIBERATE and PINNED by
-     * `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`
+     * `MEASURED DIVERGENCE -- the IR oracle still groups multifile parts per source file`
      * below -- not fixed here (kettle-compiler-plugin/src/main stays frozen;
      * kettle-metadata-frontend/src/main is the only side that unfreezes to merge facades).
      */
@@ -121,9 +121,8 @@ class DifferentialEquivalenceTest {
     // grouping. The practical consequence is that the LIBRARY-SIDE plugin path still emits two `$package`
     // objects for a multifile facade while the CONSUMER-SIDE metadata path now emits one. If this test ever fails because the oracle side merged too, the IR path was fixed and this test
     // -- not the divergence -- should be removed.
-    // KNOWN-GAP: IR path still emits two $package objects for a multifile facade while metadata path emits one; flips when the IR path groups multifile parts like the metadata path
     @Test
-    fun `MEASURED DIVERGENCE, routed to v1_5 -- the IR oracle still groups multifile parts per source file`() {
+    fun `MEASURED DIVERGENCE -- the IR oracle still groups multifile parts per source file`() {
         val oracleUtilsFiles = oracle.files
             .filter {
                 it.jvmFacadeInternalName == JvmInternalName("kettle/core/Utils")

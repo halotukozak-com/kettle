@@ -11,6 +11,10 @@ import java.nio.file.Path
 import java.util.Properties
 
 class FixtureKnownGapTest {
+    private companion object {
+        const val ISSUE_URL = "https://github.com/scala/scala3/issues/1"
+    }
+
     private val setupFile = Path.of("setup.properties")
 
     private fun props(vararg entries: Pair<String, String>) =
@@ -68,14 +72,17 @@ class FixtureKnownGapTest {
 
     @Test
     fun `an upstream reason with a flips-when condition and an issue url parses`() {
-        val reason = "waits on an upstream fix; flips when scala/scala3#1 is fixed; https://github.com/scala/scala3/issues/1"
+        val reason = "waits on an upstream fix; flips when it is fixed; $ISSUE_URL"
         FixtureKnownGap.parse(props("knownGapUpstreamReason" to reason), setupFile) shouldEqual reason
     }
 
     @Test
     fun `an upstream reason without an issue url is rejected`() {
         shouldThrow<IllegalStateException> {
-            FixtureKnownGap.parse(props("knownGapUpstreamReason" to "waits upstream; flips when it is fixed"), setupFile)
+            FixtureKnownGap.parse(
+                props("knownGapUpstreamReason" to "waits upstream; flips when it is fixed"),
+                setupFile,
+            )
         }
     }
 
@@ -83,7 +90,7 @@ class FixtureKnownGapTest {
     fun `an upstream reason without a flips-when condition is rejected`() {
         shouldThrow<IllegalStateException> {
             FixtureKnownGap.parse(
-                props("knownGapUpstreamReason" to "waits upstream; https://github.com/scala/scala3/issues/1"),
+                props("knownGapUpstreamReason" to "waits upstream; $ISSUE_URL"),
                 setupFile,
             )
         }
@@ -91,7 +98,7 @@ class FixtureKnownGapTest {
 
     @Test
     fun `a fixture carrying both reason keys is rejected`() {
-        val upstream = "x; flips when y; https://github.com/scala/scala3/issues/1"
+        val upstream = "x; flips when y; $ISSUE_URL"
         shouldThrow<IllegalStateException> {
             FixtureKnownGap.parse(
                 props("knownGapReason" to "x; flips when y", "knownGapUpstreamReason" to upstream),
@@ -108,7 +115,7 @@ class FixtureKnownGapTest {
         Files.writeString(
             dir.resolve("setup.properties"),
             "expect=compile-error\ndescription=gap -- x\n" +
-                "knownGapUpstreamReason=x; flips when y; https://github.com/scala/scala3/issues/1\n",
+                "knownGapUpstreamReason=x; flips when y; $ISSUE_URL\n",
         )
         FixtureKnownGap.unmarkedGapFixtures(root).shouldBeEmpty()
     }

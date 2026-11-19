@@ -406,7 +406,6 @@ class DefaultArgumentMappingTest {
         (dropBoth.synthesis as? Scala3DefaultForward)?.mask shouldEqual 10
     }
 
-    // KNOWN-GAP: Class-member extension functions get no default-omission overloads; flips when default omission is extended to class-member extension functions
     @Test
     fun `class-member extension functions still get no overload at all`() {
         // Pins the still-excluded sub-case: a class-member extension function (mapHolder's own

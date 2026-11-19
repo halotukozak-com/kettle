@@ -499,7 +499,6 @@ class FidelityReachProofTest {
      * wrong answer; the plain jar still carries `Prefs` for Java-interop.
      */
 
-    // KNOWN-GAP: Prefs(fontSize = 20) fails to compile (omitting a leading and a trailing default at once is not derived); flips when arbitrary-subset default omission is derived
     @Test
     fun `companion-apply plus arbitrary-subset default omission is REFUSED, not fixed -- Prefs apply fontSize`(
         @TempDir tmp: Path,
@@ -623,7 +622,6 @@ class FidelityReachProofTest {
      * compile loudly, and the plain jar still carries the class for Java-interop. NOT fixed here.
      */
 
-    // KNOWN-GAP: Omitting defaulted arg on nested-class ctor fails to compile; flips when nested-class constructors get reduced-arity overloads
     @Test
     fun `a nested-class default-argument case is REFUSED, not fixed -- DefaultsOuter Nested`(
         @TempDir tmp: Path,
