@@ -25,18 +25,29 @@ public object RuntimeBackingPass {
     )
 
     /** Walks [rootDir], applies every `.kettle-backing` sidecar found, and deletes each sidecar afterwards. */
-    public fun run(rootDir: Path, externalClassBytes: (JvmInternalName) -> ByteArray? = { null }): Report {
+    public fun run(rootDir: Path, externalClassBytes: (JvmInternalName) -> ByteArray? = { null }): Report =
+        run(rootDir, externalClassBytes, ClassFileStore())
+
+    internal fun run(
+        rootDir: Path,
+        externalClassBytes: (JvmInternalName) -> ByteArray?,
+        store: ClassFileStore,
+    ): Report {
         if (!Files.isDirectory(rootDir)) return Report()
 
-        val application = Application(rootDir, externalClassBytes)
-        for (sidecar in findSidecars(rootDir)) {
-            try {
-                application.apply(RuntimeBackingSpec.parse(Files.readString(sidecar)))
-            } finally {
-                Files.deleteIfExists(sidecar)
+        val application = Application(rootDir, externalClassBytes, store)
+        try {
+            for (sidecar in findSidecars(rootDir)) {
+                try {
+                    application.apply(RuntimeBackingSpec.parse(Files.readString(sidecar)))
+                } finally {
+                    Files.deleteIfExists(sidecar)
+                }
             }
+            application.applyInterfaceStaticForwarders()
+        } finally {
+            store.flush()
         }
-        application.applyInterfaceStaticForwarders()
         return application.report()
     }
 
@@ -52,6 +63,7 @@ public object RuntimeBackingPass {
     private class Application(
         private val rootDir: Path,
         private val externalClassBytes: (JvmInternalName) -> ByteArray?,
+        private val store: ClassFileStore,
     ) {
         private val backedFiles = mutableListOf<Path>()
         private val skippedReasons = mutableListOf<String>()
@@ -67,7 +79,7 @@ public object RuntimeBackingPass {
             // plain object's root class DOES exist but carries none of the module class's own members,
             // so requiring it here would wrongly gate facade backing on an irrelevant file. Only
             // CaseClass/EnumClass need their real root class present before augmenting it.
-            if (spec !is RuntimeBackingSpec.ModuleFacade && !Files.exists(rootClassFile)) {
+            if (spec !is RuntimeBackingSpec.ModuleFacade && !store.exists(rootClassFile)) {
                 skippedReasons += "kettle: ${spec.rootInternalName}.class not found; runtime backing skipped"
                 return
             }
@@ -102,24 +114,23 @@ public object RuntimeBackingPass {
             val defaultImplsFile = rootClassFile.resolveSibling(
                 rootClassFile.fileName.toString().removeSuffix(".class") + "\$DefaultImpls.class",
             )
-            val defaultImplsBytes = defaultImplsFile.takeIf(Files::exists)?.let(Files::readAllBytes)
+            val defaultImplsBytes = defaultImplsFile.takeIf(store::exists)?.let(store::read)
             val augmented =
-                InterfaceStaticForwarderRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile), defaultImplsBytes)
+                InterfaceStaticForwarderRuntimeBacking.apply(spec, store.read(rootClassFile), defaultImplsBytes)
                     ?: return
-            Files.write(rootClassFile, augmented)
+            store.write(rootClassFile, augmented)
             backedFiles.add(rootClassFile)
         }
 
         private fun hostClassBytes(host: JvmInternalName): ByteArray? = rootDir
             .resolve("$host.class")
-            .takeIf(Files::exists)
-            ?.let(Files::readAllBytes)
+            .takeIf(store::exists)
+            ?.let(store::read)
 
-        /** Writes [moduleBytes] to the module class file [module] names, creating its directory. */
+        /** Writes [moduleBytes] to the module class file [module] names. */
         private fun writeModuleClass(module: JvmInternalName, moduleBytes: ByteArray): Path {
             val moduleClassFile = rootDir.resolve("$module.class")
-            Files.createDirectories(moduleClassFile.parent)
-            Files.write(moduleClassFile, moduleBytes)
+            store.write(moduleClassFile, moduleBytes)
             return moduleClassFile
         }
 
@@ -130,11 +141,11 @@ public object RuntimeBackingPass {
             when (
                 val result = CaseClassRuntimeBacking.apply(
                     spec,
-                    Files.readAllBytes(rootClassFile),
+                    store.read(rootClassFile),
                 ) { host -> hostClassBytes(host) }
             ) {
                 is BackingResult.Backed -> {
-                    Files.write(rootClassFile, result.value.rootBytes)
+                    store.write(rootClassFile, result.value.rootBytes)
                     val module =
                         // the value is set by the preceding pass; a missing one is a bug that must fail loudly
                         @Suppress("ForbiddenMethodCall")
@@ -157,11 +168,11 @@ public object RuntimeBackingPass {
             when (
                 val result = PlainAccessorRuntimeBacking.apply(
                     spec,
-                    Files.readAllBytes(rootClassFile),
+                    store.read(rootClassFile),
                 ) { host -> hostClassBytes(host) }
             ) {
                 is BackingResult.Backed -> {
-                    Files.write(rootClassFile, result.value)
+                    store.write(rootClassFile, result.value)
                     backedFiles.add(rootClassFile)
                 }
 
@@ -182,11 +193,11 @@ public object RuntimeBackingPass {
             // moved its `$default` bridge there instead of the interface itself.
             val result = DefaultForwarderRuntimeBacking.apply(
                 spec,
-                Files.readAllBytes(rootClassFile),
+                store.read(rootClassFile),
             ) { host -> hostClassBytes(host) }
             when (result) {
                 is BackingResult.Backed -> {
-                    Files.write(rootClassFile, result.value.rootBytes)
+                    store.write(rootClassFile, result.value.rootBytes)
                     backedFiles.add(rootClassFile)
                     skippedReasons += result.value.skipped
                 }
@@ -204,10 +215,10 @@ public object RuntimeBackingPass {
             // Kettle-authored companion/module class and are applied inside THEIR OWN
             // branches above, not here). Exactly parallel to DEFAULT_FORWARD above.
             when (
-                val result = OperatorAliasRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))
+                val result = OperatorAliasRuntimeBacking.apply(spec, store.read(rootClassFile))
             ) {
                 is BackingResult.Backed -> {
-                    Files.write(rootClassFile, result.value.rootBytes)
+                    store.write(rootClassFile, result.value.rootBytes)
                     backedFiles.add(rootClassFile)
                     skippedReasons += result.value.skipped
                 }
@@ -227,11 +238,11 @@ public object RuntimeBackingPass {
             when (
                 val result = DirectBoxBridgeRuntimeBacking.apply(
                     spec,
-                    Files.readAllBytes(rootClassFile),
+                    store.read(rootClassFile),
                 )
             ) {
                 is BackingResult.Backed -> {
-                    Files.write(rootClassFile, result.value.rootBytes)
+                    store.write(rootClassFile, result.value.rootBytes)
                     backedFiles.add(rootClassFile)
                     skippedReasons += result.value.skipped
                 }
@@ -251,11 +262,11 @@ public object RuntimeBackingPass {
             when (
                 val result = CtorDefaultForwarderRuntimeBacking.apply(
                     spec,
-                    Files.readAllBytes(rootClassFile),
+                    store.read(rootClassFile),
                 )
             ) {
                 is BackingResult.Backed -> {
-                    Files.write(rootClassFile, result.value.rootBytes)
+                    store.write(rootClassFile, result.value.rootBytes)
                     backedFiles.add(rootClassFile)
                     skippedReasons += result.value.skipped
                 }
@@ -267,9 +278,9 @@ public object RuntimeBackingPass {
         }
 
         private fun applyEnumClass(spec: RuntimeBackingSpec.EnumClass, rootClassFile: Path) {
-            when (val result = EnumRuntimeBacking.apply(spec, Files.readAllBytes(rootClassFile))) {
+            when (val result = EnumRuntimeBacking.apply(spec, store.read(rootClassFile))) {
                 is BackingResult.Backed -> {
-                    Files.write(rootClassFile, result.value.rootBytes)
+                    store.write(rootClassFile, result.value.rootBytes)
                     val module =
                         // the value is set by the preceding pass; a missing one is a bug that must fail loudly
                         @Suppress("ForbiddenMethodCall")
@@ -291,7 +302,7 @@ public object RuntimeBackingPass {
             // A class or interface's own suspend members are called straight through TASTY
             // onto the real root class, so this only checks each descriptor against
             // kotlinc's output and never writes.
-            val rootBytes = Files.readAllBytes(rootClassFile)
+            val rootBytes = store.read(rootClassFile)
             for (forwarder in spec.suspendForwarders) {
                 when (val resolved = SuspendRuntimeBacking.resolve(forwarder, rootBytes)) {
                     is BackingResult.Backed -> {
@@ -319,7 +330,7 @@ public object RuntimeBackingPass {
                     "${spec.rootInternalName}: a ValueClass spec always has a module"
                 }
             val moduleClassFile = rootDir.resolve("$module.class")
-            if (!Files.exists(moduleClassFile)) {
+            if (!store.exists(moduleClassFile)) {
                 skippedReasons += "kettle: $module.class not found; value-class " +
                     "construction backing skipped"
                 return
@@ -327,11 +338,11 @@ public object RuntimeBackingPass {
             when (
                 val result = ValueClassRuntimeBacking.apply(
                     spec,
-                    Files.readAllBytes(moduleClassFile),
+                    store.read(moduleClassFile),
                 )
             ) {
                 is BackingResult.Backed -> {
-                    Files.write(moduleClassFile, result.value.moduleBytes)
+                    store.write(moduleClassFile, result.value.moduleBytes)
                     backedFiles.add(moduleClassFile)
                 }
 
@@ -350,11 +361,11 @@ public object RuntimeBackingPass {
             when (
                 val result = ValueClassMemberBridgeRuntimeBacking.apply(
                     spec,
-                    Files.readAllBytes(rootClassFile),
+                    store.read(rootClassFile),
                 )
             ) {
                 is BackingResult.Backed -> {
-                    Files.write(rootClassFile, result.value.rootBytes)
+                    store.write(rootClassFile, result.value.rootBytes)
                     backedFiles.add(rootClassFile)
                     skippedReasons += result.value.skipped
                 }
@@ -376,11 +387,11 @@ public object RuntimeBackingPass {
             when (
                 val result = ValueClassErasureBridgeRuntimeBacking.apply(
                     spec,
-                    Files.readAllBytes(rootClassFile),
+                    store.read(rootClassFile),
                 )
             ) {
                 is BackingResult.Backed -> {
-                    Files.write(rootClassFile, result.value.rootBytes)
+                    store.write(rootClassFile, result.value.rootBytes)
                     backedFiles.add(rootClassFile)
                     skippedReasons += result.value.skipped
                 }
@@ -431,13 +442,13 @@ public object RuntimeBackingPass {
             val supertypes = listOfNotNull(spec.parentInternalName) + spec.interfaceInternalNames
             for (parent in supertypes.distinct()) {
                 val parentClassFile = rootDir.resolve("$parent.class")
-                if (Files.exists(parentClassFile)) {
+                if (store.exists(parentClassFile)) {
                     val patch = ClassFileEditor.addPermittedSubclass(
-                        Files.readAllBytes(parentClassFile),
+                        store.read(parentClassFile),
                         module.toNonEmptyString(),
                     )
                     if (patch is ClassFileEditor.PermittedSubclassPatch.Patched) {
-                        Files.write(parentClassFile, patch.classBytes)
+                        store.write(parentClassFile, patch.classBytes)
                         backedFiles.add(parentClassFile)
                     }
                 }

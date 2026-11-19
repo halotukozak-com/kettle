@@ -67,6 +67,21 @@ public class Scala3TastyEmitter {
         unit: Scala3SourceUnit,
         outDir: Path,
         createRootClassFile: Boolean,
+    ): List<Path> = writeTo(unit, RuntimeBackingSpec.allFor(unit), outDir, createRootClassFile)
+
+    /**
+     * Same as the three-argument [writeTo], but takes the unit's runtime-backing specs from the caller so a
+     * caller that also needs them (for example to count the sidecars it expects) computes them only once.
+     *
+     * @param specs must be exactly `RuntimeBackingSpec.allFor(unit)` for this same [unit]; one sidecar is
+     *   written per entry.
+     */
+    @IgnorableReturnValue
+    public fun writeTo(
+        unit: Scala3SourceUnit,
+        specs: List<RuntimeBackingSpec>,
+        outDir: Path,
+        createRootClassFile: Boolean,
     ): List<Path> {
         val emitted = emit(unit)
 
@@ -111,7 +126,7 @@ public class Scala3TastyEmitter {
             // specs (e.g. PLAIN_ACCESSORS vs DEFAULT_FORWARD vs MODULE_FACADE) commonly target the same outer
             // class -- naming by rootInternalName alone let `Files.writeString` silently overwrite one spec's
             // sidecar with another's.
-            for (spec in RuntimeBackingSpec.allFor(unit)) {
+            for (spec in specs) {
                 val path = outDir.resolve(
                     "${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(
                         spec,
