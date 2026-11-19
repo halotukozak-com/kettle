@@ -65,6 +65,7 @@ public class ClasspathIndex private constructor(
     private val entries: Map<JvmInternalName, ClassLocation>,
     internal val roots: List<Path>,
     internal val duplicates: List<JvmInternalName>,
+    private val reader: (ClassLocation) -> ByteArray,
 ) {
     private val cache = ConcurrentHashMap<JvmInternalName, Optional<ResolvedClassifier>>()
 
@@ -73,7 +74,7 @@ public class ClasspathIndex private constructor(
         entries.filterValues { it.root == root }.keys.sorted()
 
     /** Raw `.class` bytes for [internalName], or `null` if it was never indexed. */
-    public fun bytesOf(internalName: JvmInternalName): ByteArray? = entries[internalName]?.let(::readBytes)
+    public fun bytesOf(internalName: JvmInternalName): ByteArray? = entries[internalName]?.let(reader)
 
     /** Resolves [internalName] via [MetadataReader], memoized. Never throws — `null` means unresolved. */
     internal fun resolve(internalName: JvmInternalName): ResolvedClassifier? = cache
@@ -121,7 +122,10 @@ public class ClasspathIndex private constructor(
     companion {
         /** Performs one up-front TOC pass per root. First root wins on a duplicate internal name (classpath
          * first-match semantics); every shadowed root is recorded in [duplicates] for diagnostics. */
-        public fun of(roots: List<Path>): ClasspathIndex {
+        public fun of(roots: List<Path>): ClasspathIndex = of(roots, ::readBytes)
+
+        /** [of] with the class-byte reader replaced, so a test can count reads. */
+        internal fun of(roots: List<Path>, reader: (ClassLocation) -> ByteArray): ClasspathIndex {
             val entries = LinkedHashMap<JvmInternalName, ClassLocation>()
             val duplicates = mutableListOf<JvmInternalName>()
             for (root in roots) {
@@ -133,7 +137,7 @@ public class ClasspathIndex private constructor(
                     }
                 }
             }
-            return ClasspathIndex(entries, roots, duplicates)
+            return ClasspathIndex(entries, roots, duplicates, reader)
         }
 
         private fun tocOf(root: Path): List<TocEntry> = if (Files.isDirectory(root)) {
