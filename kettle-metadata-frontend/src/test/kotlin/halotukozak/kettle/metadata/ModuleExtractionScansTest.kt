@@ -51,7 +51,9 @@ class ModuleExtractionScansTest {
     }
 
     @Test
-    fun `every class of the target is read once`(@TempDir root: Path) {
+    fun `every class of the target is read once`(
+        @TempDir root: Path
+    ) {
         writeEmptyClasses(root, READ_COUNT_CLASSES)
         val reads = mutableMapOf<String, Int>()
         val index = ClasspathIndex.of([root]) { location ->
@@ -76,7 +78,9 @@ class ModuleExtractionScansTest {
     }
 
     @Test
-    fun `allocation at most doubles with the number of classes`(@TempDir root: Path) {
+    fun `allocation at most doubles with the number of classes`(
+        @TempDir root: Path
+    ) {
         val sizes = [4000, 8000, 16000]
         val allocations = sizes.map { n ->
             val dir = Files.createDirectories(root.resolve("n$n"))
