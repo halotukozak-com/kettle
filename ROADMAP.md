@@ -1702,7 +1702,7 @@ Plans:
 - [x] **PERF-01** (Phase 216): A committed census covers recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, each row with its input dimension and a measurement; harmless ones state their bound.
 - [x] **PERF-02** (Phase 217): Each item the census proves superlinear or wasteful is fixed test-first, with emitted bytes unchanged (pickle pins, javap parity).
 - [x] **PERF-03** (Phase 218): Per-stage cost of the pipeline is measured at three input sizes; every stage that grows faster than linear is fixed or accepted with a reason.
-- [ ] **PERF-04** (Phase 219): Guard tests keep each fixed item from regressing, and the contributor docs state the rules.
+- [ ] **PERF-04** (Phase 219): Guard tests keep each fixed item from regressing (merged in #239), and the rules and the census closure are recorded in the planning files (219-02-CENSUS-CLOSURE.md); no contributor page in the repository (owner decision 2026-11-19, PR closed unmerged). Open: census rank 20 decision.
 
 ## v0.34 Requirements
 
