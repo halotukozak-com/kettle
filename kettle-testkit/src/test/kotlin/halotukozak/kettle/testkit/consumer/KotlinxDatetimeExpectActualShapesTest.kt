@@ -62,9 +62,9 @@ class KotlinxDatetimeExpectActualShapesTest {
             probedActualTerms.any { term -> u.render().contains(term) }
         }
 
-        println("KMP-06-DATETIME-SKIPPED: ${skippedHits.size}")
+        println("DATETIME-SKIPPED: ${skippedHits.size}")
         skippedHits.forEach { println("  $it") }
-        println("KMP-06-DATETIME-UNSUPPORTED: ${mapperUnsupportedHits.size}")
+        println("DATETIME-UNSUPPORTED: ${mapperUnsupportedHits.size}")
         mapperUnsupportedHits.forEach { println("  ${it.render()}") }
 
         withClue(

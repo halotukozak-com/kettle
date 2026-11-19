@@ -96,9 +96,9 @@ class AtomicfuRealLibraryConsumerProofTest {
             "SynchronizedObject",
         ]
         val mapperUnsupportedText = d.mapperUnsupported.map { it.render() }
-        println("KMP-06-ATOMICFU-SKIPPED: ${d.skipped.size}")
+        println("ATOMICFU-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }
-        println("KMP-06-ATOMICFU-UNSUPPORTED: ${d.mapperUnsupported.size}")
+        println("ATOMICFU-UNSUPPORTED: ${d.mapperUnsupported.size}")
         mapperUnsupportedText.forEach { println("  $it") }
         // The forbidden-term check is scoped to each entry's OWN declaration name (the thing actually
         // skipped/unsupported), not the whole free-text message -- a skip about an unrelated member (e.g.

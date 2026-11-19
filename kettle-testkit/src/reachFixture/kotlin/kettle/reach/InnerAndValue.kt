@@ -1,7 +1,7 @@
 package kettle.reach
 
 /*
- * The medium-effort v0.2 fidelity constructs, layered onto the consumer path from the SAME plain-kotlinc
+ * The medium-effort fidelity constructs, layered onto the consumer path from the SAME plain-kotlinc
  * `reachFixture` jar as `ReachSurface.kt` (package `kettle.reach`, NO `halotukozak.kettle` -- `ReachFixtureHygieneTest`
  * grep-asserts). Every construct is run rung-3 on BOTH Scala 3 matrix legs by `InnerClassConsumerProofTest`
  * / `ValueClassConsumerProofTest`, with `InnerClassDifferentialTest` proving the metadata front-end's
@@ -42,7 +42,7 @@ class GenericOuter<T>(val seed: T) {
 }
 
 // --- 9. @JvmInline value class -- the top-level-fun slice -------------------------------------------
-// v0.2's OWN shipped scope is TOP-LEVEL FUNCTIONS ONLY (`valclass scope: functions`): a top-level `fun`
+// The shipped scope is TOP-LEVEL FUNCTIONS ONLY (`valclass scope: functions`): a top-level `fun`
 // taking/returning a single-field `@JvmInline value class` over a primitive/`String` at a direct
 // non-nullable position ERASEs everywhere to the underlying and forwards to kotlinc's real `-<hash>`
 // mangled method (`ModuleFacadeRuntimeBacking`). The value-class DECLARATION itself is skipped
