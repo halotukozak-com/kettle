@@ -1,8 +1,11 @@
 package halotukozak.kettle.model.scala3
 
+import halotukozak.kettle.util.DeepRecursiveFunction2
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.callRecursive
 import halotukozak.kettle.util.dot
+import halotukozak.kettle.util.invoke
 import halotukozak.kettle.util.plus
 
 /**
@@ -48,16 +51,19 @@ private val dottedNameFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyStr
     }
 }
 
-private val toStringFunction: DeepRecursiveFunction<Scala3TypeRef, String> = DeepRecursiveFunction { ref ->
-    ref.dottedName.toString() +
-        if (ref.typeArguments.isEmpty()) {
-            ""
-        } else {
-            ref.typeArguments
-                .map { callRecursive(it) }
-                .joinToString(", ", "[", "]")
+/** Appends each reference to one shared [StringBuilder], so a nested type argument is not copied once per level. */
+private val toStringFunction: DeepRecursiveFunction2<Scala3TypeRef, StringBuilder, Unit> =
+    DeepRecursiveFunction { (ref, out) ->
+        out.append(ref.dottedName.toString())
+        if (ref.typeArguments.isNotEmpty()) {
+            out.append('[')
+            for ((index, argument) in ref.typeArguments.withIndex()) {
+                if (index > 0) out.append(", ")
+                callRecursive(argument, out)
+            }
+            out.append(']')
         }
-}
+    }
 
 /** Scala 3 declaration-site variance. Encoded as a COVARIANT/CONTRAVARIANT flag, or no flag at all. */
 enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
@@ -203,7 +209,7 @@ sealed class Scala3TypeRef {
         is UpperBoundedWildcard -> this
     }
 
-    final override fun toString(): String = toStringFunction(this)
+    final override fun toString(): String = buildString { toStringFunction(this@Scala3TypeRef, this) }
 
     companion {
         private val scalaPkg = NES("scala")
