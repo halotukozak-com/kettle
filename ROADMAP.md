@@ -758,7 +758,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 216: PERF-CENSUS-01** (v0.33) — census of recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, with measurements.
 - [x] **Phase 217: PERF-FIX-01** (v0.33) — fix the sites the census proves superlinear, test first, bytes unchanged.
 - [x] **Phase 218: PERF-ALGO-01** (v0.33) — algorithmic review of the whole derivation pipeline on large inputs (module size, class count, member count).
-- [ ] **Phase 219: PERF-GUARD-01** (v0.33) — guards for the fixed sites, docs, closure.
+- [x] **Phase 219: PERF-GUARD-01** (v0.33) — guards for the fixed sites, docs, closure.
 - [x] **Phase 220: RUNTIME-AUDIT-01** (v0.34) — audit of Scala-Kotlin interop friction with real Scala code, gap list with consumer evidence.
 - [x] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
 - [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — Flow helpers, collection converters and the narrowed Unit given, each test first against a derived real jar.
@@ -1407,8 +1407,8 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 219-01-PLAN.md — guard map: every fixed site has a guard in the normal suite, proven by reverting its fix; missing guards added test first; no wall-clock assertion
-- [ ] 219-02-PLAN.md — contributor page docs/contributing/performance.md with rules, evidence and guard links, docs index line, census closed row by row
+- [x] 219-01-PLAN.md — guard map: every fixed site has a guard in the normal suite, proven by reverting its fix; missing guards added test first; no wall-clock assertion
+- [x] 219-02-PLAN.md — census closure (contributor page dropped by the owner, PR closed unmerged) with rules, evidence and guard links, docs index line, census closed row by row
 
 
 ### Phase 220: RUNTIME-AUDIT-01 — Interop Audit
@@ -1702,7 +1702,7 @@ Plans:
 - [x] **PERF-01** (Phase 216): A committed census covers recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, each row with its input dimension and a measurement; harmless ones state their bound.
 - [x] **PERF-02** (Phase 217): Each item the census proves superlinear or wasteful is fixed test-first, with emitted bytes unchanged (pickle pins, javap parity).
 - [x] **PERF-03** (Phase 218): Per-stage cost of the pipeline is measured at three input sizes; every stage that grows faster than linear is fixed or accepted with a reason.
-- [ ] **PERF-04** (Phase 219): Guard tests keep each fixed item from regressing (merged in #239), and the rules and the census closure are recorded in the planning files (219-02-CENSUS-CLOSURE.md); no contributor page in the repository (owner decision 2026-11-19, PR closed unmerged).
+- [x] **PERF-04** (Phase 219): Guard tests keep each fixed item from regressing (merged in #239), and the rules and the census closure are recorded in the planning files (219-02-CENSUS-CLOSURE.md); no contributor page in the repository (owner decision 2026-11-19, PR closed unmerged).
 
 ## v0.34 Requirements
 
