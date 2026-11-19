@@ -24,18 +24,16 @@ import org.objectweb.asm.Label
  * a Kettle-authored module/companion facade class ([ModuleFacadeRuntimeBacking]'s own
  * [RuntimeBackingSpec.FacadeForwarders.directBoxBridges]) or directly on a real, kotlinc-compiled root class
  * ([RuntimeBackingSpec.DirectBoxBridgeRoot], this file's own [apply]) -- only the TARGET class differs,
- * never the body shape. [OperatorAliasRuntimeBacking] is this file's own template -- structurally the SAME
- * shared-body/direct-root-patch pattern, with two extra bytecode steps: an `unbox-impl` INVOKEVIRTUAL
- * before the real call on each bridged parameter, and a `box-impl` INVOKESTATIC after it when the return
- * position is bridged.
+ * never the body shape. Same shared-body/direct-root-patch pattern as [OperatorAliasRuntimeBacking], plus an
+ * `unbox-impl` INVOKEVIRTUAL before the real call on each bridged parameter and a `box-impl` INVOKESTATIC
+ * after it when the return position is bridged.
  *
  * Real kotlinc never boxes a DIRECT, non-nullable `kotlin.Result<T>` position itself (a bare
  * `java.lang.Object` descriptor, no `box-impl`/`unbox-impl` call anywhere in its compiled body) -- this new
  * method's OWN descriptor is the TASTY-declared one (real `kotlin.Result[T]`), but it calls the real host
  * under [RuntimeBackingSpec.DirectBoxBridge.hostDescriptor] (bare `Object` at every bridged position).
  *
- * DESCRIPTOR SAFETY RULE (this whole file set's own standing discipline, restated here verbatim from
- * [OperatorAliasRuntimeBacking]'s own KDoc): NEVER trust a computed descriptor over the real class file --
+ * DESCRIPTOR SAFETY RULE: NEVER trust a computed descriptor over the real class file --
  * always read the real host class bytes and verify the target method genuinely exists with the exact
  * expected descriptor before emitting a call to it; skip with a human-readable reason otherwise, never
  * crash, never emit a call to a method that doesn't exist.
@@ -59,8 +57,7 @@ internal object DirectBoxBridgeRuntimeBacking {
      * unlike the ordinary case, a suspend forwarder's real RETURN position never diverges (both facade and
      * host are already bare `Object` -- see [RuntimeBackingSpec.SuspendForward]'s own KDoc) -- only a
      * bridged PARAMETER position ever needs this substitution there. Returns [descriptor] unchanged when
-     * [paramIndices] is empty, so every non-bridged forwarder's `hostDescriptor` stays byte-identical to
-     * before.
+     * [paramIndices] is empty.
      */
     fun substituteObjectAt(descriptor: Descriptor, paramIndices: Set<Int>): Descriptor {
         if (paramIndices.isEmpty()) return descriptor
@@ -89,9 +86,8 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitMethodInsn(Opcode.INVOKESTATIC, box, JvmNames.BOX_IMPL, Descriptor("($raw)L$box;"), false)
     }
 
-    /** `INVOKEVIRTUAL kotlin/Result.unbox-impl` on the current top-of-stack value -- the identical
-     *  unboxing step [emitBody] performs for an ordinary function's own bridged parameter, reused verbatim
-     *  by a suspend forwarder's own parameter-loading loop ([ModuleFacadeRuntimeBacking]). */
+    /** `INVOKEVIRTUAL kotlin/Result.unbox-impl` on the current top-of-stack value -- the unboxing step
+     *  [emitBody] performs, also used by a suspend forwarder's parameter-loading loop ([ModuleFacadeRuntimeBacking]). */
     fun MethodVisitor.emitUnboxImpl() {
         visitMethodInsn(Opcode.INVOKEVIRTUAL, RESULT_INTERNAL_NAME, JvmNames.UNBOX_IMPL, UNBOX_IMPL_DESCRIPTOR, false)
     }
@@ -106,11 +102,9 @@ internal object DirectBoxBridgeRuntimeBacking {
      * own compiled `invokeSuspend` already uses for a suspend function whose declared return is a direct,
      * non-nullable `kotlin.Result<T>` (measured directly against `SpikeKt$resultOk$1.invokeSuspend`): `DUP` the raw
      * returned value, compare it against `COROUTINE_SUSPENDED` -- `ARETURN` unchanged when it genuinely IS
-     * that sentinel (the function suspended), else `box-impl` it into a real `kotlin.Result` first. Reuses
-     * this file's own `box-impl` step ([RESULT_INTERNAL_NAME]/[BOX_IMPL_DESCRIPTOR], the same [emitBody]
-     * uses), just wrapped in the suspend-specific conditional an ordinary function's return-position bridge
-     * never needs -- [ModuleFacadeRuntimeBacking]'s own suspendForwarders loop calls this instead of its
-     * plain `emitReturn` exactly when [RuntimeBackingSpec.Forwarder.directBridgeReturn] is set.
+     * that sentinel (the function suspended), else `box-impl` it into a real `kotlin.Result` first.
+     * [ModuleFacadeRuntimeBacking]'s suspendForwarders loop calls this instead of its plain `emitReturn`
+     * exactly when [RuntimeBackingSpec.Forwarder.directBridgeReturn] is set.
      */
     fun MethodVisitor.emitSuspendCheckedBoxReturn() {
         visitInsn(Opcode.DUP)
@@ -266,8 +260,7 @@ internal object DirectBoxBridgeRuntimeBacking {
      * (the real target was NOT public -- [isPublicTarget] false -- so [emitBody]'s own
      * `GETSTATIC`/`INVOKEVIRTUAL` call is replaced by replaying the target's own real, compiled
      * instructions directly) plus the SAME trailing `box-impl`/return steps [emitBody] itself uses when
-     * [RuntimeBackingSpec.DirectBoxBridge.returnBridged] -- shared so a caller building a transplanted
-     * bridge never needs this file's own private box-impl constants.
+     * [RuntimeBackingSpec.DirectBoxBridge.returnBridged].
      */
     fun MethodVisitor.emitTransplantedBody(
         bridge: RuntimeBackingSpec.DirectBoxBridge,
