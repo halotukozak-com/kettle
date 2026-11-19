@@ -64,6 +64,16 @@ Hit rate from CI: CI-PENDING. After merge, for the push run: `gh run view <run-i
 
 ## 162-03 retry policy
 
+Not needed on current main (checked 2026-11-19 against f68dc6b30; commit 13883e63a is an ancestor of origin/main and `external-launcher` is excluded in kettle-gradle-plugin/build.gradle.kts). That commit moved the sbt and scala-cli launcher classes out of the plain `:kettle-gradle-plugin:test` into the nightly `external-tools.yml` and the `test-launchers` job (pull requests touching the sbt or Mill plugin). What remains in `test-gradle-plugin`: 6 `Mill*` classes (8 tests, 136 s of 284 s), untagged. Agent-reported from the last 100 completed ci.yml runs (2026-11-14 to 2026-11-19): `test-gradle-plugin` never failed alone; it was red only when nearly every suite job was red (runs 44334704676, 44334984150, 44334777251, 44334755856, 44334455353, 44325878749, 44322394497). Not checked: whole-job rerun counts, anything older than five days. If an isolated Mill flake appears, the plan's policy still fits (maxRetries 2, maxFailures 3, scoped to the spike package). The plan named `docs/CI.md`; the file is `docs/contributing/ci.md`. Not implemented.
+
 ## 162-04 sharding
 
+NO-GO under the plan's literal rule. Per-class data from the artifact of run 44323043246 (newest still downloadable): 23 classes, 66 tests, 283.9 s. Groups: `Sbt*` empty (tagged out), `Mill*` 48.0 % (136.2 s), rest 52.0 % (147.8 s); the rule needs each group between 25 and 50 %, so it fails. The other two conditions pass: 19 successful pull-request runs ran the job, 11 executed the suite (264-440 s, median 318 s; the other 8 took 20-26 s), and 4 of those 11 (36 %) ran with no other suite job on another runner. Median runner queue wait is about 400 s (up to 1522 s), longer than the job, so extra shard jobs would likely lengthen wall-clock. Tasks 2 to 4 not executed. Scratch scripts: scratchpad `m/jobs.py`, `m/cls.py` (not committed).
+
 ## Conclusion
+
+- 162-01: option A, CI-PENDING after merge.
+- 162-02: relocatable compiler-plugin cache keys (PR #106). Gradle-plugin test stays uncached; CI hit rate is CI-PENDING.
+- 162-03: not needed on current main; not implemented.
+- 162-04: NO-GO from data; not implemented.
+- CI-SPEED-01 stays open until the CI-PENDING measurements for 162-01 and 162-02 are filled in.
