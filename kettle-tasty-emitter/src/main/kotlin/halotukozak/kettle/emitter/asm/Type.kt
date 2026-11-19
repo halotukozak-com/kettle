@@ -47,7 +47,7 @@ internal value class Type private constructor(internal val underlying: ASMType) 
 
     override fun toString(): String = underlying.toString()
 
-    public companion object {
+    internal companion object {
         internal val VOID: Type = Type(ASMType.VOID_TYPE)
 
         internal val BOOLEAN: Type = Type(ASMType.BOOLEAN_TYPE)
@@ -130,7 +130,7 @@ internal value class Type private constructor(internal val underlying: ASMType) 
 
     @JvmInline
     internal value class Sort(internal val underlying: Int) {
-        public companion object {
+        internal companion object {
             internal val VOID = Sort(ASMType.VOID)
             internal val BOOLEAN = Sort(ASMType.BOOLEAN)
             internal val CHAR = Sort(ASMType.CHAR)

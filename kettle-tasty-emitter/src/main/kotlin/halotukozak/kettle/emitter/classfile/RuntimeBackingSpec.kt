@@ -223,7 +223,7 @@ public sealed interface RuntimeBackingSpec {
     ) {
         /** True when every forwarder-group list is empty -- the sidecar text prints zero lines for such a
          *  value either way, so [CaseClass.facade] collapses it to null rather than an empty instance. */
-        public fun isEmpty(): Boolean = forwarders.isEmpty() &&
+        internal fun isEmpty(): Boolean = forwarders.isEmpty() &&
             defaultForwarders.isEmpty() &&
             operatorAliases.isEmpty() &&
             fieldForwarders.isEmpty() &&

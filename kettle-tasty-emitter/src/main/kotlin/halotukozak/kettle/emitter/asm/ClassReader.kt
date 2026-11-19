@@ -14,7 +14,7 @@ import org.objectweb.asm.Attribute
 import org.objectweb.asm.ClassReader as ASMClassReader
 
 internal open class ClassReader(internal val underlying: ASMClassReader) {
-    public constructor(classFile: ByteArray) : this(ASMClassReader(classFile))
+    internal constructor(classFile: ByteArray) : this(ASMClassReader(classFile))
 
     internal val header: Int
         get() = underlying.header
@@ -125,7 +125,7 @@ internal open class ClassReader(internal val underlying: ASMClassReader) {
 internal value class ParsingOptions(internal val underlying: Int) {
     internal infix fun or(other: ParsingOptions): ParsingOptions = ParsingOptions(underlying or other.underlying)
 
-    public companion object {
+    internal companion object {
         internal val NONE = ParsingOptions(0)
 
         internal val SKIP_CODE: ParsingOptions = ParsingOptions(ASMClassReader.SKIP_CODE)

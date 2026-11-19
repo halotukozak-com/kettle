@@ -16,8 +16,8 @@ public const val METADATA_DESC: String = "Lkotlin/Metadata;"
 
 /** One compiled Kotlin/Java class, read once: its bytes, its ASM node, and its @Metadata (null if absent). */
 public class KotlinClassFile(
-    public val internalName: JvmInternalName,
-    public val node: ClassNode,
+    internal val internalName: JvmInternalName,
+    internal val node: ClassNode,
     public val metadata: KotlinClassMetadata?,
 )
 

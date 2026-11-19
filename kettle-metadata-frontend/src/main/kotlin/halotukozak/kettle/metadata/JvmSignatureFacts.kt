@@ -23,14 +23,14 @@ internal val KmFunction.jvmName: NonEmptyString?
 internal val KmFunction.erasedDescriptor: Descriptor?
     get() = signature?.descriptor?.toDescriptor()
 
-public val KmProperty.getterName: NonEmptyString?
+internal val KmProperty.getterName: NonEmptyString?
     get() = getterSignature?.name?.toNonEmpty()
 
-public val KmProperty.setterName: NonEmptyString?
+internal val KmProperty.setterName: NonEmptyString?
     get() = setterSignature?.name?.toNonEmpty()
 
-public val KmProperty.fieldName: NonEmptyString?
+internal val KmProperty.fieldName: NonEmptyString?
     get() = fieldSignature?.name?.toNonEmpty()
 
-public val KmProperty.fieldDescriptor: Descriptor?
+internal val KmProperty.fieldDescriptor: Descriptor?
     get() = fieldSignature?.descriptor?.toDescriptor()

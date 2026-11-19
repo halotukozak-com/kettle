@@ -27,7 +27,7 @@ import java.util.Properties
  *     directory, patching the class files kotlinc did write with the `TASTY`/`Scala` attributes. Without
  *     that, scalac 3.3.8 silently ignores every `.tasty` — no error, the file is just never opened.
  */
-public class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
+internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
     /**
      * Nothing to do at apply time. Every piece of wiring is per-compilation and happens in
      * [applyToCompilation], which the Kotlin Gradle Plugin calls for each compilation [isApplicable]

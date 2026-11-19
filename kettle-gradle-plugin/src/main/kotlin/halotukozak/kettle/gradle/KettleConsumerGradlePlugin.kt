@@ -22,7 +22,7 @@ import java.util.Properties
  * schema/artifactTypes, but nothing ever requests it on a configuration, so the transform never runs for
  * such a project.
  */
-public class KettleConsumerGradlePlugin : Plugin<Project> {
+internal class KettleConsumerGradlePlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val kettleDerived = Attribute.of(KETTLE_DERIVED_ATTRIBUTE_NAME, Boolean::class.javaObjectType)
         val toolClasspath = project.configurations.detachedConfiguration(

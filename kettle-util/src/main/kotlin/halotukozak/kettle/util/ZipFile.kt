@@ -27,7 +27,7 @@ public value class ZipFile(private val underlying: java.util.zip.ZipFile) :
 
     public fun tastyFiles(): ZipEntries = ZipEntries(files().filter { it.name.endsWith(".tasty") })
 
-    public fun directories(): ZipEntries = ZipEntries(all().filter { it.isDirectory })
+    internal fun directories(): ZipEntries = ZipEntries(all().filter { it.isDirectory })
 
     // we assume files are not directories
     public fun files(): ZipEntries = ZipEntries(all().filter { !it.isDirectory })

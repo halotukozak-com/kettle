@@ -17,11 +17,11 @@ public class MetadataDiagnostic(
  * metadata read ([MetadataReader]), a too-new metadata version — is recorded here instead of thrown.
  * Declaration order is preserved.
  */
-public class MetadataDiagnostics {
+internal class MetadataDiagnostics {
     private val items = mutableListOf<MetadataDiagnostic>()
 
     context(location: KSourceLocation)
-    public fun skip(subject: NonEmptyString, reason: String): Nothing? {
+    internal fun skip(subject: NonEmptyString, reason: String): Nothing? {
         items += MetadataDiagnostic(subject, reason, location)
         return null
     }

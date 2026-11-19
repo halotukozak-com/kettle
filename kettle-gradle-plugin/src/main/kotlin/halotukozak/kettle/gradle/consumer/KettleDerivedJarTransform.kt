@@ -35,7 +35,7 @@ import javax.inject.Inject
  * same-machine transform cache already applies unconditionally.
  */
 @CacheableTransform
-public abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTransform.Parameters> {
+internal abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTransform.Parameters> {
     public interface Parameters : TransformParameters {
         @get:Input
         public val kettleVersion: Property<String>

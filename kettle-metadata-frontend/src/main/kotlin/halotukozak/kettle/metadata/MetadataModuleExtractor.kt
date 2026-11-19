@@ -46,7 +46,7 @@ public class MetadataExtractionResult(public val module: KModule, public val dia
  */
 public class MetadataModuleExtractor(private val index: ClasspathIndex) {
     /** [target] is one root already present in [index]: a jar, or an exploded directory of `.class` files. */
-    public fun extract(target: Path): MetadataExtractionResult = context(KSourceLocation.UNKNOWN) {
+    internal fun extract(target: Path): MetadataExtractionResult = context(KSourceLocation.UNKNOWN) {
         val diagnostics = MetadataDiagnostics()
         // A pre-pass over `target`'s own entries, BEFORE the main pass below, registering every
         // public, emittable local `typealias` this jar declares -- the jar-locality scoping precondition

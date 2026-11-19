@@ -9,7 +9,7 @@ import org.objectweb.asm.ClassWriter as ASMClassWriter
 
 internal open class ClassWriter private constructor(override val underlying: ASMClassWriter) :
     ClassVisitor(underlying) {
-        public constructor(
+        internal constructor(
             flags: Int,
             reader: ClassReader? = null,
             commonSuperClass: ((JvmInternalName, JvmInternalName) -> JvmInternalName)? = null,

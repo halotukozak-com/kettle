@@ -20,7 +20,7 @@ internal open class ClassVisitor(internal open val underlying: ASMClassVisitor) 
      * chained visitor's own, or an empty no-op one), or a default body forwarding through [Bridge] would
      * call straight back into this same wrapper and recurse forever.
      */
-    public constructor(
+    internal constructor(
         api: APIVersion,
         visitor: ClassVisitor? = null,
     ) : this(object : ASMClassVisitor(api.underlying, visitor?.underlying) {})

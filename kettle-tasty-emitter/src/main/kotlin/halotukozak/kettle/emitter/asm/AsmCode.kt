@@ -20,7 +20,7 @@ internal infix fun <T : AsmCode<T>> T.intersects(other: T) = !(this disjoint oth
 internal value class APIVersion(override val underlying: Int) : AsmCode<APIVersion> {
     override fun toString(): String = underlying.toString()
 
-    public companion object {
+    internal companion object {
         internal val ASM4 = APIVersion(ASMOpcodes.ASM4)
         internal val ASM5 = APIVersion(ASMOpcodes.ASM5)
         internal val ASM6 = APIVersion(ASMOpcodes.ASM6)
@@ -38,7 +38,7 @@ internal value class APIVersion(override val underlying: Int) : AsmCode<APIVersi
 internal value class ClassFileVersion(override val underlying: Int) : AsmCode<ClassFileVersion> {
     override fun toString(): String = underlying.toString()
 
-    public companion object {
+    internal companion object {
         internal val V1_1 = ClassFileVersion(ASMOpcodes.V1_1)
         internal val V1_2 = ClassFileVersion(ASMOpcodes.V1_2)
         internal val V1_3 = ClassFileVersion(ASMOpcodes.V1_3)
@@ -96,7 +96,7 @@ internal value class AccessFlag(override val underlying: Int) : AsmCode<AccessFl
 
     internal fun inv() = AccessFlag(this.underlying.inv())
 
-    public companion object {
+    internal companion object {
         internal val PUBLIC = AccessFlag(ASMOpcodes.ACC_PUBLIC) // class, field, method
         internal val PRIVATE = AccessFlag(ASMOpcodes.ACC_PRIVATE) // class, field, method
         internal val PROTECTED = AccessFlag(ASMOpcodes.ACC_PROTECTED) // class, field, method
@@ -136,7 +136,7 @@ internal value class AccessFlag(override val underlying: Int) : AsmCode<AccessFl
 internal value class NewArrayType(override val underlying: Int) : AsmCode<NewArrayType> {
     override fun toString(): String = underlying.toString()
 
-    public companion object {
+    internal companion object {
         internal val BOOLEAN = NewArrayType(ASMOpcodes.T_BOOLEAN)
         internal val CHAR = NewArrayType(ASMOpcodes.T_CHAR)
         internal val FLOAT = NewArrayType(ASMOpcodes.T_FLOAT)
@@ -154,7 +154,7 @@ internal value class NewArrayType(override val underlying: Int) : AsmCode<NewArr
 internal value class MethodHandleKind(override val underlying: Int) : AsmCode<MethodHandleKind> {
     override fun toString(): String = underlying.toString()
 
-    public companion object {
+    internal companion object {
         internal val GETFIELD = MethodHandleKind(ASMOpcodes.H_GETFIELD)
         internal val GETSTATIC = MethodHandleKind(ASMOpcodes.H_GETSTATIC)
         internal val PUTFIELD = MethodHandleKind(ASMOpcodes.H_PUTFIELD)
@@ -172,7 +172,7 @@ internal value class MethodHandleKind(override val underlying: Int) : AsmCode<Me
 internal value class FrameType(override val underlying: Int) : AsmCode<FrameType> {
     override fun toString(): String = underlying.toString()
 
-    public companion object {
+    internal companion object {
         /** An expanded frame. See [ParsingOptions.EXPAND_FRAMES]. */
         internal val F_NEW = FrameType(ASMOpcodes.F_NEW)
 
@@ -210,7 +210,7 @@ internal value class FrameType(override val underlying: Int) : AsmCode<FrameType
 internal value class VerificationType(override val underlying: Int) : AsmCode<VerificationType> {
     override fun toString(): String = underlying.toString()
 
-    public companion object {
+    internal companion object {
         internal val TOP = VerificationType(ASMOpcodes.TOP)
         internal val INTEGER = VerificationType(ASMOpcodes.INTEGER)
         internal val FLOAT = VerificationType(ASMOpcodes.FLOAT)
@@ -228,7 +228,7 @@ internal value class VerificationType(override val underlying: Int) : AsmCode<Ve
 internal value class Opcode(override val underlying: Int) : AsmCode<Opcode> {
     override fun toString(): String = underlying.toString()
 
-    public companion object {
+    internal companion object {
         internal val NOP = Opcode(ASMOpcodes.NOP) // visitInsn
         internal val ACONST_NULL = Opcode(ASMOpcodes.ACONST_NULL) // -
         internal val ICONST_M1 = Opcode(ASMOpcodes.ICONST_M1) // -

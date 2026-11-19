@@ -13,7 +13,7 @@ import java.nio.file.Path
  *
  * Usage: `TastyAttributionMain <classesDir> [<classesDir> ...]`
  */
-public object TastyAttributionMain {
+internal object TastyAttributionMain {
     @JvmStatic
     public fun main(args: Array<String>): Unit = context(IO.System) {
         require(args.isNotEmpty()) { "usage: TastyAttributionMain <classesDir> [<classesDir> ...]" }

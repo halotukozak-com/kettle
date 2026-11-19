@@ -17,7 +17,7 @@ internal open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
      * chained visitor's own, or an empty no-op one), or a default body forwarding through [Bridge] would
      * call straight back into this same wrapper and recurse forever.
      */
-    public constructor(
+    internal constructor(
         api: APIVersion,
         visitor: MethodVisitor? = null,
     ) : this(visitor?.underlying ?: object : ASMMethodVisitor(api.underlying) {})

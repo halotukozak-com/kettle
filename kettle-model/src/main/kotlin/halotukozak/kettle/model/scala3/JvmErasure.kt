@@ -35,7 +35,7 @@ import halotukozak.kettle.util.replace
  * pass a map).
  */
 public object JvmErasure {
-    public val OBJECT_DESCRIPTOR: Descriptor = Descriptor("Ljava/lang/Object;")
+    internal val OBJECT_DESCRIPTOR: Descriptor = Descriptor("Ljava/lang/Object;")
 
     /** `Scala3TypeRef.dottedName` -> one-letter primitive descriptor. Written literally, not derived. */
     private val PRIMITIVES: Map<NonEmptyString, Descriptor> = listOf(

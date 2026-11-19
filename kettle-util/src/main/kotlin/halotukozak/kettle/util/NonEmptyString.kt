@@ -21,7 +21,7 @@ public value class NonEmptyString
 
         override fun toString(): String = value
 
-        public operator fun component1(): String = value
+        internal operator fun component1(): String = value
 
         override fun chars(): IntStream = value.chars()
 
@@ -30,16 +30,16 @@ public value class NonEmptyString
         override fun compareTo(other: NonEmptyString): Int = value compareTo other.value
 
         @Deprecated("Name is never empty", ReplaceWith("false"))
-        public fun isEmpty(): Boolean = false
+        internal fun isEmpty(): Boolean = false
 
         @Deprecated("Name is never empty", ReplaceWith("true"))
-        public fun isNotEmpty(): Boolean = true
+        internal fun isNotEmpty(): Boolean = true
 
         @Deprecated("Name is never blank", ReplaceWith("false"))
-        public fun isBlank(): Boolean = false
+        internal fun isBlank(): Boolean = false
 
         @Deprecated("Name is never blank", ReplaceWith("true"))
-        public fun isNotBlank(): Boolean = true
+        internal fun isNotBlank(): Boolean = true
     }
 
 public fun String.toNonEmpty(): NonEmptyString = mkSafe(this)

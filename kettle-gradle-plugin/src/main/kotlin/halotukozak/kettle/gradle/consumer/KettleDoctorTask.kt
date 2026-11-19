@@ -17,7 +17,7 @@ import org.gradle.api.tasks.UntrackedTask
  * transform never runs.
  */
 @UntrackedTask(because = "reports live classpath and cache state")
-public abstract class KettleDoctorTask : DefaultTask() {
+internal abstract class KettleDoctorTask : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.ABSOLUTE)
     public abstract val compileEntries: ConfigurableFileCollection

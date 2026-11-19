@@ -29,7 +29,7 @@ import halotukozak.kettle.util.nullable
  * nullability changes the real compiled JVM descriptor (`Int?` boxes to `java.lang.Integer`), so discarding
  * it would pickle a signature the real compiled method does not have.
  */
-public object Scala3TypeMapping {
+internal object Scala3TypeMapping {
     /**
      * Kotlin builtins that must NOT map identity. `kotlin.Any -> java.lang.Object` because every measured
      * Scala 3 class parent is `java.lang.Object`; `kotlin.String -> java.lang.String` because Scala's
@@ -280,9 +280,9 @@ public object Scala3TypeMapping {
             }
         }
 
-    public fun unrepresentableReason(ref: KTypeRef): String? = unrepresentableInfo(ref)?.reason
+    internal fun unrepresentableReason(ref: KTypeRef): String? = unrepresentableInfo(ref)?.reason
 
-    public fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? = unrepresentableInfo(ref)?.construct
+    internal fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? = unrepresentableInfo(ref)?.construct
 
     /**
      * The mapped root [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value class` usable at a
@@ -300,7 +300,7 @@ public object Scala3TypeMapping {
      * `List<Meters>` or a primitive-underlying `Meters?` falls through to class-derivation representability
      * instead.
      */
-    public fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? = nullable {
+    internal fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? = nullable {
         // kotlin.Result stays refused unconditionally (see unrepresentableReason's own KDoc) -- its
         // underlying (Any?) would otherwise pass the general representability check below and erase
         // silently, bypassing its dedicated, explicitly-named diagnostic.

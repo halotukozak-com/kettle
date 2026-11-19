@@ -57,7 +57,7 @@ internal object ClassFileEditor {
          * `visitMaxs` arguments are ignored but the call is still required by the ASM contract.
          */
         @IgnorableReturnValue
-        public fun method(
+        internal fun method(
             name: NonEmptyString,
             descriptor: Descriptor,
             access: AccessFlag = AccessFlag.PUBLIC,
@@ -77,7 +77,7 @@ internal object ClassFileEditor {
         }
 
         /** Emits a field unless [name]+[descriptor] is already declared. */
-        public fun field(
+        internal fun field(
             name: NonEmptyString,
             descriptor: Descriptor,
             access: AccessFlag,

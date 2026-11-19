@@ -11,9 +11,9 @@ import java.nio.file.Path
 
 /** A pickled class: the complete `.tasty` bytes and the 16 UUID bytes its companion `.class` must carry. */
 internal class EmittedClass(
-    public val classDef: MinimalClassDef,
-    public val tastyBytes: ByteArray,
-    public val uuid: ByteArray,
+    internal val classDef: MinimalClassDef,
+    internal val tastyBytes: ByteArray,
+    internal val uuid: ByteArray,
 )
 
 /**
@@ -26,7 +26,7 @@ internal class EmittedClass(
 internal class TastyEmitter(private val stdlib: StdlibSymbols) {
     /** Pickles [classDef] into complete `.tasty` bytes. */
     @IgnorableReturnValue
-    public fun emit(classDef: MinimalClassDef): EmittedClass {
+    internal fun emit(classDef: MinimalClassDef): EmittedClass {
         val names = NameTableWriter()
         val parents = classDef.parents.map { stdlib.resolve(it) }
         val asts = ClassPickler(names).pickle(classDef, parents)

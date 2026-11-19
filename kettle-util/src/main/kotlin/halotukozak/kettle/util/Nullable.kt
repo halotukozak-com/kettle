@@ -52,7 +52,7 @@ public inline fun <T> nullable(op: context(BreakContext) () -> T): T? {
 }
 
 context(_: BreakContext)
-public fun <R, T : R> Result<T>.getOrAbort(): R = getOrElse { abort() }
+internal fun <R, T : R> Result<T>.getOrAbort(): R = getOrElse { abort() }
 
 @OptIn(ExperimentalContracts::class)
 public inline fun breakable(op: context(BreakContext) () -> Unit) {

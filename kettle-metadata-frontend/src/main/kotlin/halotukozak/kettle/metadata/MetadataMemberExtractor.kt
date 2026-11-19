@@ -49,9 +49,9 @@ private const val RECEIVER_BASE_NAME = "self"
  * currently reads it — an enum's own `KmClass.functions`/`.properties` never contains a synthesized entry
  * to filter.
  */
-public class OwnerFacts(public val isData: Boolean, public val kind: KDeclKind) {
+internal class OwnerFacts(public val isData: Boolean, public val kind: KDeclKind) {
     companion {
-        public val NONE: OwnerFacts = OwnerFacts(isData = false, kind = KDeclKind.CLASS)
+        internal val NONE: OwnerFacts = OwnerFacts(isData = false, kind = KDeclKind.CLASS)
     }
 }
 
@@ -74,11 +74,11 @@ public class OwnerFacts(public val isData: Boolean, public val kind: KDeclKind) 
  * [extractFunction] derive the JVM name fields straight off the `KmProperty`/`KmFunction` argument already
  * in hand, via `JvmSignatureFacts.kt`'s extension facts -- never an ASM scan, never a name heuristic.
  */
-public class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics: MetadataDiagnostics) :
+internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics: MetadataDiagnostics) :
     MetadataTypeMapper by types {
     @OptIn(ExperimentalContextParameters::class)
     context(location: KSourceLocation, scope: TypeParameterScope)
-    public fun extractFunction(
+    internal fun extractFunction(
         fn: KmFunction,
         ownerInternalName: JvmInternalName,
         owner: OwnerFacts = OwnerFacts.NONE,
@@ -172,7 +172,7 @@ public class MetadataMemberExtractor(types: MetadataTypeMapper, private val diag
      */
     @OptIn(ExperimentalContextParameters::class)
     context(location: KSourceLocation, scope: TypeParameterScope)
-    public fun extractProperty(
+    internal fun extractProperty(
         property: KmProperty,
         ownerInternalName: JvmInternalName,
         owner: OwnerFacts = OwnerFacts.NONE,

@@ -11,7 +11,7 @@ internal object JvmNames {
     internal val CLINIT: NonEmptyString = NES("<clinit>")
 
     /** The conventional field name of a Kotlin `object`'s own singleton instance. */
-    public val INSTANCE: NonEmptyString = NES("INSTANCE")
+    internal val INSTANCE: NonEmptyString = NES("INSTANCE")
 
     /** The real JVM field name a Scala 3 module class (`Foo$`) exposes its singleton through. */
     internal val MODULE_FIELD: NonEmptyString = NES("MODULE$")

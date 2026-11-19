@@ -171,21 +171,21 @@ internal val KOTLIN_BUILTIN_INTERFACES: Set<ClassName> = [
  * caller can hold on to the "before push" scope value and use it after the pushed declaration's frame has
  * gone out of scope — that is what "popping" means here, since there is no in-place pop operation.
  */
-public class TypeParameterScope private constructor(private val frames: List<Map<Int, String>>) {
+internal class TypeParameterScope private constructor(private val frames: List<Map<Int, String>>) {
     /** Pushes one more scope frame — [params]'s own `id -> name` map — as the new innermost frame. */
-    public fun push(params: List<KmTypeParameter>): TypeParameterScope = TypeParameterScope(
+    internal fun push(params: List<KmTypeParameter>): TypeParameterScope = TypeParameterScope(
         frames + params.associate {
             it.id to it.name
         },
     )
 
     /** Resolves [id] to a name, innermost frame first. `null` when no live frame declares this id. */
-    public fun nameOf(id: Int): String? = frames.indices.reversed().firstNotNullOfOrNull { i ->
+    internal fun nameOf(id: Int): String? = frames.indices.reversed().firstNotNullOfOrNull { i ->
         frames[i][id]
     }
 
     companion {
-        public val EMPTY: TypeParameterScope = TypeParameterScope([])
+        internal val EMPTY: TypeParameterScope = TypeParameterScope([])
     }
 }
 
@@ -200,7 +200,7 @@ public class TypeParameterScope private constructor(private val frames: List<Map
  * scope (an enclosing `context(...)` parameter list, or an explicit `context(...) { }` block) exactly as
  * before this interface existed.
  */
-public interface MetadataTypeMapper {
+internal interface MetadataTypeMapper {
     context(location: KSourceLocation, scope: TypeParameterScope)
     public fun KmType.toKotlin(): KTypeRef
 

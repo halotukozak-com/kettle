@@ -29,14 +29,14 @@ internal class ClassLocation(public val root: Path, public val entryName: NonEmp
  * `ACC_INTERFACE` is the fallback only for a `@Metadata`-less (Java-authored, or metadata-stripped)
  * classifier.
  */
-public sealed interface ResolvedClassifier {
+internal sealed interface ResolvedClassifier {
     public val internalName: JvmInternalName
     public val isInterface: Boolean
     public val classFile: KotlinClassFile
 
     public class KotlinAuthored(
         override val internalName: JvmInternalName,
-        public val kmClass: KmClass,
+        internal val kmClass: KmClass,
         override val classFile: KotlinClassFile,
     ) : ResolvedClassifier {
         override val isInterface: Boolean get() = kmClass.kind == ClassKind.INTERFACE
@@ -63,8 +63,8 @@ public sealed interface ResolvedClassifier {
  */
 public class ClasspathIndex private constructor(
     private val entries: Map<JvmInternalName, ClassLocation>,
-    public val roots: List<Path>,
-    public val duplicates: List<JvmInternalName>,
+    internal val roots: List<Path>,
+    internal val duplicates: List<JvmInternalName>,
 ) {
     private val cache = ConcurrentHashMap<JvmInternalName, Optional<ResolvedClassifier>>()
 
@@ -76,7 +76,7 @@ public class ClasspathIndex private constructor(
     public fun bytesOf(internalName: JvmInternalName): ByteArray? = entries[internalName]?.let(::readBytes)
 
     /** Resolves [internalName] via [MetadataReader], memoized. Never throws — `null` means unresolved. */
-    public fun resolve(internalName: JvmInternalName): ResolvedClassifier? = cache
+    internal fun resolve(internalName: JvmInternalName): ResolvedClassifier? = cache
         .computeIfAbsent(internalName) { name ->
             Optional.ofNullable(resolveUncached(name))
         }.orElse(null)

@@ -272,7 +272,7 @@ public sealed class Scala3TypeRef {
         ): Scala3TypeRef = invoke(packageName, simpleName, typeArguments, inEmptyPackage = packageName == null)
 
         public val NOTHING: Scala3TypeRef = TopLevel(scalaPkg, NES("Nothing"))
-        public val ANY_REF: Scala3TypeRef = TopLevel(scalaPkg, NES("AnyRef"))
+        internal val ANY_REF: Scala3TypeRef = TopLevel(scalaPkg, NES("AnyRef"))
 
         /** `scala.Array`'s element for a Kotlin `Array<*>`: it erases to `Object[]`, which bare `Array[?]` does not. */
         public val ANY_REF_WILDCARD: Scala3TypeRef = UpperBoundedWildcard(ANY_REF)
@@ -302,7 +302,7 @@ public sealed class Scala3TypeRef {
         public val PRODUCT: Scala3TypeRef = TopLevel(scalaPkg, NES("Product"))
         public val SERIALIZABLE: Scala3TypeRef = TopLevel(scalaPkg, NES("Serializable"))
         public val REFLECT_ENUM: Scala3TypeRef = TopLevel(NES("scala.reflect"), NES("Enum"))
-        public val MIRROR: Scala3TypeRef = TopLevel(NES("scala.deriving"), NES("Mirror"))
+        internal val MIRROR: Scala3TypeRef = TopLevel(NES("scala.deriving"), NES("Mirror"))
         public val MIRROR_PRODUCT: Scala3TypeRef = Nested(MIRROR, NES("Product"))
         public val MIRROR_SUM: Scala3TypeRef = Nested(MIRROR, NES("Sum"))
         public val CHILD_ANNOTATION: Scala3TypeRef = TopLevel(NES("scala.annotation.internal"), NES("Child"))
@@ -335,7 +335,7 @@ public sealed class Scala3TypeRef {
 
         public fun typeParam(name: NonEmptyString): Scala3TypeRef = TypeParam(name)
 
-        public fun comparable(element: Scala3TypeRef): Scala3TypeRef =
+        internal fun comparable(element: Scala3TypeRef): Scala3TypeRef =
             TopLevel(javaLangPkg, NES("Comparable"), typeArguments = [element])
     }
 }

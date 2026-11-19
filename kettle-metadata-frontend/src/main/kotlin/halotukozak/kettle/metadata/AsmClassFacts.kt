@@ -31,7 +31,7 @@ import org.objectweb.asm.tree.TypeInsnNode
 internal object AsmClassFacts {
     /** [outerInternalName] the enclosing class's own JVM internal name; [innerSimpleName] the nested
      * class's simple name (`null` for a local/anonymous entry); [isStatic] whether the nesting is static. */
-    public data class Nesting(
+    internal data class Nesting(
         val outerInternalName: JvmInternalName,
         val innerSimpleName: String?,
         val isStatic: Boolean,
@@ -53,7 +53,7 @@ internal object AsmClassFacts {
     /** The `PermittedSubclasses` attribute (JEP 409, Java 17+), or an empty list when absent — never throws.
      * Feeds `KClassDecl.permittedSubclasses`, cross-checked against `@Metadata`'s own sealed-subclass list
      * by the mapper. */
-    public fun permittedSubclassesOf(node: ClassNode): List<String> = node.permittedSubclasses.orEmpty()
+    internal fun permittedSubclassesOf(node: ClassNode): List<String> = node.permittedSubclasses.orEmpty()
 
     /**
      * Whether the host method [jvmName]`[descriptor]` (or any of its `$default` variants) in the class [bytes]
@@ -61,7 +61,7 @@ internal object AsmClassFacts {
      * instantiates one of the class's own nested classes counts too: kotlinc regenerates such a class at each
      * inlining and its original may carry markers of its own. Reads the code that [MetadataReader] skips.
      */
-    public fun hostHoldsReifiedMarker(
+    internal fun hostHoldsReifiedMarker(
         bytes: ByteArray,
         jvmName: NonEmptyString,
         descriptor: Descriptor,
@@ -86,7 +86,7 @@ internal object AsmClassFacts {
      * whose superclass is generic in a type variable and a singleton lambda are not, and the same checks apply to
      * every class such a class instantiates in turn.
      */
-    public fun reifiedMarkersAreSimple(
+    internal fun reifiedMarkersAreSimple(
         bytes: ByteArray,
         jvmName: NonEmptyString,
         descriptor: Descriptor,

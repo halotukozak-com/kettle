@@ -14,10 +14,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** A pickled source unit: the complete `.tasty` bytes and the 16 uuid bytes its carrier `.class` must hold. */
-public class EmittedSourceUnit(
-    public val unit: Scala3SourceUnit,
-    public val tastyBytes: ByteArray,
-    public val uuid: ByteArray,
+internal class EmittedSourceUnit(
+    internal val unit: Scala3SourceUnit,
+    internal val tastyBytes: ByteArray,
+    internal val uuid: ByteArray,
 )
 
 /**
@@ -34,7 +34,7 @@ public class EmittedSourceUnit(
  */
 public class Scala3TastyEmitter {
     /** Pickles [unit] into complete `.tasty` bytes plus the uuid its carrier class file must carry. */
-    public fun emit(unit: Scala3SourceUnit): EmittedSourceUnit {
+    internal fun emit(unit: Scala3SourceUnit): EmittedSourceUnit {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(unit)
         // The NameTableWriter-taking assemble/uuidBytes overloads are the ONLY sanctioned emission entry
