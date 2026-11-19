@@ -1479,7 +1479,7 @@ Plans:
 - [x] **DOCS-01** (Phase 165): `README.md` is reader-first: what Kettle is, a 5-minute example that was run, install coordinates, supported Kotlin and Scala versions, status and limits, links to the guide.
 - [x] **DOCS-02** (Phase 166): `docs/` has a user guide (adopting Kettle) and a contributor part (architecture, modules, CI, pins) in separate places, and every existing page has a home or is deleted.
 - [ ] **DOCS-03** (Phase 167): A complete list of supported Kotlin features, each with the mechanism that implements it, and a list of what does not work, each with the reason; both generated from or checked against the real registry and tests.
-- [ ] **DOCS-04** (Phase 168): The repository root has `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md` and issue and pull-request templates (`CODE_OF_CONDUCT.md` deferred by the user 2026-11-19); the licence is the one the user chose.
+- [ ] **DOCS-04** (Phase 168): The repository root has `LICENSE` and `NOTICE` (Apache-2.0, the licence the user chose; both on main). `CONTRIBUTING.md`, `SECURITY.md`, issue and pull-request templates and `CODE_OF_CONDUCT.md` are inherited from the organisation `.github` repository (owner decision 2026-11-19; the repository-level PR was closed unmerged).
 - [ ] **DOCS-05** (Phase 169): A written public-readiness audit (secrets, personal data, internal paths and runner names, third-party licences, clean-clone build) with every finding fixed or accepted by the user.
 - [ ] **DOCS-06** (Phase 170): Publishing coordinates (Maven Central group, Gradle plugin id, artifact names, POM metadata) are fixed, documented and checked locally; no publishing CI.
 - [ ] **DOCS-07** (Phases 145, 148, 999.8, 999.9, 999.10): tooling closure carried into v0.24 as listed in the v0.24 milestone bullet (LINT-01, SCALA-NIGHTLY-01 and the backlog items); their requirement IDs stay with those phases.
@@ -1702,7 +1702,7 @@ Plans:
 - [x] **PERF-01** (Phase 216): A committed census covers recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, each row with its input dimension and a measurement; harmless ones state their bound.
 - [x] **PERF-02** (Phase 217): Each item the census proves superlinear or wasteful is fixed test-first, with emitted bytes unchanged (pickle pins, javap parity).
 - [x] **PERF-03** (Phase 218): Per-stage cost of the pipeline is measured at three input sizes; every stage that grows faster than linear is fixed or accepted with a reason.
-- [ ] **PERF-04** (Phase 219): Guard tests keep each fixed item from regressing (merged in #239), and the rules and the census closure are recorded in the planning files (219-02-CENSUS-CLOSURE.md); no contributor page in the repository (owner decision 2026-11-19, PR closed unmerged). Open: census rank 20 decision.
+- [ ] **PERF-04** (Phase 219): Guard tests keep each fixed item from regressing (merged in #239), and the rules and the census closure are recorded in the planning files (219-02-CENSUS-CLOSURE.md); no contributor page in the repository (owner decision 2026-11-19, PR closed unmerged).
 
 ## v0.34 Requirements
 

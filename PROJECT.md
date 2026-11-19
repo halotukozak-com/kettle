@@ -120,8 +120,7 @@ Cheap wins (Markdown-only skip, no stagger, inert Actions cache off, cancel only
 ruleset, branch protection, secret scanning and push protection deferred to v1.0.0; see `.planning/MILESTONES.md` and
 [`.planning/milestones/v0.22-ROADMAP.md`](milestones/v0.22-ROADMAP.md)). The repository is `halotukozak-com/kettle`,
 packages are `halotukozak.kettle`, the Maven group is `com.halotukozak`, `.planning/` lives on the `planning` branch.
-No milestone is in progress. **v0.23** (unsupported constructs to zero) closed PARTIAL on 2026-11-17 (9 of 18 registry entries retired, UNSUP-ZERO-01 pending, see `milestones/v0.23-ROADMAP.md`). Next: **v0.29** CI Speed-Up (CI-COST-01), then
-v0.24 (tooling closure, public-ready docs), v0.25 (pins to zero), v0.26 (refactor III). Milestone scopes are sketches in
+No milestone is in progress. **v0.23** (unsupported constructs to zero) closed PARTIAL on 2026-11-17 (9 of 18 registry entries retired, UNSUP-ZERO-01 pending, see `milestones/v0.23-ROADMAP.md`). v0.25 (pins to zero), v0.26 (refactor III), v0.27 (repository cleanup) and v0.30 have since shipped and are archived under `milestones/`. Open work is tracked in `ROADMAP.md` (v0.33 performance, v0.24 tooling closure and public-ready docs, v0.29 CI speed-up). Milestone scopes are sketches in
 `ROADMAP.md`; carry-over requirements are listed in `milestones/v0.22-ROADMAP.md`.
 
 ## Core Value

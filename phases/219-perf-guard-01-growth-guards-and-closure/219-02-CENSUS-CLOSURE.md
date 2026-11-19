@@ -38,7 +38,7 @@ Guards are from 219-01-GUARD-MAP.md (each seen RED with the fix reverted and GRE
 | 17 (2.3) | `defaultOverloadDroppedIndexSets` | closed | Harmless with a bound: `KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES` = 64; above it only size-1 subsets are generated; worst 333K per function. Pinned by DefaultOverloadSubsetCapTest (PR 239) |
 | 18 (5.1/5.2) | retained model and classifier cache | closed | Linear; 21M retained after GC on stdlib, smallest passing heap 32m (stdlib) and 24m (arrow-core) |
 | 19 (7.1/7.5) | one cold JVM per derived Kotlin jar | accepted | 218-03-ACCEPTED and 218-03-MEASUREMENTS: batching rejected by the gate (saving 0.708 s, 43 percent, on three cold Arrow jars; required 0.82 s within a 0.062 s spread). Bound: about 0.35 s per process on a cache miss only, once per jar per Kettle and Scala version. Reopen if the owner accepts the relative saving |
-| 20 (7.3) | `kettleAttachTasty` always runs (`upToDateWhen { false }`) | OPEN | No accept or fix decision is recorded in 218-02-ACCEPTED.md or any other 218 file. Evidence that exists: a fresh JVM running `TastyAttributionMain` on an empty directory takes 71 to 75 ms (JVM launch about 28 ms); Gradle-side task overhead was never measured; 218-04 shows the Gradle transform, sbt and Mill cache paths, not this task. `upToDateWhen { false }` is still at `kettle-gradle-plugin/src/main/kotlin/halotukozak/kettle/gradle/KettleGradlePlugin.kt:114`. Needs an owner decision |
+| 20 (7.3) | `kettleAttachTasty` always runs (`upToDateWhen { false }`) | accepted | Owner decision 2026-11-19: accept about 75 ms per compilation (Gradle-side overhead not measured). Earlier state: no accept or fix decision was recorded in 218-02-ACCEPTED.md or any other 218 file. Evidence that exists: a fresh JVM running `TastyAttributionMain` on an empty directory takes 71 to 75 ms (JVM launch about 28 ms); Gradle-side task overhead was never measured; 218-04 shows the Gradle transform, sbt and Mill cache paths, not this task. `upToDateWhen { false }` is still at `kettle-gradle-plugin/src/main/kotlin/halotukozak/kettle/gradle/KettleGradlePlugin.kt:114`. Accepted as decided |
 | 21 (7.4) | `DerivedJarCache.contentHash` | closed | Harmless: 20 ms first call on stdlib, 1 ms second; 218-02-ACCEPTED cache-lost-work: 0.4 to 1.0 ms per hash, about 0.1 percent |
 | 22 (8.1) | `conversions.scala` Unit conversions | closed | Harmless: no allocation beyond loop boxing, 3.9 to 4.7 ns per call |
 | 23 (8.2) | `Future.fromSuspend` synchronous completion | closed | Harmless: about 11 ns over the `Future.successful` baseline |
@@ -90,4 +90,4 @@ Class H of the static census: bounded or linear by reading, no number of their o
 
 ## Counts
 
-By distinct census row (ranks 1 to 25): fixed 8, accepted 5, closed 11, OPEN 1.
+By distinct census row (ranks 1 to 25): fixed 8, accepted 6, closed 11, OPEN 0.
