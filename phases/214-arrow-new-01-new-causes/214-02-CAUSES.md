@@ -33,7 +33,7 @@ CAUSE: property `value` and function `value()` on one class
 - FIRST MEMBER: `arrow.eval.Eval.Later.value`
 VERDICT: real-kotlin-limit
 - Proof: hand-written scalac rejects both defs on one class (`[E120] Conflicting definitions: def value: A ... and def value(): A ... neither has parameters`).
-- Proposed `docs/guide/feature-parity.md` text (section "Known gaps and limitations found along the way", to be written by 235-08 only after the user approves the entry): "A Kotlin class can declare a property and a function with the same name and no parameters (for example `Lazy.value` plus a `value()` function). Scala 3 has no form with both, so the class is derived with both members present in the TASTY, but a Scala caller cannot call the property form: scalac reports `method value ... must be called with ()`." Proposed intended-negative entry: `Eval.Later.value`, `Eval.Now.value` (property/function same-name pair). Not approved.
+- Docs entry rejected by the user (2026-11-19): fix instead of documenting. See dashboard decision arrow-causes-3-4-fix-shape.
 
 CAUSE: function named like a sibling package
 - COUNT: 2 (arrow-fx-coroutines: `Resource$package.resource` overloads `#1`, `#2`), same on all three legs.
@@ -41,7 +41,7 @@ CAUSE: function named like a sibling package
 - FIRST MEMBER: `arrow.fx.coroutines.Resource$package.resource#1`
 VERDICT: real-kotlin-limit
 - Proof: hand-written scalac `package ref.resource` plus `package ref; def resource(a: Int)` gives `[E161] resource is already defined as package ref.resource in package ref` and the same E050 on the call.
-- Proposed `docs/guide/feature-parity.md` text (to be written by 235-08 after approval): "Kotlin allows a top-level function and a package of the same name in one package (arrow-fx-coroutines has the function `arrow.fx.coroutines.resource` and the package `arrow.fx.coroutines.resource`). Scala 3 forbids a term and a package of the same name in one scope, so the function cannot be called by its simple name from Scala." Proposed intended-negative entry: `arrow.fx.coroutines.resource` (function vs package). Not approved.
+- Docs entry rejected by the user (2026-11-19): fix instead of documenting. See dashboard decision arrow-causes-3-4-fix-shape.
 
 CAUSE: bare reference to a parameterised type alias (3.3.9 only)
 - COUNT: 13 on 3.3.9 (arrow-core 10, arrow-fx-coroutines 3); 0 on 3.9.0 and 3.10.1.
