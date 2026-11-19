@@ -4,7 +4,6 @@
   <CurrentIssues>
     <ID>CognitiveComplexMethod:DerivedSurfaceScalac.kt:MemberLister$private fun collect</ID>
     <ID>CyclomaticComplexMethod:DerivedSurfaceScalac.kt:MemberLister$private fun collect</ID>
-    <ID>ForbiddenComment:FixtureKnownGap.kt:FixtureKnownGap$* A fixture that pins non-target behaviour carries `knownGapReason=&lt;reason&gt;; flips when &lt;condition&gt;` in its * `setup.properties`. The same marker, `KNOWN-GAP: &lt;reason&gt;; flips when &lt;condition&gt;`, tags a pinning * `@Test` in source.</ID>
     <ID>UnsafeCallOnNullableType:DerivedSurfaceScalac.kt:DerivedSurfaceScalac$seen.merge(member.id, 1, Int::plus)!!</ID>
   </CurrentIssues>
 </SmellBaseline>
