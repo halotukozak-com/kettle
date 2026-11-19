@@ -25,9 +25,9 @@ Plans:
 - [ ] 235-02-PLAN.md - star projection wildcard for Java and invariant generics; Jackson E056 x17, E141 x6 (wave 1)
 - [ ] 235-03-PLAN.md - 28 tasty-unreadable reads (wave 1)
 - [ ] 235-04-PLAN.md - 13 copy-not-defined members of nested data classes (wave 2, after 235-03)
-- [ ] 235-07-PLAN.md - arrow-collectors Bad superClass diagnosis and fix (wave 2, after 235-01)
+- [ ] 235-07-PLAN.md - arrow-collectors Bad superClass diagnosis and fix (wave 2, after 235-03 merged)
 - [ ] 235-05-PLAN.md - 2 E050 on resource (wave 3, after 235-03, 235-04)
-- [ ] 235-06-PLAN.md - function arity above 22 (wave 4, after 235-05, 235-07)
+- [ ] 235-06-PLAN.md - function arity above 22 (wave 4, after 235-02, 235-05, 235-07 merged)
 - [ ] 235-08-PLAN.md - widened smoke helper, 16 no-candidate packages, suspendapp, docs, final measurement and totals (wave 5, after all)
 
 Phase 214 gains `214-02-PLAN.md` (wave 2, after 235-02).
@@ -35,3 +35,5 @@ Phase 214 gains `214-02-PLAN.md` (wave 2, after 235-02).
 ## Dependency note
 
 Phase 215 (ratchet and closure) should depend on Phase 235, since its totals must come from the post-repair measurement.
+
+Waves 2 to 5 start only after the pull requests of their dependencies are merged by the user (merge gate, COMMON section I).
