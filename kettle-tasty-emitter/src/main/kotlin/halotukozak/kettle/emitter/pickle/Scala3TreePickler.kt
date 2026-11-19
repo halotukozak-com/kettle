@@ -123,8 +123,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     /** The class's methods, then each value (with its setter right after a mutable one), in `TEMPLATE` order. */
     private fun pickleClassMembers(cls: Scala3ClassDef): List<Picked> =
         cls.methods.map { memberPickler.defDef(it, cls, it.targetName?.toString()) } + cls.values.flatMap { value ->
-            // A MUTABLE value gets its own setter DEFDEF as an immediately-following sibling,
-            // matching real scalac's own placement.
+            // A MUTABLE value gets its own setter DEFDEF as an immediately-following sibling.
             listOfNotNull(
                 plain(memberPickler.valDef(value, cls)),
                 ifOrNull(value.isMutable) { plain(memberPickler.mutableSetterDefDef(value, cls)) },
@@ -162,8 +161,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * by-name type reference (per invariant 1); the case reference is written as a by-name `TERMREF
      * <name> -> <owner reference>` used **in type-argument position** inside a `TYPEAPPLY`, which is how
      * TASTY encodes a term reference denoting its own singleton type (dotc itself writes `TERMREFsymbol`,
-     * an address form, here written by name per invariant 1). [Scala3TypePickler.ownerReference] already exists for
-     * exactly this "select a member of another declaration by name" shape, so it is reused here too.
+     * an address form, here written by name per invariant 1).
      */
     private fun annotation(ann: Scala3Annotation, owner: Scala3ClassDef?): ByteArray {
         val typeTree = types.typeRef(ann.type, owner)
@@ -258,8 +256,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * [owner] lets an APPLIED class parent whose type ARGUMENT is one of [owner]'s own class-level type
      * parameters resolve through [Scala3TypePickler.typeRef]'s existing owner-qualified chain — e.g. a Kotlin `class
      * Left<A>(a: A) : Either<A, Nothing>()` (Arrow's own case-class-extends-generic-base shape). `null`
-     * (an object's own class parent, which has no class-level type parameters to qualify against)
-     * preserves the exact prior behavior.
+     * (an object's own class parent, which has no class-level type parameters to qualify against) qualifies
+     * against nothing.
      */
     private fun classParentApply(parent: Scala3TypeRef, owner: Scala3ClassDef? = null): ByteArray {
         types.requireSupportedReference(parent)
@@ -277,8 +275,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * [Scala3TypePickler.selfAwareCtorParamTpt] (not [Scala3TypePickler.selfAwareTpt] — see its own KDoc for why) so a reference to one of
      * those fresh type parameters resolves to a `TYPEREFdirect` local-symbol address, not an
      * owner-qualified by-name `Box#T` chain. A non-generic class has no labels and writes no address
-     * patch. Returns [Picked]; [pickleClass] folds it into the
-     * `TEMPLATE` so this DEFDEF's own patches/labels bubble up to [pickle]'s single [resolvePatches] call.
+     * patch.
      */
     private fun primaryConstructor(cls: Scala3ClassDef): Picked {
         val scopeId = patchScopes.next()
@@ -415,8 +412,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             } + moduleValueTermRef(obj, owner)
             val constructor = moduleConstructor()
             val nested = nestedObjectMembersFunction.callRecursive(Pair(obj, owner))
-            // The shared collision decision, computed ONCE per object -- both this pickler and
-            // RuntimeBackingSpec's own forwarder consult VarargOverloadDisambiguation so they always agree.
+            // Shared with RuntimeBackingSpec's forwarder via VarargOverloadDisambiguation so they always agree.
             val varargTargetNames = VarargOverloadDisambiguation.targetNames(obj.methods)
             val members = buildList {
                 for (enumCase in obj.enumCases) {
@@ -463,11 +459,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
 
             // One TYPEDEF/VALDEF/TYPEDEF$ triple per nested case class, in the order TYPEDEF(Inner),
             // VALDEF(Inner), TYPEDEF(Inner$) (proof: `ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS`).
-            // Recursion is free: pickleClass()/moduleValue()/moduleClass() already handle
-            // everything a nested case class and its own companion need, because both are ordinary
-            // Scala3ClassDef/Scala3ObjectDef values -- no new writer, no new node kind. cls.owner (the
-            // invariant that every nestedClasses entry carries one) is threaded through as the nested companion's
-            // OWN owner, so ITS moduleValue/moduleClass calls route through ownerReference too.
+            // cls.owner (every nestedClasses entry carries one) is threaded through as the nested companion's
+            // own owner, so its moduleValue/moduleClass calls route through ownerReference too.
             val paired = obj.nestedClasses.flatMap { cls ->
                 listOf(pickleClass(cls)) + (
                     obj.nestedObjects
@@ -479,13 +472,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
             // A `nestedObjects` entry with NO matching `nestedClasses` sibling is a
             // standalone nested singleton -- a Kotlin `object`/`data object` that is a sealed-hierarchy child
             // declared in its parent's class body (http4k's real `sealed class BodyMode { data object Memory }`
-            // shape). Emitted as a PLAIN module member of [obj] (`moduleFlags`
-            // unchanged: `OBJECT`, never `CASE`), via the SAME
-            // `moduleValue`/`moduleClass` pair the paired branch above already calls, owner-qualified against
-            // [obj] itself -- the identical owner shape `cls.owner` carries for a paired nested case-class
-            // companion (`Scala3TypeRef(obj.packageName, obj.simpleName)`, never a second owner-computation
-            // path). Appended AFTER the paired entries, so an object carrying both keeps the paired entries'
-            // order, and an object with NO standalone entries pickles only its paired entries.
+            // shape). Emitted as a PLAIN module member of [obj] (`OBJECT`, never `CASE`), owner-qualified
+            // against [obj] itself. Appended AFTER the paired entries, which keep their order.
             val pairedNestedObjectNames = obj.nestedClasses.map { it.simpleName }.toSet()
             val standaloneNestedObjects = obj.nestedObjects.filterNot { it.simpleName in pairedNestedObjectNames }
             val standaloneOwner = if (objOwner == null) {
@@ -514,7 +502,6 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         )
     }
 
-    /** The enum-case VALDEF flag set, in the order [enumCaseValDef]'s KDoc gives. */
     private fun enumCaseFlags(): ByteArray = buffer {
         writeByte(TastyFormat.CASE())
         writeByte(TastyFormat.STATIC())
@@ -572,7 +559,6 @@ class Scala3TreePickler(private val names: NameTableWriter) {
         if (obj.isSynthetic) writeByte(TastyFormat.SYNTHETIC())
     }
 
-    /** A module class has no type parameters and no value parameters. */
     private fun moduleConstructor(): ByteArray = lengthFramed(
         TastyFormat.DEFDEF(),
         buffer { writeNat(names.utf8(CONSTRUCTOR_NAME)) } + buffer { writeByte(TastyFormat.EMPTYCLAUSE()) } +
