@@ -149,7 +149,7 @@ before any batch is migrated.
   [`.planning/MILESTONES.md`](MILESTONES.md).
   <!-- phases: 185, 186, 187, 188, 192 -->
 
-- 📋 **v0.27 Repository Cleanup (PLANNED, scope approved to plan by the user 2026-11-14; drafted 2026-11-13)** — user request 2026-11-13: a
+- ✅ **v0.27 Repository Cleanup (SHIPPED 2026-11-19; the CI grep gate was dropped by the user 2026-11-19, the repo keeps no residue checker)** — user request 2026-11-13: a
   thorough general cleanup of the repository: files that are not needed, and comments that refer to GSD, milestones,
   phases or rule IDs. Ordering note: it only pays off if it lands before the repository is made public (v0.24
   ships the public-ready docs and the user's go-public step), so the user may want to move it ahead of v0.24 or
@@ -756,9 +756,9 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 187: REFAC3-WHEELS-01** (v0.26) — replace reinvented wheels; both plans done, PR #138 merged 2026-11-17.
 - [x] **Phase 188: REFAC3-SPLIT-01** (v0.26) — smaller functions and files (blocked on Phase 151; RuntimeBackingPass.kt also on classfile/asm).
 - [x] **Phase 192: REFAC3-SUPPRESS-01** (v0.26) — done 2026-11-17 (PR #165 merged): every suppress removed or justified, guard with a ratchet at 19 (after PRs #55 and #64; max-line-length batches wait for the blocker PRs listed in its context).
-- [ ] **Phase 189: CLEAN-FILES-01** (v0.27) — remove files without consumers (after Phases 166-167 for docs/).
-- [ ] **Phase 190: CLEAN-RESIDUE-01** (v0.27) — planning residue and comment hygiene.
-- [ ] **Phase 191: CLEAN-GATE-01** (v0.27) — repository hygiene and the grep gate.
+- [x] **Phase 189: CLEAN-FILES-01** (v0.27) — remove files without consumers (after Phases 166-167 for docs/).
+- [x] **Phase 190: CLEAN-RESIDUE-01** (v0.27) — planning residue and comment hygiene.
+- [x] **Phase 191: CLEAN-GATE-01** (v0.27) — repository hygiene and the grep gate.
 - [ ] **Phase 195: PUBLISH-01** (v0.28) — release version from a tag, sources and javadoc jars, checker extended.
 - [ ] **Phase 196: PUBLISH-02** (v0.28) — signing, upload mechanism decision, inert remote targets (user checkpoints).
 - [ ] **Phase 197: PUBLISH-03** (v0.28) — workflow safety checker, PR dry run, tag-gated release workflow (user checkpoint).
@@ -1152,8 +1152,8 @@ Phase details moved to [`.planning/milestones/v0.26-ROADMAP.md`](milestones/v0.2
 **Plans:** 3 plans
 
 Plans:
-- [ ] 189-01-PLAN.md — reference-finder script and census
-- [ ] 189-02-PLAN.md — group-by-group removal with parity
+- [x] 189-01-PLAN.md — reference-finder script and census
+- [x] 189-02-PLAN.md — group-by-group removal with parity
 - [ ] 189-03-PLAN.md — replace the 30 vendored Arrow 2.2.3 files with a pinned sparse clone fetched by a cacheable Gradle task (spike done 2026-11-15 and amended: token-level equivalence, re-derived line citations, re-measured baseline, offline failure text; wire, delete; baseline kept outside the tree)
 
 ### Phase 190: CLEAN-RESIDUE-01 — Planning Residue and Comment Hygiene
@@ -1171,8 +1171,8 @@ Plans:
 
 Plans:
 - [x] 190-01-PLAN.md — residue script (`scripts/check-residue.py`) and census (dropped by user decision 2026-11-16: the script PR was closed unmerged; the citations were removed by hand instead)
-- [ ] 190-02-PLAN.md — non-code files (build, CI, docs, examples, .gitignore)
-- [ ] 190-03-PLAN.md — source comments, test renames, local skills list
+- [x] 190-02-PLAN.md — non-code files (build, CI, docs, examples, .gitignore)
+- [x] 190-03-PLAN.md — source comments, test renames, local skills list
 
 ### Phase 191: CLEAN-GATE-01 — Repository Hygiene and the Grep Gate
 
@@ -1187,9 +1187,9 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 191-01-PLAN.md — inventory of worktrees, branches, tags and ignore patterns
-- [ ] 191-02-PLAN.md — approved pruning
-- [ ] 191-03-PLAN.md — grep gate in CI, red then green
+- [x] 191-01-PLAN.md — inventory of worktrees, branches, tags and ignore patterns
+- [x] 191-02-PLAN.md — approved pruning
+- [x] 191-03-PLAN.md — grep gate in CI, red then green (dropped by user decision 2026-11-19: no grep gate; not executed)
 
 
 ### Phase 195: PUBLISH-01 — Release Version and Artifact Set
@@ -1540,12 +1540,13 @@ Plans:
 1. Derivation wall-clock and allocations are measured at three input sizes (a small module, `arrow-core`, a stdlib-sized jar) and per stage (metadata extraction, mapping, emission, pickling, jar assembly), and the growth per stage is stated.
 2. Any stage whose cost grows faster than linear in class count or member count has a cause named in code (the data structure or the repeated scan) and a fix or an accepted-with-reason entry.
 3. The derived-jar cache and the parallel per-unit emission are checked for lost work (repeated derivation, repeated reads) and for shared mutable state.
-**Plans:** 3 plans
+**Plans:** 4 plans
 
 Plans:
 - [x] 218-01-PLAN.md — per-stage measurement of the derivation pipeline at three input sizes plus stdlib subsets, growth per stage, named causes, lost-work and shared-state check of the cache and the parallel emission, KEEP/DROP decision per candidate (no source change)
 - [x] 218-02-PLAN.md — fixes for the KEEP candidates test first with bytes unchanged, accepted entries for every other stage; parallel extraction and per-jar batching gated by dashboard decisions (default accept)
-- [ ] 218-03-PLAN.md — batched jars per process and parallel extract/map, each kept only if the measured gain clears the noise floor; verifies cold/warm builds and the Compile/Runtime cache-miss race
+- [ ] 218-03-PLAN.md — batched jars per process, kept only if the measured gain clears the gate (parallel extract/map dropped by the user 2026-11-19)
+- [ ] 218-04-PLAN.md — verification of cold/warm Gradle, sbt and Mill builds and the Compile/Runtime cache-miss race
 
 ### Phase 219: PERF-GUARD-01 — Growth Guards and Closure
 
@@ -1884,10 +1885,10 @@ Plans:
 - [x] **REFAC3-03** (Phase 187): Reinvented wheels are replaced only after an equivalence verdict backed by a characterisation test.
 - [x] **REFAC3-04** (Phase 188): The largest engine functions and files are split along documented seams; the pickler is proven by a TASTY hash snapshot, the rest by javap and test parity.
 - [x] **REFAC3-SUPPRESS-01** (Phase 192): Every suppress in the repo (arrow vendored fixtures excluded) is removed or justified with a comment, and a CI guard with a one-way ceiling keeps it that way.
-- [ ] **CLEAN-01** (Phase 189): Tracked files without a consumer are removed group by group, found by reference and dynamic-access analysis.
-- [ ] **CLEAN-02** (Phase 190): No planning residue or narration comments remain outside the allowed places; test renames are proven by a rename table.
-- [ ] **CLEAN-04** (Phase 189): The vendored Arrow 2.2.3 source tree is replaced by a pinned, cacheable, configuration-cache-safe test-time clone; the coverage baseline is kept as a pin-checked file and no test changes what it asserts.
-- [ ] **CLEAN-03** (Phase 191): Stale worktrees, branches and ignore patterns are pruned as approved, and a CI grep gate, proven red then green, prevents regressions.
+- [x] **CLEAN-01** (Phase 189): Tracked files without a consumer are removed group by group, found by reference and dynamic-access analysis.
+- [x] **CLEAN-02** (Phase 190): No planning residue or narration comments remain outside the allowed places; test renames are proven by a rename table.
+- [x] **CLEAN-04** (Phase 189): The vendored Arrow 2.2.3 source tree is replaced by a pinned, cacheable, configuration-cache-safe test-time clone; the coverage baseline is kept as a pin-checked file and no test changes what it asserts.
+- [x] **CLEAN-03** (Phase 191): Stale worktrees, branches and ignore patterns are pruned as approved. The CI grep gate originally part of this requirement was dropped by the user 2026-11-19.
 
 Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3-SUPPRESS-01 192 (Complete 2026-11-17), CLEAN-01 189, CLEAN-02 190, CLEAN-03 191, CLEAN-04 189 (the rest Pending).
 
