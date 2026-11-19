@@ -13,3 +13,10 @@ ALLOW LICENSE* .* license text
 EXCLUDE *:SIP-[0-9]+ Scala improvement proposal numbers are external names, not requirement IDs
 EXCLUDE .github/scripts/*release_version*.py:v[0-9][0-9.]* release tag examples are inputs of the tag parser, not milestone labels
 EXCLUDE .github/workflows/ci.yml:scala-cli,\sv[0-9.]+ the preinstalled scala-cli tool version
+
+# Tooling that must name the .planning directory to ignore it, and one release-version mention in user docs.
+ALLOW .github/scripts/select_tests.py \.planning/\*\* the changed-path selector treats .planning as a no-build path
+ALLOW .github/scripts/test_select_tests.py \.planning/x\.md selector tests use a .planning path as input
+ALLOW buildSrc/src/main/kotlin/KettleScalafmt.kt "\.planning" the formatter skips the .planning directory
+ALLOW buildSrc/src/test/kotlin/KettleScalafmtTest.kt \.planning/phases/x/Sample\.scala test input proving the formatter skips .planning
+ALLOW docs/guide/feature-parity.md fixed\sin\sv0\.14 names the released version that fixed the gap

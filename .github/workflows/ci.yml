@@ -134,6 +134,12 @@ jobs:
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
         run: python3 -I .github/scripts/check_suppress_justification.py
 
+      - name: No planning residue in tracked files
+        if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
+        run: |
+          python3 -I -m unittest discover -s scripts -p 'test_*.py'
+          python3 -I scripts/check-residue.py --check
+
       # ktlint does not depend on the Scala version, so it runs in one leg however many the matrix has.
       - name: Kotlin style (ktlint)
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
