@@ -23,8 +23,8 @@
 
 ## Requirements
 
-IDIOM-05 not ticked here; it depends on the state of the other phase 203 plans.
+IDIOM-05 ticked 2026-11-19: all eight plans of phase 203 have a SUMMARY, their PRs are merged, and main runs 44524652767 (e9c922c70) and 44529663196 (91d5bf979) are green apart from the unrelated test-launchers job (HTTP 429).
 
-## Open regression (found after merge, 2026-11-18)
+## Regression (found after merge, 2026-11-18; FIXED by PR #211, merge 476024c0a)
 
 PR #210 was merged (02fdd5ab3) with `test-rest` red: `ConsumerFixtureFactoryTest` fails on `kotlinx-datetime-broader-surface-month-localtime` (`toLocalTime` / `atDate` not a member of `kotlinx.datetime`) and `kotlinx-serialization-core-multifile-descriptors` (`ListSerializer` not a member of `kotlinx.serialization.builtins`). Both passed before the descriptor change (the same module had only the `ClassFileFactsTest` failure at a4ad07089). The plan is not done until a follow-up fix makes these two fixtures green; the P2 claim above ("rely on CI") did not hold.

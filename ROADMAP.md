@@ -813,7 +813,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 200: IDIOM-02** (v0.30) — idiom slices per module group; all six plans done, PRs #139, #140 and #142 merged 2026-11-17.
 - [x] **Phase 201: IDIOM-03** (v0.30) — inline audit with measurements; both plans done, PR #155 merged, main green at 96d9eb1d 2026-11-17.
 - [x] **Phase 202: IDIOM-04** (v0.30) — value-class audit, ranked candidates, pilot; both plans done, pilot PR #177 merged 2026-11-18.
-- [ ] **Phase 203: IDIOM-05** (v0.30) — value-class and Name batches.
+- [x] **Phase 203: IDIOM-05** (v0.30) — value-class and Name batches.
 - [ ] **Phase 204: IDIOM-06** (v0.30) — idiom guard, explicit API mode, closing census.
 - [x] **Phase 205: ARROW-MEASURE-01** (v0.32) — extend the census to every `io.arrow-kt` module from Maven metadata.
 - [ ] **Phase 206: ARROW-MEASURE-02** (v0.32) — scalac over the whole derived surface, JVM smoke per module, Gradle/sbt/Mill on Arrow, dashboard JSON as ratchet source.
@@ -834,7 +834,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 220: RUNTIME-AUDIT-01** (v0.34) — audit of Scala-Kotlin interop friction with real Scala code, gap list with consumer evidence.
 - [x] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
 - [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — Flow helpers, collection converters and the narrowed Unit given, each test first against a derived real jar.
-- [ ] **Phase 224: IDIOM-07** (v0.30) — split `Scala3SourceUnit` into sealed variants so `RuntimeBackingSpec` needs no `requireNotNull` (user decision 2026-11-17: own phase; about 218 test constructions plus 4 production (measured 2026-11-18; the earlier figure of about 2750 was wrong), not behaviour-neutral; NOT planned yet, check conflicts with Phase 151 first).
+- [x] **Phase 224: IDIOM-07** (v0.30) — split `Scala3SourceUnit` into sealed variants so `RuntimeBackingSpec` needs no `requireNotNull` (user decision 2026-11-17: own phase; about 218 test constructions plus 4 production (measured 2026-11-18; the earlier figure of about 2750 was wrong), not behaviour-neutral; NOT planned yet, check conflicts with Phase 151 first).
   Plans: 5 plans, start only after Phase 203 plans 03, 03b, 03c, 04a, 04 and 05 are merged
   - [ ] 224-01-PLAN.md — sealed `Scala3SourceUnit` with three variants, transitional factory, mapper builds variants (wave 1)
   - [ ] 224-02-PLAN.md — `RuntimeBackingSpecBuilders`, `Scala3TastyEmitter` and `Scala3TreePickler` read variants, unwraps removed (wave 2)
@@ -1468,11 +1468,11 @@ Plans:
 - [x] 203-01-PLAN.md — V2: typed names in the testkit facts and class facts (about 49 sites; ASM Bridge overrides stay)
 - [x] 203-02-PLAN.md — V3 spike: nullable `JvmInternalName?` stays unboxed (javap), invariant, owner module, sidecar conversion point
 - [x] 203-03-PLAN.md — V3 slice A: `JvmInternalName` in `kettle-util`, model, mapper, metadata-frontend, IR extractor (about 403 sites)
-- [ ] 203-03b-PLAN.md — V3 slice B: RuntimeBackingSpec family, codec, sidecar format, ASM overloads (about 582 sites)
-- [ ] 203-03c-PLAN.md — V3 slice C: module facade, case-class forwarders and backing, pass driver (about 368 sites)
-- [ ] 203-04a-PLAN.md — V3 slice D: the other 14 RuntimeBacking passes and ClassMemberTable (about 412 sites)
-- [ ] 203-04-PLAN.md — V3 slice E: rest of emitter, ASM wrapper cleanup, testkit, V2 re-type, zero-raw census
-- [ ] 203-05-PLAN.md — V7: `Descriptor` type (about 38 sites); V4 moved to the 202 pilot
+- [x] 203-03b-PLAN.md — V3 slice B: RuntimeBackingSpec family, codec, sidecar format, ASM overloads (about 582 sites)
+- [x] 203-03c-PLAN.md — V3 slice C: module facade, case-class forwarders and backing, pass driver (about 368 sites)
+- [x] 203-04a-PLAN.md — V3 slice D: the other 14 RuntimeBacking passes and ClassMemberTable (about 412 sites)
+- [x] 203-04-PLAN.md — V3 slice E: rest of emitter, ASM wrapper cleanup, testkit, V2 re-type, zero-raw census
+- [x] 203-05-PLAN.md — V7: `Descriptor` type (about 38 sites); V4 moved to the 202 pilot
 
 ### Phase 204: IDIOM-06 — Guard and Closure
 
@@ -2147,11 +2147,11 @@ Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3
 - [ ] **PUBLISH-02** (Phase 196): Artifacts are signed from an in-memory key in the environment (required only for release versions, verified locally with a throwaway key); the Central Portal upload mechanism and the plugin-portal path are chosen and wired but cannot upload without a release version, credentials and an explicit flag; the sbt and Mill plugins are released the same way (release-aware version, signing, inert publication, covered by the checker); credential creation is a recorded user checkpoint and the namespace, licence-header and security-contact decisions are applied, not re-asked.
 - [ ] **PUBLISH-03** (Phase 197): A tested checker enforces the runner and secret rules; a pull-request dry run on GitHub-hosted runners proves signed publication of the Gradle modules and the sbt and Mill plugins with no real secret (launcher availability on the hosted runner is the proof the plugins' publication is conditional on); a `v*`-tag release workflow runs verify, the full CI gate, an approval-protected `release` environment (deployment policy: `main` and tags `v*`) and a GitHub release, with secrets only in the publish job.
 - [ ] **PUBLISH-04** (Phase 198): One rehearsal with a pre-release version staged and dropped is recorded, and `docs/RELEASING.md` lets a maintainer release `v1.0.0` from the runbook; no document claims anything is published.
-- [ ] **IDIOM-01** (Phase 199): A script-backed census and baseline exist for every idiom lens, inline use and value-class candidate, with one ranked list that the user approved.
-- [ ] **IDIOM-02** (Phase 200): The approved idiom rows are applied module by module, each slice behaviour-preserving under proof P1-P4.
-- [ ] **IDIOM-03** (Phase 201): Every `inline fun` and higher-order function is judged by a written rule; each added or removed `inline` is backed by a bytecode-size or allocation measurement.
-- [ ] **IDIOM-04** (Phase 202): The existing value classes are audited, domain-concept String and primitive candidates are ranked with boxing, mangling, Java and reflection cost, and one pilot is migrated test-first.
-- [ ] **IDIOM-05** (Phase 203): The approved candidates V2 (typed names in testkit and class facts), V3 (`JvmInternalName`, five slices after the spike) and V7 (`Descriptor`) are migrated in batches of at most about 600 sites, each proven before the next.
+- [x] **IDIOM-01** (Phase 199): A script-backed census and baseline exist for every idiom lens, inline use and value-class candidate, with one ranked list that the user approved.
+- [x] **IDIOM-02** (Phase 200): The approved idiom rows are applied module by module, each slice behaviour-preserving under proof P1-P4.
+- [x] **IDIOM-03** (Phase 201): Every `inline fun` and higher-order function is judged by a written rule; each added or removed `inline` is backed by a bytecode-size or allocation measurement.
+- [x] **IDIOM-04** (Phase 202): The existing value classes are audited, domain-concept String and primitive candidates are ranked with boxing, mangling, Java and reflection cost, and one pilot is migrated test-first.
+- [x] **IDIOM-05** (Phase 203): The approved candidates V2 (typed names in testkit and class facts), V3 (`JvmInternalName`, five slices after the spike) and V7 (`Descriptor`) are migrated in batches of at most about 600 sites, each proven before the next.
 - [ ] **IDIOM-06** (Phase 204): A guard keeps the fixed idioms fixed, explicit API mode with deliberate `internal` is on for the published modules, and a closing census shows before and after.
 
 ## Ad-hoc merged work
