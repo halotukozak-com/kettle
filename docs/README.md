@@ -34,4 +34,6 @@ people who work on Kettle itself. [`COMPATIBILITY.md`](COMPATIBILITY.md) belongs
 - [`contributing/tasty-version-target.md`](contributing/tasty-version-target.md) — the TASTy version Kettle emits.
 - [`contributing/version-configuration.md`](contributing/version-configuration.md) — the Kotlin and Scala 3 versions
   the repository builds and tests against, and the properties that set them.
+- [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — how to build, test and send a change.
+- [`../SECURITY.md`](../SECURITY.md) — how to report a vulnerability privately.
 - [`COMPATIBILITY.md`](COMPATIBILITY.md) — which Kotlin and Scala 3 versions are tested.

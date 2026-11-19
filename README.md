@@ -103,5 +103,7 @@ what is a permanent boundary are in [feature parity](docs/guide/feature-parity.m
 - [Compatibility](docs/COMPATIBILITY.md)
 - [Refusals](docs/guide/unsupported-constructs.md)
 - [Showcase examples](examples/feature-showcase/README.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
 
 Licensed under Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
