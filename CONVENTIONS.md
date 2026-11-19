@@ -35,3 +35,9 @@ An `else` that throws is acceptable only on an open type (a `String`, an `Int`, 
 A JVM internal name or descriptor does not travel as a plain `String` parameter named `internalName` or `descriptor`. Use the `Name` / typed value classes (`NonEmptyString`, and the internal-name type once the type migration lands). New code takes the typed form; existing raw parameters are migrated by the type-migration work, not ad hoc.
 
 See `kettle-type-driven-migration` and `kettle-jvm-descriptor-construction`.
+
+## 4. Planning residue and checkers stay out of CI
+
+Phase, milestone, requirement and rule IDs, and `.planning` paths, do not appear in tracked files outside `.planning` (commits, PR text, code, docs). This is checked by hand before a PR is reported: grep the added lines of the diff for the IDs. It is not enforced by a CI step.
+
+Decided 2026-11-19: no Python (or other script) checkers and no tests for them in CI. A one-off scan or checker is written and run locally in the scratchpad, and committed only if something in the build already calls it. The residue gate (script `check-residue.py`, allow-list, tests, lint step) was tried in pull request #220 and closed for that reason, as were the earlier standalone attempts #126, #207 and #208. Branch `ci/residue-gate` keeps the work. Requirement CLEAN-03 is therefore met by this rule, not by a CI gate.
