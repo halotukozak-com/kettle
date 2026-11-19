@@ -10,9 +10,9 @@ import java.nio.file.Path
  *
  * Usage: `ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]`
  */
-object ConsumerMain {
+public object ConsumerMain {
     @JvmStatic
-    fun main(args: Array<String>) {
+    public fun main(args: Array<String>) {
         require(args.size >= 2) { "usage: ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]" }
         context(IO.System) {
             main(
@@ -24,7 +24,7 @@ object ConsumerMain {
     }
 
     context(io: IO)
-    fun main(
+    public fun main(
         plainJar: Path,
         outJar: Path,
         vararg classpathRoots: Path,

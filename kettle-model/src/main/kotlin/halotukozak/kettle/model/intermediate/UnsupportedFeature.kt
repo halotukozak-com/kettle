@@ -8,7 +8,7 @@ import halotukozak.kettle.util.NonEmptyString
  * compiler dependency, so this is filled in by `IrModuleExtractor` from `IrFile.fileEntry.name` +
  * `fileEntry.getLineNumber(startOffset) + 1`.
  */
-data class KSourceLocation(val fileName: NonEmptyString, val line: Int) {
+public data class KSourceLocation(val fileName: NonEmptyString, val line: Int) {
     init {
         require(line >= 0) { "KSourceLocation line must be non-negative, got $line" }
     }
@@ -31,7 +31,7 @@ data class KSourceLocation(val fileName: NonEmptyString, val line: Int) {
  * `docs/guide/unsupported-constructs.md` explains, per category, what is refused today, why, and what would
  * allow supporting it.
  */
-enum class UnsupportedConstruct(val label: String, val reason: String) {
+public enum class UnsupportedConstruct(public val label: String, public val reason: String) {
     /**
      * A nested class that cannot be emitted, or a reference to one: its target was refused, a path segment of the
      * reference is not a plain identifier, or the class's own name is not a plain identifier. The last two are a
@@ -172,15 +172,15 @@ enum class UnsupportedConstruct(val label: String, val reason: String) {
  * One declaration Kettle refused to represent, and why. The whole point is that the gap is DIAGNOSABLE:
  * category + declaration + location + reason, never a bare string.
  */
-class UnsupportedFeature(
-    val construct: UnsupportedConstruct,
-    val declarationKind: NonEmptyString,
-    val declarationName: NonEmptyString,
-    val reason: NonEmptyString,
-    val location: KSourceLocation = KSourceLocation.UNKNOWN,
+public class UnsupportedFeature(
+    public val construct: UnsupportedConstruct,
+    public val declarationKind: NonEmptyString,
+    public val declarationName: NonEmptyString,
+    public val reason: NonEmptyString,
+    public val location: KSourceLocation = KSourceLocation.UNKNOWN,
 ) {
     /** The human-readable diagnostic line. */
-    fun render(): String = "$declarationKind $declarationName: $reason" +
+    public fun render(): String = "$declarationKind $declarationName: $reason" +
         (if (location == KSourceLocation.UNKNOWN) "" else " [at $location]") +
         " [${construct.label}]"
 }

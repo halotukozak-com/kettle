@@ -28,10 +28,10 @@ import org.objectweb.asm.tree.TypeInsnNode
  * see `JvmSignatureFacts.kt`. [permittedSubclassesOf] feeds `KClassDecl.permittedSubclasses`, cross-checked
  * against `@Metadata`'s own sealed-subclass list by the mapper.
  */
-object AsmClassFacts {
+internal object AsmClassFacts {
     /** [outerInternalName] the enclosing class's own JVM internal name; [innerSimpleName] the nested
      * class's simple name (`null` for a local/anonymous entry); [isStatic] whether the nesting is static. */
-    data class Nesting(
+    internal data class Nesting(
         val outerInternalName: JvmInternalName,
         val innerSimpleName: String?,
         val isStatic: Boolean,
@@ -40,7 +40,7 @@ object AsmClassFacts {
     /** The `InnerClasses` entry whose `.name` is this class's own internal name — `null` for a top-level
      * class (no matching entry) or a local/anonymous class (a matching entry with a `null` `.outerName`,
      * which this front-end does not model as nesting). */
-    fun nestingOf(node: ClassNode): Nesting? = nullable {
+    internal fun nestingOf(node: ClassNode): Nesting? = nullable {
         val entry = node.innerClasses?.firstOrNull { it.name == node.name }.nn()
         val outerName = entry.outerName.nn()
         Nesting(JvmInternalName(outerName), entry.innerName, entry.isStatic)
@@ -48,12 +48,12 @@ object AsmClassFacts {
 
     /** Every nested/inner class's own internal name found in this class's `InnerClasses` table — the fallback
      * `KEnumEntry.hasBodyOverride` reads when `@Metadata` cannot distinguish a bodied enum entry. */
-    fun innerClassNamesOf(node: ClassNode): List<String> = node.innerClasses.orEmpty().map { it.name }
+    internal fun innerClassNamesOf(node: ClassNode): List<String> = node.innerClasses.orEmpty().map { it.name }
 
     /** The `PermittedSubclasses` attribute (JEP 409, Java 17+), or an empty list when absent — never throws.
      * Feeds `KClassDecl.permittedSubclasses`, cross-checked against `@Metadata`'s own sealed-subclass list
      * by the mapper. */
-    fun permittedSubclassesOf(node: ClassNode): List<String> = node.permittedSubclasses.orEmpty()
+    internal fun permittedSubclassesOf(node: ClassNode): List<String> = node.permittedSubclasses.orEmpty()
 
     /**
      * Whether the host method [jvmName]`[descriptor]` (or any of its `$default` variants) in the class [bytes]
@@ -61,7 +61,7 @@ object AsmClassFacts {
      * instantiates one of the class's own nested classes counts too: kotlinc regenerates such a class at each
      * inlining and its original may carry markers of its own. Reads the code that [MetadataReader] skips.
      */
-    fun hostHoldsReifiedMarker(
+    internal fun hostHoldsReifiedMarker(
         bytes: ByteArray,
         jvmName: NonEmptyString,
         descriptor: Descriptor,
@@ -86,7 +86,7 @@ object AsmClassFacts {
      * whose superclass is generic in a type variable and a singleton lambda are not, and the same checks apply to
      * every class such a class instantiates in turn.
      */
-    fun reifiedMarkersAreSimple(
+    internal fun reifiedMarkersAreSimple(
         bytes: ByteArray,
         jvmName: NonEmptyString,
         descriptor: Descriptor,

@@ -21,13 +21,13 @@ import halotukozak.kettle.util.plus
  */
 
 /** Kotlin declaration-site variance. */
-enum class KVariance { INVARIANT, IN, OUT }
+public enum class KVariance { INVARIANT, IN, OUT }
 
 /** The subset of `org.jetbrains.kotlin.descriptors.ClassKind` Kettle handles. */
-enum class KDeclKind { CLASS, INTERFACE, OBJECT, ENUM_CLASS }
+public enum class KDeclKind { CLASS, INTERFACE, OBJECT, ENUM_CLASS }
 
 /** Kotlin visibility, kept whole so later phases can filter without re-extracting. */
-enum class KVisibility { PUBLIC, PROTECTED, INTERNAL, PRIVATE }
+public enum class KVisibility { PUBLIC, PROTECTED, INTERNAL, PRIVATE }
 
 private val toStringFunction: DeepRecursiveFunction<KTypeRef, String> = DeepRecursiveFunction { ref ->
     ref.dottedName.toString() +
@@ -44,7 +44,7 @@ private val toStringFunction: DeepRecursiveFunction<KTypeRef, String> = DeepRecu
  * A reference to a type by name: a package-rooted [Named] type, or a [TypeParam] reference to an enclosing
  * declaration's type parameter, which has no package.
  */
-data class KTypeRef(
+public data class KTypeRef(
     val shape: Shape,
     val simpleName: NonEmptyString,
     val typeArguments: List<KTypeRef> = [],
@@ -104,17 +104,17 @@ data class KTypeRef(
 
     /** Exactly one of: a package-rooted named type, a named type in the empty package, a type-parameter
      *  reference, or the array star projection. */
-    sealed interface Shape
+    public sealed interface Shape
 
-    data class Named(val packageName: NonEmptyString) : Shape
+    public data class Named(val packageName: NonEmptyString) : Shape
 
     /** A named type declared in the empty (default) package. */
-    data object EmptyPackage : Shape
+    public data object EmptyPackage : Shape
 
-    data object TypeParam : Shape
+    public data object TypeParam : Shape
 
     /** The star projection `*` standing in for a `kotlin.Array`'s element type; see [STAR_PROJECTION]. */
-    data object Wildcard : Shape
+    public data object Wildcard : Shape
 
     val packageName: NonEmptyString? get() = (shape as? Named)?.packageName
 
@@ -134,7 +134,7 @@ data class KTypeRef(
 
         /** Builds a reference from the flat package/flag pair, rejecting a packaged type-parameter ref and a
          *  package-less named type. */
-        operator fun invoke(
+        public operator fun invoke(
             packageName: NonEmptyString?,
             simpleName: NonEmptyString,
             typeArguments: List<KTypeRef> = [],
@@ -195,11 +195,11 @@ data class KTypeRef(
         val STAR_PROJECTION: KTypeRef = KTypeRef(Wildcard, NES("*"))
 
         /** [STAR_PROJECTION] when the star-projected target is `kotlin.Array`, else null. */
-        fun arrayStarProjection(targetPackageName: NonEmptyString, targetSimpleName: NonEmptyString): KTypeRef? =
+        public fun arrayStarProjection(targetPackageName: NonEmptyString, targetSimpleName: NonEmptyString): KTypeRef? =
             if (targetPackageName == kotlinPkg && targetSimpleName == NES("Array")) STAR_PROJECTION else null
 
         /** Reference to the type parameter named [name] of an enclosing declaration. */
-        fun typeParameter(name: NonEmptyString): KTypeRef = KTypeRef(TypeParam, name)
+        public fun typeParameter(name: NonEmptyString): KTypeRef = KTypeRef(TypeParam, name)
 
         /**
          * The argument a star projection (`Box<*>`) stands for at a use site, so the reference keeps its arity and
@@ -207,7 +207,7 @@ data class KTypeRef(
          * `Any`. Null when no single type is sound (an invariant parameter, a covariant one with a real bound) and
          * for every `kotlin`/`kotlin.*` target, whose Scala-side mapping does not carry the declared variance.
          */
-        fun starProjectionSubstitute(
+        public fun starProjectionSubstitute(
             targetPackageName: NonEmptyString,
             variance: KVariance,
             boundedOnlyByAny: Boolean,
@@ -226,7 +226,7 @@ data class KTypeRef(
  * parity) keeps reading the expanded identity unchanged. [facadeBaseName] is the Scala 3 `$package` module
  * ([KFileDecl.facadeBaseName]) the alias itself will be emitted under.
  */
-data class KTypeAbbreviation(
+public data class KTypeAbbreviation(
     val packageName: NonEmptyString,
     val simpleName: NonEmptyString,
     val typeArguments: List<KTypeRef> = [],
@@ -238,7 +238,7 @@ data class KTypeAbbreviation(
  * given (a `var`), a setter named `<name>_=` taking the property's value. Both carry [receiver], [typeParameters]
  * and the real compiled accessor name in [KFunctionDecl.jvmMethodName]; only the getter is parameterless.
  */
-fun extensionPropertyAccessors(
+public fun extensionPropertyAccessors(
     name: NonEmptyString,
     receiver: KValueParam,
     typeParameters: List<KTypeParam>,

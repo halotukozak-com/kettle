@@ -66,7 +66,7 @@ private val toStringFunction: DeepRecursiveFunction2<Scala3TypeRef, StringBuilde
     }
 
 /** Scala 3 declaration-site variance. Encoded as a COVARIANT/CONTRAVARIANT flag, or no flag at all. */
-enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
+public enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
 
 /**
  * A reference to a type by name — the `TYPEREF <simple> -> TERMREFpkg <package>` pair, modeled as one of
@@ -85,21 +85,21 @@ enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
  * The companion's `operator fun invoke` is a validating factory over the old flat shape: most call sites
  * across the codebase still construct through it rather than naming a variant directly.
  */
-sealed class Scala3TypeRef {
-    abstract val simpleName: NonEmptyString
-    abstract val typeArguments: List<Scala3TypeRef>
-    abstract val packageName: NonEmptyString?
-    abstract val isTypeParamRef: Boolean
-    abstract val owner: Scala3TypeRef?
-    abstract val aliasExpansion: Scala3TypeRef?
-    abstract val aliasModule: String?
+public sealed class Scala3TypeRef {
+    public abstract val simpleName: NonEmptyString
+    public abstract val typeArguments: List<Scala3TypeRef>
+    public abstract val packageName: NonEmptyString?
+    public abstract val isTypeParamRef: Boolean
+    public abstract val owner: Scala3TypeRef?
+    public abstract val aliasExpansion: Scala3TypeRef?
+    public abstract val aliasModule: String?
 
     /** A ref qualified by a package: [TopLevel] or [Alias]. */
-    sealed interface PackageRooted {
-        val packageName: NonEmptyString
+    public sealed interface PackageRooted {
+        public val packageName: NonEmptyString
     }
 
-    data class TopLevel(
+    public data class TopLevel(
         override val packageName: NonEmptyString,
         override val simpleName: NonEmptyString,
         override val typeArguments: List<Scala3TypeRef> = [],
@@ -111,7 +111,7 @@ sealed class Scala3TypeRef {
         override val aliasModule: String? get() = null
     }
 
-    data class TypeParam(
+    public data class TypeParam(
         override val simpleName: NonEmptyString,
         override val typeArguments: List<Scala3TypeRef> = [],
     ) : Scala3TypeRef() {
@@ -122,7 +122,7 @@ sealed class Scala3TypeRef {
         override val aliasModule: String? get() = null
     }
 
-    data class Nested(
+    public data class Nested(
         override val owner: Scala3TypeRef,
         override val simpleName: NonEmptyString,
         override val typeArguments: List<Scala3TypeRef> = [],
@@ -138,7 +138,7 @@ sealed class Scala3TypeRef {
      *  descriptor built from this ref's own name. [aliasModule] is the `<Base>$package` module
      *  [aliasExpansion] resolves through for a SAME-package alias reference; `null` for a cross-package
      *  reference (resolved package-rooted, with no module mention). */
-    data class Alias(
+    public data class Alias(
         override val packageName: NonEmptyString,
         override val simpleName: NonEmptyString,
         override val aliasExpansion: Scala3TypeRef,
@@ -151,7 +151,7 @@ sealed class Scala3TypeRef {
     }
 
     /** A reference to an ordinary type declared in the empty (default) package. */
-    data class EmptyPackageTopLevel(
+    public data class EmptyPackageTopLevel(
         override val simpleName: NonEmptyString,
         override val typeArguments: List<Scala3TypeRef> = [],
     ) : Scala3TypeRef() {
@@ -163,7 +163,7 @@ sealed class Scala3TypeRef {
     }
 
     /** The [Alias] of a top-level type alias declared in the empty (default) package. */
-    data class EmptyPackageAlias(
+    public data class EmptyPackageAlias(
         override val simpleName: NonEmptyString,
         override val aliasExpansion: Scala3TypeRef,
         override val aliasModule: String? = null,
@@ -176,7 +176,7 @@ sealed class Scala3TypeRef {
 
     /** A wildcard type argument `? <: upperBound`. It pickles as a `TYPEBOUNDStpt` in argument position, and erases
      *  to its upper bound. */
-    data class UpperBoundedWildcard(val upperBound: Scala3TypeRef) : Scala3TypeRef() {
+    public data class UpperBoundedWildcard(val upperBound: Scala3TypeRef) : Scala3TypeRef() {
         override val simpleName: NonEmptyString get() = NES("?")
         override val typeArguments: List<Scala3TypeRef> get() = []
         override val packageName: NonEmptyString? get() = null
@@ -186,20 +186,20 @@ sealed class Scala3TypeRef {
         override val aliasModule: String? get() = null
     }
 
-    val dottedName: NonEmptyString get() = dottedNameFunction(this)
+    public val dottedName: NonEmptyString get() = dottedNameFunction(this)
 
     /** True when this ref is owner-qualified — a member type of another type, not a top-level type. */
-    val isNested: Boolean get() = this is Nested
+    public val isNested: Boolean get() = this is Nested
 
     /** True when this ref carries type arguments, e.g. `Array[Color]`. */
-    val isApplied: Boolean get() = typeArguments.isNotEmpty()
+    public val isApplied: Boolean get() = typeArguments.isNotEmpty()
 
     /** True when this ref is `scala.Array` itself, not a type from another package that only shares the
      *  simple name `Array`. */
-    val isScalaArray: Boolean get() = packageName == scalaPkg && simpleName == NES("Array")
+    public val isScalaArray: Boolean get() = packageName == scalaPkg && simpleName == NES("Array")
 
     /** This ref with [typeArguments] replaced, keeping the same variant. */
-    fun withTypeArguments(typeArguments: List<Scala3TypeRef>): Scala3TypeRef = when (this) {
+    public fun withTypeArguments(typeArguments: List<Scala3TypeRef>): Scala3TypeRef = when (this) {
         is TopLevel -> copy(typeArguments = typeArguments)
         is TypeParam -> copy(typeArguments = typeArguments)
         is Nested -> copy(typeArguments = typeArguments)
@@ -218,7 +218,7 @@ sealed class Scala3TypeRef {
 
         /** Validates a flat, untyped reference shape (the same four checks the type used to run in its own
          *  `init {}`) and returns the matching variant. */
-        operator fun invoke(
+        public operator fun invoke(
             packageName: NonEmptyString?,
             simpleName: NonEmptyString,
             typeArguments: List<Scala3TypeRef> = [],
@@ -271,75 +271,77 @@ sealed class Scala3TypeRef {
         }
 
         /** A top-level reference in [packageName], or in the empty package when it is null. */
-        fun inPackage(
+        public fun inPackage(
             packageName: NonEmptyString?,
             simpleName: NonEmptyString,
             typeArguments: List<Scala3TypeRef> = [],
         ): Scala3TypeRef = invoke(packageName, simpleName, typeArguments, inEmptyPackage = packageName == null)
 
-        val NOTHING: Scala3TypeRef = TopLevel(scalaPkg, NES("Nothing"))
-        val ANY_REF: Scala3TypeRef = TopLevel(scalaPkg, NES("AnyRef"))
+        public val NOTHING: Scala3TypeRef = TopLevel(scalaPkg, NES("Nothing"))
+        internal val ANY_REF: Scala3TypeRef = TopLevel(scalaPkg, NES("AnyRef"))
 
         /** `scala.Array`'s element for a Kotlin `Array<*>`: it erases to `Object[]`, which bare `Array[?]` does not. */
-        val ANY_REF_WILDCARD: Scala3TypeRef = UpperBoundedWildcard(ANY_REF)
-        val ANY: Scala3TypeRef = TopLevel(scalaPkg, NES("Any"))
-        val UNIT: Scala3TypeRef = TopLevel(scalaPkg, NES("Unit"))
-        val OBJECT: Scala3TypeRef = TopLevel(javaLangPkg, NES("Object"))
-        val INT: Scala3TypeRef = TopLevel(scalaPkg, NES("Int"))
-        val BOOLEAN: Scala3TypeRef = TopLevel(scalaPkg, NES("Boolean"))
-        val LONG: Scala3TypeRef = TopLevel(scalaPkg, NES("Long"))
-        val SHORT: Scala3TypeRef = TopLevel(scalaPkg, NES("Short"))
-        val BYTE: Scala3TypeRef = TopLevel(scalaPkg, NES("Byte"))
-        val CHAR: Scala3TypeRef = TopLevel(scalaPkg, NES("Char"))
-        val FLOAT: Scala3TypeRef = TopLevel(scalaPkg, NES("Float"))
-        val DOUBLE: Scala3TypeRef = TopLevel(scalaPkg, NES("Double"))
-        val NULL: Scala3TypeRef = TopLevel(scalaPkg, NES("Null"))
-        val STRING: Scala3TypeRef = TopLevel(javaLangPkg, NES("String"))
-        val CHAR_SEQUENCE: Scala3TypeRef = TopLevel(javaLangPkg, NES("CharSequence"))
-        val INTEGER: Scala3TypeRef = TopLevel(javaLangPkg, NES("Integer"))
-        val BOOLEAN_BOXED: Scala3TypeRef = TopLevel(javaLangPkg, NES("Boolean"))
-        val CHARACTER: Scala3TypeRef = TopLevel(javaLangPkg, NES("Character"))
-        val COLLECTION: Scala3TypeRef = TopLevel(javaUtilPackage, NES("Collection"))
-        val ITERATOR: Scala3TypeRef = TopLevel(javaUtilPackage, NES("Iterator"))
-        val LIST_ITERATOR: Scala3TypeRef = TopLevel(javaUtilPackage, NES("ListIterator"))
-        val LIST: Scala3TypeRef = TopLevel(javaUtilPackage, NES("List"))
-        val SET: Scala3TypeRef = TopLevel(javaUtilPackage, NES("Set"))
-        val MAP: Scala3TypeRef = TopLevel(javaUtilPackage, NES("Map"))
-        val PRODUCT: Scala3TypeRef = TopLevel(scalaPkg, NES("Product"))
-        val SERIALIZABLE: Scala3TypeRef = TopLevel(scalaPkg, NES("Serializable"))
-        val REFLECT_ENUM: Scala3TypeRef = TopLevel(NES("scala.reflect"), NES("Enum"))
-        val MIRROR: Scala3TypeRef = TopLevel(NES("scala.deriving"), NES("Mirror"))
-        val MIRROR_PRODUCT: Scala3TypeRef = Nested(MIRROR, NES("Product"))
-        val MIRROR_SUM: Scala3TypeRef = Nested(MIRROR, NES("Sum"))
-        val CHILD_ANNOTATION: Scala3TypeRef = TopLevel(NES("scala.annotation.internal"), NES("Child"))
+        public val ANY_REF_WILDCARD: Scala3TypeRef = UpperBoundedWildcard(ANY_REF)
+        public val ANY: Scala3TypeRef = TopLevel(scalaPkg, NES("Any"))
+        public val UNIT: Scala3TypeRef = TopLevel(scalaPkg, NES("Unit"))
+        public val OBJECT: Scala3TypeRef = TopLevel(javaLangPkg, NES("Object"))
+        public val INT: Scala3TypeRef = TopLevel(scalaPkg, NES("Int"))
+        public val BOOLEAN: Scala3TypeRef = TopLevel(scalaPkg, NES("Boolean"))
+        public val LONG: Scala3TypeRef = TopLevel(scalaPkg, NES("Long"))
+        public val SHORT: Scala3TypeRef = TopLevel(scalaPkg, NES("Short"))
+        public val BYTE: Scala3TypeRef = TopLevel(scalaPkg, NES("Byte"))
+        public val CHAR: Scala3TypeRef = TopLevel(scalaPkg, NES("Char"))
+        public val FLOAT: Scala3TypeRef = TopLevel(scalaPkg, NES("Float"))
+        public val DOUBLE: Scala3TypeRef = TopLevel(scalaPkg, NES("Double"))
+        public val NULL: Scala3TypeRef = TopLevel(scalaPkg, NES("Null"))
+        public val STRING: Scala3TypeRef = TopLevel(javaLangPkg, NES("String"))
+        public val CHAR_SEQUENCE: Scala3TypeRef = TopLevel(javaLangPkg, NES("CharSequence"))
+        public val INTEGER: Scala3TypeRef = TopLevel(javaLangPkg, NES("Integer"))
+        public val BOOLEAN_BOXED: Scala3TypeRef = TopLevel(javaLangPkg, NES("Boolean"))
+        public val CHARACTER: Scala3TypeRef = TopLevel(javaLangPkg, NES("Character"))
+        public val COLLECTION: Scala3TypeRef = TopLevel(javaUtilPackage, NES("Collection"))
+        public val ITERATOR: Scala3TypeRef = TopLevel(javaUtilPackage, NES("Iterator"))
+        public val LIST_ITERATOR: Scala3TypeRef = TopLevel(javaUtilPackage, NES("ListIterator"))
+        public val LIST: Scala3TypeRef = TopLevel(javaUtilPackage, NES("List"))
+        public val SET: Scala3TypeRef = TopLevel(javaUtilPackage, NES("Set"))
+        public val MAP: Scala3TypeRef = TopLevel(javaUtilPackage, NES("Map"))
+        public val PRODUCT: Scala3TypeRef = TopLevel(scalaPkg, NES("Product"))
+        public val SERIALIZABLE: Scala3TypeRef = TopLevel(scalaPkg, NES("Serializable"))
+        public val REFLECT_ENUM: Scala3TypeRef = TopLevel(NES("scala.reflect"), NES("Enum"))
+        internal val MIRROR: Scala3TypeRef = TopLevel(NES("scala.deriving"), NES("Mirror"))
+        public val MIRROR_PRODUCT: Scala3TypeRef = Nested(MIRROR, NES("Product"))
+        public val MIRROR_SUM: Scala3TypeRef = Nested(MIRROR, NES("Sum"))
+        public val CHILD_ANNOTATION: Scala3TypeRef = TopLevel(NES("scala.annotation.internal"), NES("Child"))
 
         /** The real, production dotted name a suspend-derived DEFDEF's return type unions against --
          *  `kettle-runtime`'s own opaque type, referenced by name only (mirrors [MIRROR]'s own bare
          *  package-rooted reference pattern -- the mangled companion this type's own `object` compiles
          *  to does not affect this type-position use). */
-        val COROUTINE_SUSPENDED: Scala3TypeRef = TopLevel(NES("halotukozak.kettle.runtime"), NES("CoroutineSuspended"))
+        public val COROUTINE_SUSPENDED: Scala3TypeRef =
+            TopLevel(NES("halotukozak.kettle.runtime"), NES("CoroutineSuspended"))
 
         /** `kotlin.coroutines.Continuation[T]`, referenced directly rather than via `kettle-runtime`'s own
          *  bare alias -- a Scala consumer needs no `kettle-runtime` on its classpath just to declare/call
          *  a derived suspend signature. */
-        fun continuation(result: Scala3TypeRef): Scala3TypeRef =
+        public fun continuation(result: Scala3TypeRef): Scala3TypeRef =
             TopLevel(NES("kotlin.coroutines"), NES("Continuation"), typeArguments = [result])
 
-        fun array(element: Scala3TypeRef): Scala3TypeRef = TopLevel(scalaPkg, NES("Array"), typeArguments = [element])
+        public fun array(element: Scala3TypeRef): Scala3TypeRef =
+            TopLevel(scalaPkg, NES("Array"), typeArguments = [element])
 
         /** Scala 3's repeated-parameter type, `scala.<repeated>[T]` — the ONE type `T*` call syntax is
          *  gated on. Signature-only: it must never reach a JVM descriptor. */
-        fun repeated(element: Scala3TypeRef): Scala3TypeRef =
+        public fun repeated(element: Scala3TypeRef): Scala3TypeRef =
             TopLevel(scalaPkg, NES("<repeated>"), typeArguments = [element])
 
         /** What dotc's own erasure turns a `scala.<repeated>[T]` parameter into at a call site — measured,
          *  not assumed. The module-facade forwarder's own descriptor must use this at the repeated
          *  position. */
-        val SCALA_IMMUTABLE_SEQ: Scala3TypeRef = TopLevel(NES("scala.collection.immutable"), NES("Seq"))
+        public val SCALA_IMMUTABLE_SEQ: Scala3TypeRef = TopLevel(NES("scala.collection.immutable"), NES("Seq"))
 
-        fun typeParam(name: NonEmptyString): Scala3TypeRef = TypeParam(name)
+        public fun typeParam(name: NonEmptyString): Scala3TypeRef = TypeParam(name)
 
-        fun comparable(element: Scala3TypeRef): Scala3TypeRef =
+        internal fun comparable(element: Scala3TypeRef): Scala3TypeRef =
             TopLevel(javaLangPkg, NES("Comparable"), typeArguments = [element])
     }
 }
@@ -359,10 +361,10 @@ sealed class Scala3TypeRef {
  * kotlinc's own real marker+mask `<init>` via `INVOKESPECIAL` constructor chaining, never a static
  * `$default` via `INVOKESTATIC` (a JVM `<init>` can never be `INVOKESTATIC`d).
  */
-val CONSTRUCTOR_NAME: NonEmptyString = NES("<init>")
+public val CONSTRUCTOR_NAME: NonEmptyString = NES("<init>")
 
 /** True when this is [CONSTRUCTOR_NAME] -- the real JVM `<init>` name, never a user-chosen identifier. */
-val NonEmptyString.isConstructor: Boolean get() = this == CONSTRUCTOR_NAME
+public val NonEmptyString.isConstructor: Boolean get() = this == CONSTRUCTOR_NAME
 
 /** True when this reference's owner chain ends at a class declared in the empty (default) package. */
 internal val Scala3TypeRef.isRootedInEmptyPackage: Boolean

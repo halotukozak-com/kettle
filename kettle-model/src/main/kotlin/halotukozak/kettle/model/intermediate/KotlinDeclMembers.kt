@@ -5,7 +5,7 @@ import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
 
 /** A declaration-site type parameter with its Kotlin variance and upper bounds. */
-data class KTypeParam(
+public data class KTypeParam(
     val name: NonEmptyString,
     val variance: KVariance = KVariance.INVARIANT,
     val upperBounds: List<KTypeRef> = [],
@@ -28,7 +28,7 @@ data class KTypeParam(
  * [KFunctionDecl.extensionReceiver]/[KFunctionDecl.contextParameters], which reuse this type but can never
  * themselves carry a Kotlin default, are unaffected.
  */
-data class KValueParam(
+public data class KValueParam(
     val name: NonEmptyString,
     val type: KTypeRef,
     val hasDefault: Boolean = false,
@@ -47,7 +47,7 @@ data class KValueParam(
  * [KValueParam] verbatim — a receiver is structurally identical to a regular value parameter and differs
  * only positionally and flag-wise.
  */
-data class KFunctionDecl(
+public data class KFunctionDecl(
     val name: NonEmptyString,
     val returnType: KTypeRef,
     val typeParameters: List<KTypeParam> = [],
@@ -156,7 +156,7 @@ data class KFunctionDecl(
  * the real compiled accessor name in [KFunctionDecl.jvmMethodName]. A property that declares context
  * parameters is not representable at all.
  */
-data class KPropertyDecl(
+public data class KPropertyDecl(
     val name: NonEmptyString,
     val type: KTypeRef,
     val isMutable: Boolean = false,
@@ -205,7 +205,7 @@ data class KPropertyDecl(
  * emitted as a plain companion `val`, losing its extra members, so the mapper MUST report a diagnostic
  * rather than drop it silently.
  */
-data class KEnumEntry(val name: NonEmptyString, val hasBodyOverride: Boolean = false) {
+public data class KEnumEntry(val name: NonEmptyString, val hasBodyOverride: Boolean = false) {
     val isOutOfScope: Boolean get() = hasBodyOverride
 }
 
@@ -226,7 +226,7 @@ data class KEnumEntry(val name: NonEmptyString, val hasBodyOverride: Boolean = f
  * rather than emit a `@Child` pointing at a type that will never exist (which would give a Scala 3
  * consumer a false-safe exhaustive `match` and a real runtime `MatchError` risk).
  */
-data class KSealedSubclass(
+public data class KSealedSubclass(
     val type: KTypeRef,
     val isObject: Boolean = false,
     val isTopLevel: Boolean = true,
@@ -242,7 +242,7 @@ data class KSealedSubclass(
  * reduced-arity overload per omittable parameter set; a secondary constructor with no defaulted parameter
  * stays unrepresented.
  */
-data class KSecondaryConstructor(
+public data class KSecondaryConstructor(
     val params: List<KValueParam>,
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
     val visibility: KVisibility = KVisibility.PUBLIC,

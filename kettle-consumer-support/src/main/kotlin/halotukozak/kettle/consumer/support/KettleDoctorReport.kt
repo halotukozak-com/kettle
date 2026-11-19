@@ -5,7 +5,7 @@ import halotukozak.kettle.consumer.support.KotlinJarClassifier.isKotlinRuntimeJa
 import java.io.File
 
 /** A classpath entry's would-substitute/would-skip decision, mirroring every delivery layer's own logic. */
-enum class DoctorDecision {
+public enum class DoctorDecision {
     WOULD_SUBSTITUTE,
     WOULD_SKIP_NOT_A_JAR,
     WOULD_SKIP_KOTLIN_RUNTIME,
@@ -13,15 +13,15 @@ enum class DoctorDecision {
 }
 
 /** A classpath entry's derived-jar cache status, or [TOOL_MANAGED]/[NOT_APPLICABLE] when not inspectable. */
-enum class DoctorCacheStatus { HIT, MISS, TOOL_MANAGED, NOT_APPLICABLE }
+public enum class DoctorCacheStatus { HIT, MISS, TOOL_MANAGED, NOT_APPLICABLE }
 
 /** One classpath entry's doctor decision, human-readable [reason] included. */
-class DoctorEntry(
-    val fileName: String,
-    val path: String,
-    val decision: DoctorDecision,
-    val cacheStatus: DoctorCacheStatus,
-    val reason: String,
+public class DoctorEntry(
+    public val fileName: String,
+    public val path: String,
+    public val decision: DoctorDecision,
+    internal val cacheStatus: DoctorCacheStatus,
+    public val reason: String,
 )
 
 /**
@@ -29,15 +29,15 @@ class DoctorEntry(
  * calling [KotlinJarClassifier] and [DerivedJarCache] only, in the same order every real substitution
  * path uses -- never derives anything, never calls [DerivedJarCache.store].
  */
-object KettleDoctorReport {
-    const val LINE_PREFIX: String = "kettle-doctor"
-    const val ROW_PATTERN: String =
+public object KettleDoctorReport {
+    public const val LINE_PREFIX: String = "kettle-doctor"
+    public const val ROW_PATTERN: String =
         "^kettle-doctor \\| scope=(compile|runtime) \\| ([^|]+) \\| (WOULD_[A-Z_]+) \\| " +
             "cache=(HIT|MISS|TOOL_MANAGED|NOT_APPLICABLE) \\| (.+)$"
 
     /** Classifies each of [entries] read-only; [cache] `null` means the tool manages its own cache. */
     @JvmStatic
-    fun of(
+    public fun of(
         entries: List<File>,
         kettleVersion: String,
         scalaVersion: String,
@@ -115,7 +115,7 @@ object KettleDoctorReport {
 
     /** Renders [entries] as the one fixed line format every delivery layer prints verbatim. */
     @JvmStatic
-    fun render(
+    internal fun render(
         tool: String,
         scope: String,
         entries: List<DoctorEntry>,
@@ -134,7 +134,7 @@ object KettleDoctorReport {
 
     /** Classifies and renders [entries] in one call -- the entry point every delivery layer's task uses. */
     @JvmStatic
-    fun report(
+    public fun report(
         tool: String,
         scope: String,
         entries: List<File>,

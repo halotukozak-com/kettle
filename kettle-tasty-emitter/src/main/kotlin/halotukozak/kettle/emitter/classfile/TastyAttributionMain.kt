@@ -13,15 +13,15 @@ import java.nio.file.Path
  *
  * Usage: `TastyAttributionMain <classesDir> [<classesDir> ...]`
  */
-object TastyAttributionMain {
+internal object TastyAttributionMain {
     @JvmStatic
-    fun main(args: Array<String>) = context(IO.System) {
+    public fun main(args: Array<String>): Unit = context(IO.System) {
         require(args.isNotEmpty()) { "usage: TastyAttributionMain <classesDir> [<classesDir> ...]" }
         main(args.map { Path.of(it) }.toNonEmpty())
     }
 
     context(io: IO)
-    fun main(classesDirs: NonEmptyList<Path>) {
+    public fun main(classesDirs: NonEmptyList<Path>) {
         for (arg in classesDirs) {
             val report = TastyAttributionPass.run(arg)
             io.println(

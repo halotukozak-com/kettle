@@ -36,7 +36,7 @@ import halotukozak.kettle.util.NonEmptyString
  * method must declare; `kotlincHost = true` computes the real kotlinc-compiled host method's own erasure,
  * which differs from scalac's only for `scala.Nothing` (`java.lang.Void`, see [KOTLINC_HOST_ALIASES]).
  */
-object JvmDescriptors {
+internal object JvmDescriptors {
     /** kotlinc's own erasure where it differs from scalac's: a real compiled host method declares
      *  `java.lang.Void` for a `Nothing`-typed parameter or return, never `scala.runtime.Nothing$`. Passed
      *  as [JvmErasure.descriptorOf]'s `hostAliases` -- the only row kotlinc and scalac disagree on. */
@@ -73,7 +73,7 @@ object JvmDescriptors {
      * `arrow/core/Either$Left` for `Either.Left`, or `arrow/core/Either$Left$Deeper` for a two-level chain
      * — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
      */
-    fun internalNameOf(ref: Scala3TypeRef): JvmInternalName = JvmErasure.internalNameOf(ref)
+    internal fun internalNameOf(ref: Scala3TypeRef): JvmInternalName = JvmErasure.internalNameOf(ref)
 
     /**
      * The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails.
@@ -97,7 +97,7 @@ object JvmDescriptors {
      * expansion, the type-param bound lookup, the Array element, and the raw applied-head fallback -- so a
      * `Nothing` reached through any of those still erases to `java.lang.Void` in host mode.
      */
-    fun descriptorOf(
+    internal fun descriptorOf(
         ref: Scala3TypeRef,
         typeParamBounds: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
         kotlincHost: Boolean = false,
@@ -116,7 +116,7 @@ object JvmDescriptors {
      * is forwarded to every [descriptorOf] call, params and return type alike, defaulted to empty
      * for every existing caller. [kotlincHost] is forwarded the same way -- see [descriptorOf]'s own KDoc.
      */
-    fun methodDescriptor(
+    internal fun methodDescriptor(
         params: List<Scala3TypeRef>,
         returnType: Scala3TypeRef,
         typeParamBounds: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
@@ -137,8 +137,8 @@ object JvmDescriptors {
     }
 
     /** `"I"` -> `"java/lang/Integer"`; null when [descriptor] is not primitive. */
-    fun boxedInternalName(descriptor: Descriptor): JvmInternalName? = BOXED_INTERNAL_NAMES[descriptor]
+    internal fun boxedInternalName(descriptor: Descriptor): JvmInternalName? = BOXED_INTERNAL_NAMES[descriptor]
 
     /** The `scala.runtime.BoxesRunTime` unbox method for a primitive [descriptor], or null. */
-    fun boxesRunTimeUnboxMethod(descriptor: Descriptor): NonEmptyString? = UNBOX_METHODS[descriptor]
+    internal fun boxesRunTimeUnboxMethod(descriptor: Descriptor): NonEmptyString? = UNBOX_METHODS[descriptor]
 }

@@ -52,7 +52,7 @@ import halotukozak.kettle.util.invoke
  * [Scala3DefDef]'s fields split into a TASTY-shape group read by [Scala3MemberPickler.defDef] and a runtime-backing group this
  * pickler never reads; that class's KDoc lists both.
  */
-class Scala3TreePickler(private val names: NameTableWriter) {
+internal class Scala3TreePickler(private val names: NameTableWriter) {
     /** See [Scala3MemberPickler.defDef]'s own KDoc: a fresh scope per DEFDEF, so two sibling generic methods sharing a
      *  type-parameter name (e.g. two methods each declaring their own "A") never collide. */
     private val patchScopes = PatchScopes()
@@ -67,7 +67,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
      * ONE `.tasty` and carry no explicit link node — companionship in TASTY is same-package +
      * same-base-name + same-file.
      */
-    fun pickle(unit: Scala3SourceUnit): ByteArray {
+    internal fun pickle(unit: Scala3SourceUnit): ByteArray {
         val packageRef = names.qualified(unit.packageName)
         val prefix = buffer {
             writeByte(TastyFormat.TERMREFpkg())
@@ -612,8 +612,8 @@ class Scala3TreePickler(private val names: NameTableWriter) {
     // ---- type parameters ----------------------------------------------------------------------
 
     companion {
-        const val CONSTRUCTOR_NAME = "<init>"
-        const val SELF_NAME = "_"
+        internal const val CONSTRUCTOR_NAME = "<init>"
+        internal const val SELF_NAME = "_"
 
         /**
          * TASTY `APPLIEDtpt` — the tag a *declared* applied-generic type uses (`scala.Array[Color]`'s own
@@ -621,7 +621,7 @@ class Scala3TreePickler(private val names: NameTableWriter) {
          * `TastyFormat` has no accessor usable from a `const val` (it is a Scala method, not a Java static
          * final field), so the literal is hardcoded here exactly as `ENUM_VALUES_APPLIED_TAG` is.
          */
-        const val APPLIED_TYPE_TAG: Int = 162 // TastyFormat.APPLIEDtpt()
+        internal const val APPLIED_TYPE_TAG: Int = 162 // TastyFormat.APPLIEDtpt()
 
         /**
          * TASTY `APPLIEDtype` — the SEMANTIC-reader tag for an applied generic type, used at exactly the
@@ -630,6 +630,6 @@ class Scala3TreePickler(private val names: NameTableWriter) {
          * this tag and NO case for [APPLIED_TYPE_TAG] at all — writing 162 at one of these three positions
          * crashes real scalac with `scala.MatchError: 162 (of class java.lang.Integer)` while unpickling.
          */
-        const val SEMANTIC_APPLIED_TYPE_TAG: Int = 161 // TastyFormat.APPLIEDtype()
+        internal const val SEMANTIC_APPLIED_TYPE_TAG: Int = 161 // TastyFormat.APPLIEDtype()
     }
 }

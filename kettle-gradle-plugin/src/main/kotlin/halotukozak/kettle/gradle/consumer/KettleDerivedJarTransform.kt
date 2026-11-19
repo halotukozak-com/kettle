@@ -35,16 +35,16 @@ import javax.inject.Inject
  * same-machine transform cache already applies unconditionally.
  */
 @CacheableTransform
-abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTransform.Parameters> {
-    interface Parameters : TransformParameters {
+internal abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTransform.Parameters> {
+    public interface Parameters : TransformParameters {
         @get:Input
-        val kettleVersion: Property<String>
+        public val kettleVersion: Property<String>
 
         @get:Input
-        val scalaVersion: Property<String>
+        public val scalaVersion: Property<String>
 
         @get:Classpath
-        val toolClasspath: ConfigurableFileCollection
+        public val toolClasspath: ConfigurableFileCollection
 
         // An always-on classifier-resolution root (kotlin-stdlib) for ConsumerMain, threaded by
         // KettleConsumerGradlePlugin. @InputArtifactDependencies carries only COMPILE-scope transitive
@@ -52,22 +52,22 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
         // derived package facades referencing kotlin.jvm.functions.FunctionN / kotlin.Unit mapped against
         // an incomplete classpath, emitting malformed names that break the consumer's own :compileScala.
         @get:Classpath
-        val resolutionClasspath: ConfigurableFileCollection
+        public val resolutionClasspath: ConfigurableFileCollection
     }
 
     @get:PathSensitive(PathSensitivity.NONE)
     @get:InputArtifact
-    abstract val inputArtifact: Provider<FileSystemLocation>
+    public abstract val inputArtifact: Provider<FileSystemLocation>
 
     // The resolved artifact's OWN transitive dependencies (e.g. kotlin-stdlib for a fixture that needs
     // it) -- passed through to ConsumerMain's [classpathRoot...] varargs for supertype/classifier
     // resolution, mirroring DerivedJarAssembler.assemble's classpath parameter.
     @get:CompileClasspath
     @get:InputArtifactDependencies
-    abstract val dependencyArtifacts: FileCollection
+    public abstract val dependencyArtifacts: FileCollection
 
     @get:Inject
-    abstract val execOperations: ExecOperations
+    public abstract val execOperations: ExecOperations
 
     override fun transform(outputs: TransformOutputs) {
         val input = inputArtifact.get().asFile
@@ -107,6 +107,6 @@ abstract class KettleDerivedJarTransform : TransformAction<KettleDerivedJarTrans
     }
 
     companion {
-        const val CONSUMER_MAIN_CLASS: String = "halotukozak.kettle.consumer.ConsumerMain"
+        public const val CONSUMER_MAIN_CLASS: String = "halotukozak.kettle.consumer.ConsumerMain"
     }
 }

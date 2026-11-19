@@ -9,12 +9,12 @@ import halotukozak.kettle.util.NonEmptyString
  * and kettle-tasty-emitter (emits the real bytecode for them) -- so the two depend on ONE literal instead
  * of two hand-synced copies.
  */
-object ScalaRuntimeMemberNames {
-    val APPLY: NonEmptyString = NES("apply")
-    val COPY: NonEmptyString = NES("copy")
-    val ORDINAL: NonEmptyString = NES("ordinal")
-    val VALUE_OF: NonEmptyString = NES("valueOf")
-    val TO_STRING: NonEmptyString = NES("toString")
-    val PRODUCT_ELEMENT: NonEmptyString = NES("productElement")
-    val FROM_PRODUCT: NonEmptyString = NES("fromProduct")
+public object ScalaRuntimeMemberNames {
+    public val APPLY: NonEmptyString = NES("apply")
+    public val COPY: NonEmptyString = NES("copy")
+    public val ORDINAL: NonEmptyString = NES("ordinal")
+    public val VALUE_OF: NonEmptyString = NES("valueOf")
+    public val TO_STRING: NonEmptyString = NES("toString")
+    public val PRODUCT_ELEMENT: NonEmptyString = NES("productElement")
+    public val FROM_PRODUCT: NonEmptyString = NES("fromProduct")
 }

@@ -11,7 +11,7 @@ import halotukozak.kettle.util.toDescriptor
 import halotukozak.kettle.util.toNonEmpty
 
 /** Parses [text] back into a [RuntimeBackingSpec]. Inverse of [render]. */
-companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
+internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpec {
     val lines = text.trimEnd('\n').split("\n")
     require(lines.isNotEmpty() && lines[0] == FORMAT_HEADER) {
         "not a $FORMAT_HEADER sidecar: first line was '${lines.firstOrNull()}'"

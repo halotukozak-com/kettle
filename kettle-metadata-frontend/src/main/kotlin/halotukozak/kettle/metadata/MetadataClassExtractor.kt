@@ -88,7 +88,7 @@ private val COLLECTION_SUPERTYPE_CLASSIFIERS: Set<ClassName> =
  * `"Widget.Companion"`), so joining one onto this class's own already-`$`-joined `classFile.internalName`
  * is correct as is.
  */
-class MetadataClassExtractor(
+internal class MetadataClassExtractor(
     private val index: ClasspathIndex,
     types: MetadataTypeMapper,
     private val members: MetadataMemberExtractor,
@@ -104,7 +104,7 @@ class MetadataClassExtractor(
         val isAny: Boolean,
     )
 
-    fun extractClass(
+    internal fun extractClass(
         classFile: KotlinClassFile,
         kmClass: KmClass,
         ownerInternalName: JvmInternalName? = null,

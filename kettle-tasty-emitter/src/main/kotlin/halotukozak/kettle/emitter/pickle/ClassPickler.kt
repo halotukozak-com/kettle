@@ -31,7 +31,7 @@ import halotukozak.kettle.emitter.stdlib.ResolvedStdlibRef
  * Positions and Comments sections are deliberately not produced: ground-truth tests proved an ASTs-only
  * file is accepted.
  */
-class ClassPickler(private val names: NameTableWriter) {
+internal class ClassPickler(private val names: NameTableWriter) {
     /**
      * Pickles [classDef] with its already-resolved [parents].
      *
@@ -39,7 +39,7 @@ class ClassPickler(private val names: NameTableWriter) {
      * stdlib types on purpose. The only literals here are `"<init>"`, `"Unit"` and `"scala"`,
      * which name the constructor and its return type, not an external reference being linked against.
      */
-    fun pickle(classDef: MinimalClassDef, parents: List<ResolvedStdlibRef>): ByteArray {
+    internal fun pickle(classDef: MinimalClassDef, parents: List<ResolvedStdlibRef>): ByteArray {
         require(parents.size == 1) {
             "expected exactly one parent; ${classDef.fullName} declares ${parents.size}. " +
                 "Multiple parents (traits) are unsupported here."
@@ -104,9 +104,9 @@ class ClassPickler(private val names: NameTableWriter) {
     }
 
     companion {
-        const val CONSTRUCTOR_NAME = "<init>"
-        const val UNIT_SIMPLE_NAME = "Unit"
-        const val SCALA_PACKAGE_NAME = "scala"
+        internal const val CONSTRUCTOR_NAME = "<init>"
+        internal const val UNIT_SIMPLE_NAME = "Unit"
+        internal const val SCALA_PACKAGE_NAME = "scala"
     }
 }
 

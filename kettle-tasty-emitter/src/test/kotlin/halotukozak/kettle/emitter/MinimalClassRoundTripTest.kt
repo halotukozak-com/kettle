@@ -21,7 +21,7 @@ class MinimalClassRoundTripTest {
     companion {
         private val emitter: TastyEmitter = openEmitter()
 
-        val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
+        internal val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
 
         const val CONSUMER_FILE_NAME: String = "Consumer.scala"
         const val CONSUMER_OBJECT: String = "kettle.consumer.EmittedConsumer"
