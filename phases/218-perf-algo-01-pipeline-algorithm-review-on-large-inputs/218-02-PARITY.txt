@@ -1,0 +1,29 @@
+218-02 PARITY (bytes unchanged proof, measured numbers)
+AFTER = branch perf/extractor-parse-once at ecdf3292612ddf4ef468109665c2bfa05ff0a12a (PR 234), worktree kettle-pipeline-fixes.
+BEFORE = origin/main fbf40f72db7dace7fa2d6a8773d6dbaba1d01afb, worktree kettle-pipeline-base (detached).
+Scratch driver (DigestParity.kt, uncommitted, in the session scratchpad) derives stdlib 2.5.0-Beta2 and arrow-core 2.2.3 (classpath stdlib, arrow-annotations, arrow-atomic) via DerivedJarAssembler.assemble at 1, 2, 4, 8 emission workers.
+
+Commits: f63f1fd06 pin test (green) ; 9a76513d6 seam (reader parameter) ; 257a31a91 RED ; 8e15850ba fix ; ecdf32926 refactor+format.
+
+RED (218-02-red.log, BUILD FAILED, JUnit XML ModuleExtractionScansTest tests=3 failures=2; ClasspathIndexTest 6/0):
+  reads per class: {2=50} -> expected 1 but was 2
+  allocation 46487120 then 157001072 then 570044584 bytes for 4000/8000/16000 classes: 3.38 should be < 2.2
+GREEN after fix: allocation 7440040, 14910704, 29979296 (ratio 2.004); bound 90 MiB at 16000; module test run BUILD SUCCESSFUL.
+
+Real-jar digests, base vs head (diff empty):
+stdlib workers=1 jar=20f4d3c310a5baa6aefc826d5f4f1be36498e25bb3ccb7fb481c171271489e35 tastyCount=293 tastyAll=3d9bc1f7cf29bd21bdb67079febe6bdd96a0c7448b36fd08fc78151b81072b7a
+stdlib workers=2 jar=20f4d3c310a5baa6aefc826d5f4f1be36498e25bb3ccb7fb481c171271489e35 tastyCount=293 tastyAll=3d9bc1f7cf29bd21bdb67079febe6bdd96a0c7448b36fd08fc78151b81072b7a
+stdlib workers=4 jar=20f4d3c310a5baa6aefc826d5f4f1be36498e25bb3ccb7fb481c171271489e35 tastyCount=293 tastyAll=3d9bc1f7cf29bd21bdb67079febe6bdd96a0c7448b36fd08fc78151b81072b7a
+stdlib workers=8 jar=20f4d3c310a5baa6aefc826d5f4f1be36498e25bb3ccb7fb481c171271489e35 tastyCount=293 tastyAll=3d9bc1f7cf29bd21bdb67079febe6bdd96a0c7448b36fd08fc78151b81072b7a
+arrow-core workers=1 jar=d13c58bb006088ab4482d3da2420d33ea84f7b0991221a617ca85c3f9dccaa71 tastyCount=43 tastyAll=760fa7177cd3701f5c805eb91f6391e5bb6dfbcc48e6f9383cd5546a7af32573
+arrow-core workers=2 jar=d13c58bb006088ab4482d3da2420d33ea84f7b0991221a617ca85c3f9dccaa71 tastyCount=43 tastyAll=760fa7177cd3701f5c805eb91f6391e5bb6dfbcc48e6f9383cd5546a7af32573
+arrow-core workers=4 jar=d13c58bb006088ab4482d3da2420d33ea84f7b0991221a617ca85c3f9dccaa71 tastyCount=43 tastyAll=760fa7177cd3701f5c805eb91f6391e5bb6dfbcc48e6f9383cd5546a7af32573
+arrow-core workers=8 jar=d13c58bb006088ab4482d3da2420d33ea84f7b0991221a617ca85c3f9dccaa71 tastyCount=43 tastyAll=760fa7177cd3701f5c805eb91f6391e5bb6dfbcc48e6f9383cd5546a7af32573
+tasty per-file lists (stdlib 293, arrow-core 43): diff base vs head empty at workers=1; tastyAll digest equal at 1,2,4,8
+DeterministicAssemblyTest 4/0 failures, DerivedJarAssemblerTest 9/0 on head (BUILD SUCCESSFUL).
+TASTY hash-hook snapshot (tasty-hash.py) NOT run: per-.tasty digests of two real inputs used instead.
+
+javap parity (kettle-metadata-frontend, base vs head): classes compared=292 normalised-noise=0 differences=27; only ClasspathIndex, MetadataModuleExtractor, new ModuleExtractionScansTest classes.
+Test counts: only new tests added (ModuleExtractionScansTest 3 tests); no test removed.
+Lint: ktlintCheck BUILD SUCCESSFUL; detektMain/Test/TestFixtures kettle-metadata-frontend BUILD SUCCESSFUL; check_detekt_ratchet, check_suppress_justification, check_known_gaps exit 0; ci.yml version-literal snippet exit 0. No budget file changed.
+ID grep over added lines and commit messages: empty.
