@@ -1,0 +1,15 @@
+7.1/7.5 cold ConsumerMain small round=1 wallMs=357 Kettle: derived /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675579
+7.1/7.5 cold ConsumerMain arrow-core round=1 wallMs=1076 Kettle: derived /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675579
+7.1/7.5 cold ConsumerMain stdlib round=1 wallMs=3080 Kettle: derived /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675579
+7.3 cold TastyAttributionMain on empty dir round=1 wallMs=71 Kettle: attributed /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675
+7.1/7.5 cold ConsumerMain small round=2 wallMs=324 Kettle: derived /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675579
+7.1/7.5 cold ConsumerMain arrow-core round=2 wallMs=1113 Kettle: derived /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675579
+7.1/7.5 cold ConsumerMain stdlib round=2 wallMs=3185 Kettle: derived /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675579
+7.3 cold TastyAttributionMain on empty dir round=2 wallMs=74 Kettle: attributed /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675
+7.1/7.5 cold ConsumerMain small round=3 wallMs=323 Kettle: derived /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675579
+7.1/7.5 cold ConsumerMain arrow-core round=3 wallMs=1303 Kettle: derived /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675579
+7.1/7.5 cold ConsumerMain stdlib round=3 wallMs=3527 Kettle: derived /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675579
+7.3 cold TastyAttributionMain on empty dir round=3 wallMs=75 Kettle: attributed /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-24c36345/tasty-emitter-test/probe-proc38675675
+baseline java -version wallMs=28
+7.4 sha256 kotlin-stdlib-2.5.0-Beta2.jar size=1906807 ms(first)=20 ms(second)=1
+7.4 sha256 arrow-core-jvm-2.2.3.jar size=746946 ms(first)=0 ms(second)=0

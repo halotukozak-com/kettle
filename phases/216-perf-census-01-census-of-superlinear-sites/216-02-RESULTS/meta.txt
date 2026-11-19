@@ -1,0 +1,8 @@
+1.10 MetadataClassExtractor.extractClass nested depth n=500 alloc=2804344 ms=12 ratio=-
+1.10 MetadataClassExtractor.extractClass nested depth n=1000 alloc=8607296 ms=9 ratio=3.07
+1.10 MetadataClassExtractor.extractClass nested depth n=2000 alloc=29183920 ms=27 ratio=3.39
+1.10 MetadataClassExtractor.extractClass nested depth n=4000 alloc=104850032 ms=66 ratio=3.59
+1.9 MetadataTypeMapperImpl.toKotlin type-arg depth n=2500 alloc=3901784 ms=3 ratio=-
+1.9 MetadataTypeMapperImpl.toKotlin type-arg depth n=5000 alloc=7742352 ms=6 ratio=1.98
+1.9 MetadataTypeMapperImpl.toKotlin type-arg depth n=10000 alloc=14038952 ms=9 ratio=1.81
+1.9 MetadataTypeMapperImpl.toKotlin type-arg depth n=20000 alloc=21761400 ms=11 ratio=1.55

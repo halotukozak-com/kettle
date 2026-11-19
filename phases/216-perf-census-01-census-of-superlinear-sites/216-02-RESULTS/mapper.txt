@@ -1,0 +1,10 @@
+1.13/1.10 mapper over nested class depth n=250 alloc=1424552 ms=1 result=1 ratio=-
+1.13/1.10 mapper over nested class depth n=500 alloc=2842120 ms=1 result=1 ratio=2.00
+1.13/1.10 mapper over nested class depth n=1000 alloc=5678120 ms=3 result=1 ratio=2.00
+1.13/1.10 mapper over nested class depth n=2000 alloc=11350120 ms=7 result=1 ratio=2.00
+1.13/1.10 mapper over nested class depth n=4000 alloc=22695016 ms=14 result=1 ratio=2.00
+2.4 data class ctor params n n=25 alloc=638176 ms=0 result=0 ratio=-
+2.4 data class ctor params n n=50 alloc=2403808 ms=1 result=0 ratio=3.77
+2.4 data class ctor params n n=100 alloc=9245608 ms=5 result=0 ratio=3.85
+2.4 data class ctor params n n=200 alloc=36634824 ms=15 result=0 ratio=3.96
+2.4 data class ctor params n n=250 alloc=57881448 ms=23 result=0 ratio=1.58

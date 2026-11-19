@@ -1,0 +1,9 @@
+8 8.2 Future.fromSuspend, call completes synchronously with a value calls=1000000 allocBytesPerCall=48.00 nsPerCall=16.27
+8 baseline: Future.successful(value) calls=1000000 allocBytesPerCall=64.00 nsPerCall=5.59
+8 8.2 suspend(block) bridge construction calls=1000000 allocBytesPerCall=32.00 nsPerCall=4.98
+8 baseline identity (boxes Integer for i) calls=10000000 allocBytesPerCall=32.00 nsPerCall=5.32
+8 8.1 kotlinUnitToScala(kotlin.Unit) calls=10000000 allocBytesPerCall=16.00 nsPerCall=3.89
+8 8.1 kotlinUnitToScala(non-unit value) calls=10000000 allocBytesPerCall=32.00 nsPerCall=4.70
+8 8.1 scalaUnitToKotlin(()) calls=10000000 allocBytesPerCall=16.00 nsPerCall=3.86
+8 8.1 scalaUnitToKotlin(non-unit value) calls=10000000 allocBytesPerCall=32.00 nsPerCall=4.57
+8 8.1 scalaUnitValueToKotlin(()) calls=10000000 allocBytesPerCall=16.00 nsPerCall=4.17

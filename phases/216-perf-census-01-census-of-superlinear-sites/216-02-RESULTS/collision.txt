@@ -1,0 +1,4 @@
+stdlib files=260 files-with-top-level=135 topLevelFns=5490 distinctFnNames=1073 maxFilesInPackage=30
+round=1 map(original) alloc=137M ms=338 | map(no colliding names) alloc=128M ms=384
+round=2 map(original) alloc=137M ms=340 | map(no colliding names) alloc=128M ms=392
+round=3 map(original) alloc=137M ms=347 | map(no colliding names) alloc=127M ms=401

@@ -1,0 +1,12 @@
+1.8 JvmDescriptors.internalNameOf over owner depth n=1000 alloc=40584 ms=0 result=6019 ratio=-
+1.8 JvmDescriptors.internalNameOf over owner depth n=2000 alloc=84088 ms=0 result=12019 ratio=2.07
+1.8 JvmDescriptors.internalNameOf over owner depth n=4000 alloc=150664 ms=0 result=24019 ratio=1.79
+1.8 JvmDescriptors.internalNameOf over owner depth n=8000 alloc=312952 ms=1 result=48019 ratio=2.08
+1.5 NameTableWriter.qualified segments n=2500 alloc=7699832 ms=1 result=2501 ratio=-
+1.5 NameTableWriter.qualified segments n=5000 alloc=27789264 ms=5 result=5001 ratio=3.61
+1.5 NameTableWriter.qualified segments n=10000 alloc=105433616 ms=16 result=10001 ratio=3.79
+1.5 NameTableWriter.qualified segments n=20000 alloc=410953976 ms=62 result=20001 ratio=3.90
+1.1 Scala3TreePickler value type nested type-args depth n=2500 alloc=130526064 ms=17 result=17685 ratio=-
+1.1 Scala3TreePickler value type nested type-args depth n=5000 alloc=543495400 ms=58 result=37685 ratio=4.16
+1.1 Scala3TreePickler value type nested type-args depth n=10000 alloc=2267265496 ms=104 result=77685 ratio=4.17
+1.1 Scala3TreePickler value type nested type-args depth n=20000 alloc=9299823176 ms=452 result=157685 ratio=4.10
