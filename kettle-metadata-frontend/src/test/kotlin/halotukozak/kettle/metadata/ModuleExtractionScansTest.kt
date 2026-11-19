@@ -81,7 +81,7 @@ class ModuleExtractionScansTest {
     fun `allocation at most doubles with the number of classes`(
         @TempDir root: Path
     ) {
-        val sizes = [4000, 8000, 16000]
+        val sizes = [2000, 4000, 8000]
         val allocations = sizes.map { n ->
             val dir = Files.createDirectories(root.resolve("n$n"))
             writeEmptyClasses(dir, n)
@@ -99,7 +99,7 @@ class ModuleExtractionScansTest {
         const val READ_COUNT_CLASSES = 50
         const val STACK_BYTES = 64L shl 20
         const val MAX_RATIO_PER_DOUBLING = 2.2
-        const val MAX_BYTES_AT_LARGEST = 90L shl 20
+        const val MAX_BYTES_AT_LARGEST = 45L shl 20
         val PINNED: Map<String, String> = mapOf(
             "core" to
                 "710bc90afd75569f45c2cb0f7197a1821e3fbe4a28739f2e8ef945bf3919b814",
