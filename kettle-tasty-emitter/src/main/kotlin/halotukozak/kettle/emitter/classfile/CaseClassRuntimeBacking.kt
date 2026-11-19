@@ -54,7 +54,6 @@ internal object CaseClassRuntimeBacking {
 
     // ---- shared bytecode-shape helpers ----
 
-    /** LDCs a small int constant onto the stack. */
     private fun MethodVisitor.pushInt(value: Int) {
         visitLdcInsn(value)
     }
@@ -126,7 +125,7 @@ internal object CaseClassRuntimeBacking {
         visitInsn(Opcode.ARETURN)
     }
 
-    // ---- Task 1: the Point$ module class ----
+    // ---- the Point$ module class ----
 
     /**
      * Builds the module class (`Point$`) from [spec]: `MODULE$` (from [ClassFileEditor.moduleClass]),
@@ -137,12 +136,10 @@ internal object CaseClassRuntimeBacking {
      * Also emits one forwarder method per [RuntimeBackingSpec.FacadeForwarders.forwarders] entry — a data class's OWN
      * Kotlin companion can declare methods beyond the synthesized `apply`/`unapply` (a custom `origin()`
      * factory), which `KotlinToScala3Mapper.mapDataClassCompanion` merges into this unit's TASTY companion
-     * signature and which needs runtime backing too. [hostClassBytes]
-     * reads the real companion host's `.class` bytes for the same descriptor-safety verification
-     * [ModuleFacadeRuntimeBacking] uses — a forwarder whose host is missing, or does not declare the exact
-     * expected `name+descriptor`/staticness, is SKIPPED (appended to [skippedForwarders]) rather than
-     * emitted as bytecode that lies. Defaults to always-skip (`{ null }`), which only matters once a spec
-     * actually carries forwarders — an empty `spec.forwarders` list emits nothing here regardless.
+     * signature. [hostClassBytes] reads the real companion host's `.class` bytes for the same
+     * descriptor-safety verification [ModuleFacadeRuntimeBacking] uses — a forwarder whose host is missing, or
+     * does not declare the exact expected `name+descriptor`/staticness, is SKIPPED (appended to
+     * [skippedForwarders]) rather than emitted as bytecode that lies. Defaults to always-skip (`{ null }`).
      */
     fun moduleClass(
         spec: RuntimeBackingSpec.CaseClass,
@@ -265,7 +262,7 @@ internal object CaseClassRuntimeBacking {
         }
     }
 
-// ---- Task 2: augmenting kotlinc's root class ----
+// ---- augmenting kotlinc's root class ----
 
     /** name -> descriptor for declared fields, plus the set of declared `<init>` descriptors. */
     private data class RootShape(
