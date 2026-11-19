@@ -147,6 +147,10 @@ The per-job uploads also carry the JUnit XML (`**/build/test-results/**/*.xml`).
 
 A Gradle task that runs tests belongs in exactly one job: either `test-rest` (through `build`/`check`), `test-plugin` (the compiler-plugin default-line `test` task) or its own leg like `test-kt`. If it produces test reports, upload them from that job as `reports-<something>-scala-<ver>` so `collect-reports` picks them up; a task that runs in two jobs is paid for twice.
 
+## Running tests locally
+
+To run one module's tests locally use `./gradlew :<module>:test`, for example `./gradlew :kettle-util:test`. CI runs the full suites.
+
 ## Kotlin style (ktlint)
 
 `./gradlew ktlintCheck` checks Kotlin style and `./gradlew ktlintFormat` rewrites sources in place. Neither is part of `check` (that would run ktlint in every Scala leg of `test-rest`); the `lint` job is the only CI caller. Both need only the pinned ktlint CLI, currently `2.0.0-ALPHA-4` (version in `gradle/libs.versions.toml`, task classes in `buildSrc/src/main/kotlin/KettleKtlint.kt`). It is a pre-release because 2.0 is the first line that parses the newest Kotlin syntax the sources use. The CLI comes from the GitHub release asset, not Maven Central: Central rate-limits the shared CI runner IP and lags behind pre-releases. `.editorconfig` is the single rule source.
