@@ -1,0 +1,24 @@
+name: Feature request
+description: Ask for a Kotlin construct or capability Kettle does not handle yet
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: What should Kettle do instead?
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Kotlin snippet
+      description: A small example of the Kotlin code you want to use from Scala 3.
+      render: kotlin

@@ -1,0 +1,64 @@
+name: Bug report
+description: Kettle derives wrong output, crashes, or refuses a construct it should support
+labels: [bug]
+body:
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Before you file
+      options:
+        - label: This is not a security issue (those go through the private security advisory link on the issue chooser, not here).
+          required: true
+        - label: I checked the lists of [supported constructs](https://github.com/halotukozak-com/kettle/blob/main/docs/guide/supported.md) and [refused constructs](https://github.com/halotukozak-com/kettle/blob/main/docs/guide/unsupported-constructs.md).
+          required: true
+  - type: input
+    id: kettle-version
+    attributes:
+      label: Kettle version
+    validations:
+      required: true
+  - type: input
+    id: kotlin-version
+    attributes:
+      label: Kotlin version
+    validations:
+      required: true
+  - type: input
+    id: scala-version
+    attributes:
+      label: Scala version
+    validations:
+      required: true
+  - type: dropdown
+    id: build-tool
+    attributes:
+      label: Build tool
+      options:
+        - Gradle
+        - sbt
+        - Mill
+        - scala-cli
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Minimal Kotlin input
+      description: The smallest Kotlin source that reproduces the problem.
+      render: kotlin
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the full error or refusal message.
+    validations:
+      required: true
