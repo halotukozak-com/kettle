@@ -5,6 +5,8 @@ import halotukozak.kettle.testkit.ConsumerJarOracle
 import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.FixtureDescription
 import halotukozak.kettle.testkit.FixtureKnownGap
+import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.testkit.ScalaVersions
 import halotukozak.kettle.testkit.SetupProperties
 import halotukozak.kettle.testkit.discoverFixtureDirs
 import io.kotest.assertions.fail
@@ -45,6 +47,18 @@ enum class Expect {
      *  during compilation. `expected.check`'s content must appear as a substring of the thrown exception's
      *  own full cause chain, rendered as `"<class>: <message>"` entries joined by `" <- "`. */
     RUNTIME_ERROR,
+    ;
+
+    companion {
+        /** The expectation spelled [text] in a `setup.properties` (case-insensitive), or null. */
+        fun parse(text: String): Expect? = when (text.lowercase()) {
+            "success" -> SUCCESS
+            "compile-error" -> COMPILE_ERROR
+            "crash" -> CRASH
+            "runtime-error" -> RUNTIME_ERROR
+            else -> null
+        }
+    }
 }
 
 class ConsumerFixtureSpec(
@@ -80,7 +94,17 @@ class ConsumerFixtureSpec(
     val description: String,
     /** `<reason>; flips when <condition>` when this fixture pins non-target behaviour, else null. */
     val knownGapReason: String?,
+    /** From this Scala line on, [expect] and the check file change; null when one outcome holds everywhere. */
+    val expectFromScala: ScalaExpectation?,
 ) {
+    /** The expectation that holds on [scalaVersion]. */
+    fun expectFor(scalaVersion: String): Expect =
+        expectFromScala?.takeIf { it.appliesTo(scalaVersion) }?.expect ?: expect
+
+    /** The file in the fixture folder holding the expected output or diagnostic on [scalaVersion]. */
+    fun checkFileFor(scalaVersion: String): String =
+        if (expectFromScala?.appliesTo(scalaVersion) == true) FROM_SCALA_CHECK_FILE else CHECK_FILE
+
     companion {
         /** Parses a fixture folder's `setup.properties`. Required keys: `library`, `entryPoint`
          *  (`fully.qualified.Object.method` -- split at the LAST `.`), `expect`
@@ -89,7 +113,9 @@ class ConsumerFixtureSpec(
          *  `kettle.<library>.jar` property. Optional: `scalaOptions` (space-separated, defaults to
          *  `-Werror`), `extraJarProperties` (comma-separated system property names), `includeKotlinStdlib`
          *  (`true`/`false`, defaults false), `secondaryLibraries` (chained multi-stage derive, see its
-         *  own property KDoc). Also required: `description` (free text, one line). */
+         *  own property KDoc), `expectFromScala` (`<major.minor>:<expect>`, the outcome from that Scala line
+         *  on, with its own check in `$FROM_SCALA_CHECK_FILE`). Also required: `description` (free text, one
+         *  line). */
         fun parse(setupFile: Path): ConsumerFixtureSpec {
             val setup = SetupProperties(setupFile)
             val props = setup.properties
@@ -120,13 +146,8 @@ class ConsumerFixtureSpec(
                     ?.filter { it.isNotBlank() }
                     .orEmpty(),
                 includeKotlinStdlib = props.getProperty("includeKotlinStdlib")?.trim()?.toBoolean() ?: false,
-                expect = when (setup.require("expect").lowercase()) {
-                    "success" -> Expect.SUCCESS
-                    "compile-error" -> Expect.COMPILE_ERROR
-                    "crash" -> Expect.CRASH
-                    "runtime-error" -> Expect.RUNTIME_ERROR
-                    else -> fail("$setupFile's expect must be success|compile-error|crash|runtime-error")
-                },
+                expect = Expect.parse(setup.require("expect"))
+                    ?: fail("$setupFile's expect must be success|compile-error|crash|runtime-error"),
                 scalaOptions = props
                     .getProperty("scalaOptions")
                     ?.trim()
@@ -134,6 +155,7 @@ class ConsumerFixtureSpec(
                     ?.filter { it.isNotBlank() } ?: ["-Werror"],
                 description = FixtureDescription.parse(props, setupFile),
                 knownGapReason = FixtureKnownGap.parse(props, setupFile),
+                expectFromScala = ScalaExpectation.parse(props, setupFile),
             )
         }
     }
@@ -165,6 +187,25 @@ private fun kettleRuntimeClasspath(): List<Path> {
     return [runtimeJar, derivedStdlibJar]
 }
 
+private const val CHECK_FILE = "expected.check"
+private const val FROM_SCALA_CHECK_FILE = "expected.from-scala.check"
+
+/** The outcome a fixture expects from Scala line [from] on, e.g. `3.10:success`. */
+data class ScalaExpectation(val from: ScalaVersions.Version, val expect: Expect) {
+    fun appliesTo(scalaVersion: String): Boolean = ScalaVersions.atLeast(scalaVersion, from.major, from.minor)
+
+    companion {
+        fun parse(props: java.util.Properties, setupFile: Path): ScalaExpectation? {
+            val raw = props.getProperty("expectFromScala")?.trim() ?: return null
+            val match = Regex("""^(\d+)\.(\d+):(success|compile-error|crash|runtime-error)$""").matchEntire(raw)
+            checkNotNull(match) { "$setupFile's expectFromScala must read '<major>.<minor>:<expect>', got '$raw'" }
+            val [major, minor, expect] = match.destructured
+            val from = ScalaVersions.Version(major.toInt(), minor.toInt())
+            return ScalaExpectation(from, checkNotNull(Expect.parse(expect)))
+        }
+    }
+}
+
 object ConsumerFixtureRunner {
     /**
      * Runs the fixture folder at [dir] (must contain exactly one `setup.properties`, one or more
@@ -174,7 +215,9 @@ object ConsumerFixtureRunner {
      */
     fun run(dir: Path, tmp: Path): ConsumerFixtureResult {
         val spec = ConsumerFixtureSpec.parse(dir.resolve("setup.properties"))
-        val expectedCheck = dir.resolve("expected.check").readText().trim()
+        val scalaVersion = ScalaOracle.scalaVersion
+        val expect = spec.expectFor(scalaVersion)
+        val expectedCheck = dir.resolve(spec.checkFileFor(scalaVersion)).readText().trim()
         val scalaSources = Files.list(dir).use { stream ->
             stream
                 .filter { it.extension == "scala" }
@@ -281,7 +324,7 @@ object ConsumerFixtureRunner {
 
         fun pass() = ConsumerFixtureResult(true, "", diagnostics.toString())
 
-        return when (spec.expect) {
+        return when (expect) {
             Expect.SUCCESS -> {
                 val compileResult = ConsumerJarOracle.compileAgainst(
                     scalaSources,
