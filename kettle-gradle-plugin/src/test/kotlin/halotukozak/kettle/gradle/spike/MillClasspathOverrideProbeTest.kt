@@ -1,5 +1,6 @@
 package halotukozak.kettle.gradle.spike
 
+import halotukozak.kettle.gradle.support.ciMirroredScript
 import halotukozak.kettle.gradle.support.mavenCentralBase
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -252,7 +253,7 @@ private fun downloadMill1xLauncher(bootstrapDir: Path, version: String): Path? {
         val response = client.send(request, HttpResponse.BodyHandlers.ofByteArray())
         if (response.statusCode() != 200 || response.body().isEmpty()) return null
         val launcher = bootstrapDir.resolve("mill")
-        Files.write(launcher, response.body())
+        Files.writeString(launcher, ciMirroredScript(String(response.body(), Charsets.UTF_8)))
         Files.setPosixFilePermissions(launcher, PosixFilePermissions.fromString("rwxr-xr-x"))
         launcher
     } catch (e: Exception) {
