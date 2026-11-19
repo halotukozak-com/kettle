@@ -231,44 +231,10 @@ before any batch is migrated.
   Phase 999.4 (re-enable the sbt, Mill and scala-cli spike tests and the Kotlin/Native probe in CI) joins this milestone by user decision 2026-11-13: launchers on the runners, the probe flag, and the slow suites as a nightly or labelled-runner job rather than every pull request.
   <!-- phases: 152, 160-163 -->
 
-- 📋 **v0.30 Idiomatic Kotlin, Inline & Value Classes (PLANNED, scope approved to plan by the user 2026-11-14; drafted 2026-11-13)** — user
-  request 2026-11-13: analyse and fix idiomatic Kotlin (the user left the definition and the list of fixes to the
-  assistant), audit the use of `inline` and add more where it pays, audit the use of value classes and add more. Takes
-  over item (4) idiomatic Kotlin and item (6) the type-driven migration queue from v0.26. Ordering note: value
-  classes change JVM signatures (name mangling of functions that take them) and the published API, so this should land
-  before v1.0.0 freezes the API; the order is the user's. Measured starting point 2026-11-13 over the 140 `src/main`
-  Kotlin files (grep counts, comments and tests not separated, to be redone as a proper census in the first slice):
-  `!!` 3; `requireNotNull`/`checkNotNull` 36; safe casts `as?` 33 and plain `as T` 24; `mutableListOf`/`mutableMapOf`/
-  `mutableSetOf` 92 against `buildList`/`buildMap`/`buildSet` 17; `.let {` 106; `.forEach` 10; `else null` 8; `Pair<`/`to`
-  60; `inline fun` 38; real value-class declarations 13 (8 ASM wrapper types in `AsmCode.kt`, `ParsingOptions`, `Type`,
-  `QualifiedRef`, `NonEmptyString`, `ZipFile`); about 100 `String` parameters named name/owner/descriptor/internalName.
-  Draft scope. Idiomatic Kotlin, assessed through these lenses, each with a census and a behaviour-preserving fix list:
-  (a) nullability: `!!` and `requireNotNull` become smart casts, `?:` early returns or a sealed hierarchy where a
-  field is set in only one variant (the open sealed-hierarchy items), `as?` chains become `when` with `is`, unchecked
-  `as T` gets a refined type; (b) collections: manual `mutableListOf`+`add` loops become `map`/`flatMap`/`buildList` where
-  that is plainer and stay a `for`+`if` where `continue`/`break` were removed (the standing style, not a blanket
-  rewrite); (c) scope functions: `.let` only for null handling or a real scope, not as a local rename, `apply`/`also` only
-  for configuration and side effects; (d) data modelling: `Pair`/`Triple` become named data classes, anonymous `object :`
-  and `companion object` reviewed, exhaustive `when` over sealed types without a catch-all `else` (the `else -> error`
-  sites checked one by one); (e) API shape: default and named arguments over overload families, one extension per
-  concept, `internal` by default, explicit-API mode for the published modules, semantic helpers instead of raw flag
-  tests (`isConstructor`-style, `AccessFlag` helpers); (f) immutability: `val` and read-only collections in signatures,
-  no leaked `MutableList`; (g) tooling that keeps it: an IDEA inspection profile run headless, ktlint rules where they
-  exist, and the compiler's own warnings (overlap with the test hygiene phase). Inline: an audit of the 38 `inline fun`s
-  and of every non-inline higher-order function, with the rule that a function is inlined when it takes lambda parameters
-  on a hot or allocation-sensitive path or needs `reified`, keeps a small body, marks `crossinline`/`noinline`
-  correctly and puts `@PublishedApi` on what a public inline function touches; `inline` is removed where it only bloats
-  bytecode (large body, no lambda parameter); each added or removed `inline` is justified by a bytecode-size or
-  allocation measurement (`javap`, an allocation counter on the derivation path), not taste. Value classes: an audit of
-  the 13 existing ones and a census of primitive and `String` parameters and fields that stand for a domain concept (JVM
-  internal names, descriptors, method and field names, package names, qualified names, access flags, indices, ids,
-  versions), folded together with the type-driven migration queue (14 core-model fields on `String`/`List`, about 3400
-  sites, `Name`/`NonEmptyList`) into one ranked list; each candidate is judged for boxing (generics, nullable,
-  collections and interface implementations box a value class), JVM name mangling of functions that take it, Java and
-  reflection callers, and Kettle's own derivation of value classes; then added in small behaviour-preserving slices
-  with javap parity and per-module test counts before and after (the 148-03..05 method). The user approves the final
-  scope before `/gsd:new-milestone` runs.
-  <!-- phases:  -->
+- ✅ **v0.30 Idiomatic Kotlin, Inline & Value Classes** — Phases 199-204, 224, 227 (SHIPPED 2026-11-19; audit tech_debt, no blockers; the idiom guard PR was
+  closed and the three rules live in `.planning/CONVENTIONS.md`, the identical-test-counts criterion was waived, the explicit-API merge counts as API approval) — see
+  [`.planning/milestones/v0.30-ROADMAP.md`](milestones/v0.30-ROADMAP.md) and [`.planning/MILESTONES.md`](MILESTONES.md).
+  <!-- phases: 199, 200, 201, 202, 203, 204, 224, 227 -->
 
 - 📋 **v0.31 Documentation Site (PLANNED, scope approved 2026-11-14 by the user; phases 171-175 drafted 2026-11-14, 11 plans written)** — user request 2026-11-14: a pretty landing page and user-friendly documentation, built from `docs/guide/`. Decisions (user): generator Astro Starlight; hosting: CI builds the site and uploads a preview artifact now, deploy to GitHub Pages only after the repository goes public in v1.0.0 (the repository is private and Pages is unavailable on the Free plan for private repositories; nothing may be exposed meanwhile); licence Apache-2.0. Design: `site/` at the repository root, `docs/guide/` stays the single prose source (a tested sync script turns it into Starlight content, no committed copy), links validated at build time, a text scan keeps planning identifiers and private details out of the site, Lighthouse thresholds measured then enforced, a guarded `if: false` deploy job plus `site/DEPLOY.md` make the v1.0.0 switch-on mechanical. The README (Phase 165 plan 03) becomes short and links to the guide, and later to the site. Blockers: PR #60 (docs split) must be merged before 171-02; Phase 167 content joins the site by one table row once Phase 151 closes; Phase 165-03 and Phase 170 for the final README; the actual deploy is v1.0.0. Decided: contributor pages are NOT on the site; the docs job runs on `ubuntu-latest`. Starts after v0.24 closes its docs part (166), parallel to the engine milestones.
   **Drafted phases (2026-11-14):** 171 SITE-SCAFFOLD-01, 172 SITE-CONTENT-01, 173 SITE-LANDING-01, 174 SITE-CI-01, 175 SITE-QUALITY-01; requirements SITE-01..SITE-06 are listed under "v0.31 Requirements".
@@ -1291,107 +1257,7 @@ Plans:
 - [ ] 198-01-PLAN.md — prerequisites checkpoint, dispatch rehearsal, drop deployment
 - [ ] 198-02-PLAN.md — runbook and roadmap close
 
-### Phase 199: IDIOM-01 — Census and Baseline
-
-**Goal:** A script-backed census, a measured baseline and one ranked list the user approves.
-**Requirements**: IDIOM-01
-**Depends on:** none. The census script lives in `.planning/tools/kotlin_census.py` (the repository pull request was closed: it is a planning tool); the guard plan of Phase 204 copies it into `.github/scripts`.
-**Success criteria:**
-1. `kotlin_census.py` counts every lens over `src/main` with comments and strings stripped; tests first.
-2. BASELINE.md has the per-module table over the 123-file set and the CI test counts.
-3. RANKED-LIST.md holds every idiom row and value-class candidate with real site counts and an owning plan; the user approved it.
-**Plans:** 2 plans
-
-Plans:
-- [ ] 199-01-PLAN.md — census script test-first and baseline
-- [ ] 199-02-PLAN.md — candidate measurement, ranked list, user approval
-
-### Phase 200: IDIOM-02 — Idiom Slices by Module
-
-**Goal:** Approved idiom rows applied in the approved ranking order under proof P1-P4.
-**Requirements**: IDIOM-02
-**Depends on:** Phase 199. Each slice is proven on a draft pull request (`ci.yml` runs only on pushes to main and pull requests); the agent never merges it.
-**Success criteria:**
-1. Each approved row is applied or deferred with a reason; row 8 (`.let`) is limited to chains of three or more and nested ones.
-2. Per slice: javap API diff empty or limited to the differences the plan allows and lists (row 5 reshaped variants, row 9 and 10 new named classes), identical test counts and pass sets on CI, unchanged fixtures, ktlint and warnings green.
-3. Before and after census lines per touched module in the summaries.
-**Plans:** 6 plans
-
-Plans:
-- [x] 200-01-PLAN.md — rows 1-4 and 6: `!!`, catch-all `else`, `else null`, unsafe `as T`, `.forEach` (26 sites)
-- [x] 200-02-PLAN.md — row 5: `requireNotNull`/`checkNotNull` to sealed-variant fields (32 sites)
-- [x] 200-03-PLAN.md — rows 7 and 9: `mutable*Of` to builders (88), Pair/Triple to data classes (19)
-- [x] 200-04-PLAN.md — rows 10 and 11: anonymous objects (11), `as?` discipline (31)
-- [x] 200-05-PLAN.md — row 8 limited: `.let` chains of three or more and nested ones
-- [x] 200-06-PLAN.md — maintainer review idioms: no trailing `_` in positional destructuring (14), no braces on one-expression `when` branches, secondary constructor instead of a forwarding factory
-
-### Phase 201: IDIOM-03 — Inline Audit
-
-**Goal:** Every inline decision backed by a number.
-**Requirements**: IDIOM-03
-**Depends on:** Phase 200.
-**Success criteria:**
-1. INLINE-AUDIT.md lists all 37 `inline fun` and every higher-order function with body size, call sites and verdict.
-2. An allocation baseline for one representative derivation exists.
-3. Each applied change has a before and after number; a change that does not improve is reverted; P1-P4 hold.
-**Plans:** 2 plans
-
-Plans:
-- [ ] 201-01-PLAN.md — list, size and measure
-- [ ] 201-02-PLAN.md — apply verdicts and prove
-
-### Phase 202: IDIOM-04 — Value-Class Audit and Pilot
-
-**Goal:** Costs and benefits of value classes ranked, one candidate migrated.
-**Requirements**: IDIOM-04
-**Depends on:** Phases 199, 201.
-**Success criteria:**
-1. Verdicts for the 15 existing declarations with boxing and mangling facts.
-2. Ranked candidates V2, V3 and V4 with boxing, mangling, Java and reflection, and Kettle-derivation judgements (V5 and V6 are closed: already `NonEmptyString`).
-3. The pilot is migrated test-first; P1 differs only by predicted mangled signatures; calibration recorded.
-**Plans:** 2 plans
-
-Plans:
-- [x] 202-01-PLAN.md — audit and ranked list
-- [x] 202-02-PLAN.md — pilot migration and calibration
-
-### Phase 203: IDIOM-05 — Value-Class and Name Batches
-
-**Goal:** Approved candidates V2, V3 and V7 migrated in batches of at most about 600 sites (V4 is the 202 pilot).
-**Requirements**: IDIOM-05
-**Depends on:** Phase 202.
-**Success criteria:**
-1. Plans 01-05 (typed names in testkit and class facts, the `JvmInternalName` spike, five `JvmInternalName` slices, `Descriptor`) each compile and pass on CI before the next starts; V3 runs after V2.
-2. No raw-string comparison of a migrated field remains in tests; the sidecar text is byte-identical.
-3. Counts versus estimates recorded; P1 differences limited to predicted signatures.
-**Plans:** 8 plans
-
-Plans:
-- [x] 203-01-PLAN.md — V2: typed names in the testkit facts and class facts (about 49 sites; ASM Bridge overrides stay)
-- [x] 203-02-PLAN.md — V3 spike: nullable `JvmInternalName?` stays unboxed (javap), invariant, owner module, sidecar conversion point
-- [x] 203-03-PLAN.md — V3 slice A: `JvmInternalName` in `kettle-util`, model, mapper, metadata-frontend, IR extractor (about 403 sites)
-- [x] 203-03b-PLAN.md — V3 slice B: RuntimeBackingSpec family, codec, sidecar format, ASM overloads (about 582 sites)
-- [x] 203-03c-PLAN.md — V3 slice C: module facade, case-class forwarders and backing, pass driver (about 368 sites)
-- [x] 203-04a-PLAN.md — V3 slice D: the other 14 RuntimeBacking passes and ClassMemberTable (about 412 sites)
-- [x] 203-04-PLAN.md — V3 slice E: rest of emitter, ASM wrapper cleanup, testkit, V2 re-type, zero-raw census
-- [x] 203-05-PLAN.md — V7: `Descriptor` type (about 38 sites); V4 moved to the 202 pilot
-
-### Phase 204: IDIOM-06 — Guard and Closure
-
-**Goal:** Gains protected, API deliberate, outcome measured.
-**Requirements**: IDIOM-06
-**Depends on:** Phases 200-203.
-**Success criteria:**
-1. A guard (`.github/scripts/idiom_guard.py`, reusing the census lenses) in the lint job fails on new `!!`, catch-all `else -> error` and raw internal-name strings beyond the allowlist.
-2. `explicitApi()` is on for the ten published modules with `internal` by default; main and test sources of every module, the testkit, `examples/` and the sbt and Mill plugins compile; the public API diff (mangled value-class signatures accepted) was approved by the user before it was pushed.
-3. CLOSING-CENSUS.md shows before, after, delta and identical test counts; deferred items routed.
-**Plans:** 3 plans
-
-Plans:
-- [x] 204-01-PLAN.md — idiom guard on the census lenses, ktlint rules, CI wiring (autonomous)
-- [x] 204-02-PLAN.md — closing census and roadmap close (after 204-03)
-- [x] 204-03-PLAN.md — `explicitApi()` and `internal` by default, API diff, user approval checkpoint (not autonomous)
-
+### Phases 199-204, 224, 227: IDIOM and DETEKT — shipped 2026-11-19 (v0.30)
 
 ### Phase 205: ARROW-MEASURE-01 — Module Census
 
@@ -1881,28 +1747,6 @@ Plans:
 - [ ] 226-01-PLAN.md — spike on a scratch branch: parse and findings measurement under 2.0.0-ALPHA-4 (no tracked change)
 - [ ] 226-02-PLAN.md — bump the pin, autofix, empty the unparseable list, parity proof (waits for the post-151 window)
 - [ ] 226-03-PLAN.md — docs, skill and pin-comment updates; CI proof
-
-### Phase 227: DETEKT-01 — Enforce the Config-Only Code Conventions with detekt
-
-**Milestone**: v0.24 (drafted 2026-11-18 on user decision `detekt-adoption` = `cheap-subset`)
-**Goal:** detekt is the standing guard of repo state (user direction 2026-11-18: use it for general upkeep, not only a few rules). The conventions it can express with configuration alone, plus the built-in rule sets whose findings measure as mostly true positives, are enforced in CI with per-module baselines and a count ratchet, so a new violation fails the build and old ones can only shrink; no custom detekt rule is written in this phase.
-**Requirements**: DETEKT-01
-**Depends on:** Phase 226 is independent (ktlint stays the formatter; detekt style rules stay off). The `shouldBe` import ban waits for the pull request that migrates tests to `shouldEqual` to merge (today 326 files import `shouldBe`). Plan 01 may start any time.
-**Measured in the spike (2026-11-18, `scratchpad/detekt-spike.md`):** only detekt 2.0.0-alpha.6 (plugin `dev.detekt`) works with our Kotlin; the type-resolved tasks take about 35 s on all modules and are required for `!!`, ForbiddenMethodCall and ElseCaseInsteadOfExhaustiveWhen; one analyzer crash on `RuntimeBackingSpecCodecParse.kt` (analyzer on Kotlin 2.4.10, sources on 2.5.0-Beta2) was worked around with an exclude; the configuration cache is compatible; no ratchet exists for shrinking baselines. Precise rules: `!!` (3 in main, about 33 in tests, 7/7 sampled true), ForbiddenImport for `java.util.zip.ZipFile` (6 files), ForbiddenComment regex for GSD ids and KNOWN-GAP (29 hits), `requireNotNull` (32 uses, some legitimate). Not expressible without a custom rule (out of scope here): `else -> error`, raw String `internalName`/`descriptor` parameters, `as?`, `continue`, ASM access flags.
-**Success criteria:**
-1. Plan 01 records the version pin, the minimal `detekt.yml`, the analyzer-crash excludes and the CI wall-clock cost on a scratch branch, with no tracked change on main.
-2. detekt runs in CI with type resolution on every module; a deliberately added `!!` in a scratch commit fails the job (red path shown once).
-3. Per-module baselines hold only the pre-existing violations (about 70 IDs expected for the config-only set); the summary lists the count per rule.
-4. The rules enforced are exactly the config-only subset (`!!`, `ZipFile` import, GSD-id and KNOWN-GAP comments, `requireNotNull` at non-boundary sites, and the `shouldBe` import ban once the test migration has merged); ktlint output is unchanged and no existing guard script is removed.
-5. `.planning/CONVENTIONS.md` and the build-hygiene skill state which rules detekt now enforces and which stay review-only.
-**Plans:** 3 plans
-
-Plans:
-- [ ] 227-01-PLAN.md — scratch-branch spike: pin, minimal config, crash excludes, red-path proof, CI cost (no tracked change)
-- [ ] 227-02-PLAN.md — wire detekt into build and CI with baselines; docs and conventions update
-- [ ] 227-03-PLAN.md — measure the built-in rule sets (complexity, style, potential-bugs, performance, naming, comments, coroutines) over the whole repo; pick the rules whose findings are mostly true positives; add a ratchet so baseline counts can only shrink (detekt does not fail on stale baseline entries)
-
----
 
 ### Phase 228: SUPPRESS-CENSUS-01 — Census of Every Remaining Suppress
 

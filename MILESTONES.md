@@ -1,5 +1,26 @@
 # Milestones
 
+## v0.30 Idiomatic Kotlin, Inline & Value Classes (Shipped: 2026-11-19)
+
+**Phases completed:** 8 phases (199-204, 224, 227), 31 plans, all with a SUMMARY. Audit: tech_debt, no blockers
+(`milestones/v0.30-MILESTONE-AUDIT.md`). Timeline: 2026-11-14 → 2026-11-19.
+
+**Delivered:** A tested idiom census with a baseline and a user-approved ranked list; idiom slices (builders, named data
+classes, sealed variants, no `!!` or unsafe casts; PRs #92, #139, #140, #142); an inline audit backed by measurements
+(`inline fun` 36 to 12; PR #155); a value-class audit with a pilot and the `JvmInternalName`, typed-name and `Descriptor`
+migrations (PRs #177, #178, #183, #206, #210); `Scala3SourceUnit` split into sealed variants (PR #203); explicit API mode
+with `internal` by default for the published modules (PR #217); detekt in CI with ratcheted baselines (PR #202) and a
+closing census. Main CI runs 44524652767 and 44529663196: 37 of 38 jobs green; the red `test-launchers (Scala 3.9.0)`
+job is an HTTP 429 from Maven Central.
+
+**Accepted deviations (user, 2026-11-19):** the idiom guard PR #171 was closed and the rules live in `.planning/CONVENTIONS.md`;
+the identical-test-counts criterion is waived; the merge of PR #217 counts as approval of the API diff, including the second
+narrowing pass (about 78 declarations made internal, no regenerated API-DIFF.md).
+
+**Known debt:** no VERIFICATION.md for phases 200-204, 224, 227; some lenses rose over the 555-commit window from unrelated
+feature work (`as?` 31 to 41, `mutable*Of` 87 to 117, `.let {` 105 to 131); one `mutable*Of` point unattributed;
+IDIOM-07 had no requirement line. Archive in `milestones/v0.30-ROADMAP.md` and `milestones/v0.30-REQUIREMENTS.md`.
+
 ## v0.26 Refactor, Cleanup & Idiomatic Kotlin III (Shipped: 2026-11-19)
 
 **Phases completed:** 5 phases (185-188, 192), 18 plans, all with a SUMMARY. Audit: tech_debt, no blockers

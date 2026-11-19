@@ -24,12 +24,16 @@ See: `.planning/PROJECT.md`.
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v0.22 shipped (Phase 158 PARTIAL). Several milestones run in parallel on main: v0.29 CI Speed-Up
+**Current focus:** v0.26 and v0.30 shipped 2026-11-19 (v0.23 closed PARTIAL 2026-11-17). v0.22 shipped (Phase 158 PARTIAL). Several milestones run in parallel on main: v0.29 CI Speed-Up
 (Phases 160-165), v0.26 refactor/audit (Phases 185-192), v0.32 Full Arrow Support (Phases 205-215), plus follow-ups
 from v0.23 (closed PARTIAL 2026-11-17, Phase 151: all 70 plans have a SUMMARY, UNSUP-ZERO-01 pending). Carry-over requirements (145, 148, 151, 152, 153) are in
 `.planning/milestones/v0.22-ROADMAP.md` and ROADMAP Phase Details.
 
 ## Current Position
+
+Updated 2026-11-19. v0.23 is closed PARTIAL (2026-11-17), v0.26 and v0.30 are shipped (2026-11-19; archives and audits in `milestones/`). The "in progress" wording about v0.26 and v0.30 in the older positions below is historical.
+
+(Previous position, 2026-11-18, kept below.)
 
 Updated 2026-11-18 (evening). Merged since 2026-11-17: ktlint 2.0 bump and mass format (#200), ktlint docs and list cleanup (#204), detekt rule sets and baseline ratchet (#202), shouldEqual migration (#201), source-unit factory removal (#203, last IDIOM-07 plan), detekt LongMethod fix (#205). Plan summaries written 2026-11-18: 226-02, 226-03, 227-03, 224-04, 224-05, 216-02, 203-04a, 189-03, 190-02 (no change needed), 169-01 (scan, report only). Open: PR #206 (203-04, JvmInternalName as CharSequence, CI running), old drafts #137 and #87. Closed unmerged by the user: #207 and #208 (checkers with no consumer yet; branches `ci/publication-coordinates` and `runner-safety-secret-scope` kept; plans 170-01 and 197-01 wait for a publishing workflow). The main CI run after #205 had not finished at the time of writing, so KTLINT-02, DETEKT-01 and IDIOM-07 are NOT ticked. Milestones added: v0.35 Suppress Removal (228-230) and v0.36 Repository Tidy-Up (231-234), both scope not approved and not planned. Waiting on the user: 204-03, 206-04, 206-05, 162-04, 170-04. Public-readiness scan (169-01): no real secrets; the pushed `origin/planning` branch, the personal author e-mail, runner names in ci docs and process wording in main commit messages go to the history purge.
 
