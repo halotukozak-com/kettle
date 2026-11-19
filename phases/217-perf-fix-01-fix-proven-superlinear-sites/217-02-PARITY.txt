@@ -1,0 +1,126 @@
+217-02 PARITY (bytes unchanged proof, measured numbers)
+All commands run in the session; scratch drivers live in the session scratchpad (/private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad), not in the repository.
+AFTER = /Users/bartlomiejkozak/IdeaProjects/kettle-pipeline-wins at 72d19deea (branch perf/pipeline-wins, PR 219).
+BEFORE = origin/main commit 9c6259f04 (the cut commit), worktree /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/pipeline-before.
+(origin/main has since moved to 81919d338: comment-trim commits only; git merge-tree of the branch with it is conflict free; the branch was NOT rebased, so these proofs refer to the cut commit.)
+
+Commits on the branch:
+81ab61ff4 refactor: let the emitter take precomputed backing specs            (seam 1, no behaviour change)
+0063b2eef test: pin one backing-spec computation per unit                       (RED: 2 calls per unit, all 9 units)
+cf5b3e45d perf: compute each unit's backing specs once per derivation           (GREEN)
+e153addbc refactor: route runtime backing class file access through a store    (seam 2, pass-through store)
+0dda5aed4 test: pin runtime backing pass output and class file I/O counts      (pins green; I/O count RED: reads=3 writes=3)
+a3791ce7d perf: read and write each class file once in the runtime backing pass (GREEN)
+72d19deea style: format the class file I/O test
+
+1. TASTY hash snapshot (class-scoped; hook applied then reverted; git status clean afterwards in both states)
+ emitter run: Scala3TreePicklerTest, *ShapeAcceptanceTest, *RuntimeBackingTest, Scala3TastyEmitterTest -> BUILD SUCCESSFUL (both states)
+ consumer run: DerivedJarAssemblerTest, DeterministicAssemblyTest -> BUILD SUCCESSFUL (both states)
+ dump: 389 lines, normalised units=118 in both states
+ compare: before=118 after=118 differences=0 (exit 0)
+ sha256 of normalised tsv: before dc58885ba46d58f141265ba12fc82e17f45cd095f412ddb23bc6689b3ac5c1d1 ; after dc58885ba46d58f141265ba12fc82e17f45cd095f412ddb23bc6689b3ac5c1d1
+
+2a. DeterministicAssemblyTest derived jar SHA-256 (both assemblies)
+ before ff62d7e64d50625f72be28f5a9605fc09b89a1b58735c712a77abdfc37d79ed1
+ after  ff62d7e64d50625f72be28f5a9605fc09b89a1b58735c712a77abdfc37d79ed1
+
+2b. Real jars (scratch test, deleted after, git status clean). stdlib = kotlin-stdlib 2.5.0-Beta2; arrow-core-jvm 2.2.3 with arrow-annotations and arrow-atomic on the classpath. Sequential only (parallel emission not implemented).
+stdlib jar sha256=8914c946d4a63a839ee6a1ffb4f962602386fb1ebe826dcea215f4514017c311 skipped=2846 skippedListSha=2d65addb605395c6729b3571460df1c1d70dfae66be16dd04d655a5eac3c1b91 backed=333
+stdlib tastyCount=293 tastyAllSha=70defd2f828dbdb30bf2930d3322a34893a848c038b267f3c699ee386f02f18f
+arrow-core jar sha256=dcacaa235fbb6cb3cb6dbd250afebc2a1ce147d72a33c5bbf1c3cb60ce1e1623 skipped=5 skippedListSha=a6418a53d584837237b4e4ae22593f638221e7caf6ae0b024d4095f6730c2d9f backed=77
+arrow-core tastyCount=43 tastyAllSha=62b372934feb6a6a5f4d3f00e53103763c12bf2aabe8bd6c29ab0ccbdb44be2c
+
+ (identical file for AFTER: diff of digest lines empty; per-.tasty digest lists tasty-before-*.txt vs tasty-after-*.txt: diff empty for stdlib (293) and arrow-core (43))
+ after:
+stdlib jar sha256=8914c946d4a63a839ee6a1ffb4f962602386fb1ebe826dcea215f4514017c311 skipped=2846 skippedListSha=2d65addb605395c6729b3571460df1c1d70dfae66be16dd04d655a5eac3c1b91 backed=333
+stdlib tastyCount=293 tastyAllSha=70defd2f828dbdb30bf2930d3322a34893a848c038b267f3c699ee386f02f18f
+arrow-core jar sha256=dcacaa235fbb6cb3cb6dbd250afebc2a1ce147d72a33c5bbf1c3cb60ce1e1623 skipped=5 skippedListSha=a6418a53d584837237b4e4ae22593f638221e7caf6ae0b024d4095f6730c2d9f backed=77
+arrow-core tastyCount=43 tastyAllSha=62b372934feb6a6a5f4d3f00e53103763c12bf2aabe8bd6c29ab0ccbdb44be2c
+
+3. javap parity (before vs after, classes under build/classes/kotlin/{main,test}, kettle-tasty-emitter and kettle-consumer): 1029 classes compared, normalised-noise=0, differences=21
+Every difference is in a class named by the plan; reasons:
+ ClassFileStore (new class)                                  new internal store
+ Scala3TastyEmitter                                          new public writeTo(unit, specs, outDir, createRootClassFile) overload; three-arg writeTo now delegates
+ RuntimeBackingPass                                          new internal run(rootDir, externalClassBytes, store) overload (mangled name)
+ RuntimeBackingPass$Application                              constructor takes the store
+ DerivedJarAssembler and DerivedJarAssembler$assemble$1/2    new internal assemble overload with specsFor; assembleFromModule takes specsFor; default lambda classes
+ test: RuntimeBackingPassClassIoTest (+ lambdas), SpecComputationCountTest (+ withClue classes)   new tests (listed, not differences)
+ test: RuntimeBackingPassTest, RuntimeBackingPassTest$FieldSpec/$MethodSpec   fixtures changed private -> internal so the new test reuses them
+ACCEPTED: Scala3TastyEmitter, RuntimeBackingPass, RuntimeBackingPass$Application, DerivedJarAssembler (+lambdas), ClassFileStore, RuntimeBackingPassTest (+nested), new test classes.
+verbatim javap-parity output (paths shortened):
+CLASS-SET-DIFF kettle-tasty-emitter main/halotukozak/kettle/emitter/classfile/ClassFileStore.class
+CLASS-SET-DIFF kettle-tasty-emitter test/halotukozak/kettle/emitter/RuntimeBackingPassClassIoTest$describe$lambda$0$$inlined$compareBy$1.class
+CLASS-SET-DIFF kettle-tasty-emitter test/halotukozak/kettle/emitter/RuntimeBackingPassClassIoTest$external class bytes are consulted only for classes outside the directory$report$1.class
+CLASS-SET-DIFF kettle-tasty-emitter test/halotukozak/kettle/emitter/RuntimeBackingPassClassIoTest$reads and writes each class file at most once for three specs on one root$report$1.class
+CLASS-SET-DIFF kettle-tasty-emitter test/halotukozak/kettle/emitter/RuntimeBackingPassClassIoTest.class
+STRUCTURAL-DIFF kettle-tasty-emitter/main/halotukozak/kettle/emitter/Scala3TastyEmitter.class member-set/order differs; only before: []; only after: ['public final java.util.List<java.nio.file.Path> writeTo(halotukozak.kettle.model.scala3.Scala3SourceUnit, jav
+STRUCTURAL-DIFF kettle-tasty-emitter/main/halotukozak/kettle/emitter/classfile/RuntimeBackingPass$Application.class member-set/order differs; only before: ['public halotukozak.kettle.emitter.classfile.RuntimeBackingPass$Application(java.nio.file.Path, kotlin.j
+STRUCTURAL-DIFF kettle-tasty-emitter/main/halotukozak/kettle/emitter/classfile/RuntimeBackingPass.class member-set/order differs; only before: []; only after: ['public final halotukozak.kettle.emitter.classfile.RuntimeBackingPass$Report run$com_halotukozak_ket
+STRUCTURAL-DIFF kettle-tasty-emitter/test/halotukozak/kettle/emitter/RuntimeBackingPassTest$FieldSpec.class <class header> before: final class halotukozak.kettle.emitter.RuntimeBackingPassTest$FieldSpec { | after: public final class halotukozak.kettle.emitter.
+STRUCTURAL-DIFF kettle-tasty-emitter/test/halotukozak/kettle/emitter/RuntimeBackingPassTest$MethodSpec.class <class header> before: final class halotukozak.kettle.emitter.RuntimeBackingPassTest$MethodSpec { | after: public final class halotukozak.kettle.emitte
+STRUCTURAL-DIFF kettle-tasty-emitter/test/halotukozak/kettle/emitter/RuntimeBackingPassTest.class member-set/order differs; only before: ['private final byte[] stubPointBytes();', 'private final byte[] stubColorBytes();', 'private final byte[] stubTopsKtBytes(
+CLASS-SET-DIFF kettle-consumer main/halotukozak/kettle/consumer/DerivedJarAssembler$assemble$1.class
+CLASS-SET-DIFF kettle-consumer main/halotukozak/kettle/consumer/DerivedJarAssembler$assemble$2.class
+CLASS-SET-DIFF kettle-consumer test/halotukozak/kettle/consumer/SpecComputationCountTest$every unit's backing specs are computed exactly once per derivation$$inlined$withClue$1.class
+CLASS-SET-DIFF kettle-consumer test/halotukozak/kettle/consumer/SpecComputationCountTest$every unit's backing specs are computed exactly once per derivation$$inlined$withClue$2.class
+CLASS-SET-DIFF kettle-consumer test/halotukozak/kettle/consumer/SpecComputationCountTest$special$$inlined$withClue$1.class
+CLASS-SET-DIFF kettle-consumer test/halotukozak/kettle/consumer/SpecComputationCountTest$special$$inlined$withClue$2.class
+CLASS-SET-DIFF kettle-consumer test/halotukozak/kettle/consumer/SpecComputationCountTest$special$$inlined$withClue$3.class
+CLASS-SET-DIFF kettle-consumer test/halotukozak/kettle/consumer/SpecComputationCountTest$special$$inlined$withClue$4.class
+CLASS-SET-DIFF kettle-consumer test/halotukozak/kettle/consumer/SpecComputationCountTest.class
+STRUCTURAL-DIFF kettle-consumer/main/halotukozak/kettle/consumer/DerivedJarAssembler.class member-set/order differs; only before: ['private final halotukozak.kettle.consumer.DerivedJarAssembler$DerivedJar assembleFromModule(java.nio.file.Path, halotukozak.kett
+classes compared=1029 normalised-noise=0 differences=21
+
+4. Test counts (test-counts.py over each state root): identical outputs, diff empty. They reflect the last class-scoped run per module in each state (kettle-consumer 4, kettle-tasty-emitter 348), so the new tests are not in them. New tests of this plan, counted from their own runs in AFTER: SpecComputationCountTest 2, RuntimeBackingPassClassIoTest 4 (RuntimeBackingPassTest 21 unchanged and green).
+
+5. Budgets and hygiene (from the AFTER worktree)
+ check_known_gaps.py exit 0; check_suppress_justification.py exit 0; check_detekt_ratchet.py exit 0
+ git diff 9c6259f04 --stat: 7 files (DerivedJarAssembler.kt, SpecComputationCountTest.kt, Scala3TastyEmitter.kt, ClassFileStore.kt, RuntimeBackingPass.kt, RuntimeBackingPassClassIoTest.kt, RuntimeBackingPassTest.kt); no budget file, no detekt baseline.
+ ID grep over added lines and branch commit messages: (git diff 9c6259f04 | grep '^+' | grep -v '^+++'; git log 9c6259f04..HEAD --format=%B) | grep -niE 'census|217|216|PERF-[0-9]+|phase [0-9]+|plan [0-9]+'  -> empty output (exit 1)
+ ktlintCheck (root) BUILD SUCCESSFUL after ktlintFormat of the new test; detektMain/detektTest for kettle-consumer and kettle-tasty-emitter BUILD SUCCESSFUL (detektTestFixtures for the emitter too).
+ Public-API check: none exists in the repository (grep for apiCheck, binary-compatibility, abi-validation, explicitApi found nothing), so none was run.
+ No local task equivalent to the CI detektRedPathCheck was run; CI covers it.
+
+6. Interaction of externalClassBytes with the cache (checker note 5)
+ externalClassBytes is consulted by ModuleFacadeRuntimeBacking only for classes OUTSIDE the work directory (derivation classpath); it is passed straight through and never goes through ClassFileStore, so the cache cannot hide or serve it. hostClassBytes (work directory classes) goes through the store, read-through and write-through. Test: RuntimeBackingPassClassIoTest "external class bytes are consulted only for classes outside the directory" runs the mixed directory with a recording lambda and asserts it is never asked for a class that is in the directory (asked == empty). The test only shows the lambda is not consulted for in-directory classes; it does not exercise a case where the external path is used. The real-jar digests and backed/skipped counts are unchanged on arrow-core, whose derivation used classpath lookups in an earlier measurement (5 calls), but this run did not count them.
+
+7. Measured before/after (warm, scratch driver ScratchStageProbe, one JVM, 7 iterations each; iteration 0 cold, take 2-6)
+ Second allFor computation (removed in cf5b3e45d): stdlib 66-73 ms, 153-155M allocated; arrow-core 8-15 ms, 21M allocated. After: not computed any more (0).
+ Backing stage, before store (probe run after the first fix, backing code unchanged):
+PROBE stdlib units=293
+PROBE stdlib iter=0 emit ms=775 alloc=410M | allFor-again ms=89 alloc=153M specs=377 | backing ms=768 alloc=124M backed=333 skipped=2846
+PROBE stdlib iter=1 emit ms=340 alloc=386M | allFor-again ms=73 alloc=155M specs=377 | backing ms=301 alloc=117M backed=333 skipped=2846
+PROBE stdlib iter=2 emit ms=310 alloc=384M | allFor-again ms=67 alloc=155M specs=377 | backing ms=253 alloc=114M backed=333 skipped=2846
+PROBE stdlib iter=3 emit ms=272 alloc=384M | allFor-again ms=66 alloc=155M specs=377 | backing ms=252 alloc=114M backed=333 skipped=2846
+PROBE stdlib iter=4 emit ms=300 alloc=384M | allFor-again ms=69 alloc=155M specs=377 | backing ms=200 alloc=116M backed=333 skipped=2846
+PROBE stdlib iter=5 emit ms=304 alloc=384M | allFor-again ms=69 alloc=155M specs=377 | backing ms=187 alloc=116M backed=333 skipped=2846
+PROBE stdlib iter=6 emit ms=289 alloc=384M | allFor-again ms=72 alloc=155M specs=377 | backing ms=224 alloc=115M backed=333 skipped=2846
+PROBE arrow units=43
+PROBE arrow iter=0 emit ms=58 alloc=64M | allFor-again ms=14 alloc=21M specs=69 | backing ms=70 alloc=35M backed=77 skipped=5
+PROBE arrow iter=1 emit ms=59 alloc=64M | allFor-again ms=9 alloc=21M specs=69 | backing ms=62 alloc=35M backed=77 skipped=5
+PROBE arrow iter=2 emit ms=86 alloc=64M | allFor-again ms=15 alloc=21M specs=69 | backing ms=71 alloc=35M backed=77 skipped=5
+PROBE arrow iter=3 emit ms=55 alloc=64M | allFor-again ms=8 alloc=21M specs=69 | backing ms=97 alloc=35M backed=77 skipped=5
+PROBE arrow iter=4 emit ms=59 alloc=64M | allFor-again ms=10 alloc=21M specs=69 | backing ms=80 alloc=35M backed=77 skipped=5
+PROBE arrow iter=5 emit ms=52 alloc=64M | allFor-again ms=10 alloc=21M specs=69 | backing ms=68 alloc=35M backed=77 skipped=5
+PROBE arrow iter=6 emit ms=61 alloc=64M | allFor-again ms=8 alloc=21M specs=69 | backing ms=65 alloc=35M backed=77 skipped=5
+ Backing stage, after store:
+PROBE stdlib units=293
+PROBE stdlib iter=0 emit ms=699 alloc=413M | allFor-again ms=83 alloc=154M specs=377 | backing ms=441 alloc=120M backed=333 skipped=2846
+PROBE stdlib iter=1 emit ms=326 alloc=387M | allFor-again ms=76 alloc=155M specs=377 | backing ms=272 alloc=113M backed=333 skipped=2846
+PROBE stdlib iter=2 emit ms=313 alloc=386M | allFor-again ms=78 alloc=155M specs=377 | backing ms=294 alloc=110M backed=333 skipped=2846
+PROBE stdlib iter=3 emit ms=331 alloc=384M | allFor-again ms=83 alloc=155M specs=377 | backing ms=189 alloc=100M backed=333 skipped=2846
+PROBE stdlib iter=4 emit ms=349 alloc=384M | allFor-again ms=79 alloc=155M specs=377 | backing ms=214 alloc=100M backed=333 skipped=2846
+PROBE stdlib iter=5 emit ms=352 alloc=384M | allFor-again ms=69 alloc=155M specs=377 | backing ms=205 alloc=100M backed=333 skipped=2846
+PROBE stdlib iter=6 emit ms=338 alloc=384M | allFor-again ms=69 alloc=155M specs=377 | backing ms=204 alloc=102M backed=333 skipped=2846
+PROBE arrow units=43
+PROBE arrow iter=0 emit ms=72 alloc=64M | allFor-again ms=23 alloc=21M specs=69 | backing ms=85 alloc=31M backed=77 skipped=5
+PROBE arrow iter=1 emit ms=59 alloc=64M | allFor-again ms=9 alloc=21M specs=69 | backing ms=61 alloc=30M backed=77 skipped=5
+PROBE arrow iter=2 emit ms=54 alloc=64M | allFor-again ms=9 alloc=21M specs=69 | backing ms=58 alloc=30M backed=77 skipped=5
+PROBE arrow iter=3 emit ms=69 alloc=64M | allFor-again ms=9 alloc=21M specs=69 | backing ms=53 alloc=30M backed=77 skipped=5
+PROBE arrow iter=4 emit ms=57 alloc=64M | allFor-again ms=8 alloc=21M specs=69 | backing ms=52 alloc=30M backed=77 skipped=5
+PROBE arrow iter=5 emit ms=63 alloc=64M | allFor-again ms=15 alloc=21M specs=69 | backing ms=72 alloc=30M backed=77 skipped=5
+PROBE arrow iter=6 emit ms=53 alloc=64M | allFor-again ms=8 alloc=21M specs=69 | backing ms=51 alloc=30M backed=77 skipped=5
+ Summary: stdlib backing allocation 114-117M -> 100-102M (about -14 percent); wall 187-253 ms -> about 204 ms (within noise). arrow-core allocation 35M -> 30M; wall 62-97 ms -> 51-72 ms (noisy, other builds may have run). The stage is dominated by per-spec ASM rewriting, which this change does not touch. ASM share was not separated from I/O (not measured). Disk read/write counters were measured only in the unit-level test (3 specs on one class: reads 3 -> 1, writes 3 -> 1); counters over the real jars were not taken.
+ Emission stage and total wall: unchanged by this change (no parallelism); not re-measured.
+
+8. Parallel emission (the third item): NOT implemented. Audit verdict VERDICT: SHARED STATE FOUND (217-02-AUDIT.md): sections A (no shared mutable state reachable), B (small 256 KB stack emits both jars) and C (write sets pairwise disjoint: stdlib 936 paths/293 units, arrow-core 165 paths/43 units, zero overlaps) came out clean, but D (new coroutines dependency vs sbt, Mill, offline test repository legs) could not be shown to need no change outside kettle-consumer, so the gate stopped it. Kettle-consumer build.gradle.kts is unchanged. No worker-count digests exist for that reason.
