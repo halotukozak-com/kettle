@@ -55,6 +55,7 @@ the CI run on that merge commit was cancelled by newer pushes, and the main run 
 - Shared git index holds foreign entries: commit only with explicit pathspec / temporary index, never
   `git reset`, `git add -A`, `gsd-tools commit --files`.
 
+- No new known gaps (user decision 2026-11-19, dashboard `known-gap-mechanism-after-zero`): once the own-work pin budget is 0, nobody adds a `KNOWN-GAP` marker, `@Disabled` or pin. A gap is fixed in the same PR, or at least filed as an issue and left unmarked. The marker-counting guard and its budget files are removed in a follow-up PR after the conversion PR is merged; this rule is then the only control.
 - Partial community libraries (COMMUNITY2-05/07/08: Okio, SQLDelight, arrow-fx) must not be ticked.
 - Scala: only the newest Scala LTS (no LTS + nightly matrix).
 - GSD agents pinned to Sonnet, at most 4-5 in parallel; Gradle in agent worktrees uses `--no-daemon`, never `--stop`.
