@@ -124,12 +124,22 @@ object DerivedJarAssembler {
         // rather than IllegalArgumentException -- catching only the first two would let that one reopen
         // the whole-jar abort this guard exists to close. Error-class problems (OutOfMemoryError,
         // StackOverflowError) deliberately stay uncaught.
+        //
+        // The spec list is computed once per unit, before the try: a throwing spec function escapes the
+        // assembly right away, and a unit whose pickling throws still counts toward the expected sidecars.
+        //
+        // The positive signal for the sidecar guard below: how many RuntimeBackingSpec sidecars the mapper's
+        // own output says this module NEEDS. Zero is a legitimate outcome for a jar whose every class is
+        // plain (no constructor property, companion, enum, or default/operator member).
         val emissionFailures = mutableListOf<String>()
+        var expectedSidecarCount = 0
         for ((unit, kettleMustCreateRootClassFile) in mapped.units) {
+            val specs = specsFor(unit)
+            expectedSidecarCount += specs.size
             try {
                 Scala3TastyEmitter().writeTo(
                     unit,
-                    specsFor(unit),
+                    specs,
                     work,
                     createRootClassFile =
                         kettleMustCreateRootClassFile && Files.notExists(work.resolve(unit.classPath)),
@@ -140,11 +150,6 @@ object DerivedJarAssembler {
             }
         }
 
-        // Positive signal: how many RuntimeBackingSpec sidecars the mapper's own output says this module NEEDS --
-        // the same function Scala3TastyEmitter.writeTo itself calls to decide what to write. Zero is a
-        // legitimate outcome for a jar whose every class is plain (no constructor property, companion, enum,
-        // or default/operator member).
-        val expectedSidecarCount = mapped.units.sumOf { specsFor(it.unit).size }
         checkRuntimeBackingSidecarExpectation(work, expectedSidecarCount)
 
         // Runs RuntimeBackingPass.run(work) first, then attributes every .tasty's sibling .class with the
