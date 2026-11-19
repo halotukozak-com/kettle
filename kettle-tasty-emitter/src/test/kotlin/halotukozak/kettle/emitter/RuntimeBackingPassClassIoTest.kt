@@ -30,13 +30,21 @@ import java.security.MessageDigest
 class RuntimeBackingPassClassIoTest {
     private val fixtures = RuntimeBackingPassTest()
 
-    private fun write(tmp: Path, internalName: String, bytes: ByteArray) {
+    private fun write(
+        tmp: Path,
+        internalName: String,
+        bytes: ByteArray
+    ) {
         val path = tmp.resolve("$internalName.class")
         Files.createDirectories(path.parent)
         Files.write(path, bytes)
     }
 
-    private fun writeSidecar(tmp: Path, spec: RuntimeBackingSpec, nameSuffix: String = "") {
+    private fun writeSidecar(
+        tmp: Path,
+        spec: RuntimeBackingSpec,
+        nameSuffix: String = ""
+    ) {
         val tag = RuntimeBackingSpec.sidecarKindTag(spec)
         val path = tmp.resolve("${spec.rootInternalName}.$tag$nameSuffix.${RuntimeBackingSpec.SIDECAR_EXTENSION}")
         Files.createDirectories(path.parent)
