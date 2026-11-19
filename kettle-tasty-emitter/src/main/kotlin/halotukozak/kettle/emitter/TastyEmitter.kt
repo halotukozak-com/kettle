@@ -10,10 +10,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** A pickled class: the complete `.tasty` bytes and the 16 UUID bytes its companion `.class` must carry. */
-class EmittedClass(
-    val classDef: MinimalClassDef,
-    val tastyBytes: ByteArray,
-    val uuid: ByteArray,
+internal class EmittedClass(
+    public val classDef: MinimalClassDef,
+    public val tastyBytes: ByteArray,
+    public val uuid: ByteArray,
 )
 
 /**
@@ -23,10 +23,10 @@ class EmittedClass(
  * expensive, and the classpath comes from the Kotlin compiler plugin's configuration rather than from a
  * test fixture.
  */
-class TastyEmitter(private val stdlib: StdlibSymbols) {
+internal class TastyEmitter(private val stdlib: StdlibSymbols) {
     /** Pickles [classDef] into complete `.tasty` bytes. */
     @IgnorableReturnValue
-    fun emit(classDef: MinimalClassDef): EmittedClass {
+    public fun emit(classDef: MinimalClassDef): EmittedClass {
         val names = NameTableWriter()
         val parents = classDef.parents.map { stdlib.resolve(it) }
         val asts = ClassPickler(names).pickle(classDef, parents)
@@ -50,7 +50,7 @@ class TastyEmitter(private val stdlib: StdlibSymbols) {
      * @return the path of the written `.tasty`
      */
     @IgnorableReturnValue
-    fun writeTo(
+    public fun writeTo(
         classDef: MinimalClassDef,
         outDir: Path,
         companionClassBytes: ByteArray,

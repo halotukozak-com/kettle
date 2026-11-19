@@ -28,7 +28,7 @@ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
  * have no other way to populate the [CompilerConfiguration] before [KettleIrGenerationExtension] reads it.
  * It runs before the extension is registered and defaults to a no-op.
  */
-class KettlePluginRegistrar(
+internal class KettlePluginRegistrar(
     private val onModuleExtracted: (KModule) -> Unit = {},
     private val configure: (CompilerConfiguration) -> Unit = {},
     private val onIrModule: (IrModuleFragment) -> Unit = {},

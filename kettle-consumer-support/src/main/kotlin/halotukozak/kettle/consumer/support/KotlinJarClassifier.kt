@@ -7,7 +7,7 @@ import java.io.File
  * The single canonical Kotlin-jar classifier for every consumer-side delivery layer (Gradle, sbt, Mill),
  * so each build-tool integration shares the exact same logic instead of copy-pasting a denylist.
  */
-object KotlinJarClassifier {
+public object KotlinJarClassifier {
     private val KOTLIN_METADATA_MARKER: ByteArray = "kotlin/Metadata".toByteArray(Charsets.UTF_8)
 
     // Filename-prefix half of the denylist. Deliberately includes the jdk7/8/common prefixes even though
@@ -39,7 +39,7 @@ object KotlinJarClassifier {
      * `Lkotlin/Metadata;` -- i.e. it was compiled by kotlinc and has a declaration surface Kettle can
      * derive TASTY for. A jar with none has nothing to derive.
      */
-    fun carriesKotlinMetadata(jar: File): Boolean = jar.isFile && ZipFile(jar).use { zip ->
+    public fun carriesKotlinMetadata(jar: File): Boolean = jar.isFile && ZipFile(jar).use { zip ->
         zip.classFiles().any { entry ->
             val bytes = zip.getInputStream(entry).use { it.readBytes() }
             indexOfBytes(bytes, KOTLIN_METADATA_MARKER) >= 0
@@ -54,7 +54,7 @@ object KotlinJarClassifier {
      * would wrongly derive it -- this guard MUST run first. Matched jars pass through a delivery layer
      * unchanged (plain Java interop for kotlin.jvm.internal.Intrinsics etc.).
      */
-    fun isKotlinRuntimeJar(jar: File): Boolean = jar.isFile && (
+    public fun isKotlinRuntimeJar(jar: File): Boolean = jar.isFile && (
         KOTLIN_RUNTIME_JAR_NAME_PREFIXES.any { jar.name.startsWith(it) } ||
             ZipFile(jar).use { zip -> hasRuntimeComponentManifestMarker(zip) || hasKotlinModuleEntry(zip) }
     )

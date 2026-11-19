@@ -27,13 +27,13 @@ import java.util.Properties
  *     directory, patching the class files kotlinc did write with the `TASTY`/`Scala` attributes. Without
  *     that, scalac 3.3.8 silently ignores every `.tasty` — no error, the file is just never opened.
  */
-class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
+public class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
     /**
      * Nothing to do at apply time. Every piece of wiring is per-compilation and happens in
      * [applyToCompilation], which the Kotlin Gradle Plugin calls for each compilation [isApplicable]
      * accepts — including when this plugin is applied before the Kotlin plugin itself.
      */
-    override fun apply(target: Project) = Unit
+    override fun apply(target: Project): Unit = Unit
 
     override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean =
         kotlinCompilation.platformType == KotlinPlatformType.jvm
@@ -120,12 +120,13 @@ class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
     }
 
     companion {
-        const val TASTY_ATTRIBUTION_MAIN_CLASS: String = "halotukozak.kettle.emitter.classfile.TastyAttributionMain"
-        const val ATTRIBUTION_TASK_PREFIX: String = "kettleAttachTasty"
-        const val VERSION_RESOURCE: String = "/halotukozak/kettle/gradle/kettle-version.properties"
+        public const val TASTY_ATTRIBUTION_MAIN_CLASS: String =
+            "halotukozak.kettle.emitter.classfile.TastyAttributionMain"
+        public const val ATTRIBUTION_TASK_PREFIX: String = "kettleAttachTasty"
+        public const val VERSION_RESOURCE: String = "/halotukozak/kettle/gradle/kettle-version.properties"
 
         /** This plugin's own version, which is also the version of the compiler plugin it pulls in. */
-        val KETTLE_VERSION: String by lazy {
+        public val KETTLE_VERSION: String by lazy {
             val properties = Properties()
             val stream = KettleGradlePlugin::class.java.getResourceAsStream(VERSION_RESOURCE) ?: error(
                 "Kettle: $VERSION_RESOURCE is missing from the plugin jar — the kettleVersionResource " +

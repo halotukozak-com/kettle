@@ -171,21 +171,21 @@ internal val KOTLIN_BUILTIN_INTERFACES: Set<ClassName> = [
  * caller can hold on to the "before push" scope value and use it after the pushed declaration's frame has
  * gone out of scope — that is what "popping" means here, since there is no in-place pop operation.
  */
-class TypeParameterScope private constructor(private val frames: List<Map<Int, String>>) {
+public class TypeParameterScope private constructor(private val frames: List<Map<Int, String>>) {
     /** Pushes one more scope frame — [params]'s own `id -> name` map — as the new innermost frame. */
-    fun push(params: List<KmTypeParameter>): TypeParameterScope = TypeParameterScope(
+    public fun push(params: List<KmTypeParameter>): TypeParameterScope = TypeParameterScope(
         frames + params.associate {
             it.id to it.name
         },
     )
 
     /** Resolves [id] to a name, innermost frame first. `null` when no live frame declares this id. */
-    fun nameOf(id: Int): String? = frames.indices.reversed().firstNotNullOfOrNull { i ->
+    public fun nameOf(id: Int): String? = frames.indices.reversed().firstNotNullOfOrNull { i ->
         frames[i][id]
     }
 
     companion {
-        val EMPTY: TypeParameterScope = TypeParameterScope([])
+        public val EMPTY: TypeParameterScope = TypeParameterScope([])
     }
 }
 
@@ -200,21 +200,21 @@ class TypeParameterScope private constructor(private val frames: List<Map<Int, S
  * scope (an enclosing `context(...)` parameter list, or an explicit `context(...) { }` block) exactly as
  * before this interface existed.
  */
-interface MetadataTypeMapper {
+public interface MetadataTypeMapper {
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmType.toKotlin(): KTypeRef
+    public fun KmType.toKotlin(): KTypeRef
 
-    fun KmType.expandsToPlatformClass(): Boolean
-
-    context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmTypeParameter.toKotlin(): KTypeParam
+    public fun KmType.expandsToPlatformClass(): Boolean
 
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun KmValueParameter.toKotlin(): KValueParam
+    public fun KmTypeParameter.toKotlin(): KTypeParam
 
-    fun Visibility.toKotlin(): KVisibility
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    public fun KmValueParameter.toKotlin(): KValueParam
 
-    fun KmVariance.toKotlin(): KVariance
+    public fun Visibility.toKotlin(): KVisibility
+
+    public fun KmVariance.toKotlin(): KVariance
 }
 
 private class TypeMappingContext(val location: KSourceLocation, val scope: TypeParameterScope)
@@ -243,7 +243,7 @@ private class ResolvedTarget(
  * own `ArrayList`/`HashMap`/etc.) is never in this map, so it keeps expanding with no abbreviation, exactly
  * as it always has.
  */
-class MetadataTypeMapperImpl(
+internal class MetadataTypeMapperImpl(
     private val index: ClasspathIndex,
     private val diagnostics: MetadataDiagnostics,
     private val localAliases: Map<ClassName, NonEmptyString> = emptyMap(),

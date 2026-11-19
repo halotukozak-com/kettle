@@ -30,7 +30,7 @@ import kotlin.metadata.visibility
 /** The front-end's public extraction result: the [KModule] plus every located refusal collected along the
  * way -- the module is always usable even when [diagnostics] is non-empty ("skip with warning, never
  * abort"). */
-class MetadataExtractionResult(val module: KModule, val diagnostics: List<MetadataDiagnostic>)
+public class MetadataExtractionResult(public val module: KModule, public val diagnostics: List<MetadataDiagnostic>)
 
 /**
  * The `@Metadata` + ASM sibling of `IrModuleExtractor` (kettle-compiler-plugin). Mirrors that file's shape
@@ -44,9 +44,9 @@ class MetadataExtractionResult(val module: KModule, val diagnostics: List<Metada
  * this call over `target` plus every transitive classpath root -- this class never builds a second one; (3)
  * map each bucket; (4) merge same-file groups and apply [KFileDecl]'s own contract.
  */
-class MetadataModuleExtractor(private val index: ClasspathIndex) {
+public class MetadataModuleExtractor(private val index: ClasspathIndex) {
     /** [target] is one root already present in [index]: a jar, or an exploded directory of `.class` files. */
-    fun extract(target: Path): MetadataExtractionResult = context(KSourceLocation.UNKNOWN) {
+    public fun extract(target: Path): MetadataExtractionResult = context(KSourceLocation.UNKNOWN) {
         val diagnostics = MetadataDiagnostics()
         // A pre-pass over `target`'s own entries, BEFORE the main pass below, registering every
         // public, emittable local `typealias` this jar declares -- the jar-locality scoping precondition
@@ -369,7 +369,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
 
     companion {
         /** Convenience: index [target] plus [classpath] (transitive resolve-only roots), then extract. */
-        fun extractFrom(target: Path, classpath: List<Path> = []): MetadataExtractionResult {
+        public fun extractFrom(target: Path, classpath: List<Path> = []): MetadataExtractionResult {
             val index = ClasspathIndex.of(listOf(target) + classpath)
             return MetadataModuleExtractor(index).extract(target)
         }

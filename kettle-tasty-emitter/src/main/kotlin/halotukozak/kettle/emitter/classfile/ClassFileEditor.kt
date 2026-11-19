@@ -34,17 +34,17 @@ import halotukozak.kettle.util.plus
  * lives only on the TARGET compilation's classpath. Returning `java.lang.Object` is conservative but always
  * verifier-safe.
  */
-object ClassFileEditor {
+internal object ClassFileEditor {
     private val CLASS_VERSION = ClassFileVersion.V1_8
     private val OBJECT_INTERNAL_NAME = JvmInternalName("java/lang/Object")
 
     /** Builder handed to callers so no other file needs ASM types in its signature. */
-    class Emitter internal constructor(private val cv: ClassVisitor, declared: Collection<NonEmptyString>) {
+    internal class Emitter internal constructor(private val cv: ClassVisitor, declared: Collection<NonEmptyString>) {
         /** Always a fresh copy: [declared] can be the frozen set `buildSet` returns, which only
          *  type-checks as [MutableSet] but throws [UnsupportedOperationException] on a real mutation. */
         private val declared = declared.toMutableSet()
 
-        val clinitAppends: List<MethodVisitor.() -> Unit>
+        internal val clinitAppends: List<MethodVisitor.() -> Unit>
             field = mutableListOf<MethodVisitor.() -> Unit>()
 
         /** True when a member named [name] with [descriptor] is already declared on the class being built. */
@@ -57,7 +57,7 @@ object ClassFileEditor {
          * `visitMaxs` arguments are ignored but the call is still required by the ASM contract.
          */
         @IgnorableReturnValue
-        fun method(
+        public fun method(
             name: NonEmptyString,
             descriptor: Descriptor,
             access: AccessFlag = AccessFlag.PUBLIC,
@@ -77,7 +77,7 @@ object ClassFileEditor {
         }
 
         /** Emits a field unless [name]+[descriptor] is already declared. */
-        fun field(
+        public fun field(
             name: NonEmptyString,
             descriptor: Descriptor,
             access: AccessFlag,
@@ -92,7 +92,7 @@ object ClassFileEditor {
          * Registers [body] to run inside `<clinit>`, after `MODULE$` is constructed and assigned, in
          * registration order. See the object KDoc: only [moduleClass] consumes these appends.
          */
-        fun appendToClinit(body: MethodVisitor.() -> Unit) {
+        internal fun appendToClinit(body: MethodVisitor.() -> Unit) {
             clinitAppends += body
         }
 
@@ -128,7 +128,7 @@ object ClassFileEditor {
      * member [build] tries to emit whose name+descriptor is already declared is silently skipped, so
      * augmenting the same class twice with the same builder is a no-op the second time.
      */
-    fun augment(
+    internal fun augment(
         classBytes: ByteArray,
         addInterfaces: List<JvmInternalName> = [],
         build: Emitter.() -> Unit,
@@ -170,7 +170,7 @@ object ClassFileEditor {
      * land under that SAME key, never a new one. See [DirectBoxBridgeRuntimeBacking]'s own reverse-bridge
      * mechanism, the first caller.
      */
-    fun stripMethods(classBytes: ByteArray, removeKeys: Set<String>): ByteArray {
+    internal fun stripMethods(classBytes: ByteArray, removeKeys: Set<String>): ByteArray {
         if (removeKeys.isEmpty()) return classBytes
         val reader = ClassReader(classBytes)
         val writer = NonLoadingClassWriter(0, reader)
@@ -194,7 +194,7 @@ object ClassFileEditor {
      *  -- every other access bit and the method's own body are unchanged. See
      *  [ValueClassErasureBridgeRuntimeBacking]'s own caller: kotlinc's hidden, value-class-erased primary
      *  constructor. */
-    fun widenToPublic(classBytes: ByteArray, key: String): ByteArray {
+    internal fun widenToPublic(classBytes: ByteArray, key: String): ByteArray {
         val reader = ClassReader(classBytes)
         val writer = NonLoadingClassWriter(0, reader)
         reader.accept(
@@ -219,20 +219,20 @@ object ClassFileEditor {
     }
 
     /** The exact synthetic-constructor-overload descriptor Kotlin generates for an externally-callable no-value-arg constructor on an otherwise-private-constructor sealed/abstract class ([moduleClass]'s `superInitDescriptor`). */
-    val DEFAULT_CONSTRUCTOR_MARKER_DESC: Descriptor =
+    internal val DEFAULT_CONSTRUCTOR_MARKER_DESC: Descriptor =
         Descriptor("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V")
 
     /** How [moduleClass] loads ONE real argument value for its `super(...)` call. [descriptor] is the JVM
      *  type the loaded value has, and must equal the matching super-constructor parameter descriptor. */
-    sealed interface SuperCtorArg {
-        val descriptor: Descriptor
+    internal sealed interface SuperCtorArg {
+        public val descriptor: Descriptor
 
         /** `ACONST_NULL` — the [DEFAULT_CONSTRUCTOR_MARKER_DESC] shape. */
-        data class ConstNull(override val descriptor: Descriptor) : SuperCtorArg
+        public data class ConstNull(override val descriptor: Descriptor) : SuperCtorArg
 
         /** `GETSTATIC host.INSTANCE Lhost;; INVOKEVIRTUAL host.getterName ()descriptor` — a real,
          *  accessible zero-arg getter on the real singleton, possibly inherited. */
-        data class HostGetter(
+        public data class HostGetter(
             val hostInternalName: JvmInternalName,
             val getterName: NonEmptyString,
             override val descriptor: Descriptor,
@@ -241,7 +241,7 @@ object ClassFileEditor {
         /** `GETSTATIC host.INSTANCE Lhost;; INVOKESTATIC owner.accessorName (LparamInternalName;)descriptor`
          *  — Kotlin's own `access$get<X>$p` private-field bridge, declared on an ancestor and taking that
          *  ancestor's type. */
-        data class HostStaticAccessor(
+        public data class HostStaticAccessor(
             val hostInternalName: JvmInternalName,
             val ownerInternalName: JvmInternalName,
             val accessorName: NonEmptyString,
@@ -252,7 +252,7 @@ object ClassFileEditor {
         /** `LDC owner; LDC fieldName; Class.getDeclaredField; setAccessible(true); GETSTATIC host.INSTANCE;
          *  Field.get; CHECKCAST` — a real private instance field declared on an ancestor that has no
          *  accessible getter or bridge. */
-        data class HostPrivateField(
+        public data class HostPrivateField(
             val hostInternalName: JvmInternalName,
             val ownerInternalName: JvmInternalName,
             val fieldName: NonEmptyString,
@@ -283,7 +283,7 @@ object ClassFileEditor {
      * [superInternalName]/[superInitDescriptor]/[superInitArgs] triple from the real parent `.class` file,
      * degrading to plain `Object` whenever no accessible constructor shape can be confirmed.
      */
-    fun moduleClass(
+    internal fun moduleClass(
         internalName: JvmInternalName,
         interfaces: List<JvmInternalName>,
         superInternalName: JvmInternalName = OBJECT_INTERNAL_NAME,
@@ -384,16 +384,16 @@ object ClassFileEditor {
     }
 
     /** What [addPermittedSubclass] did. */
-    sealed interface PermittedSubclassPatch {
+    internal sealed interface PermittedSubclassPatch {
         /** [classBytes] is the parent class with the requested name appended to its own `PermittedSubclasses`. */
-        class Patched(val classBytes: ByteArray) : PermittedSubclassPatch
+        public class Patched(public val classBytes: ByteArray) : PermittedSubclassPatch
 
         /** The parent carries no `PermittedSubclasses` attribute at all (compiled below JVM 17, or not
          *  `sealed`) -- nothing for [addPermittedSubclass] to do. */
-        object NoAttribute : PermittedSubclassPatch
+        public object NoAttribute : PermittedSubclassPatch
 
         /** The requested name is already listed; `classBytes` is left byte-for-byte alone. */
-        object AlreadyListed : PermittedSubclassPatch
+        public object AlreadyListed : PermittedSubclassPatch
     }
 
     /**
@@ -416,7 +416,10 @@ object ClassFileEditor {
      * here touches a method body or adds a member, so there are no frames or maxs to recompute; a straight
      * reader-to-writer copy plus one extra `visitPermittedSubclass` call is the whole change.
      */
-    fun addPermittedSubclass(classBytes: ByteArray, permittedSubclass: NonEmptyString): PermittedSubclassPatch {
+    internal fun addPermittedSubclass(
+        classBytes: ByteArray,
+        permittedSubclass: NonEmptyString
+    ): PermittedSubclassPatch {
         var sawAttribute = false
         var alreadyPresent = false
         ClassReader(classBytes).visit(

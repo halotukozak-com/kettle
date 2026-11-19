@@ -13,68 +13,68 @@ import halotukozak.kettle.util.toNonEmpty
 import org.objectweb.asm.Attribute
 import org.objectweb.asm.ClassReader as ASMClassReader
 
-open class ClassReader(val underlying: ASMClassReader) {
-    constructor(classFile: ByteArray) : this(ASMClassReader(classFile))
+internal open class ClassReader(internal val underlying: ASMClassReader) {
+    public constructor(classFile: ByteArray) : this(ASMClassReader(classFile))
 
-    val header: Int
+    internal val header: Int
         get() = underlying.header
 
-    val maxStringLength: Int
+    internal val maxStringLength: Int
         get() = underlying.maxStringLength
 
-    val access: AccessFlag
+    internal val access: AccessFlag
         get() = AccessFlag(underlying.access)
 
-    val className: JvmInternalName
+    internal val className: JvmInternalName
         get() = JvmInternalName(underlying.className)
 
-    val superName: JvmInternalName
+    internal val superName: JvmInternalName
         get() = JvmInternalName(underlying.superName)
 
-    val interfaces: List<JvmInternalName>
+    internal val interfaces: List<JvmInternalName>
         get() = underlying.interfaces.map(::JvmInternalName)
 
-    fun accept(classVisitor: ClassVisitor, parsingOptions: ParsingOptions = ParsingOptions.NONE): Unit =
+    internal fun accept(classVisitor: ClassVisitor, parsingOptions: ParsingOptions = ParsingOptions.NONE): Unit =
         underlying.accept(classVisitor.asInboundVisitor(), parsingOptions.underlying)
 
-    fun accept(
+    internal fun accept(
         classVisitor: ClassVisitor,
         attributePrototypes: Array<Attribute>,
         parsingOptions: ParsingOptions = ParsingOptions.NONE,
     ) = underlying.accept(classVisitor.asInboundVisitor(), attributePrototypes, parsingOptions.underlying)
 
-    val itemCount: Int
+    internal val itemCount: Int
         get() = underlying.itemCount
 
-    fun getItem(constantPoolEntryIndex: Int): Int = underlying.getItem(constantPoolEntryIndex)
+    internal fun getItem(constantPoolEntryIndex: Int): Int = underlying.getItem(constantPoolEntryIndex)
 
-    fun readByte(offset: Int): Int = underlying.readByte(offset)
+    internal fun readByte(offset: Int): Int = underlying.readByte(offset)
 
-    fun readBytes(offset: Int, length: Int): ByteArray = underlying.readBytes(offset, length)
+    internal fun readBytes(offset: Int, length: Int): ByteArray = underlying.readBytes(offset, length)
 
-    open fun readUnsignedShort(offset: Int): Int = underlying.readUnsignedShort(offset)
+    internal open fun readUnsignedShort(offset: Int): Int = underlying.readUnsignedShort(offset)
 
-    fun readShort(offset: Int): Short = underlying.readShort(offset)
+    internal fun readShort(offset: Int): Short = underlying.readShort(offset)
 
-    fun readInt(offset: Int): Int = underlying.readInt(offset)
+    internal fun readInt(offset: Int): Int = underlying.readInt(offset)
 
-    fun readLong(offset: Int): Long = underlying.readLong(offset)
+    internal fun readLong(offset: Int): Long = underlying.readLong(offset)
 
-    open fun readUTF8(offset: Int, charBuffer: CharArray): String? = underlying.readUTF8(offset, charBuffer)
+    internal open fun readUTF8(offset: Int, charBuffer: CharArray): String? = underlying.readUTF8(offset, charBuffer)
 
-    fun readUtf(constantPoolEntryIndex: Int, charBuffer: CharArray): String =
+    internal fun readUtf(constantPoolEntryIndex: Int, charBuffer: CharArray): String =
         underlying.readUTF8(constantPoolEntryIndex, charBuffer)
 
-    fun readClass(offset: Int, charBuffer: CharArray): String? = underlying.readClass(offset, charBuffer)
+    internal fun readClass(offset: Int, charBuffer: CharArray): String? = underlying.readClass(offset, charBuffer)
 
-    fun readModule(offset: Int, charBuffer: CharArray): String? = underlying.readModule(offset, charBuffer)
+    internal fun readModule(offset: Int, charBuffer: CharArray): String? = underlying.readModule(offset, charBuffer)
 
-    fun readPackage(offset: Int, charBuffer: CharArray): String? = underlying.readPackage(offset, charBuffer)
+    internal fun readPackage(offset: Int, charBuffer: CharArray): String? = underlying.readPackage(offset, charBuffer)
 
-    open fun readConst(constantPoolEntryIndex: Int, charBuffer: CharArray): Any? =
+    internal open fun readConst(constantPoolEntryIndex: Int, charBuffer: CharArray): Any? =
         underlying.readConst(constantPoolEntryIndex, charBuffer)
 
-    fun visit(
+    internal fun visit(
         onField: context(BreakContext) (
             access: AccessFlag,
             name: NonEmptyString,
@@ -122,15 +122,15 @@ open class ClassReader(val underlying: ASMClassReader) {
 }
 
 @JvmInline
-value class ParsingOptions(val underlying: Int) {
-    infix fun or(other: ParsingOptions): ParsingOptions = ParsingOptions(underlying or other.underlying)
+internal value class ParsingOptions(internal val underlying: Int) {
+    internal infix fun or(other: ParsingOptions): ParsingOptions = ParsingOptions(underlying or other.underlying)
 
-    companion object {
-        val NONE = ParsingOptions(0)
+    public companion object {
+        internal val NONE = ParsingOptions(0)
 
-        val SKIP_CODE: ParsingOptions = ParsingOptions(ASMClassReader.SKIP_CODE)
-        val SKIP_DEBUG: ParsingOptions = ParsingOptions(ASMClassReader.SKIP_DEBUG)
-        val SKIP_FRAMES: ParsingOptions = ParsingOptions(ASMClassReader.SKIP_FRAMES)
-        val EXPAND_FRAMES: ParsingOptions = ParsingOptions(ASMClassReader.EXPAND_FRAMES)
+        internal val SKIP_CODE: ParsingOptions = ParsingOptions(ASMClassReader.SKIP_CODE)
+        internal val SKIP_DEBUG: ParsingOptions = ParsingOptions(ASMClassReader.SKIP_DEBUG)
+        internal val SKIP_FRAMES: ParsingOptions = ParsingOptions(ASMClassReader.SKIP_FRAMES)
+        internal val EXPAND_FRAMES: ParsingOptions = ParsingOptions(ASMClassReader.EXPAND_FRAMES)
     }
 }

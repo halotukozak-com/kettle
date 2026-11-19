@@ -90,7 +90,7 @@ import org.jetbrains.kotlin.types.Variance
  * carries BOTH a DispatchReceiver for the enclosing class's `this` AND an ExtensionReceiver for the
  * extended type (verified by [ExtensionReceiverIrProbeTest][halotukozak.kettle.plugin.ExtensionReceiverIrProbeTest]).
  */
-class IrModuleExtractor {
+internal class IrModuleExtractor {
     companion {
         private val COMPONENT_N = Regex("^component[0-9]+$")
         private val DATA_CLASS_OVERRIDABLE = ["equals", "hashCode", "toString"]
@@ -101,7 +101,7 @@ class IrModuleExtractor {
         private const val SYNTHESIZED_MEMBER_ORIGIN = "GENERATED_DATA_CLASS_MEMBER"
 
         /** Kettle's synthesized extension-receiver name when Kotlin's own IR name is not a legal identifier. */
-        const val RECEIVER_BASE_NAME: String = "self"
+        internal const val RECEIVER_BASE_NAME: String = "self"
 
         private val PLAIN_IDENTIFIER = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -137,7 +137,7 @@ class IrModuleExtractor {
      */
     private var expectDefaults: Set<ParameterKey> = emptySet()
 
-    fun extract(module: IrModuleFragment): KModule {
+    internal fun extract(module: IrModuleFragment): KModule {
         expectDefaults = collectExpectDefaults(module.files.flatMap { it.declarations })
         return KModule(files = module.files.map { extractFile(it) })
     }

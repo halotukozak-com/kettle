@@ -54,7 +54,7 @@ import halotukozak.kettle.util.substringAfterLast
  *   singleton actually needs, in place of the plain-object `GETSTATIC host.INSTANCE` shape. Null
  *   for the `$package` facade and plain top-level `object` callers, which really do use `INSTANCE`.
  */
-companion fun RuntimeBackingSpec.facadeForwarders(
+internal companion fun RuntimeBackingSpec.facadeForwarders(
     objectDef: Scala3ObjectDef,
     companionOuterInternalName: JvmInternalName? = null,
 ): FacadeForwarders {

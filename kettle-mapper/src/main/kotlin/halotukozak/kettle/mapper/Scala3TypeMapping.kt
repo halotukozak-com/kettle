@@ -29,7 +29,7 @@ import halotukozak.kettle.util.nullable
  * nullability changes the real compiled JVM descriptor (`Int?` boxes to `java.lang.Integer`), so discarding
  * it would pickle a signature the real compiled method does not have.
  */
-object Scala3TypeMapping {
+public object Scala3TypeMapping {
     /**
      * Kotlin builtins that must NOT map identity. `kotlin.Any -> java.lang.Object` because every measured
      * Scala 3 class parent is `java.lang.Object`; `kotlin.String -> java.lang.String` because Scala's
@@ -218,7 +218,7 @@ object Scala3TypeMapping {
         }
     }
 
-    data class UnrepresentableInfo(val construct: UnsupportedConstruct, val reason: String)
+    internal data class UnrepresentableInfo(val construct: UnsupportedConstruct, val reason: String)
 
     /**
      * Why `ref` cannot be represented, and the [UnsupportedConstruct] category it is refused under, or null
@@ -233,7 +233,7 @@ object Scala3TypeMapping {
      * An ORDINARY dotted nested-class reference (`Either.Left`) is representable too — see
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
-    fun unrepresentableInfo(ref: KTypeRef, genericValueClassBridged: Boolean = false): UnrepresentableInfo? =
+    internal fun unrepresentableInfo(ref: KTypeRef, genericValueClassBridged: Boolean = false): UnrepresentableInfo? =
         unrepresentableInfoOf(Position(ref, direct = true, genericValueClassBridged))
 
     // `Position.direct` is true for the reference a declaration site itself carries and false for any type
@@ -280,9 +280,9 @@ object Scala3TypeMapping {
             }
         }
 
-    fun unrepresentableReason(ref: KTypeRef): String? = unrepresentableInfo(ref)?.reason
+    public fun unrepresentableReason(ref: KTypeRef): String? = unrepresentableInfo(ref)?.reason
 
-    fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? = unrepresentableInfo(ref)?.construct
+    public fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? = unrepresentableInfo(ref)?.construct
 
     /**
      * The mapped root [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value class` usable at a
@@ -300,7 +300,7 @@ object Scala3TypeMapping {
      * `List<Meters>` or a primitive-underlying `Meters?` falls through to class-derivation representability
      * instead.
      */
-    fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? = nullable {
+    public fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? = nullable {
         // kotlin.Result stays refused unconditionally (see unrepresentableReason's own KDoc) -- its
         // underlying (Any?) would otherwise pass the general representability check below and erase
         // silently, bypassing its dedicated, explicitly-named diagnostic.
@@ -337,7 +337,7 @@ object Scala3TypeMapping {
      * returning such a value class always delivers the box; over a reference type the immediate result is
      * the bare underlying value while a resumed result is the box.
      */
-    fun valueClassHasPrimitiveRoot(ref: KTypeRef): Boolean {
+    internal fun valueClassHasPrimitiveRoot(ref: KTypeRef): Boolean {
         val root = generateSequence(ref) { it.valueClassUnderlying }.last()
         return root.dottedName in NULLABLE_PRIMITIVE_BOXES
     }
@@ -353,7 +353,7 @@ object Scala3TypeMapping {
      * (`kotlin.collections.Map.Entry`, ...) are themselves nested classifiers, so a dotted name CAN be a
      * [BUILTINS] key. Anything dotted that misses the table still falls through to [ownerQualified] below.
      */
-    fun KTypeRef.toScala3(): Scala3TypeRef {
+    public fun KTypeRef.toScala3(): Scala3TypeRef {
         // Checked once for the whole tree: the check itself recurses into every type argument. A generic value
         // class at the root is accepted here because the sites that bridge it run their own refusal first.
         val reason = unrepresentableInfo(this, genericValueClassBridged = true)?.reason

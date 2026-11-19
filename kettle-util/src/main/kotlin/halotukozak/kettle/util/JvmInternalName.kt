@@ -7,7 +7,7 @@ import java.util.stream.IntStream
  * `ANEWARRAY` (`[I`, `[Ljava/lang/String;`). Never a dotted name and never a method or field descriptor.
  */
 @JvmInline
-value class JvmInternalName(private val value: String) :
+public value class JvmInternalName(private val value: String) :
     CharSequence by value,
     Comparable<JvmInternalName> {
     init {
@@ -15,16 +15,16 @@ value class JvmInternalName(private val value: String) :
     }
 
     /** The slash-separated package of this name; empty for the default package. */
-    val packagePath: String get() = value.substringBeforeLast('/', "")
+    public val packagePath: String get() = value.substringBeforeLast('/', "")
 
     /** The part after the last slash, nested-class `$` segments included. */
-    val simpleName: String get() = value.substringAfterLast('/')
+    public val simpleName: String get() = value.substringAfterLast('/')
 
-    fun child(nestedSimpleName: String): JvmInternalName = JvmInternalName("$value\$$nestedSimpleName")
+    public fun child(nestedSimpleName: String): JvmInternalName = JvmInternalName("$value\$$nestedSimpleName")
 
-    operator fun plus(suffix: String): JvmInternalName = JvmInternalName(value + suffix)
+    public operator fun plus(suffix: String): JvmInternalName = JvmInternalName(value + suffix)
 
-    fun toNonEmptyString(): NonEmptyString = NES(value)
+    public fun toNonEmptyString(): NonEmptyString = NES(value)
 
     override fun chars(): IntStream = value.chars()
 
@@ -35,9 +35,10 @@ value class JvmInternalName(private val value: String) :
     override fun toString(): String = value
 }
 
-fun String.toJvmInternalName(): JvmInternalName = JvmInternalName(this)
+internal fun String.toJvmInternalName(): JvmInternalName = JvmInternalName(this)
 
-fun String.toJvmInternalNameOrNull(): JvmInternalName? = if (problemWith(this) == null) JvmInternalName(this) else null
+internal fun String.toJvmInternalNameOrNull(): JvmInternalName? =
+    if (problemWith(this) == null) JvmInternalName(this) else null
 
 private fun problemWith(value: String): String? = when {
     value.isBlank() -> "an internal name is never blank"

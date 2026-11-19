@@ -26,7 +26,7 @@ import java.io.ByteArrayOutputStream
  *   3 Utf8  java/lang/Object
  *   4 Class -> 3
  */
-object KettleClassFileWriter {
+public object KettleClassFileWriter {
     private const val MAGIC = 0xCAFEBABE.toInt()
     private const val MAJOR_VERSION = 52 // Java 8 — universally accepted by every JVM/scalac in scope
     private const val CONSTANT_UTF8 = 1
@@ -37,7 +37,7 @@ object KettleClassFileWriter {
     /**
      * @param internalName JVM internal name, slash-separated, e.g. `kettle/emitted/Solo$`.
      */
-    fun emptyClass(internalName: JvmInternalName): ByteArray = with(ByteArrayOutputStream(128)) {
+    public fun emptyClass(internalName: JvmInternalName): ByteArray = with(ByteArrayOutputStream(128)) {
         writeInt(MAGIC)
         writeShort(0) // minor version
         writeShort(MAJOR_VERSION)
@@ -57,9 +57,10 @@ object KettleClassFileWriter {
     }
 
     /** Convenience: `("kettle.emitted", "Solo$")` -> `kettle/emitted/Solo$`. */
-    fun internalName(packageName: NonEmptyString?, simpleName: NonEmptyString): JvmInternalName = JvmInternalName(
-        if (packageName == null) "$simpleName" else "${packageName.replace('.', '/')}/$simpleName",
-    )
+    internal fun internalName(packageName: NonEmptyString?, simpleName: NonEmptyString): JvmInternalName =
+        JvmInternalName(
+            if (packageName == null) "$simpleName" else "${packageName.replace('.', '/')}/$simpleName",
+        )
 
     private fun ByteArrayOutputStream.writeUtf8(text: String) {
         val bytes = text.toByteArray(Charsets.UTF_8)

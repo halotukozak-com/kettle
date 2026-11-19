@@ -60,7 +60,7 @@ import halotukozak.kettle.util.plus
  * verbatim); [RuntimeBackingSpec.of] delegates to `allFor(unit).firstOrNull()` so no pre-existing caller's
  * behaviour changes.
  */
-companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBackingSpec> {
+public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<RuntimeBackingSpec> {
     val classDef = unit.classDef
     val objectDef = unit.objectDef
 
@@ -518,4 +518,4 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
  * (a spec with an empty forwarders list still gets a real `MODULE$`, which is strictly better
  * than [KettleClassFileWriter.emptyClass]'s zero-member stub).
  */
-companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()
+public companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()

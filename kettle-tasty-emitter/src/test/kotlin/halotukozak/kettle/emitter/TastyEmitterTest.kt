@@ -26,7 +26,7 @@ class TastyEmitterTest {
     companion {
         private val emitter: TastyEmitter = openEmitter()
 
-        val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
+        internal val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
     }
 
     private fun stubClassBytes(tmp: Path): ByteArray = Files.readAllBytes(

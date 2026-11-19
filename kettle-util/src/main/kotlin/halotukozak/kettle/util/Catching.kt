@@ -10,7 +10,7 @@ import kotlin.contracts.contract
  * `runCatching(block).getOrNull()`.
  */
 @OptIn(ExperimentalContracts::class)
-inline fun <T> catchToNull(block: () -> T): T? {
+public inline fun <T> catchToNull(block: () -> T): T? {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     return try {
         block()

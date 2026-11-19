@@ -14,7 +14,7 @@ import halotukozak.kettle.util.substringBeforeLast
  * require() — the same idiom [halotukozak.kettle.model.scala3.Scala3ClassKind] already uses for
  * [halotukozak.kettle.model.scala3.Scala3ClassDef].
  */
-sealed interface KClassShape
+public sealed interface KClassShape
 
 /**
  * An ordinary Kotlin `class`. [isInner]/[isOuterGeneric]/[isValueClass] are all CLASS-only by Kotlin's own
@@ -22,7 +22,7 @@ sealed interface KClassShape
  * [KInterface] too (Kotlin seals both classes and interfaces), so it is not CLASS-exclusive the way the
  * other three flags here are, but it still cannot live on [KObject]/[KEnumClass].
  */
-data class KPlainClass(
+public data class KPlainClass(
     val isData: Boolean = false,
     /**
      * True for a Kotlin `inner class` — a nested class holding an implicit reference to an instance of its
@@ -64,7 +64,7 @@ data class KPlainClass(
 /** A Kotlin `interface`. [isSealed]/[sealedSubclasses]/[permittedSubclasses] recur here exactly as on
  *  [KPlainClass] — an interface can never be [KPlainClass.isData]/isInner/isOuterGeneric/isValueClass,
  *  which is why those stay CLASS-only above rather than living on [KClassDecl] itself. */
-data class KInterface(
+public data class KInterface(
     val isSealed: Boolean = false,
     val sealedSubclasses: List<KSealedSubclass> = [],
     val permittedSubclasses: List<String> = [],
@@ -82,11 +82,11 @@ data class KInterface(
 
 /** A Kotlin `object` or `companion object`. An object can never be sealed, inner, or a value class — only
  *  [isData] (a `data object`) and [isCompanion] apply. */
-data class KObject(val isCompanion: Boolean = false, val isData: Boolean = false) : KClassShape
+public data class KObject(val isCompanion: Boolean = false, val isData: Boolean = false) : KClassShape
 
 /** A Kotlin `enum class`. [entries] mirrors [halotukozak.kettle.model.scala3.Scala3CaseClass.caseAccessors]'s
  *  "payload only this variant carries" shape. */
-data class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
+public data class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
 
 /**
  * A class, interface, object or enum class.
@@ -99,7 +99,7 @@ data class KEnumClass(val entries: List<KEnumEntry> = []) : KClassShape
  * [isCompanion] == true. There is no back-pointer: containment IS the companion relationship, matching
  * Scala 3's own TASTY layout.
  */
-data class KClassDecl(
+public data class KClassDecl(
     val packageName: NonEmptyString?,
     val simpleName: NonEmptyString,
     val shape: KClassShape,
@@ -199,7 +199,7 @@ data class KClassDecl(
  * diagnostic channel: only `KotlinToScala3Mapper` can refuse it with a located, categorized
  * `UnsupportedFeature`.
  */
-data class KTypeAliasDecl(
+public data class KTypeAliasDecl(
     val name: NonEmptyString,
     val target: KTypeRef,
     val typeParameterNames: List<String> = [],
@@ -214,10 +214,10 @@ data class KTypeAliasDecl(
  * extension property is the accessor [KFunctionDecl]s it lowers to. Both lists are empty when the property
  * was skipped.
  */
-data class PropertyExtraction(val properties: List<KPropertyDecl> = [], val functions: List<KFunctionDecl> = [])
+public data class PropertyExtraction(val properties: List<KPropertyDecl> = [], val functions: List<KFunctionDecl> = [])
 
 /** Everything Kettle read out of one Kotlin source file. */
-data class KFileDecl(
+public data class KFileDecl(
     val packageName: NonEmptyString?,
     val fileName: NonEmptyString,
     val classes: List<KClassDecl> = [],
@@ -259,4 +259,4 @@ data class KFileDecl(
 }
 
 /** Everything Kettle read out of one Kotlin compilation module. */
-data class KModule(val files: List<KFileDecl> = [])
+public data class KModule(val files: List<KFileDecl> = [])

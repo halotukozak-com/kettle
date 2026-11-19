@@ -32,13 +32,13 @@ import kotlin.streams.asSequence
  * runtime-backing discipline applied independently -- out of scope here, and such a copy simply lands in
  * [Report.alreadyAttributed] / [Report.skippedNoBaseTasty] or is TASTY-patched, never silently mangled.
  */
-object MultiReleaseJarSupport {
+public object MultiReleaseJarSupport {
     private const val TASTY_ATTRIBUTE_NAME = "TASTY"
 
     /** What the pass did. Every list entry is an absolute path to a `META-INF/versions/<N>/` class copy.
      *  [skippedNoBaseTasty] is a versioned copy whose base sibling class was never Kettle-mapped (e.g. an
      *  unrelated Java-only helper copied verbatim) -- left alone, never an error. */
-    data class Report(
+    public data class Report(
         val patched: List<Path> = [],
         val alreadyAttributed: List<Path> = [],
         val skippedNoBaseTasty: List<Path> = [],
@@ -50,7 +50,7 @@ object MultiReleaseJarSupport {
      * Walks `[rootDir]/META-INF/versions` for every `<N>/<relpath>.class` entry and, when the base
      * `[rootDir]/<relpath>` has a sibling `.tasty`, patches the versioned copy with that `.tasty`'s UUID.
      */
-    fun patchVersionedCopies(rootDir: Path): Report = nullable {
+    internal fun patchVersionedCopies(rootDir: Path): Report = nullable {
         assume(Files.isDirectory(rootDir))
         val versionsRoot = rootDir.resolve("META-INF").resolve("versions")
         assume(Files.isDirectory(versionsRoot))

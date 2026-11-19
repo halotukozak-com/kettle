@@ -19,7 +19,7 @@ import halotukozak.kettle.util.NonEmptyString
  * `RuntimeBackingKind` enum constant name, lowercased (e.g. `CASE_CLASS` -> `case_class`), so
  * existing sidecar filenames and tests pinning them are unaffected by the enum's removal.
  */
-companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpec): String = when (spec) {
+internal companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpec): String = when (spec) {
     is CaseClass -> "case_class"
     is EnumClass -> "enum"
     is ModuleFacade -> "module_facade"
@@ -36,7 +36,7 @@ companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpec): Strin
 }
 
 /** Renders [spec] as the deterministic `.kettle-backing` sidecar text, ending in a newline. */
-companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buildList {
+public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String = buildList {
     this += FORMAT_HEADER
     this += "kind " + when (spec) {
         is CaseClass -> KIND_CASE

@@ -71,7 +71,7 @@ import org.junit.jupiter.api.Test
  * the plan's own instruction to keep failure output readable.
  */
 class Scala3TreePicklerTest {
-    data class Pickle(val asts: ByteArray, val names: NameTableWriter)
+    internal data class Pickle(val asts: ByteArray, val names: NameTableWriter)
 
     private fun pickle(unit: Scala3SourceUnit): Pickle {
         val names = NameTableWriter()

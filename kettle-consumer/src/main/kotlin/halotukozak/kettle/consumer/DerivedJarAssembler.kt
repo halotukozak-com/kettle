@@ -36,7 +36,7 @@ import kotlin.io.path.outputStream
  * artifact. The re-jar step is deterministic (sorted entry names, `ZipEntry.time = 0L`) so byte-identical
  * input always produces a byte-identical derived jar.
  */
-object DerivedJarAssembler {
+public object DerivedJarAssembler {
     /** The derived jar plus everything a caller needs to judge it. `skipped` non-empty means a unit did not
      *  make it into a fully-formed derived jar, on either of two channels: a runtime-backing forwarder could
      *  not be verified against the real class, or the emitter itself threw while pickling that unit and the
@@ -49,7 +49,7 @@ object DerivedJarAssembler {
      *  silently swallowed, and neither aborts the assembly: the mapper itself already degrades gracefully
      *  past a non-fatal refusal, so this assembler must too -- a real, arbitrary published jar will
      *  legitimately carry constructs this project cannot yet represent. */
-    data class DerivedJar(
+    public data class DerivedJar(
         val jar: Path,
         val skipped: List<String>,
         val report: TastyAttributionPass.Report,
@@ -66,7 +66,7 @@ object DerivedJarAssembler {
      * supertype/classifier resolution (e.g. kotlin-stdlib). [workRoot] must be a real, disposable temp
      * directory -- never the directory the resolved [plainJar] itself lives in.
      */
-    fun assemble(
+    public fun assemble(
         plainJar: Path,
         classpath: List<Path> = [],
         workRoot: Path,

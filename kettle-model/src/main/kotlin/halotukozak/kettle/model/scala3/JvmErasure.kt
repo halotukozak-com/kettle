@@ -34,8 +34,8 @@ import halotukozak.kettle.util.replace
  * `typeParamBounds` map naming it, else to `Ljava/lang/Object;` (the default for every caller that does not
  * pass a map).
  */
-object JvmErasure {
-    val OBJECT_DESCRIPTOR = Descriptor("Ljava/lang/Object;")
+public object JvmErasure {
+    public val OBJECT_DESCRIPTOR: Descriptor = Descriptor("Ljava/lang/Object;")
 
     /** `Scala3TypeRef.dottedName` -> one-letter primitive descriptor. Written literally, not derived. */
     private val PRIMITIVES: Map<NonEmptyString, Descriptor> = listOf(
@@ -91,7 +91,7 @@ object JvmErasure {
         }
 
     /** The JVM internal name of `ref`, recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
-    fun internalNameOf(ref: Scala3TypeRef): JvmInternalName = internalNameOfFunction(ref)
+    public fun internalNameOf(ref: Scala3TypeRef): JvmInternalName = internalNameOfFunction(ref)
 
     /**
      * The exact JVM descriptor `ref` erases to.
@@ -154,7 +154,7 @@ object JvmErasure {
         }
     }
 
-    fun Scala3TypeRef.descriptor(
+    public fun Scala3TypeRef.descriptor(
         typeParamBounds: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
         hostAliases: Map<NonEmptyString, Descriptor> = emptyMap(),
     ): Descriptor = descriptorOfFunction(this, typeParamBounds, hostAliases)

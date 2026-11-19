@@ -11,11 +11,11 @@ package halotukozak.kettle.emitter.pickle
  * describe the version of the `tasty-core_3:3.8.4` artifact itself (28.8-0), not Kettle's target.
  * Using them would silently raise the floor and break the 3.3.8 leg.
  */
-object TastyVersionTarget {
-    const val MAJOR: Int = 28
-    const val MINOR: Int = 3
-    const val EXPERIMENTAL: Int = 0
+internal object TastyVersionTarget {
+    internal const val MAJOR: Int = 28
+    internal const val MINOR: Int = 3
+    internal const val EXPERIMENTAL: Int = 0
 
     /** Written into the header's tooling-version string; free-form, read back by TastyDump. */
-    const val TOOLING: String = "Kettle 0.1.0 (TASTY 28.3-0)"
+    internal const val TOOLING: String = "Kettle 0.1.0 (TASTY 28.3-0)"
 }

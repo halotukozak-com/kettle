@@ -92,7 +92,7 @@ private val COLLECTION_SUPERTYPE_CLASSIFIERS: Set<ClassName> =
  * [toAsmInternalName] normalization at its own resolve call site, so a nested-class-shaped
  * supertype/sealed-subclass reference resolves correctly there too.
  */
-class MetadataClassExtractor(
+public class MetadataClassExtractor(
     private val index: ClasspathIndex,
     types: MetadataTypeMapper,
     private val members: MetadataMemberExtractor,
@@ -108,7 +108,7 @@ class MetadataClassExtractor(
         val isAny: Boolean,
     )
 
-    fun extractClass(
+    public fun extractClass(
         classFile: KotlinClassFile,
         kmClass: KmClass,
         ownerInternalName: JvmInternalName? = null,

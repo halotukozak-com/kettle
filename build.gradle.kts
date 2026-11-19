@@ -1,4 +1,5 @@
 import org.gradle.api.tasks.scala.ScalaCompile
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 plugins {
@@ -87,6 +88,7 @@ subprojects {
         // withId, not a bare apply: components["java"] does not exist until the Kotlin JVM plugin has been
         // applied by the subproject's own build file, which happens after this block is evaluated.
         plugins.withId("org.jetbrains.kotlin.jvm") {
+            extensions.configure<KotlinJvmProjectExtension> { explicitApi() }
             apply(plugin = "maven-publish")
             extensions.configure<PublishingExtension> {
                 if (name !in pluginMarkerModules) {
