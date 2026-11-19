@@ -17,9 +17,9 @@ arrow-functions kmp candidate
 arrow-fx-coroutines kmp candidate
 arrow-fx-stm kmp candidate
 arrow-optics kmp candidate
-arrow-optics-compiler-plugin jvm-only excluded:compiler-plugin
+arrow-optics-compiler-plugin jvm-only informational:compiler-plugin
 arrow-optics-compose kmp excluded:compose-runtime-not-on-maven-central
-arrow-optics-ksp-plugin jvm-only excluded:ksp-plugin
+arrow-optics-ksp-plugin jvm-only informational:ksp-plugin
 arrow-optics-reflect jvm-only candidate
 arrow-platform kmp candidate
 arrow-raise-ktor-server kmp candidate
