@@ -45,8 +45,8 @@ three plan summaries but is not ticked; its scope is still marked not approved i
 148, 160, 161, 163, 165, 166, 177, 178, 179, 180, 182, 185, 186, 187, 199, 200, 205, 222. Written VERIFICATION.md (status): 145 passed, 148 passed,
 161 partial, 163 partial, 166 partial, 177 partial, 178 passed, 179 partial, 180 passed, 185 partial, 199 partial, 205 partial; the other
 finished phases (160, 165, 182, 186, 187, 200, 222) have none yet. Phase 186 merged as PR #136 on 2026-11-17 10:34Z;
-the CI run on that merge commit was cancelled by newer pushes, and the newest completed main run (1d7416d34, PR #148) failed in
-`test-launchers (Scala 3.9.0)`, so no green main CI run after 186 is recorded yet. 151-38: spike done, the user decided variant A on
+the CI run on that merge commit was cancelled by newer pushes, and the main run 1d7416d34 (PR #148) failed in
+`test-launchers (Scala 3.9.0)`. Main run 44546793073 on fe2b45727 (2026-11-19, includes the CI Maven mirror change and the nested data class copy fix) passed all 38 jobs, `test-launchers` included; the user decided on 2026-11-19 that this one green run settles the earlier HTTP 429 failures. 151-38: spike done, the user decided variant A on
 2026-11-17 (document only, no context-function mapper). Open PRs are tracked on the dashboard, not here.
 
 ## Standing Rules (user decisions)
