@@ -16,13 +16,12 @@ import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
+import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
-import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume
-import halotukozak.kettle.util.breakable
 import halotukozak.kettle.util.dot
 import halotukozak.kettle.util.nullable
 
@@ -54,13 +53,6 @@ private fun Scala3SourceUnit.asFacadeUnit(): Scala3ObjectUnit? =
 
 context(mapper: KotlinToScala3Mapper)
 internal fun mergeCrossFileToplevelCollisions(perFile: List<MappedFile>): List<MappedFile> {
-    data class FacadeRef(
-        val fileIndex: Int,
-        val unitIndex: Int,
-        val file: KFileDecl,
-        val packageName: NonEmptyString?,
-    )
-
     val facadeRefs = perFile.flatMapIndexed { fileIndex, [file, units] ->
         units.mapIndexedNotNull { unitIndex, (unit) ->
             unit.asFacadeUnit()?.let { FacadeRef(fileIndex, unitIndex, file, it.packageName) }
@@ -85,147 +77,14 @@ internal fun mergeCrossFileToplevelCollisions(perFile: List<MappedFile>): List<M
             working[ref.fileIndex][ref.unitIndex].copy(unit = unit.copy(objectDef = newObjectDef))
     }
 
-    fun resolveNameCollision(
-        pkg: NonEmptyString?,
-        refs: List<FacadeRef>,
-        name: NonEmptyString,
-        initialByRef: Map<FacadeRef, Scala3ObjectDef>,
-        methodNamesByRef: Map<FacadeRef, List<NonEmptyString>>,
-        valueNamesByRef: Map<FacadeRef, Set<NonEmptyString>>,
-    ) = breakable {
-        fun refuseValueValueCollisions(ordered: List<FacadeRef>, valueContributors: List<FacadeRef>) {
-            if (valueContributors.size > 1) {
-                for (ref in ordered.drop(1)) {
-                    val facade = objectDefAt(ref)
-                    context(KSourceLocation(ref.file.fileName, 0)) {
-                        mapper.refuse(
-                            UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                            "property",
-                            facade.fullName dot name,
-                            "is declared as a top-level property in more than one file of package $pkg; both getters " +
-                                "share the erased JVM signature $name(), which one Scala object cannot hold twice, " +
-                                "so " +
-                                "$name stays split and selections may not resolve from Scala",
-                        )
-                    }
-                }
-                abort()
-            }
-        }
-
-        fun filterErasureClashes(methodContributors: List<FacadeRef>, valueContributors: List<FacadeRef>): FacadeRef? =
-            valueContributors.singleOrNull()?.also { valueRef ->
-                // A property's getter erases to `name()`, so it coexists with every same-named function
-                // overload except one that also takes no arguments. The property is then aliased to its
-                // own JVM accessor name (the real getter, or the conventional one for a getter-less
-                // @JvmField property, whose facade accessor reads the static field) and both stay.
-                val propertyKey = NES("$name()")
-                val clashes = methodContributors.any { ref ->
-                    objectDefAt(ref).methods.any { it.name == name && it.jvmOverloadKey == propertyKey }
-                }
-                if (clashes) {
-                    val propertyFacade = objectDefAt(valueRef)
-                    val property = propertyFacade.values.single { it.name == name }
-                    val getterName = property.jvmGetterName ?: kotlinGetterName(name)
-                    updateFacade(
-                        valueRef,
-                        propertyFacade.copy(
-                            values = propertyFacade.values.map {
-                                if (it.name == name) it.copy(targetName = getterName) else it
-                            },
-                        ),
-                    )
-                }
-            }
-
-        // Fill in every contributing def's real JVM owner from its own origin facade BEFORE any
-        // move -- RuntimeBackingSpec falls back to the OWNING object's own jvmFacadeInternalName
-        // when a def's owner is empty, which after a move would resolve to the wrong class.
-        fun backfillOwnership(ordered: List<FacadeRef>) {
-            for (ref in ordered) {
-                val facade = objectDefAt(ref)
-                val updatedMethods = facade.methods.map { m ->
-                    if (m.name == name) {
-                        m.copy(jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName)
-                    } else {
-                        m
-                    }
-                }
-                updateFacade(ref, facade.copy(methods = updatedMethods))
-            }
-        }
-
-        fun migrateMethods(hostRef: FacadeRef, nonHostRefs: List<FacadeRef>) {
-            var hostFacade = objectDefAt(hostRef)
-
-            for (ref in nonHostRefs) {
-                val originFacade = objectDefAt(ref)
-                val moving = originFacade.methods.filter { it.name == name }
-                if (moving.isNotEmpty()) {
-                    updateFacade(ref, originFacade.copy(methods = originFacade.methods.filterNot { it.name == name }))
-                    hostFacade = hostFacade.copy(methods = hostFacade.methods + moving)
-                }
-            }
-            updateFacade(hostRef, hostFacade)
-        }
-
-        fun migrateValue(valueRef: FacadeRef?, hostRef: FacadeRef) {
-            if (valueRef != null && valueRef != hostRef) {
-                val origin = objectDefAt(valueRef)
-                val movingValues = origin.values.asSequence().filter { it.name == name }.map {
-                    it.copy(jvmOwnerInternalName = it.jvmOwnerInternalName ?: origin.jvmFacadeInternalName)
-                }
-                updateFacade(valueRef, origin.copy(values = origin.values.filterNot { it.name == name }))
-                val host = objectDefAt(hostRef)
-                updateFacade(hostRef, host.copy(values = host.values + movingValues))
-            }
-        }
-
-        val methodContributors = refs.filter { name in methodNamesByRef.getValue(it) }
-        val valueContributors = refs.filter { name in valueNamesByRef.getValue(it) }
-        val contributors = (methodContributors + valueContributors).distinct()
-        assume(contributors.size >= 2)
-
-        val ordered = contributors.sortedBy { initialByRef.getValue(it).simpleName }
-
-        refuseValueValueCollisions(ordered, valueContributors)
-        val valueRef = filterErasureClashes(methodContributors, valueContributors)
-
-        val hostRef = ordered.first()
-        val nonHostRefs = ordered.drop(1)
-
-        backfillOwnership(ordered)
-        migrateMethods(hostRef, nonHostRefs)
-        migrateValue(valueRef, hostRef)
-    }
-
-    fun resolveCollisionsInPackage(pkg: NonEmptyString?, refs: List<FacadeRef>) {
-        if (refs.size < 2) return
-
-        val initialByRef = refs.associateWith { objectDefAt(it) }
-        val methodNamesByRef = refs.associateWith { ref ->
-            initialByRef
-                .getValue(ref)
-                .methods
-                .map { it.name }
-                .distinct()
-        }
-        val valueNamesByRef = refs.associateWith { ref ->
-            initialByRef
-                .getValue(ref)
-                .values
-                .map { it.name }
-                .toSet()
-        }
-        val allNames = (methodNamesByRef.values.flatten() + valueNamesByRef.values.flatten()).distinct()
-
-        for (name in allNames) {
-            resolveNameCollision(pkg, refs, name, initialByRef, methodNamesByRef, valueNamesByRef)
-        }
-    }
-
     for ([pkg, refs] in byPackage) {
-        resolveCollisionsInPackage(pkg, refs)
+        if (refs.size >= 2) {
+            val facades = refs.map(::objectDefAt)
+            val plans = planCollisions(pkg, refs, facades)
+            for ((index, facade) in applyCollisionPlans(facades, plans)) {
+                updateFacade(refs[index], facade)
+            }
+        }
     }
 
     return perFile.mapIndexed { fileIndex, [file, _] ->
@@ -239,6 +98,190 @@ internal fun mergeCrossFileToplevelCollisions(perFile: List<MappedFile>): List<M
         )
     }
 }
+
+private class FacadeRef(
+    val fileIndex: Int,
+    val unitIndex: Int,
+    val file: KFileDecl,
+    val packageName: NonEmptyString?,
+)
+
+/**
+ * How one top-level name declared by several facades of a package is resolved. [ordered] lists the facades
+ * (as indexes into the package's facade list) that declare the name, sorted by facade name; the first one
+ * hosts every overload, the others hand theirs over. [valueFacade] is the single facade declaring a
+ * property of this name, and [getterAlias] the accessor name that property is re-pointed at when a
+ * zero-argument overload would share its erased signature.
+ */
+private class CollisionPlan(
+    val name: NonEmptyString,
+    val ordered: List<Int>,
+    val valueFacade: Int?,
+    val getterAlias: NonEmptyString?,
+) {
+    val host: Int get() = ordered.first()
+    val movers: List<Int> get() = ordered.drop(1)
+}
+
+/**
+ * Decides, for every name that more than one facade of the package declares, who hosts it. Names are visited
+ * in the order the facades first mention them (functions before properties), so refusals come out in a
+ * stable order. Nothing is rewritten here: every decision reads the facades as they were before any move,
+ * which is sound because moving one name never touches the members of another.
+ */
+context(mapper: KotlinToScala3Mapper)
+private fun planCollisions(
+    pkg: NonEmptyString?,
+    refs: List<FacadeRef>,
+    facades: List<Scala3ObjectDef>,
+): List<CollisionPlan> {
+    val methodFacades = LinkedHashMap<NonEmptyString, MutableList<Int>>()
+    val valueFacades = LinkedHashMap<NonEmptyString, MutableList<Int>>()
+    for ((index, facade) in facades.withIndex()) {
+        for (name in facade.methods.mapTo(LinkedHashSet()) { it.name }) {
+            methodFacades.getOrPut(name) { mutableListOf() } += index
+        }
+        for (name in facade.values.mapTo(LinkedHashSet()) { it.name }) {
+            valueFacades.getOrPut(name) { mutableListOf() } += index
+        }
+    }
+    return (methodFacades.keys + valueFacades.keys).distinct().mapNotNull { name ->
+        planName(name, pkg, refs, facades, methodFacades[name].orEmpty(), valueFacades[name].orEmpty())
+    }
+}
+
+context(mapper: KotlinToScala3Mapper)
+private fun planName(
+    name: NonEmptyString,
+    pkg: NonEmptyString?,
+    refs: List<FacadeRef>,
+    facades: List<Scala3ObjectDef>,
+    methodContributors: List<Int>,
+    valueContributors: List<Int>,
+): CollisionPlan? {
+    val contributors = (methodContributors + valueContributors).distinct()
+    if (contributors.size < 2) return null
+
+    val ordered = contributors.sortedBy { facades[it].simpleName }
+    if (valueContributors.size > 1) {
+        for (index in ordered.drop(1)) {
+            context(KSourceLocation(refs[index].file.fileName, 0)) {
+                mapper.refuse(
+                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                    "property",
+                    facades[index].fullName dot name,
+                    "is declared as a top-level property in more than one file of package $pkg; both getters " +
+                        "share the erased JVM signature $name(), which one Scala object cannot hold twice, " +
+                        "so " +
+                        "$name stays split and selections may not resolve from Scala",
+                )
+            }
+        }
+        return null
+    }
+
+    val valueFacade = valueContributors.singleOrNull()
+    return CollisionPlan(
+        name,
+        ordered,
+        valueFacade,
+        valueFacade?.let { getterAliasIfClashing(name, it, methodContributors, facades) },
+    )
+}
+
+/**
+ * A property's getter erases to `name()`, so it coexists with every same-named function overload except one
+ * that also takes no arguments. The property is then aliased to its own JVM accessor name (the real getter,
+ * or the conventional one for a getter-less @JvmField property, whose facade accessor reads the static field)
+ * and both stay.
+ */
+private fun getterAliasIfClashing(
+    name: NonEmptyString,
+    valueFacade: Int,
+    methodContributors: List<Int>,
+    facades: List<Scala3ObjectDef>,
+): NonEmptyString? {
+    val propertyKey = NES("$name()")
+    val clashes = methodContributors.any { index ->
+        facades[index].methods.any { it.name == name && it.jvmOverloadKey == propertyKey }
+    }
+    if (!clashes) return null
+    val property = facades[valueFacade].values.single { it.name == name }
+    return property.jvmGetterName ?: kotlinGetterName(name)
+}
+
+/**
+ * Applies every plan in one rebuild per facade and returns the facades that changed, by index. A hosting
+ * facade keeps its own members in place and then receives the moved overloads name by name, each name's
+ * donors in plan order, which is the member order moving one name at a time produces.
+ */
+private fun applyCollisionPlans(
+    facades: List<Scala3ObjectDef>,
+    plans: List<CollisionPlan>,
+): Map<Int, Scala3ObjectDef> {
+    val moves = FacadeMoves(facades)
+    for (plan in plans) moves.record(plan)
+    return moves.rebuiltFacades()
+}
+
+/**
+ * The members each facade of a package loses, gains and re-owns once every [CollisionPlan] is recorded.
+ * Every overload of a contributing facade gets its real JVM owner filled in from its origin facade BEFORE it
+ * moves -- RuntimeBackingSpec falls back to the OWNING object's own jvmFacadeInternalName when a def's owner
+ * is empty, which after a move would resolve to the wrong class.
+ */
+private class FacadeMoves(private val facades: List<Scala3ObjectDef>) {
+    private val methodsByName = facades.map { facade -> facade.methods.groupBy { it.name } }
+    private val touched = sortedSetOf<Int>()
+    private val ownerBackfilled = List(facades.size) { mutableSetOf<NonEmptyString>() }
+    private val leavingMethods = List(facades.size) { mutableSetOf<NonEmptyString>() }
+    private val arrivingMethods = List(facades.size) { mutableListOf<Scala3DefDef>() }
+    private val aliasedValues = List(facades.size) { mutableMapOf<NonEmptyString, NonEmptyString>() }
+    private val leavingValues = List(facades.size) { mutableSetOf<NonEmptyString>() }
+    private val arrivingValues = List(facades.size) { mutableListOf<Scala3ValDef>() }
+
+    fun record(plan: CollisionPlan) {
+        touched += plan.ordered
+        for (index in plan.ordered) ownerBackfilled[index] += plan.name
+        for (index in plan.movers) {
+            leavingMethods[index] += plan.name
+            arrivingMethods[plan.host] +=
+                methodsByName[index][plan.name].orEmpty().map { withOwner(it, facades[index]) }
+        }
+        plan.valueFacade?.let { recordValue(plan, it) }
+    }
+
+    private fun recordValue(plan: CollisionPlan, valueFacade: Int) {
+        val alias = plan.getterAlias
+        if (valueFacade == plan.host) {
+            if (alias != null) aliasedValues[valueFacade][plan.name] = alias
+            return
+        }
+        val origin = facades[valueFacade]
+        leavingValues[valueFacade] += plan.name
+        arrivingValues[plan.host] += origin.values.filter { it.name == plan.name }.map {
+            val aliased = if (alias != null) it.copy(targetName = alias) else it
+            aliased.copy(jvmOwnerInternalName = aliased.jvmOwnerInternalName ?: origin.jvmFacadeInternalName)
+        }
+    }
+
+    fun rebuiltFacades(): Map<Int, Scala3ObjectDef> = touched.associateWith { index ->
+        val facade = facades[index]
+        facade.copy(
+            methods = facade.methods
+                .filter { it.name !in leavingMethods[index] }
+                .map { if (it.name in ownerBackfilled[index]) withOwner(it, facade) else it } +
+                arrivingMethods[index],
+            values = facade.values
+                .map { value -> aliasedValues[index][value.name]?.let { value.copy(targetName = it) } ?: value }
+                .filter { it.name !in leavingValues[index] } +
+                arrivingValues[index],
+        )
+    }
+}
+
+private fun withOwner(method: Scala3DefDef, facade: Scala3ObjectDef): Scala3DefDef =
+    method.copy(jvmOwnerInternalName = method.jvmOwnerInternalName ?: facade.jvmFacadeInternalName)
 
 /**
  * Scala cannot have a package-level term and a companion object sharing one name: Scala source rejects
