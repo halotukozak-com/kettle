@@ -126,7 +126,7 @@ jobs:
           cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
-      - name: Known gaps are marked and never grow
+      - name: Upstream pins name their issue and a flip condition
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
         run: python3 -I .github/scripts/check_known_gaps.py
 
