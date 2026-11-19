@@ -152,7 +152,7 @@ class ClassLevelFBoundNarrowingTest {
         typeParam.upperBound.isApplied.shouldBeFalse()
     }
 
-    // KNOWN-GAP: Class-level multi-bound with applied bound refused (erasure differs from Scala); flips when scala/scala3#27176 is fixed upstream
+    // KNOWN-GAP-UPSTREAM: Class-level multi-bound with applied bound refused (erasure differs from Scala); flips when scala/scala3#27176 is fixed upstream; https://github.com/scala/scala3/issues/27176
     @Test
     fun `Ranked with several interface bounds including an applied one is refused (erasure differs from Scala's)`() {
         // class Ranked<T> where T : Comparable<T>, T : java.io.Serializable

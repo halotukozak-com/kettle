@@ -296,6 +296,38 @@ the rest of the declaration ships.
 
 Diagnostic: `[member name collision with a synthesized member]`.
 
+## 7. Pinned limits
+
+Behaviours that are covered by an ordinary test or fixture so that a change of behaviour is noticed, and that are
+not part of the supported surface. Each row says what a user sees. Where a limit follows from a JVM or Scala rule it
+cannot be lifted; the others describe what the derived surface does not do today.
+
+### Limits that follow from a JVM or Scala rule
+
+| Limit | What happens | Why |
+|-------|--------------|-----|
+| Same-JVM-type data class `copy` | The leading-field `copy` overload is not offered when two fields share a JVM type | Two overloads with one erasure cannot coexist without a rename |
+| Secondary constructor whose reduced erasure equals the primary constructor | The reduced-arity constructor is not derived and the refusal is reported | One JVM constructor signature cannot be declared twice |
+| Secondary constructor without defaults | Not derived and not reported; call the primary constructor or add a factory | Kettle exposes one constructor per class |
+| Extension function named like its class | Stays a package-level function instead of becoming the companion's `apply` | An extension factory cannot be re-homed without changing its receiver shape |
+| Nested class whose own name is not a Scala identifier | Refused with a diagnostic naming the class, in a signature and as a declaration | scalac flat-encodes the name, so no Scala reference reaches the Kotlin class |
+| Overloads that differ only by `vararg` element types sharing a simple name | Both overloads keep their array descriptors and a diagnostic is reported | The disambiguated names would collide, so the pass declines instead of emitting an ambiguous pair |
+| Direct comparison of two unsigned values in Scala | The Scala comparison is signed; use the Kotlin-side operators | A Scala `<` on `UInt` cannot be made unsigned-aware |
+| Multi-bound type parameters that name themselves | Refused (see the f-bound sections above) | Tracked at scala/scala3#27176; no workaround is built |
+
+### Constructs that are not derived today
+
+| Limit | What happens |
+|-------|--------------|
+| Reified markers that a `ClassTag` cannot answer (`typeOf`, delegation to a marker-bearing callee, a `vararg` parameter, members of an enum body entry or of a nested object) | The function is refused with a located, categorised warning; koin-core's five remaining reified registrations behave this way |
+| A value class declaring its own type parameter | Refused at the reference level and in a direct position; the same class as a type argument is representable |
+| An invariant star projection | Dropped for a stdlib type on the IR path; `HttpClient(block)` and the Ktor server suspend helper do not compile because the wildcard cannot be matched to the derived invariant parameter |
+| Default omission beyond the supported subsets | Omitting a leading and a trailing default at once through a companion `apply`, a defaulted argument of a nested-class constructor, and class-member extension functions get no reduced-arity overload |
+| kotlinx-html reduced forms | The block form works; `div(null)` is ambiguous, and `body(null) { ... }` needs a genuinely curried method |
+| Interface order of an intersection bound | A Scala-side construction whose interface order differs from the compiler's choice fails to link |
+| Class nested in a companion | `QueryResult.Value[T]` is a nameable type but has no companion `apply` to construct it from Scala |
+| Multi-file facades on the IR path | The IR path emits one `$package` object per source file where the metadata path emits one per package |
+
 ## Related, not refused
 
 Some limits never produce one of these diagnostics. They live in

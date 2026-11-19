@@ -1,6 +1,5 @@
 {
   "kettle-compiler-plugin/test": {
-    "ForbiddenComment": 6,
     "UnsafeCallOnNullableType": 6,
     "UnusedParameter": 3
   },
@@ -17,7 +16,7 @@
     "UnusedParameter": 3
   },
   "kettle-mapper/test": {
-    "ForbiddenComment": 14
+    "ForbiddenComment": 7
   },
   "kettle-metadata-frontend/main": {
     "CognitiveComplexMethod": 3,
@@ -35,7 +34,7 @@
     "UnsafeCallOnNullableType": 1
   },
   "kettle-tasty-emitter/test": {
-    "ForbiddenComment": 26,
+    "ForbiddenComment": 24,
     "UnsafeCallOnNullableType": 5,
     "UnusedParameter": 2
   },
@@ -45,11 +44,10 @@
   "kettle-testkit/main": {
     "CognitiveComplexMethod": 1,
     "CyclomaticComplexMethod": 1,
-    "ForbiddenComment": 1,
     "UnsafeCallOnNullableType": 1
   },
   "kettle-testkit/test": {
-    "ForbiddenComment": 9,
+    "ForbiddenComment": 5,
     "ForbiddenImport": 1,
     "ForbiddenMethodCall": 1,
     "UnsafeCallOnNullableType": 4

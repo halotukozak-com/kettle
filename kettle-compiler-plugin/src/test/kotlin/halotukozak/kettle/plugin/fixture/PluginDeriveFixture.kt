@@ -151,7 +151,7 @@ class PluginDeriveFixtureSpec(
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
             "kotlincArgs", "jvmTarget", "consumerClasspath", "invokeClasspath", "expectFiles",
             "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "skipKotlinLines", "minScalaVersion",
-            "knownGapReason", "maxScalaVersion", "skipReason", "gateKind",
+            "knownGapReason", "knownGapUpstreamReason", "maxScalaVersion", "skipReason", "gateKind",
         ]
 
         private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"

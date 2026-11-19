@@ -88,6 +88,23 @@ class CheckKnownGapsTest(unittest.TestCase):
         bad = {"f/setup.properties": "knownGapReason=a\n"}
         self.assertEqual(self.repo(bad, budget="1").run()[0], 1)
 
+    def test_zero_budget_with_a_marker_fails(self):
+        code, _, err = self.repo({"A.kt": f"{GOOD}\n"}, budget="0").run()
+        self.assertEqual(code, 1)
+        self.assertIn("budget of 0", err)
+
+    def test_zero_budget_with_a_fixture_key_fails(self):
+        files = {"f/setup.properties": "knownGapReason=a; flips when b\n"}
+        self.assertEqual(self.repo(files, budget="0").run()[0], 1)
+
+    def test_zero_budget_without_markers_passes(self):
+        files = {"A.kt": "class A\n", "f/setup.properties": "expect=success\n"}
+        self.assertEqual(self.repo(files, budget="0").run()[0], 0)
+
+    def test_zero_own_work_budget_allows_upstream_markers(self):
+        files = {"A.kt": f"{UPSTREAM}\n", "f/setup.properties": f"knownGapUpstreamReason=a; flips when b; {URL}\n"}
+        self.assertEqual(self.repo(files, budget="0", upstream_budget="2").run()[0], 0)
+
     def test_count_above_budget_fails(self):
         files = {"A.kt": f"{GOOD}\n{GOOD}\n"}
         code, _, err = self.repo(files, budget="1").run()

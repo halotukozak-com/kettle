@@ -43,7 +43,6 @@ class ReifiedTypeParameterAcceptanceTest {
 
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "Reified.kt" to FIXTURE_SOURCE.trimIndent())
 
-    // KNOWN-GAP: a typeOf marker is refused; flips when reified functions needing a generic KType are supported
     @Test
     fun `a reified function whose body needs typeOf is refused with a located, categorised warning naming its category`(
         @TempDir tmp: Path,
