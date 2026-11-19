@@ -129,43 +129,17 @@ before any batch is migrated.
   scope before `/gsd:new-milestone` runs.
   **Drafted phases (2026-11-14):** 165 README-01, 166 DOCS-SPLIT-01, 167 DOCS-FEATURES-01 (blocked on Phase 151), 168 REPO-FILES-01 (licence decided by the user 2026-11-15: Apache-2.0, so the licence blocker is cleared), 169 PUBLIC-AUDIT-01, 170 COORDS-01; requirements DOCS-01..DOCS-07 are listed under "v0.24 Requirements" before the Backlog. The order and blockers are in Phase Details.
   <!-- phases: 145, 148, 165, 166, 167, 168, 169, 170, 226, 999.8, 999.9, 999.10 -->
-- 📋 **v0.25 Pins to Zero (PLANNED, scope approved to plan by the user 2026-11-14; drafted 2026-11-13)** — user request 2026-11-13: bring the
-  number of pinned known gaps down to zero. Starts after v0.24 (the milestone order is the user's; it can be
-  swapped). A pin is a test that locks behaviour which is not the target (convention in `docs/TEST_PINS.md`,
-  marker `KNOWN-GAP: <reason>; flips when <condition>`). Measured 2026-11-13: 25 `KNOWN-GAP:` markers in Kotlin and
-  Scala test sources plus 35 `knownGapReason=` keys in fixture `setup.properties` (60 greppable pins), and 18
-  `@Disabled` tests (the Deep tests of 999.2, the sbt, Mill and scala-cli spikes of 999.4, and others) that are a
-  second kind of open gap. Draft scope: (1) a fresh census that ties every pin and every `@Disabled` to its flip
-  condition and to the unsupported construct or engine gap behind it; (2) group them by condition, since many flip
-  with the same fix and most overlap with v0.23 (the unsupported constructs), so v0.23 should land first or the
-  overlap be taken out of this milestone; (3) fix or delete each pin one by one, test-first: lift the gap and
-  flip the assertion, or rule the case out as a documented intended negative (then it stops being a pin);
-  (4) a guard that fails the build when a new pin or `@Disabled` appears without a marker, and a counter that
-  reaches zero; (5) re-enable or replace the `@Disabled` tests of 999.2 (the Deep tests: design the fix early, implement after Phase 151 because it touches `RuntimeBackingSpec` and `Scala3TreePickler`; 999.4 moved to v0.29 by the user 2026-11-13). User decisions 2026-11-14 (DECISIONS-2026-11-14.md): "never" pins become documented intended negatives; upstream-blocked pins (scala/scala3#27176) get a separate counter; only small single-place mapper gaps get a fix phase (178-180), larger gaps go to a next-milestone list and the own-work budget is 0; Deep tests get both the pickler fix and a reduced depth with a growth-rate assertion; the `Weird name` case is refused early with a diagnostic. Phases 178-182 depend on Phase 177 (PR #64, the guard and budget file). The user approves the final scope
-  before `/gsd:new-milestone` runs.
-  <!-- phases: 999.2 -->
+- ✅ **v0.25 Pins to Zero** — Phases 177-182 (SHIPPED 2026-11-19; no audit, own-work pin budget is 0) — see [`.planning/milestones/v0.25-ROADMAP.md`](milestones/v0.25-ROADMAP.md) and
+  [`.planning/MILESTONES.md`](MILESTONES.md).
+  <!-- phases: 177, 178, 179, 180, 181, 182 -->
 - ✅ **v0.26 Refactor, Cleanup & Idiomatic Kotlin III** — Phases 185-188, 192 (SHIPPED 2026-11-19; audit tech_debt, no blockers; the 10 javap
   differences in `RuntimeBackingPass*` accepted by the user) — see [`.planning/milestones/v0.26-ROADMAP.md`](milestones/v0.26-ROADMAP.md) and
   [`.planning/MILESTONES.md`](MILESTONES.md).
   <!-- phases: 185, 186, 187, 188, 192 -->
 
-- ✅ **v0.27 Repository Cleanup (SHIPPED 2026-11-19; the CI grep gate was dropped by the user 2026-11-19, the repo keeps no residue checker)** — user request 2026-11-13: a
-  thorough general cleanup of the repository: files that are not needed, and comments that refer to GSD, milestones,
-  phases or rule IDs. Ordering note: it only pays off if it lands before the repository is made public (v0.24
-  ships the public-ready docs and the user's go-public step), so the user may want to move it ahead of v0.24 or
-  split a pre-public slice out; the order is the user's. Draft scope: (1) a census of tracked files with no
-  consumer (stray `.gitkeep`, scratch and measurement artefacts, generated or duplicated fixtures, dead scripts,
-  unused docs, orphaned resources) and removal one group at a time, each proven by a clean build and equal test
-  counts; (2) GSD and planning residue in code, tests, docs, skills, `.gitignore`, CI and build scripts: phase
-  numbers, requirement and rule IDs, `.planning/` paths, milestone labels (old v1.x/v2.x and new v0.x), "per
-  Phase NN" citations, planning-doc links; the old-label rewrite from 157-04 is the first slice and the comment
-  trimming of the earlier cleanup (item B of the refactor/naming audit) is folded in; (3) comment hygiene: keep
-  only comments that explain a non-obvious why, drop narration and history; (4) repo hygiene: `.gitignore`
-  audit, README/docs links, skills under `.claude/` that cite removed things, leftover branches, tags and
-  worktrees, and a final grep gate that fails CI on `Phase \d+`, `.planning/` and milestone labels outside the
-  allowed places. Behaviour-preserving; proven by javap parity and per-module test counts where code is touched.
-  The user approves the final scope before `/gsd:new-milestone` runs.
-  <!-- phases:  -->
+- ✅ **v0.27 Repository Cleanup** — Phases 189-191 (SHIPPED 2026-11-19; the CI grep gate was dropped by the user, the repo keeps no residue checker) — see
+  [`.planning/milestones/v0.27-ROADMAP.md`](milestones/v0.27-ROADMAP.md) and [`.planning/MILESTONES.md`](MILESTONES.md).
+  <!-- phases: 189, 190, 191 -->
 
 - 📋 **v0.28 Publishing CI (PLANNED, scope approved to plan by the user 2026-11-14; drafted 2026-11-13)** — user request 2026-11-13: add CI
   publishing to the repository before v1.0.0, so the first public release is produced by a workflow, not by hand.
@@ -1051,145 +1025,17 @@ Plans:
 - [ ] 175-03-PLAN.md — short README and docs index note
 
 
-### Phase 177: PINS-CENSUS-01 — Census Refresh and Known-Gap Guard
+### Phases 177-182: PINS — shipped 2026-11-19 (v0.25)
 
-**Goal:** The number of pins is measured, every pin has an owner, and CI makes the count one-way.
-**Requirements**: PINS-01, PINS-02
-**Depends on:** none to start; rows that Phase 151 flips are removed, so the census is re-checked once 151 closes (Phase 181 re-runs it). The doc page moves in v0.24 Phase 166: the guard must not hard-code its path.
-**Success criteria:**
-1. `CENSUS.md` lists all 68 pins (27 source markers, 41 fixture keys) and every `@Disabled` with evidence (ran or read), gap group and owner; stale pins are listed with the edit that removes them.
-2. `.github/scripts/check_known_gaps.py` (with a unittest twin) exits 1 on a bare `@Disabled`, a malformed marker, a count above `.github/known-gaps-budget.txt`, or a stale allow-list entry; it exits 0 on main and runs in the lint job.
-3. The two Deep tests carry markers; the 16 spike `@Disabled` files are allow-listed as 999.4 / v0.29 (the earlier count of 17 was wrong); the two Deep tests now carry markers and are counted in the 68.
-**Plans:** 2 plans
-Plans:
-- [x] 177-01-PLAN.md — refresh the census and run every unclear row
-- [x] 177-02-PLAN.md — guard script test-first, markers on the Deep tests, budget file, CI wiring
-
-### Phase 178: PINS-IFACE-01 — Interface Static Forwarders and Delegated Generic Setters
-
-**Goal:** Lift the run-time `NoSuchMethodError` pins: `abstractdefault-a/-b` (missing `$`-static forwarder, `DefaultForwarderRuntimeBacking.kt`) and `ifacedelegmeta-a` (box flag missing on delegated generic var setters, `FunctionMapping.kt`).
-**Requirements**: PINS-03
-**Depends on:** Phase 177 (PR #64, merged: budget file and guard); take `RuntimeBackingSpecBuilders.kt` after the open Phase 151 plans if they still edit it.
-**Success criteria:**
-1. Each fixture is flipped first and fails with the recorded `NoSuchMethodError`, then passes after the fix, in plugin and derived-jar mode.
-2. Neighbouring `abstractdefault-*` and box-flag fixtures stay green; the budget file drops by the removed pins.
-**Plans:** 2 plans
-Plans:
-- [x] 178-01-PLAN.md — interface static forwarder for plain and defaulted members
-- [x] 178-02-PLAN.md — box flag on delegated generic var setters
-
-### Phase 179: PINS-CTOR-01 — Reduced-Arity Companion Apply
-
-**Goal:** `Point(1)` works for a class with a defaulted constructor parameter (pin `ctordefault-new-companion-apply-gap`).
-**Requirements**: PINS-04
-**Depends on:** Phase 177 (PR #64, merged: budget file and guard) and Phase 151's default-omission plans (same machinery); start after they land.
-**Success criteria:**
-1. The flipped fixture fails with scalac "missing argument" first; the summary records why the ctor-default forwarder alone does not enable it and the chosen mechanism.
-2. `Point(1)`, `Point(1, 2)` and `new Point(1)` work; case/data-class apply fixtures stay green; budget lowered by 1.
-**Plans:** 1 plan
-Plans:
-- [x] 179-01-PLAN.md — flip, decide the mechanism, synthesize reduced-arity apply
-
-### Phase 180: PINS-COMPANION-01 — Companion-Nested Types and Real-Class Names
-
-**Goal:** Types declared inside a Kotlin companion are members of the Scala companion object (`unsup151-54-*`), and a real class with a non-identifier name no longer compiles-then-fails-at-run-time (`unsup151-52-real-class-unreachable`).
-**Requirements**: PINS-05
-**Depends on:** Phase 177 (PR #64, merged: budget file and guard) and Phase 151 naming plans (it created these fixtures and may still change `NestedClassRouting.kt`); the first task re-runs the rows and drops any 151 already flipped.
-**Success criteria:**
-1. Each fixture and its `-jar` twin is flipped first and fails with the recorded symptom, then passes.
-2. Emitted JVM names of already-supported nested shapes do not change (name-table and sealed-hierarchy tests green in CI).
-3. The `Weird name` case (unsup151-52-real-class-unreachable and -jar) is refused early with a diagnostic (user decision 2026-11-14, not emitted under another name) and documented as an intended negative; the Sqldelight `QueryResult.Value` pin (class in companion) flips with the companion re-homing if it becomes constructible.
-**Plans:** 2 plans
-Plans:
-- [x] 180-01-PLAN.md — re-home companion-nested class and enums onto the Scala companion
-- [x] 180-02-PLAN.md — real class with a non-identifier name: decide, flip, implement
-
-### Phase 181: PINS-NEGATIVES-01 — Intended Negatives and the Zero Gate
-
-**BLOCKED on Phase 151 finishing and on Phases 178-180 and 182.**
-**Goal:** Sort the leftover pins, turn stale and intended-negative ones into ordinary documented tests, and set the guard budget to zero.
-**Requirements**: PINS-06, PINS-07
-**Depends on:** 151, 177, 178, 179, 180, 182 (frontmatter of 181-01 lists them). The two decisions are locked (DECISIONS-2026-11-14.md): "never" cases (unsignedarith) become documented intended negatives; upstream-blocked pins (scala/scala3#27176) get a separate `KNOWN-GAP-UPSTREAM` counter; only small single-place mapper gaps get fix phases (178-180), larger gaps go to a next-milestone list, own-work budget is 0.
-**Success criteria:**
-1. The census is re-run on main; no row is 'read'; each row has one class.
-2. No marker or `knownGapReason` remains on a stale or intended-negative test; each negative appears in the unsupported-constructs page; `ConsumerFixtureKnownGapTest` and `PluginDeriveFixtureKnownGapTest` stay green.
-3. `.github/known-gaps-budget.txt` is 0 (own-work), the upstream counter is tracked apart, the doc comment in `FixtureKnownGap.kt` no longer matches the marker pattern, the larger real gaps are listed for the next milestone, and the guard passes.
-**Plans:** 2 plans
-Plans:
-- [x] 181-01-PLAN.md — re-run the census, flip-test the read-only rows, classify, get the decisions
-- [x] 181-02-PLAN.md — guard zero-state tests, convert and document, set the budget to zero
-
-### Phase 182: PINS-DEEP-01 — Deep Nested-Object Tests (backlog 999.2)
-
-**Design (plan 01) can run now; implementation (plan 02) is BLOCKED on Phase 151** (touches `RuntimeBackingSpec` and `Scala3TreePickler`). Backlog 999.4 is not here (v0.29 Phase 163).
-**Goal:** Re-enable `DeepRuntimeBackingSpecTest` and `DeepTreePicklerTest`. Output is Theta(depth^2) by format, so the plan chooses between removing the cubic re-copy in the pickler and re-scoping the depth with a growth-rate assertion.
-**Requirements**: PINS-08
-**Depends on:** 177 (PR #64, merged: markers, budget, guard), 151 (for plan 02).
-**Success criteria:**
-1. `DESIGN.md` has a depth sweep and attributes the cubic term to named functions (`concatPicked`, `lengthFramedPicked`, not `ownerReference` as the guard-PR marker says); the decision is locked by the user 2026-11-14: both the pickler fix and a reduced depth with a growth-rate assertion.
-2. A 200-deep pickle byte-equality test passes before and after; both Deep tests run enabled at the reduced depth within the CI time-box with a d versus 2d growth-rate assertion; the `test-rest` duration before and after is recorded in the summary.
-**Plans:** 2 plans
-Plans:
-- [x] 182-01-PLAN.md — depth sweep, attribution, options and recommendation
-- [x] 182-02-PLAN.md — equality test first, pickler fix, reduced depth plus growth-rate assertion, re-enable
-  Closed 2026-11-16: PR #123 and PR #132 merged; `test-rest` green on 3.3.9, 3.9.0 and 3.10.1 in main run 43890381718 (about 2 min 30 s each, was about 10 min and red on 3.9.0); see 182-02-SUMMARY.md.
-
+Phase details moved to [`.planning/milestones/v0.25-ROADMAP.md`](milestones/v0.25-ROADMAP.md); phase files stay in `.planning/phases/177-*` to `182-*`.
 
 ### Phases 185-188, 192: REFAC3 — shipped 2026-11-19 (v0.26)
 
 Phase details moved to [`.planning/milestones/v0.26-ROADMAP.md`](milestones/v0.26-ROADMAP.md); phase files stay in `.planning/phases/185-*`, `186-*`, `187-*`, `188-*`, `192-*`.
 
-### Phase 189: CLEAN-FILES-01 — Remove Files Without Consumers
+### Phases 189-191: CLEAN — shipped 2026-11-19 (v0.27)
 
-**Milestone**: v0.27
-**Goal:** Tracked files that nothing reads are found by consumer, not by name, and removed one group at a time.
-**Requirements**: CLEAN-01, CLEAN-04
-**Depends on:** none. `docs/` is EXCLUDED from the census until Phases 166 and 167 are merged (decision 2026-11-14).
-**Success criteria:**
-1. A tested script (`tools/unreferenced.py`, in the repo) classifies every tracked file by reference count and dynamic-access flag (directory globbed or listed by code); no flagged file is removed without a recorded hand check; `ask-user` rows wait for the user.
-2. Each removal group is one commit, with the touched modules compiling and per-testcase counts equal except the removed tests, whose list must equal the compare's missing-test output exactly.
-3. No Arrow source is vendored: the 28 files are generated from a clone pinned by one `kettleArrowPin` property (a pin separate from the Phase 205 census release), byte-identical to the original vendor commit and token-identical to the tree on main (spike 2026-11-15: main was reformatted after vendoring, 26 of 28 files differ in layout), the Arrow-facing tests keep their assertions with the configuration cache, the baseline numbers and KDoc line citations are re-measured and re-derived on raw upstream, and an offline run fails with a clear message instead of skipping.
-**Plans:** 3 plans
-
-Plans:
-- [x] 189-01-PLAN.md — reference-finder script and census
-- [x] 189-02-PLAN.md — group-by-group removal with parity
-- [ ] 189-03-PLAN.md — replace the 30 vendored Arrow 2.2.3 files with a pinned sparse clone fetched by a cacheable Gradle task (spike done 2026-11-15 and amended: token-level equivalence, re-derived line citations, re-measured baseline, offline failure text; wire, delete; baseline kept outside the tree)
-
-### Phase 190: CLEAN-RESIDUE-01 — Planning Residue and Comment Hygiene
-
-**Milestone**: v0.27
-**Goal:** No tracked file outside `.planning` cites a phase, milestone label, requirement ID, rule ID or planning path except in the written allowed places, and comments keep only a non-obvious why.
-**Requirements**: CLEAN-02
-**Depends on:** 190-01 depends on nothing (pure census, starts first); 190-02 on 190-01 (docs/ also on Phases 166/167); 190-03 on 190-01, 190-02, Phase 188 (all plans settled) and the Phase 151 PRs touching the same engine files.
-**Success criteria:**
-1. A tested residue script in the repo (`scripts/check-residue.py`, allow-list `scripts/residue-allowlist.txt`) enumerates every hit (18 files, 10 Kotlin hits at planning time) with an action and has a `--check` mode for CI.
-2. Non-code files are cleaned with `.gitignore` non-comment lines byte-identical and the CI job graph unchanged.
-3. Source comments are reworded or deleted per the comment rule; the 8 residue-named tests are renamed with a rename table and per-testcase compare passes under it; javap differences=0 for touched main modules only (non-code files: CI job-graph diff; test-only modules: rename table).
-4. Residue in the untracked `.claude/skills` is listed for the user.
-**Plans:** 3 plans
-
-Plans:
-- [x] 190-01-PLAN.md — residue script (`scripts/check-residue.py`) and census (dropped by user decision 2026-11-16: the script PR was closed unmerged; the citations were removed by hand instead)
-- [x] 190-02-PLAN.md — non-code files (build, CI, docs, examples, .gitignore)
-- [x] 190-03-PLAN.md — source comments, test renames, local skills list
-
-### Phase 191: CLEAN-GATE-01 — Repository Hygiene and the Grep Gate
-
-**Milestone**: v0.27
-**Goal:** Stale worktrees, branches and ignore patterns are pruned as the user approves, and a CI gate keeps planning residue from returning.
-**Requirements**: CLEAN-03
-**Depends on:** 191-01 none; 191-02 `autonomous: false` with a `checkpoint:decision` for the user's approved delete list; 191-03 needs 190-01, 190-03 and 191-02 (Phase 190 green); the gate script `scripts/check-residue.py` comes from 190-01. Absorbs Phase 999.5.
-**Success criteria:**
-1. An inventory lists every worktree (dirty, merged, open PR), branch and tag with a proposed action; nothing is deleted without the user's list; `origin/planning` and open-PR branches are never touched; `git branch -d` only.
-2. `.gitignore` is audited pattern by pattern; no tracked-but-ignored file remains.
-3. A lint-job step fails on residue patterns outside the allowed-place file, proven by a red run (injected `Phase 12`) before a green run; no new job.
-**Plans:** 3 plans
-
-Plans:
-- [x] 191-01-PLAN.md — inventory of worktrees, branches, tags and ignore patterns
-- [x] 191-02-PLAN.md — approved pruning
-- [x] 191-03-PLAN.md — grep gate in CI, red then green (dropped by user decision 2026-11-19: no grep gate; not executed)
+Phase details moved to [`.planning/milestones/v0.27-ROADMAP.md`](milestones/v0.27-ROADMAP.md); phase files stay in `.planning/phases/189-*`, `190-*`, `191-*`.
 
 
 ### Phase 195: PUBLISH-01 — Release Version and Artifact Set
@@ -1869,14 +1715,8 @@ Plans:
 
 ## v0.25 Requirements
 
-- [x] **PINS-01** (Phase 177): A census ties every pin and every `@Disabled` test to its flip condition, its gap group and an owning phase; every row is marked ran (assertion flipped, symptom recorded) or read, and none stays unclear.
-- [x] **PINS-02** (Phase 177): CI fails when a `@Disabled`/`@Ignore` or a source marker appears without a well-formed `KNOWN-GAP: <reason>; flips when <condition>` and when the pin count exceeds a committed budget (ratchet); the 999.4 spike tests are an explicit allow-list.
-- [x] **PINS-03** (Phase 178): A Scala implementor can call plain and defaulted members of a derived Kotlin interface, and delegated primitive-bound generic var setters link; the 3 pins flip to passing tests.
-- [x] **PINS-04** (Phase 179): `Point(1)` on a class with a defaulted constructor parameter compiles and runs via a reduced-arity companion apply; the pin flips.
-- [x] **PINS-05** (Phase 180): Types declared inside a Kotlin companion are reachable from Scala through the companion object, and a real class with a non-identifier name is refused early with a diagnostic (user decision 2026-11-14); the pins (with -jar twins) flip.
-- [x] **PINS-06** (Phase 181): Every remaining pin is classified (stale, intended negative, upstream-blocked, real gap); stale ones are deleted, intended negatives become documented non-pins.
-- [x] **PINS-07** (Phase 181): The pin budget is 0 for own-work gaps (upstream-blocked ones counted apart under `KNOWN-GAP-UPSTREAM`, user decision 2026-11-14; larger real gaps are listed for the next milestone); the guard enforces it.
-- [x] **PINS-08** (Phase 182): `DeepRuntimeBackingSpecTest` and `DeepTreePicklerTest` are enabled at a reduced depth with a growth-rate assertion after the pickler fix removes the cubic re-copy, with the pickle byte-equality regression test; backlog 999.2 closes.
+Shipped 2026-11-19; PINS-01..08 are archived in [`.planning/milestones/v0.25-REQUIREMENTS.md`](milestones/v0.25-REQUIREMENTS.md).
+
 
 ## 4. Requirements (add under "v0.26 Requirements" / "v0.27 Requirements" headings, same style as DOCS-05)
 
@@ -1885,12 +1725,8 @@ Plans:
 - [x] **REFAC3-03** (Phase 187): Reinvented wheels are replaced only after an equivalence verdict backed by a characterisation test.
 - [x] **REFAC3-04** (Phase 188): The largest engine functions and files are split along documented seams; the pickler is proven by a TASTY hash snapshot, the rest by javap and test parity.
 - [x] **REFAC3-SUPPRESS-01** (Phase 192): Every suppress in the repo (arrow vendored fixtures excluded) is removed or justified with a comment, and a CI guard with a one-way ceiling keeps it that way.
-- [x] **CLEAN-01** (Phase 189): Tracked files without a consumer are removed group by group, found by reference and dynamic-access analysis.
-- [x] **CLEAN-02** (Phase 190): No planning residue or narration comments remain outside the allowed places; test renames are proven by a rename table.
-- [x] **CLEAN-04** (Phase 189): The vendored Arrow 2.2.3 source tree is replaced by a pinned, cacheable, configuration-cache-safe test-time clone; the coverage baseline is kept as a pin-checked file and no test changes what it asserts.
-- [x] **CLEAN-03** (Phase 191): Stale worktrees, branches and ignore patterns are pruned as approved. The CI grep gate originally part of this requirement was dropped by the user 2026-11-19.
 
-Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3-SUPPRESS-01 192 (Complete 2026-11-17), CLEAN-01 189, CLEAN-02 190, CLEAN-03 191, CLEAN-04 189 (the rest Pending).
+Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3-SUPPRESS-01 192 (Complete 2026-11-17). CLEAN-01..04 (v0.27, shipped 2026-11-19) are archived in [`.planning/milestones/v0.27-REQUIREMENTS.md`](milestones/v0.27-REQUIREMENTS.md).
 
 
 - [ ] **PUBLISH-01** (Phase 195): A release version is derived from a `vX.Y.Z[-pre]` tag by a tested script and accepted by the build only as an explicit `-PreleaseVersion`; every publishable module produces main, sources and javadoc jars, POM and module metadata, enforced by the publication checker; the default snapshot build is unchanged.

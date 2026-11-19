@@ -21,6 +21,37 @@ narrowing pass (about 78 declarations made internal, no regenerated API-DIFF.md)
 feature work (`as?` 31 to 41, `mutable*Of` 87 to 117, `.let {` 105 to 131); one `mutable*Of` point unattributed;
 IDIOM-07 had no requirement line. Archive in `milestones/v0.30-ROADMAP.md` and `milestones/v0.30-REQUIREMENTS.md`.
 
+## v0.27 Repository Cleanup (Shipped: 2026-11-19)
+
+**Phases completed:** 3 phases (189-191), 8 plans with a SUMMARY (191-03 dropped by the user). No audit. Timeline: 2026-11-14 → 2026-11-19.
+
+**Delivered:** Tracked files without a consumer found by a reference census and removed group by group; the 28 vendored
+Arrow 2.2.3 files replaced by a pinned, cacheable test-time sparse clone (`kettleArrowPin`; PR #199); planning residue
+and narration comments removed from code, tests, docs and build files, with a rename table for the renamed tests;
+stale worktrees, branches and ignore patterns pruned from the user's approved list. Main CI run 44624177340 on merge
+commit 195be5be7 is green.
+
+**Accepted deviations (user):** the residue script PR was closed unmerged (2026-11-16) and the citations were removed by
+hand; the CI grep gate (plan 191-03) was dropped (2026-11-19), so the repo keeps no residue checker.
+
+**Known debt:** no milestone audit; no VERIFICATION.md for phases 189-191. Archive in `milestones/v0.27-ROADMAP.md`
+and `milestones/v0.27-REQUIREMENTS.md`.
+
+## v0.25 Pins to Zero (Shipped: 2026-11-19)
+
+**Phases completed:** 6 phases (177-182), 11 plans, all with a SUMMARY. No audit. Timeline: 2026-11-14 → 2026-11-19.
+
+**Delivered:** A census of every pin and `@Disabled` test with a one-way CI guard and budget file (PR #64); interface
+static forwarders and delegated generic var setters; reduced-arity companion apply (`Point(1)`); companion-nested types
+re-homed on the Scala companion and a non-identifier real class refused early; stale and intended-negative pins turned
+into documented tests, with the own-work pin budget at 0 and upstream-blocked pins (scala/scala3#27176) counted apart
+under `KNOWN-GAP-UPSTREAM`; the Deep nested-object tests re-enabled at a reduced depth after the pickler fix
+(PRs #123 and #132; `test-rest` from about 10 min and red on 3.9.0 to about 2 min 30 s and green). Main CI run
+44624177340 on merge commit 195be5be7 is green.
+
+**Known debt:** no milestone audit; no VERIFICATION.md for phases 177-182; larger real gaps found by the census are
+listed for the next fix milestone. Archive in `milestones/v0.25-ROADMAP.md` and `milestones/v0.25-REQUIREMENTS.md`.
+
 ## v0.26 Refactor, Cleanup & Idiomatic Kotlin III (Shipped: 2026-11-19)
 
 **Phases completed:** 5 phases (185-188, 192), 18 plans, all with a SUMMARY. Audit: tech_debt, no blockers
