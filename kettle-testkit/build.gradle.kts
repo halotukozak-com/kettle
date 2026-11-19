@@ -61,14 +61,6 @@ val arrowCensusModules: List<Pair<String, String>> =
         .map { (artifact, packaging) -> artifact to packaging }
         .toList()
 
-// Libraries a published module needs at run time but its POM does not declare (the host supplies them):
-// without them the probe would count a missing class path entry as a Kettle gap.
-val arrowCensusExtraDependencies: Map<String, List<String>> =
-    mapOf(
-        "arrow-core-retrofit" to listOf("com.squareup.retrofit2:retrofit:3.0.0"),
-        "arrow-optics-compiler-plugin" to listOf("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21"),
-    )
-
 val arrowCensusProbes: Map<String, Configuration> =
     arrowCensusModules.associate { (artifact, _) -> artifact to resolvableProbe("arrowCensusProbe-$artifact") }
 
@@ -125,6 +117,14 @@ val kettleKotlinLine24Version: String =
 val kettleKotlinLine21Version: String =
     findTypedProperty<String>("kettleKotlinLine21Version")
         ?: error("kettleKotlinLine21Version (gradle.properties) is not set")
+
+// Libraries a published module needs at run time but its POM does not declare (the host supplies them):
+// without them the probe would count a missing class path entry as a Kettle gap.
+val arrowCensusExtraDependencies: Map<String, List<String>> =
+    mapOf(
+        "arrow-core-retrofit" to listOf("com.squareup.retrofit2:retrofit:3.0.0"),
+        "arrow-optics-compiler-plugin" to listOf("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kettleKotlinLine24Version"),
+    )
 
 // The plain-kotlinc toy library the consumer-side spike points Kettle at. Its own
 // source set so that "this build has no com.halotukozak dependency" is grep-assertable in one place, and so
