@@ -750,6 +750,25 @@ class Scala3TypeMappingTest {
     }
 
     @Test
+    fun `a star projected argument of a non-Array class keeps the applied type with a wildcard argument`() {
+        val ref = KTypeRef(NES("kettle.core"), NES("Shelf"), typeArguments = [KTypeRef.STAR_PROJECTION])
+        Scala3TypeMapping.unrepresentableReason(ref).shouldBeNull()
+        ref.toScala3() shouldEqual
+            Scala3TypeRef(NES("kettle.core"), NES("Shelf"), [Scala3TypeRef.ANY_REF_WILDCARD])
+        ref.toScala3().descriptor() shouldEqual Descriptor("Lkettle/core/Shelf;")
+    }
+
+    @Test
+    fun `a wildcard next to a real argument keeps both slots in order`() {
+        val ref = KTypeRef(
+            NES("kettle.core"),
+            NES("Pairing"),
+            typeArguments = [KTypeRef.STRING, KTypeRef.STAR_PROJECTION],
+        )
+        ref.toScala3().typeArguments shouldEqual [Scala3TypeRef.STRING, Scala3TypeRef.ANY_REF_WILDCARD]
+    }
+
+    @Test
     fun `a kotlin Array carrying no type argument is an internal invariant failure`() {
         shouldThrow<IllegalStateException> { KTypeRef(NES("kotlin"), NES("Array")).toScala3() }
     }

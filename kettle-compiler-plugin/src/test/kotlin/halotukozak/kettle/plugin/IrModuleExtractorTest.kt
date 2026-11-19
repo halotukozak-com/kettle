@@ -176,20 +176,32 @@ class IrModuleExtractorTest {
         ref.typeArguments shouldEqual listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Nothing")))
     }
 
-    // KNOWN-GAP: Invariant star projection dropped on IR path; flips when invariant star projection gets a safe representation
     @Test
-    fun `a star projection against an invariant parameter is still dropped, no single type is sound for it on the IR path`() {
+    fun `a star projection against an invariant parameter keeps its slot as a wildcard on the IR path`() {
         val ref = starProbeParamType("shelf")
 
-        ref.typeArguments.shouldBeEmpty()
+        ref.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION)
     }
 
-    // KNOWN-GAP: Bounded covariant star projection dropped; flips when invariant star projection gets a safe representation
     @Test
-    fun `a star projection against an explicitly bounded covariant parameter is still dropped on the IR path`() {
+    fun `a star projection against an explicitly bounded covariant parameter keeps its slot as a wildcard on the IR path`() {
         val ref = starProbeParamType("labelled")
 
-        ref.typeArguments.shouldBeEmpty()
+        ref.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION)
+    }
+
+    @Test
+    fun `a star projection against a java class keeps its slot as a wildcard on the IR path`() {
+        val file = extract("JavaStar.kt", "class JavaStar { fun call(c: java.util.concurrent.Callable<*>): Int = 1 }")
+        val ref = file.classes
+            .single { it.simpleName == NES("JavaStar") }
+            .functions
+            .single { it.name == NES("call") }
+            .valueParameters
+            .single()
+            .type
+
+        ref.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION)
     }
 
     // KNOWN-GAP: Stdlib star projection dropped; flips when invariant star projection gets a safe representation

@@ -1,5 +1,6 @@
 package halotukozak.kettle.model.intermediate
 
+import halotukozak.kettle.model.intermediate.KTypeRef.starProjectionArgument
 import halotukozak.kettle.model.intermediate.KTypeRef.starProjectionSubstitute
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
@@ -102,6 +103,32 @@ class KTypeRefTest {
     fun `the kotlin dot prefix check does not exclude a package that merely starts with the letters kotlin`() {
         KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")) shouldEqual
             starProjectionSubstitute(NES("kotlinx.html"), KVariance.OUT, boundedOnlyByAny = true)
+    }
+
+    @Test
+    fun `a star argument keeps the sound substitute when there is one`() {
+        starProjectionArgument(NES("kettle.core"), KVariance.OUT, boundedOnlyByAny = true) shouldEqual KTypeRef.ANY
+        starProjectionArgument(NES("kettle.core"), KVariance.IN, boundedOnlyByAny = false) shouldEqual KTypeRef.NOTHING
+    }
+
+    @Test
+    fun `a star argument with no sound substitute is the wildcard`() {
+        starProjectionArgument(NES("kettle.core"), KVariance.INVARIANT, boundedOnlyByAny = true) shouldEqual
+            KTypeRef.STAR_PROJECTION
+        starProjectionArgument(NES("kettle.core"), KVariance.OUT, boundedOnlyByAny = false) shouldEqual
+            KTypeRef.STAR_PROJECTION
+    }
+
+    @Test
+    fun `a star argument of an unresolved parameter is the wildcard`() {
+        starProjectionArgument(NES("java.util.concurrent"), variance = null, boundedOnlyByAny = false) shouldEqual
+            KTypeRef.STAR_PROJECTION
+    }
+
+    @Test
+    fun `a star argument of a kotlin target has no argument at all`() {
+        starProjectionArgument(NES("kotlin.collections"), KVariance.INVARIANT, boundedOnlyByAny = true).shouldBeNull()
+        starProjectionArgument(NES("kotlin"), variance = null, boundedOnlyByAny = false).shouldBeNull()
     }
 
     @Test

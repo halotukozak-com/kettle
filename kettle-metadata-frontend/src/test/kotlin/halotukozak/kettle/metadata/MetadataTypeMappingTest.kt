@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmType
 import kotlin.metadata.KmTypeParameter
+import kotlin.metadata.KmTypeProjection
 import kotlin.metadata.KmVariance
 import kotlin.metadata.Visibility
 import kotlin.metadata.isSecondary
@@ -136,17 +137,29 @@ class MetadataTypeMappingTest {
     }
 
     @Test
-    fun `a star projection against an invariant parameter is still dropped, no single type is sound for it`() {
+    fun `a star projection against an invariant parameter keeps its slot as a wildcard`() {
         val ref = starProbeParamType("shelf")
 
-        ref.typeArguments shouldEqual emptyList<KTypeRef>()
+        ref.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION)
     }
 
     @Test
-    fun `a star projection against an explicitly bounded covariant parameter is still dropped`() {
+    fun `a star projection against an explicitly bounded covariant parameter keeps its slot as a wildcard`() {
         val ref = starProbeParamType("labelled")
 
-        ref.typeArguments shouldEqual emptyList<KTypeRef>()
+        ref.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION)
+    }
+
+    @Test
+    fun `a star projection against a java class keeps its slot as a wildcard`() {
+        val type = KmType().apply {
+            classifier = KmClassifier.Class("java/util/concurrent/Callable")
+            arguments.add(KmTypeProjection.STAR)
+        }
+
+        val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toKotlin() } }
+
+        ref.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION)
     }
 
     @Test
