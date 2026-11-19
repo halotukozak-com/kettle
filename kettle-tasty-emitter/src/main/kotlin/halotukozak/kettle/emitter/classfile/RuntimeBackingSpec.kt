@@ -49,9 +49,8 @@ enum class DefaultReceiverSource {
 }
 
 /**
- * One `data class` variant per runtime shape, replacing an earlier flat `data class` + discriminator enum:
- * Kotlin's own exhaustive `when (spec) { is X -> ... }` dispatches instead, and each variant below carries
- * only the fields its own shape uses -- see each variant's own KDoc for what it backs and why.
+ * One `data class` variant per runtime shape: Kotlin's own exhaustive `when (spec) { is X -> ... }`
+ * dispatches, and each variant below carries only the fields its own shape uses.
  *
  * What this spec records that a `.class` file alone cannot: `IrGenerationExtension` time is when Kettle
  * knows a declaration is a data class or enum; post-compile time --
@@ -62,7 +61,7 @@ enum class DefaultReceiverSource {
  * The model (this file) is deliberately separate from the logic that builds and persists it:
  * `RuntimeBackingSpecBuilders.kt` holds `allFor`/`of`/`facadeForwarders` and every variant builder,
  * `RuntimeBackingSpecCodec.kt` holds `render`/`parse`/`sidecarKindTag`. Both extend
- * `RuntimeBackingSpec.Companion` so every `RuntimeBackingSpec.xxx(...)` call site keeps working unchanged.
+ * `RuntimeBackingSpec.Companion`.
  */
 sealed interface RuntimeBackingSpec {
     val rootInternalName: JvmInternalName
@@ -278,10 +277,8 @@ sealed interface RuntimeBackingSpec {
      * supplied local slot otherwise — pushes [mask], pushes a `null` marker, and `INVOKESTATIC`s kotlinc's
      * own real `<name>$default` on [hostInternalName]
      * — see [DefaultForwarderRuntimeBacking.emitBody]. Every one of these new methods is an INSTANCE
-     * method (never `static`), whether it lands on a Kettle-authored facade/module/companion class (whose
-     * own singleton is this method's `this`) or directly on a real root class (whose own instance is this
-     * method's `this`) — [receiverSource] says how the SEPARATE, real `$default` receiver argument (if the
-     * ORIGINAL Kotlin function is an instance member) is obtained, never what this new method's own kind is.
+     * method (never `static`); [receiverSource] says how the SEPARATE, real `$default` receiver argument (if
+     * the ORIGINAL Kotlin function is an instance member) is obtained.
      */
     data class DefaultForwarder(
         /** Scala-visible name of this new method. */
@@ -333,10 +330,8 @@ sealed interface RuntimeBackingSpec {
      * [realMethodName] on [hostInternalName], and returns its result directly — see
      * [OperatorAliasRuntimeBacking.emitBody]. Every one of these new methods is an INSTANCE method (never
      * `static`: a Kotlin operator convention function always needs a receiver, so [receiverSource] is never
-     * [DefaultReceiverSource.NONE] in practice), whether it lands on a Kettle-authored facade/module/
-     * companion class or directly on a real root class — [receiverSource] says how the SEPARATE, real
-     * receiver this new method calls [realMethodName] ON is obtained, never what this new method's own kind
-     * is.
+     * [DefaultReceiverSource.NONE] in practice); [receiverSource] says how the SEPARATE, real receiver this
+     * new method calls [realMethodName] ON is obtained.
      */
     data class OperatorAlias(
         /**
@@ -370,9 +365,8 @@ sealed interface RuntimeBackingSpec {
      * one whose index is in [paramBridgedIndices] first -- calls the real host method under [hostDescriptor]
      * (bare `java.lang.Object` at those same positions, [hostInternalName]/[hostName]'s own real, measured
      * shape), `INVOKESTATIC kotlin/Result.box-impl` on the raw result when [returnBridged], and returns —
-     * see [DirectBoxBridgeRuntimeBacking.emitBody]. Every one of these new methods is an INSTANCE method,
-     * whether it lands on a Kettle-authored facade/module/companion class or directly on a real root class
-     * — [receiverSource] says how the SEPARATE, real receiver this new method calls the host ON is obtained
+     * see [DirectBoxBridgeRuntimeBacking.emitBody]. Every one of these new methods is an INSTANCE method;
+     * [receiverSource] says how the SEPARATE, real receiver this new method calls the host ON is obtained
      * (or [DefaultReceiverSource.NONE] for a static real host, e.g. a top-level function).
      */
     data class DirectBoxBridge(
@@ -483,7 +477,7 @@ sealed interface RuntimeBackingSpec {
          * TASTY-visible name (called with no `get`
          * prefix, e.g. `defaultOrigin`) never matches the JavaBean-style getter kotlinc actually compiles a
          * Kotlin property to (`getDefaultOrigin`) — forwarding under the WRONG name is exactly what produced
-         * a real, reproduced `NoSuchMethodError` before this field existed.
+         * a real `NoSuchMethodError`.
          */
         val hostName: NonEmptyString = name,
         /**
@@ -528,9 +522,8 @@ sealed interface RuntimeBackingSpec {
          * `kotlin.Result<T>` -- see [RuntimeBackingSpec.SuspendForward]'s own KDoc and
          * [DirectBoxBridgeRuntimeBacking.emitSuspendCheckedBoxReturn]. Always false for every
          * non-suspend [Forwarder] -- an ordinary function's own return-position bridge is
-         * [DirectBoxBridge]'s job instead, which needs a genuinely different method (a real descriptor
-         * divergence at the return position, never present here since a suspend function's real ABI return
-         * is already bare `Object` on both [descriptor] and [hostDescriptor]).
+         * [DirectBoxBridge]'s job instead (a suspend function's real ABI return is already bare `Object` on
+         * both [descriptor] and [hostDescriptor]).
          */
         val directBridgeReturn: Boolean = false,
         /**
