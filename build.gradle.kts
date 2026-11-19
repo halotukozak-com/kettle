@@ -83,6 +83,25 @@ val publishableModules = setOf(
 // line) has been applied — so `hasPlugin` would see it as absent every time.
 val pluginMarkerModules = setOf("kettle-gradle-plugin")
 
+val moduleDescriptions = mapOf(
+    "kettle-model" to "Language-neutral intermediate representation of Kotlin declarations and the Scala 3 tree model used by Kettle.",
+    "kettle-util" to "Shared utility types and early-return helpers used across the Kettle modules.",
+    "kettle-mapper" to "Pure Kotlin-to-Scala-3 semantic translation over the Kettle model.",
+    "kettle-tasty-emitter" to "TASTy writer and JVM class-file runtime backing for Kotlin declarations mapped to Scala 3.",
+    "kettle-compiler-plugin" to "Kotlin compiler plugin that derives Scala 3 TASTy from Kotlin sources during compilation.",
+    "kettle-gradle-plugin" to "Gradle plugins that derive Scala 3 TASTy from Kotlin sources and from compiled Kotlin dependencies.",
+    "kettle-consumer" to "Derives Scala 3 TASTy for already-compiled Kotlin jars on a consumer classpath.",
+    "kettle-metadata-frontend" to "Reconstructs the Kettle model from the Kotlin metadata and bytecode of an already-compiled jar.",
+    "kettle-consumer-support" to "Build-tool-agnostic support library shared by the Kettle consumer-side build plugins.",
+    "kettle-runtime" to "Scala-side runtime bridge for calling Kotlin suspend functions derived by Kettle.",
+)
+
+val pomUrl = "https://github.com/halotukozak-com/kettle"
+val pomScmConnection = "scm:git:https://github.com/halotukozak-com/kettle.git"
+val pomScmDeveloperConnection = "scm:git:ssh://git@github.com/halotukozak-com/kettle.git"
+val licenseName = "Apache-2.0"
+val licenseUrl = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+
 subprojects {
     if (name in publishableModules) {
         // withId, not a bare apply: components["java"] does not exist until the Kotlin JVM plugin has been
@@ -99,6 +118,36 @@ subprojects {
                 repositories.maven {
                     name = "kettleTestRepo"
                     url = kettleTestRepoDir.get().asFile.toURI()
+                }
+                val moduleName = name
+                val moduleDescription = moduleDescriptions.getValue(moduleName)
+                publications.withType<MavenPublication>().configureEach {
+                    val isMarker = name.endsWith("PluginMarkerMaven")
+                    pom {
+                        if (!isMarker) {
+                            this.name = moduleName
+                            description = moduleDescription
+                        }
+                        url = pomUrl
+                        licenses {
+                            license {
+                                name = licenseName
+                                url = licenseUrl
+                            }
+                        }
+                        developers {
+                            developer {
+                                id = "halotukozak"
+                                name = "Bartłomiej Kozak"
+                                url = "https://github.com/halotukozak"
+                            }
+                        }
+                        scm {
+                            url = pomUrl
+                            connection = pomScmConnection
+                            developerConnection = pomScmDeveloperConnection
+                        }
+                    }
                 }
             }
         }
