@@ -281,11 +281,13 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         underlyingFieldName,
         returnBridged,
         paramBridgedIndices,
+        hostDescriptor,
     ) in valueClassMemberBridges
     ) {
         val bridgeSuffix = if (returnBridged || paramBridgedIndices.isNotEmpty()) {
             " ${if (returnBridged) 1 else 0} " +
-                (if (paramBridgedIndices.isEmpty()) "-" else paramBridgedIndices.sorted().joinToString(","))
+                (if (paramBridgedIndices.isEmpty()) "-" else paramBridgedIndices.sorted().joinToString(",")) +
+                (hostDescriptor?.let { " $it" } ?: "")
         } else {
             ""
         }

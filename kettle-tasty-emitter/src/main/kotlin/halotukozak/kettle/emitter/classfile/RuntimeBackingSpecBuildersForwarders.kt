@@ -5,6 +5,7 @@
 package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.emitter.VarargOverloadDisambiguation
+import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.BoxedReturn
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CtorDefaultForwarder
@@ -252,9 +253,38 @@ internal fun buildValueClassMemberBridge(
                 underlyingFieldName = underlyingFieldName,
                 returnBridged = def.directBridgeReturn,
                 paramBridgedIndices = bridgedParams.toSet(),
+                hostDescriptor = ifOrNull(def.bridgesGenericValueClass()) {
+                    genericHostDescriptor(def, descriptors.facade, bridgedParams.toSet(), leadingCount)
+                },
             )
         }
     }
+}
+
+/**
+ * The descriptor kotlinc compiled [def]'s member to, minus the receiver: [facade] with the erased underlying type
+ * at every bridged position, `Object` where the underlying type is not known.
+ */
+private fun genericHostDescriptor(
+    def: Scala3DefDef,
+    facade: Descriptor,
+    bridgedIndices: Set<Int>,
+    leadingCount: Int,
+): Descriptor {
+    val type = Type.getMethodType(facade)
+
+    fun underlyingAt(key: Int) =
+        def.directBridgeUnderlying[key]?.let(JvmDescriptors::descriptorOf) ?: "Ljava/lang/Object;"
+
+    val params = type.argumentTypes.mapIndexed { index, argType ->
+        if (index in bridgedIndices) underlyingAt(index - leadingCount) else argType.descriptor
+    }
+    val returnDescriptor = if (def.directBridgeReturn) {
+        underlyingAt(Scala3DefDef.BRIDGE_RETURN)
+    } else {
+        type.returnType.descriptor
+    }
+    return Descriptor("(${params.joinToString("")})$returnDescriptor")
 }
 
 /**

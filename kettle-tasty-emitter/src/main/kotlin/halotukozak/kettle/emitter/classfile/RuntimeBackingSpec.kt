@@ -425,6 +425,13 @@ public sealed interface RuntimeBackingSpec {
         val returnBridged: Boolean = false,
         /** 0-based indices into [descriptor]'s parameter list that hold a direct `kotlin.Result` and need `unbox-impl` before the real call. */
         val paramBridgedIndices: Set<Int> = [],
+        /**
+         * The descriptor of the real host member when a bridged position is a generic value class: [descriptor]
+         * with the erased underlying type (`List` for `NonEmptyList`) at every bridged position, which tells
+         * same-named overloads apart. Null when every bridged position is a `kotlin.Result`, which erases to
+         * `Object`.
+         */
+        val hostDescriptor: Descriptor? = null,
     )
 
     /**
