@@ -16,7 +16,10 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
 import java.nio.file.Path
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class DerivedSurfaceScalacTest {
     private val fixtureJar: Path = Path.of(System.getProperty("kettle.surfaceFixture.jar").shouldNotBeNull())
@@ -154,5 +157,58 @@ class DerivedSurfaceScalacTest {
         failure.cause shouldEqual "E008 Not Found Error"
         failure.detail shouldContain "doesNotExist"
         report.ok shouldHaveSize real.size - report.unreferenced.size
+    }
+
+    /**
+     * Scala forbids a package-level function and a package of one name in one compilation, so the two halves are
+     * compiled apart and joined into one jar, the shape a Kotlin library produces for `fun shadowed` next to a
+     * package `shadowed`.
+     */
+    private fun shadowedJar(tmp: Path): Path {
+        val function = ScalaOracle.compile(
+            mapOf(
+                "Shadow.scala" to "package scratch\n" +
+                    "def shadowed(a: String): String = a\n" +
+                    "def plain(a: String): String = a\n",
+            ),
+            tmp.resolve("function-out"),
+        )
+        val sibling = ScalaOracle.compile(
+            mapOf("Inner.scala" to "package scratch.shadowed\nclass Inner\n"),
+            tmp.resolve("package-out"),
+        )
+        withClue({ function.output + sibling.output }) { (function.success && sibling.success) shouldEqual true }
+        val jar = tmp.resolve("shadowed.jar")
+        ZipOutputStream(Files.newOutputStream(jar)).use { zip ->
+            for (root in [function.outDir, sibling.outDir]) {
+                Files.walk(root).use { paths ->
+                    paths.filter { Files.isRegularFile(it) }.forEach { file ->
+                        zip.putNextEntry(ZipEntry(root.relativize(file).joinToString("/")))
+                        zip.write(Files.readAllBytes(file))
+                        zip.closeEntry()
+                    }
+                }
+            }
+        }
+        return jar
+    }
+
+    @Test
+    fun `a function named like a sibling package is referenced through its facade and compiles`(
+        @TempDir tmp: Path,
+    ) {
+        val jar = shadowedJar(tmp)
+        val classpath = ScalaOracle.classpathEntries
+        val members = DerivedSurfaceScalac.listMembers(jar, classpath)
+
+        val shadowed = members.single { it.id == "scratch.Shadow\$package.shadowed" }
+        val plain = members.single { it.id == "scratch.Shadow\$package.plain" }
+        shadowed.form shouldEqual ReferenceForm.Value("scratch.Shadow\$package.shadowed(???)")
+        plain.form shouldEqual ReferenceForm.Value("scratch.plain(???)")
+
+        val report = DerivedSurfaceScalac.check(members, [jar] + classpath, tmp.resolve("check"))
+
+        withClue({ "failures: ${report.failed}" }) { report.failed.shouldBeEmpty() }
+        report.ok.map { it.member } shouldContain "scratch.Shadow\$package.shadowed"
     }
 }
