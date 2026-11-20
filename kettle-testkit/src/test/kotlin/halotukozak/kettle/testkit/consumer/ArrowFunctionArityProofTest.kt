@@ -5,7 +5,6 @@ import halotukozak.kettle.testkit.DerivedSurfaceScalac
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -54,7 +53,7 @@ class ArrowFunctionArityProofTest {
         }
 
         (report.ok.size + report.unreferenced.size + report.failed.size) shouldEqual members.size
-        report.ok.any { "partially22Effect" in it.member } shouldBe true
-        report.failed.none { "Function23" in it.detail } shouldBe true
+        report.ok.any { "partially22Effect" in it.member } shouldEqual true
+        report.failed.none { "Function23" in it.detail } shouldEqual true
     }
 }
