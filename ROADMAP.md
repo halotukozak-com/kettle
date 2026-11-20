@@ -1057,7 +1057,7 @@ Plans:
 
 Plans:
 - [x] 207-01-PLAN.md — members declared inside a generic value class (30 declarations); PR #253 merged as fb03ec92f, main green on ffc16721a (run 44752482825)
-- [ ] 207-02-PLAN.md — vararg parameter beside a generic value class return (4)
+- [x] 207-02-PLAN.md — vararg parameter beside a generic value class return (4)
 - [ ] 207-03-PLAN.md — nullable generic value class over a reference underlying (5)
 - [ ] 207-04-PLAN.md — abstract function with a generic value class parameter, and the jackson deserializer overrides (measure first)
 - [ ] 207-05-PLAN.md — closure: census re-run, smoke, known-gap pins and docs (after 01-04 are merged)
