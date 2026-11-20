@@ -1180,6 +1180,26 @@ class ValueClassMappingTest {
     }
 
     @Test
+    fun `a vararg function returning a generic value class keeps the repeated parameter and ships bridge-marked`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("makeAll"),
+                boxOfStringRef,
+                valueParameters = [
+                    KValueParam(NES("head"), KTypeRef.STRING),
+                    KValueParam(NES("tail"), KTypeRef.STRING, varargElementType = KTypeRef.STRING),
+                ],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val makeAll = topLevelMethod(result, "makeAll")
+        makeAll.returnType shouldEqual boxOfStringRef.toScala3()
+        makeAll.directBridgeReturn.shouldBeTrue()
+        val tail = makeAll.params.last()
+        tail.isVararg.shouldBeTrue()
+    }
+
+    @Test
     fun `a generic value class receiver ships bridge-marked`() {
         val result = mapTopLevel(
             KFunctionDecl(

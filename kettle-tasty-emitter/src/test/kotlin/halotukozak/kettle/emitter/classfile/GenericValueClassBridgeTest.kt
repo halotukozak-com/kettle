@@ -143,6 +143,47 @@ class GenericValueClassBridgeTest {
             )
     }
 
+    private val makeAll = Scala3DefDef(
+        name = NES("makeAll"),
+        returnType = boxOfString,
+        params = [
+            Scala3Param(NES("head"), Scala3TypeRef.STRING),
+            Scala3Param(NES("tail"), Scala3TypeRef.array(Scala3TypeRef.STRING), isVararg = true),
+        ],
+        jvmOwnerInternalName = facadeInternalName,
+        valueClassMangledHost = true,
+        directBridgeReturn = true,
+    )
+
+    @Test
+    fun `a vararg function returning a boxed value converts the Seq to the host array before the call`() {
+        val host = stubHostBytes(
+            facadeInternalName.toString(),
+            StubMethod("makeAll", "(Ljava/lang/String;[Ljava/lang/String;)Ljava/lang/Object;", isStatic = true),
+        )
+        for (roundTrip in listOf(false, true)) {
+            val bytes = moduleBytes(applyFacade(facadeUnit(makeAll), host, roundTrip))
+
+            instructionsOf(
+                bytes,
+                "makeAll",
+                "(Ljava/lang/String;Lscala/collection/immutable/Seq;)Lkettle/sample/Box;",
+            ) shouldEqual
+                listOf(
+                    "VAR_${Opcode.ALOAD} 1",
+                    "VAR_${Opcode.ALOAD} 2",
+                    "INSN_${Opcode.DUP}",
+                    "OP_${Opcode.INVOKEINTERFACE} scala/collection/immutable/Seq.size()I",
+                    "INSN_${Opcode.DUP_X1}",
+                    "OP_${Opcode.INVOKEINTERFACE} scala/collection/immutable/Seq.copyToArray(Ljava/lang/Object;)I",
+                    "INSN_${Opcode.POP}",
+                    "INVOKESTATIC kettle/sample/BoxKt.makeAll(Ljava/lang/String;[Ljava/lang/String;)Ljava/lang/Object;",
+                    "INVOKESTATIC $boxInternalName.box-impl(Ljava/lang/Object;)L$boxInternalName;",
+                    "INSN_${Opcode.ARETURN}",
+                )
+        }
+    }
+
     @Test
     fun `the resolved mangled host survives the sidecar round trip`() {
         val host = stubHostBytes(
