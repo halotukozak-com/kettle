@@ -1638,6 +1638,18 @@ Plans:
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
 
+### Phase 999.6: Move CI off the self-hosted runners before 1.0.0 and before the repo goes public
+
+**Decision:** user, 2026-11-20 (stay on self-hosted for now; self-hosted runners must go before 1.0.0 and going public).
+**Goal:** All workflows run on GitHub-hosted runners (x64 and, where needed, ARM64) and pass without the runner-local services: the Maven mirror at 127.0.0.1:8081, ARM64-only checksum pins, warm Gradle and Mill caches, and the runner-installed launchers.
+**Why now as a backlog item:** a private repo on the free org plan would burn the monthly hosted-minute allowance in about a day (about 32 job-minutes per run, 66 runs on 2026-11-19); a public repo gets hosted minutes free, and self-hosted runners on a public repo are a security risk because fork pull requests run on the machine.
+**Prerequisites:** Phase 237 (no network access at test time, per-architecture pins, offline gate) and the history purge / go-public steps.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd:review-backlog when ready)
+
 ### Phase 999.8: Stop requiring experimental Kotlin compiler flags in the library's published artifacts (BACKLOG)
 
 **Goal:** Kettle's published modules should not depend on experimental or unstable compiler features (user decision 2026-11-13: having them in the library is probably a bad idea). Measured 2026-11-13: 12 module build files pass `-Xcollection-literals` (the `[...]` literals), `-Xcompanion-blocks-and-extensions` (`companion { }` blocks) and `-Xreturn-value-checker=full`, and the compiler-plugin and consumer modules add opt-in markers (`ExperimentalCompilerApi`, `UnsafeDuringIrConstruction`, compiler-configuration internals). Source built with the first two flags cannot be compiled by a stock Kotlin toolchain, and the language features may change or be removed before they stabilise, so every Kotlin line in the version matrix is exposed to their churn. They also force the ktlint `unparseable.txt` list (190 files: 136 on companion blocks, 56 on collection destructuring).
