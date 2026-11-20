@@ -1697,7 +1697,7 @@ Plans:
 **Plans:** not yet sized (inventory first)
 
 Plans:
-- [ ] 237-01-PLAN.md — inventory of network accesses at test time (measurement only)
+- [x] 237-01-PLAN.md — inventory of network accesses at test time (measurement only)
 
 ---
 
