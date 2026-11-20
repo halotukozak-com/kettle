@@ -1,5 +1,6 @@
 package halotukozak.kettle.gradle.support
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
@@ -119,46 +120,25 @@ class CiMirrorTest {
     }
 
     @Test
-    fun `output that reports an HTTP 429 is recognised as rate limiting`() {
-        isRateLimited("curl: (22) The requested URL returned error: 429") shouldEqual true
-        isRateLimited("failed: HTTP 429 Too Many Requests") shouldEqual true
-        isRateLimited("curl: (22) The requested URL returned error: 404") shouldEqual false
-        isRateLimited("elapsed 4290 ms") shouldEqual false
+    fun `a launcher script that still reaches Maven Central is rejected when a mirror is set`(
+        @TempDir dir: Path
+    ) {
+        val script = dir.resolve("mill")
+        Files.writeString(script, "#!/bin/sh\ncurl https://repo1.maven.org/maven2/a/b.exe\n")
+
+        shouldThrow<IllegalStateException> { requireNoDirectCentralAccess(script, "http://127.0.0.1:8081") }
+        requireNoDirectCentralAccess(script, "https://repo1.maven.org/maven2")
     }
 
     @Test
-    fun `a rate limited action is retried with a doubling delay until it succeeds`() {
-        val delays = mutableListOf<Long>()
-        var calls = 0
+    fun `a mirrored launcher copy passes the direct Central access check`(
+        @TempDir dir: Path
+    ) {
+        val installed = dir.resolve("mill")
+        Files.writeString(installed, "#!/bin/sh\ncurl https://repo.maven.apache.org/maven2/a/b.exe\n")
 
-        val result = retryWithBackoff(
-            maxAttempts = 4,
-            initialDelayMillis = 100,
-            sleep = { delays += it },
-            retry = { it == "429" },
-        ) { if (++calls < 3) "429" else "ok" }
+        val mirrored = mirroredLauncher(installed, dir.resolve("work"), "http://127.0.0.1:8081")
 
-        result shouldEqual "ok"
-        calls shouldEqual 3
-        delays shouldContainExactly [100L, 200L]
-    }
-
-    @Test
-    fun `retrying stops after the attempt budget and returns the last result`() {
-        val delays = mutableListOf<Long>()
-        var calls = 0
-
-        val result = retryWithBackoff(3, 50, { delays += it }, { true }) { "429-${++calls}" }
-
-        result shouldEqual "429-3"
-        delays shouldContainExactly [50L, 100L]
-    }
-
-    @Test
-    fun `a result that is not retryable is returned at once without sleeping`() {
-        val delays = mutableListOf<Long>()
-
-        retryWithBackoff(3, 50, { delays += it }, { false }) { "ok" } shouldEqual "ok"
-        delays shouldContainExactly []
+        requireNoDirectCentralAccess(mirrored, "http://127.0.0.1:8081")
     }
 }

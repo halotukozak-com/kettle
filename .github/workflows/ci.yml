@@ -591,6 +591,10 @@ jobs:
           cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
+      - uses: ./.github/actions/mill-prefetch
+        with:
+          version: '1.0.6'
+
       - name: Test launcher suites
         run: >-
           ./gradlew :kettle-gradle-plugin:test --continue

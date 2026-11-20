@@ -81,6 +81,7 @@ class SpikeHarnessSmokeTest {
         ExternalLauncher.requireLauncherPresent(ExternalLauncher.MILL_LAUNCHER_PROPERTY)
 
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
+        Files.writeString(projectDir.resolve(".mill-version"), MillPluginFixture.MILL_VERSION)
         val result = ExternalLauncher.runMill(projectDir, isolation, ["--version"])
         result.requireSuccess("mill --version")
 

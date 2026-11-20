@@ -72,7 +72,8 @@ fun coursierMirrorEnv(mirrorUrl: String?, dir: Path): Map<String, String> {
 fun ciCoursierMirrorEnv(dir: Path): Map<String, String> = coursierMirrorEnv(ciMirrorUrl, dir)
 
 /** [script] with every Maven Central URL pointing at [base]; the Mill launcher script hardcodes Central. */
-fun rewriteMavenCentralUrls(script: String, base: String): String = script.replace(MAVEN_CENTRAL, base)
+fun rewriteMavenCentralUrls(script: String, base: String): String =
+    script.replace(MAVEN_CENTRAL, base).replace(MAVEN_CENTRAL_APACHE, base)
 
 /** [rewriteMavenCentralUrls] towards the mirror this CI run is configured with. */
 fun ciMirroredScript(script: String): String = rewriteMavenCentralUrls(script, mavenCentralBase)
@@ -97,31 +98,20 @@ fun mirroredLauncher(launcher: Path, dir: Path, base: String): Path {
 
 /** [mirroredLauncher] towards the mirror this CI run is configured with, with the copy placed under [dir]. */
 fun ciMirroredLauncher(launcher: Path, dir: Path): Path =
-    mirroredLauncher(launcher, dir.resolve("mirrored-launcher"), mavenCentralBase)
-
-/** Whether a tool's [output] reports an HTTP 429, which Maven Central answers to shared CI runner IPs. */
-fun isRateLimited(output: String): Boolean = RATE_LIMITED.containsMatchIn(output)
-
-private val RATE_LIMITED = Regex("""(?:error:|HTTP)\s*429\b""")
+    mirroredLauncher(launcher, dir.resolve("mirrored-launcher"), mavenCentralBase).also {
+        requireNoDirectCentralAccess(it, mavenCentralBase)
+    }
 
 /**
- * Runs [action] up to [maxAttempts] times while [retry] holds for its result, calling [sleep] with a delay that
- * starts at [initialDelayMillis] and doubles after each attempt. Returns the last result.
+ * Fails when [launcher] is a shell script that would still download from Maven Central although [base] names a
+ * mirror, so a test run cannot depend on Central being reachable.
  */
-fun <T> retryWithBackoff(
-    maxAttempts: Int,
-    initialDelayMillis: Long,
-    sleep: (Long) -> Unit = Thread::sleep,
-    retry: (T) -> Boolean,
-    action: () -> T,
-): T {
-    var delay = initialDelayMillis
-    var result = action()
-    repeat(maxAttempts - 1) {
-        if (!retry(result)) return result
-        sleep(delay)
-        delay *= 2
-        result = action()
+fun requireNoDirectCentralAccess(launcher: Path, base: String) {
+    if (base == MAVEN_CENTRAL) return
+    val bytes = Files.readAllBytes(launcher)
+    if (bytes.size < 2 || bytes[0] != '#'.code.toByte() || bytes[1] != '!'.code.toByte()) return
+    val script = String(bytes, Charsets.UTF_8)
+    check(MAVEN_CENTRAL !in script && MAVEN_CENTRAL_APACHE !in script) {
+        "launcher $launcher would download from Maven Central directly instead of $base"
     }
-    return result
 }
