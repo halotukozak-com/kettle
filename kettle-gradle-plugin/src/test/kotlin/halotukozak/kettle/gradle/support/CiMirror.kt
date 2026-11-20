@@ -29,7 +29,7 @@ private const val MAVEN_CENTRAL: String = "https://repo1.maven.org/maven2"
 
 private const val MAVEN_CENTRAL_APACHE: String = "https://repo.maven.apache.org/maven2"
 
-/** Name of the variable that points the sbt launcher tests at a prefetched, coursier-layout directory. */
+/** Name of the variable that points the sbt and Mill launcher tests at a prefetched, Maven-layout directory. */
 const val SEED_REPOSITORY_VARIABLE: String = "KETTLE_MAVEN_SEED_REPO"
 
 /**
@@ -44,10 +44,10 @@ fun seedRepositoryDir(env: Map<String, String?>): Path? {
     return dir
 }
 
-/** In GitHub Actions a missing [seed] fails: without it the sbt tests would download sbt at test time. */
+/** In GitHub Actions a missing [seed] fails: without it the sbt and Mill tests would download their tools at test time. */
 fun requireSeedInGithubActions(seed: Path?, inGithubActions: Boolean) {
     check(seed != null || !inGithubActions) {
-        "$SEED_REPOSITORY_VARIABLE is not set: the sbt prefetch step did not run, so sbt would be downloaded at test time"
+        "$SEED_REPOSITORY_VARIABLE is not set: the prefetch step did not run, so sbt and Mill would be downloaded at test time"
     }
 }
 
@@ -84,11 +84,11 @@ fun seedCoursierCache(
 }
 
 /**
- * Environment for an sbt process that resolves from [seed]: the seed is copied into [cache] under the layout of
+ * Environment for an sbt or Mill process that resolves from [seed]: the seed is copied into [cache] under the layout of
  * [repositoryUrl], and coursier is switched to offline mode, so a file the seed lacks fails the resolution instead
  * of being downloaded. Empty, and nothing copied, without a seed.
  */
-fun sbtSeedEnv(
+fun offlineSeedEnv(
     seed: Path?,
     cache: Path,
     repositoryUrl: String
@@ -141,11 +141,74 @@ fun coursierMirrorEnv(mirrorUrl: String?, dir: Path): Map<String, String> {
 /** [coursierMirrorEnv] for the mirror this CI run is configured with. */
 fun ciCoursierMirrorEnv(dir: Path): Map<String, String> = coursierMirrorEnv(ciMirrorUrl, dir)
 
-/** [ciCoursierMirrorEnv] plus the seeded cache and offline mode when [SEED_REPOSITORY_VARIABLE] is set; for sbt only. */
+/** [ciCoursierMirrorEnv] plus the seeded cache and offline mode when [SEED_REPOSITORY_VARIABLE] is set; for sbt. */
 fun ciSbtCoursierMirrorEnv(dir: Path): Map<String, String> {
     val seed = seedRepositoryDir(System.getenv())
     requireSeedInGithubActions(seed, System.getenv("GITHUB_ACTIONS") == "true")
-    return ciCoursierMirrorEnv(dir) + sbtSeedEnv(seed, dir.resolve("csr"), mavenCentralBase)
+    return ciCoursierMirrorEnv(dir) + offlineSeedEnv(seed, dir.resolve("csr"), mavenCentralBase)
+}
+
+/**
+ * [ciCoursierMirrorEnv] plus the seeded cache and offline mode when [SEED_REPOSITORY_VARIABLE] is set, and
+ * `MILL_DOWNLOAD_PATH` naming the prefetched distributions: the directory `KETTLE_MILL_DOWNLOAD_PATH` names, else
+ * one built from the seed. For Mill.
+ */
+fun ciMillCoursierMirrorEnv(dir: Path): Map<String, String> {
+    val seed = seedRepositoryDir(System.getenv())
+    requireSeedInGithubActions(seed, System.getenv("GITHUB_ACTIONS") == "true")
+    val download = System.getenv("KETTLE_MILL_DOWNLOAD_PATH")?.takeIf { it.isNotBlank() }?.let { Path.of(it) }
+        ?: millDownloadDir(seed, dir)
+    return ciCoursierMirrorEnv(dir) +
+        offlineSeedEnv(seed, dir.resolve("csr"), mavenCentralBase) +
+        (download?.let { mapOf("MILL_DOWNLOAD_PATH" to it.toString()) } ?: emptyMap())
+}
+
+/**
+ * The prefetched Mill launcher script `mill-dist-<version>-mill.sh` inside [seed]. `null` without a seed outside GitHub
+ * Actions, where a developer's run downloads the script itself. A seed that lacks the file fails, naming the file, and
+ * so does a missing seed in GitHub Actions: neither falls back to a download.
+ */
+fun millDistLauncherScript(
+    seed: Path?,
+    version: String,
+    inGithubActions: Boolean
+): Path? {
+    if (seed == null) {
+        check(!inGithubActions) {
+            "$SEED_REPOSITORY_VARIABLE is not set: the Mill prefetch step did not run, so Mill would be downloaded at test time"
+        }
+        return null
+    }
+    val script = seed.resolve("com/lihaoyi/mill-dist/$version/mill-dist-$version-mill.sh")
+    check(Files.isRegularFile(script)) {
+        "the seed $seed lacks com/lihaoyi/mill-dist/$version/mill-dist-$version-mill.sh: the Mill prefetch step did not fetch it"
+    }
+    return script
+}
+
+/**
+ * A directory under [dir] that holds every prefetched Mill distribution (`mill-dist-<version>.exe`) of [seed] under the
+ * name the Mill launcher script looks for (`<version>`), executable, so `MILL_DOWNLOAD_PATH` can point at it and the
+ * launcher downloads nothing. `null` without a seed.
+ */
+fun millDownloadDir(seed: Path?, dir: Path): Path? {
+    if (seed == null) return null
+    val download = Files.createDirectories(dir.resolve("mill-download"))
+    val distributions = seed.resolve("com/lihaoyi/mill-dist")
+    if (!Files.isDirectory(distributions)) return download
+    Files.list(distributions).use { versions ->
+        for (versionDir in versions) {
+            val version = versionDir.fileName.toString()
+            val exe = versionDir.resolve("mill-dist-$version.exe")
+            if (Files.isRegularFile(exe)) copyExecutable(exe, download.resolve(version))
+        }
+    }
+    return download
+}
+
+private fun copyExecutable(source: Path, target: Path) {
+    if (!Files.exists(target)) Files.copy(source, target)
+    Files.setPosixFilePermissions(target, PosixFilePermissions.fromString("rwxr-xr-x"))
 }
 
 /** [script] with every Maven Central URL pointing at [base]; the Mill launcher script hardcodes Central. */
