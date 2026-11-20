@@ -41,6 +41,11 @@ RULES = [
     (".editorconfig", EVERYTHING),
     (".scalafmt.conf", EVERYTHING),
     ("config/**", EVERYTHING),
+    # Markdown that documentation tests read (GuideDocsTest and UnsupportedFeatureTest in kettle-model, run by test-rest).
+    ("docs/COMPATIBILITY.md", jobs("test-rest")),
+    ("docs/guide/**", jobs("test-rest")),
+    ("examples/README.md", jobs("test-rest")),
+    ("examples/*/README.md", jobs("test-rest", "showcase")),
     ("docs/**", NOTHING),
     ("*.md", NOTHING),
     (".planning/**", NOTHING),

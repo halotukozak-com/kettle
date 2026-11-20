@@ -3,7 +3,7 @@
 `.github/workflows/ci.yml` runs on every push to `main`, on every pull request, on a nightly schedule (03:17 UTC) and on manual `workflow_dispatch`. One run per ref is in flight at a time (a newer push cancels the older run on pull requests and work branches; on `main` a run in progress always finishes and only the newest waiting run is kept). The Gradle JVM runs with `-Xmx4g` and no daemon (`GRADLE_OPTS`).
 
 The repository lives at `halotukozak-com/kettle`; the self-hosted runners `ubuntu-1..4` and the repository variable
-`MAVEN_MIRROR_URL` are registered on it. Every push to `main` that changes more than Markdown starts a run; it skips `test-kt` and `test-gradle-plugin`, which the nightly and manual runs cover (see Selective test execution). Pushes and pull requests that touch only `*.md` files skip the workflow; `docs/COMPATIBILITY.md` is the exception because the lint job checks it against the pinned versions.
+`MAVEN_MIRROR_URL` are registered on it. Every push to `main` that changes more than Markdown starts a run; it skips `test-kt` and `test-gradle-plugin`, which the nightly and manual runs cover (see Selective test execution). Pushes and pull requests that touch only `*.md`, `renovate.json` or `.gitignore` skip the workflow, because no build, test or job reads them. Markdown that is read still starts it: `docs/COMPATIBILITY.md` (the lint job checks it against the pinned versions), `docs/guide/*.md`, `examples/README.md` and `examples/*/README.md` (the documentation tests), and Markdown under `kettle-*/src/test/resources` (the arrow baseline and fixture READMEs). A commit that also touches any other file runs as usual. The `paths` filter is ordered, a later pattern overrides an earlier one; `.github/scripts/push_paths_read.txt` lists the paths that are read and `test_workflow_paths.py` fails when the filter in `ci.yml` would skip one of them. `.editorconfig`, `config/ktlint/**` and `examples/feature-showcase` stay included on purpose: lint and the `showcase` job read them.
 
 ## Scala matrix
 
@@ -105,7 +105,9 @@ Rule families, first match wins per path and the selections of all changed paths
 
 | paths | jobs selected |
 |-------|---------------|
-| `docs/**`, root `*.md`, `renovate.json`, `.gitignore` | none |
+| `docs/COMPATIBILITY.md`, `docs/guide/**`, `examples/README.md` | `test-rest` |
+| `examples/*/README.md` | `test-rest`, `showcase` |
+| rest of `docs/**`, root `*.md`, `renovate.json`, `.gitignore` | none |
 | `examples/**` | `showcase` |
 | `kettle-testkit/src/main`, `src/testFixtures`, `src/*Fixture*` | `test-plugin`, `test-kt`, `test-rest`, `test-gradle-plugin` |
 | `kettle-testkit/src/test` | `test-rest` |

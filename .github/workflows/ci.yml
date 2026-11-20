@@ -4,9 +4,18 @@ on:
   push:
     branches: [ main ]
     paths:
-      # Markdown never reaches a build or a test; docs/COMPATIBILITY.md is the exception, the lint job greps it for the pinned versions.
+      # Later patterns override earlier ones. Markdown, renovate.json and .gitignore are read by no build, test or job, so they skip the run.
+      # The Markdown that is read is included again: the guide pages and example READMEs (documentation tests), test resources (the arrow
+      # baseline and fixture READMEs) and docs/COMPATIBILITY.md (the lint job greps it for the pinned versions).
+      # .github/scripts/test_workflow_paths.py checks every path in .github/scripts/push_paths_read.txt against this list.
       - '**'
       - '!**.md'
+      - '!renovate.json'
+      - '!.gitignore'
+      - 'docs/guide/*.md'
+      - 'examples/README.md'
+      - 'examples/*/README.md'
+      - 'kettle-*/src/test/resources/**/*.md'
       - 'docs/COMPATIBILITY.md'
   # Draft pull requests run nothing: the root jobs skip them, and every other job depends on matrix. ready_for_review starts the run.
   pull_request:
@@ -14,6 +23,12 @@ on:
     paths:
       - '**'
       - '!**.md'
+      - '!renovate.json'
+      - '!.gitignore'
+      - 'docs/guide/*.md'
+      - 'examples/README.md'
+      - 'examples/*/README.md'
+      - 'kettle-*/src/test/resources/**/*.md'
       - 'docs/COMPATIBILITY.md'
   # Scheduled and manual runs take no path filter and run every job on every Scala leg.
   schedule:
