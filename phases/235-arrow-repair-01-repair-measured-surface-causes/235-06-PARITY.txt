@@ -1,0 +1,16 @@
+235-06 PARITY: function types above arity 22
+
+Method: derived-jar digests (SHA-256 of every .class and .tasty entry plus the jar) of kotlin-stdlib, arrow-core and arrow-functions on Scala 3.10.1, BEFORE (Scala3TypeMapping.kt restored to origin/main b78a5d9f2) and AFTER (fix commit 7b97e5655). Files: scratchpad p235-06/parity/{before,after}-{stdlib,arrow-core,arrow-functions}.txt. Scratch test was never committed.
+
+kotlin-stdlib: 0 differing entries (1597 lines compared)
+arrow-core: 0 differing entries (268 lines compared)
+arrow-functions: differing entries: arrow/core/Partials$package.class, arrow/core/Partials$package.tasty, arrow/core/Partials$package$.class, arrow/core/Currying$package.class, arrow/core/Currying$package.tasty, arrow/core/Currying$package$.class
+Signatures with the vararg FunctionN after the fix: Partials$package$ 44, Currying$package$ 4 (these hold every arity-23 type; list in DIAGNOSIS)
+differing outside the list: 0
+
+Mapper unit tests: arity 22 keeps Function22 with all 23 arguments (unchanged, green before and after); arity 23, 30, 255 map to FunctionN[R] (red before, green after).
+Gate: kettle-mapper Scala3TypeMappingTest 88 tests, 0 failures. kettle-testkit ArrowFunctionArityProofTest 1 test per leg, red before and green after on 3.3.9, 3.9.0 and 3.10.1 (members=895: before ok=1 failed=1 unreferenced=893, after ok=2 failed=0 unreferenced=893).
+Local ktlintCheck: pass. detektTest of kettle-mapper and kettle-testkit: pass for the touched files.
+
+legs: 3.3.9 3.9.0 3.10.1 pass
+PR jobs: PENDING at hand-off, see SUMMARY for the final state (PR https://github.com/halotukozak-com/kettle/pull/246). Jobs passed so far on the last commit: resolve Scala 3 matrix, build, lint, detekt. Pending: test-plugin, test-rest, test-gradle-plugin, showcase, six plugin-on-Kotlin jobs.
