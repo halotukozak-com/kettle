@@ -35,13 +35,24 @@ internal val KTypeRef.isBridgedGenericValueClass: Boolean
 /**
  * A nullable generic `@JvmInline value class` (`Box<String>?`) that kotlinc keeps boxed in every position, so
  * nothing needs unboxing and the plain box class is already the real signature type. That holds only when the
- * underlying type cannot carry the null itself (a type parameter, a nullable type or a primitive); over a
+ * underlying type can carry the null itself (a type parameter, a nullable type or a primitive); over a
  * non-null reference type (`NonEmptyList<A>?` wrapping `List<A>`) kotlinc erases the position to the
- * underlying type instead, which this view does not describe.
+ * underlying type instead, see [isNullableBridgedGenericValueClass].
  */
 internal val KTypeRef.isBoxedGenericValueClass: Boolean
     get() = isGenericValueClass && isNullable && valueClassUnderlying?.let {
         it.isNullable || it.isTypeParameterRef || Scala3TypeMapping.valueClassHasPrimitiveRoot(this)
+    } == true
+
+/**
+ * A nullable generic `@JvmInline value class` over a non-null reference type (`NonEmptyList<A>?` wrapping
+ * `List<A>`): kotlinc erases the position to the nullable underlying type, so a null stays a null and anything
+ * else is the bare underlying value. Only a return is bridged, by a runtime bridge that passes null through and
+ * boxes the rest; a parameter or receiver in this shape stays refused.
+ */
+internal val KTypeRef.isNullableBridgedGenericValueClass: Boolean
+    get() = isGenericValueClass && isNullable && valueClassUnderlying?.let {
+        !it.isNullable && !it.isTypeParameterRef && !Scala3TypeMapping.valueClassHasPrimitiveRoot(this)
     } == true
 
 private val KTypeRef.isGenericValueClass: Boolean
@@ -68,6 +79,14 @@ internal fun KFunctionDecl.representsGenericValueClass(type: KTypeRef, ownerIsVa
             (type.isBoxedGenericValueClass && !ownerIsValueClass) ||
                 (genericValueClassBridgeable(ownerIsValueClass) && !type.isNullable)
         )
+
+/**
+ * [representsGenericValueClass] for a return position, which additionally bridges a nullable generic value class
+ * over a non-null reference type except as a member of a value class, which has no bridge for it.
+ */
+internal fun KFunctionDecl.representsGenericValueClassReturn(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
+    representsGenericValueClass(type, ownerIsValueClass) ||
+        (!ownerIsValueClass && genericValueClassBridgeable(false) && type.isNullableBridgedGenericValueClass)
 
 /**
  * True when a bridged generic value class position can be backed for this function shape. A vararg beside it is

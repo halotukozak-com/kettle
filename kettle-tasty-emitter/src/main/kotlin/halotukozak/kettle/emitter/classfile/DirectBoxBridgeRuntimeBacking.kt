@@ -80,11 +80,28 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitMethodInsn(Opcode.INVOKEVIRTUAL, box, JvmNames.UNBOX_IMPL, Descriptor("()$unboxed"), false)
     }
 
-    /** `INVOKESTATIC <box>.box-impl` on the raw return of the real host, `<box>` being [bridge]'s own return class. */
+    /**
+     * `INVOKESTATIC <box>.box-impl` on the raw return of the real host, `<box>` being [bridge]'s own return class.
+     * A nullable return leaves a null host result as null instead, since `box-impl` would wrap it.
+     */
     private fun MethodVisitor.emitBoxReturn(bridge: RuntimeBackingSpec.DirectBoxBridge) {
         val box = Type.getReturnType(bridge.descriptor).internalName
         val raw = Type.getReturnType(bridge.hostDescriptor).descriptor
-        visitMethodInsn(Opcode.INVOKESTATIC, box, JvmNames.BOX_IMPL, Descriptor("($raw)L$box;"), false)
+        val boxImpl = Descriptor("($raw)L$box;")
+        if (!bridge.returnNullable) {
+            visitMethodInsn(Opcode.INVOKESTATIC, box, JvmNames.BOX_IMPL, boxImpl, false)
+            return
+        }
+        val isNull = Label()
+        val done = Label()
+        visitInsn(Opcode.DUP)
+        visitJumpInsn(Opcode.IFNULL, isNull)
+        visitMethodInsn(Opcode.INVOKESTATIC, box, JvmNames.BOX_IMPL, boxImpl, false)
+        visitJumpInsn(Opcode.GOTO, done)
+        visitLabel(isNull)
+        visitInsn(Opcode.POP)
+        visitInsn(Opcode.ACONST_NULL)
+        visitLabel(done)
     }
 
     /** `INVOKEVIRTUAL kotlin/Result.unbox-impl` on the current top-of-stack value -- the unboxing step

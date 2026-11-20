@@ -1494,7 +1494,8 @@ class ValueClassMappingTest {
     @Test
     fun `a nullable generic value class return over a non-null reference type stays refused for a suspend function`() {
         val result = mapTopLevel(KFunctionDecl(NES("suspended"), nullableListBoxRef, isSuspend = true))
-        result.diagnostics.shouldHaveDiagnosticContaining("suspended", "direct parameter, return, receiver and property")
+        result.diagnostics
+            .shouldHaveDiagnosticContaining("suspended", "direct parameter, return, receiver and property")
     }
 
     @Test
