@@ -11,6 +11,8 @@ REPORT_PRODUCERS = ["test-kt", "test-plugin", "test-rest", "test-gradle-plugin"]
 # leaves it out. Push, schedule and manual runs add it, so the launcher classes also run on main.
 EVERYTHING = frozenset(REPORT_PRODUCERS + ["showcase"])
 EVERYTHING_ON_MAIN = EVERYTHING | {"test-launchers"}
+# What the launcher job downloads before it starts is an input of that job: a change to it runs the job on a pull request.
+EVERYTHING_AND_LAUNCHERS = EVERYTHING_ON_MAIN
 # A push to main skips these groups; the nightly schedule and manual dispatch still run them.
 PUSH_DEFERRED = ("test-kt", "test-gradle-plugin")
 PUSH_TESTS = EVERYTHING_ON_MAIN - set(PUSH_DEFERRED)
@@ -32,6 +34,10 @@ RULES = [
     ("buildSrc/**", EVERYTHING),
     ("kettle-util/src/test/**", jobs("test-rest")),
     ("kettle-util/**", EVERYTHING),
+    (".github/actions/*-prefetch/**", EVERYTHING_AND_LAUNCHERS),
+    (".github/tool-pins/**", EVERYTHING_AND_LAUNCHERS),
+    (".github/scripts/prefetch_pins.py", EVERYTHING_AND_LAUNCHERS),
+    (".github/scripts/test_prefetch_pins.py", EVERYTHING_AND_LAUNCHERS),
     (".github/**", EVERYTHING),
     ("scripts/**", EVERYTHING),
     ("kettle-*/build.gradle.kts", EVERYTHING),
@@ -126,15 +132,21 @@ def explain(event, paths):
         return to_flags(EVERYTHING), "no changed paths"
     tests = set()
     used = set()
+    everything_reason = None
     for path in paths:
         rule = matching_rule(path)
         if rule is None:
-            return to_flags(EVERYTHING), f"unmapped path {path}"
+            everything_reason = everything_reason or f"unmapped path {path}"
+            tests |= EVERYTHING
+            continue
         glob, selection = rule
         if selection == EVERYTHING:
-            return to_flags(EVERYTHING), f"rule {glob} matches everything for {path}"
+            everything_reason = everything_reason or f"rule {glob} matches everything for {path}"
         tests |= selection
         used.add(glob)
+    if everything_reason:
+        # A path that selects everything must not drop a job another changed path asks for (the launcher job).
+        return to_flags(tests), everything_reason
     return to_flags(tests), f"selected by {len(used)} rules"
 
 

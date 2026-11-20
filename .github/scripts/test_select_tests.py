@@ -283,6 +283,33 @@ class LauncherJobTest(unittest.TestCase):
         self.assertFalse(pr("build.gradle.kts")["test-launchers"])
 
 
+class PrefetchInputsTest(unittest.TestCase):
+    """What the launcher job downloads is an input of that job, so changing it must run the job on a pull request."""
+
+    PREFETCH_PATHS = [
+        ".github/actions/sbt-prefetch/action.yml",
+        ".github/tool-pins/sbt.tsv",
+        ".github/scripts/prefetch_pins.py",
+        ".github/scripts/test_prefetch_pins.py",
+    ]
+
+    def test_prefetch_paths_select_the_launcher_job_and_everything_else_workflow_changes_select(self):
+        for path in self.PREFETCH_PATHS:
+            with self.subTest(path=path):
+                self.assertEqual(pr(path), everything_with_launchers())
+
+    def test_other_workflow_files_still_leave_the_launcher_job_out(self):
+        self.assertEqual(pr(".github/workflows/lint-only-thing.yml"), everything())
+
+    def test_a_prefetch_path_next_to_a_workflow_change_keeps_the_launcher_job(self):
+        self.assertEqual(pr(".github/workflows/ci.yml", ".github/tool-pins/sbt.tsv"), everything_with_launchers())
+        self.assertEqual(pr(".github/tool-pins/sbt.tsv", ".github/workflows/ci.yml"), everything_with_launchers())
+
+    def test_reason_for_a_prefetch_path_names_the_rule(self):
+        _, reason = select_tests.explain("pull_request", [".github/tool-pins/sbt.tsv"])
+        self.assertEqual(reason, "selected by 1 rules")
+
+
 class DerivedFlagsTest(unittest.TestCase):
     def test_build_follows_test_and_showcase_jobs(self):
         self.assertTrue(pr("examples/x")["build"])
