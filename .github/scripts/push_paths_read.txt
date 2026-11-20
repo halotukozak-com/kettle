@@ -1,0 +1,29 @@
+# Paths that a build, a test or a CI job reads. The `paths` filter of ci.yml must never exclude any of them
+# (checked by test_workflow_paths.py). One glob per line; `**` crosses directories, `*` stays inside a segment.
+# A glob that ends in `/**` stands for the non-Markdown files below it; Markdown that is read is listed separately.
+LICENSE
+NOTICE
+.editorconfig
+.scalafmt.conf
+config/detekt/**
+config/ktlint/**
+settings.gradle.kts
+build.gradle.kts
+gradle.properties
+gradlew
+gradlew.bat
+gradle/**
+buildSrc/**
+.github/**
+kettle-*/**
+examples/feature-showcase/**
+examples/consumer-showcase/**
+examples/coroutines-showcase/**
+# Markdown that is read: the lint job greps COMPATIBILITY.md, GuideDocsTest and UnsupportedFeatureTest read the guide pages
+# and the examples READMEs, the arrow baseline is loaded as a test resource, fixture READMEs sit inside test resources.
+docs/COMPATIBILITY.md
+docs/guide/*.md
+examples/README.md
+examples/*/README.md
+kettle-*/src/test/resources/**/*.md
+kettle-compiler-plugin/src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md
