@@ -762,7 +762,11 @@ class DefaultArgumentMappingTest {
             ],
             location = KSourceLocation(NES("Race.kt"), 9),
         )
-        val sibling = KFunctionDecl(NES("other"), KTypeRef.STRING, valueParameters = [KValueParam(NES("n"), KTypeRef.INT)])
+        val sibling = KFunctionDecl(
+            NES("other"),
+            KTypeRef.STRING,
+            valueParameters = [KValueParam(NES("n"), KTypeRef.INT)],
+        )
         val result = mapFileTopLevelFunctions([declared, withDefault, sibling])
 
         result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)

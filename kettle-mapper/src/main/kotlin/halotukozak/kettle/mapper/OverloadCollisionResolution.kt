@@ -135,10 +135,9 @@ private fun KotlinToScala3Mapper.refuseDefaultCollision(
  * suspend-ness, and equal context, receiver and value parameter types once each side's type parameters are
  * renamed by position.
  */
-private fun Scala3DefDef.sameScalaCallShape(other: Scala3DefDef): Boolean =
-    typeParams.size == other.typeParams.size &&
-        (suspendClause != null) == (other.suspendClause != null) &&
-        parameterTypesByPosition() == other.parameterTypesByPosition()
+private fun Scala3DefDef.sameScalaCallShape(other: Scala3DefDef): Boolean = typeParams.size == other.typeParams.size &&
+    (suspendClause != null) == (other.suspendClause != null) &&
+    parameterTypesByPosition() == other.parameterTypesByPosition()
 
 private fun Scala3DefDef.parameterTypesByPosition(): List<Scala3TypeRef?> {
     val names = typeParams.withIndex().associate { (index, param) -> param.name to NES("T$index") }
@@ -146,14 +145,14 @@ private fun Scala3DefDef.parameterTypesByPosition(): List<Scala3TypeRef?> {
 }
 
 private fun Scala3TypeRef.renamed(names: Map<NonEmptyString, NonEmptyString>): Scala3TypeRef {
-    val arguments = typeArguments.map { it.renamed(names) }
+    val args = typeArguments.map { it.renamed(names) }
     return when (this) {
-        is Scala3TypeRef.TypeParam -> copy(simpleName = names[simpleName] ?: simpleName, typeArguments = arguments)
-        is Scala3TypeRef.TopLevel -> copy(typeArguments = arguments)
-        is Scala3TypeRef.Nested -> copy(owner = owner.renamed(names), typeArguments = arguments)
-        is Scala3TypeRef.Alias -> copy(aliasExpansion = aliasExpansion.renamed(names), typeArguments = arguments)
-        is Scala3TypeRef.EmptyPackageTopLevel -> copy(typeArguments = arguments)
-        is Scala3TypeRef.EmptyPackageAlias -> copy(aliasExpansion = aliasExpansion.renamed(names), typeArguments = arguments)
+        is Scala3TypeRef.TypeParam -> copy(simpleName = names[simpleName] ?: simpleName, typeArguments = args)
+        is Scala3TypeRef.TopLevel -> copy(typeArguments = args)
+        is Scala3TypeRef.Nested -> copy(owner = owner.renamed(names), typeArguments = args)
+        is Scala3TypeRef.Alias -> copy(aliasExpansion = aliasExpansion.renamed(names), typeArguments = args)
+        is Scala3TypeRef.EmptyPackageTopLevel -> copy(typeArguments = args)
+        is Scala3TypeRef.EmptyPackageAlias -> copy(aliasExpansion = aliasExpansion.renamed(names), typeArguments = args)
         is Scala3TypeRef.UpperBoundedWildcard -> copy(upperBound = upperBound.renamed(names))
     }
 }
