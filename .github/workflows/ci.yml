@@ -595,6 +595,10 @@ jobs:
         with:
           version: '1.0.6'
 
+      - uses: ./.github/actions/sbt-prefetch
+        with:
+          version: '1.10.7'
+
       - name: Test launcher suites
         run: >-
           ./gradlew :kettle-gradle-plugin:test --continue
