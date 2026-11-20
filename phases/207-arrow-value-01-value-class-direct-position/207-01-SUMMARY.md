@@ -14,7 +14,7 @@ key-files:
     - kettle-tasty-emitter/.../RuntimeBackingSpec.kt, RuntimeBackingSpecBuildersForwarders.kt, RuntimeBackingSpecCodec.kt, RuntimeBackingSpecCodecParse.kt, ValueClassMemberBridgeRuntimeBacking.kt
     - docs/guide/unsupported-constructs.md
 pr: https://github.com/halotukozak-com/kettle/pull/253
-commits: [785c59848 red, 042b9d1a0 fix]
+commits: [785c59848 red, 042b9d1a0 fix, cb933fcda keep the kotlin.Result owner (regression found by CI)]
 ---
 
 # Phase 207 Plan 01: generic value class members Summary

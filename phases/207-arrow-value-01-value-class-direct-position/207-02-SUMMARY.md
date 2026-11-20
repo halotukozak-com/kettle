@@ -13,7 +13,7 @@ key-files:
     - kettle-tasty-emitter/.../DirectBoxBridgeRuntimeBacking.kt, ModuleFacadeRuntimeBacking.kt, RuntimeBackingSpec.kt, RuntimeBackingSpecBuildersForwarders.kt, RuntimeBackingSpecCodec.kt, RuntimeBackingSpecCodecParse.kt
     - docs/guide/unsupported-constructs.md
 pr: https://github.com/halotukozak-com/kettle/pull/256
-commits: [f0d90409b red fixtures, d6a21cee1 red unit tests, 76d28d405 fix]
+commits: [dc8c469e8 red fixtures, 0e0ee0154 red unit tests, e13654d41 fix, 087b7dab3 extract emitBody parameter loading (detekt)]
 ---
 
 # Phase 207 Plan 02: vararg function returning a generic value class Summary

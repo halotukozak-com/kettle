@@ -1056,7 +1056,7 @@ Plans:
 **Plans:** 5 plans (sized 2026-11-20 from the measurement on 72fccf201: 84 `value-class` refusals remain, 40 declarations in arrow-core seen from the jar and from source, plus 2 in each jackson lane; the 104/92 figures above are stale, 151-62/63/64 and PRs #120/#121 are already in main)
 
 Plans:
-- [ ] 207-01-PLAN.md — members declared inside a generic value class (30 declarations)
+- [x] 207-01-PLAN.md — members declared inside a generic value class (30 declarations); PR #253 merged as fb03ec92f, main green on ffc16721a (run 44752482825)
 - [ ] 207-02-PLAN.md — vararg parameter beside a generic value class return (4)
 - [ ] 207-03-PLAN.md — nullable generic value class over a reference underlying (5)
 - [ ] 207-04-PLAN.md — abstract function with a generic value class parameter, and the jackson deserializer overrides (measure first)
@@ -1689,7 +1689,7 @@ Plans:
 
 Plans:
 - [x] 236-01-PLAN.md — spike: hand-written Scala against the derived jar on three Scala versions, scope and design decision
-- [ ] 236-02-PLAN.md — red real-code fixtures (core, control, companion guard, scope) plus the arrow-collectors proof, local branch only
+- [x] 236-02-PLAN.md — red real-code fixtures (core, control, companion guard, scope) plus the arrow-collectors proof, local branch only (feat/object-as-type-fixtures, 3 commits, not pushed; lands with the core PR of 236-04)
 - [ ] 236-03-PLAN.md — object flag in the model, singleton type in the mapper and pickler, cross-jar recognition (starts after PR #253 merges)
 - [ ] 236-04-PLAN.md — facade forwarders over the module class and the member overload pass; core fixtures go green; opens the core PR
 - [ ] 236-05-PLAN.md — nested, data object, interface-implementing and overridden-member shapes; opens the scope PR
