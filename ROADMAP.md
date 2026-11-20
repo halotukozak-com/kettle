@@ -686,7 +686,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE (Apache-2.0, decided 2026-11-15), CONTRIBUTING, SECURITY, templates (CODE_OF_CONDUCT deferred by the user 2026-11-19 until the first outside contributor).
 - [x] **Phase 169: PUBLIC-AUDIT-01** (v0.24) — public-readiness audit.
 - [ ] **Phase 170: COORDS-01** (v0.24) — publishing coordinates.
-- [ ] **Phase 226: KTLINT-02** (v0.24) — bump ktlint 1.8.0 to 2.0.0-ALPHA-4 and empty `config/ktlint/unparseable.txt` (195 files today); drafted 2026-11-18, supersedes backlog 999.10; the bump itself waits for the window after Phase 151 closes (user decision 2026-11-15, `alpha-after-151`); only plan 226-01 (spike) may run earlier.
+- [x] **Phase 226: KTLINT-02** (v0.24) — bump ktlint 1.8.0 to 2.0.0-ALPHA-4 and empty `config/ktlint/unparseable.txt` (195 files today); drafted 2026-11-18, supersedes backlog 999.10; the bump itself waits for the window after Phase 151 closes (user decision 2026-11-15, `alpha-after-151`); only plan 226-01 (spike) may run earlier.
 
 - [ ] **Phase 171: SITE-SCAFFOLD-01** (v0.31) — Astro Starlight scaffold and the docs-to-site sync.
 - [ ] **Phase 172: SITE-CONTENT-01** (v0.31) — guide content, sidebar and the broken-link gate.
@@ -1429,9 +1429,9 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 226-01-PLAN.md — spike on a scratch branch: parse and findings measurement under 2.0.0-ALPHA-4 (no tracked change)
-- [ ] 226-02-PLAN.md — bump the pin, autofix, empty the unparseable list, parity proof (waits for the post-151 window)
-- [ ] 226-03-PLAN.md — docs, skill and pin-comment updates; CI proof
+- [x] 226-01-PLAN.md — spike on a scratch branch: parse and findings measurement under 2.0.0-ALPHA-4 (no tracked change)
+- [x] 226-02-PLAN.md — bump the pin, autofix, empty the unparseable list, parity proof (waits for the post-151 window)
+- [x] 226-03-PLAN.md — docs, skill and pin-comment updates; CI proof
 
 ### Phase 228: SUPPRESS-CENSUS-01 — Census of Every Remaining Suppress
 
