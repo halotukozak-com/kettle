@@ -31,7 +31,7 @@ from v0.23 (closed PARTIAL 2026-11-17, Phase 151: all 70 plans have a SUMMARY, U
 
 ## Current Position
 
-Updated 2026-11-19. v0.23 is closed PARTIAL (2026-11-17), v0.25, v0.26, v0.27 and v0.30 are shipped (2026-11-19; archives and audits in `milestones/`). The "in progress" wording about v0.26 and v0.30 in the older positions below is historical.
+Updated 2026-11-20. v0.23 is closed PARTIAL (2026-11-17), v0.25, v0.26, v0.27, v0.30 and v0.33 are shipped (2026-11-19 and 2026-11-20; archives and audits in `milestones/`). The "in progress" wording about v0.26 and v0.30 in the older positions below is historical.
 
 (Previous position, 2026-11-18, kept below.)
 

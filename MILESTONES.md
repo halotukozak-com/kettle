@@ -21,6 +21,20 @@ narrowing pass (about 78 declarations made internal, no regenerated API-DIFF.md)
 feature work (`as?` 31 to 41, `mutable*Of` 87 to 117, `.let {` 105 to 131); one `mutable*Of` point unattributed;
 IDIOM-07 had no requirement line. Archive in `milestones/v0.30-ROADMAP.md` and `milestones/v0.30-REQUIREMENTS.md`.
 
+## v0.33 Performance and Algorithmic Analysis (Shipped: 2026-11-20)
+
+**Phases completed:** 4 phases (216-219), 11 plans with a SUMMARY. No audit. Timeline: 2026-11-16 → 2026-11-20.
+
+**Delivered:** A measured census of recursive sites, loops, lookups, I/O, memory, parallelism, tool overhead and
+emitted-code cost; the proven superlinear sites fixed test first with emitted bytes unchanged; a per-stage pipeline
+measurement at three input sizes; growth guards in the normal suite (PR #239); census closed (fixed 8, accepted 6,
+closed 11, open 0). Main CI run 44627184552 on c47e428ce is green.
+
+**Accepted deviations (owner):** `kettleAttachTasty` keeps `upToDateWhen { false }` (about 75 ms per compilation,
+2026-11-19); no contributor page in the repository, the PR was closed unmerged.
+
+**Known debt:** no milestone audit. Archive in `milestones/v0.33-ROADMAP.md` and `milestones/v0.33-REQUIREMENTS.md`.
+
 ## v0.27 Repository Cleanup (Shipped: 2026-11-19)
 
 **Phases completed:** 3 phases (189-191), 8 plans with a SUMMARY (191-03 dropped by the user). No audit. Timeline: 2026-11-14 → 2026-11-19.

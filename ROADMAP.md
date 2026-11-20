@@ -222,7 +222,9 @@ before any batch is migrated.
   **Drafted phases (2026-11-15):** 205 ARROW-MEASURE-01, 206 ARROW-MEASURE-02, 207 ARROW-VALUE-01, 208 ARROW-DEFAULT-01, 209 ARROW-REIFIED-01, 210 ARROW-ANNOT-01, 211 ARROW-CTOR-01, 212 ARROW-SEALED-01, 213 ARROW-EXTPROP-01, 214 ARROW-NEW-01 (placeholder), 215 ARROW-CLOSE-01. Order: measure, then clusters by count and dependency (207 before 211), then closure. Fix phases 207-213 can run in parallel with each other once 206 exists.
   <!-- phases: 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215 -->
 
-- 📋 **v0.33 Performance and Algorithmic Analysis (PLANNED, drafted 2026-11-16; scope approved by the user 2026-11-18)** — user request 2026-11-16: analyse performance and algorithms across Kettle as a whole, not only `DeepRecursiveFunction`. The trigger was the quadratic/cubic re-copy in `Scala3TreePickler.ownerReference` and `JvmErasure.internalNameOf` (backlog 999.2); reading `origin/main` on 2026-11-16 found the same per-level copy shape in a few other recursive sites (`RuntimeBackingSpecBuilders.kt` nested specs, `Scala3TreePickler.kt` type-parameter qualifier and wildcard bounds, `Scala3Tree.kt`), but those are bounded by nesting depth in real code, so recursion is one category among several. **Scope (areas to census):** (1) recursive sites (`DeepRecursiveFunction`, per-level copies); (2) collection and string algorithms in loops (list `+`, `toList`/`distinct`/`contains` in loops, `+=` on strings, repeated sorting); (3) data structures and lookups (linear scans where a map or index belongs, repeated symbol or name resolution); (4) I/O and metadata (repeated class-file, metadata or zip reads, classpath scanning, the derived-jar cache hit rate); (5) memory (retained model objects, peak heap on large inputs); (6) parallelism (per-unit emission, shared state, idle workers); (7) tool overhead (Gradle plugin configuration and task time, sbt and Mill plugin start-up, derivation start-up cost); (8) the runtime cost of the emitted Scala (extra boxing, forwarders, allocation per call) against the Kotlin original. **Principles:** measure first (growth-rate and allocation tests against input size, no committed timing tool; Phase 159 stays dropped); fix only what a measurement shows is superlinear or wasteful; every fix is test-first and keeps emitted bytes identical (SHA-256 pins, javap parity); a guard test keeps each fixed site from regressing.
+- ✅ **v0.33 Performance and Algorithmic Analysis** — Phases 216-219 (SHIPPED 2026-11-20; census closed: fixed 8, accepted 6, closed 11, open 0) — see
+  [`.planning/milestones/v0.33-ROADMAP.md`](milestones/v0.33-ROADMAP.md) and [`.planning/MILESTONES.md`](MILESTONES.md).
+  <!-- phases: 216, 217, 218, 219 -->
   <!-- phases: 216, 217, 218, 219 -->
 - 📋 **v0.34 kettle-runtime Expansion (PLANNED, drafted 2026-11-16; scope NOT yet approved)** — user request 2026-11-16: develop `kettle-runtime` (today about 130 lines of Scala: `Unit` conversions and extractor, `suspend`/`suspend2`/`suspend3`, `Future.toSuspend`, `CoroutineSuspended`), starting with an audit of what it should offer. Audit scope: how Scala code uses Kotlin collections today (`List`, `Set`, `Map`, `Sequence`, `Iterable`, `Array`: `map`/`flatMap`/extension ergonomics, conversions both ways), plus nullability, `Pair`/`Triple`, `Result`, ranges, lambdas and function types, and any other friction found in real consumers (arrow, ktor, kotlinx-html, kotest, koin). Prior art to review: the April 2026 `KotlinScalaConversion` typeclass (removed by the `reset all` commit 8342692b2) and `research/kettle-runtime-expansion-candidates.md` (coroutines-focused, written 2026-10-27, uses the old `dev.kettle` package). Every claim about what works today is verified with real Scala code before it is written down or published on the site. Phases 220-223.
 
@@ -1343,72 +1345,9 @@ Plans:
 - [ ] 215-01-PLAN.md — plans after Phases 205-214
 
 
-### Phase 216: PERF-CENSUS-01 — Performance and Algorithm Census
+### Phases 216-219: PERF — shipped 2026-11-20 (v0.33)
 
-**Milestone**: v0.33
-**Goal:** Every place where cost can grow faster than the input, or where work is repeated or wasted, is listed with a measurement, so fixes are chosen from data and not from reading code.
-**Requirements**: PERF-01
-**Depends on:** nothing (read-only; the pickler and erasure loop fix of backlog 999.2 is the reference).
-**Success criteria:**
-1. A committed census covers the eight areas of the milestone bullet: recursive sites (about 190 `DeepRecursiveFunction` uses over 13 files at the start), collection and string loops, lookups and data structures, I/O and metadata reads, memory, parallelism, tool overhead and the runtime cost of emitted Scala.
-2. Each row names the input dimension it grows with (nesting depth, member count, class count, module size, type-argument depth) and is marked linear, superlinear, wasteful (repeated or unused work) or harmless, with the bound stated for harmless ones.
-3. Every suspect has a measurement taken by a test (cost at n and 2n, allocation count, heap peak or call count) and not by a committed timing tool; whole-pipeline numbers use real inputs (`arrow-core`, a stdlib-sized jar, generated 20000-deep chains).
-4. The table is ranked by gain (growth order or waste) against how large the dimension gets on real inputs, and the top rows become the Phase 217 and 218 work list.
-**Plans:** 2 plans
-
-Plans:
-- [x] 216-01-PLAN.md — static census across the eight areas
-- [x] 216-02-PLAN.md — measurements for every suspect and the ranked table
-
-### Phase 217: PERF-FIX-01 — Fix Proven Superlinear Sites
-
-**Milestone**: v0.33
-**Goal:** Each item the census proves superlinear or wasteful is fixed without changing a single emitted byte.
-**Requirements**: PERF-02
-**Depends on:** Phase 216.
-**Success criteria:**
-1. For every item on the fix list a test is written first and fails (growth ratio above the linear bound, or allocation or call count above the target), then passes after the change.
-2. Emitted output is identical before and after: pickle SHA-256 pins, javap parity and the derived-jar comparison show no difference for the existing fixtures.
-3. Where a loop replaces a `DeepRecursiveFunction` the reason is one sentence in the KDoc; the rest keeps `DeepRecursiveFunction` for stack safety. Fixes in the other areas (lookups, I/O, caching, parallelism) state the measured before and after in the commit message.
-4. No new known-gap pin and no budget change.
-**Plans:** not yet sized (see list)
-
-Plans:
-- [x] 217-01-PLAN.md — plans after Phase 216 (one per item group, whatever area the census ranks highest)
-
-### Phase 218: PERF-ALGO-01 — Pipeline Algorithm Review on Large Inputs
-
-**Milestone**: v0.33
-**Goal:** The derivation pipeline scales near-linearly with module size, and any step that does not is named and fixed or accepted.
-**Requirements**: PERF-03
-**Depends on:** Phase 216 (the census gives the suspects); can overlap Phase 217.
-**Success criteria:**
-1. Derivation wall-clock and allocations are measured at three input sizes (a small module, `arrow-core`, a stdlib-sized jar) and per stage (metadata extraction, mapping, emission, pickling, jar assembly), and the growth per stage is stated.
-2. Any stage whose cost grows faster than linear in class count or member count has a cause named in code (the data structure or the repeated scan) and a fix or an accepted-with-reason entry.
-3. The derived-jar cache and the parallel per-unit emission are checked for lost work (repeated derivation, repeated reads) and for shared mutable state.
-**Plans:** 4 plans
-
-Plans:
-- [x] 218-01-PLAN.md — per-stage measurement of the derivation pipeline at three input sizes plus stdlib subsets, growth per stage, named causes, lost-work and shared-state check of the cache and the parallel emission, KEEP/DROP decision per candidate (no source change)
-- [x] 218-02-PLAN.md — fixes for the KEEP candidates test first with bytes unchanged, accepted entries for every other stage; parallel extraction and per-jar batching gated by dashboard decisions (default accept)
-- [x] 218-03-PLAN.md — batched jars per process, kept only if the measured gain clears the gate (parallel extract/map dropped by the user 2026-11-19)
-- [x] 218-04-PLAN.md — verification of cold/warm Gradle, sbt and Mill builds and the Compile/Runtime cache-miss race
-
-### Phase 219: PERF-GUARD-01 — Growth Guards and Closure
-
-**Milestone**: v0.33
-**Goal:** A fixed site cannot silently become superlinear again.
-**Requirements**: PERF-04
-**Depends on:** Phases 217-218.
-**Success criteria:**
-1. Each fixed item keeps a guard in the normal suite (a growth ratio, allocation or call-count bound at a small n, not a wall-clock limit), cheap enough to run on every PR; the two Deep tests of backlog 999.2 stay enabled.
-2. The contributor docs state the rules the census produced (for example: no immutable-collection or string `+` around `callRecursive`, index instead of scanning, read a class file once) and point at the guard tests.
-3. The census table is refreshed and every row is closed, fixed or accepted with a reason.
-**Plans:** 2 plans
-
-Plans:
-- [x] 219-01-PLAN.md — guard map: every fixed site has a guard in the normal suite, proven by reverting its fix; missing guards added test first; no wall-clock assertion
-- [x] 219-02-PLAN.md — census closure (contributor page dropped by the owner, PR closed unmerged) with rules, evidence and guard links, docs index line, census closed row by row
+Phase details moved to [`.planning/milestones/v0.33-ROADMAP.md`](milestones/v0.33-ROADMAP.md); phase files stay in `.planning/phases/216-*`, `217-*`, `218-*`, `219-*`.
 
 
 ### Phase 220: RUNTIME-AUDIT-01 — Interop Audit
@@ -1699,10 +1638,8 @@ Plans:
 
 ## v0.33 Requirements
 
-- [x] **PERF-01** (Phase 216): A committed census covers recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, each row with its input dimension and a measurement; harmless ones state their bound.
-- [x] **PERF-02** (Phase 217): Each item the census proves superlinear or wasteful is fixed test-first, with emitted bytes unchanged (pickle pins, javap parity).
-- [x] **PERF-03** (Phase 218): Per-stage cost of the pipeline is measured at three input sizes; every stage that grows faster than linear is fixed or accepted with a reason.
-- [x] **PERF-04** (Phase 219): Guard tests keep each fixed item from regressing (merged in #239), and the rules and the census closure are recorded in the planning files (219-02-CENSUS-CLOSURE.md); no contributor page in the repository (owner decision 2026-11-19, PR closed unmerged).
+Shipped 2026-11-20; PERF-01..04 are archived in [`.planning/milestones/v0.33-REQUIREMENTS.md`](milestones/v0.33-REQUIREMENTS.md).
+
 
 ## v0.34 Requirements
 
