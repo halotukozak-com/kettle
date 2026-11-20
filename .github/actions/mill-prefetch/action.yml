@@ -1,16 +1,13 @@
 name: Mill distribution prefetch
 description: >
   Downloads the pinned Mill distribution once, through the Maven Central mirror, verifies it against the sha1 the
-  repository publishes next to it, and caches it. The launcher tests point MILL_DOWNLOAD_PATH at that directory, so
+  repository publishes next to it, and caches it. It only downloads; it never runs Mill. The launcher tests point MILL_DOWNLOAD_PATH at that directory, so
   the test run itself downloads no Mill distribution.
 
 inputs:
   version:
     description: Mill version the launcher tests pin (the same value as MillPluginFixture.MILL_VERSION)
     required: true
-  launcher:
-    description: Installed Mill launcher script
-    default: /usr/local/bin/mill
 
 runs:
   using: composite
@@ -19,41 +16,32 @@ runs:
       uses: actions/cache@v6
       with:
         path: ${{ runner.temp }}/kettle-mill-download
-        key: mill-dist-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}
+        key: mill-dist-jvm-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}
 
     - name: Prefetch and verify the Mill distribution
       shell: bash
       env:
         MILL_PIN: ${{ inputs.version }}
-        LAUNCHER: ${{ inputs.launcher }}
       run: |
         set -euo pipefail
         dl="$RUNNER_TEMP/kettle-mill-download"
         mkdir -p "$dl"
-        central="https://repo1.maven.org/maven2"
-        apache="https://repo.maven.apache.org/maven2"
-        base="${KETTLE_MAVEN_MIRROR_URL:-$central}"
+        base="${KETTLE_MAVEN_MIRROR_URL:-https://repo1.maven.org/maven2}"
         base="${base%/}"
-        copy="$RUNNER_TEMP/kettle-mill-mirrored"
-        sed -e "s|$central|$base|g" -e "s|$apache|$base|g" "$LAUNCHER" > "$copy"
-        chmod +x "$copy"
-        if [ "$base" != "$central" ] && grep -q -e "$central" -e "$apache" "$copy"; then
-          echo "::error::the mirrored Mill launcher still names Maven Central"
-          exit 1
-        fi
-        workdir="$(mktemp -d)"
-        (cd "$workdir" && MILL_VERSION="$MILL_PIN" MILL_DOWNLOAD_PATH="$dl" "$copy" --version) 2>&1 | tee "$workdir/log"
-        # A download made in this step is checked against the sha1 published next to it; a cache hit downloads
-        # nothing and was verified when it was stored.
-        url="$(grep -o 'from https\?://[^ ]*' "$workdir/log" | sed 's/^from //' | head -n 1 || true)"
-        if [ -n "$url" ]; then
-          file="$dl/$(ls -t "$dl" | grep -v '^\.' | head -n 1)"
+        # The JVM distribution ("<version>-jvm" in .mill-version): the launcher script stores it as
+        # $MILL_DOWNLOAD_PATH/<version>. Nothing is executed here.
+        url="$base/com/lihaoyi/mill-dist/$MILL_PIN/mill-dist-$MILL_PIN.exe"
+        file="$dl/$MILL_PIN"
+        if [ ! -s "$file" ]; then
+          curl -fsSL -o "$file.part" "$url"
           expected="$(curl -fsSL "$url.sha1" | tr -d ' \r\n' | cut -c1-40)"
-          actual="$(shasum -a 1 "$file" | cut -d' ' -f1)"
+          actual="$(shasum -a 1 "$file.part" | cut -d' ' -f1)"
           if [ "$expected" != "$actual" ]; then
             echo "::error::sha1 mismatch for $url (expected $expected, got $actual)"
             exit 1
           fi
+          chmod +x "$file.part"
+          mv "$file.part" "$file"
           echo "verified $url"
         fi
         echo "KETTLE_MILL_DOWNLOAD_PATH=$dl" >> "$GITHUB_ENV"

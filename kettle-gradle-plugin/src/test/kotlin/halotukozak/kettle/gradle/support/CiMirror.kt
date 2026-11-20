@@ -119,3 +119,9 @@ fun requireNoDirectCentralAccess(launcher: Path, base: String) {
         "launcher $launcher would download from Maven Central directly instead of $base"
     }
 }
+
+/**
+ * The `.mill-version` content that pins [version] to Mill's JVM distribution. The native distribution resolves its
+ * daemon with a coursier client that cannot use a plain `http` repository, which is what the CI mirror is.
+ */
+fun millJvmVersion(version: String): String = if (version.endsWith("-jvm")) version else "$version-jvm"

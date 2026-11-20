@@ -141,4 +141,10 @@ class CiMirrorTest {
 
         requireNoDirectCentralAccess(mirrored, "http://127.0.0.1:8081")
     }
+
+    @Test
+    fun `a pinned Mill version selects the JVM distribution that honours plain http repositories`() {
+        millJvmVersion("1.0.6") shouldEqual "1.0.6-jvm"
+        millJvmVersion("1.0.6-jvm") shouldEqual "1.0.6-jvm"
+    }
 }
