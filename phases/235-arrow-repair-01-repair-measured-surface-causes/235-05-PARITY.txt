@@ -1,0 +1,20 @@
+235-05 PARITY
+
+Change: kettle-testkit main only (DerivedSurfaceScalac member lister, test tooling). No emitter, mapper, consumer or runtime code changed, so no derived .tasty or .class byte changes. TASTY snapshot, derived-jar digests and javap parity are therefore not applicable (nothing to compare); the member lister output differs only for the two arrow-fx-coroutines functions named `resource`, whose reference form changes from `arrow.fx.coroutines.resource(...)` to `arrow.fx.coroutines.Resource$package.resource(...)`.
+
+differing outside the list: 0
+
+Targeted measurement, arrow-fx-coroutines (SCALACSUM = members ok-or-failed breakdown: total, ok, failed, unreferenced):
+- before, 3.10.1: 276 146 2 128 (two E050 on `Resource$package.resource#1`, `#2`)
+- after,  3.3.9 : 276 145 3 128 (E050 gone; 3 `type X takes type parameters` on bare parameterised aliases `RaiseHandler`, `Resource`, `resource.context.Resource`, the separate 3.3.9-only probe cause, not new)
+- after,  3.9.0 : 276 148 0 128
+- after,  3.10.1: 276 148 0 128
+No new cause surfaced.
+
+Local runs (each leg its own invocation, `--rerun`): ArrowResourceClashProofTest (1), DerivedSurfaceScalacTest (7), DerivedSurfaceSmokeTest (6): 0 failures on all three legs. Red before the fix: DerivedSurfaceScalacTest new case (expected facade spelling, got package path) and ArrowResourceClashProofTest (2 E050 failures). ktlintCheck green.
+
+legs: 3.3.9 3.9.0 3.10.1 pass
+
+Pull request: https://github.com/halotukozak-com/kettle/pull/244 (head 10377f7c6).
+PR jobs at hand-off: resolve matrix, build, detekt, lint pass; test-plugin, test-rest, test-gradle-plugin and the six plugin-on-Kotlin jobs still pending (running). Line below must be re-checked by the user or the next executor once they finish:
+PR jobs: pending at hand-off

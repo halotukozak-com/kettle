@@ -1,0 +1,11 @@
+# 235-05 SUMMARY: `resource` E050 in arrow-fx-coroutines
+
+Status: DONE (code), PR #244 open, non-draft, not merged. Requirement ARROW-13 must NOT be ticked until plan 08 regenerates the measurement.
+
+- Merge gate: #228 and #231 verified MERGED; cut `origin/main` `b78a5d9f2`. Module key is `arrow-fx-coroutines` (the plan's `arrow-resources` does not exist in the module list).
+- Diagnosis: VERDICT measurement-bug. The kotlin library holds a function `resource` in `arrow.fx.coroutines` and a package `arrow.fx.coroutines.resource`. The derived facade `Resource$package` has the two functions as plain members; scalac resolves the dotted path to the package (E050) but accepts the facade spelling (`arrow.fx.coroutines.`Resource$package`.resource(...)`, also via import). No emitter change needed; no intended negative proposed.
+- Fix (PR #244, commit `10377f7c6`): `DerivedSurfaceScalac` member lister references a facade function through the facade when a package of the same name exists in the jar (`Owner.facadePath`, `isShadowedByPackage`). Tests first: new `DerivedSurfaceScalacTest` case (hand-built two-part jar) and `ArrowResourceClashProofTest` over the real jar, both red on main (expected facade spelling; 2 E050), green on 3.3.9, 3.9.0, 3.10.1 together with `DerivedSurfaceSmokeTest`. ktlintCheck green.
+- Measurement (arrow-fx-coroutines, failed members): 3.10.1 2 -> 0, 3.9.0 2 -> 0 (measured after: 0), 3.3.9 E050 gone, 3 parameterised-alias failures remain (separate 3.3.9-only probe cause).
+- Deviations: (1) the plan named files in `kettle-mapper` and `ResourceNameClashTest`; the verdict moved the fix into the testkit probe, so no mapper test was written. (2) Planning files could not be committed from the isolated worktree (guard refuses writes and git to the shared `.planning` checkout); DIAGNOSIS, PARITY and this SUMMARY were written to the scratchpad `p235-05/planning-files` and must be copied and committed by the orchestrator with explicit pathspecs.
+- Proposed docs text for the known-gaps section (plan 08): see the DIAGNOSIS file.
+- Open: PR jobs test-plugin, test-rest, test-gradle-plugin and the six plugin-on-Kotlin jobs were still pending at hand-off; build, detekt, lint and matrix resolution pass.
