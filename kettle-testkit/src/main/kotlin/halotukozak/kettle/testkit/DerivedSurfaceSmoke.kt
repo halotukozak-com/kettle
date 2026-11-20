@@ -594,9 +594,8 @@ private class CandidateLister(private val context: Contexts.Context) {
     private fun leftOf(clause: scala.util.Either<scala.collection.immutable.List<Symbols.TermSymbol>, *>) =
         (clause as scala.util.Left<scala.collection.immutable.List<Symbols.TermSymbol>, *>).value()
 
-    @Suppress("UNCHECKED_CAST")
     private fun rightOf(clause: scala.util.Either<scala.collection.immutable.List<Symbols.TermSymbol>, *>) =
-        (clause as scala.util.Right<*, scala.collection.immutable.List<*>>).value()
+        (clause as scala.util.Right<*, *>).value() as scala.collection.immutable.List<*>
 
     /**
      * The call's argument lists, or null (with the cause noted for [pkg]) when a clause is context parameters or a parameter is
