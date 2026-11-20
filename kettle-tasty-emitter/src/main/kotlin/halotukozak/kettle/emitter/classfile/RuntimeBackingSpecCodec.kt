@@ -237,6 +237,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         companionOuterInternalName,
         companionFieldName,
         varargElementInternalName,
+        returnNullable,
     ) in directBoxBridges
     ) {
         val receiverText = receiverToken(receiverSource)
@@ -255,7 +256,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         this += "directboxbridge ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "${hostName.escapeSidecarName()} $hostDescriptor ${if (returnBridged) 1 else 0} " +
             "$paramIndicesText $receiverText" + companionSuffix +
-            (varargElementInternalName?.let { " vararg $it" } ?: "")
+            (varargElementInternalName?.let { " vararg $it" } ?: "") +
+            (if (returnNullable) " nullreturn" else "")
     }
     // One line per reduced-arity constructor overload. Descriptors never
     // contain a space; droppedParamDescriptors is comma-joined (a JVM descriptor never contains a

@@ -408,6 +408,7 @@ internal fun buildDirectBoxBridge(
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldName,
             varargElementInternalName = varargDescriptors?.varargElementInternalName,
+            returnNullable = def.directBridgeReturnNullable,
         )
     }
 }

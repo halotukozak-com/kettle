@@ -54,7 +54,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
             returnType,
             "function",
             fullName,
-            genericValueClassBridged = representsGenericValueClass(returnType, ownerIsValueClass),
+            genericValueClassBridged = representsGenericValueClassReturn(returnType, ownerIsValueClass),
         )
     }
 
@@ -193,6 +193,7 @@ internal class DirectResultBridges(
     val directBridgeParamIndices: Set<Int>,
     val directBridgeReceiver: Boolean,
     val directBridgeUnderlying: Map<Int, Scala3TypeRef>,
+    val directBridgeReturnNullable: Boolean,
 )
 
 internal fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
@@ -203,7 +204,13 @@ internal fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
     // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
     // always null for it), so no interaction with the value-class erase path exists here.
     // Scoped to concrete members only -- an abstract member has no forwarder to bridge.
-    val directBridgeReturn = !isAbstract && (returnType.isDirectResult || returnType.isBridgedGenericValueClass)
+    val directBridgeReturn = !isAbstract &&
+        (
+            returnType.isDirectResult ||
+                returnType.isBridgedGenericValueClass ||
+                returnType.isNullableBridgedGenericValueClass
+        )
+    val directBridgeReturnNullable = directBridgeReturn && returnType.isNullableBridgedGenericValueClass
     val directBridgeParamIndices = if (isAbstract) {
         []
     } else {
@@ -222,7 +229,7 @@ internal fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
     val directBridgeReceiver = !isAbstract &&
         (receiverType?.isDirectResult == true || receiverType?.isBridgedGenericValueClass == true)
     val underlying = buildMap {
-        if (directBridgeReturn && returnType.isBridgedGenericValueClass) {
+        if (directBridgeReturnNullable || (directBridgeReturn && returnType.isBridgedGenericValueClass)) {
             returnType.bridgedUnderlying?.let { put(Scala3DefDef.BRIDGE_RETURN, it) }
         }
         receiverType
@@ -234,7 +241,13 @@ internal fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
             if (type.isBridgedGenericValueClass) type.bridgedUnderlying?.let { put(index, it) }
         }
     }
-    return DirectResultBridges(directBridgeReturn, directBridgeParamIndices, directBridgeReceiver, underlying)
+    return DirectResultBridges(
+        directBridgeReturn,
+        directBridgeParamIndices,
+        directBridgeReceiver,
+        underlying,
+        directBridgeReturnNullable,
+    )
 }
 
 /**
@@ -300,6 +313,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         targetName = ifOrNull(isPropertyAccessor && !jvmOwnerIsStatic) { jvmMethodName },
         suspendClause = trailingUsingParam?.let { SuspendClause(it, suspendBoxedReturn()) },
         directBridgeReturn = bridges.directBridgeReturn,
+        directBridgeReturnNullable = bridges.directBridgeReturnNullable,
         directBridgeParamIndices = bridges.directBridgeParamIndices,
         directBridgeReceiver = bridges.directBridgeReceiver,
         directBridgeUnderlying = bridges.directBridgeUnderlying,

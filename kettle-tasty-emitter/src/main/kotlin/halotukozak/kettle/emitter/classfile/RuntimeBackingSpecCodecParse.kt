@@ -178,7 +178,9 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             }
 
             line.startsWith("directboxbridge ") -> {
-                val tokens = line.removePrefix("directboxbridge ").split(" ").map { it.toNonEmpty() }
+                val allTokens = line.removePrefix("directboxbridge ").split(" ").map { it.toNonEmpty() }
+                val returnNullable = allTokens.last() == NES("nullreturn")
+                val tokens = if (returnNullable) allTokens.dropLast(1) else allTokens
                 val hasVararg = tokens.size >= 2 && tokens[tokens.size - 2] == NES("vararg")
                 val parts = if (hasVararg) tokens.dropLast(2) else tokens
                 val varargElement = if (hasVararg) tokens.last().toInternalName() else null
@@ -214,6 +216,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                     companionOuterInternalName = companionOuter?.toInternalName(),
                     companionFieldName = companionField,
                     varargElementInternalName = varargElement,
+                    returnNullable = returnNullable,
                 )
             }
 

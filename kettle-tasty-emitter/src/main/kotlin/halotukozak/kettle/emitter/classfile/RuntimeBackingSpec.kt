@@ -397,6 +397,8 @@ public sealed interface RuntimeBackingSpec {
         val companionFieldName: NonEmptyString? = null,
         /** Element of the trailing repeated `Seq` parameter that the real host takes as an array; null for no vararg. */
         val varargElementInternalName: JvmInternalName? = null,
+        /** True when the bridged return is nullable: a null host result stays null and only a non-null one is boxed. */
+        val returnNullable: Boolean = false,
     ) {
         init {
             require(returnBridged || paramBridgedIndices.isNotEmpty() || name != hostName) {

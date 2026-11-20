@@ -229,6 +229,37 @@ class GenericValueClassBridgeTest {
     }
 
     @Test
+    fun `a nullable boxed return passes null through and boxes only a non-null host result, also after a sidecar round trip`() {
+        val maybe = Scala3DefDef(
+            name = NES("maybe"),
+            returnType = boxOfString,
+            params = [Scala3Param(NES("s"), Scala3TypeRef.STRING)],
+            jvmOwnerInternalName = facadeInternalName,
+            directBridgeReturn = true,
+            directBridgeReturnNullable = true,
+            directBridgeUnderlying = mapOf(Scala3DefDef.BRIDGE_RETURN to Scala3TypeRef(NES("java.util"), NES("List"))),
+        )
+        val host = stubHostBytes(
+            facadeInternalName.toString(),
+            StubMethod("maybe", "(Ljava/lang/String;)Ljava/util/List;", isStatic = true),
+        )
+        for (roundTrip in listOf(false, true)) {
+            val bytes = moduleBytes(applyFacade(facadeUnit(maybe), host, roundTrip))
+
+            instructionsOf(bytes, "maybe", "(Ljava/lang/String;)Lkettle/sample/Box;") shouldEqual
+                listOf(
+                    "VAR_${Opcode.ALOAD} 1",
+                    "INVOKESTATIC kettle/sample/BoxKt.maybe(Ljava/lang/String;)Ljava/util/List;",
+                    "INSN_${Opcode.DUP}",
+                    "INVOKESTATIC $boxInternalName.box-impl(Ljava/util/List;)L$boxInternalName;",
+                    "INSN_${Opcode.POP}",
+                    "INSN_${Opcode.ACONST_NULL}",
+                    "INSN_${Opcode.ARETURN}",
+                )
+        }
+    }
+
+    @Test
     fun `a bounded underlying type is read from the resolved host, not assumed to be Object`() {
         val bounded = Scala3DefDef(
             name = NES("bounded"),
