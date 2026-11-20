@@ -135,13 +135,17 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         for ((index, argType) in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
-                visitMethodInsn(
-                    Opcode.INVOKEVIRTUAL,
-                    argType.internalName,
-                    JvmNames.UNBOX_IMPL,
-                    Descriptor("()${hostParams[index].descriptor}"),
-                    false,
-                )
+                if (bridge.hostDescriptor == null) {
+                    with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
+                } else {
+                    visitMethodInsn(
+                        Opcode.INVOKEVIRTUAL,
+                        argType.internalName,
+                        JvmNames.UNBOX_IMPL,
+                        Descriptor("()${hostParams[index].descriptor}"),
+                        false,
+                    )
+                }
             }
             slot += argType.size
         }
@@ -153,9 +157,13 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             false,
         )
         if (bridge.returnBridged) {
-            val box = Type.getReturnType(bridge.descriptor).internalName
-            val raw = Type.getReturnType(hostDescriptorOf(bridge)).descriptor
-            visitMethodInsn(Opcode.INVOKESTATIC, box, JvmNames.BOX_IMPL, Descriptor("($raw)L$box;"), false)
+            if (bridge.hostDescriptor == null) {
+                with(DirectBoxBridgeRuntimeBacking) { emitBoxImpl() }
+            } else {
+                val box = Type.getReturnType(bridge.descriptor).internalName
+                val raw = Type.getReturnType(hostDescriptorOf(bridge)).descriptor
+                visitMethodInsn(Opcode.INVOKESTATIC, box, JvmNames.BOX_IMPL, Descriptor("($raw)L$box;"), false)
+            }
         }
         visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
     }
