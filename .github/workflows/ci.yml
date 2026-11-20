@@ -59,6 +59,16 @@ jobs:
       run-collect-reports: ${{ steps.select.outputs.run-collect-reports }}
       reason: ${{ steps.select.outputs.reason }}
     steps:
+      - name: Note the self-hosted runner
+        if: runner.environment == 'self-hosted'
+        env:
+          FAST_RUNNER: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
+          LONG_RUNNER: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+        run: |
+          msg="This run executes on self-hosted runners (short jobs: $FAST_RUNNER, suites: $LONG_RUNNER). Results are not from the clean GitHub-hosted Linux image."
+          echo "::notice::$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
