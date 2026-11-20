@@ -159,9 +159,10 @@ object DerivedSurfaceScalac {
     fun listMembers(derivedJar: Path, classpath: List<Path>): List<SurfaceMember> {
         val tastyNames = ZipFile(derivedJar.toFile()).use { zip -> zip.tastyFiles().names.sorted() }
         val inspector = TastyInspector.open([derivedJar] + classpath)
+        val packages = packageNames(tastyNames)
         val members = tastyNames.flatMap { entry ->
             try {
-                MemberLister(inspector.context).membersOf(entry)
+                MemberLister(inspector.context, packages).membersOf(entry)
             } catch (e: RuntimeException) {
                 [
                     SurfaceMember(
@@ -173,6 +174,16 @@ object DerivedSurfaceScalac {
             }
         }
         return withUniqueIds(members)
+    }
+
+    /** Every package that holds a `.tasty` entry, with its ancestors, as dotted names. */
+    private fun packageNames(tastyNames: List<String>): Set<String> {
+        val names = mutableSetOf<String>()
+        for (entry in tastyNames) {
+            val segments = entry.substringBeforeLast('/', "").split('/').filter { it.isNotEmpty() }
+            for (end in segments.indices) names += segments.take(end + 1).joinToString(".")
+        }
+        return names
     }
 
     /** A type and a term of the same name (a nested class `Companion` next to the companion object) share an id. */
@@ -283,11 +294,16 @@ object DerivedSurfaceScalac {
 
 private const val OVERLOADED_REASON = "overloaded name: siblings with the same parameter counts"
 
-private class MemberLister(private val context: Contexts.Context) {
+private class MemberLister(private val context: Contexts.Context, private val packages: Set<String>) {
+    /**
+     * [facadePath] is set for a file facade (`Name$package`). A function of the facade named like a sibling
+     * package cannot be reached as `pkg.name`, where the package wins, so it is referenced through the facade.
+     */
     private class Owner(
         val typePath: String,
         val termPath: String?,
-        val isModule: Boolean
+        val isModule: Boolean,
+        val facadePath: String? = null,
     )
 
     fun membersOf(tastyEntry: String): List<DerivedSurfaceScalac.SurfaceMember> {
@@ -296,7 +312,9 @@ private class MemberLister(private val context: Contexts.Context) {
         val members = mutableListOf<DerivedSurfaceScalac.SurfaceMember>()
         if (fqn.endsWith($$"$package")) {
             val facade = context.findTopLevelModuleClass(fqn)
-            collect(facade, Owner(pkg, pkg, true), fqn, members)
+            val facadeName = quote(fqn.substringAfterLast('.'))
+            val facadePath = if (pkg.isEmpty()) facadeName else "$pkg.$facadeName"
+            collect(facade, Owner(pkg, pkg, true, facadePath), fqn, members)
         } else {
             topLevelOrNull { context.findTopLevelClass(fqn) }?.let { cls ->
                 classMember(cls, fqn, fqn, members)
@@ -444,7 +462,7 @@ private class MemberLister(private val context: Contexts.Context) {
     }
 
     private fun termForm(term: Symbols.TermSymbol, owner: Owner): DerivedSurfaceScalac.ReferenceForm {
-        val path = memberPath(owner, quote(term.name().toString()))
+        val path = memberPath(owner, term.name().toString())
         return when {
             !term.isMethod() -> DerivedSurfaceScalac.ReferenceForm.Value(path)
             term.isInline() -> DerivedSurfaceScalac.ReferenceForm.None("inline method")
@@ -453,11 +471,18 @@ private class MemberLister(private val context: Contexts.Context) {
         }
     }
 
-    private fun memberPath(owner: Owner, name: String): String = when {
-        !owner.isModule -> "(??? : ${owner.typePath}).$name"
-        owner.termPath.isNullOrEmpty() -> name
-        else -> "${owner.termPath}.$name"
+    private fun memberPath(owner: Owner, rawName: String): String {
+        val name = quote(rawName)
+        return when {
+            !owner.isModule -> "(??? : ${owner.typePath}).$name"
+            owner.facadePath != null && isShadowedByPackage(owner, rawName) -> "${owner.facadePath}.$name"
+            owner.termPath.isNullOrEmpty() -> name
+            else -> "${owner.termPath}.$name"
+        }
     }
+
+    private fun isShadowedByPackage(owner: Owner, name: String): Boolean =
+        listOf(owner.termPath.orEmpty(), name).filter { it.isNotEmpty() }.joinToString(".") in packages
 
     /** One `???` per parameter of every term clause, so the reference is a call that never needs eta-expansion. */
     private fun applied(path: String, clauseSizes: List<Int>): String =
