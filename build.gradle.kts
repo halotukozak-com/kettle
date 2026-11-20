@@ -108,6 +108,11 @@ subprojects {
         // applied by the subproject's own build file, which happens after this block is evaluated.
         plugins.withId("org.jetbrains.kotlin.jvm") {
             extensions.configure<KotlinJvmProjectExtension> { explicitApi() }
+            // Apache-2.0 asks that every distributed copy carries the licence text and the NOTICE file.
+            tasks.named<Jar>("jar") {
+                from(rootProject.layout.projectDirectory.file("LICENSE")) { into("META-INF") }
+                from(rootProject.layout.projectDirectory.file("NOTICE")) { into("META-INF") }
+            }
             apply(plugin = "maven-publish")
             extensions.configure<PublishingExtension> {
                 if (name !in pluginMarkerModules) {
