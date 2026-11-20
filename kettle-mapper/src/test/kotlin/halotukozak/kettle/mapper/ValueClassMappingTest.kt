@@ -1194,6 +1194,80 @@ class ValueClassMappingTest {
         shout.directBridgeReceiver.shouldBeTrue()
     }
 
+    private fun genericBoxWithMembers(vararg members: KFunctionDecl) = KClassDecl(
+        packageName = PKG,
+        simpleName = NES("Box"),
+        shape = KPlainClass(isValueClass = true),
+        typeParameters = listOf(KTypeParam(NES("T"))),
+        primaryConstructorParams = listOf(KValueParam(NES("v"), KTypeRef.typeParameter(NES("T")))),
+        functions = members.toList(),
+    )
+
+    private fun memberOf(result: MappedModule, name: String) = result.units
+        .single()
+        .unit.classDef
+        .shouldNotBeNull()
+        .methods
+        .single { it.name == NES(name) }
+
+    @Test
+    fun `a member of a generic value class taking and returning a generic value class keeps its Scala view and ships bridge-marked`() {
+        val result = mapModuleWithClass(
+            genericBoxWithMembers(
+                KFunctionDecl(
+                    NES("join"),
+                    boxOfStringRef,
+                    valueParameters = [KValueParam(NES("other"), boxOfStringRef)],
+                ),
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val join = memberOf(result, "join")
+        join.returnType shouldEqual boxOfStringRef.toScala3()
+        join.params.single().type shouldEqual boxOfStringRef.toScala3()
+        join.directBridgeReturn.shouldBeTrue()
+        join.directBridgeParamIndices shouldEqual setOf(0)
+        join.valueClassMemberBridge.shouldBeTrue()
+    }
+
+    @Test
+    fun `an override of a generic value class member returning a generic value class still gets a member bridge`() {
+        val result = mapModuleWithClass(
+            genericBoxWithMembers(
+                KFunctionDecl(NES("again"), boxOfStringRef, hasDispatchableTwin = true),
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val again = memberOf(result, "again")
+        again.directBridgeReturn.shouldBeTrue()
+        withClue("the real twin returns the interface type, so the box-returning method must be patched in") {
+            again.valueClassMemberBridge.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `a member of a generic value class that is suspend, defaulted or vararg keeps the unchanged refusal`() {
+        val shapes = listOf(
+            KFunctionDecl(NES("susp"), boxOfStringRef, isSuspend = true),
+            KFunctionDecl(
+                NES("dflt"),
+                boxOfStringRef,
+                valueParameters = [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)],
+            ),
+            KFunctionDecl(
+                NES("vararged"),
+                boxOfStringRef,
+                valueParameters = [KValueParam(NES("xs"), KTypeRef.INT, varargElementType = KTypeRef.INT)],
+            ),
+        )
+        for (shape in shapes) {
+            val result = mapModuleWithClass(genericBoxWithMembers(shape))
+            withClue("${shape.name} must stay refused") {
+                result.diagnostics.shouldHaveDiagnosticContaining("declaring its own type parameter(s)")
+            }
+        }
+    }
+
     @Test
     fun `a nullable generic value class parameter keeps the boxed class and only flags the mangled host`() {
         val result = mapTopLevel(

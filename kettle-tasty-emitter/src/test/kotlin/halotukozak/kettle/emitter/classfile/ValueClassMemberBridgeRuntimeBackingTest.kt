@@ -307,6 +307,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         internalName: JvmInternalName,
         fields: List<String> = [],
         methods: List<StubMethod> = [],
+        fieldDescriptor: String = "D",
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
             ClassFileVersion.V1_8,
@@ -331,7 +332,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         }
 
         for (field in fields) {
-            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES(field), Descriptor("D"))
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES(field), Descriptor(fieldDescriptor))
         }
 
         for ((name, descriptor, isStatic) in methods) {
@@ -771,6 +772,128 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val patched = Files.readAllBytes(classFile)
         isStaticMethod(patched, "plus", "(D)D").shouldBeFalse()
         isStaticMethod(patched, "compareTo", "(D)I").shouldBeFalse()
+    }
+
+    private val nel = JvmInternalName("kettle/sample/Nel")
+    private val nelBox = "Lkettle/sample/Nel;"
+
+    private fun genericBridge(
+        name: String,
+        descriptor: String,
+        hostDescriptor: String,
+        returnBridged: Boolean = false,
+        paramBridgedIndices: Set<Int> = [],
+    ) = RuntimeBackingSpec.ValueClassMemberBridge(
+        NES(name),
+        Descriptor(descriptor),
+        nel,
+        NES(name),
+        NES("all"),
+        returnBridged = returnBridged,
+        paramBridgedIndices = paramBridgedIndices,
+        hostDescriptor = Descriptor(hostDescriptor),
+    )
+
+    private fun nelSpec(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) =
+        RuntimeBackingSpec.ValueClassMemberBridgeRoot(
+            rootInternalName = nel,
+            moduleInternalName = null,
+            simpleName = NES("Nel"),
+            valueClassMemberBridges = bridges.toList(),
+        )
+
+    @Test
+    fun `a generic box parameter and return are unboxed and boxed around the static twin of the matching erased shape`() {
+        val root = buildRootBytes(
+            nel,
+            fields = ["all"],
+            fieldDescriptor = "Ljava/util/List;",
+            methods = [
+                StubMethod("plus-4ecDKKo", "(Ljava/util/List;Ljava/util/List;)Ljava/util/List;", isStatic = true),
+                StubMethod("plus-GRJclVI", "(Ljava/util/List;Ljava/lang/Iterable;)Ljava/util/List;", isStatic = true),
+            ],
+        )
+        val bridge = genericBridge(
+            "plus",
+            "($nelBox)$nelBox",
+            "(Ljava/util/List;)Ljava/util/List;",
+            returnBridged = true,
+            paramBridgedIndices = setOf(0),
+        )
+        val result = ValueClassMemberBridgeRuntimeBacking.apply(nelSpec(bridge), root)
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+        result.value.skipped.shouldBeEmpty()
+        instructionsOf(result.value.rootBytes, "plus", "($nelBox)$nelBox") shouldEqual
+            listOf(
+                "VAR_${Opcode.ALOAD} 0",
+                "FIELD_${Opcode.GETFIELD} $nel.all:Ljava/util/List;",
+                "VAR_${Opcode.ALOAD} 1",
+                "INVOKEVIRTUAL $nel.unbox-impl()Ljava/util/List;",
+                "INVOKESTATIC $nel.plus-4ecDKKo(Ljava/util/List;Ljava/util/List;)Ljava/util/List;",
+                "INVOKESTATIC $nel.box-impl(Ljava/util/List;)$nelBox",
+                "INSN_${Opcode.ARETURN}",
+            )
+    }
+
+    @Test
+    fun `a generic box return resolves the dispatchable instance twin before any static twin`() {
+        val root = buildRootBytes(
+            nel,
+            fields = ["all"],
+            fieldDescriptor = "Ljava/util/List;",
+            methods = [
+                StubMethod("distinct-YP0kYWs", "(Ljava/util/List;)Ljava/util/List;", isStatic = true),
+                StubMethod("distinct-YP0kYWs", "()Ljava/util/List;", isStatic = false),
+            ],
+        )
+        val bridge = genericBridge("distinct", "()$nelBox", "()Ljava/util/List;", returnBridged = true)
+        val result = ValueClassMemberBridgeRuntimeBacking.apply(nelSpec(bridge), root)
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+        instructionsOf(result.value.rootBytes, "distinct", "()$nelBox") shouldEqual
+            listOf(
+                "VAR_${Opcode.ALOAD} 0",
+                "INVOKEVIRTUAL $nel.distinct-YP0kYWs()Ljava/util/List;",
+                "INVOKESTATIC $nel.box-impl(Ljava/util/List;)$nelBox",
+                "INSN_${Opcode.ARETURN}",
+            )
+    }
+
+    @Test
+    fun `a generic box member whose erased shape matches several real overloads is skipped, never bound to one of them`() {
+        val root = buildRootBytes(
+            nel,
+            fields = ["all"],
+            fieldDescriptor = "Ljava/util/List;",
+            methods = [
+                StubMethod("plus-aaaa", "(Ljava/util/List;Ljava/util/List;)Ljava/util/List;", isStatic = true),
+                StubMethod("plus-bbbb", "(Ljava/util/List;Ljava/util/List;)Ljava/util/List;", isStatic = true),
+            ],
+        )
+        val bridge = genericBridge(
+            "plus",
+            "($nelBox)$nelBox",
+            "(Ljava/util/List;)Ljava/util/List;",
+            returnBridged = true,
+            paramBridgedIndices = setOf(0),
+        )
+        val result = ValueClassMemberBridgeRuntimeBacking.apply(nelSpec(bridge), root)
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
+        result.reason shouldContain "plus"
+    }
+
+    @Test
+    fun `a generic box member bridge round-trips its host descriptor through render and parse`() {
+        val spec = nelSpec(
+            genericBridge(
+                "plus",
+                "($nelBox)$nelBox",
+                "(Ljava/util/List;)Ljava/util/List;",
+                returnBridged = true,
+                paramBridgedIndices = setOf(0),
+            ),
+            genericBridge("distinct", "()$nelBox", "()Ljava/util/List;", returnBridged = true),
+        )
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     companion {
