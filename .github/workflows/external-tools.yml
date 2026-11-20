@@ -80,6 +80,10 @@ jobs:
             echo "NATIVE_PROBE_ARG=" >> "$GITHUB_ENV"
           fi
 
+      - uses: ./.github/actions/mill-prefetch
+        with:
+          version: '1.0.6'
+
       - name: Test launcher suites
         run: |
           args=(

@@ -1,5 +1,6 @@
 package halotukozak.kettle.gradle.support
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
@@ -89,5 +90,55 @@ class CiMirrorTest {
         val script = "URL=https://repo1.maven.org/maven2/a/b\n"
 
         rewriteMavenCentralUrls(script, "https://repo1.maven.org/maven2") shouldEqual script
+    }
+
+    @Test
+    fun `an installed shell launcher is copied with its Maven Central URLs pointing at the mirror`(
+        @TempDir dir: Path
+    ) {
+        val installed = dir.resolve("installed-mill")
+        Files.writeString(installed, "#!/bin/sh\ncurl -f https://repo1.maven.org/maven2/a/b.exe\n")
+
+        val mirrored = mirroredLauncher(installed, dir.resolve("work"), "http://127.0.0.1:8081")
+
+        mirrored shouldEqual dir.resolve("work").resolve("installed-mill")
+        Files.readString(mirrored) shouldEqual "#!/bin/sh\ncurl -f http://127.0.0.1:8081/a/b.exe\n"
+        Files.isExecutable(mirrored) shouldEqual true
+    }
+
+    @Test
+    fun `a launcher that is not a shell script or needs no rewriting is used as it is`(
+        @TempDir dir: Path
+    ) {
+        val binary = dir.resolve("native-mill")
+        Files.write(binary, byteArrayOf(0x7f, 'E'.code.toByte(), 'L'.code.toByte(), 'F'.code.toByte()))
+        val central = dir.resolve("central-mill")
+        Files.writeString(central, "#!/bin/sh\necho hi\n")
+
+        mirroredLauncher(binary, dir.resolve("work"), "http://127.0.0.1:8081") shouldEqual binary
+        mirroredLauncher(central, dir.resolve("work"), "http://127.0.0.1:8081") shouldEqual central
+    }
+
+    @Test
+    fun `a launcher script that still reaches Maven Central is rejected when a mirror is set`(
+        @TempDir dir: Path
+    ) {
+        val script = dir.resolve("mill")
+        Files.writeString(script, "#!/bin/sh\ncurl https://repo1.maven.org/maven2/a/b.exe\n")
+
+        shouldThrow<IllegalStateException> { requireNoDirectCentralAccess(script, "http://127.0.0.1:8081") }
+        requireNoDirectCentralAccess(script, "https://repo1.maven.org/maven2")
+    }
+
+    @Test
+    fun `a mirrored launcher copy passes the direct Central access check`(
+        @TempDir dir: Path
+    ) {
+        val installed = dir.resolve("mill")
+        Files.writeString(installed, "#!/bin/sh\ncurl https://repo.maven.apache.org/maven2/a/b.exe\n")
+
+        val mirrored = mirroredLauncher(installed, dir.resolve("work"), "http://127.0.0.1:8081")
+
+        requireNoDirectCentralAccess(mirrored, "http://127.0.0.1:8081")
     }
 }

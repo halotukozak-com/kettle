@@ -64,7 +64,11 @@ object MillPluginFixture {
             return dest
         }
         val url = "$mavenCentralBase/com/lihaoyi/mill-dist/$MILL_VERSION/mill-dist-$MILL_VERSION-mill.sh"
-        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()
+        val client = HttpClient
+            .newBuilder()
+            .connectTimeout(Duration.ofSeconds(30))
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build()
         val request = HttpRequest
             .newBuilder(URI.create(url))
             .timeout(Duration.ofMinutes(2))

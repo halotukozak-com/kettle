@@ -2,6 +2,7 @@ package halotukozak.kettle.gradle.support
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 
 private val ciMirrorInitScript: String? = System.getenv("KETTLE_MAVEN_MIRROR_INIT_SCRIPT")?.takeIf { it.isNotBlank() }
 
@@ -71,7 +72,50 @@ fun coursierMirrorEnv(mirrorUrl: String?, dir: Path): Map<String, String> {
 fun ciCoursierMirrorEnv(dir: Path): Map<String, String> = coursierMirrorEnv(ciMirrorUrl, dir)
 
 /** [script] with every Maven Central URL pointing at [base]; the Mill launcher script hardcodes Central. */
-fun rewriteMavenCentralUrls(script: String, base: String): String = script.replace(MAVEN_CENTRAL, base)
+fun rewriteMavenCentralUrls(script: String, base: String): String =
+    script.replace(MAVEN_CENTRAL, base).replace(MAVEN_CENTRAL_APACHE, base)
 
 /** [rewriteMavenCentralUrls] towards the mirror this CI run is configured with. */
 fun ciMirroredScript(script: String): String = rewriteMavenCentralUrls(script, mavenCentralBase)
+
+/**
+ * [launcher] when it is a shell script naming Maven Central, as a copy under [dir] with those URLs pointing at
+ * [base]; [launcher] itself when it is a native binary or already needs no rewriting. A launcher installed on the
+ * runner hardcodes Maven Central for the Mill distribution it downloads, so without the copy the mirror is bypassed.
+ */
+fun mirroredLauncher(
+    launcher: Path,
+    dir: Path,
+    base: String
+): Path {
+    val bytes = Files.readAllBytes(launcher)
+    if (bytes.size < 2 || bytes[0] != '#'.code.toByte() || bytes[1] != '!'.code.toByte()) return launcher
+    val script = String(bytes, Charsets.UTF_8)
+    val rewritten = rewriteMavenCentralUrls(script, base)
+    if (rewritten == script) return launcher
+    Files.createDirectories(dir)
+    val copy = dir.resolve(launcher.fileName.toString())
+    Files.writeString(copy, rewritten)
+    Files.setPosixFilePermissions(copy, PosixFilePermissions.fromString("rwxr-xr-x"))
+    return copy
+}
+
+/** [mirroredLauncher] towards the mirror this CI run is configured with, with the copy placed under [dir]. */
+fun ciMirroredLauncher(launcher: Path, dir: Path): Path =
+    mirroredLauncher(launcher, dir.resolve("mirrored-launcher"), mavenCentralBase).also {
+        requireNoDirectCentralAccess(it, mavenCentralBase)
+    }
+
+/**
+ * Fails when [launcher] is a shell script that would still download from Maven Central although [base] names a
+ * mirror, so a test run cannot depend on Central being reachable.
+ */
+fun requireNoDirectCentralAccess(launcher: Path, base: String) {
+    if (base == MAVEN_CENTRAL) return
+    val bytes = Files.readAllBytes(launcher)
+    if (bytes.size < 2 || bytes[0] != '#'.code.toByte() || bytes[1] != '!'.code.toByte()) return
+    val script = String(bytes, Charsets.UTF_8)
+    check(MAVEN_CENTRAL !in script && MAVEN_CENTRAL_APACHE !in script) {
+        "launcher $launcher would download from Maven Central directly instead of $base"
+    }
+}

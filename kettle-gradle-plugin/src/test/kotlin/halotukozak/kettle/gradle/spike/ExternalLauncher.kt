@@ -2,6 +2,7 @@ package halotukozak.kettle.gradle.spike
 
 import halotukozak.kettle.gradle.spike.ExternalLauncher.launch
 import halotukozak.kettle.gradle.support.ciCoursierMirrorEnv
+import halotukozak.kettle.gradle.support.ciMirroredLauncher
 import halotukozak.kettle.gradle.support.ciSbtLauncherArgs
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
@@ -142,7 +143,7 @@ object ExternalLauncher {
         // so a from-scratch consumer's own build.mill stays free of any Kettle-specific line.
         extraEnv: Map<String, String> = emptyMap(),
     ): LaunchResult {
-        val resolved = launcher ?: requireLauncherPresent(MILL_LAUNCHER_PROPERTY)
+        val resolved = ciMirroredLauncher(launcher ?: requireLauncherPresent(MILL_LAUNCHER_PROPERTY), isolation)
         val command = listOf(resolved.toString()) + extraFlags + args
         val builder = millProcessBuilder(projectDir, isolation, command, extraEnv)
         return launch(command, builder, timeoutMinutes)
@@ -165,6 +166,9 @@ object ExternalLauncher {
         builder.environment()["XDG_CACHE_HOME"] = isolation.resolve("xdg").toString()
         builder.environment().putAll(ciCoursierMirrorEnv(isolation))
         builder.environment().remove("MILL_VERSION")
+        System.getenv("KETTLE_MILL_DOWNLOAD_PATH")?.takeIf { it.isNotBlank() }?.let {
+            builder.environment()["MILL_DOWNLOAD_PATH"] = it
+        }
         for ([k, v] in extraEnv) {
             builder.environment()[k] = v
         }
