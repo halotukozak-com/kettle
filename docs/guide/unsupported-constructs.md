@@ -43,12 +43,12 @@ mostly supported feature). The tables say which.
 
 ## Summary
 
-The enum has 9 categories.
+The enum has 10 categories.
 
 | Status today   | Count | Categories                                                                                                                                                                                  |
 |----------------|-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Refused        | 1     | `REIFIED_TYPE_PARAMETER`                |
-| Partly refused | 8     | `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
+| Partly refused | 9     | `NESTED_TYPE_REFERENCE`, `OBJECT_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
 
 Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
 source, or that now ships, has no entry here.
@@ -61,6 +61,7 @@ are refused by design or because of a platform limit.
 | Category | Label | Reason |
 |----------|-------|--------|
 | `NESTED_TYPE_REFERENCE` | nested-class type reference | A reference to a nested class that was itself refused, or whose name is not a plain identifier, cannot be written on the Scala side. |
+| `OBJECT_TYPE_REFERENCE` | object used as a type | A Kotlin object named as a parameter, receiver, return or property type erases differently in kotlinc and Scala, so the declaration is skipped. |
 | `INNER_CLASS` | inner class | An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so this is not applicable to real input; only hand-built input reaches this refusal. |
 | `REIFIED_TYPE_PARAMETER` | reified type parameter | Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time. |
 | `VALUE_CLASS` | @JvmInline value class | A generic value class is refused where no bridge exists (constructor, var, abstract, non-null in suspend or default functions, context); a non-public constructor is deliberate. |
@@ -75,6 +76,17 @@ are refused by design or because of a platform limit.
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                         | Status today                                       | Why                                                                                          | Could we? | Condition                                                                  |
 |------------------------------------------------------------------|------------------------------------------------|----------------------------------------------------|----------------------------------------------------------------------------------------------|-----------|----------------------------------------------------------------------------|
 | Reified type parameter (`REIFIED_TYPE_PARAMETER`)                | `inline fun <reified T> isA(x: Any?) = x is T` | Refused                                            | Reification is kotlinc inlining the source at each call site; the compiled fallback has no type info | Partly     | Call-site inlining cannot be reached from Scala; marker-free functions and the `using ClassTag` variants derive (see below) |
+| Object used as a type (`OBJECT_TYPE_REFERENCE`)                  | `fun Registry.describe(): String` where `Registry` is an `object`; `fun use(r: Registry)` | Partly refused: a top-level object as a parameter, receiver, return or property type | Scala names the type `Registry.type`, which erases to `Registry$`; kotlinc compiled the host signature against `Registry` | Maybe     | A forwarder that accepts `Registry$` and passes `Registry.INSTANCE` on, for facade functions; members of classes would need an overload per position |
+
+### Object used as a type
+
+A Kotlin `object` is a class with one instance. kotlinc compiles a function whose receiver or parameter is that
+object against the object's own class, while Scala writes the same type as `Registry.type` and erases it to
+`Registry$`, a different class. Emitting the reference as a plain class type leaves the declaration uncallable
+(`Found: Registry.type, Required: Registry`) and makes scalac 3.9 and later fail with
+`Bad superClass for class Registry` while generating code for a call that passes a placeholder argument.
+Kettle skips such a declaration with a located diagnostic and ships its neighbors. Only top-level objects are
+detected; a nested object or a companion is reached through its owner. Diagnostic: `[object used as a type]`.
 
 ### Reified type parameter
 

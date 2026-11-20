@@ -281,6 +281,13 @@ internal object Scala3TypeMapping {
                         "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable",
                     )
 
+                ref.isObject && '.' !in ref.simpleName && ref.dottedName !in BUILTINS ->
+                    UnrepresentableInfo(
+                        UnsupportedConstruct.OBJECT_TYPE_REFERENCE,
+                        "${ref.dottedName} is a Kotlin object used as a type: Scala names it ${ref.simpleName}.type, " +
+                            "which erases to ${ref.simpleName}\$ instead of the class kotlinc compiled against",
+                    )
+
                 // A type argument is itself a type reference and is subject to every rule above. Checked after
                 // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
                 // alias to a generic value class) are checked last.

@@ -18,6 +18,7 @@ import halotukozak.kettle.util.callRecursive
 import halotukozak.kettle.util.invoke
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
+import kotlin.metadata.ClassKind
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
@@ -28,6 +29,7 @@ import kotlin.metadata.KmVariance
 import kotlin.metadata.Visibility
 import kotlin.metadata.declaresDefaultValue
 import kotlin.metadata.isNullable
+import kotlin.metadata.kind
 import kotlin.metadata.isReified
 import kotlin.metadata.isSecondary
 import kotlin.metadata.isValue
@@ -375,6 +377,7 @@ internal class MetadataTypeMapperImpl(
                     inEmptyPackage = packageName == null,
                     isNullable = type.isNullable,
                     isInterface = isInterface,
+                    isObject = kmClass?.kind == ClassKind.OBJECT,
                     isValueClass = isValueClass,
                     // Reads the primary constructor's single parameter, mirroring `IrModuleExtractor.toKTypeRef`'s
                     // own `primaryConstructor?.parameters?.singleOrNull{...}` shape.

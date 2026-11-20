@@ -45,6 +45,18 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
     ),
 
     /**
+     * A reference to a top-level Kotlin `object` used as a type, as in the receiver of `fun Registry.describe()` or a
+     * parameter `registry: Registry`. Scala names that type `Registry.type`, which erases to `Registry$`, while kotlinc
+     * compiled the host signature against the object's own class `Registry`. Emitting the reference as the class
+     * makes every Scala call ill-typed and crashes some scalac backends, and emitting it as the singleton type needs
+     * an argument adapter at each call; the declaration is refused with a located diagnostic instead.
+     */
+    OBJECT_TYPE_REFERENCE(
+        "object used as a type",
+        "A Kotlin object named as a parameter, receiver, return or property type erases differently in kotlinc and Scala, so the declaration is skipped.",
+    ),
+
+    /**
      * A Kotlin `inner class` sub-case Kettle does not represent. This category is
      * about the OUTER-INSTANCE relationship. The single-level case is supported, including
      * one nested in a generic outer class (the outer's type parameters are promoted onto the inner

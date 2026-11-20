@@ -94,6 +94,12 @@ public data class KTypeRef(
     /** The alias this use site was written as (e.g. `AtomicRef<T>`) -- the ref itself stays the expansion
      * (e.g. `java.util.concurrent.atomic.AtomicReference<T>`). Null for every ordinary reference. */
     val abbreviation: KTypeAbbreviation? = null,
+    /**
+     * True when this reference resolves to a Kotlin `object`. Scala names the type of an object `Registry.type`,
+     * which erases to `Registry$`, while kotlinc compiled the host signature against the object's own class; no
+     * Scala reference can reach that class as a type, so a declaration that mentions one is refused.
+     */
+    val isObject: Boolean = false,
 ) {
     init {
         require(shape !is TypeParam || typeArguments.isEmpty()) {
@@ -147,6 +153,7 @@ public data class KTypeRef(
             overridesPrimitiveGenericSupertypeMember: Boolean = false,
             abbreviation: KTypeAbbreviation? = null,
             inEmptyPackage: Boolean = false,
+            isObject: Boolean = false,
         ): KTypeRef {
             require(!(inEmptyPackage && isTypeParameterRef)) {
                 "a type-parameter ref cannot be in the empty package; got $simpleName"
@@ -171,6 +178,7 @@ public data class KTypeRef(
                 valueClassHasExtraSupertype,
                 overridesPrimitiveGenericSupertypeMember,
                 abbreviation,
+                isObject,
             )
         }
 

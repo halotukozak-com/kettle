@@ -737,6 +737,7 @@ internal class IrModuleExtractor {
                 inEmptyPackage = ownPackage == null,
                 isNullable = isNullable(),
                 isInterface = classSymbol.owner.kind == ClassKind.INTERFACE,
+                isObject = classSymbol.owner.kind == ClassKind.OBJECT,
                 isValueClass = classSymbol.owner.isValue,
                 // A source `@JvmInline value class` (and `kotlin.UInt`/`ULong`/`UByte`/`UShort`, which expose
                 // an IR-identical shape) carries its single underlying field as its primary constructor's one
