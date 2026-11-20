@@ -1,7 +1,9 @@
 package kettle.smoke.none
 
-import kettle.surface.Counter
+interface Gate
 
-fun consume(c: Counter): Int = c.count
+abstract class Base
 
-class Wrapper(val counter: Counter)
+fun consume(gate: Gate): Int = 0
+
+class Wrapper(val gate: Gate)

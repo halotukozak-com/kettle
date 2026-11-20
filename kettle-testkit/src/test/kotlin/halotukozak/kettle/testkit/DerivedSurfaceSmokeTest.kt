@@ -10,7 +10,9 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -84,27 +86,31 @@ class DerivedSurfaceSmokeTest {
 
         representatives.keys.toList() shouldContainExactly [
             "kettle.smoke.classes",
+            "kettle.smoke.exits",
             "kettle.smoke.facade",
+            "kettle.smoke.generic",
             "kettle.smoke.lambda",
             "kettle.smoke.linkage",
             "kettle.smoke.none",
             "kettle.smoke.objects",
+            "kettle.smoke.props",
             "kettle.smoke.throwing",
+            "kettle.smoke.widened",
             "kettle.surface",
         ]
-        representatives.getValue("kettle.smoke.facade")!!.let {
+        representatives.getValue("kettle.smoke.facade").shouldNotBeNull().let {
             it.tier shouldEqual Tier.FACADE_FUNCTION
             it.id shouldEndWith ".addInts"
         }
-        representatives.getValue("kettle.smoke.objects")!!.let {
+        representatives.getValue("kettle.smoke.objects").shouldNotBeNull().let {
             it.tier shouldEqual Tier.OBJECT_FUNCTION
             it.id shouldEndWith "Tools.label"
         }
-        representatives.getValue("kettle.smoke.classes")!!.let {
+        representatives.getValue("kettle.smoke.classes").shouldNotBeNull().let {
             it.tier shouldEqual Tier.CONSTRUCTOR
             it.id shouldEndWith "Ledger"
         }
-        representatives.getValue("kettle.smoke.lambda")!!.tier shouldEqual Tier.FACADE_FUNCTION
+        representatives.getValue("kettle.smoke.lambda").shouldNotBeNull().tier shouldEqual Tier.FACADE_FUNCTION
         representatives.getValue("kettle.smoke.none").shouldBeNull()
     }
 
@@ -114,17 +120,21 @@ class DerivedSurfaceSmokeTest {
     ) {
         val derived = derive(tmp)
 
-        val report = DerivedSurfaceSmoke.run(derived, classpath, tmp.resolve("smoke"))
+        val report = DerivedSurfaceSmoke.run(derived, classpath, tmp.resolve("smoke"), sideEffectPackages = exiting)
 
         println(report.summary())
         report.results.map { it.pkg } shouldContainExactly [
             "kettle.smoke.classes",
+            "kettle.smoke.exits",
             "kettle.smoke.facade",
+            "kettle.smoke.generic",
             "kettle.smoke.lambda",
             "kettle.smoke.linkage",
             "kettle.smoke.none",
             "kettle.smoke.objects",
+            "kettle.smoke.props",
             "kettle.smoke.throwing",
+            "kettle.smoke.widened",
             "kettle.surface",
         ]
         val byPackage = report.results.associate { it.pkg to it.outcome }
@@ -136,6 +146,10 @@ class DerivedSurfaceSmokeTest {
         byPackage.getValue("kettle.surface") shouldEqual Outcome.Ok
         byPackage.getValue("kettle.smoke.none") shouldEqual Outcome.NoCandidate
         byPackage.getValue("kettle.smoke.throwing") shouldEqual Outcome.Threw("java.lang.IllegalStateException")
+        byPackage.getValue("kettle.smoke.widened") shouldEqual Outcome.Ok
+        byPackage.getValue("kettle.smoke.generic") shouldEqual Outcome.Ok
+        byPackage.getValue("kettle.smoke.props") shouldEqual Outcome.Ok
+        byPackage.getValue("kettle.smoke.exits") shouldEqual Outcome.Exited(3)
         report.runtimeFailures shouldHaveSize 0
         report.scalacFailures shouldHaveSize 0
     }
@@ -153,6 +167,7 @@ class DerivedSurfaceSmokeTest {
             classpath = classpath,
             workDir = tmp.resolve("smoke"),
             runtimeClasspath = [withoutHelper] + classpath,
+            sideEffectPackages = exiting,
         )
 
         val linkage = report.results.single { it.pkg == "kettle.smoke.linkage" }.outcome
@@ -177,8 +192,8 @@ class DerivedSurfaceSmokeTest {
             derivedJar = derived,
             classpath = classpath,
             workDir = tmp.resolve("smoke"),
-            representatives =
-                DerivedSurfaceSmoke.representatives(derived, classpath) + ("kettle.smoke.facade" to broken),
+            survey = withRepresentative(derived, broken),
+            sideEffectPackages = exiting,
         )
 
         val facade = report.results.single { it.pkg == "kettle.smoke.facade" }.outcome
@@ -186,11 +201,160 @@ class DerivedSurfaceSmokeTest {
         report.scalacFailures.map { it.pkg } shouldContainExactly ["kettle.smoke.facade"]
         report.results.filter { it.outcome == Outcome.Ok }.map { it.pkg } shouldContainExactly [
             "kettle.smoke.classes",
+            "kettle.smoke.generic",
             "kettle.smoke.lambda",
             "kettle.smoke.linkage",
             "kettle.smoke.objects",
+            "kettle.smoke.props",
+            "kettle.smoke.widened",
             "kettle.surface",
         ]
+    }
+
+    @Test
+    fun `a candidate that needs a widening ranks below an exact one and is marked widened`(
+        @TempDir tmp: Path,
+    ) {
+        val representatives = DerivedSurfaceSmoke.representatives(derive(tmp), classpath)
+
+        representatives.getValue("kettle.smoke.generic").shouldNotBeNull().let {
+            it.id shouldEndWith ".identity"
+            it.widened shouldEqual true
+            it.call shouldEqual "kettle.smoke.generic.identity[Any](new Object())"
+        }
+        representatives.getValue("kettle.smoke.widened").shouldNotBeNull().let {
+            it.id shouldEndWith ".countOf"
+            it.widened shouldEqual true
+            it.call shouldEqual "kettle.smoke.widened.countOf(new kettle.surface.Counter())"
+        }
+        representatives.getValue("kettle.smoke.facade").shouldNotBeNull().widened shouldEqual false
+        DerivedSurfaceSmoke
+            .select(
+                listOf(
+                    Candidate("p", Tier.FACADE_FUNCTION, "p.a", "p.a(new Object())", widened = true),
+                    Candidate("p", Tier.CONSTRUCTOR, "p.B", "new p.B()"),
+                ),
+            ).getValue("p")
+            .id shouldEqual "p.B"
+    }
+
+    @Test
+    fun `a package with only properties is represented by a property read`(
+        @TempDir tmp: Path,
+    ) {
+        val representative = DerivedSurfaceSmoke.representatives(derive(tmp), classpath).getValue("kettle.smoke.props")
+
+        representative.shouldNotBeNull().let {
+            it.tier shouldEqual Tier.PROPERTY
+            it.id shouldEndWith ".label"
+            it.call shouldEqual "kettle.smoke.props.label"
+            it.widened shouldEqual false
+        }
+    }
+
+    @Test
+    fun `a widened candidate that does not compile leaves the package without a candidate and says so`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derive(tmp)
+        val widenedBroken = Candidate(
+            "kettle.smoke.facade",
+            Tier.FACADE_FUNCTION,
+            "kettle.smoke.facade.nothing",
+            "kettle.smoke.facade.doesNotExist(new Object())",
+            widened = true,
+        )
+
+        val report = DerivedSurfaceSmoke.run(
+            derivedJar = derived,
+            classpath = classpath,
+            workDir = tmp.resolve("smoke"),
+            survey = withRepresentative(derived, widenedBroken),
+            sideEffectPackages = exiting,
+        )
+
+        report.results.single { it.pkg == "kettle.smoke.facade" }.outcome shouldEqual Outcome.NoCandidate
+        report.noCandidateReasons.getValue("kettle.smoke.facade") shouldStartWith "widened-candidate-did-not-compile:"
+        report.scalacFailures shouldHaveSize 0
+    }
+
+    @Test
+    fun `a package with nothing instantiable has no candidate and the reason names what blocked it`(
+        @TempDir tmp: Path,
+    ) {
+        val survey = DerivedSurfaceSmoke.survey(derive(tmp), classpath)
+
+        survey.representatives.getValue("kettle.smoke.none").shouldBeNull()
+        val reason = survey.noCandidateReasons.getValue("kettle.smoke.none")
+        reason shouldContain "param-type-outside-table:interface-or-abstract:kettle.smoke.none.Gate"
+        reason shouldContain "abstract-class-only"
+        reason shouldContain "interface-or-trait-only"
+        survey.noCandidateReasons.keys shouldContainExactly ["kettle.smoke.none"]
+    }
+
+    @Test
+    fun `a package that ends the process is called in a child JVM and the exit is reported`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derive(tmp)
+
+        val report = DerivedSurfaceSmoke.run(derived, classpath, tmp.resolve("smoke"), sideEffectPackages = exiting)
+
+        report.results.single { it.pkg == "kettle.smoke.exits" }.outcome shouldEqual Outcome.Exited(3)
+        report.results.single { it.pkg == "kettle.smoke.facade" }.outcome shouldEqual Outcome.Ok
+        report.runtimeFailures shouldHaveSize 0
+    }
+
+    @Test
+    fun `a side-effect package that returns normally reports the call outcome from the child JVM`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derive(tmp)
+
+        val report = DerivedSurfaceSmoke.run(
+            derived,
+            classpath,
+            tmp.resolve("smoke"),
+            sideEffectPackages = exiting + "kettle.smoke.facade" + "kettle.smoke.throwing",
+        )
+
+        report.results.single { it.pkg == "kettle.smoke.facade" }.outcome shouldEqual Outcome.Ok
+        report.results.single { it.pkg == "kettle.smoke.throwing" }.outcome shouldEqual
+            Outcome.Threw("java.lang.IllegalStateException")
+    }
+
+    @Test
+    fun `a jar whose only representatives are side-effect packages runs nothing in process`(
+        @TempDir tmp: Path,
+    ) {
+        val derived = derive(tmp)
+        val onlyExits = DerivedSurfaceSmoke.Survey(
+            DerivedSurfaceSmoke.representatives(derived, classpath).filterKeys { it == "kettle.smoke.exits" },
+        )
+
+        val report = DerivedSurfaceSmoke.run(
+            derived,
+            classpath,
+            tmp.resolve("smoke"),
+            survey = onlyExits,
+            sideEffectPackages = exiting,
+        )
+
+        report.results.map { it.pkg to it.outcome } shouldContainExactly [("kettle.smoke.exits" to Outcome.Exited(3))]
+    }
+
+    @Test
+    fun `the default side-effect packages are the suspendapp packages`() {
+        DerivedSurfaceSmoke.DEFAULT_SIDE_EFFECT_PACKAGES shouldContainExactly
+            setOf("arrow.continuations", "arrow.continuations.ktor")
+    }
+
+    private val exiting: Set<String> = setOf("kettle.smoke.exits")
+
+    private fun withRepresentative(derived: Path, candidate: Candidate): DerivedSurfaceSmoke.Survey {
+        val survey = DerivedSurfaceSmoke.survey(derived, classpath)
+        return DerivedSurfaceSmoke
+            .Survey(survey.representatives + (candidate.pkg to candidate), survey.noCandidateReasons)
     }
 
     private fun copyJarWithout(
