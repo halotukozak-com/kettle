@@ -130,6 +130,8 @@ class DerivedSurfaceScalacTest {
             "kettle.surface.Greeter.<init>",
             "kettle.surface.Holder.Nested.<init>",
             "kettle.surface.Namespace.Inner.<init>",
+            "kettle.smoke.none.Base.<init>",
+            "kettle.smoke.none.Gate.<init>",
         ]
         report.unreferenced
             .filter { "pick" in it.member }
