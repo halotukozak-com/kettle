@@ -53,6 +53,15 @@ Concurrency allows one run per ref: a newer push cancels the run in progress on 
 
 Queue wait is measured as `created_at` to `started_at` of each job from `gh api repos/halotukozak-com/kettle/actions/runs/<id>/jobs`. Such samples are small and overlap each other, so they indicate, not benchmark.
 
+### Self-hosted runner notes
+
+- **Visible note.** The `matrix` job prints a notice and a step summary line on every self-hosted run saying the results are not from the clean GitHub-hosted Linux image: the machine keeps a persistent `~/.gradle`, local build cache and installed launchers that a fresh hosted image does not have.
+- **Maven mirror.** The `maven-mirror` composite action installs a Gradle init script that resolves from a Maven Central mirror first, because Maven Central answers HTTP 429 to rate-limited runner addresses and all runners share one. The default is JetBrains' caching proxy. The repository variable `MAVEN_MIRROR_URL` points it at another Maven Central mirror, and the value `off` disables it. Artifacts of the project's own groups are never taken from the mirror.
+- **Capacity.** One Gradle job runs with `-Xmx4g` and `workers.max=4`, and the runners share one machine, so memory and cores bound the concurrency, not the number of registered runners.
+- **Gradle home.** The persistent `~/.gradle` and local build cache are shared by all runners; who cleans them and when is to be confirmed by the owner.
+- **Cost metric.** Self-hosted minutes are not billed, so the figure that matters is the wall-clock time of a run, not job minutes.
+- **Trust boundary.** CI runs repository code on the owner's machine. The runners must never serve a public repository or run pull requests from forks. The repository is private; that it stays private is to be confirmed by the owner.
+
 ### Scheduler decision
 
 Whether to adopt actions-runner-controller or another autoscaler was considered. Inputs: three runners on one machine, 70 to 89 percent utilised, no job priority in Actions, and runner groups unavailable on the Free plan. Outcome: not worth it now. actions-runner-controller needs a Kubernetes cluster that does not exist, and the machine, not the runner count, is the capacity limit: an autoscaler would add pods onto the same cores and the shared `~/.gradle`. Revisit if a second machine or a hosted pool is added, or if the p90 queue wait of short jobs stays above two minutes after the label split. No scheduler is implemented.
