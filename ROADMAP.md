@@ -173,37 +173,9 @@ before any batch is migrated.
 
 - 📋 **Parallel work rule (user, 2026-11-13)** — after v0.29, v0.23 (engine, Phase 151) runs in parallel with the CI and docs parts of v0.24 (145, 148-07, docs); the mass format (ktlint 2.0, scalafmt) and Phase 153 (zero warnings) wait for a window with no open engine PRs; the idiomatic-Kotlin, inline and value-class work (v0.26, v0.30) goes module by module after Phase 151, because it touches the same files; only isolated cleanups and analysis run alongside it.
 
-- 📋 **v0.29 CI Speed-Up (PLANNED, scope APPROVED by the user 2026-11-15; drafted 2026-11-13)** — user request 2026-11-13: schedule
-  it early, and make CI faster, possibly by not running every test on every change. Execution order: right after
-  v0.22 and ahead of v0.23 (the number is only a label, assigned last so the 0.x tags and labels stay stable; the
-  order is the user's). Phase 152 CI-COST-01 (self-hosted runner variable, reduced push matrix with a nightly full
-  matrix, audited `paths-ignore`, job-minute tool; 5 plans, none executed) moves here from v0.24 as its first slice.
-  Measured starting point: a full run is about 22 jobs (lint, build, `test-kt` for Kotlin 1.9 to 2.4, `test-plugin`,
-  `test-rest`, `test-gradle-plugin`, `showcase`, three push Scala legs); the full local suite takes 50 to 60 minutes
-  and `test-gradle-plugin` is about 13 minutes of summed test time. Draft scope: (1) wall-clock baseline from `gh run
-  view` data per job and per run, so every later claim is measured; (2) selective test execution: map changed paths
-  to the modules and test sets they can affect (Gradle's module dependency graph or affected-module detection, and a
-  hand-written override table for non-obvious edges such as `kettle-testkit` and consumer fixtures), run the full
-  matrix on `main`, on a nightly schedule and on `workflow_dispatch`, and only the affected subset on a pull request;
-  a safety rule that anything touching `buildSrc`, `gradle/`, `ci.yml`, version pins or an unmapped path runs
-  everything, and a periodic full run that proves the selection never hid a failure (the earlier rejection of
-  path-filtering `test-rest` and `test-gradle-plugin`, recorded in Phase 152, is superseded only where the user
-  confirms it when scoping); (3) the Phase 152 slices: the default Kotlin line per push or PR with all Kotlin lines nightly (the
-  three push Scala legs stay: user decision 2026-11-13, recorded in Phase 152), docs-only changes costing nothing, `CI_RUNNER` override; (4) caching and parallelism: the Gradle
-  build cache and the compile entries restored by the `build` gate, test sharding for the longest suites
-  (`test-plugin`, `test-gradle-plugin`), JVM and fork settings, and the cost of the Maven mirror; (5) queue control (GitHub Actions has no job priority and the queue is only roughly FIFO; measured 2026-11-13: three self-hosted
-  runners, three runs queued 36 jobs behind long `test-gradle-plugin` jobs): runner labels, for example one runner
-  labelled `ci-fast` that takes only lint, `build`, `collect-reports` and pull-request jobs while the long suites
-  use the rest, so a short job never waits behind a 13-minute one (labels work on the free plan, runner groups need a
-  paid plan); `max-parallel` on matrices so one run cannot take every runner; `concurrency` with `cancel-in-progress`
-  for work branches (kept off for `main`); and a decision on whether a scheduler such as actions-runner-controller
-  is worth it; (6) fail-fast
-  ordering (cheap lint and compile first, longest suites started as early as possible) and flaky-test handling
-  (retry policy that does not hide real failures); (7) a CI-time guard in the docs (`docs/CI.md`) with the
-  before and after numbers. Success is measured as median PR wall-clock and p90 main wall-clock before and after.
-  **Decided 2026-11-15:** the scope above is approved in full, ordered in two stages: first the queue control (point 5), the wall-clock baseline (point 1) and the docs-only rule (part of point 3); then selective test execution (point 2), caching and sharding (point 4) and the rest, each only after the baseline exists. Zero skipped tests and the full matrix are counted on `main` and the nightly run; pull requests keep the reduced matrix.
-  Phase 999.4 (re-enable the sbt, Mill and scala-cli spike tests and the Kotlin/Native probe in CI) joins this milestone by user decision 2026-11-13: launchers on the runners, the probe flag, and the slow suites as a nightly or labelled-runner job rather than every pull request.
-  <!-- phases: 152, 160-163 -->
+- ⚠️ **v0.29 CI Speed-Up** — Phases 152, 160-163 (CLOSED PARTIAL 2026-11-20 by the owner; CI-SELECT-01 complete, the other five requirements partial, see archive; 152-04 and 152-05 dropped) — see
+  [`.planning/milestones/v0.29-ROADMAP.md`](milestones/v0.29-ROADMAP.md) and [`.planning/MILESTONES.md`](MILESTONES.md).
+  <!-- phases: 152, 160, 161, 162, 163 -->
 
 - ✅ **v0.30 Idiomatic Kotlin, Inline & Value Classes** — Phases 199-204, 224, 227 (SHIPPED 2026-11-19; audit tech_debt, no blockers; the idiom guard PR was
   closed and the three rules live in `.planning/CONVENTIONS.md`, the identical-test-counts criterion was waived, the explicit-API merge counts as API approval) — see
@@ -704,7 +676,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 145: SCALA-NIGHTLY-01** (v0.24) — three push Scala legs and manual nightlies; all five plans done, nightly run recorded (2026-11-14).
 - [x] **Phase 148: LINT-01** (v0.24) — ktlint in CI; all seven plans done, `lint` job green on main (run of 2026-11-14 09:05, 95a8f604).
 - [x] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero. Closed PARTIAL 2026-11-17 (user decision `close-partial`): 9 of 18 entries retired, 9 remain (open b lifts, user-deferred reified, unproven c shapes); UNSUP-ZERO-01 NOT ticked; see 151-CLOSURE.md, 151-REGISTRY-AUDIT.md and 151-FOLLOWUPS.md.
-- [ ] **Phase 152: CI-COST-01** (v0.29) — CI wall-clock time.
+- [~] **Phase 152: CI-COST-01** (v0.29) — closed partial 2026-11-20 (owner closed the milestone): 152-01 (#243), 152-02 (baseline) and 152-03 (#245) done; 152-04 executed then dropped (PR #248 closed unmerged, markdown-read gap in the trigger filter stays known); 152-05 dropped; CI-COST-01 NOT ticked.
 
 ### Phases drafted for v0.24 (2026-11-14)
 
@@ -845,86 +817,10 @@ there is not reformatted twice.
 
 Phase details moved to [`.planning/milestones/v0.23-ROADMAP.md`](milestones/v0.23-ROADMAP.md); phase files stay in `.planning/phases/151-*/` (see `151-CLOSURE.md`).
 
-### Phase 160: CI-SELECT-01 — Selective Test Execution With a Safety Net
+### Phases 152, 160-163: CI Speed-Up — closed partial 2026-11-20 (v0.29)
 
-**Milestone**: v0.29. **Goal**: Pull requests run only the affected tests; `main`, nightly and dispatch run everything; a proof run shows the selection never hides a failure. Input: `research/ci-speedup/B-test-suite-and-module-graph.md` (module graph root is `kettle-util`, hidden edges, run-everything list).
-**Requirements**: CI-SELECT-01, CI-PROOF-01
-**Depends on**: PR #36 merged (done)
-**Plans:** 3 plans
-Plans:
-- [x] 160-01-PLAN.md — selector script and unit tests, TDD (RED then GREEN)
-- [x] 160-02-PLAN.md — ci.yml wiring, helper tests in CI, nightly and dispatch triggers, docs/CI.md
-- [x] 160-03-PLAN.md — proof: one broken change per narrowed area, full-run subset check, nightly net (closed by user decision 2026-11-16: the throwaway proof PRs are dropped; the local subset check found the sbt/mill gap, which is fixed separately; CI-PROOF-01 stays open)
-**Success Criteria**: (1) a unit-tested selector maps changed paths to jobs and falls back to everything for unmapped paths; (2) ci.yml consumes it on pull requests only; (3) a recorded proof: one broken change per mapped area fails its selected subset.
+Phase details moved to [`.planning/milestones/v0.29-ROADMAP.md`](milestones/v0.29-ROADMAP.md); phase files stay in `.planning/phases/152-*`, `160-*`, `161-*`, `162-*`, `163-*`.
 
-### Phase 161: CI-QUEUE-01 — Queue Control
-
-**Milestone**: v0.29. **Goal**: Short jobs never wait behind 13-minute suites. Runner labels (`ci-fast`), `max-parallel`, concurrency policy and a scheduler decision, from `research/ci-speedup/A-ci-timing-audit.md` (3 runners, 70 to 89% utilised, queue wait median 3.6 min, p90 16 min).
-**Requirements**: CI-QUEUE-01
-**Depends on**: PR #36 merged (done)
-**Plans:** 2 plans
-Plans:
-- [x] 161-01-PLAN.md -- route short and long jobs by runner label, cap matrix parallelism, baseline, docs
-- [x] 161-02-PLAN.md -- apply the runner labels (user action), switch the variables on, measure queue wait again (split kept by user decision)
-**Success Criteria**: (1) runner registration labels documented and applied (user action on the runners recorded); (2) queue-wait median and p90 before and after in `161-RESULT.md`; (3) docs/CI.md describes the labels.
-
-### Phase 162: CI-SPEED-01 — Ordering, Caches, Sharding, Flakes
-
-**Milestone**: v0.29. **Goal**: Fail-fast ordering, working Gradle build and compile caches on self-hosted runners (config cache never hits today; `test-gradle-plugin` and `testKt<NN>` run with unchanged inputs), test sharding for the longest suites, and a flaky-test retry policy that cannot hide a real failure.
-**Requirements**: CI-SPEED-01
-**Depends on**: Phase 160
-**Plans:** 4 plans (4 waves: all four edit ci.yml and docs/CI.md, so they serialise; each is independently valuable and stays out of Phase 152's push-path scope)
-Plans:
-- [x] 162-01-PLAN.md -- wave 1: failure-history baseline, lint gates the suites, matrix fail-fast on pull requests only (user picks A/B/C)
-- [x] 162-02-PLAN.md -- wave 2: diagnose cache-key misses with Gradle debug output, make testKt<NN> relocatable and cacheable, gradle-plugin test stays uncached unless launcher identity is declared, optional persistent configuration cache, hit rate from CI
-- [ ] 162-03-PLAN.md -- wave 3: TDD flaky_report.py, test-retry plugin scoped to the spike classes (maxRetries 2, maxFailures 3, per-job budget), warnings for every retried test
-- [ ] 162-04-PLAN.md -- wave 4: measured go/no-go, then shard `:kettle-gradle-plugin:test` by tool (sbt, mill, rest = complement) with a guard test and completeness check
-**Success Criteria**: each change has a measured wall-clock effect recorded in `162-RESULT.md` (from ad hoc `gh` data, or CI-PENDING with the commands); the cache hit rate is shown from a CI run; the retry policy is proven not to turn a deterministic failure green; the selector's run-everything rule is untouched.
-
-### Phase 163: TEST-ENABLE-01 — Re-enable the sbt, Mill and scala-cli Spikes and the Native Probe (was backlog 999.4)
-
-**Milestone**: v0.29. **Goal**: see Phase 999.4 below: install the launchers on the runners, re-enable the 16 test classes and the `kotlin-native` probe, run them as a nightly or labelled-runner job.
-**Requirements**: TEST-ENABLE-01
-**Depends on**: Phase 161 (labelled runners)
-**Plans:** 3 plans
-
-Plans:
-- [x] 163-01-PLAN.md -- wave 1: user installs and records sbt, Mill and scala-cli on the long runners, docs/CI.md launchers section
-- [x] 163-02-PLAN.md -- wave 2: guard test first, `external-launcher` tag gate in build.gradle.kts, swap @Disabled for the tag in the 16 classes
-- [x] 163-03-PLAN.md -- wave 3: nightly/dispatch external-tools workflow, trim test-gradle-plugin, docs, recorded green run and Kotlin/Native probe decision
-
-### Phase 152: CI-COST-01 — Cut CI Wall-Clock Time: Push-Path Scope, Path-Filter Guard, Measurement (goal revised 2026-11-13, plans reconciled with main 2026-11-14)
-
-**Milestone**: moved from v0.21 to v0.24 on 2026-11-13, then to v0.29 CI Speed-Up the same day (user decision).
-**Goal**: The whole CI workflow finishes faster, measured as wall-clock time of a run (revised 2026-11-13, user:
-the earlier goal of cutting billable job minutes no longer applies, all jobs run on self-hosted runners). The three
-push Scala legs stay (user 2026-11-13, supersedes the "one Scala leg on push" decision), and docs-only commits cost
-nothing. See `152-DECISIONS.md` for the revised decisions and the one open question.
-**Added 2026-11-12.** Reconciled 2026-11-14 with main (selector, runner-label routing, `scala_legs.py`, nightly
-`schedule`, markdown path filter all landed): the 2026-11-12 decisions "one Scala leg on push", the `CI_RUNNER`
-variable and the `paths-ignore` widening are superseded by `152-DECISIONS.md` (items 1 to 6). Still binding: no path
-filter on `test-rest` or `test-gradle-plugin`, and `examples/feature-showcase` and `docs/COMPATIBILITY.md` stay included.
-**Depends on**: Phases 147, 145, 148, 160 and 161 (all merged or shipped on main); re-read ci.yml and
-`.github/scripts/select_tests.py` at execution time.
-**Requirements**: CI-COST-01
-**Success Criteria** (what must be TRUE, reconciled 2026-11-14 with origin/main 2a3f308d8):
-  1. Runner routing stays on `CI_FAST_RUNNER` / `CI_LONG_RUNNER` (PR #50, no `CI_RUNNER`); every self-hosted run shows a
-     visible note, and docs/CI.md documents the maven mirror and the runner risks.
-  2. The three push Scala legs stay. The user decides which groups (`test-kt`, `test-gradle-plugin`, both or none) leave
-     the push path; the choice is implemented once, in `select_tests.py`, with `schedule` and `workflow_dispatch` still
-     running everything, `collect-reports` and the artifact contract intact, and a separate concurrency group for the nightly.
-  3. The trigger path filter excludes only audit-proven unread paths and a unit test in `.github/scripts` (run by the
-     `matrix` job) keeps it so.
-  4. Run wall-clock, critical path and queue time before and after come from `gh api` data
-     (ad hoc commands, nothing committed), baseline run 43416897582, separated from Phase 160 and 161 effects, in
-     152-RESULT.md, or the phase records CI-PENDING; workflow YAML passes `actionlint`.
-**Plans**: 5 plans (4 waves: 01 and 02 in wave 1, then 03, 04, 05; plans 01, 03, 04 serialise on ci.yml and docs/CI.md)
-Plans:
-- [ ] 152-01-PLAN.md -- wave 1: self-hosted run note in the matrix job, docs/CI.md mirror and runner-risk section (CI_RUNNER and JDK capture dropped: on main)
-- [ ] 152-02-PLAN.md -- wave 1: baseline of run 43416897582 from ad hoc `gh api` commands (no committed tool), delta-only push-filter audit and READ list
-- [ ] 152-03-PLAN.md -- wave 2: user decision on moving test-kt / test-gradle-plugin off push, selector `push` rule with tests, nightly concurrency group, docs (ci_matrix.py and reduced Scala matrix dropped)
-- [ ] 152-04-PLAN.md -- wave 3: guard test for the trigger `paths` filter against the READ list, widening only if the audit allows
-- [ ] 152-05-PLAN.md -- wave 4: wall-clock before/after from CI data, attribution against Phases 160 and 161, final docs
 
 ### Phase 164: ZERO-SKIP-01 — Zero Skipped Tests and the Full Scala/Kotlin Matrix on Every Run
 

@@ -4,23 +4,7 @@ v0.22 is archived in `milestones/v0.22-REQUIREMENTS.md`. Research behind this mi
 
 ## v0.29 Requirements
 
-- [ ] **CI-COST-01** (Phase 152, revised 2026-11-13): The default Kotlin line runs per push or pull request and all lines run nightly and on `workflow_dispatch`; the three push Scala legs stay; `runs-on` is overridable by `CI_RUNNER`; `paths-ignore`/path filters contain only audit-proven unread paths, guarded by a unit-tested script.
-- [ ] **CI-SELECT-01**: A pull request runs only the module and test sets its changed paths can affect (module graph plus a hand-written override table for `kettle-testkit`, consumer fixtures, expected.check folders, `docs/COMPATIBILITY.md`); anything touching `buildSrc`, `gradle/`, `ci.yml`, version pins or an unmapped path runs everything; `main`, the nightly and `workflow_dispatch` run everything.
-- [~] **CI-PROOF-01 (PARTIAL: local replay and dependency cross-check done; the live proof PRs were dropped by user decision 2026-11-16, see 160-03-SUMMARY.md)**: A periodic full run proves selection never hid a failure: a deliberately broken change in each mapped area is caught by its selected subset, recorded in a result file.
-- [~] **CI-QUEUE-01 (PARTIAL: mechanism delivered and measured, the short-job wait improvement is not demonstrated, see 161-VERIFICATION.md)**: Short jobs (lint, `build`, `collect-reports`, pull-request jobs) never wait behind a long suite: runner labels (for example `ci-fast`), `max-parallel` on matrices, and a decision on a scheduler, measured by queue-wait median and p90.
-- [ ] **CI-SPEED-01**: Fail-fast ordering, Gradle build and compile caches that actually hit on the self-hosted runners, test sharding for `test-plugin` and `test-gradle-plugin`, and a flaky-test retry policy that does not hide real failures, each with a measured effect.
-- [~] **TEST-ENABLE-01 (PARTIAL: launcher suites run nightly and green, the Kotlin/Native probe stays off by decision, see 163-VERIFICATION.md)** (Phase 999.4): The 16 `@Disabled` gradle-plugin test classes (sbt, Mill, scala-cli) and the Kotlin/Native probe run in CI as a nightly or labelled-runner job, with the launchers installed on the runners.
-
-### Traceability
-
-| Requirement | Phase | Status |
-|-------------|-------|--------|
-| CI-COST-01 | 152 | Pending |
-| CI-SELECT-01 | 160 | Pending |
-| CI-PROOF-01 | 160 | Partial: local checks only, live proof PRs dropped (160-03-SUMMARY.md) |
-| CI-QUEUE-01 | 161 | Partial (161-VERIFICATION.md) |
-| CI-SPEED-01 | 162 | Pending |
-| TEST-ENABLE-01 | 163 | Partial (163-VERIFICATION.md) |
+Closed partial 2026-11-20: CI-SELECT-01 complete; CI-COST-01, CI-PROOF-01, CI-QUEUE-01, CI-SPEED-01 and TEST-ENABLE-01 partial (accepted deviation, owner closed the milestone). Archived in [`.planning/milestones/v0.29-REQUIREMENTS.md`](milestones/v0.29-REQUIREMENTS.md).
 
 ## v0.24 Requirements
 

@@ -35,6 +35,16 @@ closed 11, open 0). Main CI run 44627184552 on c47e428ce is green.
 
 **Known debt:** no milestone audit. Archive in `milestones/v0.33-ROADMAP.md` and `milestones/v0.33-REQUIREMENTS.md`.
 
+## v0.29 CI Speed-Up (Closed PARTIAL: 2026-11-20)
+
+**Phases completed:** 5 phases (152, 160-163), 17 plans written, 16 with a SUMMARY (152-05 dropped, 152-04 executed then dropped). No audit. Timeline: 2026-11-13 → 2026-11-20.
+
+**Delivered:** A path-based test selector with run-everything fallbacks (PRs #39, #105, #129; main run 44694632598 green on b78a5d9f2); runner labels and `max-parallel` (PR #50); lint gating and pull-request fail-fast (PR #57); relocatable compiler-plugin cache keys (PR #106); the sbt, Mill and scala-cli suites in a nightly workflow (PRs #58, #80, #96, #143); self-hosted run notes (PR #243) and `test-kt` plus `test-gradle-plugin` moved from push to the nightly (PR #245); a wall-clock baseline (median 36m28s, `152-BASELINE.md`).
+
+**Accepted deviations (owner closed the milestone 2026-11-20):** CI-COST-01 partial (path-filter guard dropped, PR #248 closed unmerged, the trigger filter still excludes Markdown files some tests read; no before/after measurement, 152-05 dropped); CI-PROOF-01 partial (live proof PRs dropped 2026-11-16); CI-QUEUE-01 partial (short-job wait not improved); CI-SPEED-01 partial (retry not needed, sharding no-go, post-merge cache hit rate not measured); TEST-ENABLE-01 partial (Kotlin/Native probe off by decision).
+
+**Known debt:** no milestone audit; no green main run recorded yet after #243 and #245 merged. Archive in `milestones/v0.29-ROADMAP.md` and `milestones/v0.29-REQUIREMENTS.md`.
+
 ## v0.27 Repository Cleanup (Shipped: 2026-11-19)
 
 **Phases completed:** 3 phases (189-191), 8 plans with a SUMMARY (191-03 dropped by the user). No audit. Timeline: 2026-11-14 → 2026-11-19.
