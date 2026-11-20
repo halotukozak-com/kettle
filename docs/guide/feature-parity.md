@@ -179,8 +179,8 @@ Limits measured along the way, none of them specific to `expect`/`actual`:
   a real JVM; the zero-argument overload synthesized from the other file's all-defaulted factory is the one
   skipped) and for `ktor-client-core`'s `HttpClient(engineFactory) { ... }`, which compiles. Its
   `HttpClient(block)` and `HttpClient(engine, block)` overloads are merged too but do not compile: their
-  block takes `HttpClientConfig<*>` of an invariant type parameter, the star-projection limit below, not a
-  merge failure. A top-level property and a same-named top-level function from different files now share one
+  block takes `HttpClientConfig<*>` of an invariant type parameter; a star projection without a sound
+  substitute is now emitted as a wildcard argument, so these overloads compile too. A top-level property and a same-named top-level function from different files now share one
   package object too (the property's
   getter erases to `name()`, so it sits beside every function overload that takes arguments); only a
   function overload that also takes no arguments, declared or synthesized for its default arguments, has
@@ -666,3 +666,16 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   `size` and the `writeString`/`readString` extensions all work end to end; the verdict is FULL PASS on Scala 3.9.0.
   Measured, not an engine fix.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/KotlinxIoCoreRealLibraryConsumerProofTest.kt`)
+- **A Kotlin top-level function that shares its name with a sibling package is reachable from Scala only through
+  its file facade.** `arrow-fx-coroutines` declares the function `resource` in `arrow.fx.coroutines` next to the
+  package `arrow.fx.coroutines.resource` (2 overloads). Kotlin keeps functions and packages in separate
+  namespaces, Scala does not: the dotted path ``arrow.fx.coroutines.resource(...)`` resolves to the package (error
+  E050), and so does a plain import. The derived facade holds the function and ``arrow.fx.coroutines.`Resource$package`.resource(...)``
+  (also through an import) compiles and runs. Hand-written Scala behaves the same for a library compiled in two
+  parts, so this is a property of Scala name resolution, not of the derived output.
+- **A Kotlin function type with more than 22 parameters is typed `kotlin.jvm.functions.FunctionN[R]` in Scala.**
+  Kotlin has `Function0` to `Function22` and the vararg `FunctionN`; there is no `Function23`. A member such as
+  `arrow.core.partially22Effect` (a suspend function type with 22 parameters, 23 with the continuation) is
+  emitted with the `FunctionN[R]` type, which matches the host method's erased descriptor. The parameter types
+  are not part of the Scala type, and a Scala lambda literal cannot be converted to it (the vararg `invoke` is
+  not a single abstract method), so such members can be referenced but not called with an ordinary lambda.
