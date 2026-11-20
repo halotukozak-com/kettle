@@ -83,7 +83,11 @@ fun ciMirroredScript(script: String): String = rewriteMavenCentralUrls(script, m
  * [base]; [launcher] itself when it is a native binary or already needs no rewriting. A launcher installed on the
  * runner hardcodes Maven Central for the Mill distribution it downloads, so without the copy the mirror is bypassed.
  */
-fun mirroredLauncher(launcher: Path, dir: Path, base: String): Path {
+fun mirroredLauncher(
+    launcher: Path,
+    dir: Path,
+    base: String
+): Path {
     val bytes = Files.readAllBytes(launcher)
     if (bytes.size < 2 || bytes[0] != '#'.code.toByte() || bytes[1] != '!'.code.toByte()) return launcher
     val script = String(bytes, Charsets.UTF_8)
