@@ -395,6 +395,8 @@ public sealed interface RuntimeBackingSpec {
         val companionOuterInternalName: JvmInternalName? = null,
         /** [DefaultReceiverSource.GETSTATIC_COMPANION_FIELD] only — mirrors [OperatorAlias.companionFieldName]. */
         val companionFieldName: NonEmptyString? = null,
+        /** Element of the trailing repeated `Seq` parameter that the real host takes as an array; null for no vararg. */
+        val varargElementInternalName: JvmInternalName? = null,
     ) {
         init {
             require(returnBridged || paramBridgedIndices.isNotEmpty() || name != hostName) {

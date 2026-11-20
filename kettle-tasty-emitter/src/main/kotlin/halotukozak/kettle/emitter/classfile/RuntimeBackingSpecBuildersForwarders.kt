@@ -368,7 +368,10 @@ internal fun buildDirectBoxBridge(
         val all = leading + def.params.map { it.type } + listOfNotNull(def.suspendClause?.param?.type)
         val bridged = (if (def.directBridgeReceiver) setOf(def.contextParams.size) else emptySet()) +
             def.directBridgeParamIndices.map { it + leading.size }
-        val descriptor = JvmDescriptors.methodDescriptor(all, def.returnType)
+        val varargDescriptors = VarargOverloadDisambiguation
+            .descriptorsOf(def)
+            ?.takeIf { it.varargElementInternalName != null }
+        val descriptor = varargDescriptors?.facade ?: JvmDescriptors.methodDescriptor(all, def.returnType)
         val receiverOffset = def.contextParams.size
         val hostParamDescriptors = all.mapIndexed { index, type ->
             if (index in bridged) {
@@ -404,6 +407,7 @@ internal fun buildDirectBoxBridge(
             receiverSource = receiverSource,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldName,
+            varargElementInternalName = varargDescriptors?.varargElementInternalName,
         )
     }
 }

@@ -64,11 +64,19 @@ internal val KTypeRef.bridgedUnderlying: Scala3TypeRef?
  */
 internal fun KFunctionDecl.representsGenericValueClass(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
     !isAbstract &&
-        ((type.isBoxedGenericValueClass && !ownerIsValueClass) || (genericValueClassBridgeable && !type.isNullable))
+        (
+            (type.isBoxedGenericValueClass && !ownerIsValueClass) ||
+                (genericValueClassBridgeable(ownerIsValueClass) && !type.isNullable)
+        )
 
-/** True when a bridged generic value class position can be backed for this function shape. */
-internal val KFunctionDecl.genericValueClassBridgeable: Boolean
-    get() = !isSuspend && !isAbstract && valueParameters.none { it.hasDefault || it.isVararg }
+/**
+ * True when a bridged generic value class position can be backed for this function shape. A vararg beside it is
+ * fine for a function with a facade forwarder, which rebuilds the host array from the repeated `Seq` parameter;
+ * a member of a value class has no such forwarder and keeps refusing it.
+ */
+internal fun KFunctionDecl.genericValueClassBridgeable(ownerIsValueClass: Boolean): Boolean =
+    !isSuspend && !isAbstract &&
+        valueParameters.none { it.hasDefault || (it.isVararg && ownerIsValueClass) }
 
 /**
  * Maps one Kotlin function to one or more [Scala3DefDef]s -- the single shared mapping point for all three

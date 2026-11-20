@@ -8,6 +8,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.RESULT_INTERNAL_NAME
+import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.emitSeqToArray
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -276,6 +277,27 @@ internal object DirectBoxBridgeRuntimeBacking {
     }
 
     /**
+     * Loads every parameter of [bridge]'s own descriptor from its local slots: the trailing repeated `Seq` is
+     * copied into the host array, and each bridged position is unboxed.
+     */
+    private fun MethodVisitor.emitLoadParams(bridge: RuntimeBackingSpec.DirectBoxBridge) {
+        val varargElement = bridge.varargElementInternalName
+        val argTypes = Type.getArgumentTypes(bridge.descriptor)
+        var slot = 1
+        for ([index, argType] in argTypes.withIndex()) {
+            if (varargElement != null && index == argTypes.lastIndex) {
+                emitSeqToArray(slot, varargElement)
+            } else {
+                visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+            }
+            if (index in bridge.paramBridgedIndices) {
+                emitUnboxAt(bridge, index)
+            }
+            slot += argType.size
+        }
+    }
+
+    /**
      * Emits [bridge]'s whole method body into [this@emitBody]: obtain the real receiver (per
      * [RuntimeBackingSpec.DirectBoxBridge.receiverSource]), load every parameter from local slots --
      * `INVOKEVIRTUAL kotlin/Result.unbox-impl` on each one whose index is in
@@ -320,14 +342,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             )
         }
 
-        var slot = 1
-        for ([index, argType] in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
-            visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
-            if (index in bridge.paramBridgedIndices) {
-                emitUnboxAt(bridge, index)
-            }
-            slot += argType.size
-        }
+        emitLoadParams(bridge)
 
         // ALOAD_THIS means the real target lives on THIS SAME class -- for RuntimeBackingSpec
         // .DirectBoxBridgeRoot's own root-direct patch, that class can itself be an INTERFACE (e.g.
