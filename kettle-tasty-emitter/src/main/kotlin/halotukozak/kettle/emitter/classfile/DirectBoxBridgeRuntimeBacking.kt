@@ -277,6 +277,27 @@ internal object DirectBoxBridgeRuntimeBacking {
     }
 
     /**
+     * Loads every parameter of [bridge]'s own descriptor from its local slots: the trailing repeated `Seq` is
+     * copied into the host array, and each bridged position is unboxed.
+     */
+    private fun MethodVisitor.emitLoadParams(bridge: RuntimeBackingSpec.DirectBoxBridge) {
+        val varargElement = bridge.varargElementInternalName
+        val argTypes = Type.getArgumentTypes(bridge.descriptor)
+        var slot = 1
+        for ([index, argType] in argTypes.withIndex()) {
+            if (varargElement != null && index == argTypes.lastIndex) {
+                emitSeqToArray(slot, varargElement)
+            } else {
+                visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+            }
+            if (index in bridge.paramBridgedIndices) {
+                emitUnboxAt(bridge, index)
+            }
+            slot += argType.size
+        }
+    }
+
+    /**
      * Emits [bridge]'s whole method body into [this@emitBody]: obtain the real receiver (per
      * [RuntimeBackingSpec.DirectBoxBridge.receiverSource]), load every parameter from local slots --
      * `INVOKEVIRTUAL kotlin/Result.unbox-impl` on each one whose index is in
@@ -321,19 +342,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             )
         }
 
-        var slot = 1
-        val argTypes = Type.getArgumentTypes(bridge.descriptor)
-        for ([index, argType] in argTypes.withIndex()) {
-            if (bridge.varargElementInternalName != null && index == argTypes.lastIndex) {
-                emitSeqToArray(slot, bridge.varargElementInternalName)
-            } else {
-                visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
-            }
-            if (index in bridge.paramBridgedIndices) {
-                emitUnboxAt(bridge, index)
-            }
-            slot += argType.size
-        }
+        emitLoadParams(bridge)
 
         // ALOAD_THIS means the real target lives on THIS SAME class -- for RuntimeBackingSpec
         // .DirectBoxBridgeRoot's own root-direct patch, that class can itself be an INTERFACE (e.g.
