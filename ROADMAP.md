@@ -1052,11 +1052,14 @@ Plans:
 1. The census count of the `value-class` cause is 0 in the consumer lane and the plugin-source lane except for the shapes the user lists as intended negatives, and the named examples (`NonEmptyCollection.toNonEmptySet`, `distinct`, `flatMap`) compile under scalac and run on the JVM.
 2. Every value-class shape found by Phase 205 in other modules is either covered by 151-62/64 or becomes a new plan here (plans after Phase 205 measurement).
 3. The known-gap guard budget is unchanged and `docs/UNSUPPORTED_CONSTRUCTS.md` no longer lists the lifted shapes.
-**Plans:** not yet sized (see list)
+**Plans:** 5 plans (sized 2026-11-20 from the measurement on 72fccf201: 84 `value-class` refusals remain, 40 declarations in arrow-core seen from the jar and from source, plus 2 in each jackson lane; the 104/92 figures above are stale, 151-62/63/64 and PRs #120/#121 are already in main)
 
 Plans:
-- [ ] 151-62-PLAN.md and 151-64-PLAN.md — existing, executed from Phase 151 (referenced)
-- [ ] 207-01-PLAN.md — any extra value-class shape from Phase 205 (plans after Phase 205 measurement)
+- [ ] 207-01-PLAN.md — members declared inside a generic value class (30 declarations)
+- [ ] 207-02-PLAN.md — vararg parameter beside a generic value class return (4)
+- [ ] 207-03-PLAN.md — nullable generic value class over a reference underlying (5)
+- [ ] 207-04-PLAN.md — abstract function with a generic value class parameter, and the jackson deserializer overrides (measure first)
+- [ ] 207-05-PLAN.md — closure: census re-run, smoke, known-gap pins and docs (after 01-04 are merged)
 
 
 ### Phase 208: ARROW-DEFAULT-01 — Default-Argument JVM-Signature Collision
