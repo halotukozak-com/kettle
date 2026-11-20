@@ -1496,7 +1496,7 @@ Licence decided 2026-11-15: Apache-2.0, no file headers (dashboard `licence-choi
 Plans:
 - [x] 169-01-PLAN.md — secrets, personal data, runner names and planning references: tree and history evidence
 - [x] 169-02-PLAN.md — clean-clone build and third-party licence report
-- [ ] 169-03-PLAN.md — classify findings, history-purge list, user decisions, close the audit
+- [x] 169-03-PLAN.md — classify findings, history-purge list, user decisions, close the audit
 
 ### Phase 170: COORDS-01 — Publishing Coordinates
 

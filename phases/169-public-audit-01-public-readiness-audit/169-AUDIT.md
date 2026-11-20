@@ -492,22 +492,55 @@ Columns: group:artifact, versions resolved, normalised licence (from POM), scope
 - Failures: none in the build. Observation, not a failure: unauthenticated `curl` and Gradle both hit HTTP 429 from Maven Central during the long dependency-resolution step; a new contributor on a shared IP could see the same (the build does carry a mirror fallback in CI, `MAVEN_MIRROR_URL`).
 - Not verified: anything the test tasks resolve at test time (real-library fixture jars downloaded lazily by tests, nested fixture builds); the CI jobs `test-plugin`, `test-kt`, `test-rest`, `test-gradle-plugin`, `showcase` were not reproduced locally.
 
-## 7. Findings (draft rows, state open)
+## 7. Findings (final states)
+Decision ids are the dashboard decisions of 2026-11-20. A state is one of fixed (SHA), accepted (decision id), deferred (to the history purge, with the reason) or informational. No row is open.
+
 | id | area | where | kind | state |
 |----|------|-------|------|-------|
-| F-01 | planning/personal | remote branch `origin/planning` (470 commits) | whole planning tree with local home path and planning content pushed to the remote; will be public | open |
-| F-02 | personal | author identity on all commits | personal gmail address in commit metadata (2727 on main) | open, owner confirm |
-| F-03 | planning refs | origin/main history: 1376 subjects with phase/ID style, 76 GSD/.planning mentions | internal process wording in commit messages | open, history purge |
-| F-04 | AI attribution | 2014 `Co-Authored-By: Claude` trailers on main | informational, owner decision | open |
-| F-05 | runners | `docs/contributing/ci.md:5,39,58,64-70`; `ci.yml:24,27,94-96,653-657` | internal runner names (`ubuntu-1..4`), shared-machine/utilisation detail | open |
-| F-06 | runners | `.github/workflows/scala-nightly.yml:27,74` | hard-coded `self-hosted`, no variable fallback; fork runs queue forever | open |
-| F-07 | runners | `ci.yml`, `external-tools.yml` | default `self-hosted` fallback blocks forks without runners | open, low |
-| F-08 | secrets | gitleaks FP at `.github/scripts/test_scala_legs.py:56` | none (version string); add allowlist if gitleaks gates CI | informational |
+| F-01 | planning/personal | remote branch `origin/planning` (470 commits) | whole planning tree with local home path and planning content pushed to the remote; will be public | deferred to the history purge (decision `audit-history-findings`, answer purge-later): the branch is removed from the remote as part of the purge, which runs before the repository is made public |
+| F-02 | personal | author identity on all commits | personal gmail address in commit metadata (2727 on main) | deferred to the history purge (decision `audit-history-findings`, answer purge-later); the owner confirmed the address by choosing purge-later, so it stays as is (not rewritten) |
+| F-03 | planning refs | origin/main history: 1376 subjects with phase/ID style, 76 GSD/.planning mentions | internal process wording in commit messages | deferred to the history purge (decision `audit-history-findings`, answer purge-later): history-only, tree is clean; master history is purged as the last step, with a backup first |
+| F-04 | AI attribution | 2014 `Co-Authored-By: Claude` trailers on main | informational, owner decision | accepted (owner, 2026-11-20, `audit-history-findings`): trailers stay |
+| F-05 | runners | `docs/contributing/ci.md:5,39,58,64-70`; `ci.yml:24,27,94-96,653-657` | internal runner names (`ubuntu-1..4`), shared-machine/utilisation detail | accepted (decision `audit-tree-findings`, answer accept): left as is |
+| F-06 | runners | `.github/workflows/scala-nightly.yml:27,74` | hard-coded `self-hosted`, no variable fallback; fork runs queue forever | accepted (decision `audit-tree-findings`, answer accept): left as is |
+| F-07 | runners | `ci.yml`, `external-tools.yml` | default `self-hosted` fallback blocks forks without runners | accepted (decision `audit-tree-findings`, answer accept): left as is |
+| F-08 | secrets | gitleaks FP at `.github/scripts/test_scala_legs.py:56` | none (version string) | informational: false positive, no gitleaks CI gate exists, nothing to do |
 | F-09 | licence | LGPL-2.1: trove4j 1.0.20200330; jna 5.9.0/5.14.0 (dual with Apache-2.0) | weak copyleft, build/test scope only, not shipped or bundled | accepted (owner, 2026-11-20): build/test scope only, not shipped |
 | F-10 | licence | MPL-2.0: dev.zacsweers.kctfork core (6 versions); EPL-2.0: JUnit 5/6 (8 artifacts) | weak copyleft, test scope only, unmodified | accepted (owner, 2026-11-20): test scope only, unmodified |
 | F-11 | licence | 7 coordinates without a licence entry (5 Gradle plugin markers, foojay-resolver 1.0.0, oss-parent 7) | unknown by POM; markers/parent carry no code; foojay-resolver upstream Apache-2.0 not verified from POM | accepted (owner, 2026-11-20): no code in markers/parent; foojay-resolver is a build-time plugin |
-| F-12 | licence | published jars (`kettle-util`, `kettle-compiler-plugin`, `kettle-consumer` checked) | no `META-INF/LICENSE` or `NOTICE` inside the jars; POM has licence name/URL | fixed: PR #242 merged 2026-11-20 (LICENSE and NOTICE in META-INF of every published jar), main run 44694632598 green |
+| F-12 | licence | published jars (`kettle-util`, `kettle-compiler-plugin`, `kettle-consumer` checked) | no `META-INF/LICENSE` or `NOTICE` inside the jars; POM has licence name/URL | fixed: PR #242 merged 2026-11-20, main head b78a5d9f2 (LICENSE and NOTICE in META-INF of every published jar), main run 44694632598 green |
 | F-13 | licence | Maven Central HTTP 429 during clean build; 28 test/matrix graph nodes unresolved | transitives of kotlin-build-tools-api 2.4.20, okio 3.18.2, classgraph, auto-service-annotations, kctfork old versions not enumerated; sbt/Mill transitive closure not enumerated | accepted (owner, 2026-11-20): Maven Central 429 is transient; the proxy POM fetch covered those nodes |
 | F-14 | clean-clone build | tests not run locally (owner decision), CI run 44624177340 (sha 195be5be7) green; clone built c47e428ce | local clean-clone test result absent | accepted (owner, 2026-11-20): tests are covered by CI run 44624177340 on 195be5be7 |
 
-Routed to history purge (section 8): F-01, F-02, F-03, F-04, plus the `/Users/` paths in `planning` branch history.
+## 8. Routed to the history purge
+Findings that exist only in git history (the tree is clean). Nothing is rewritten in this phase; the purge is the last step before the repository is made public, and a backup is taken first. Locations only, no values.
+
+| id | where in history | what the purge does |
+|----|------------------|---------------------|
+| F-01 | remote branch `origin/planning` and local `planning`: 470 commits containing the local home path `/Users/...` in plan/research files (e.g. `research/PITFALLS.md`, `phases/203-*/203-0N-PLAN.md`, `phases/26-*/evidence/26-02-fc12-tool-classpath.txt`); false-positive key-pattern text in commits d47f3cacc and e8ab37cfe (`phases/169-*/169-01-PLAN.md`, `phases/196-*/196-01-PLAN.md`, `196-03-PLAN.md`) | the `.planning` branch is removed from the remote; `.planning` stays gitignored in the main tree |
+| F-03 | `origin/main`: 1376 subjects with `(NNN)`/`phase N` identifiers, 76 messages mentioning GSD or `.planning` (commit messages, not paths) | master history is purged/rewritten as the last step, with a backup first |
+| F-02 (note only) | author `Bartłomiej Kozak <halotukozak@gmail.com>` on 2727 `origin/main` commits (6161 on `--all`) | the address STAYS: the owner confirmed it by choosing purge-later; it is not rewritten |
+
+## 9. Summary and verdict
+Audited tree commit 94d4bb2b8 (sections 1-4), build commit c47e428ce (section 6). 14 findings.
+
+Counts per area and state:
+
+| area | findings | fixed | accepted | deferred to purge | informational |
+|------|----------|-------|----------|-------------------|---------------|
+| planning / personal / process (F-01..F-04) | 4 | 0 | 1 (F-04) | 3 (F-01, F-02, F-03) | 0 |
+| runners (F-05..F-07) | 3 | 0 | 3 | 0 | 0 |
+| secrets (F-08) | 1 | 0 | 0 | 0 | 1 |
+| licences (F-09..F-13) | 5 | 1 (F-12) | 4 | 0 | 0 |
+| clean-clone build (F-14) | 1 | 0 | 1 | 0 | 0 |
+| total | 14 | 1 | 9 | 3 | 1 |
+
+Open rows: 0. Open questions: none (all answered on the dashboard 2026-11-20).
+
+Verdict: the working tree is ready to be made public. No secrets, no personal paths or e-mail addresses, no copyleft or unknown-licence code reaches a published artifact, the clean-clone build succeeds, and the published jars now carry LICENSE and NOTICE. The repository as a whole is NOT ready to be made public until the history purge is done: `origin/planning` (local paths, planning content) and the process wording in master commit messages are still reachable in history.
+
+Remaining owner actions (making the repository public is out of scope of this phase and stays with the owner), in order:
+1. Run the history purge first: back up, remove the `.planning` branch from the remote, purge master history (section 8).
+2. Enable private vulnerability reporting in the repository settings.
+3. Then change the repository visibility to public.
+
