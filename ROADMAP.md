@@ -1677,6 +1677,16 @@ Plans:
 Plans:
 - [ ] 236-01-PLAN.md — spike: hand-written Scala against the derived jar on three Scala versions, scope and design decision
 
+### Phase 237: Zero network access at test time for launcher tests
+
+**Goal:** [To be planned]
+**Requirements**: TBD
+**Depends on:** Phase 236
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 237 to break down)
+
 ---
 
 ### Phase 999.10: Bump ktlint to 2.0 and empty the unparseable-file list (BACKLOG, promote right after Phase 148)
