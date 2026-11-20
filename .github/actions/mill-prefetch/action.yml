@@ -16,7 +16,7 @@ runs:
   using: composite
   steps:
     - name: Restore the Mill distribution cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ${{ runner.temp }}/kettle-mill-download
         key: mill-dist-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}
