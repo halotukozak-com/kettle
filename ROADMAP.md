@@ -1698,6 +1698,11 @@ Plans:
 
 Plans:
 - [x] 237-01-PLAN.md — inventory of network accesses at test time (measurement only)
+- [ ] 237-02-PLAN.md — sbt boot closure plus the shared prefetch tooling and PR test-selection rules (does not need PR #252)
+- [ ] 237-03-PLAN.md — Mill distribution, toolchain and launcher pin; removes the silent Mill fallback (starts after PR #252 merges)
+- [ ] 237-04-PLAN.md — scala-cli and coursier seed; measures the unmeasured scala-cli export classes
+- [ ] 237-05-PLAN.md — Gradle wrapper checksums and plugin seed
+- [ ] 237-06-PLAN.md — offline gate for the launcher suites
 
 ---
 
