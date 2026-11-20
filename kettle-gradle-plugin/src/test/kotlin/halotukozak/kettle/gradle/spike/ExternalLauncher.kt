@@ -3,6 +3,7 @@ package halotukozak.kettle.gradle.spike
 import halotukozak.kettle.gradle.spike.ExternalLauncher.launch
 import halotukozak.kettle.gradle.support.ciCoursierMirrorEnv
 import halotukozak.kettle.gradle.support.ciMirroredLauncher
+import halotukozak.kettle.gradle.support.ciSbtCoursierMirrorEnv
 import halotukozak.kettle.gradle.support.ciSbtLauncherArgs
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
@@ -117,7 +118,7 @@ object ExternalLauncher {
             .directory(projectDir.toFile())
             .redirectErrorStream(true)
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
-        builder.environment().putAll(ciCoursierMirrorEnv(isolation))
+        builder.environment().putAll(ciSbtCoursierMirrorEnv(isolation))
         builder.environment().remove("SBT_OPTS")
         builder.environment().remove("JAVA_OPTS")
         builder.environment().remove("SBT_CREDENTIALS")

@@ -1,5 +1,6 @@
 package halotukozak.kettle.gradle.support
 
+import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -27,6 +28,75 @@ val mavenCentralBase: String = ciMirrorUrl?.trimEnd('/') ?: MAVEN_CENTRAL
 private const val MAVEN_CENTRAL: String = "https://repo1.maven.org/maven2"
 
 private const val MAVEN_CENTRAL_APACHE: String = "https://repo.maven.apache.org/maven2"
+
+/** Name of the variable that points the sbt launcher tests at a prefetched, coursier-layout directory. */
+const val SEED_REPOSITORY_VARIABLE: String = "KETTLE_MAVEN_SEED_REPO"
+
+/**
+ * The prefetched directory [SEED_REPOSITORY_VARIABLE] names in [env]; `null` when it is unset or blank. A variable
+ * naming a directory that does not exist fails, so a broken prefetch step is reported as such instead of surfacing
+ * later as a failed resolution.
+ */
+fun seedRepositoryDir(env: Map<String, String?>): Path? {
+    val raw = env[SEED_REPOSITORY_VARIABLE]?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val dir = Path.of(raw)
+    check(Files.isDirectory(dir)) { "$SEED_REPOSITORY_VARIABLE names $raw, which is not an existing directory" }
+    return dir
+}
+
+/** In GitHub Actions a missing [seed] fails: without it the sbt tests would download sbt at test time. */
+fun requireSeedInGithubActions(seed: Path?, inGithubActions: Boolean) {
+    check(seed != null || !inGithubActions) {
+        "$SEED_REPOSITORY_VARIABLE is not set: the sbt prefetch step did not run, so sbt would be downloaded at test time"
+    }
+}
+
+/**
+ * Where coursier keeps the files of [repositoryUrl] below its cache directory: the scheme, the host (with the port
+ * percent-encoded) and the path, one directory each.
+ */
+fun coursierCacheSubdir(repositoryUrl: String): String {
+    val uri = URI(repositoryUrl)
+    val host = if (uri.port == -1) uri.host else "${uri.host}%3A${uri.port}"
+    return listOf(uri.scheme, host, uri.rawPath.trim('/')).filter { it.isNotEmpty() }.joinToString("/")
+}
+
+/**
+ * Copies [seed] into [cache] where coursier looks for files of [repositoryUrl], leaving files that are already
+ * there alone. The tests give every sbt run a fresh coursier cache, so a prefetched directory has to be put into it.
+ */
+fun seedCoursierCache(
+    seed: Path,
+    cache: Path,
+    repositoryUrl: String
+) {
+    val target = cache.resolve(coursierCacheSubdir(repositoryUrl))
+    Files.walk(seed).use { files ->
+        for (file in files) {
+            val destination = target.resolve(seed.relativize(file).toString())
+            if (Files.isDirectory(file)) {
+                Files.createDirectories(destination)
+            } else if (!Files.exists(destination)) {
+                Files.copy(file, destination)
+            }
+        }
+    }
+}
+
+/**
+ * Environment for an sbt process that resolves from [seed]: the seed is copied into [cache] under the layout of
+ * [repositoryUrl], and coursier is switched to offline mode, so a file the seed lacks fails the resolution instead
+ * of being downloaded. Empty, and nothing copied, without a seed.
+ */
+fun sbtSeedEnv(
+    seed: Path?,
+    cache: Path,
+    repositoryUrl: String
+): Map<String, String> {
+    if (seed == null) return emptyMap()
+    seedCoursierCache(seed, cache, repositoryUrl)
+    return mapOf("COURSIER_MODE" to "offline")
+}
 
 /** Content of an sbt launcher repositories file naming `local` and [mirrorUrl]; `null` when there is no mirror. */
 fun sbtRepositoriesFileContent(mirrorUrl: String?): String? = mirrorUrl?.let {
@@ -70,6 +140,13 @@ fun coursierMirrorEnv(mirrorUrl: String?, dir: Path): Map<String, String> {
 
 /** [coursierMirrorEnv] for the mirror this CI run is configured with. */
 fun ciCoursierMirrorEnv(dir: Path): Map<String, String> = coursierMirrorEnv(ciMirrorUrl, dir)
+
+/** [ciCoursierMirrorEnv] plus the seeded cache and offline mode when [SEED_REPOSITORY_VARIABLE] is set; for sbt only. */
+fun ciSbtCoursierMirrorEnv(dir: Path): Map<String, String> {
+    val seed = seedRepositoryDir(System.getenv())
+    requireSeedInGithubActions(seed, System.getenv("GITHUB_ACTIONS") == "true")
+    return ciCoursierMirrorEnv(dir) + sbtSeedEnv(seed, dir.resolve("csr"), mavenCentralBase)
+}
 
 /** [script] with every Maven Central URL pointing at [base]; the Mill launcher script hardcodes Central. */
 fun rewriteMavenCentralUrls(script: String, base: String): String =
