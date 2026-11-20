@@ -687,6 +687,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 169: PUBLIC-AUDIT-01** (v0.24) — public-readiness audit.
 - [ ] **Phase 170: COORDS-01** (v0.24) — publishing coordinates.
 - [x] **Phase 226: KTLINT-02** (v0.24) — bump ktlint 1.8.0 to 2.0.0-ALPHA-4 and empty `config/ktlint/unparseable.txt` (195 files today); drafted 2026-11-18, supersedes backlog 999.10; the bump itself waits for the window after Phase 151 closes (user decision 2026-11-15, `alpha-after-151`); only plan 226-01 (spike) may run earlier.
+- [ ] **Phase 237: CI-NONET-01** (v0.24) — zero network access at test time for launcher tests; downloads move to checked, cached setup steps (user decision 2026-11-20).
 
 - [ ] **Phase 171: SITE-SCAFFOLD-01** (v0.31) — Astro Starlight scaffold and the docs-to-site sync.
 - [ ] **Phase 172: SITE-CONTENT-01** (v0.31) — guide content, sidebar and the broken-link gate.
@@ -1677,15 +1678,21 @@ Plans:
 Plans:
 - [ ] 236-01-PLAN.md — spike: hand-written Scala against the derived jar on three Scala versions, scope and design decision
 
-### Phase 237: Zero network access at test time for launcher tests
+### Phase 237: CI-NONET-01 — Zero Network Access at Test Time for Launcher Tests
 
-**Goal:** [To be planned]
-**Requirements**: TBD
-**Depends on:** Phase 236
-**Plans:** 0 plans
+**Milestone**: v0.24 (added 2026-11-20 on user decision `launcher-tests-zero-network`; user rule: no retries, tests must never flake)
+**Goal:** No launcher or build-tool test downloads anything while it runs; every download happens in a CI setup step that fails loudly, uses the GitHub cache and a pinned, checksum-verified artifact per runner architecture.
+**Requirements**: CI-NONET-01
+**Depends on:** PR #252 (Mill launcher prefetch through the mirror; its checksum is only the sha1 served by the same mirror)
+**Success criteria:**
+1. A measured inventory lists every network access during test runs (sbt, Mill plugin publish and validation, scala-cli export --mill, `MillPluginFixture` and `MillClasspathOverrideProbeTest` launcher downloads, coursier resolution through `COURSIER_MIRRORS`, GitHub releases lookups), taken from a CI log or an offline run, with one row per access.
+2. Each access is either moved to a setup step with a cache and a pinned checksum per runner architecture, or listed with a reason it cannot be.
+3. An offline run (network blocked after setup) of the launcher suites passes.
+4. No retry or backoff is added anywhere; no test is marked flaky or skipped.
+**Plans:** not yet sized (inventory first)
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 237 to break down)
+- [ ] 237-01-PLAN.md — inventory of network accesses at test time (measurement only)
 
 ---
 
