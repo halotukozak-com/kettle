@@ -245,7 +245,7 @@ no entry for them.
 
 | Construct (`ENUM_NAME`)           | Kotlin that is refused                                                                  | Status today                                                                    | Why                                                                                          | Could we? | Condition                                                                  |
 |-----------------------------------|-----------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|-----------|----------------------------------------------------------------------------|
-| Default argument (`DEFAULT_ARGUMENT`) | `fun clash(a: Int, b: Int = 1, c: Int, d: Int = 2)`; `class C(a: Int) { constructor(a: Int, b: Int = 0) : this(a) }` | Partly refused: an overload whose JVM erasure collides with another, and a secondary constructor with defaults; trailing and non-trailing defaults ship | Two methods with one JVM signature cannot coexist; secondary constructors are not modeled   | Maybe     | Model secondary constructors; the collision case is a JVM limit            |
+| Default argument (`DEFAULT_ARGUMENT`) | `fun clash(a: Int, b: Int = 1, c: Int, d: Int = 2)`; `class C(a: Int) { constructor(a: Int, b: Int = 0) : this(a) }` | Partly refused: an overload whose JVM erasure collides with another synthesized or Scala-distinct overload, and a secondary constructor with defaults; trailing and non-trailing defaults ship, and a declared overload with the same Scala call shape wins silently | Two methods with one JVM signature cannot coexist; secondary constructors are not modeled   | Maybe     | Model secondary constructors; the synthesized-versus-synthesized case is a JVM limit |
 
 ### Default argument
 
@@ -253,7 +253,11 @@ Defaults ship for functions, methods and primary constructors, including any omi
 defaults. Two refusals are raised. (1) The synthesized overload for an omitted subset would have the same JVM
 erasure as another overload of that name (in `clash`, dropping `d` and dropping `b` both give `(III)`); that
 one overload is skipped and the caller must pass the parameter. A declared overload always wins over a
-synthesized one. The collision is a JVM constraint, so this half cannot be lifted (inferred). (2) A Kotlin
+synthesized one, and when that declared overload has the same Scala parameter types (type parameters
+compared by position) it is the very call Kotlin resolves the omitted-parameter call to, so the synthesized
+overload is dropped without a diagnostic (`race(fa, fb)` next to `race(ctx = default, fa, fb)`). The refusal
+remains for two synthesized overloads with one erasure and for a declared overload with different Scala
+parameter types. (2) A Kotlin
 secondary constructor with a defaulted parameter: Kettle exposes one constructor per class and does not model
 secondary constructors at all, so the defaults cannot be omitted from Scala (call the primary constructor or
 add a factory). Secondary constructors without defaults are ignored silently.
