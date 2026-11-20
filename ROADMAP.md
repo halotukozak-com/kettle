@@ -1676,7 +1676,12 @@ Plans:
 **Plans:** not yet sized (spike first)
 
 Plans:
-- [ ] 236-01-PLAN.md — spike: hand-written Scala against the derived jar on three Scala versions, scope and design decision
+- [x] 236-01-PLAN.md — spike: hand-written Scala against the derived jar on three Scala versions, scope and design decision
+- [ ] 236-02-PLAN.md — red real-code fixtures (core, control, companion guard, scope) plus the arrow-collectors proof, local branch only
+- [ ] 236-03-PLAN.md — object flag in the model, singleton type in the mapper and pickler, cross-jar recognition (starts after PR #253 merges)
+- [ ] 236-04-PLAN.md — facade forwarders over the module class and the member overload pass; core fixtures go green; opens the core PR
+- [ ] 236-05-PLAN.md — nested, data object, interface-implementing and overridden-member shapes; opens the scope PR
+- [ ] 236-06-PLAN.md — Arrow re-measurement on the merged result and docs
 
 ### Phase 237: CI-NONET-01 — Zero Network Access at Test Time for Launcher Tests
 
