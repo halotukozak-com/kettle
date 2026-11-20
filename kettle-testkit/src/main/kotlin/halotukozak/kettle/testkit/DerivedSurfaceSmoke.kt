@@ -5,6 +5,7 @@ import tastyquery.Contexts
 import tastyquery.Exceptions.MemberNotFoundException
 import tastyquery.Symbols
 import tastyquery.Types
+import java.io.File
 import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.ExecutionException
@@ -23,26 +24,38 @@ import java.util.concurrent.TimeoutException
  *
  * The representative of a package is the first match, ties broken by member id, of: a public top-level or
  * facade function ([Tier.FACADE_FUNCTION]); a public function of an object ([Tier.OBJECT_FUNCTION]); the
- * constructor of a public concrete, non-generic class ([Tier.CONSTRUCTOR]). A member is eligible only when
- * every parameter is in the closed table of [synthesize]; a function with type parameters, context
+ * constructor of a public concrete class ([Tier.CONSTRUCTOR]); the read of a public property of a facade or
+ * an object ([Tier.PROPERTY]). Candidates that need a widening (type
+ * parameters instantiated with `Any`, a constructed instance for a class parameter) rank below the others and,
+ * when they fail to compile, leave the package without a candidate instead of counting as a failure of the
+ * derived surface. A member is eligible only when every parameter can be synthesised; a function with context
  * parameters, an inline function and an overloaded name with a sibling of the same parameter counts are not
- * eligible. A package without an eligible member is [Outcome.NoCandidate].
+ * eligible. A package without an eligible member is [Outcome.NoCandidate], with the reason in
+ * [SmokeReport.noCandidateReasons]. Packages in `sideEffectPackages` are called in a child JVM.
  */
 object DerivedSurfaceSmoke {
     val DEFAULT_RUN_TIMEOUT: Duration = Duration.ofMinutes(5)
 
+    /** Packages whose entry points end the process or start a server when called (the SuspendApp packages). */
+    val DEFAULT_SIDE_EFFECT_PACKAGES: Set<String> = setOf("arrow.continuations", "arrow.continuations.ktor")
+
+    private const val RESULT_MARKER = "smoke-result:"
+
     private const val PROBE_PACKAGE = "kettle.smokeprobe"
     private const val SCALA_OBJECT = "SmokeMain"
     private const val MAX_COMPILE_ROUNDS = 50
+    private const val CHILD_OUTPUT_GRACE_SECONDS = 10L
 
-    enum class Tier { FACADE_FUNCTION, OBJECT_FUNCTION, CONSTRUCTOR }
+    enum class Tier { FACADE_FUNCTION, OBJECT_FUNCTION, CONSTRUCTOR, PROPERTY }
 
     /** [call] is the Scala expression that invokes the member with synthesised arguments. */
     data class Candidate(
         val pkg: String,
         val tier: Tier,
         val id: String,
-        val call: String
+        val call: String,
+        /** Built with explicit `Any` type arguments or a synthesised class instance: a compile failure is then not attributed to the derived member. */
+        val widened: Boolean = false,
     )
 
     /** A parameter type reduced to what [synthesize] needs: a class name and its type arguments. */
@@ -65,6 +78,9 @@ object DerivedSurfaceSmoke {
         data class CompileFailed(val cause: String) : Outcome
 
         data object NoCandidate : Outcome
+
+        /** The call, made in a child JVM, ended the process with [status] before it could report: observed, not a failure. */
+        data class Exited(val status: Int) : Outcome
     }
 
     data class PackageOutcome(
@@ -73,7 +89,7 @@ object DerivedSurfaceSmoke {
         val outcome: Outcome
     )
 
-    class SmokeReport(val results: List<PackageOutcome>) {
+    class SmokeReport(val results: List<PackageOutcome>, val noCandidateReasons: Map<String, String> = emptyMap()) {
         val runtimeFailures: List<PackageOutcome> = results.filter { it.outcome is Outcome.Linkage }
         val scalacFailures: List<PackageOutcome> = results.filter { it.outcome is Outcome.CompileFailed }
 
@@ -90,6 +106,27 @@ object DerivedSurfaceSmoke {
         "scala.Boolean" to "false",
         "java.lang.String" to "\"\"",
         "scala.Unit" to "()",
+        "scala.Double" to "0.0",
+        "scala.Float" to "0.0f",
+        "scala.Short" to "0.toShort",
+        "scala.Byte" to "0.toByte",
+        "scala.Char" to "'a'",
+        "java.lang.Integer" to "Integer.valueOf(0)",
+        "java.lang.Long" to "java.lang.Long.valueOf(0L)",
+        "java.lang.Boolean" to "java.lang.Boolean.FALSE",
+        "java.lang.Double" to "java.lang.Double.valueOf(0.0)",
+        "scala.Any" to "new Object()",
+        "scala.AnyRef" to "new Object()",
+        "java.lang.Object" to "new Object()",
+        "java.lang.CharSequence" to "\"\"",
+        "java.util.Collection" to "java.util.Collections.emptyList()",
+        "java.lang.Iterable" to "java.util.Collections.emptyList()",
+        "kotlin.collections.Collection" to "java.util.Collections.emptyList()",
+        "kotlin.collections.Iterable" to "java.util.Collections.emptyList()",
+        "scala.collection.immutable.List" to "scala.collection.immutable.Nil",
+        "scala.collection.immutable.Seq" to "scala.collection.immutable.Nil",
+        "scala.Option" to "scala.None",
+        "scala.None" to "scala.None",
         "kotlin.Unit" to "kotlin.Unit.INSTANCE",
         "java.util.List" to "java.util.Collections.emptyList()",
         "kotlin.collections.List" to "java.util.Collections.emptyList()",
@@ -98,6 +135,19 @@ object DerivedSurfaceSmoke {
         "java.util.Map" to "java.util.Collections.emptyMap()",
         "kotlin.collections.Map" to "java.util.Collections.emptyMap()",
     )
+
+    private val ARRAY_ELEMENTS =
+        setOf(
+            "scala.Byte",
+            "scala.Short",
+            "scala.Int",
+            "scala.Long",
+            "scala.Float",
+            "scala.Double",
+            "scala.Boolean",
+            "scala.Char",
+            "java.lang.String",
+        )
 
     private val FUNCTION_NAME = Regex("""(?:scala|kotlin\.jvm\.functions)\.Function(\d+)""")
 
@@ -109,6 +159,10 @@ object DerivedSurfaceSmoke {
     internal fun synthesize(type: ParamType): String? {
         val named = type as? ParamType.Named ?: return null
         TABLE_SIMPLE[named.fullName]?.let { return it }
+        if (named.fullName == "scala.Array" && named.args.size == 1) {
+            val element = named.args.single() as? ParamType.Named ?: return null
+            if (element.fullName in ARRAY_ELEMENTS) return "Array.empty[${element.fullName}]"
+        }
         val arity = FUNCTION_NAME
             .matchEntire(named.fullName)
             ?.groupValues
@@ -124,39 +178,108 @@ object DerivedSurfaceSmoke {
     internal fun select(candidates: List<Candidate>): Map<String, Candidate> = candidates
         .groupBy { it.pkg }
         .toSortedMap()
-        .mapValues { (_, members) -> members.minWith(compareBy<Candidate>({ it.tier }, { it.id })) }
+        .mapValues { (_, members) -> members.minWith(compareBy<Candidate>({ it.widened }, { it.tier }, { it.id })) }
+
+    /** The representative of every package of a jar (null when it has none) and, for each package without one, why. */
+    class Survey(
+        val representatives: Map<String, Candidate?>,
+        val noCandidateReasons: Map<String, String> = emptyMap(),
+    )
 
     /** Every package of [derivedJar] that carries TASTY, with its representative or null. */
-    fun representatives(derivedJar: Path, classpath: List<Path>): Map<String, Candidate?> {
+    fun representatives(derivedJar: Path, classpath: List<Path>): Map<String, Candidate?> =
+        survey(derivedJar, classpath).representatives
+
+    /** [representatives] together with the reason each package without a representative has none. */
+    fun survey(derivedJar: Path, classpath: List<Path>): Survey {
         val tastyNames = ZipFile(derivedJar.toFile()).use { zip -> zip.tastyFiles().names.sorted() }
         val inspector = TastyInspector.open([derivedJar] + classpath + scalaLibraryJars())
         val lister = CandidateLister(inspector.context)
         val candidates = tastyNames.flatMap { entry ->
             try {
                 lister.candidatesOf(entry)
-            } catch (_: RuntimeException) {
+            } catch (e: Exception) {
+                lister.note(packageOf(entry), "tasty-unreadable:${e.javaClass.simpleName}")
                 []
             }
         }
-        val packages = tastyNames.map { it.removeSuffix(".tasty").replace('/', '.').substringBeforeLast('.', "") }
+        val packages = tastyNames.map { packageOf(it) }.toSortedSet()
         val chosen = select(candidates)
-        return packages.toSortedSet().associateWith { chosen[it] }
+        return Survey(
+            representatives = packages.associateWith { chosen[it] },
+            noCandidateReasons = packages.filter { it !in chosen }.associateWith { lister.reasonFor(it) },
+        )
     }
 
+    private fun packageOf(tastyEntry: String): String =
+        tastyEntry.removeSuffix(".tasty").replace('/', '.').substringBeforeLast('.', "")
+
+    /**
+     * Runs the representatives of [survey]. A representative of a package in [sideEffectPackages] is called in a child JVM
+     * (empty environment, [timeout] enforced) because its entry points may end the process or start a server; a child that
+     * ends without reporting is [Outcome.Exited], so the exit is observed instead of assumed.
+     */
     fun run(
         derivedJar: Path,
         classpath: List<Path>,
         workDir: Path,
         runtimeClasspath: List<Path> = [derivedJar] + classpath,
-        representatives: Map<String, Candidate?> = representatives(derivedJar, classpath),
+        survey: Survey = survey(derivedJar, classpath),
         timeout: Duration = DEFAULT_RUN_TIMEOUT,
+        sideEffectPackages: Set<String> = DEFAULT_SIDE_EFFECT_PACKAGES,
     ): SmokeReport {
+        val representatives = survey.representatives
+        val compiled = compileRounds(representatives, derivedJar, classpath, workDir, sideEffectPackages)
+        val compileFailures = compiled.compileFailures
+        val widenedDropped = compiled.widenedDropped
+        val active = compiled.active
+        val outDir = compiled.outDir
+        val ran = if (outDir != null) {
+            val (isolated, inProcess) = active.withIndex().partition { it.value.pkg in sideEffectPackages }
+            execute(outDir, runtimeClasspath, inProcess.map { it.value }, timeout) +
+                isolated.associate { (index, candidate) ->
+                    candidate.pkg to executeInChildJvm(outDir, runtimeClasspath, index, timeout)
+                }
+        } else {
+            emptyMap()
+        }
+        val results = representatives.map { (pkg, candidate) ->
+            val outcome = when {
+                candidate == null -> Outcome.NoCandidate
+                pkg in widenedDropped -> Outcome.NoCandidate
+                pkg in compileFailures -> compileFailures.getValue(pkg)
+                else -> ran.getValue(pkg)
+            }
+            PackageOutcome(pkg, candidate?.id, outcome)
+        }
+        val noCandidateReasons = results.filter { it.outcome == Outcome.NoCandidate }.associate {
+            it.pkg to (widenedDropped[it.pkg] ?: survey.noCandidateReasons[it.pkg] ?: "unknown")
+        }
+        return SmokeReport(results, noCandidateReasons)
+    }
+
+    private class Compiled(
+        val outDir: Path?,
+        val active: List<Candidate>,
+        val compileFailures: Map<String, Outcome>,
+        val widenedDropped: Map<String, String>,
+    )
+
+    /** Compiles the caller, dropping the packages whose call does not compile until the rest does. */
+    private fun compileRounds(
+        representatives: Map<String, Candidate?>,
+        derivedJar: Path,
+        classpath: List<Path>,
+        workDir: Path,
+        sideEffectPackages: Set<String>,
+    ): Compiled {
         val compileFailures = linkedMapOf<String, Outcome>()
+        val widenedDropped = linkedMapOf<String, String>()
         var active = representatives.values.filterNotNull().sortedBy { it.pkg }
         var outDir: Path? = null
         var round = 0
         while (active.isNotEmpty() && round < MAX_COMPILE_ROUNDS) {
-            val (source, memberByLine) = renderSource(active)
+            val (source, memberByLine) = renderSource(active, sideEffectPackages)
             val dir = workDir.resolve("round-${round++}")
             val compiled = ScalaOracle.compile(
                 mapOf("$SCALA_OBJECT.scala" to source),
@@ -177,20 +300,19 @@ object DerivedSurfaceSmoke {
                 active.forEach { compileFailures[it.pkg] = cause }
                 active = []
             } else {
-                attribution.failed.forEach { (pkg, error) -> compileFailures[pkg] = Outcome.CompileFailed(error.cause) }
-                active = active.filter { it.pkg !in compileFailures }
+                val widenedByPackage = active.filter { it.widened }.associateBy { it.pkg }
+                attribution.failed.forEach { (pkg, error) ->
+                    val widenedCandidate = widenedByPackage[pkg]
+                    if (widenedCandidate != null) {
+                        widenedDropped[pkg] = "widened-candidate-did-not-compile:${widenedCandidate.id}: ${error.cause}"
+                    } else {
+                        compileFailures[pkg] = Outcome.CompileFailed(error.cause)
+                    }
+                }
+                active = active.filter { it.pkg !in compileFailures && it.pkg !in widenedDropped }
             }
         }
-        val ran = if (outDir != null) execute(outDir, runtimeClasspath, active, timeout) else emptyMap()
-        val results = representatives.map { (pkg, candidate) ->
-            val outcome = when {
-                candidate == null -> Outcome.NoCandidate
-                pkg in compileFailures -> compileFailures.getValue(pkg)
-                else -> ran.getValue(pkg)
-            }
-            PackageOutcome(pkg, candidate?.id, outcome)
-        }
-        return SmokeReport(results)
+        return Compiled(outDir, active, compileFailures, widenedDropped)
     }
 
     private val OUTCOME_HELPER = """
@@ -204,19 +326,68 @@ object DerivedSurfaceSmoke {
         |  }
     """.trimMargin().lines()
 
-    /** The Scala source calling every candidate, and the package each method line belongs to. */
-    private fun renderSource(candidates: List<Candidate>): Pair<String, Map<Int, String>> {
+    /**
+     * The Scala source calling every candidate, and the package each method line belongs to. `run` calls the candidates
+     * outside [sideEffectPackages]; `main` calls the one at the index given as its argument, for a child JVM.
+     */
+    private fun renderSource(
+        candidates: List<Candidate>,
+        sideEffectPackages: Set<String>,
+    ): Pair<String, Map<Int, String>> {
         val lines = OUTCOME_HELPER.toMutableList()
         val packageByLine = mutableMapOf<Int, String>()
         candidates.forEachIndexed { index, candidate ->
-            lines += "  def p$index(): String = try { val _ = ${candidate.call}; \"ok\" } " +
+            // A named val: `val _ = call` is a pattern and scalac warns E121 when the call returns a sealed library type.
+            lines += "  def p$index(): String = try { val called = ${candidate.call}; \"ok\" } " +
                 "catch { case t @ (_: Exception | _: Error) => outcome(t) }"
             packageByLine[lines.size] = candidate.pkg
         }
-        lines +=
-            "  def run(): String = Seq(" + candidates.indices.joinToString(", ") { "p$it()" } + ").mkString(\"\\n\")"
+        val inProcess = candidates.indices.filter { candidates[it].pkg !in sideEffectPackages }
+        lines += "  def run(): String = Seq(" + inProcess.joinToString(", ") { "p$it()" } + ").mkString(\"\\n\")"
+        lines += "  def main(args: Array[String]): Unit = {"
+        lines += "    val result = args(0).toInt match {"
+        candidates.indices.forEach { lines += "      case $it => p$it()" }
+        lines += "    }"
+        lines += "    println(\"$RESULT_MARKER\" + result)"
+        lines += "  }"
         lines += "}"
         return lines.joinToString("\n") to packageByLine
+    }
+
+    /** Calls the candidate at [index] in a fresh JVM with an empty environment and reads what it reports. */
+    private fun executeInChildJvm(
+        outDir: Path,
+        runtimeClasspath: List<Path>,
+        index: Int,
+        timeout: Duration,
+    ): Outcome {
+        val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
+        val classpath = ([outDir] + runtimeClasspath + scalaLibraryJars()).joinToString(File.pathSeparator)
+        val builder = ProcessBuilder(java, "-cp", classpath, "$PROBE_PACKAGE.$SCALA_OBJECT", index.toString())
+            .redirectErrorStream(true)
+        builder.environment().clear()
+        val process = builder.start()
+        val output = Executors.newSingleThreadExecutor { task -> Thread(task, "smoke-child").apply { isDaemon = true } }
+        try {
+            val captured = output.submit<String> { process.inputStream.bufferedReader().readText() }
+            if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+                process.destroyForcibly()
+                return Outcome.Threw("timeout")
+            }
+            val reported = captured
+                .get(CHILD_OUTPUT_GRACE_SECONDS, TimeUnit.SECONDS)
+                .lines()
+                .lastOrNull { it.startsWith(RESULT_MARKER) }
+            return if (reported ==
+                null
+            ) {
+                Outcome.Exited(process.exitValue())
+            } else {
+                parseOutcome(reported.removePrefix(RESULT_MARKER))
+            }
+        } finally {
+            output.shutdownNow()
+        }
     }
 
     private fun execute(
@@ -225,6 +396,7 @@ object DerivedSurfaceSmoke {
         candidates: List<Candidate>,
         timeout: Duration,
     ): Map<String, Outcome> {
+        if (candidates.isEmpty()) return emptyMap()
         val executor = Executors.newSingleThreadExecutor { task -> Thread(task, "smoke-run").apply { isDaemon = true } }
         try {
             val future = executor.submit<String> {
@@ -265,6 +437,31 @@ object DerivedSurfaceSmoke {
 
 private class CandidateLister(private val context: Contexts.Context) {
     private val resolveFailure = DerivedSurfaceSmoke.ParamType.Other
+    private val tally = mutableMapOf<String, MutableMap<String, Int>>()
+
+    /** The rendered argument lists of one call and whether it needed a widening (explicit `Any` type arguments, a synthesised instance). */
+    private class Rendered(val text: String, val widened: Boolean)
+
+    /** State of the rendering of one call: set while its parameters are resolved. */
+    private var widening = false
+    private var blocker: String? = null
+
+    fun note(pkg: String, cause: String) {
+        tally.getOrPut(pkg) { linkedMapOf() }.merge(cause, 1, Int::plus)
+    }
+
+    fun reasonFor(pkg: String): String {
+        val causes = tally[pkg]
+            .orEmpty()
+            .entries
+            .sortedWith(compareBy({ -it.value }, { it.key }))
+            .take(4)
+        if (causes.isEmpty()) {
+            return "no-public-callable-member: no public function, object function or " +
+                "concrete class constructor in the package"
+        }
+        return causes.joinToString("; ") { "${it.key} x${it.value}" }
+    }
 
     fun candidatesOf(tastyEntry: String): List<DerivedSurfaceSmoke.Candidate> {
         val fqn = tastyEntry.removeSuffix(".tasty").replace('/', '.')
@@ -311,15 +508,46 @@ private class CandidateLister(private val context: Contexts.Context) {
         val methods = publicTerms(cls).filter { it.isMethod() && !it.isModuleVal() && it.name().toString() != "<init>" }
         for (method in methods) {
             val name = method.name().toString()
-            if (method.isInline() || '$' in name || hasSameShapeSibling(method, methods)) continue
-            val arguments = argumentClauses(method) ?: continue
+            if (method.isInline()) {
+                note(pkg, "inline-function")
+                continue
+            }
+            if ('$' in name) {
+                note(pkg, "synthetic-name-function")
+                continue
+            }
+            if (hasSameShapeSibling(method, methods)) {
+                note(pkg, "same-shape-overload")
+                continue
+            }
+            val arguments = argumentClauses(method, pkg) ?: continue
             val path = if (ownerPath.isEmpty()) quoteScalaName(name) else "$ownerPath.${quoteScalaName(name)}"
             out += DerivedSurfaceSmoke.Candidate(
                 pkg = pkg,
                 tier = tier,
                 id = "$ownerId.$name",
-                call = path + arguments,
+                call = path + arguments.text,
+                widened = arguments.widened,
             )
+        }
+        propertyCandidates(cls, pkg, ownerPath, ownerId, out)
+    }
+
+    /** Reads of the public properties of a facade or object: the lowest tier, used when a package has nothing to call. */
+    private fun propertyCandidates(
+        cls: Symbols.ClassSymbol,
+        pkg: String,
+        ownerPath: String,
+        ownerId: String,
+        out: MutableList<DerivedSurfaceSmoke.Candidate>,
+    ) {
+        val properties = publicTerms(cls).filter {
+            !it.isMethod() && !it.isModuleVal() && !it.isGivenOrUsing() && '$' !in it.name().toString()
+        }
+        for (property in properties) {
+            val name = property.name().toString()
+            val path = if (ownerPath.isEmpty()) quoteScalaName(name) else "$ownerPath.${quoteScalaName(name)}"
+            out += DerivedSurfaceSmoke.Candidate(pkg, DerivedSurfaceSmoke.Tier.PROPERTY, "$ownerId.$name", path)
         }
     }
 
@@ -329,13 +557,29 @@ private class CandidateLister(private val context: Contexts.Context) {
         fqn: String,
         out: MutableList<DerivedSurfaceSmoke.Candidate>,
     ) {
-        if (cls.isModuleClass() || cls.isTrait() || cls.isAbstractClass() || cls.isEnum()) return
-        if (cls.typeParams().length() > 0) return
+        if (cls.isModuleClass()) return
+        when {
+            cls.isTrait() -> return note(pkg, "interface-or-trait-only")
+            cls.isEnum() -> return note(pkg, "enum-only")
+            cls.isAbstractClass() -> return note(pkg, "abstract-class-only")
+        }
         val constructors = publicTerms(cls).filter { it.name().toString() == "<init>" }
+        if (constructors.isEmpty()) note(pkg, "no-public-constructor")
+        val typeArguments = cls.typeParams().length()
+        val typeArgumentText = if (typeArguments > 0) List(typeArguments) { "Any" }.joinToString(", ", "[", "]") else ""
         for (constructor in constructors) {
-            if (hasSameShapeSibling(constructor, constructors)) continue
-            val arguments = argumentClauses(constructor) ?: continue
-            out += DerivedSurfaceSmoke.Candidate(pkg, DerivedSurfaceSmoke.Tier.CONSTRUCTOR, fqn, "new $fqn$arguments")
+            if (hasSameShapeSibling(constructor, constructors)) {
+                note(pkg, "same-shape-overload")
+                continue
+            }
+            val arguments = argumentClauses(constructor, pkg) ?: continue
+            out += DerivedSurfaceSmoke.Candidate(
+                pkg,
+                DerivedSurfaceSmoke.Tier.CONSTRUCTOR,
+                fqn,
+                "new $fqn$typeArgumentText${arguments.text}",
+                widened = arguments.widened || typeArguments > 0,
+            )
         }
     }
 
@@ -350,18 +594,167 @@ private class CandidateLister(private val context: Contexts.Context) {
     private fun leftOf(clause: scala.util.Either<scala.collection.immutable.List<Symbols.TermSymbol>, *>) =
         (clause as scala.util.Left<scala.collection.immutable.List<Symbols.TermSymbol>, *>).value()
 
-    /** The call's argument lists, or null when a clause is type or context parameters or a parameter is outside the table. */
-    private fun argumentClauses(term: Symbols.TermSymbol): String? {
+    private fun rightOf(clause: scala.util.Either<scala.collection.immutable.List<Symbols.TermSymbol>, *>) =
+        (clause as scala.util.Right<*, *>).value() as scala.collection.immutable.List<*>
+
+    /**
+     * The call's argument lists, or null (with the cause noted for [pkg]) when a clause is context parameters or a parameter is
+     * outside the table. A type-parameter clause is instantiated with `Any` and marks the call as widened.
+     */
+    private fun argumentClauses(term: Symbols.TermSymbol, pkg: String): Rendered? = try {
+        renderClauses(term, pkg)
+    } catch (e: Exception) {
+        note(pkg, "tasty-unreadable:${e.javaClass.simpleName}")
+        null
+    }
+
+    private fun renderClauses(term: Symbols.TermSymbol, pkg: String): Rendered? {
+        widening = false
+        blocker = null
         val clauses = term.paramSymss().toKotlinList()
-        if (clauses.any { it.isRight() }) return null
-        val rendered = clauses.map { argumentClause(leftOf(it).toKotlinList()) }
-        return if (rendered.any { it == null }) null else rendered.joinToString("")
+        val rendered = mutableListOf<String>()
+        for (clause in clauses) {
+            if (clause.isRight()) {
+                widening = true
+                rendered += List(rightOf(clause).length()) { "Any" }.joinToString(", ", "[", "]")
+                continue
+            }
+            val parameters = leftOf(clause).toKotlinList()
+            if (parameters.any { it.isGivenOrUsing() }) {
+                note(pkg, "context-parameters")
+                return null
+            }
+            val text = argumentClause(parameters)
+            if (text == null) {
+                note(pkg, blocker ?: "param-type-outside-table:unknown")
+                return null
+            }
+            rendered += text
+        }
+        return Rendered(rendered.joinToString(""), widening)
     }
 
     private fun argumentClause(parameters: List<Symbols.TermSymbol>): String? {
-        if (parameters.any { it.isGivenOrUsing() }) return null
-        val arguments = parameters.map { DerivedSurfaceSmoke.synthesize(paramTypeOf(it.declaredType())) }
-        return if (arguments.any { it == null }) null else arguments.joinToString(", ", "(", ")")
+        val arguments = mutableListOf<String>()
+        for ((index, parameter) in parameters.withIndex()) {
+            val declared = parameter.declaredType()
+            if (declared is Types.RepeatedType && index == parameters.lastIndex) continue
+            arguments += expressionFor(declared, 0) ?: return null
+        }
+        return arguments.joinToString(", ", "(", ")")
+    }
+
+    /** The expression for a parameter of [declared]: the closed table first, then a widening (type parameter as `Any`, object, constructible class). */
+    private fun expressionFor(declared: Types.TypeOrMethodic, depth: Int): String? {
+        DerivedSurfaceSmoke.synthesize(paramTypeOf(declared))?.let { return it }
+        val type = declared as? Types.Type
+        if (type == null) {
+            blocker = "param-type-outside-table:method-type"
+            return null
+        }
+        return try {
+            widenedInstance(type, depth)
+        } catch (e: Exception) {
+            blocker = "param-type-outside-table:tasty-unreadable:${e.javaClass.simpleName}"
+            null
+        }
+    }
+
+    private fun widenedInstance(type: Types.Type, depth: Int): String? {
+        if (type is Types.ByNameType) return expressionFor(type.resultType(), depth)
+        if (type is Types.RepeatedType) {
+            blocker = "param-type-outside-table:vararg-not-last"
+            return null
+        }
+        val dealiased = try {
+            type.dealias(context)
+        } catch (_: Exception) {
+            blocker = "param-type-outside-table:unresolvable"
+            return null
+        }
+        if (dealiased !is Types.TypeRef) {
+            blocker = "param-type-outside-table:${describe(dealiased)}"
+            return null
+        }
+        val symbol = dealiased.optSymbol(context)
+        if (symbol.isDefined() && symbol.get() is Symbols.TypeParamSymbol) {
+            widening = true
+            return "new Object()"
+        }
+        if (!dealiased.isClass(context)) {
+            blocker = "param-type-outside-table:${describe(dealiased)}"
+            return null
+        }
+        return classInstance(dealiased.asClass(context), depth)
+    }
+
+    private fun classInstance(cls: Symbols.ClassSymbol, depth: Int): String? {
+        val name = cls.displayFullName()
+        return when {
+            cls.isModuleClass() -> name.also { widening = true }
+
+            cls.isTrait() || cls.isAbstractClass() -> {
+                blocker = "param-type-outside-table:interface-or-abstract:$name"
+                null
+            }
+
+            cls.isEnum() || cls.typeParams().length() > 0 -> {
+                blocker = "param-type-outside-table:$name"
+                null
+            }
+
+            depth >= 2 -> {
+                blocker = "param-type-outside-table:$name (nesting)"
+                null
+            }
+
+            else -> constructInstance(cls, name, depth)
+        }
+    }
+
+    private fun constructInstance(
+        cls: Symbols.ClassSymbol,
+        name: String,
+        depth: Int
+    ): String? {
+        val constructors = publicTerms(cls).filter { it.name().toString() == "<init>" }
+        val saved = blocker
+        for (constructor in constructors) {
+            if (constructor.paramSymss().toKotlinList().any { it.isRight() }) continue
+            val clauses = constructor.paramSymss().toKotlinList()
+            val rendered = mutableListOf<String>()
+            var failed = false
+            for (clause in clauses) {
+                val parameters = leftOf(clause).toKotlinList()
+                if (parameters.any { it.isGivenOrUsing() }) {
+                    failed = true
+                    break
+                }
+                val arguments = parameters.map { expressionFor(it.declaredType(), depth + 1) }
+                if (arguments.any { it == null }) {
+                    failed = true
+                    break
+                }
+                rendered += arguments.joinToString(", ", "(", ")")
+            }
+            if (!failed) {
+                widening = true
+                blocker = saved
+                return "new $name${rendered.joinToString("")}"
+            }
+        }
+        blocker = "param-type-outside-table:no-constructible-constructor:$name"
+        return null
+    }
+
+    private fun describe(type: Types.Type): String = when (type) {
+        is Types.AppliedType ->
+            "applied:" +
+                (type.tycon() as? Types.TypeRef)?.takeIf { it.isClass(context) }?.asClass(context)?.displayFullName()
+
+        is Types.TypeRef -> type.name().toString()
+
+        else -> type.javaClass.simpleName
     }
 
     private fun paramTypeOf(declared: Types.TypeOrMethodic): DerivedSurfaceSmoke.ParamType = try {
@@ -369,7 +762,7 @@ private class CandidateLister(private val context: Contexts.Context) {
             is Types.Type -> paramTypeOfType(declared)
             else -> resolveFailure
         }
-    } catch (_: RuntimeException) {
+    } catch (_: Exception) {
         resolveFailure
     }
 
@@ -377,8 +770,12 @@ private class CandidateLister(private val context: Contexts.Context) {
         val dealiased = type.dealias(context)
         return when (dealiased) {
             is Types.TypeRef -> {
+                val symbol = dealiased.optSymbol(context)
                 if (dealiased.isClass(context)) {
                     DerivedSurfaceSmoke.ParamType.Named(dealiased.asClass(context).displayFullName())
+                } else if (symbol.isDefined() && symbol.get() is Symbols.TypeParamSymbol) {
+                    widening = true
+                    DerivedSurfaceSmoke.ParamType.Named("scala.Any")
                 } else {
                     resolveFailure
                 }
