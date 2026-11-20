@@ -1,0 +1,11 @@
+# 235-08 SUMMARY
+
+Status: DONE with open CI. PR #249 (smoke helper, head e2d3616f4) and PR #250 (docs, head a5433749a), both non-draft, not merged. ARROW-14 must stay unticked until both are merged and green.
+
+- Helper (commit 11d77c243, fix e2d3616f4): global var gone, `sideEffectPackages` parameter (default: SuspendApp packages), child JVM with empty environment and timeout (`Outcome.Exited`), widened candidates (type parameters as Any, constructed class arguments, property reads), `survey` with reasons. Repo helper path is `kettle-testkit/src/main/kotlin/halotukozak/kettle/testkit/DerivedSurfaceSmoke.kt` as planned.
+- Tests: DerivedSurfaceSmokeTest 14 (6 adapted + 8 new), ArrowNoCandidateSmokeTest 3, green on 3.3.9, 3.9.0, 3.10.1; the new property case was red before the property rule. ktlintCheck, detektMain/Test/TestFixtures green.
+- Diagnosis: `235-08-DIAGNOSIS.md`: 16 packages before; 4 now ok, 1 observed exit, 11 remain (probe-gap 8, real-kotlin-limit 2, intended 1), no generator-bug, so no engine fix and no new fixture folder.
+- Final measurement: `final/arrow-failures.json` (scratchpad, not copied over the dashboard file), measured from the helper branch because #249 is unmerged; consumer 239/122, all lanes 278/172, plugin 39/50, unchanged; scalac failures 0 in all consumer lanes on 3.10.1. See 235-TOTALS.md.
+- Deviations: the measurement ran on the PR branch, not merged main, and with a private copy of measure-arrow.sh (the original overwrites the repo helper with the old scratch copy and would not compile against `Outcome.Exited`). The dashboard JSON builder does not count `exited:` outcomes (only in `packages`). Build-tool lane failed in this run for environmental reasons (sbt resolution 429 from Maven Central; the Gradle consumer build failed at configuration); not a result of this change. The planned 235-08-FINAL.md was not written; its figures are in TOTALS and this file. The `.github/scripts` checkers could not be run (sandbox refuses their git calls); the suppress count was checked by grep (0 in the touched files).
+- A first push of #249 failed the suppress gate (unchecked-cast suppress); fixed with a checked cast in e2d3616f4.
+- Files: all planning files are in the scratchpad `p235-08/planning-files/`, not in `.planning`.
