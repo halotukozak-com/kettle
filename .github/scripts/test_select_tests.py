@@ -36,6 +36,13 @@ def everything_with_launchers():
     return {key: True for key in ALL_JOBS + ["collect-reports"]}
 
 
+DEFERRED_ON_PUSH = ["test-kt", "test-gradle-plugin"]
+
+
+def push_flags():
+    return {key: key not in DEFERRED_ON_PUSH for key in ALL_JOBS + ["collect-reports"]}
+
+
 class GlobTest(unittest.TestCase):
     def matches(self, glob_pattern, path):
         return re.fullmatch(select_tests.glob_to_regex(glob_pattern), path) is not None
@@ -59,10 +66,35 @@ class GlobTest(unittest.TestCase):
 
 
 class EventTest(unittest.TestCase):
-    def test_every_event_but_pull_request_selects_everything(self):
-        for event in ["push", "schedule", "workflow_dispatch", "merge_group", ""]:
+    def test_every_event_but_pull_request_and_push_selects_everything(self):
+        for event in ["schedule", "workflow_dispatch", "merge_group", ""]:
             with self.subTest(event=event):
                 self.assertEqual(select_tests.select(event, ["docs/a.md"]), everything_with_launchers())
+
+    def test_push_selects_everything_except_the_groups_deferred_to_the_nightly(self):
+        for paths in [["docs/a.md"], ["kettle-gradle-plugin/src/main/G.kt"], ["build.gradle.kts"], []]:
+            with self.subTest(paths=paths):
+                flags = select_tests.select("push", paths)
+                self.assertEqual(flags, push_flags())
+                self.assertFalse(flags["test-kt"])
+                self.assertFalse(flags["test-gradle-plugin"])
+                for job in ["lint", "build", "test-plugin", "test-rest", "showcase", "test-launchers"]:
+                    self.assertTrue(flags[job], job)
+
+    def test_push_collects_reports_from_the_two_producers_that_run(self):
+        self.assertTrue(select_tests.select("push", [])["collect-reports"])
+
+    def test_push_reason_names_the_deferred_groups(self):
+        _, reason = select_tests.explain("push", [])
+        self.assertEqual(reason, "event push runs everything except test-kt, test-gradle-plugin, deferred to the nightly")
+
+    def test_schedule_and_dispatch_still_run_the_deferred_groups(self):
+        for event in ["schedule", "workflow_dispatch"]:
+            with self.subTest(event=event):
+                flags = select_tests.select(event, [])
+                self.assertTrue(flags["test-kt"])
+                self.assertTrue(flags["test-gradle-plugin"])
+                self.assertTrue(flags["collect-reports"])
 
     def test_reason_names_the_event(self):
         _, reason = select_tests.explain("schedule", ["docs/a.md"])
@@ -104,12 +136,9 @@ class RuleTableTest(unittest.TestCase):
         ("examples/feature-showcase/README.md", ["showcase"]),
         ("docs/COMPATIBILITY.md", []),
         ("README.md", []),
-        ("NOTICE", []),
         (".gitignore", []),
-        (".scalafmt.conf", []),
         ("renovate.json", []),
         (".planning/x.md", []),
-        ("config/ktlint/baseline.xml", []),
     ]
 
     def test_rows(self):
@@ -128,6 +157,24 @@ class RuleTableTest(unittest.TestCase):
 
     def test_markdown_in_test_resources_is_not_lint_only(self):
         self.assertTrue(pr("kettle-compiler-plugin/src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md")["build"])
+
+
+class BuildReadFilesTest(unittest.TestCase):
+    """Files the build reads (jar packaging, ktlint, scalafmt, detekt) must not be classified as irrelevant."""
+
+    def test_files_read_by_the_build_select_everything(self):
+        for path in [
+            "LICENSE",
+            "LICENSE.txt",
+            "NOTICE",
+            ".editorconfig",
+            ".scalafmt.conf",
+            "config/detekt/detekt.yml",
+            "config/detekt/ratchet.json",
+            "config/ktlint/baseline.xml",
+        ]:
+            with self.subTest(path=path):
+                self.assertEqual(pr(path), everything())
 
 
 class SafetyRuleTest(unittest.TestCase):
@@ -297,11 +344,13 @@ class CliTest(unittest.TestCase):
         self.assertIn("collect-reports=false", lines)
         self.assertTrue(lines[-1].startswith("reason="))
 
-    def test_non_pull_request_event_selects_everything(self):
+    def test_push_event_defers_two_groups(self):
         code, out, _ = self.run_main("--event", "push", "--paths-file", os.devnull)
         self.assertEqual(code, 0)
         self.assertIn("test-rest=true", out.splitlines())
-        self.assertIn("reason=event push runs everything", out.splitlines())
+        self.assertIn("test-kt=false", out.splitlines())
+        self.assertIn("test-gradle-plugin=false", out.splitlines())
+        self.assertIn("reason=event push runs everything except test-kt, test-gradle-plugin, deferred to the nightly", out.splitlines())
 
     def test_missing_paths_file_fails(self):
         code, _, err = self.run_main("--event", "pull_request", "--paths-file", os.path.join(self.temp_dir(), "none"))

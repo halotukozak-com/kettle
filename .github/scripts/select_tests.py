@@ -1,4 +1,4 @@
-"""Decides which CI jobs a pull request needs from the paths it changes; every doubt selects everything."""
+"""Decides which CI jobs a run needs: a pull request from the paths it changes, a push without the groups deferred to the nightly."""
 
 import argparse
 import re
@@ -11,6 +11,9 @@ REPORT_PRODUCERS = ["test-kt", "test-plugin", "test-rest", "test-gradle-plugin"]
 # leaves it out. Push, schedule and manual runs add it, so the launcher classes also run on main.
 EVERYTHING = frozenset(REPORT_PRODUCERS + ["showcase"])
 EVERYTHING_ON_MAIN = EVERYTHING | {"test-launchers"}
+# A push to main skips these groups; the nightly schedule and manual dispatch still run them.
+PUSH_DEFERRED = ("test-kt", "test-gradle-plugin")
+PUSH_TESTS = EVERYTHING_ON_MAIN - set(PUSH_DEFERRED)
 NOTHING = frozenset()
 
 
@@ -32,16 +35,17 @@ RULES = [
     (".github/**", EVERYTHING),
     ("scripts/**", EVERYTHING),
     ("kettle-*/build.gradle.kts", EVERYTHING),
+    # Read by the build: jar packaging (LICENSE, NOTICE), ktlint, scalafmt and detekt (the rest).
+    ("LICENSE*", EVERYTHING),
+    ("NOTICE", EVERYTHING),
+    (".editorconfig", EVERYTHING),
+    (".scalafmt.conf", EVERYTHING),
+    ("config/**", EVERYTHING),
     ("docs/**", NOTHING),
     ("*.md", NOTHING),
     (".planning/**", NOTHING),
     ("renovate.json", NOTHING),
-    (".editorconfig", NOTHING),
-    ("config/**", NOTHING),
-    ("LICENSE*", NOTHING),
-    ("NOTICE", NOTHING),
     (".gitignore", NOTHING),
-    (".scalafmt.conf", NOTHING),
     ("examples/**", jobs("showcase")),
     ("kettle-testkit/src/main/**", jobs(*REPORT_PRODUCERS)),
     ("kettle-testkit/src/testFixtures/**", jobs(*REPORT_PRODUCERS)),
@@ -104,14 +108,17 @@ def matching_rule(path):
     return None
 
 
-def to_flags(tests):
+def to_flags(tests, deferred=()):
+    producers = [job for job in REPORT_PRODUCERS if job not in deferred]
     flags = {"lint": True, "build": bool(tests)}
     flags.update({job: job in tests for job in JOBS[2:]})
-    flags["collect-reports"] = all(job in tests for job in REPORT_PRODUCERS)
+    flags["collect-reports"] = all(job in tests for job in producers)
     return flags
 
 
 def explain(event, paths):
+    if event == "push":
+        return to_flags(PUSH_TESTS, PUSH_DEFERRED), f"event push runs everything except {', '.join(PUSH_DEFERRED)}, deferred to the nightly"
     if event != "pull_request":
         return to_flags(EVERYTHING_ON_MAIN), f"event {event} runs everything"
     paths = normalise(paths)
@@ -147,7 +154,7 @@ def changed_paths(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--event", required=True, help="GitHub event name; only pull_request narrows")
+    parser.add_argument("--event", required=True, help="GitHub event name; pull_request narrows by path, push leaves out the deferred groups")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--paths-file", help="file with one changed path per line")
     source.add_argument("--git-range", help="BASE...HEAD range passed to git diff --name-only")
