@@ -721,7 +721,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 205: ARROW-MEASURE-01** (v0.32) — extend the census to every `io.arrow-kt` module from Maven metadata.
 - [ ] **Phase 206: ARROW-MEASURE-02** (v0.32) — scalac over the whole derived surface, JVM smoke per module, Gradle/sbt/Mill on Arrow, dashboard JSON as ratchet source.
 - [ ] **Phase 207: ARROW-VALUE-01** (v0.32) — value class in direct position (existing plans 151-62, 151-64).
-- [ ] **Phase 208: ARROW-DEFAULT-01** (v0.32) — default-argument JVM-signature collision (existing plan 151-34).
+- [ ] **Phase 208: ARROW-DEFAULT-01** (v0.32) — default-argument JVM-signature collision; plans 208-01..04 (the old plan 151-34 is stale, its default-getter mechanism was proven impossible).
 - [ ] **Phase 209: ARROW-REIFIED-01** (v0.32) — reified type parameters (existing plans 151-65..69, PR #79).
 - [ ] **Phase 210: ARROW-ANNOT-01** (v0.32) — Kotlin annotation classes (no plan yet, design first).
 - [ ] **Phase 211: ARROW-CTOR-01** (v0.32) — non-public value-class constructor (151-63, decided 2026-11-15: `private[pkg]`; depends on 207).
@@ -1068,14 +1068,17 @@ Plans:
 **Milestone**: v0.32
 **Goal:** Functions whose default-argument overload collides with another JVM signature (13 in arrow-fx-coroutines) derive and run.
 **Requirements**: ARROW-04
-**Depends on:** Phase 206; the work is the existing plan 151-34 (`$default` mask method behind real Scala default parameters), referenced.
+**Depends on:** Phase 206. The old plan 151-34 (`$default` mask method behind real Scala default parameters) is stale: it stopped at its probe because the mask method returns the function result, not a parameter value. The shipped mechanism is mask-forwarder overloads.
 **Success criteria:**
 1. The `default-arg` cause is 0 in the arrow-fx-coroutines lane and in every module Phase 205 measured; a smoke call that omits the defaulted argument returns the Kotlin result.
 2. Non-colliding functions keep the shipped overload strategy (javap of their API is unchanged).
-**Plans:** not yet sized (see list)
+**Plans:** 4 plans
 
 Plans:
-- [ ] 151-34-PLAN.md — existing, executed from Phase 151 (referenced)
+- [ ] 208-01-PLAN.md — measure and classify the 13 default-arg refusals (declared-wins vs Long/Duration pair), probe a unique-JVM-name overload, verdict for 02/03
+- [ ] 208-02-PLAN.md — a synthesized default overload whose signature a declared overload already occupies is dropped silently, as Kotlin resolves it (raceN and parZip, 10 of 13)
+- [ ] 208-03-PLAN.md — the fixedRate Long/Duration pair (3 of 13): lift by the measured mechanism, or write up as a proposed intended negative for approval (gated on the 208-01 verdict and merged 208-02)
+- [ ] 208-04-PLAN.md — closure: census re-run on three legs, real arrow-fx-coroutines smoke omitting the defaulted argument, docs section 5, baseline check
 
 
 ### Phase 209: ARROW-REIFIED-01 — Reified Type Parameters
