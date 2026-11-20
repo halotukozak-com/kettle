@@ -17,4 +17,4 @@ legs: 3.3.9 3.9.0 3.10.1 pass
 
 Pull request: https://github.com/halotukozak-com/kettle/pull/244 (head 10377f7c6).
 PR jobs at hand-off: resolve matrix, build, detekt, lint pass; test-plugin, test-rest, test-gradle-plugin and the six plugin-on-Kotlin jobs still pending (running). Line below must be re-checked by the user or the next executor once they finish:
-PR jobs: pending at hand-off
+PR jobs: all pass (15 pass, 2 skipping as expected on a pull request; checked 2026-11-20)
