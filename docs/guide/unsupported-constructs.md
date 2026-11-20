@@ -195,8 +195,9 @@ The category covers the refusals below; everything else about value classes (non
 generic, nullable and nested positions, unsigned types, `kotlin.Result`, functions mixing a value class with a
 defaulted parameter or a bare type-parameter return, generic value classes constructed and used as type
 arguments) ships. A generic value class (`Box<T>`, also `Box<Box<String>>` and a bounded `Box<T : CharSequence>`)
-in a direct parameter, return or receiver position of a non-suspend, non-abstract function without defaulted or
-`vararg` parameters, and as a read-only property type, keeps its `Box[...]` view in Scala; kotlinc compiles the
+in a direct parameter, return or receiver position of a non-suspend, non-abstract function without defaulted
+parameters (a `vararg` parameter is allowed outside a value class, as in `nonEmptyListOf(head, vararg tail)`), and as
+a read-only property type, keeps its `Box[...]` view in Scala; kotlinc compiles the
 position to the erased underlying type under a mangled name, and the runtime backing unboxes and boxes around
 the real call, resolving the real method by its mangled name and erased shape. The same holds for a member
 declared inside a generic value class (`NonEmptyList.map`, `plus`, `zip`, or a member returning a different
@@ -206,9 +207,9 @@ stays boxed in kotlinc, so it needs no bridge and ships as the plain `Box[...]` 
 
 1. A value class that declares its own type parameter (`Box<T>`) in a position that has no bridge, except
    `kotlin.Result`: a constructor parameter, a supertype, a `var` or abstract or overriding property, a
-   `suspend` or abstract function, a function with a defaulted or `vararg` parameter (a nullable generic value
-   class in those shapes included), a nullable generic value class in a member of a value class, and a function with a
-   context parameter. Construction, member
+   `suspend` or abstract function, a function with a defaulted parameter, or a `vararg` parameter in a member of a
+   value class (a nullable generic value class in those shapes included), a nullable generic value class in a member
+   of a value class, and a function with a context parameter. Construction, member
    access and use as a type argument ship. SQLDelight's `QueryResult.Value<T>` and `QueryResult.Unit` are no longer
    refused; `Value` is still not constructible from Scala, because a value class nested in a companion gets no `apply`.
 2. A `vararg` parameter whose element type erases to a value class. kotlinc itself rejects such source

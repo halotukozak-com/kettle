@@ -178,7 +178,10 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             }
 
             line.startsWith("directboxbridge ") -> {
-                val parts = line.removePrefix("directboxbridge ").split(" ").map { it.toNonEmpty() }
+                val tokens = line.removePrefix("directboxbridge ").split(" ").map { it.toNonEmpty() }
+                val hasVararg = tokens.size >= 2 && tokens[tokens.size - 2] == NES("vararg")
+                val parts = if (hasVararg) tokens.dropLast(2) else tokens
+                val varargElement = if (hasVararg) tokens.last().toInternalName() else null
                 require(parts.size == 8 || parts.size == 11) { "malformed directboxbridge line '$line'" }
                 val receiverSource = when (parts[7]) {
                     RECEIVER_NONE -> DefaultReceiverSource.NONE
@@ -210,6 +213,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                     receiverSource = receiverSource,
                     companionOuterInternalName = companionOuter?.toInternalName(),
                     companionFieldName = companionField,
+                    varargElementInternalName = varargElement,
                 )
             }
 

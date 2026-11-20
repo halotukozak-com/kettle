@@ -48,7 +48,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
     // its boxed class instead of the erased underlying type.
     val erasedReturn = returnUnderlying.takeUnless { isSuspend }
 
-    val bridgeable = genericValueClassBridgeable
+    val bridgeable = genericValueClassBridgeable(ownerIsValueClass)
     if (erasedReturn == null) {
         mapper.refuseAndAbortIfUnrepresentable(
             returnType,
@@ -269,7 +269,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         Scala3Param(NES($$"$completion"), Scala3TypeRef.continuation(returnType.toScala3()))
     }
 
-    val bridgesGenericValueClass = genericValueClassBridgeable &&
+    val bridgesGenericValueClass = genericValueClassBridgeable(ownerIsValueClass) &&
         (valueParameters.map { it.type } + listOfNotNull(returnType, extensionReceiver?.type))
             .any { it.isBridgedGenericValueClass }
     // An override of an interface member keeps its real instance twin, but that twin returns the interface type,

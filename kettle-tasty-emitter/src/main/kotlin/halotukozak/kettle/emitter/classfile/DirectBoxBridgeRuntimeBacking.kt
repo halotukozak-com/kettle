@@ -8,6 +8,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.RESULT_INTERNAL_NAME
+import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.emitSeqToArray
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -321,8 +322,13 @@ internal object DirectBoxBridgeRuntimeBacking {
         }
 
         var slot = 1
-        for ([index, argType] in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
-            visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+        val argTypes = Type.getArgumentTypes(bridge.descriptor)
+        for ([index, argType] in argTypes.withIndex()) {
+            if (bridge.varargElementInternalName != null && index == argTypes.lastIndex) {
+                emitSeqToArray(slot, bridge.varargElementInternalName)
+            } else {
+                visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+            }
             if (index in bridge.paramBridgedIndices) {
                 emitUnboxAt(bridge, index)
             }

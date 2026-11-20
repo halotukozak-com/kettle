@@ -166,6 +166,11 @@ internal object ModuleFacadeRuntimeBacking {
         firstSlot: Int,
     ) {
         val seqSlot = loadArgs(facadeParams.dropLast(1), firstSlot)
+        emitSeqToArray(seqSlot, elementInternalName)
+    }
+
+    /** Loads the `Seq` at [seqSlot] and leaves the `[L<element>;` array copy of it on the stack. */
+    internal fun MethodVisitor.emitSeqToArray(seqSlot: Int, elementInternalName: JvmInternalName) {
         visitVarInsn(Opcode.ALOAD, seqSlot) // seq
         visitInsn(Opcode.DUP) // seq, seq
         visitMethodInsn(Opcode.INVOKEINTERFACE, SCALA_SEQ_INTERNAL_NAME, NES("size"), Descriptor("()I"), true)
