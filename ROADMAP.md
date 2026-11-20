@@ -745,6 +745,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
   - [ ] 224-05-PLAN.md — delete the transitional factory, closing census (wave 3)
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
 - [ ] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker.
+- [ ] **Phase 236: ARROW-OBJECT-TYPE-01** (v0.32) — Kotlin object used as a type: extension functions and members on objects derive and are callable (user decision 2026-11-20; the refusal PR #251 was closed).
 - [ ] **Phase 228: SUPPRESS-CENSUS-01** (v0.35) — census of every remaining suppress by rule and file, each classified removable by model change, removable by config, or irremovable, with the reason.
 - [ ] **Phase 229: SUPPRESS-REMOVE-01** (v0.35) — removal slices for the removable groups, test first, bytes unchanged, budget lowered with each slice.
 - [ ] **Phase 230: SUPPRESS-CLOSE-01** (v0.35) — closing census, the reason recorded for every suppress that stays, docs, closure.
@@ -1530,6 +1531,7 @@ Plans:
 - [ ] **ARROW-12** (Phase 235): The optics plugin jars are measured lanes and the retrofit2/okhttp3 probe dependencies are part of the repo.
 - [ ] **ARROW-13** (Phase 235): Every cause found by the first full Arrow surface measurement is diagnosed on emitted output and either fixed with a proof test or documented as a counted real Kotlin limit.
 - [ ] **ARROW-14** (Phase 235): The widened smoke helper is in the repo, the no-candidate packages have causes, and the arity-23 members compile.
+- [ ] **ARROW-15** (Phase 236): A top-level Kotlin object used as a receiver, parameter or return type derives to `X.type` and is callable from Scala; the arrow-collectors object-receiver extensions are emitted and the module's whole-surface check completes on 3.9.0 and 3.10.1.
 - [ ] **ARROW-11** (Phase 215): Every lane shows refused = 0 and failed = 0 except approved intended negatives; scalac compiles the full derived surface; a CI ratchet keeps the Arrow counts from rising; docs match the census.
 
 ## v0.33 Requirements
@@ -1653,6 +1655,24 @@ Plans:
 
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
+
+### Phase 236: ARROW-OBJECT-TYPE-01 — Kotlin Object Used as a Type
+
+**Milestone**: v0.32 (added 2026-11-20 on user decision `close-251-or-keep`: the refusal PR #251 was closed unmerged, the real fix is planned)
+**Goal:** Extension functions and members whose receiver, parameter or return type is a top-level Kotlin `object` (arrow-collectors `concurrentSet`, `concurrentMap`, `concurrentMapFromEntries`, `jvm`) derive and are callable from Scala on 3.3.9, 3.9.0 and 3.10.1, with no new refusal and no scalac backend assertion.
+**Requirements**: ARROW-15
+**Depends on:** Phase 235 (measurement and diagnosis)
+**Measured (2026-11-20):** the object type is derived as a plain TASTY `TYPEREF`; Scala needs `X.type`. On 3.9.0 and 3.10.1 the scalac backend asserts `Bad superClass for class Collectors`; a real consumer fails in the typer with `Found: Registry.type  Required: Registry`. 3.3.9 does not assert in the backend.
+**Candidate design (to be settled by the spike):** map the object type to `X.type`; facade forwarders take the erased object class and pass `INSTANCE` to the host; members of real classes need an extra overload per position because the erased descriptor must match the host method. Scope to decide from measurement: nested objects, companions, data objects.
+**Success criteria:**
+1. A spike on a scratch branch hand-writes the Scala consumer against the real derived `arrow-collectors` jar and a minimal `.kt` object case on all three Scala versions, and records which design works (no production edit before this).
+2. Fixtures in the folder-per-test shape (real `.kt`, real `.scala` consumer, `setup.properties`, `expected.check`) exist before the fix, seeded from the closed PR #251 fixtures `extension-function-on-object-receiver-called-from-scala[-jar]`, and pass after it in plugin mode and derived-jar mode.
+3. The four `arrow-collectors` members are emitted and called; the whole-surface scalac check of that module completes on 3.9.0 and 3.10.1 with 0 failed members.
+4. No new unsupported-feature category is added for objects as types; the Arrow census refusal count does not rise.
+**Plans:** not yet sized (spike first)
+
+Plans:
+- [ ] 236-01-PLAN.md — spike: hand-written Scala against the derived jar on three Scala versions, scope and design decision
 
 ---
 
