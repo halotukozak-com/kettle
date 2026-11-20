@@ -137,6 +137,35 @@ class JvmErasureTest {
         Scala3TypeRef.ANY_REF_WILDCARD.descriptor() shouldEqual Descriptor("Ljava/lang/Object;")
     }
 
+    // --- a module singleton (`X.type`) erases to the object's module class ---
+
+    private val registry = Scala3TypeRef(NES("kettle.sample"), NES("Registry"))
+    private val outerInner = Scala3TypeRef(null, NES("Inner"), owner = Scala3TypeRef(NES("kettle.sample"), NES("Outer")))
+    private val topDeep = Scala3TypeRef(null, NES("Deep"), owner = Scala3TypeRef(NES("kettle.sample"), NES("Top")))
+
+    @Test
+    fun `a top-level module singleton erases to the module class`() {
+        Scala3TypeRef.ModuleSingleton(registry).descriptor() shouldEqual Descriptor("Lkettle/sample/Registry$;")
+        registry.descriptor() shouldEqual Descriptor("Lkettle/sample/Registry;")
+    }
+
+    @Test
+    fun `a nested module singleton erases to the nested module class`() {
+        Scala3TypeRef.ModuleSingleton(outerInner).descriptor() shouldEqual Descriptor("Lkettle/sample/Outer\$Inner$;")
+        Scala3TypeRef.ModuleSingleton(topDeep).descriptor() shouldEqual Descriptor("Lkettle/sample/Top\$Deep$;")
+    }
+
+    @Test
+    fun `viewing objects as host classes keeps the object's own class at every depth`() {
+        val singleton = Scala3TypeRef.ModuleSingleton(registry)
+        singleton.withObjectsAsHostClasses().descriptor() shouldEqual Descriptor("Lkettle/sample/Registry;")
+        Scala3TypeRef.array(singleton).withObjectsAsHostClasses().descriptor() shouldEqual
+            Descriptor("[Lkettle/sample/Registry;")
+        Scala3TypeRef.ModuleSingleton(outerInner).withObjectsAsHostClasses().descriptor() shouldEqual
+            Descriptor("Lkettle/sample/Outer\$Inner;")
+        Scala3TypeRef.INT.withObjectsAsHostClasses() shouldEqual Scala3TypeRef.INT
+    }
+
     @Test
     fun `an array nested two thousand levels deep still erases`() {
         val depth = 2_000

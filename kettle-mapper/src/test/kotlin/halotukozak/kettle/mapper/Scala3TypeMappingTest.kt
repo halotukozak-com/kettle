@@ -103,6 +103,62 @@ class Scala3TypeMappingTest {
     }
 
     @Test
+    fun `a flagged object reference maps to a module singleton, the unflagged one stays an ordinary reference`() {
+        val flagged = KTypeRef(NES("kettle.sample"), NES("Registry"), isObject = true).toScala3()
+        flagged shouldEqual Scala3TypeRef.ModuleSingleton(Scala3TypeRef(NES("kettle.sample"), NES("Registry")))
+        flagged.descriptor() shouldEqual Descriptor("Lkettle/sample/Registry$;")
+
+        val unflagged = KTypeRef(NES("kettle.sample"), NES("Registry")).toScala3()
+        unflagged shouldEqual Scala3TypeRef(NES("kettle.sample"), NES("Registry"))
+        unflagged.descriptor() shouldEqual Descriptor("Lkettle/sample/Registry;")
+    }
+
+    @Test
+    fun `a flagged nested object reference keeps its owner chain inside the module singleton`() {
+        val nested = KTypeRef(NES("kettle.sample"), NES("Outer.Inner"), isObject = true).toScala3()
+        nested shouldEqual Scala3TypeRef.ModuleSingleton(
+            Scala3TypeRef(null, NES("Inner"), owner = Scala3TypeRef(NES("kettle.sample"), NES("Outer"))),
+        )
+        nested.descriptor() shouldEqual Descriptor("Lkettle/sample/Outer\$Inner$;")
+
+        val deep = KTypeRef(NES("kettle.sample"), NES("Top.Deep"), isObject = true).toScala3()
+        deep.descriptor() shouldEqual Descriptor("Lkettle/sample/Top\$Deep$;")
+    }
+
+    @Test
+    fun `an object reference inside a type argument stays a module singleton`() {
+        val list = KTypeRef(
+            NES("kotlin.collections"),
+            NES("List"),
+            typeArguments = [KTypeRef(NES("kettle.sample"), NES("Registry"), isObject = true)],
+        ).toScala3()
+        list.typeArguments.single() shouldEqual
+            Scala3TypeRef.ModuleSingleton(Scala3TypeRef(NES("kettle.sample"), NES("Registry")))
+    }
+
+    @Test
+    fun `Unit and Nothing never take the module singleton path even when flagged as objects`() {
+        KTypeRef(NES("kotlin"), NES("Unit"), isObject = true).toScala3() shouldEqual Scala3TypeRef.UNIT
+        KTypeRef(NES("kotlin"), NES("Nothing"), isObject = true).toScala3() shouldEqual Scala3TypeRef.NOTHING
+    }
+
+    @Test
+    fun `an unflagged companion reference stays an ordinary reference`() {
+        val companion = KTypeRef(NES("kettle.sample"), NES("Widget.Companion")).toScala3()
+        companion shouldEqual Scala3TypeRef(
+            null,
+            NES("Companion"),
+            owner = Scala3TypeRef(NES("kettle.sample"), NES("Widget")),
+        )
+    }
+
+    @Test
+    fun `a nullable object reference keeps the ordinary reference`() {
+        val nullable = KTypeRef(NES("kettle.sample"), NES("Registry"), isObject = true, isNullable = true).toScala3()
+        nullable shouldEqual Scala3TypeRef(NES("kettle.sample"), NES("Registry"))
+    }
+
+    @Test
     fun `type parameter reference maps to typeParam`() {
         val result = KTypeRef.typeParameter(NES("T")).toScala3()
         result shouldEqual Scala3TypeRef.typeParam(NES("T"))
