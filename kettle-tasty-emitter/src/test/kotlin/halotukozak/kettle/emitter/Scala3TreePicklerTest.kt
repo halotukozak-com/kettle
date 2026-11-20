@@ -1105,6 +1105,10 @@ class Scala3TreePicklerTest {
             listOf(TastyFormat.APPLY(), TastyFormat.SELFDEF(), TastyFormat.DEFDEF(), TastyFormat.DEFDEF())
     }
 
+    /** [methodDefDef] over a decode that resolves name refs. */
+    private fun namedMethodDefDef(asts: ByteArray, names: List<String>): AstNode =
+        namedTemplateOf(asts, names).children.filter { it.tag == TastyFormat.DEFDEF() }[1]
+
     @Test
     fun `a module singleton parameter pickles SINGLETONtpt over a package-qualified TERMREF`() {
         val registry = Scala3TypeRef.ModuleSingleton(Scala3TypeRef(PKG, NES("Registry")))
@@ -1113,13 +1117,13 @@ class Scala3TreePicklerTest {
             Scala3TypeRef.UNIT,
             params = [Scala3Param(NES("r"), registry)],
         )
-        val [asts] = pickle(unitWithMethod("UsesObject", method))
+        val [asts, names] = pickled(unitWithMethod("UsesObject", method))
 
-        val param = methodDefDef(asts).child(TastyFormat.PARAM()).shouldNotBeNull()
+        val param = namedMethodDefDef(asts, names).child(TastyFormat.PARAM()).shouldNotBeNull()
         val singleton = param.child(TastyFormat.SINGLETONtpt()).shouldNotBeNull()
         val termRef = singleton.children.single()
         termRef.tag shouldEqual TastyFormat.TERMREF()
-        termRef.name shouldEqual "Registry"
+        termRef shouldHaveName "Registry"
         termRef.children.single().tag shouldEqual TastyFormat.TERMREFpkg()
         withClue({ AstDecoder.render(asts) }) { param shouldNotHaveChildTag TastyFormat.TYPEREF() }
     }
@@ -1130,12 +1134,12 @@ class Scala3TreePicklerTest {
             Scala3TypeRef(null, NES("Inner"), owner = Scala3TypeRef(PKG, NES("Outer"))),
         )
         val method = Scala3DefDef(NES("give"), inner, hasParamClause = true)
-        val [asts] = pickle(unitWithMethod("GivesObject", method))
+        val [asts, names] = pickled(unitWithMethod("GivesObject", method))
 
-        val singleton = methodDefDef(asts).child(TastyFormat.SINGLETONtpt()).shouldNotBeNull()
+        val singleton = namedMethodDefDef(asts, names).child(TastyFormat.SINGLETONtpt()).shouldNotBeNull()
         val termRef = singleton.children.single()
         termRef.tag shouldEqual TastyFormat.TERMREF()
-        termRef.name shouldEqual "Inner"
+        termRef shouldHaveName "Inner"
         termRef.children.first().tag shouldEqual TastyFormat.THIS()
     }
 

@@ -18,6 +18,7 @@ import halotukozak.kettle.util.callRecursive
 import halotukozak.kettle.util.invoke
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
+import kotlin.metadata.ClassKind
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
@@ -31,6 +32,7 @@ import kotlin.metadata.isNullable
 import kotlin.metadata.isReified
 import kotlin.metadata.isSecondary
 import kotlin.metadata.isValue
+import kotlin.metadata.kind
 
 /** Kotlin's `Any` classifier at the metadata level -- recognized by name alone across this module, never
  * resolved through [ClasspathIndex] (see [KOTLIN_BUILTIN_CLASSIFIERS]'s own KDoc for why). */
@@ -353,6 +355,9 @@ internal class MetadataTypeMapperImpl(
                     diagnostics.skip(NES(name), "unresolved classifier on the classpath")
                 }
                 val isValueClass = kmClass?.isValue == true
+                // A companion object is the Kotlin `Companion` class plus a same-named value on the owner, which
+                // already works as a type; only a plain `object` is the singleton type `X.type`.
+                val isObject = kmClass?.kind == ClassKind.OBJECT
                 // Mirrors the IR front end's `ClassKind.INTERFACE` check. An annotation carries ASM's
                 // ACC_INTERFACE but is not an interface here, matching IR's own ANNOTATION_CLASS kind.
                 val isInterface = when (resolved) {
@@ -376,6 +381,7 @@ internal class MetadataTypeMapperImpl(
                     isNullable = type.isNullable,
                     isInterface = isInterface,
                     isValueClass = isValueClass,
+                    isObject = isObject,
                     // Reads the primary constructor's single parameter, mirroring `IrModuleExtractor.toKTypeRef`'s
                     // own `primaryConstructor?.parameters?.singleOrNull{...}` shape.
                     valueClassUnderlying = ifOrNull(isValueClass) {

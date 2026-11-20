@@ -73,7 +73,8 @@ internal object JvmDescriptors {
      * `arrow/core/Either$Left` for `Either.Left`, or `arrow/core/Either$Left$Deeper` for a two-level chain
      * — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
      */
-    internal fun internalNameOf(ref: Scala3TypeRef): JvmInternalName = JvmErasure.internalNameOf(ref)
+    internal fun internalNameOf(ref: Scala3TypeRef): JvmInternalName =
+        JvmErasure.internalNameOf(ref.withObjectsAsHostClasses())
 
     /**
      * The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails.
@@ -108,7 +109,10 @@ internal object JvmDescriptors {
                 "(facade forwarder) instead, got $ref"
         }
         val hostAliases = if (kotlincHost) KOTLINC_HOST_ALIASES else emptyMap()
-        return ref.descriptor(typeParamBounds, hostAliases)
+        // Every emitted method still names the object's own class, the one kotlinc compiled the host code
+        // with: a module singleton (`X.type`) is pickled in the TASTY only, and its module-class descriptor
+        // is `JvmErasure.descriptor` on the reference itself.
+        return ref.withObjectsAsHostClasses().descriptor(typeParamBounds, hostAliases)
     }
 
     /**

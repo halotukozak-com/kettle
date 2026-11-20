@@ -420,6 +420,12 @@ internal object Scala3TypeMapping {
 
             builtin != null -> builtin.withTypeArguments(mappedArguments)
 
+            // A use of a Kotlin object as a type is the singleton type `X.type`. The branches above already took
+            // `Unit` and `Nothing` (both Kotlin objects) through the builtin table, so they never reach here; a
+            // nullable object keeps the ordinary reference, since `X.type` has no null value to carry.
+            ref.isObject && !ref.isNullable ->
+                Scala3TypeRef.ModuleSingleton(ownerQualified(ref.packageName, ref.simpleName))
+
             '.' in ref.simpleName -> ownerQualified(ref.packageName, ref.simpleName, mappedArguments)
 
             // Above the numbered range only the result type argument survives, as for KFunction below.

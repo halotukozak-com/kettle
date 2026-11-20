@@ -48,8 +48,26 @@ private val dottedNameFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyStr
         is Scala3TypeRef.TypeParam -> ref.simpleName
 
         is Scala3TypeRef.UpperBoundedWildcard -> NES("? <: ") + callRecursive(ref.upperBound)
+
+        is Scala3TypeRef.ModuleSingleton -> callRecursive(ref.objectRef) + NES(".type")
     }
 }
+
+/** Replaces every module singleton in a reference, including type arguments, by the plain object class. */
+private val withObjectsAsHostClassesFunction: DeepRecursiveFunction<Scala3TypeRef, Scala3TypeRef> =
+    DeepRecursiveFunction { ref ->
+        when {
+            ref is Scala3TypeRef.ModuleSingleton -> ref.objectRef
+
+            ref is Scala3TypeRef.UpperBoundedWildcard ->
+                Scala3TypeRef
+                    .UpperBoundedWildcard(callRecursive(ref.upperBound))
+
+            ref.typeArguments.isEmpty() -> ref
+
+            else -> ref.withTypeArguments(ref.typeArguments.map { callRecursive(it) })
+        }
+    }
 
 /** Appends each reference to one shared [StringBuilder], so a nested type argument is not copied once per level. */
 private val toStringFunction: DeepRecursiveFunction2<Scala3TypeRef, StringBuilder, Unit> =
@@ -186,6 +204,32 @@ public sealed class Scala3TypeRef {
         override val aliasModule: String? get() = null
     }
 
+    /**
+     * The singleton type `X.type` of a Kotlin `object` used as a type. [objectRef] names the object itself
+     * ([TopLevel], [EmptyPackageTopLevel] or an owner-qualified [Nested] for a nested object) and carries no type
+     * arguments. It pickles as `SINGLETONtpt` over a `TERMREF` of the object, and the Scala-visible erasure is the
+     * object's module class (`Registry$`, `Outer$Inner$`).
+     *
+     * kotlinc compiled the host code against the object's own class (`Registry`), so a call that reaches the host
+     * needs that descriptor instead: [withObjectsAsHostClasses] turns every module singleton inside a reference back
+     * into the plain object class.
+     */
+    public data class ModuleSingleton(val objectRef: Scala3TypeRef) : Scala3TypeRef() {
+        init {
+            require(objectRef !is ModuleSingleton && !objectRef.isTypeParamRef && objectRef.typeArguments.isEmpty()) {
+                "a module singleton wraps a plain object reference without type arguments; got $objectRef"
+            }
+        }
+
+        override val simpleName: NonEmptyString get() = objectRef.simpleName
+        override val typeArguments: List<Scala3TypeRef> get() = []
+        override val packageName: NonEmptyString? get() = objectRef.packageName
+        override val isTypeParamRef: Boolean get() = false
+        override val owner: Scala3TypeRef? get() = objectRef.owner
+        override val aliasExpansion: Scala3TypeRef? get() = null
+        override val aliasModule: String? get() = null
+    }
+
     public val dottedName: NonEmptyString get() = dottedNameFunction(this)
 
     /** True when this ref is owner-qualified — a member type of another type, not a top-level type. */
@@ -207,7 +251,15 @@ public sealed class Scala3TypeRef {
         is EmptyPackageTopLevel -> copy(typeArguments = typeArguments)
         is EmptyPackageAlias -> copy(typeArguments = typeArguments)
         is UpperBoundedWildcard -> this
+        is ModuleSingleton -> this
     }
+
+    /**
+     * This reference with every module singleton replaced by the class of its object, which is the descriptor
+     * kotlinc compiled the host code with. The Scala-visible erasure ([JvmErasure.descriptor] on the reference
+     * itself) names the module class instead.
+     */
+    public fun withObjectsAsHostClasses(): Scala3TypeRef = withObjectsAsHostClassesFunction(this)
 
     final override fun toString(): String = buildString { toStringFunction(this@Scala3TypeRef, this) }
 

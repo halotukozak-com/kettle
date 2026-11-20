@@ -379,6 +379,17 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
                     )
                 }
 
+                // `X.type` of a Kotlin object: `SINGLETONtpt` over `TERMREF <object>` qualified by its package (or by
+                // its owner chain when nested), which is what scalac itself pickles for `Registry.type`. Where the
+                // semantic reader resolves a type there is no tree wrapper, only the `TERMREF`.
+                is Scala3TypeRef.ModuleSingleton -> {
+                    val termRef = buffer {
+                        writeByte(TastyFormat.TERMREF())
+                        writeNat(names.utf8(ref.simpleName.toString()))
+                    } + qualifier(ref.objectRef)
+                    ByteRope(if (semantic) termRef else buffer { writeByte(TastyFormat.SINGLETONtpt()) } + termRef)
+                }
+
                 // A wildcard type argument is a bounds node in place of a type: `TYPEBOUNDStpt(Nothing, <upper>)` in
                 // tree position and `TYPEBOUNDS` where the semantic reader resolves the argument.
                 is Scala3TypeRef.UpperBoundedWildcard -> {
@@ -513,6 +524,10 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
 
         is Scala3TypeRef.UpperBoundedWildcard -> {
             error("a wildcard type argument has no package or owner qualifier")
+        }
+
+        is Scala3TypeRef.ModuleSingleton -> {
+            error("a module singleton '${ref.simpleName}' is qualified through its object reference")
         }
     }
 

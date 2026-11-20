@@ -140,7 +140,8 @@ class JvmErasureTest {
     // --- a module singleton (`X.type`) erases to the object's module class ---
 
     private val registry = Scala3TypeRef(NES("kettle.sample"), NES("Registry"))
-    private val outerInner = Scala3TypeRef(null, NES("Inner"), owner = Scala3TypeRef(NES("kettle.sample"), NES("Outer")))
+    private val outerInner =
+        Scala3TypeRef(null, NES("Inner"), owner = Scala3TypeRef(NES("kettle.sample"), NES("Outer")))
     private val topDeep = Scala3TypeRef(null, NES("Deep"), owner = Scala3TypeRef(NES("kettle.sample"), NES("Top")))
 
     @Test

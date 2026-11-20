@@ -738,6 +738,7 @@ internal class IrModuleExtractor {
                 isNullable = isNullable(),
                 isInterface = classSymbol.owner.kind == ClassKind.INTERFACE,
                 isValueClass = classSymbol.owner.isValue,
+                isObject = classSymbol.owner.kind == ClassKind.OBJECT && !classSymbol.owner.isCompanion,
                 // A source `@JvmInline value class` (and `kotlin.UInt`/`ULong`/`UByte`/`UShort`, which expose
                 // an IR-identical shape) carries its single underlying field as its primary constructor's one
                 // regular parameter. Reading it here lets `Scala3TypeMapping.tableStakesValueClassUnderlying`

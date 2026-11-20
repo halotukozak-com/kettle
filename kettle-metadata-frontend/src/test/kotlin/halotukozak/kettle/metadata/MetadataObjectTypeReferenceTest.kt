@@ -56,9 +56,22 @@ class MetadataObjectTypeReferenceTest {
             .shouldBeTrue()
 
         val holder = file.holder()
-        holder.functions.single { it.name == NES("take") }.valueParameters.single().type.isObject.shouldBeTrue()
-        holder.functions.single { it.name == NES("takeInner") }.valueParameters.single().type.isObject.shouldBeTrue()
-        holder.functions.single { it.name == NES("give") }.returnType.isObject.shouldBeTrue()
+        holder.functions
+            .single { it.name == NES("take") }
+            .valueParameters
+            .single()
+            .type.isObject
+            .shouldBeTrue()
+        holder.functions
+            .single { it.name == NES("takeInner") }
+            .valueParameters
+            .single()
+            .type.isObject
+            .shouldBeTrue()
+        holder.functions
+            .single { it.name == NES("give") }
+            .returnType.isObject
+            .shouldBeTrue()
     }
 
     @Test
@@ -66,6 +79,11 @@ class MetadataObjectTypeReferenceTest {
         val file = userFile([kotlinStdlibJar])
 
         file.parameterTypes().forEach { it.isObject.shouldBeFalse() }
-        file.holder().functions.single { it.name == NES("give") }.returnType.isObject.shouldBeFalse()
+        file
+            .holder()
+            .functions
+            .single { it.name == NES("give") }
+            .returnType.isObject
+            .shouldBeFalse()
     }
 }

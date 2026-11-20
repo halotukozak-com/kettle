@@ -6,7 +6,12 @@ import kettle.objecttype.lib.Registry
 
 fun Registry.describe(suffix: String): String = label + suffix
 
-fun use(r: Registry, i: Outer.Inner, c: Outer.Companion, p: Plain): String = r.label + i.tag + c.kind + p
+fun use(
+    r: Registry,
+    i: Outer.Inner,
+    c: Outer.Companion,
+    p: Plain
+): String = r.label + i.tag + c.kind + p
 
 class Holder {
     fun take(r: Registry): String = r.label
