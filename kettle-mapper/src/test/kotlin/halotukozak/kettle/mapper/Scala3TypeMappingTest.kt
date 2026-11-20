@@ -20,6 +20,7 @@ import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 
 class Scala3TypeMappingTest {
     @Test
@@ -245,6 +246,41 @@ class Scala3TypeMappingTest {
         val result = ref.toScala3()
         result.packageName shouldEqual NES("kotlin.jvm.functions")
         result.simpleName shouldEqual NES("Function0")
+    }
+
+    private fun functionType(arity: Int): KTypeRef = KTypeRef(
+        NES("kotlin"),
+        NES("Function$arity"),
+        typeArguments = List(arity) { KTypeRef.INT } + KTypeRef.STRING,
+    )
+
+    @Test
+    fun `a Kotlin function type of arity 22 keeps its numbered class and every type argument`() {
+        val result = functionType(22).toScala3()
+        result.packageName shouldEqual NES("kotlin.jvm.functions")
+        result.simpleName shouldEqual NES("Function22")
+        result.typeArguments shouldEqual List(22) { Scala3TypeRef.INT } + Scala3TypeRef.STRING
+    }
+
+    // kotlin-stdlib ships Function0 .. Function22 and the single vararg `FunctionN<R>`; a function type with
+    // more than 22 parameters is lowered to that one interface, so no numbered class exists above 22.
+    @ParameterizedTest
+    @ValueSource(ints = [23, 30, 255])
+    fun `a Kotlin function type above arity 22 maps to the vararg FunctionN keeping only the result`(arity: Int) {
+        val ref = functionType(arity)
+        Scala3TypeMapping.unrepresentableReason(ref).shouldBeNull()
+        val result = ref.toScala3()
+        result.packageName shouldEqual NES("kotlin.jvm.functions")
+        result.simpleName shouldEqual NES("FunctionN")
+        result.typeArguments shouldEqual [Scala3TypeRef.STRING]
+    }
+
+    @Test
+    fun `a function type above arity 22 nested as a type argument maps recursively`() {
+        val ref = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [functionType(23)])
+        val inner = ref.toScala3().typeArguments.single()
+        inner.simpleName shouldEqual NES("FunctionN")
+        inner.typeArguments shouldEqual [Scala3TypeRef.STRING]
     }
 
     @Test

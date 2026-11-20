@@ -179,6 +179,21 @@ internal object Scala3TypeMapping {
     /** The real, `.class`-backed package [isKotlinFunctionType] renames a Kotlin function type reference into. */
     private val KOTLIN_REAL_FUNCTION_PACKAGE: NonEmptyString = NES("kotlin.jvm.functions")
 
+    /** The highest arity kotlin-stdlib ships a numbered `kotlin.jvm.functions.FunctionN` class for. */
+    private const val MAX_NUMBERED_FUNCTION_ARITY: Int = 22
+
+    /** The single vararg interface kotlin-stdlib uses for every function type above [MAX_NUMBERED_FUNCTION_ARITY]. */
+    private val KOTLIN_VARARG_FUNCTION_NAME: NonEmptyString = NES("FunctionN")
+
+    /**
+     * True for a function type that has no numbered class: `Function23` and above. kotlinc lowers those to the
+     * vararg `FunctionN<R>`, which has the result as its only type parameter.
+     */
+    private fun KTypeRef.isFunctionAboveNumberedRange(): Boolean {
+        val arity = simpleName.toString().removePrefix("Function").toIntOrNull()
+        return arity == null || arity > MAX_NUMBERED_FUNCTION_ARITY
+    }
+
     /** Matches `kotlin.reflect.KFunctionN`: `KFunction0`, `KFunction1`, ... `KFunction22`. */
     private val KOTLIN_REFLECT_FUNCTION_TYPE_NAME: Regex = Regex("^KFunction[0-9]+$")
 
@@ -406,6 +421,13 @@ internal object Scala3TypeMapping {
             builtin != null -> builtin.withTypeArguments(mappedArguments)
 
             '.' in ref.simpleName -> ownerQualified(ref.packageName, ref.simpleName, mappedArguments)
+
+            // Above the numbered range only the result type argument survives, as for KFunction below.
+            ref.isKotlinFunctionType && ref.isFunctionAboveNumberedRange() -> Scala3TypeRef(
+                packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
+                simpleName = KOTLIN_VARARG_FUNCTION_NAME,
+                typeArguments = [mappedArguments.last()],
+            )
 
             // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
             ref.isKotlinFunctionType -> Scala3TypeRef(
