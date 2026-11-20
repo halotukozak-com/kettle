@@ -4,6 +4,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -146,5 +147,92 @@ class CiMirrorTest {
     fun `a pinned Mill version selects the JVM distribution that honours plain http repositories`() {
         millJvmVersion("1.0.6") shouldEqual "1.0.6-jvm"
         millJvmVersion("1.0.6-jvm") shouldEqual "1.0.6-jvm"
+    }
+
+    @Test
+    fun `the seed is the directory the variable names when it exists`(
+        @TempDir dir: Path
+    ) {
+        seedRepositoryDir(mapOf(SEED_REPOSITORY_VARIABLE to dir.toString())) shouldEqual dir
+    }
+
+    @Test
+    fun `there is no seed when the variable is unset or blank`() {
+        seedRepositoryDir(emptyMap()).shouldBeNull()
+        seedRepositoryDir(mapOf(SEED_REPOSITORY_VARIABLE to "  ")).shouldBeNull()
+    }
+
+    @Test
+    fun `a seed variable naming a missing directory fails and names the variable`(
+        @TempDir dir: Path
+    ) {
+        val missing = dir.resolve("nope")
+
+        val failure = shouldThrow<IllegalStateException> {
+            seedRepositoryDir(mapOf(SEED_REPOSITORY_VARIABLE to missing.toString()))
+        }
+
+        failure.message shouldContain SEED_REPOSITORY_VARIABLE
+        failure.message shouldContain missing.toString()
+    }
+
+    @Test
+    fun `in GitHub Actions a missing seed fails and names the variable instead of downloading`() {
+        val failure = shouldThrow<IllegalStateException> { requireSeedInGithubActions(null, inGithubActions = true) }
+
+        failure.message shouldContain SEED_REPOSITORY_VARIABLE
+    }
+
+    @Test
+    fun `a seed in GitHub Actions and a missing seed outside it are both accepted`(
+        @TempDir dir: Path
+    ) {
+        requireSeedInGithubActions(dir, inGithubActions = true)
+        requireSeedInGithubActions(null, inGithubActions = false)
+        requireSeedInGithubActions(dir, inGithubActions = false)
+    }
+
+    @Test
+    fun `coursier keeps a repository under scheme, host with its port encoded, then path`() {
+        coursierCacheSubdir("https://cache-redirector.jetbrains.com/maven-central") shouldEqual
+            "https/cache-redirector.jetbrains.com/maven-central"
+        coursierCacheSubdir("http://127.0.0.1:8081/") shouldEqual "http/127.0.0.1%3A8081"
+        coursierCacheSubdir("https://repo1.maven.org/maven2/") shouldEqual "https/repo1.maven.org/maven2"
+    }
+
+    @Test
+    fun `seeding copies the layout under the repository directory and keeps files already there`(
+        @TempDir dir: Path
+    ) {
+        val seed = dir.resolve("seed")
+        Files.createDirectories(seed.resolve("org/a/1"))
+        Files.writeString(seed.resolve("org/a/1/a-1.pom"), "from seed")
+        Files.writeString(seed.resolve("org/a/1/a-1.jar"), "jar from seed")
+        val cache = dir.resolve("csr")
+        val existing = cache.resolve("http/127.0.0.1%3A8081/org/a/1/a-1.pom")
+        Files.createDirectories(existing.parent)
+        Files.writeString(existing, "already cached")
+
+        seedCoursierCache(seed, cache, "http://127.0.0.1:8081/")
+
+        Files.readString(existing) shouldEqual "already cached"
+        Files.readString(cache.resolve("http/127.0.0.1%3A8081/org/a/1/a-1.jar")) shouldEqual "jar from seed"
+    }
+
+    @Test
+    fun `an sbt process gets the seeded cache and offline coursier when a seed is set`(
+        @TempDir dir: Path
+    ) {
+        val seed = dir.resolve("seed")
+        Files.createDirectories(seed.resolve("org/a"))
+        Files.writeString(seed.resolve("org/a/a.jar"), "jar")
+        val isolation = dir.resolve("isolation")
+        Files.createDirectories(isolation.resolve("csr"))
+
+        val env = sbtSeedEnv(seed, isolation.resolve("csr"), "https://repo1.maven.org/maven2")
+
+        env shouldEqual mapOf("COURSIER_MODE" to "offline")
+        Files.readString(isolation.resolve("csr/https/repo1.maven.org/maven2/org/a/a.jar")) shouldEqual "jar"
+        sbtSeedEnv(null, isolation.resolve("csr"), "https://repo1.maven.org/maven2") shouldEqual emptyMap()
     }
 }

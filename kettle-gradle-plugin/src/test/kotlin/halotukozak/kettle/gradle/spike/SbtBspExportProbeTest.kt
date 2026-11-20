@@ -1,6 +1,6 @@
 package halotukozak.kettle.gradle.spike
 
-import halotukozak.kettle.gradle.support.ciCoursierMirrorEnv
+import halotukozak.kettle.gradle.support.ciSbtCoursierMirrorEnv
 import halotukozak.kettle.gradle.support.ciSbtLauncherArgs
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
@@ -210,7 +210,7 @@ private fun runSbtNativeBspSession(
     val argv = parseJsonStringArray(bspJson, "argv")
     val builder = ProcessBuilder(argv).directory(projectDir.toFile())
     builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
-    builder.environment().putAll(ciCoursierMirrorEnv(isolation))
+    builder.environment().putAll(ciSbtCoursierMirrorEnv(isolation))
     ciSbtLauncherArgs(isolation).takeIf { it.isNotEmpty() }?.let {
         builder.environment()["JAVA_TOOL_OPTIONS"] = it.joinToString(" ")
     }

@@ -1,0 +1,36 @@
+name: sbt closure prefetch
+description: >
+  Downloads the pinned sbt launcher closure (sbt itself and every dependency the sbt launcher tests resolve) once into a
+  Maven-layout directory, verifies each file against the sha256 committed in .github/tool-pins/sbt.tsv, and exports the
+  directory as KETTLE_MAVEN_SEED_REPO. The launcher tests copy it into their own coursier cache and run sbt offline, so they
+  open no socket to resolve sbt. It only downloads; it never runs sbt. Any missing file, unreachable URL or checksum
+  mismatch fails the step; nothing is retried.
+
+inputs:
+  version:
+    description: sbt version the launcher tests pin (the value of SbtPluginFixture.SBT_1X)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the sbt closure cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/kettle-maven-seed
+        key: sbt-seed-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}-${{ hashFiles('.github/tool-pins/sbt.tsv') }}
+
+    - name: Prefetch and verify the sbt closure
+      shell: bash
+      run: |
+        set -euo pipefail
+        seed="$RUNNER_TEMP/kettle-maven-seed"
+        mkdir -p "$seed"
+        base="${KETTLE_MAVEN_MIRROR_URL:-https://repo1.maven.org/maven2}"
+        # A file already in the cache is verified, not downloaded again; a corrupt one fails here.
+        python3 -I .github/scripts/prefetch_pins.py fetch \
+          --manifest .github/tool-pins/sbt.tsv \
+          --base "${base%/}" \
+          --dest "$seed" \
+          --arch "$RUNNER_ARCH"
+        echo "KETTLE_MAVEN_SEED_REPO=$seed" >> "$GITHUB_ENV"
