@@ -3,11 +3,11 @@
 `.github/workflows/ci.yml` runs on every push to `main`, on every pull request, on a nightly schedule (03:17 UTC) and on manual `workflow_dispatch`. One run per ref is in flight at a time (a newer push cancels the older run on pull requests and work branches; on `main` a run in progress always finishes and only the newest waiting run is kept). The Gradle JVM runs with `-Xmx4g` and no daemon (`GRADLE_OPTS`).
 
 The repository lives at `halotukozak-com/kettle`; the self-hosted runners `ubuntu-1..4` and the repository variable
-`MAVEN_MIRROR_URL` are registered on it. Every push to `main` that changes more than Markdown starts the full run. Pushes and pull requests that touch only `*.md` files skip the workflow; `docs/COMPATIBILITY.md` is the exception because the lint job checks it against the pinned versions.
+`MAVEN_MIRROR_URL` are registered on it. Every push to `main` that changes more than Markdown starts a run; it skips `test-kt` and `test-gradle-plugin`, which the nightly and manual runs cover (see Selective test execution). Pushes and pull requests that touch only `*.md` files skip the workflow; `docs/COMPATIBILITY.md` is the exception because the lint job checks it against the pinned versions.
 
 ## Scala matrix
 
-The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` from `gradle.properties` and emits the list of Scala 3 versions (a single version when they are equal, two otherwise). Every other job fans out over that list, so each job below exists once per Scala version. On a pull request every job runs the primary (LTS) leg only, so the floor and `next` legs are exercised by pushes to `main`, the nightly schedule and manual runs; those events run every leg. Every suite job (`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin`, `showcase`) and `collect-reports` uses the same leg expression, so on those events the floor, LTS and `next` legs run identical work, including the six `plugin on Kotlin <x.y>` jobs; `test_ci_workflow_parity.py` fails when a suite job drifts. `lint` and `build` run once, on the primary leg, on every event. Legs listed in `kettleScalaNonBlockingLegs` run every job with `continue-on-error`; the list is empty today, so `next` blocks like the floor and LTS legs. Nothing in the workflow hard-codes a Kotlin or Scala version.
+The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` from `gradle.properties` and emits the list of Scala 3 versions (a single version when they are equal, two otherwise). Every other job fans out over that list, so each job below exists once per Scala version. On a pull request every job runs the primary (LTS) leg only, so the floor and `next` legs are exercised by pushes to `main`, the nightly schedule and manual runs; those events run every leg of the jobs they run. Every suite job (`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin`, `showcase`) and `collect-reports` uses the same leg expression, so on those events the floor, LTS and `next` legs run identical work, including the six `plugin on Kotlin <x.y>` jobs on the nightly and manual runs (a push does not run them); `test_ci_workflow_parity.py` fails when a suite job drifts. `lint` and `build` run once, on the primary leg, on every event. Legs listed in `kettleScalaNonBlockingLegs` run every job with `continue-on-error`; the list is empty today, so `next` blocks like the floor and LTS legs. Nothing in the workflow hard-codes a Kotlin or Scala version.
 
 ## Jobs
 
@@ -15,7 +15,7 @@ The `matrix` job reads `kettleScalaLtsVersion` and `kettleScalaLatestVersion` fr
 
 ### Fail-fast
 
-Two things stop work early. First, the `lint` and `build` gate above: a red `lint` or `build` means no suite starts. Second, on pull requests the matrices of `test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` use `fail-fast`, so the first failing leg cancels the sibling legs of that job; the other suites are independent jobs and still finish. Pushes to `main`, the nightly schedule and `workflow_dispatch` are exempt: every leg runs, so every failure is seen. `lint`, `build` and `collect-reports` never fail fast. The changed-path selector is unaffected: push, schedule and manual runs still select every job.
+Two things stop work early. First, the `lint` and `build` gate above: a red `lint` or `build` means no suite starts. Second, on pull requests the matrices of `test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` use `fail-fast`, so the first failing leg cancels the sibling legs of that job; the other suites are independent jobs and still finish. Pushes to `main`, the nightly schedule and `workflow_dispatch` are exempt: every leg runs, so every failure is seen. `lint`, `build` and `collect-reports` never fail fast. The changed-path selector skips only `test-kt` and `test-gradle-plugin` on a push; schedule and manual runs still select every job.
 
 | job | what it runs | cache role |
 |-----|--------------|------------|
@@ -49,7 +49,7 @@ To roll back, `gh variable delete CI_FAST_RUNNER` and `gh variable delete CI_LON
 
 `test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` set `max-parallel: 2` on their matrices. This bounds the legs of one job only; it does not cap how many runners different jobs or different runs occupy together. Its use is that the short `test-kt` legs hand runners to the suites queued behind them.
 
-Concurrency allows one run per ref: a newer push cancels the run in progress on every ref except `main`, where a run in progress finishes and only the newest waiting run is kept.
+Concurrency allows one run per ref and event kind (the nightly `schedule` run has its own group, so a push run never replaces a pending nightly): a newer push cancels the run in progress on every ref except `main`, where a run in progress finishes and only the newest waiting run is kept.
 
 Queue wait is measured as `created_at` to `started_at` of each job from `gh api repos/halotukozak-com/kettle/actions/runs/<id>/jobs`. Such samples are small and overlap each other, so they indicate, not benchmark.
 
@@ -92,11 +92,12 @@ The probe runs only with `-PkmpNativeProbe=true`. It needs a host Kotlin/Native 
 
 On a pull request the `matrix` job runs `.github/scripts/select_tests.py` on the files the pull request changes (`git diff --name-only <base>...<head>`) and exposes one flag per job (`run-build`, `run-test-kt`, `run-test-plugin`, `run-test-rest`, `run-test-gradle-plugin`, `run-showcase`, `run-test-launchers`, `run-collect-reports`) plus a `reason`. A job whose flag is false is skipped, which shows as skipped and never as failed. `lint` always runs. `build` runs when any test job or `showcase` is selected, and `collect-reports` only when all four report producers are selected, so a skipped producer never leaves it with missing artifacts. A selected job therefore never depends on a skipped `build`.
 
-Only pull requests narrow. A push to `main`, the nightly schedule and `workflow_dispatch` run every job on every Scala leg. A git or script failure in the selector fails the `matrix` job instead of guessing.
+Pull requests narrow by changed path. A push to `main` runs every job on every Scala leg except `test-kt` (the six `plugin on Kotlin` jobs) and `test-gradle-plugin`, whatever the paths; this keeps the two long runners free for the rest of the push run. The nightly schedule and `workflow_dispatch` run every job on every Scala leg, so a regression in an older Kotlin line or in the sbt/Mill/Gradle plugin tests that lands on `main` shows up the next day at the latest; run them on demand with `gh workflow run ci.yml`. `build` still compiles every `testKt<N>Classes` on a push. The deferred groups live in `PUSH_DEFERRED` in `select_tests.py`. On a push `collect-reports` runs when `test-plugin` and `test-rest` ran, and the merged `test-reports-scala-<ver>` artifact then has no `reports-test-kt<N>` or gradle-plugin content. A git or script failure in the selector fails the `matrix` job instead of guessing.
 
 The selector runs everything when:
 
 - a path touches build scripts or their inputs: `buildSrc/`, `gradle/` (including `libs.versions.toml`), `gradle.properties` (version pins), `settings.gradle.kts`, `build.gradle.kts`, any `kettle-*/build.gradle.kts`, `.github/`, `scripts/` or `kettle-util`;
+- a path is read by the build: `LICENSE*` and `NOTICE` (packaged into every jar), `.editorconfig` (ktlint), `.scalafmt.conf` (scalafmt) or `config/**` (detekt and ktlint configuration);
 - a path matches no rule, including any new top-level directory or new `kettle-*` module;
 - the changed path list is empty.
 
@@ -104,7 +105,7 @@ Rule families, first match wins per path and the selections of all changed paths
 
 | paths | jobs selected |
 |-------|---------------|
-| `docs/**`, root `*.md`, `renovate.json`, `.editorconfig`, `.gitignore`, `.scalafmt.conf`, `config/**`, `LICENSE*`, `NOTICE` | none |
+| `docs/**`, root `*.md`, `renovate.json`, `.gitignore` | none |
 | `examples/**` | `showcase` |
 | `kettle-testkit/src/main`, `src/testFixtures`, `src/*Fixture*` | `test-plugin`, `test-kt`, `test-rest`, `test-gradle-plugin` |
 | `kettle-testkit/src/test` | `test-rest` |

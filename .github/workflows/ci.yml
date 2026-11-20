@@ -29,11 +29,13 @@ env:
 # The runner pool is split by label: matrix, lint, build and collect-reports run on vars.CI_FAST_RUNNER, every job that runs a
 # suite runs on vars.CI_LONG_RUNNER. Both variables default to self-hosted, so with neither set every job runs as before.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'ci' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # On pull requests the matrix job runs the changed-path selector and only the jobs it selects run.
-# Push, schedule and manual runs run everything.
+# A push runs everything except test-kt and test-gradle-plugin, which run on the nightly schedule and on manual dispatch
+# along with everything else; `build` still compiles every older Kotlin line on a push. The schedule has its own
+# concurrency group so a push run never replaces the pending nightly.
 jobs:
   # The Scala 3 legs are generated from gradle.properties (kettleScalaPushLegs) by scala_legs.py, so nothing is
   # duplicated here. The first leg is the 3.3.x TASTY floor, `next` is resolved at run time to the newest Maven
@@ -727,9 +729,9 @@ jobs:
           ls collected/kettle-compiler-plugin/build/test-results/test >/dev/null
           ls collected/kettle-testkit/build/test-results/test >/dev/null
 
-      # test-gradle-plugin runs only the primary leg on pull requests.
+      # test-gradle-plugin runs only the primary leg on pull requests and not at all on a push.
       - name: Assert the gradle-plugin report layout
-        if: ${{ hashFiles('collected/**') != '' && (github.event_name != 'pull_request' || contains(fromJson(needs.matrix.outputs.primary-versions), matrix.scala3-version)) }}
+        if: ${{ hashFiles('collected/**') != '' && needs.matrix.outputs.run-test-gradle-plugin == 'true' && (github.event_name != 'pull_request' || contains(fromJson(needs.matrix.outputs.primary-versions), matrix.scala3-version)) }}
         run: ls collected/kettle-gradle-plugin/build/test-results/test >/dev/null
 
       - name: Count skipped tests
