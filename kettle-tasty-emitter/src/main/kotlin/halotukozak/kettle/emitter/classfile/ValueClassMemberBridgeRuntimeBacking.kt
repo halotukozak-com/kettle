@@ -102,8 +102,12 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         }
     }
 
-    /** [bridge]'s descriptor with `Object` at every direct `kotlin.Result` position, the form kotlinc compiles. */
+    /**
+     * [bridge]'s descriptor as kotlinc compiled it: [RuntimeBackingSpec.ValueClassMemberBridge.hostDescriptor]
+     * when a generic value class is bridged, else `Object` at every direct `kotlin.Result` position.
+     */
     private fun hostDescriptorOf(bridge: RuntimeBackingSpec.ValueClassMemberBridge): Descriptor {
+        bridge.hostDescriptor?.let { return it }
         val type = Type.getMethodType(bridge.descriptor)
         val params = type.argumentTypes.mapIndexed { index, argType ->
             if (index in bridge.paramBridgedIndices) "Ljava/lang/Object;" else argType.descriptor
@@ -126,11 +130,22 @@ internal object ValueClassMemberBridgeRuntimeBacking {
                 target.fieldDescriptor,
             )
         }
+        val hostParams = Type.getArgumentTypes(hostDescriptorOf(bridge))
         var slot = 1
         for ((index, argType) in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
-                with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
+                if (bridge.hostDescriptor == null) {
+                    with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
+                } else {
+                    visitMethodInsn(
+                        Opcode.INVOKEVIRTUAL,
+                        argType.internalName,
+                        JvmNames.UNBOX_IMPL,
+                        Descriptor("()${hostParams[index].descriptor}"),
+                        false,
+                    )
+                }
             }
             slot += argType.size
         }
@@ -142,7 +157,13 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             false,
         )
         if (bridge.returnBridged) {
-            with(DirectBoxBridgeRuntimeBacking) { emitBoxImpl() }
+            if (bridge.hostDescriptor == null) {
+                with(DirectBoxBridgeRuntimeBacking) { emitBoxImpl() }
+            } else {
+                val box = Type.getReturnType(bridge.descriptor).internalName
+                val raw = Type.getReturnType(hostDescriptorOf(bridge)).descriptor
+                visitMethodInsn(Opcode.INVOKESTATIC, box, JvmNames.BOX_IMPL, Descriptor("($raw)L$box;"), false)
+            }
         }
         visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
     }

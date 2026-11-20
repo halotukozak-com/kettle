@@ -59,11 +59,12 @@ internal val KTypeRef.bridgedUnderlying: Scala3TypeRef?
  * True when a generic value class at this position is representable: a non-null one is bridged where the
  * function shape allows it, a nullable one only when it stays boxed, which needs no bridge and so also holds
  * for a suspend function and one with defaulted parameters; anything else erases and is refused. An abstract
- * member is refused in both cases: its real name is mangled and nothing backs it.
+ * member is refused in both cases: its real name is mangled and nothing backs it. A member of a value class
+ * is backed only in the bridged case, never in the nullable boxed one.
  */
 internal fun KFunctionDecl.representsGenericValueClass(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
-    !ownerIsValueClass && !isAbstract &&
-        (type.isBoxedGenericValueClass || (genericValueClassBridgeable && !type.isNullable))
+    !isAbstract &&
+        ((type.isBoxedGenericValueClass && !ownerIsValueClass) || (genericValueClassBridgeable && !type.isNullable))
 
 /** True when a bridged generic value class position can be backed for this function shape. */
 internal val KFunctionDecl.genericValueClassBridgeable: Boolean

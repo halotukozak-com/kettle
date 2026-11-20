@@ -215,7 +215,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
 
             line.startsWith("valueclassmemberbridge ") -> {
                 val parts = line.removePrefix("valueclassmemberbridge ").split(" ")
-                require(parts.size == 5 || parts.size == 7) { "malformed valueclassmemberbridge line '$line'" }
+                require(parts.size in 5..8 && parts.size != 6) { "malformed valueclassmemberbridge line '$line'" }
                 valueClassMemberBridges += ValueClassMemberBridge(
                     name = NES(parts[0]).unescapeSidecarName(),
                     descriptor = parts[1].toDescriptor(),
@@ -230,6 +230,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                         ?.map { it.toInt() }
                         ?.toSet()
                         .orEmpty(),
+                    hostDescriptor = parts.getOrNull(7)?.toDescriptor(),
                 )
             }
 
