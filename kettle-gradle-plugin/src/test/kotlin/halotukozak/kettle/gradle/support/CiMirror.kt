@@ -2,6 +2,7 @@ package halotukozak.kettle.gradle.support
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 
 private val ciMirrorInitScript: String? = System.getenv("KETTLE_MAVEN_MIRROR_INIT_SCRIPT")?.takeIf { it.isNotBlank() }
 
@@ -75,3 +76,52 @@ fun rewriteMavenCentralUrls(script: String, base: String): String = script.repla
 
 /** [rewriteMavenCentralUrls] towards the mirror this CI run is configured with. */
 fun ciMirroredScript(script: String): String = rewriteMavenCentralUrls(script, mavenCentralBase)
+
+/**
+ * [launcher] when it is a shell script naming Maven Central, as a copy under [dir] with those URLs pointing at
+ * [base]; [launcher] itself when it is a native binary or already needs no rewriting. A launcher installed on the
+ * runner hardcodes Maven Central for the Mill distribution it downloads, so without the copy the mirror is bypassed.
+ */
+fun mirroredLauncher(launcher: Path, dir: Path, base: String): Path {
+    val bytes = Files.readAllBytes(launcher)
+    if (bytes.size < 2 || bytes[0] != '#'.code.toByte() || bytes[1] != '!'.code.toByte()) return launcher
+    val script = String(bytes, Charsets.UTF_8)
+    val rewritten = rewriteMavenCentralUrls(script, base)
+    if (rewritten == script) return launcher
+    Files.createDirectories(dir)
+    val copy = dir.resolve(launcher.fileName.toString())
+    Files.writeString(copy, rewritten)
+    Files.setPosixFilePermissions(copy, PosixFilePermissions.fromString("rwxr-xr-x"))
+    return copy
+}
+
+/** [mirroredLauncher] towards the mirror this CI run is configured with, with the copy placed under [dir]. */
+fun ciMirroredLauncher(launcher: Path, dir: Path): Path =
+    mirroredLauncher(launcher, dir.resolve("mirrored-launcher"), mavenCentralBase)
+
+/** Whether a tool's [output] reports an HTTP 429, which Maven Central answers to shared CI runner IPs. */
+fun isRateLimited(output: String): Boolean = RATE_LIMITED.containsMatchIn(output)
+
+private val RATE_LIMITED = Regex("""(?:error:|HTTP)\s*429\b""")
+
+/**
+ * Runs [action] up to [maxAttempts] times while [retry] holds for its result, calling [sleep] with a delay that
+ * starts at [initialDelayMillis] and doubles after each attempt. Returns the last result.
+ */
+fun <T> retryWithBackoff(
+    maxAttempts: Int,
+    initialDelayMillis: Long,
+    sleep: (Long) -> Unit = Thread::sleep,
+    retry: (T) -> Boolean,
+    action: () -> T,
+): T {
+    var delay = initialDelayMillis
+    var result = action()
+    repeat(maxAttempts - 1) {
+        if (!retry(result)) return result
+        sleep(delay)
+        delay *= 2
+        result = action()
+    }
+    return result
+}

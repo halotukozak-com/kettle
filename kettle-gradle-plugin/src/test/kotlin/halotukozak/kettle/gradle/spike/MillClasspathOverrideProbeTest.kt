@@ -244,7 +244,7 @@ private const val SCALA_LTS = "3.3.8"
 private fun downloadMill1xLauncher(bootstrapDir: Path, version: String): Path? {
     val url = "$mavenCentralBase/com/lihaoyi/mill-dist/$version/mill-dist-$version-mill.sh"
     return try {
-        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()
+        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).followRedirects(HttpClient.Redirect.NORMAL).build()
         val request = HttpRequest
             .newBuilder(URI.create(url))
             .timeout(Duration.ofMinutes(2))

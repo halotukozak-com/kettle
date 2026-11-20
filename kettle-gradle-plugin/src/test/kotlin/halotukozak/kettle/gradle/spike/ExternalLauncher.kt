@@ -2,7 +2,10 @@ package halotukozak.kettle.gradle.spike
 
 import halotukozak.kettle.gradle.spike.ExternalLauncher.launch
 import halotukozak.kettle.gradle.support.ciCoursierMirrorEnv
+import halotukozak.kettle.gradle.support.ciMirroredLauncher
 import halotukozak.kettle.gradle.support.ciSbtLauncherArgs
+import halotukozak.kettle.gradle.support.isRateLimited
+import halotukozak.kettle.gradle.support.retryWithBackoff
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -47,6 +50,9 @@ class LaunchResult(
 object ExternalLauncher {
     const val SBT_LAUNCHER_PROPERTY: String = "kettle.sbtLauncher"
     const val MILL_LAUNCHER_PROPERTY: String = "kettle.millLauncher"
+
+    private const val RATE_LIMIT_ATTEMPTS: Int = 4
+    private const val RATE_LIMIT_INITIAL_DELAY_MILLIS: Long = 5_000
     const val EVIDENCE_DIR_PROPERTY: String = "kettle.spikeEvidence.dir"
 
     /** A SEPARATE evidence dir from [EVIDENCE_DIR_PROPERTY]: that one's committed evidence files are cited
@@ -142,10 +148,13 @@ object ExternalLauncher {
         // so a from-scratch consumer's own build.mill stays free of any Kettle-specific line.
         extraEnv: Map<String, String> = emptyMap(),
     ): LaunchResult {
-        val resolved = launcher ?: requireLauncherPresent(MILL_LAUNCHER_PROPERTY)
+        val resolved = ciMirroredLauncher(launcher ?: requireLauncherPresent(MILL_LAUNCHER_PROPERTY), isolation)
         val command = listOf(resolved.toString()) + extraFlags + args
-        val builder = millProcessBuilder(projectDir, isolation, command, extraEnv)
-        return launch(command, builder, timeoutMinutes)
+        return retryWithBackoff(
+            maxAttempts = RATE_LIMIT_ATTEMPTS,
+            initialDelayMillis = RATE_LIMIT_INITIAL_DELAY_MILLIS,
+            retry = { it.exitCode != 0 && isRateLimited(it.output) },
+        ) { launch(command, millProcessBuilder(projectDir, isolation, command, extraEnv), timeoutMinutes) }
     }
 
     /** The `ProcessBuilder` half of [runMill], extracted so a caller needing direct control over the

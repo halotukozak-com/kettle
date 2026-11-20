@@ -90,4 +90,75 @@ class CiMirrorTest {
 
         rewriteMavenCentralUrls(script, "https://repo1.maven.org/maven2") shouldEqual script
     }
+
+    @Test
+    fun `an installed shell launcher is copied with its Maven Central URLs pointing at the mirror`(
+        @TempDir dir: Path
+    ) {
+        val installed = dir.resolve("installed-mill")
+        Files.writeString(installed, "#!/bin/sh\ncurl -f https://repo1.maven.org/maven2/a/b.exe\n")
+
+        val mirrored = mirroredLauncher(installed, dir.resolve("work"), "http://127.0.0.1:8081")
+
+        mirrored shouldEqual dir.resolve("work").resolve("installed-mill")
+        Files.readString(mirrored) shouldEqual "#!/bin/sh\ncurl -f http://127.0.0.1:8081/a/b.exe\n"
+        Files.isExecutable(mirrored) shouldEqual true
+    }
+
+    @Test
+    fun `a launcher that is not a shell script or needs no rewriting is used as it is`(
+        @TempDir dir: Path
+    ) {
+        val binary = dir.resolve("native-mill")
+        Files.write(binary, byteArrayOf(0x7f, 'E'.code.toByte(), 'L'.code.toByte(), 'F'.code.toByte()))
+        val central = dir.resolve("central-mill")
+        Files.writeString(central, "#!/bin/sh\necho hi\n")
+
+        mirroredLauncher(binary, dir.resolve("work"), "http://127.0.0.1:8081") shouldEqual binary
+        mirroredLauncher(central, dir.resolve("work"), "http://127.0.0.1:8081") shouldEqual central
+    }
+
+    @Test
+    fun `output that reports an HTTP 429 is recognised as rate limiting`() {
+        isRateLimited("curl: (22) The requested URL returned error: 429") shouldEqual true
+        isRateLimited("failed: HTTP 429 Too Many Requests") shouldEqual true
+        isRateLimited("curl: (22) The requested URL returned error: 404") shouldEqual false
+        isRateLimited("elapsed 4290 ms") shouldEqual false
+    }
+
+    @Test
+    fun `a rate limited action is retried with a doubling delay until it succeeds`() {
+        val delays = mutableListOf<Long>()
+        var calls = 0
+
+        val result = retryWithBackoff(
+            maxAttempts = 4,
+            initialDelayMillis = 100,
+            sleep = { delays += it },
+            retry = { it == "429" },
+        ) { if (++calls < 3) "429" else "ok" }
+
+        result shouldEqual "ok"
+        calls shouldEqual 3
+        delays shouldContainExactly [100L, 200L]
+    }
+
+    @Test
+    fun `retrying stops after the attempt budget and returns the last result`() {
+        val delays = mutableListOf<Long>()
+        var calls = 0
+
+        val result = retryWithBackoff(3, 50, { delays += it }, { true }) { "429-${++calls}" }
+
+        result shouldEqual "429-3"
+        delays shouldContainExactly [50L, 100L]
+    }
+
+    @Test
+    fun `a result that is not retryable is returned at once without sleeping`() {
+        val delays = mutableListOf<Long>()
+
+        retryWithBackoff(3, 50, { delays += it }, { false }) { "ok" } shouldEqual "ok"
+        delays shouldContainExactly []
+    }
 }
