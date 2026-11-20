@@ -254,6 +254,12 @@ public data class Scala3DefDef(
      */
     val directBridgeReturn: Boolean = false,
     /**
+     * True when the bridged return of [directBridgeReturn] is a NULLABLE generic value class over a non-null
+     * reference type: kotlinc erases it to the nullable underlying type, so the bridge returns null for a null
+     * host result and boxes only a non-null one.
+     */
+    val directBridgeReturnNullable: Boolean = false,
+    /**
      * 0-based indices into [params] (never [receiverParam]/[contextParams]) that are each a DIRECT,
      * non-nullable `kotlin.Result<T>` reference -- the parameter-position sibling of [directBridgeReturn].
      * `DIRECT_BOX_BRIDGE` unboxes each marked argument (`unbox-impl`) before forwarding it to the real,

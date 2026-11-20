@@ -19,6 +19,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -1430,29 +1431,70 @@ class ValueClassMappingTest {
         property.directBridgeGetter.shouldBeFalse()
     }
 
+    private val nullableListBoxRef = KTypeRef(
+        PKG,
+        NES("NonEmptyList"),
+        isValueClass = true,
+        isNullable = true,
+        typeArguments = [KTypeRef.STRING],
+        valueClassUnderlying = KTypeRef(
+            NES("kotlin.collections"),
+            NES("List"),
+            typeArguments = [KTypeRef.typeParameter(NES("A"))],
+        ),
+    )
+
     @Test
-    fun `a nullable generic value class over a non-null reference type is refused because it erases to the underlying`() {
-        val nonEmptyListRef = KTypeRef(
-            PKG,
-            NES("NonEmptyList"),
-            isValueClass = true,
-            isNullable = true,
-            typeArguments = [KTypeRef.STRING],
-            valueClassUnderlying = KTypeRef(
-                NES("kotlin.collections"),
-                NES("List"),
-                typeArguments = [KTypeRef.typeParameter(NES("A"))],
-            ),
-        )
+    fun `a nullable generic value class return over a non-null reference type is bridged with a null pass-through`() {
         val result = mapTopLevel(
             KFunctionDecl(
                 NES("maybeList"),
-                nonEmptyListRef,
+                nullableListBoxRef,
                 valueParameters = [KValueParam(NES("s"), KTypeRef.STRING)],
             ),
         )
-        result.diagnostics
-            .shouldHaveDiagnosticContaining("maybeList", "direct parameter, return, receiver and property")
+        result.diagnostics.shouldBeEmpty()
+        val fn = topLevelMethod(result, "maybeList")
+        fn.returnType shouldEqual nullableListBoxRef.copy(isNullable = false).toScala3()
+        fn.directBridgeReturn.shouldBeTrue()
+        fn.directBridgeReturnNullable.shouldBeTrue()
+        fn.directBridgeUnderlying[Scala3DefDef.BRIDGE_RETURN].shouldNotBeNull()
+    }
+
+    @Test
+    fun `a non-null generic value class return is bridged without a null pass-through`() {
+        val result = mapTopLevel(KFunctionDecl(NES("make"), boxOfStringRef))
+        val fn = topLevelMethod(result, "make")
+        fn.directBridgeReturn.shouldBeTrue()
+        fn.directBridgeReturnNullable.shouldBeFalse()
+    }
+
+    @Test
+    fun `a nullable generic value class over a non-null reference type stays refused in parameter and receiver positions`() {
+        val asParameter = mapTopLevel(
+            KFunctionDecl(
+                NES("takeList"),
+                KTypeRef.STRING,
+                valueParameters = [KValueParam(NES("b"), nullableListBoxRef)],
+            ),
+        )
+        asParameter.diagnostics
+            .shouldHaveDiagnosticContaining("takeList", "direct parameter, return, receiver and property")
+        val asReceiver = mapTopLevel(
+            KFunctionDecl(
+                NES("onList"),
+                KTypeRef.STRING,
+                extensionReceiver = KValueParam(NES("receiver"), nullableListBoxRef),
+            ),
+        )
+        asReceiver.diagnostics
+            .shouldHaveDiagnosticContaining("onList", "direct parameter, return, receiver and property")
+    }
+
+    @Test
+    fun `a nullable generic value class return over a non-null reference type stays refused for a suspend function`() {
+        val result = mapTopLevel(KFunctionDecl(NES("suspended"), nullableListBoxRef, isSuspend = true))
+        result.diagnostics.shouldHaveDiagnosticContaining("suspended", "direct parameter, return, receiver and property")
     }
 
     @Test
