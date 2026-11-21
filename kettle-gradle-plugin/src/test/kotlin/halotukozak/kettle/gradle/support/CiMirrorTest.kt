@@ -4,6 +4,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -229,10 +230,70 @@ class CiMirrorTest {
         val isolation = dir.resolve("isolation")
         Files.createDirectories(isolation.resolve("csr"))
 
-        val env = sbtSeedEnv(seed, isolation.resolve("csr"), "https://repo1.maven.org/maven2")
+        val env = offlineSeedEnv(seed, isolation.resolve("csr"), "https://repo1.maven.org/maven2")
 
         env shouldEqual mapOf("COURSIER_MODE" to "offline")
         Files.readString(isolation.resolve("csr/https/repo1.maven.org/maven2/org/a/a.jar")) shouldEqual "jar"
-        sbtSeedEnv(null, isolation.resolve("csr"), "https://repo1.maven.org/maven2") shouldEqual emptyMap()
+        offlineSeedEnv(null, isolation.resolve("csr"), "https://repo1.maven.org/maven2") shouldEqual emptyMap()
+    }
+
+    @Test
+    fun `the seeded Mill launcher script is returned when the seed has it`(
+        @TempDir dir: Path
+    ) {
+        val script = dir.resolve("com/lihaoyi/mill-dist/1.0.6/mill-dist-1.0.6-mill.sh")
+        Files.createDirectories(script.parent)
+        Files.writeString(script, "#!/bin/sh\n")
+
+        millDistLauncherScript(dir, "1.0.6", inGithubActions = true) shouldEqual script
+        millDistLauncherScript(dir, "1.0.6", inGithubActions = false) shouldEqual script
+    }
+
+    @Test
+    fun `a seed without the Mill launcher script fails and names the file instead of downloading`(
+        @TempDir dir: Path
+    ) {
+        val error = shouldThrow<IllegalStateException> {
+            millDistLauncherScript(dir, "1.0.6", inGithubActions = false)
+        }
+
+        error.message.shouldNotBeNull() shouldContain "com/lihaoyi/mill-dist/1.0.6/mill-dist-1.0.6-mill.sh"
+    }
+
+    @Test
+    fun `in GitHub Actions no seed fails and names the variable, outside it the script is downloaded by the test`() {
+        val error = shouldThrow<IllegalStateException> {
+            millDistLauncherScript(null, "1.0.6", inGithubActions = true)
+        }
+
+        error.message.shouldNotBeNull() shouldContain SEED_REPOSITORY_VARIABLE
+        millDistLauncherScript(null, "1.0.6", inGithubActions = false).shouldBeNull()
+    }
+
+    @Test
+    fun `every seeded Mill distribution is offered under its version name and is executable`(
+        @TempDir dir: Path
+    ) {
+        val seed = dir.resolve("seed")
+        for (version in ["1.0.6", "1.1.0"]) {
+            val exe = seed.resolve("com/lihaoyi/mill-dist/$version/mill-dist-$version.exe")
+            Files.createDirectories(exe.parent)
+            Files.writeString(exe, "dist $version")
+            Files.writeString(exe.resolveSibling("mill-dist-$version-mill.sh"), "script $version")
+        }
+
+        val download = millDownloadDir(seed, dir.resolve("work")).shouldNotBeNull()
+
+        Files.readString(download.resolve("1.0.6")) shouldEqual "dist 1.0.6"
+        Files.readString(download.resolve("1.1.0")) shouldEqual "dist 1.1.0"
+        Files.isExecutable(download.resolve("1.0.6")) shouldEqual true
+        Files.list(download).use { it.count() } shouldEqual 2L
+    }
+
+    @Test
+    fun `no seed offers no Mill download directory`(
+        @TempDir dir: Path
+    ) {
+        millDownloadDir(null, dir).shouldBeNull()
     }
 }

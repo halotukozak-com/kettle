@@ -2,6 +2,7 @@ package halotukozak.kettle.gradle.spike
 
 import halotukozak.kettle.gradle.spike.ExternalLauncher.launch
 import halotukozak.kettle.gradle.support.ciCoursierMirrorEnv
+import halotukozak.kettle.gradle.support.ciMillCoursierMirrorEnv
 import halotukozak.kettle.gradle.support.ciMirroredLauncher
 import halotukozak.kettle.gradle.support.ciSbtCoursierMirrorEnv
 import halotukozak.kettle.gradle.support.ciSbtLauncherArgs
@@ -165,11 +166,8 @@ object ExternalLauncher {
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment()["MILL_HOME"] = isolation.resolve("millhome").toString()
         builder.environment()["XDG_CACHE_HOME"] = isolation.resolve("xdg").toString()
-        builder.environment().putAll(ciCoursierMirrorEnv(isolation))
+        builder.environment().putAll(ciMillCoursierMirrorEnv(isolation))
         builder.environment().remove("MILL_VERSION")
-        System.getenv("KETTLE_MILL_DOWNLOAD_PATH")?.takeIf { it.isNotBlank() }?.let {
-            builder.environment()["MILL_DOWNLOAD_PATH"] = it
-        }
         for ([k, v] in extraEnv) {
             builder.environment()[k] = v
         }

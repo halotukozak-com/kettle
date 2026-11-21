@@ -1,8 +1,13 @@
-name: Mill distribution prefetch
+name: Mill prefetch
 description: >
-  Downloads the pinned Mill distribution once, through the Maven Central mirror, verifies it against the sha1 the
-  repository publishes next to it, and caches it. It only downloads; it never runs Mill. The launcher tests point MILL_DOWNLOAD_PATH at that directory, so
-  the test run itself downloads no Mill distribution.
+  Downloads the pinned Mill distribution, its launcher script and the Mill toolchain closure (mill-libs and everything the
+  Mill launcher tests resolve) once into a Maven-layout directory, verifies each file against the sha256 committed in
+  .github/tool-pins/mill-dist.tsv and .github/tool-pins/mill.tsv, and exports the directory as KETTLE_MAVEN_SEED_REPO.
+  The directory is the one the sbt-prefetch action fills, so one variable serves both tools. The distribution is an
+  architecture-neutral JVM assembly, so it is fetched through the manifest like every other file; no Mill wrapper is run.
+  The launcher tests read the launcher script from the directory, offer the distribution through MILL_DOWNLOAD_PATH and
+  copy the toolchain into their own coursier cache, so they open no socket to resolve Mill. Any missing file, unreachable
+  URL or checksum mismatch fails the step; nothing is retried.
 
 inputs:
   version:
@@ -12,36 +17,25 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Restore the Mill distribution cache
+    - name: Restore the Mill seed cache
       uses: actions/cache@v6
       with:
-        path: ${{ runner.temp }}/kettle-mill-download
-        key: mill-dist-jvm-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}
+        path: ${{ runner.temp }}/kettle-maven-seed
+        key: mill-seed-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}-${{ hashFiles('.github/tool-pins/mill.tsv', '.github/tool-pins/mill-dist.tsv') }}
 
-    - name: Prefetch and verify the Mill distribution
+    - name: Prefetch and verify the Mill distribution and toolchain
       shell: bash
-      env:
-        MILL_PIN: ${{ inputs.version }}
       run: |
         set -euo pipefail
-        dl="$RUNNER_TEMP/kettle-mill-download"
-        mkdir -p "$dl"
+        seed="$RUNNER_TEMP/kettle-maven-seed"
+        mkdir -p "$seed"
         base="${KETTLE_MAVEN_MIRROR_URL:-https://repo1.maven.org/maven2}"
-        base="${base%/}"
-        # The JVM distribution ("<version>-jvm" in .mill-version): the launcher script stores it as
-        # $MILL_DOWNLOAD_PATH/<version>. Nothing is executed here.
-        url="$base/com/lihaoyi/mill-dist/$MILL_PIN/mill-dist-$MILL_PIN.exe"
-        file="$dl/$MILL_PIN"
-        if [ ! -s "$file" ]; then
-          curl -fsSL -o "$file.part" "$url"
-          expected="$(curl -fsSL "$url.sha1" | tr -d ' \r\n' | cut -c1-40)"
-          actual="$(shasum -a 1 "$file.part" | cut -d' ' -f1)"
-          if [ "$expected" != "$actual" ]; then
-            echo "::error::sha1 mismatch for $url (expected $expected, got $actual)"
-            exit 1
-          fi
-          chmod +x "$file.part"
-          mv "$file.part" "$file"
-          echo "verified $url"
-        fi
-        echo "KETTLE_MILL_DOWNLOAD_PATH=$dl" >> "$GITHUB_ENV"
+        # A file already in the cache is verified, not downloaded again; a corrupt one fails here.
+        for manifest in mill-dist mill; do
+          python3 -I .github/scripts/prefetch_pins.py fetch \
+            --manifest ".github/tool-pins/$manifest.tsv" \
+            --base "${base%/}" \
+            --dest "$seed" \
+            --arch "$RUNNER_ARCH"
+        done
+        echo "KETTLE_MAVEN_SEED_REPO=$seed" >> "$GITHUB_ENV"

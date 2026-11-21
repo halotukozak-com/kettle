@@ -3,7 +3,9 @@ package halotukozak.kettle.gradle.spike
 import halotukozak.kettle.gradle.support.KettleConsumerSampleProject
 import halotukozak.kettle.gradle.support.ciMirroredScript
 import halotukozak.kettle.gradle.support.mavenCentralBase
+import halotukozak.kettle.gradle.support.millDistLauncherScript
 import halotukozak.kettle.gradle.support.millJvmVersion
+import halotukozak.kettle.gradle.support.seedRepositoryDir
 import halotukozak.kettle.gradle.support.writeFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -50,8 +52,8 @@ object MillPluginFixture {
     private var cachedLauncher: Path? = null
 
     /**
-     * Downloads (once per JVM, PERSISTENT under `build/`, never a `@TempDir`) the genuine self-bootstrapping
-     * `mill-dist-1.0.6-mill.sh` launcher script from Maven Central. NEVER falls back to the installed
+     * Installs (once per JVM, PERSISTENT under `build/`, never a `@TempDir`) the genuine self-bootstrapping
+     * `mill-dist-1.0.6-mill.sh` launcher script ([millDistScript]). NEVER falls back to the installed
      * Homebrew 0.12.5 launcher -- `mvn"..."`/`Task{}`/`Seq[PathRef]` do not exist there and a silent 0.12
      * run would produce meaningless evidence. Throws (with the URL and status in the message) on a genuine
      * download failure; callers fail the test with that message.
@@ -64,7 +66,27 @@ object MillPluginFixture {
             cachedLauncher = dest
             return dest
         }
-        val url = "$mavenCentralBase/com/lihaoyi/mill-dist/$MILL_VERSION/mill-dist-$MILL_VERSION-mill.sh"
+        val script = millDistScript(MILL_VERSION)
+        Files.createDirectories(dest.parent)
+        Files.writeString(dest, ciMirroredScript(script))
+        Files.setPosixFilePermissions(dest, PosixFilePermissions.fromString("rwxr-xr-x"))
+        cachedLauncher = dest
+        return dest
+    }
+
+    /**
+     * The text of `mill-dist-<version>-mill.sh`: read from the prefetched seed when `KETTLE_MAVEN_SEED_REPO` names one,
+     * downloaded from the Maven Central mirror otherwise (only a developer's run without a seed gets here). A seed
+     * that lacks the file, or no seed in GitHub Actions, fails with a message naming what is missing.
+     */
+    fun millDistScript(version: String): String {
+        val seeded = millDistLauncherScript(
+            seedRepositoryDir(System.getenv()),
+            version,
+            inGithubActions = System.getenv("GITHUB_ACTIONS") == "true",
+        )
+        if (seeded != null) return Files.readString(seeded)
+        val url = "$mavenCentralBase/com/lihaoyi/mill-dist/$version/mill-dist-$version-mill.sh"
         val client = HttpClient
             .newBuilder()
             .connectTimeout(Duration.ofSeconds(30))
@@ -78,20 +100,13 @@ object MillPluginFixture {
         val response = try {
             client.send(request, HttpResponse.BodyHandlers.ofByteArray())
         } catch (e: Exception) {
-            throw IllegalStateException(
-                "failed to download mill-dist $MILL_VERSION launcher from $url: ${e.message}",
-                e,
-            )
+            throw IllegalStateException("failed to download mill-dist $version launcher from $url: ${e.message}", e)
         }
-        withClue({ "failed to download mill-dist $MILL_VERSION launcher from $url: HTTP ${response.statusCode()}" }) {
+        withClue({ "failed to download mill-dist $version launcher from $url: HTTP ${response.statusCode()}" }) {
             response.statusCode() shouldEqual 200
             response.body().shouldNotBeEmpty()
         }
-        Files.createDirectories(dest.parent)
-        Files.writeString(dest, ciMirroredScript(String(response.body(), Charsets.UTF_8)))
-        Files.setPosixFilePermissions(dest, PosixFilePermissions.fromString("rwxr-xr-x"))
-        cachedLauncher = dest
-        return dest
+        return String(response.body(), Charsets.UTF_8)
     }
 
     @Volatile
