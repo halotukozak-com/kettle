@@ -75,7 +75,12 @@ internal object VarargOverloadDisambiguation {
             typeParamBounds,
             kotlincHost = true,
         )
-        val facadeOwn = JvmDescriptors.methodDescriptor(leading + own + trailing + tags, effectiveReturn, facadeBounds)
+        val facadeOwn = JvmDescriptors.methodDescriptor(
+            leading + own + trailing + tags,
+            effectiveReturn,
+            facadeBounds,
+            moduleSingletons = true,
+        )
         val varargParam = def.params.lastOrNull()?.takeIf { it.isVararg }
             ?: return ForwarderDescriptors(facadeOwn, host, null)
 
@@ -85,6 +90,7 @@ internal object VarargOverloadDisambiguation {
                 leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing + tags,
                 effectiveReturn,
                 facadeBounds,
+                moduleSingletons = true,
             )
             val element = if (arrayDescriptor.isPrimitiveArrayDescriptor) {
                 arrayDescriptor

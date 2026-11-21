@@ -208,6 +208,16 @@ public sealed interface RuntimeBackingSpec {
         val erasedCtorDescriptor: Descriptor? = null,
     ) : RuntimeBackingSpec
 
+    /** A class or interface's own members whose signature names a Kotlin `object` used as a type, each given an
+     *  overload over the object's module class (root-direct). Named *Root* to avoid colliding with the nested
+     *  [ObjectTypeOverload] entry-payload type. */
+    public data class ObjectTypeOverloadRoot(
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
+        override val simpleName: NonEmptyString,
+        val objectTypeOverloads: List<ObjectTypeOverload> = [],
+    ) : RuntimeBackingSpec
+
     /** What [facadeForwarders] produces: ordinary forwarders, plus any trailing-default-suffix
      *  overload forwarders, plus any operator-alias forwarders, for the same members. Carried by
      *  [CaseClass.facade] (nullable there) and [ModuleFacade.facade] (never null there). */
@@ -230,6 +240,20 @@ public sealed interface RuntimeBackingSpec {
             suspendForwarders.isEmpty() &&
             directBoxBridges.isEmpty()
     }
+
+    /**
+     * One overload added next to a host member whose signature names a Kotlin object: the same [name] with
+     * [descriptor] naming the object's module class (`LX$;`) at each object position, delegating to the host
+     * member [hostName] with [hostDescriptor] (`LX;` at those positions). The object positions are the
+     * parameters where the two descriptors differ (they pass `X.INSTANCE`) and the return when it differs (the
+     * host result is replaced by `X$.MODULE$`).
+     */
+    public data class ObjectTypeOverload(
+        val name: NonEmptyString,
+        val descriptor: Descriptor,
+        val hostName: NonEmptyString,
+        val hostDescriptor: Descriptor,
+    )
 
     /**
      * One synthesized partial-`copy` overload's runtime backing: a NEW instance method named

@@ -32,6 +32,7 @@ internal companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpe
     is DirectBoxBridgeRoot -> "direct_box_bridge"
     is ValueClassMemberBridgeRoot -> "value_class_member_bridge"
     is ValueClassErasureBridge -> "value_class_erasure_bridge"
+    is ObjectTypeOverloadRoot -> "object_type_overload"
     is InterfaceStaticForwarders -> "interface_static_forwarders"
 }
 
@@ -51,6 +52,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         is DirectBoxBridgeRoot -> KIND_DIRECT_BOX_BRIDGE
         is ValueClassMemberBridgeRoot -> KIND_VALUE_CLASS_MEMBER_BRIDGE
         is ValueClassErasureBridge -> KIND_VALUE_CLASS_ERASURE_BRIDGE
+        is ObjectTypeOverloadRoot -> KIND_OBJECT_TYPE_OVERLOAD
         is InterfaceStaticForwarders -> KIND_INTERFACE_STATIC_FORWARDERS
     }
     this += "root ${spec.rootInternalName}"
@@ -304,6 +306,11 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     for ((name, descriptor, hostInternalName, hostName, boxedReturn) in valueClassErasureForwarders) {
         this += "valueclasserasureforwarder ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             hostName.escapeSidecarName() + boxedReturnSuffix(boxedReturn)
+    }
+    // One line per object-typed overload. Descriptors never contain a space.
+    val objectTypeOverloads = if (spec is ObjectTypeOverloadRoot) spec.objectTypeOverloads else []
+    for ((name, descriptor, hostName, hostDescriptor) in objectTypeOverloads) {
+        this += "objecttypeoverload ${name.escapeSidecarName()} $descriptor ${hostName.escapeSidecarName()} $hostDescriptor"
     }
     // The erased-constructor access-widening descriptor, when this class's own primary constructor
     // erased a value-class parameter. Never contains a space.

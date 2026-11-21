@@ -95,6 +95,7 @@ public object RuntimeBackingPass {
                 is RuntimeBackingSpec.ValueClass -> applyValueClass(spec)
                 is RuntimeBackingSpec.ValueClassMemberBridgeRoot -> applyValueClassMemberBridgeRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ValueClassErasureBridge -> applyValueClassErasureBridge(spec, rootClassFile)
+                is RuntimeBackingSpec.ObjectTypeOverloadRoot -> applyObjectTypeOverloadRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ModuleFacade -> applyModuleFacade(spec)
                 is RuntimeBackingSpec.InterfaceStaticForwarders -> interfaceStaticForwarders += spec
             }
@@ -216,6 +217,27 @@ public object RuntimeBackingPass {
             // branches above, not here). Exactly parallel to DEFAULT_FORWARD above.
             when (
                 val result = OperatorAliasRuntimeBacking.apply(spec, store.read(rootClassFile))
+            ) {
+                is BackingResult.Backed -> {
+                    store.write(rootClassFile, result.value.rootBytes)
+                    backedFiles.add(rootClassFile)
+                    skippedReasons += result.value.skipped
+                }
+
+                is BackingResult.Skipped -> {
+                    skippedReasons += result.reason
+                }
+            }
+        }
+
+        private fun applyObjectTypeOverloadRoot(spec: RuntimeBackingSpec.ObjectTypeOverloadRoot, rootClassFile: Path) {
+            // A member whose signature names a Kotlin object gets an overload over the object's module class
+            // patched onto its own real root class, no facade indirection. The object's class may live in
+            // another jar, so the derivation class path is consulted after the compiler output.
+            when (
+                val result = ObjectTypeOverloadRuntimeBacking.apply(spec, store.read(rootClassFile)) {
+                    hostClassBytes(it) ?: externalClassBytes(it)
+                }
             ) {
                 is BackingResult.Backed -> {
                     store.write(rootClassFile, result.value.rootBytes)

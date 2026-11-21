@@ -34,6 +34,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
     val directBoxBridges = mutableListOf<DirectBoxBridge>()
     val valueClassMemberBridges = mutableListOf<ValueClassMemberBridge>()
     val valueClassErasureForwarders = mutableListOf<ValueClassErasureForwarder>()
+    val objectTypeOverloads = mutableListOf<ObjectTypeOverload>()
     val varargCollisionDiagnostics = mutableListOf<String>()
     val interfaceInternalNames = mutableListOf<JvmInternalName>()
     var parent: JvmInternalName? = null
@@ -255,6 +256,17 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 )
             }
 
+            line.startsWith("objecttypeoverload ") -> {
+                val parts = line.removePrefix("objecttypeoverload ").split(" ").map { NES(it) }
+                require(parts.size == 4) { "malformed objecttypeoverload line '$line'" }
+                objectTypeOverloads += ObjectTypeOverload(
+                    name = parts[0].unescapeSidecarName(),
+                    descriptor = parts[1].toDescriptor(),
+                    hostName = parts[2].unescapeSidecarName(),
+                    hostDescriptor = parts[3].toDescriptor(),
+                )
+            }
+
             line.startsWith("erasedctor ") -> erasedCtorDescriptor = line.removePrefix("erasedctor ").toDescriptor()
 
             line.startsWith("fieldforwarder ") -> {
@@ -414,6 +426,13 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             simpleName = requiredSimple,
             valueClassErasureForwarders = valueClassErasureForwarders,
             erasedCtorDescriptor = erasedCtorDescriptor,
+        )
+
+        KIND_OBJECT_TYPE_OVERLOAD -> ObjectTypeOverloadRoot(
+            rootInternalName = requiredRoot,
+            moduleInternalName = moduleInternalName,
+            simpleName = requiredSimple,
+            objectTypeOverloads = objectTypeOverloads,
         )
 
         KIND_INTERFACE_STATIC_FORWARDERS -> InterfaceStaticForwarders(

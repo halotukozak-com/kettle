@@ -11,6 +11,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CopyOverload
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridge
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.EnumClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ModuleFacade
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ObjectTypeOverloadRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.PlainAccessors
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
@@ -393,6 +394,22 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
 
     // A Scala implementor of a TASTY trait gets a mixin forwarder per concrete member that calls the trait's
     // `<name>$` static; the real Kotlin interface declares none.
+    // A class or interface member whose signature names a Kotlin object used as a type is pickled over the
+    // object's module class, while kotlinc compiled it over the object's own class. Its own root-direct spec adds
+    // the module-class overload next to each such member.
+    val objectTypeOverloadSpec = classDef
+        ?.methods
+        ?.mapNotNull { buildObjectTypeOverload(it) }
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { entries ->
+            ObjectTypeOverloadRoot(
+                rootInternalName = rootInternalName,
+                moduleInternalName = null,
+                simpleName = unit.rootName,
+                objectTypeOverloads = entries,
+            )
+        }
+
     val interfaceStaticForwardersSpec = classDef?.takeIf { it.isTrait }?.let {
         InterfaceStaticForwarders(
             rootInternalName = rootInternalName,
@@ -412,6 +429,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         suspendMemberSpec,
         companionFacadeSpec,
         valueClassConstructionSpec,
+        objectTypeOverloadSpec,
         interfaceStaticForwardersSpec,
     ) + (objectDef?.let { nestedSpecsFor(it) }.orEmpty())
 }
