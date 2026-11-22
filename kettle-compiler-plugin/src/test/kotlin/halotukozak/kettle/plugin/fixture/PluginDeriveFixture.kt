@@ -155,7 +155,8 @@ class PluginDeriveFixtureSpec(
         ]
 
         private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"
-        internal val CONSUMER_CLASSPATH_TOKENS = ["kettle-runtime", "kettle-runtime-reflect", "kettle-runtime-derived-stdlib"]
+        internal val CONSUMER_CLASSPATH_TOKENS =
+            ["kettle-runtime", "kettle-runtime-reflect", "kettle-runtime-derived-stdlib"]
         internal val INVOKE_CLASSPATH_TOKENS = ["kotlin-reflect"]
 
         /** Parses a fixture folder's `setup.properties`. Required keys: `mode`

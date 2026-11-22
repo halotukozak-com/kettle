@@ -172,6 +172,20 @@ import halotukozak.kettle.runtime.suspend
 val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 ```
 
+## Runtime helpers
+
+| Helper | Artifact | What it does |
+|---|---|---|
+| `KTypeOf[T]` | `kettle-runtime-reflect` | Derives a `kotlin.reflect.KType` for a Scala type, equal (`==` and `hashCode`) to what kotlinc's `typeOf<T>()` returns. Summon it with `summon[KTypeOf[T]].value` or take it as a `using` parameter. |
+
+Limits of `KTypeOf`:
+
+- Nullable types (`T?`) need `-Yexplicit-nulls` in the consumer. Without the flag `X | Null` collapses to `X` before the macro runs, so the result is the non-null `KType`.
+- `java.util.List`, `Collection`, `Set` and `Map` give the read-only Kotlin view (`List<T>`, not `MutableList<T>`). Mutable views are not derived yet.
+- Type arguments are invariant unless a Scala wildcard bound says otherwise; `?` is a star projection.
+- A Scala-only type (`scala.Option`, `scala.collection.immutable.List`, tuples, `Unit`), a union that is not `X | Null`, a bounded wildcard with both bounds, and an abstract type parameter without its own `KTypeOf` given are compile errors that name the type.
+- Each call site costs roughly 1 s of compile time per 100 expansions.
+
 ## Not supported — permanent boundary
 
 "Not supported" here means the construct exists and Kettle does not handle it. Cases that do not exist on a given
