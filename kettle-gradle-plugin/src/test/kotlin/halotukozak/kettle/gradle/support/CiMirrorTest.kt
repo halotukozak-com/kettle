@@ -194,6 +194,43 @@ class CiMirrorTest {
     }
 
     @Test
+    fun `a nested build gets the seed init script when there is a seed and a script`(
+        @TempDir dir: Path
+    ) {
+        gradleSeedInitArgs("/ci/seed.init.gradle", dir, inGithubActions = true) shouldContainExactly
+            ["-I", "/ci/seed.init.gradle"]
+        gradleSeedInitArgs("/ci/seed.init.gradle", dir, inGithubActions = false) shouldContainExactly
+            ["-I", "/ci/seed.init.gradle"]
+    }
+
+    @Test
+    fun `outside GitHub Actions a nested build resolves as before when the seed or the script is missing`(
+        @TempDir dir: Path
+    ) {
+        gradleSeedInitArgs(null, null, inGithubActions = false) shouldContainExactly []
+        gradleSeedInitArgs("/ci/seed.init.gradle", null, inGithubActions = false) shouldContainExactly []
+        gradleSeedInitArgs(null, dir, inGithubActions = false) shouldContainExactly []
+    }
+
+    @Test
+    fun `in GitHub Actions a nested build without a seed fails and names the variable`() {
+        val failure = shouldThrow<IllegalStateException> {
+            gradleSeedInitArgs("/ci/seed.init.gradle", null, inGithubActions = true)
+        }
+
+        failure.message shouldContain SEED_REPOSITORY_VARIABLE
+    }
+
+    @Test
+    fun `in GitHub Actions a nested build without the seed init script fails and names the variable`(
+        @TempDir dir: Path
+    ) {
+        val failure = shouldThrow<IllegalStateException> { gradleSeedInitArgs(null, dir, inGithubActions = true) }
+
+        failure.message shouldContain SEED_INIT_SCRIPT_VARIABLE
+    }
+
+    @Test
     fun `coursier keeps a repository under scheme, host with its port encoded, then path`() {
         coursierCacheSubdir("https://cache-redirector.jetbrains.com/maven-central") shouldEqual
             "https/cache-redirector.jetbrains.com/maven-central"

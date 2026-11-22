@@ -1,0 +1,49 @@
+name: Gradle plugin seed and wrapper prefetch
+description: >
+  Downloads the pinned plugins and libraries the nested Gradle builds of the tests resolve (Kotlin and foojay plugins and
+  the Kotlin toolchain) once into the Maven-layout directory the other prefetch actions fill, verifies every file against the
+  sha256 committed in .github/tool-pins/gradle-libs.tsv (served by the Maven Central mirror) and
+  .github/tool-pins/gradle-plugins.tsv (served by the Gradle plugin portal), and exports the directory as
+  KETTLE_MAVEN_SEED_REPO together with KETTLE_GRADLE_SEED_INIT_SCRIPT, the init script that makes a nested build resolve from it
+  and from nowhere else. It then runs `./gradlew --version` in the root and in the feature-showcase wrapper, which downloads
+  the two Gradle distributions; the wrapper verifies each zip against the distributionSha256Sum in its properties file and
+  fails the step on a mismatch. The wrapper distributions are not cached by this action: a zip is checked whenever it is
+  downloaded, and a zip left in the Gradle user home is checked again before it is unpacked, but an already unpacked
+  distribution is trusted. Any missing file, unreachable URL or checksum mismatch fails the step; nothing is retried.
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the Gradle seed cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/kettle-maven-seed
+        key: gradle-seed-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/tool-pins/gradle-libs.tsv', '.github/tool-pins/gradle-plugins.tsv') }}
+
+    - name: Prefetch and verify the plugins and libraries of the nested builds
+      shell: bash
+      run: |
+        set -euo pipefail
+        seed="$RUNNER_TEMP/kettle-maven-seed"
+        mkdir -p "$seed"
+        base="${KETTLE_MAVEN_MIRROR_URL:-https://repo1.maven.org/maven2}"
+        # A file already in the cache is verified, not downloaded again; a corrupt one fails here.
+        python3 -I .github/scripts/prefetch_pins.py fetch \
+          --manifest .github/tool-pins/gradle-libs.tsv \
+          --base "${base%/}" \
+          --dest "$seed" \
+          --arch "$RUNNER_ARCH"
+        python3 -I .github/scripts/prefetch_pins.py fetch \
+          --manifest .github/tool-pins/gradle-plugins.tsv \
+          --base https://plugins.gradle.org/m2 \
+          --dest "$seed" \
+          --arch "$RUNNER_ARCH"
+        echo "KETTLE_MAVEN_SEED_REPO=$seed" >> "$GITHUB_ENV"
+        echo "KETTLE_GRADLE_SEED_INIT_SCRIPT=${{ github.action_path }}/seed.init.gradle" >> "$GITHUB_ENV"
+
+    - name: Download and verify the Gradle distributions
+      shell: bash
+      run: |
+        set -euo pipefail
+        ./gradlew --version
+        ( cd examples/feature-showcase/kotlin-lib && ./gradlew --version )

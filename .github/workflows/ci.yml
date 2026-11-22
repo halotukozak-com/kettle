@@ -528,6 +528,8 @@ jobs:
           cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      - uses: ./.github/actions/gradle-prefetch
+
       - uses: ./.github/actions/mill-prefetch
         with:
           version: '1.0.6'
@@ -594,6 +596,8 @@ jobs:
         with:
           cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
+
+      - uses: ./.github/actions/gradle-prefetch
 
       - uses: ./.github/actions/mill-prefetch
         with:
@@ -675,6 +679,8 @@ jobs:
         with:
           cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
+
+      - uses: ./.github/actions/gradle-prefetch
 
       # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17, so remember the JDK 21 from setup-java now.
       # The JAVA_HOME_21_<ARCH> variable setup-java also exports is arch-specific (X64 vs ARM64), so it is not

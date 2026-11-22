@@ -51,6 +51,8 @@ jobs:
           cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
+      - uses: ./.github/actions/gradle-prefetch
+
       - uses: ./.github/actions/sbt-prefetch
         with:
           version: '1.10.7'
