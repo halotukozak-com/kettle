@@ -128,7 +128,7 @@ before any batch is migrated.
   and 155 (transfer) from v0.22, so `.planning/` and old hashes are never exposed. The user approves the final
   scope before `/gsd:new-milestone` runs.
   **Drafted phases (2026-11-14):** 165 README-01, 166 DOCS-SPLIT-01, 167 DOCS-FEATURES-01 (blocked on Phase 151), 168 REPO-FILES-01 (licence decided by the user 2026-11-15: Apache-2.0, so the licence blocker is cleared), 169 PUBLIC-AUDIT-01, 170 COORDS-01; requirements DOCS-01..DOCS-07 are listed under "v0.24 Requirements" before the Backlog. The order and blockers are in Phase Details.
-  <!-- phases: 145, 148, 165, 166, 167, 168, 169, 170, 226, 999.8, 999.9, 999.10 -->
+  <!-- phases: 145, 148, 165, 166, 168, 169, 170, 226, 237, 999.9, 999.10 -->
 - ✅ **v0.25 Pins to Zero** — Phases 177-182 (SHIPPED 2026-11-19; no audit, own-work pin budget is 0) — see [`.planning/milestones/v0.25-ROADMAP.md`](milestones/v0.25-ROADMAP.md) and
   [`.planning/MILESTONES.md`](MILESTONES.md).
   <!-- phases: 177, 178, 179, 180, 181, 182 -->
@@ -192,7 +192,7 @@ before any batch is migrated.
   **Decided 2026-11-15:** (a) an `internal` Kotlin value-class constructor is mapped to `private[pkg]`, where `pkg` is the package of the declaring module (plan 151-63, Phase 211); (e) ONE Arrow release for every `io.arrow-kt` module, aligned (Phase 205 pin; Maven Central metadata of 2026-11-15 gives `2.3.0`, published 2026-10-26).
   **Pending user decisions:** (b) the in-scope module list and which artifacts are excluded (BOM, KSP and compiler plugins, Gradle plugin) after Phase 205; (c) the representation of Kotlin annotation classes in Scala 3 (Phase 210 plan 01); (d) the intended-negatives list, entry by entry; The user approved the milestone scope on 2026-11-15; the pending decisions below stay open until each phase needs them. Do not edit plans 151-65..69, 189-03, 200-06 from this milestone (the 2026-11-15 amendments to 189-03 and 151-63 were requested by the user outside it).
   **Drafted phases (2026-11-15):** 205 ARROW-MEASURE-01, 206 ARROW-MEASURE-02, 207 ARROW-VALUE-01, 208 ARROW-DEFAULT-01, 209 ARROW-REIFIED-01, 210 ARROW-ANNOT-01, 211 ARROW-CTOR-01, 212 ARROW-SEALED-01, 213 ARROW-EXTPROP-01, 214 ARROW-NEW-01 (placeholder), 215 ARROW-CLOSE-01. Order: measure, then clusters by count and dependency (207 before 211), then closure. Fix phases 207-213 can run in parallel with each other once 206 exists.
-  <!-- phases: 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 225, 235, 236 -->
+  <!-- phases: 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 167, 225, 235, 236 -->
 
 - ✅ **v0.33 Performance and Algorithmic Analysis** — Phases 216-219 (SHIPPED 2026-11-20; census closed: fixed 8, accepted 6, closed 11, open 0) — see
   [`.planning/milestones/v0.33-ROADMAP.md`](milestones/v0.33-ROADMAP.md) and [`.planning/MILESTONES.md`](MILESTONES.md).
@@ -682,7 +682,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 
 - [x] **Phase 165: README-01** (v0.24) — reader-first README.
 - [x] **Phase 166: DOCS-SPLIT-01** (v0.24) — docs split into a user guide and contributor internals; all four plans done, the split is on main (docs/guide, docs/contributing; 9da19efe1).
-- [ ] **Phase 167: DOCS-FEATURES-01** (v0.24) — full Kotlin-feature list and the not-working register (blocked on Phase 151).
+- [ ] **Phase 167: DOCS-FEATURES-01** (v0.32) — full Kotlin-feature list and the not-working register; moved from v0.24 on 2026-11-22 (user decision move-out): written last, from the final v0.32 results.
 - [x] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE (Apache-2.0, decided 2026-11-15), CONTRIBUTING, SECURITY, templates (CODE_OF_CONDUCT deferred by the user 2026-11-19 until the first outside contributor).
 - [x] **Phase 169: PUBLIC-AUDIT-01** (v0.24) — public-readiness audit.
 - [ ] **Phase 170: COORDS-01** (v0.24) — publishing coordinates.
