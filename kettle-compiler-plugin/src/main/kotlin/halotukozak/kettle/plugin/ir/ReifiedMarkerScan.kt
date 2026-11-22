@@ -131,9 +131,8 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
     }
 
     private fun IrCall.inlinedLambdaArguments(): List<IrFunctionExpression> {
-        val callee = symbol.owner
-        if (!callee.isInline) return emptyList()
-        return callee.parameters.zip(arguments).mapNotNull { (parameter, argument) ->
+        if (!symbol.owner.isInline) return emptyList()
+        return argumentsByParameter().mapNotNull { (parameter, argument) ->
             (argument as? IrFunctionExpression)?.takeUnless { parameter.isNoinline || parameter.isCrossinline }
         }
     }
