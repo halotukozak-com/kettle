@@ -111,6 +111,44 @@ private fun MethodVisitor.markerThenIndy(bootstrapOwner: String, bootstrapName: 
     visitEnd()
 }
 
+private const val SUSPEND_DESC = "(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+
+private fun MethodVisitor.inlineMarker(index: Int) {
+    visitInsn(Opcodes.ICONST_0 + index)
+    visitMethodInsn(Opcodes.INVOKESTATIC, "kotlin/jvm/internal/InlineMarker", "mark", "(I)V", false)
+}
+
+private fun MethodVisitor.suspendCall() {
+    visitVarInsn(Opcodes.ALOAD, 0)
+    visitVarInsn(Opcodes.ALOAD, 1)
+    visitMethodInsn(Opcodes.INVOKESTATIC, "kettle/scan/Other", "next", SUSPEND_DESC, false)
+}
+
+/** A suspend host: a class-literal marker, then [calls] suspend calls, each followed by [afterCall]. */
+private fun ClassWriter.suspendHost(
+    name: String,
+    calls: Int,
+    afterCall: MethodVisitor.() -> Unit,
+) {
+    val flags = Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL
+    visitMethod(flags, name, SUSPEND_DESC, null, null).apply {
+        visitCode()
+        callMarker(4)
+        repeat(calls) {
+            inlineMarker(0)
+            suspendCall()
+            inlineMarker(1)
+            afterCall()
+        }
+        if (calls == 0) {
+            visitInsn(Opcodes.ACONST_NULL)
+            visitInsn(Opcodes.ARETURN)
+        }
+        visitMaxs(3, 2)
+        visitEnd()
+    }
+}
+
 private fun hostClass(methods: ClassWriter.() -> Unit): ByteArray {
     val writer = ClassWriter(0)
     writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, HOST, null, "java/lang/Object", null)
@@ -327,5 +365,33 @@ class ReifiedMarkerScanTest {
         }
 
         AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("supplier"), Descriptor(ID_DESC)).shouldBeFalse()
+    }
+
+    @Test
+    fun `a suspend host that forwards to one suspend call and returns it is simple`() {
+        val bytes = hostClass { suspendHost("forward", 1) { visitInsn(Opcodes.ARETURN) } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("forward"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a suspend host without a suspend call is simple`() {
+        val bytes = hostClass { suspendHost("direct", 0) {} }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("direct"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a suspend host that uses the result of its suspend call is not simple`() {
+        val bytes = hostClass { suspendHost("continues", 1) { visitInsn(Opcodes.POP) } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("continues"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+    }
+
+    @Test
+    fun `a suspend host with two suspend calls is not simple`() {
+        val bytes = hostClass { suspendHost("twice", 2) { visitInsn(Opcodes.ARETURN) } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("twice"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
     }
 }

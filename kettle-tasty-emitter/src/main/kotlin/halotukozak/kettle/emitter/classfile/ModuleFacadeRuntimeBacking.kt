@@ -866,8 +866,38 @@ internal object ModuleFacadeRuntimeBacking {
                         val effectiveHostName = resolved.value
                         val forwarderType = Type.getType(forwarder.descriptor)
                         val hostType = Type.getType(forwarder.hostDescriptor)
+                        val reifiedOps = if (forwarder.reifiedClassParams.isEmpty()) {
+                            null
+                        } else {
+                            when (
+                                val result = ReifiedClassVariantRewriter.rewrite(
+                                    // resolve above already confirmed the host class has bytes
+                                    @Suppress("ForbiddenMethodCall") requireNotNull(
+                                        hostClassBytes(forwarder.hostInternalName),
+                                    ),
+                                    effectiveHostName,
+                                    forwarder.hostDescriptor,
+                                    forwarder.reifiedClassParams,
+                                    hostClassBytes,
+                                    externalClassBytes,
+                                )
+                            ) {
+                                is ReifiedClassVariantRewriter.Result.Ok -> {
+                                    extraClasses.putAll(result.extraClasses)
+                                    result.ops
+                                }
+
+                                is ReifiedClassVariantRewriter.Result.Skip -> {
+                                    skippedMembers += result.reason
+                                    null
+                                }
+                            }
+                        }
+                        if (forwarder.reifiedClassParams.isNotEmpty() && reifiedOps == null) continue
                         method(forwarder.name, forwarder.descriptor) {
                             when {
+                                reifiedOps != null -> for (fn in reifiedOps) fn(this)
+
                                 forwarder.hostIsStatic -> {
                                     loadArgsBridgingDirect(
                                         forwarderType.argumentTypes,
