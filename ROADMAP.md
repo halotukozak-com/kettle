@@ -1141,7 +1141,11 @@ Plans:
 **Plans:** not yet sized (see list)
 
 Plans:
-- [ ] 212-01-PLAN.md — plans after Phase 205 measurement (reuse 151-22/45 where they apply)
+- [ ] 212-01-PLAN.md — measurement: mapper dump of the 5 declarations, Scala 3 TASTY probe, leaf-first versus recompute design (no PR)
+- [ ] 212-02-PLAN.md — seal hosted sealed types whose children are nested in the sealed type itself (State, OpeningStrategy, Decision)
+- [ ] 212-03-PLAN.md — seal hosted sealed types whose children are siblings in the same outer class (Value, TargetWithFoci)
+- [ ] 212-04-PLAN.md — closure: combined smoke, docs, baseline ratchet, census re-measurement
+- [ ] 212-05-PLAN.md — conditional (child nested in an unrelated class); not planned unless the user rejects the intended negative
 
 
 ### Phase 213: ARROW-EXTPROP-01 — Extension Property
