@@ -10,15 +10,15 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 
-private val census: List<Path> = System
+private val moduleFiles: List<Path> = System
     .getProperty("kettle.arrowCensus.arrow-resilience.files")
     .split(File.pathSeparatorChar)
     .filter { it.isNotBlank() }
     .map { Path.of(it) }
 
-private val resilienceJar: Path = census.single { it.fileName.toString().startsWith("arrow-resilience-jvm-") }
+private val resilienceJar: Path = moduleFiles.single { it.fileName.toString().startsWith("arrow-resilience-jvm-") }
 
-private val siblings: List<Path> = census.filter { it != resilienceJar }
+private val siblings: List<Path> = moduleFiles.filter { it != resilienceJar }
 
 private val kettleRuntimeJar: Path = Path.of(
     Class
