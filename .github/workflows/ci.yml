@@ -103,12 +103,13 @@ jobs:
             | tee -a "$GITHUB_OUTPUT"
 
 
-  # Cache policy: the self-hosted runners keep a persistent ~/.gradle (including the local build cache), so
-  # setup-gradle's Actions cache is disabled there (`cache-disabled`): it found the Gradle User Home already present, never
-  # restored and never saved. On a GitHub-hosted runner it is enabled again, and then build, test-plugin and test-rest
+  # Cache policy: every job on a self-hosted runner gets its own Gradle user home (gradle-home action) inside the runner's
+  # temp directory, so jobs running at once on one machine never contend for the lock on a shared ~/.gradle. setup-gradle's
+  # Actions cache is disabled there (`cache-disabled`): the Gradle user home is not shared between jobs, so there is nothing
+  # for it to restore or save. On a GitHub-hosted runner it is enabled, and then build, test-plugin and test-rest
   # write on main and the other jobs only read.
   # Gate: test-kt, test-plugin, test-rest, test-gradle-plugin and showcase wait for build, which compiles everything once,
-  # so the build-cache entries it fills are reused instead of recompiling the same modules.
+  # so a GitHub-hosted runner reuses the build-cache entries it fills; on a self-hosted runner each job compiles for itself.
   lint:
     name: lint (Scala ${{ matrix.scala3-version }})
     needs: matrix
@@ -121,6 +122,9 @@ jobs:
         scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
@@ -248,6 +252,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: ./.github/actions/gradle-home
+
+
       - uses: ./.github/actions/maven-mirror
         with:
           url: ${{ vars.MAVEN_MIRROR_URL }}
@@ -284,6 +291,9 @@ jobs:
         scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
@@ -333,6 +343,9 @@ jobs:
           - { kt: 24, kotlin: '2.4' }
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
@@ -394,6 +407,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: ./.github/actions/gradle-home
+
+
       - uses: ./.github/actions/maven-mirror
         with:
           url: ${{ vars.MAVEN_MIRROR_URL }}
@@ -449,6 +465,9 @@ jobs:
         scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
@@ -511,6 +530,9 @@ jobs:
         scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
@@ -580,6 +602,9 @@ jobs:
         scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
@@ -693,6 +718,9 @@ jobs:
         scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
