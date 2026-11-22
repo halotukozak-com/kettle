@@ -75,6 +75,22 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Probe network block mechanisms (temporary)
+        if: runner.os == 'Linux'
+        run: |
+          echo "runner: $(uname -a); user: $(id)"
+          echo "unprivileged_userns_clone: $(cat /proc/sys/kernel/unprivileged_userns_clone 2>&1)"
+          echo "max_user_namespaces: $(cat /proc/sys/user/max_user_namespaces 2>&1)"
+          echo "apparmor_restrict_unprivileged_userns: $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>&1)"
+          for tool in unshare ip bwrap docker sudo; do echo "$tool: $(command -v $tool || echo missing)"; done
+          probe() { if "$@" > /tmp/probe.out 2>&1; then echo "WORKS: $*"; else echo "FAILS: $* -> $(head -c 300 /tmp/probe.out)"; fi; }
+          probe unshare -rn true
+          probe unshare -n true
+          probe sudo -n unshare -n true
+          probe bwrap --unshare-net --ro-bind / / true
+          docker images --format '{{.Repository}}:{{.Tag}}' 2>&1 | head -5
+          probe docker run --rm --pull=never --network none alpine true
+
       - name: Helper script tests
         run: python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
 
