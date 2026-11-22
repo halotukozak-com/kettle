@@ -44,10 +44,10 @@ fun seedRepositoryDir(env: Map<String, String?>): Path? {
     return dir
 }
 
-/** In GitHub Actions a missing [seed] fails: without it the sbt and Mill tests would download their tools at test time. */
+/** In GitHub Actions a missing [seed] fails: without it sbt, Mill and scala-cli would be downloaded at test time. */
 fun requireSeedInGithubActions(seed: Path?, inGithubActions: Boolean) {
     check(seed != null || !inGithubActions) {
-        "$SEED_REPOSITORY_VARIABLE is not set: the prefetch step did not run, so sbt and Mill would be downloaded at test time"
+        "$SEED_REPOSITORY_VARIABLE is not set: the prefetch step did not run, so sbt, Mill or scala-cli would be downloaded"
     }
 }
 
@@ -61,6 +61,9 @@ fun coursierCacheSubdir(repositoryUrl: String): String {
     return listOf(uri.scheme, host, uri.rawPath.trim('/')).filter { it.isNotEmpty() }.joinToString("/")
 }
 
+/** [relative] as coursier names it in its cache: a `+` in a version directory or file name is stored as `%2B`. */
+private fun coursierFileName(relative: Path): String = relative.toString().replace("+", "%2B")
+
 /**
  * Copies [seed] into [cache] where coursier looks for files of [repositoryUrl], leaving files that are already
  * there alone. The tests give every sbt run a fresh coursier cache, so a prefetched directory has to be put into it.
@@ -73,7 +76,7 @@ fun seedCoursierCache(
     val target = cache.resolve(coursierCacheSubdir(repositoryUrl))
     Files.walk(seed).use { files ->
         for (file in files) {
-            val destination = target.resolve(seed.relativize(file).toString())
+            val destination = target.resolve(coursierFileName(seed.relativize(file)))
             if (Files.isDirectory(file)) {
                 Files.createDirectories(destination)
             } else if (!Files.exists(destination)) {
@@ -84,9 +87,9 @@ fun seedCoursierCache(
 }
 
 /**
- * Environment for an sbt or Mill process that resolves from [seed]: the seed is copied into [cache] under the layout of
- * [repositoryUrl], and coursier is switched to offline mode, so a file the seed lacks fails the resolution instead
- * of being downloaded. Empty, and nothing copied, without a seed.
+ * Environment for an sbt, Mill or scala-cli process that resolves from [seed]: the seed is copied into [cache] under
+ * the layout of [repositoryUrl], and coursier is switched to offline mode, so a file the seed lacks fails the
+ * resolution instead of being downloaded. Empty, and nothing copied, without a seed.
  */
 fun offlineSeedEnv(
     seed: Path?,
@@ -141,8 +144,8 @@ fun coursierMirrorEnv(mirrorUrl: String?, dir: Path): Map<String, String> {
 /** [coursierMirrorEnv] for the mirror this CI run is configured with. */
 fun ciCoursierMirrorEnv(dir: Path): Map<String, String> = coursierMirrorEnv(ciMirrorUrl, dir)
 
-/** [ciCoursierMirrorEnv] plus the seeded cache and offline mode when [SEED_REPOSITORY_VARIABLE] is set; for sbt. */
-fun ciSbtCoursierMirrorEnv(dir: Path): Map<String, String> {
+/** [ciCoursierMirrorEnv] plus the seeded cache and offline mode when [SEED_REPOSITORY_VARIABLE] is set. */
+fun ciSeededCoursierEnv(dir: Path): Map<String, String> {
     val seed = seedRepositoryDir(System.getenv())
     requireSeedInGithubActions(seed, System.getenv("GITHUB_ACTIONS") == "true")
     return ciCoursierMirrorEnv(dir) + offlineSeedEnv(seed, dir.resolve("csr"), mavenCentralBase)

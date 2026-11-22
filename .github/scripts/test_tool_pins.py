@@ -54,5 +54,88 @@ class EveryMatrixLegIsPinned(unittest.TestCase):
                         self.assertIn(path, pinned)
 
 
+PROBE_TEST = (
+    REPO / "kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/ScalaCliDerivedJarProbeTest.kt"
+)
+WORKFLOWS = REPO / ".github" / "workflows"
+BLOOP_FRONTEND = "ch/epfl/scala/bloop-frontend_2.12/{v}/bloop-frontend_2.12-{v}.{ext}"
+
+
+def scala_cli_header(name):
+    lines = (PINS / "scala-cli.tsv").read_text(encoding="utf-8").splitlines()
+    values = [line.split(":", 1)[1].strip() for line in lines if line.startswith(f"# {name}:")]
+    return values[0] if values else None
+
+
+def probe_arrow_version():
+    return re.search(r'const val ARROW_VERSION = "([^"]+)"', PROBE_TEST.read_text(encoding="utf-8")).group(1)
+
+
+def launcher_scala_versions():
+    values = scala_legs.parse_properties((REPO / "gradle.properties").read_text(encoding="utf-8"))
+    return sorted({values["kettleScalaLtsVersion"], values["kettleScalaLatestVersion"]})
+
+
+class ScalaCliClosureIsPinned(unittest.TestCase):
+    """The derived-jar probe starts scala-cli and its Bloop BSP server; neither may download anything at test time."""
+
+    def test_the_manifest_exists_and_says_where_its_digests_came_from(self):
+        self.assertTrue((PINS / "scala-cli.tsv").is_file())
+        provenance, entries = prefetch_pins.parse_manifest(PINS / "scala-cli.tsv")
+        self.assertTrue(provenance.startswith("mirror-served, NOT independent"))
+        self.assertTrue(entries)
+
+    def test_the_scala_cli_version_is_recorded_and_matches_every_workflow_that_prefetches_it(self):
+        version = scala_cli_header("scala-cli")
+        self.assertRegex(version or "", r"\d+\.\d+\.\d+")
+        for workflow in ("ci.yml", "external-tools.yml"):
+            text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+            with self.subTest(workflow=workflow):
+                self.assertRegex(text, rf"scala-cli-prefetch\n\s+with:\n\s+version: '{re.escape(version)}'")
+
+    def test_every_workflow_that_hands_scala_cli_to_the_tests_prefetches_its_closure(self):
+        for workflow in WORKFLOWS.glob("*.yml"):
+            text = workflow.read_text(encoding="utf-8")
+            if "-PscalaCliLauncher" in text:
+                with self.subTest(workflow=workflow.name):
+                    self.assertIn("./.github/actions/scala-cli-prefetch", text)
+
+    def test_the_bloop_server_scala_cli_starts_is_pinned_with_its_pom(self):
+        pinned = pinned_paths("scala-cli")
+        bloop = scala_cli_header("bloop")
+        self.assertRegex(bloop or "", r"\d+\.\d+\.\d+")
+        for ext in ("jar", "pom"):
+            with self.subTest(ext=ext):
+                self.assertIn(BLOOP_FRONTEND.format(v=bloop, ext=ext), pinned)
+
+    def test_the_scala_compiler_scala_cli_runs_for_each_launcher_leg_is_pinned(self):
+        pinned = pinned_paths("scala-cli")
+        for version in launcher_scala_versions():
+            for artifact in ("scala3-compiler_3", "scala3-library_3", "tasty-core_3", "scala3-sbt-bridge"):
+                for ext in ("jar", "pom"):
+                    path = f"org/scala-lang/{artifact}/{version}/{artifact}-{version}.{ext}"
+                    with self.subTest(scala=version, path=path):
+                        self.assertIn(path, pinned)
+
+    def test_the_libraries_the_probe_resolves_are_pinned(self):
+        pinned = pinned_paths("scala-cli")
+        arrow = probe_arrow_version()
+        for artifact in ("arrow-core-jvm", "arrow-fx-coroutines-jvm"):
+            for ext in ("jar", "pom"):
+                path = f"io/arrow-kt/{artifact}/{arrow}/{artifact}-{arrow}.{ext}"
+                with self.subTest(path=path):
+                    self.assertIn(path, pinned)
+
+    def test_every_pinned_file_is_the_same_for_all_architectures(self):
+        _, entries = prefetch_pins.parse_manifest(PINS / "scala-cli.tsv")
+        self.assertEqual({arch for _, arch, _ in entries}, {"any"})
+
+    def test_no_pin_names_a_file_the_repository_rewrites_in_place(self):
+        for path in pinned_paths("scala-cli"):
+            with self.subTest(path=path):
+                self.assertNotIn("maven-metadata", path)
+                self.assertNotIn("SNAPSHOT", path)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -221,7 +221,26 @@ class CiMirrorTest {
     }
 
     @Test
-    fun `an sbt process gets the seeded cache and offline coursier when a seed is set`(
+    fun `seeding stores a plus sign in a version under the percent-encoded name coursier looks for`(
+        @TempDir dir: Path
+    ) {
+        val seed = dir.resolve("seed")
+        val version = "0.8.0+6-f651bd93"
+        val relative = "ch/epfl/scala/directory-watcher/$version/directory-watcher-$version.jar"
+        Files.createDirectories(seed.resolve(relative).parent)
+        Files.writeString(seed.resolve(relative), "jar")
+        val cache = dir.resolve("csr")
+
+        seedCoursierCache(seed, cache, "https://repo1.maven.org/maven2")
+
+        val repository = cache.resolve("https/repo1.maven.org/maven2")
+        val encoded = repository.resolve(relative.replace("+", "%2B"))
+        Files.readString(encoded) shouldEqual "jar"
+        Files.exists(repository.resolve(relative)) shouldEqual false
+    }
+
+    @Test
+    fun `an sbt or scala-cli process gets the seeded cache and offline coursier when a seed is set`(
         @TempDir dir: Path
     ) {
         val seed = dir.resolve("seed")
