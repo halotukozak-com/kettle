@@ -1151,6 +1151,7 @@ Plans:
 - [ ] 212-03-PLAN.md — seal hosted sealed types whose children are siblings in the same outer class (Value, TargetWithFoci)
 - [ ] 212-04-PLAN.md — closure: combined smoke, docs, baseline ratchet, census re-measurement
 - [ ] 212-05-PLAN.md — a sealed type whose child is declared in an unrelated class: measured as representable (user chose measure-first); small-to-medium, one PR, after 212-02 and 212-03 provide the registry of hosted children
+- [ ] 212-06-PLAN.md — sealed type with a private or protected child declared in another class: user chose to build a mechanism (2026-11-22); today such a child is silently dropped; plan after 212-05, measure first whether a Scala match can still be exhaustive
 
 
 ### Phase 213: ARROW-EXTPROP-01 — Extension Property
