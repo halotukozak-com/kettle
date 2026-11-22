@@ -213,6 +213,9 @@ tasks.test {
         if (!runExternalLaunchers) excludeTags("external-launcher")
         if (externalLaunchers == "only") includeTags("external-launcher")
     }
+    // Test classes a run leaves out, as a comma-separated list of class name patterns. Only the network-blocked CI run uses
+    // it, for the classes that cannot run without the network (named in docs/contributing/ci.md).
+    findTypedProperty<String>("excludeTests")?.split(",")?.forEach { filter.excludeTestsMatching(it) }
     // A real Gradle build (GradleRunner) AND an in-process scalac both run inside this task now
     // (ScalaConsumerDependencyTest) — matches kettle-compiler-plugin's own maxHeapSize for the same reason.
     maxHeapSize = "4g"
@@ -357,4 +360,21 @@ tasks.test {
         events("passed", "failed", "skipped")
         exceptionFormat = TestExceptionFormat.FULL
     }
+}
+
+// Fingerprinting the inputs downloads every file the test task reads, so a networked step can run this task and the test
+// task can then run with --offline.
+tasks.register("resolveTestInputs") {
+    inputs.files(sourceSets.test.map { it.runtimeClasspath }).withPropertyName("testClasspath")
+    inputs
+        .files(
+            scalaOracle,
+            consumerFixture,
+            kotlinStdlibProbe,
+            arrowStdlibProbe,
+            arrowGlueFixture,
+            zincBumpFixtureV1,
+            zincBumpFixtureV2,
+        ).withPropertyName("probeJars")
+    doLast {}
 }

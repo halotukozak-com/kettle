@@ -611,7 +611,24 @@ jobs:
         with:
           version: '1.19.0'
 
-      - name: Test launcher suites
+      # Everything the test task needs from the network is fetched here; the next step runs with no network.
+      - name: Prepare the offline run
+        run: >-
+          ./gradlew :kettle-gradle-plugin:resolveTestInputs
+          :kettle-model:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-util:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
+          -PscalaTestVersion=${{ matrix.scala3-version }}
+
+      # scala-cli export --mill downloads the generic mill and mill.bat launcher pair from github.com itself and cannot be pointed
+      # at a local copy, so that one class is the single exception: it runs here, with the network, and is left out of the blocked step.
+      - name: Test the launcher class that needs the network
         run: >-
           ./gradlew :kettle-gradle-plugin:test --continue
           -PexternalLaunchers=only
@@ -619,6 +636,19 @@ jobs:
           -PmillLauncher=/usr/local/bin/mill
           -PscalaCliLauncher=/usr/local/bin/scala-cli
           -PscalaTestVersion=${{ matrix.scala3-version }}
+          --tests 'halotukozak.kettle.gradle.spike.ScalaCliExportMillTest'
+
+      - name: Test launcher suites (network blocked)
+        if: ${{ !cancelled() }}
+        run: >-
+          .github/scripts/run_without_network.sh
+          ./gradlew --offline :kettle-gradle-plugin:test --continue
+          -PexternalLaunchers=only
+          -PsbtLauncher=/usr/local/bin/sbt
+          -PmillLauncher=/usr/local/bin/mill
+          -PscalaCliLauncher=/usr/local/bin/scala-cli
+          -PscalaTestVersion=${{ matrix.scala3-version }}
+          -PexcludeTests=halotukozak.kettle.gradle.spike.ScalaCliExportMillTest
 
       - name: Upload test results
         if: always()

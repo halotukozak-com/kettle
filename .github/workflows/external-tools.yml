@@ -94,16 +94,50 @@ jobs:
         with:
           version: '1.19.0'
 
-      - name: Test launcher suites
-        run: |
-          args=(
-            -PexternalLaunchers=true
-            -PsbtLauncher=/usr/local/bin/sbt
-            -PmillLauncher=/usr/local/bin/mill
-            -PscalaCliLauncher=/usr/local/bin/scala-cli
-          )
-          [ -z "$NATIVE_PROBE_ARG" ] || args+=("$NATIVE_PROBE_ARG")
-          ./gradlew :kettle-gradle-plugin:test --continue "${args[@]}"
+      # Everything the test task needs from the network is fetched here: the build, the test repository the nested builds
+      # resolve the plugin modules from, and the test classpath. The next step then runs with no network.
+      - name: Prepare the offline run
+        run: >-
+          ./gradlew :kettle-gradle-plugin:resolveTestInputs
+          :kettle-model:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-util:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
+
+      # scala-cli export --mill downloads the generic mill and mill.bat launcher pair from github.com itself and cannot be pointed
+      # at a local copy, so that one class is the single exception: it runs here, with the network, and is left out of the blocked step.
+      - name: Test the launcher class that needs the network
+        run: >-
+          ./gradlew :kettle-gradle-plugin:test --continue
+          -PexternalLaunchers=true
+          -PsbtLauncher=/usr/local/bin/sbt
+          -PmillLauncher=/usr/local/bin/mill
+          -PscalaCliLauncher=/usr/local/bin/scala-cli
+          --tests 'halotukozak.kettle.gradle.spike.ScalaCliExportMillTest'
+
+      # Kotlin/Native downloads its toolchain, so the probe is the one test run outside the network block.
+      - name: Kotlin/Native probe (network allowed)
+        if: ${{ !cancelled() && env.NATIVE_PROBE_ARG != '' }}
+        run: >-
+          ./gradlew :kettle-gradle-plugin:test --continue
+          ${{ env.NATIVE_PROBE_ARG }}
+          --tests 'halotukozak.kettle.gradle.KettleKmpGroundTruthDualTargetTest'
+
+      - name: Test launcher suites (network blocked)
+        if: ${{ !cancelled() }}
+        run: >-
+          .github/scripts/run_without_network.sh
+          ./gradlew --offline :kettle-gradle-plugin:test --continue
+          -PexternalLaunchers=true
+          -PsbtLauncher=/usr/local/bin/sbt
+          -PmillLauncher=/usr/local/bin/mill
+          -PscalaCliLauncher=/usr/local/bin/scala-cli
+          -PexcludeTests=halotukozak.kettle.gradle.spike.ScalaCliExportMillTest
 
       - name: Upload test reports
         if: always()

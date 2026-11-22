@@ -293,6 +293,8 @@ class PrefetchInputsTest(unittest.TestCase):
         ".github/tool-pins/scala-cli.tsv",
         ".github/scripts/prefetch_pins.py",
         ".github/scripts/test_prefetch_pins.py",
+        ".github/scripts/run_without_network.sh",
+        ".github/scripts/test_run_without_network.py",
     ]
 
     def test_prefetch_paths_select_the_launcher_job_and_everything_else_workflow_changes_select(self):

@@ -38,6 +38,8 @@ RULES = [
     (".github/tool-pins/**", EVERYTHING_AND_LAUNCHERS),
     (".github/scripts/prefetch_pins.py", EVERYTHING_AND_LAUNCHERS),
     (".github/scripts/test_prefetch_pins.py", EVERYTHING_AND_LAUNCHERS),
+    (".github/scripts/run_without_network.sh", EVERYTHING_AND_LAUNCHERS),
+    (".github/scripts/test_run_without_network.py", EVERYTHING_AND_LAUNCHERS),
     (".github/**", EVERYTHING),
     ("scripts/**", EVERYTHING),
     ("kettle-*/build.gradle.kts", EVERYTHING),
