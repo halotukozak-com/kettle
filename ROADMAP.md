@@ -1738,7 +1738,7 @@ Plans:
 - [x] 237-03-PLAN.md — Mill distribution, toolchain and launcher pin; removes the silent Mill fallback (starts after PR #252 merges) — merged #261; green main run 45002469073 on 3ddb23f0d
 - [ ] 237-04-PLAN.md — scala-cli and coursier seed; measures the unmeasured scala-cli export classes
 - [x] 237-05-PLAN.md — Gradle wrapper checksums and plugin seed
-- [ ] 237-06-PLAN.md — offline gate for the launcher suites
+- [x] 237-06-PLAN.md — offline gate for the launcher suites
 
 ---
 
