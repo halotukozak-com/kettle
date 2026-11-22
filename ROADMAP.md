@@ -746,7 +746,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
   - [ ] 224-05-PLAN.md — delete the transitional factory, closing census (wave 3)
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
 - [ ] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker.
-- [ ] **Phase 236: ARROW-OBJECT-TYPE-01** (v0.32) — Kotlin object used as a type: extension functions and members on objects derive and are callable (user decision 2026-11-20; the refusal PR #251 was closed).
+- [x] **Phase 236: ARROW-OBJECT-TYPE-01** (v0.32) — Kotlin object used as a type: extension functions and members on objects derive and are callable (user decision 2026-11-20; the refusal PR #251 was closed).
 - [ ] **Phase 228: SUPPRESS-CENSUS-01** (v0.35) — census of every remaining suppress by rule and file, each classified removable by model change, removable by config, or irremovable, with the reason.
 - [ ] **Phase 229: SUPPRESS-REMOVE-01** (v0.35) — removal slices for the removable groups, test first, bytes unchanged, budget lowered with each slice.
 - [ ] **Phase 230: SUPPRESS-CLOSE-01** (v0.35) — closing census, the reason recorded for every suppress that stays, docs, closure.
@@ -1714,7 +1714,7 @@ Plans:
 Plans:
 - [x] 236-01-PLAN.md — spike: hand-written Scala against the derived jar on three Scala versions, scope and design decision
 - [x] 236-02-PLAN.md — red real-code fixtures (core, control, companion guard, scope) plus the arrow-collectors proof, local branch only (feat/object-as-type-fixtures, 3 commits, not pushed; lands with the core PR of 236-04)
-- [ ] 236-03-PLAN.md — object flag in the model, singleton type in the mapper and pickler, cross-jar recognition (starts after PR #253 merges)
+- [x] 236-03-PLAN.md — object flag in the model, singleton type in the mapper and pickler, cross-jar recognition (starts after PR #253 merges)
 - [x] 236-04-PLAN.md — facade forwarders over the module class and the member overload pass; core fixtures go green; opens the core PR — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [x] 236-05-PLAN.md — nested, data object, interface-implementing and overridden-member shapes; opens the scope PR — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [x] 236-06-PLAN.md — Arrow re-measurement on the merged result and docs
