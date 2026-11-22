@@ -1095,9 +1095,9 @@ Plans:
 Plans:
 - [ ] 151-65-PLAN.md .. 151-69-PLAN.md — existing, executed from Phase 151 (referenced, not touched)
 - [ ] 209-01-PLAN.md — measurement: the mapper's refusal reason per reified function, emitted ClassTag variants per module (no PR)
-- [ ] 209-02-PLAN.md — source lane: lambdas of inline callees count as host code (plugin-source 9 to 3)
+- [x] 209-02-PLAN.md — source lane: lambdas of inline callees count as host code (plugin-source 9 to 3)
 - [ ] 209-03-PLAN.md — reified members of a companion or object (design check first, gated on a decision)
-- [ ] 209-04-PLAN.md — reified suspend functions (resilience 3 to 0, gated on a decision and a probe)
+- [x] 209-04-PLAN.md — reified suspend functions (resilience 3 to 0, gated on a decision and a probe)
 - [ ] 209-05-PLAN.md — `as?` marker in the rewriter (optional, gated on a decision and a probe)
 - [ ] 209-06-PLAN.md — closure: final measurement, intended-negatives list, guard pins, docs
 
@@ -1147,7 +1147,7 @@ Plans:
 
 Plans:
 - [ ] 212-01-PLAN.md — measurement: mapper dump of the 5 declarations, Scala 3 TASTY probe, leaf-first versus recompute design (no PR)
-- [ ] 212-02-PLAN.md — seal hosted sealed types whose children are nested in the sealed type itself (State, OpeningStrategy, Decision)
+- [x] 212-02-PLAN.md — seal hosted sealed types whose children are nested in the sealed type itself (State, OpeningStrategy, Decision)
 - [ ] 212-03-PLAN.md — seal hosted sealed types whose children are siblings in the same outer class (Value, TargetWithFoci)
 - [ ] 212-04-PLAN.md — closure: combined smoke, docs, baseline ratchet, census re-measurement
 - [ ] 212-05-PLAN.md — a sealed type whose child is declared in an unrelated class: measured as representable (user chose measure-first); small-to-medium, one PR, after 212-02 and 212-03 provide the registry of hosted children
@@ -1717,7 +1717,7 @@ Plans:
 - [ ] 236-03-PLAN.md — object flag in the model, singleton type in the mapper and pickler, cross-jar recognition (starts after PR #253 merges)
 - [x] 236-04-PLAN.md — facade forwarders over the module class and the member overload pass; core fixtures go green; opens the core PR — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [x] 236-05-PLAN.md — nested, data object, interface-implementing and overridden-member shapes; opens the scope PR — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
-- [ ] 236-06-PLAN.md — Arrow re-measurement on the merged result and docs
+- [x] 236-06-PLAN.md — Arrow re-measurement on the merged result and docs
 
 ### Phase 237: CI-NONET-01 — Zero Network Access at Test Time for Launcher Tests
 
@@ -1737,7 +1737,7 @@ Plans:
 - [x] 237-02-PLAN.md — sbt boot closure plus the shared prefetch tooling and PR test-selection rules (does not need PR #252) — merged #258; green main run 45002469073 on 3ddb23f0d
 - [x] 237-03-PLAN.md — Mill distribution, toolchain and launcher pin; removes the silent Mill fallback (starts after PR #252 merges) — merged #261; green main run 45002469073 on 3ddb23f0d
 - [ ] 237-04-PLAN.md — scala-cli and coursier seed; measures the unmeasured scala-cli export classes
-- [ ] 237-05-PLAN.md — Gradle wrapper checksums and plugin seed
+- [x] 237-05-PLAN.md — Gradle wrapper checksums and plugin seed
 - [ ] 237-06-PLAN.md — offline gate for the launcher suites
 
 ---
