@@ -49,7 +49,7 @@ class UnavailableMechanismTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             fake_bin = Path(tmp) / "bin"
             fake_bin.mkdir()
-            for name in ("unshare", "sandbox-exec"):
+            for name in ("sudo", "unshare", "sandbox-exec"):
                 fake = fake_bin / name
                 fake.write_text("#!/bin/sh\nexit 1\n")
                 fake.chmod(fake.stat().st_mode | stat.S_IXUSR)

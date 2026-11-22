@@ -3,7 +3,8 @@
 #
 #   run_without_network.sh <command> [args...]
 #
-# macOS uses sandbox-exec; Linux uses an unprivileged user and network namespace (unshare -rn). Before the command starts,
+# macOS uses sandbox-exec; Linux uses a network namespace created through passwordless sudo (sudo -n unshare -n), because the
+# runners do not allow unprivileged user namespaces. The command runs again as the calling user inside the namespace. Before the command starts,
 # a self-check inside the block requires that public hosts are unreachable and that loopback answers; if either does not
 # hold, nothing runs. The status of the command is passed through. There is no retry and no fallback to running unblocked.
 set -euo pipefail
@@ -40,8 +41,12 @@ fail() {
 # Entered from inside the block: prepare it, check it, then become the command.
 if [ "${1:-}" = "--inside-block" ]; then
   shift
-  if [ "$(uname -s)" = Linux ]; then
+  if [ "$(uname -s)" = Linux ] && [ "$(id -u)" = 0 ] && [ -n "${KETTLE_NETBLOCK_UID:-}" ]; then
     ip link set lo up || fail "could not bring up loopback inside the network namespace (ip link set lo up failed)"
+    uid="$KETTLE_NETBLOCK_UID"
+    gid="$KETTLE_NETBLOCK_GID"
+    unset KETTLE_NETBLOCK_UID KETTLE_NETBLOCK_GID
+    exec setpriv --reuid="$uid" --regid="$gid" --init-groups "$0" --inside-block "$@"
   fi
   python3 -I -c "$SELF_CHECK"
   exec "$@"
@@ -64,10 +69,15 @@ PROFILE
     sandbox-exec -f "$profile" "$0" --inside-block "$@"
     ;;
   Linux)
-    command -v unshare > /dev/null || fail "unshare is not available on this host"
-    command -v ip > /dev/null || fail "ip is not available on this host (needed to bring up loopback in the namespace)"
-    unshare -rn true || fail "unshare -rn is not permitted on this host (unprivileged user namespaces are disabled?)"
-    unshare -rn "$0" --inside-block "$@"
+    for tool in sudo unshare ip setpriv; do
+      command -v "$tool" > /dev/null || fail "$tool is not available on this host"
+    done
+    sudo -n unshare -n true || fail "sudo -n unshare -n is not permitted on this host (passwordless sudo is needed to create a network namespace)"
+    self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+    # sudo resets the environment, so the original one is handed to the namespace explicitly.
+    mapfile -d '' environment < <(env -0)
+    sudo -n unshare -n -- env -i "${environment[@]}" KETTLE_NETBLOCK_UID="$(id -u)" KETTLE_NETBLOCK_GID="$(id -g)" \
+      "$self" --inside-block "$@"
     ;;
   *)
     fail "no network block is known for $(uname -s)"
