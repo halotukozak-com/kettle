@@ -122,6 +122,22 @@ The workflow is triggered only by `schedule` and `workflow_dispatch`, never by a
 
 The probe runs only with `-PkmpNativeProbe=true`. It needs a host Kotlin/Native supports (x86_64 Linux, macOS or Windows). The workflow adds the flag when the dispatch input `native-probe` is true or the repository variable `KMP_NATIVE_PROBE` is `true`. It stays off on the current ARM64 Linux runners.
 
+### Network blocked during the launcher suites
+
+The launcher suites run with outbound network access blocked, so a test that still downloads something fails instead of passing on a warm network. The job has two phases. The first has the network: the prefetch actions fill the seed, the `Prepare the offline run` step builds the test classes and publishes the plugin modules to the test repository the nested builds resolve from. The second runs the test task through `.github/scripts/run_without_network.sh` with `--offline`, after every setup step has finished.
+
+The script blocks outbound traffic and keeps loopback working. On macOS it uses `sandbox-exec` (measured locally). On Linux it uses `unshare -rn`, an unprivileged user and network namespace, and brings loopback up inside it with `ip link set lo up`; this was not run on a Linux host before the pull request that added it, so the first CI run of that pull request is its only evidence. Inside the block and before the command starts, a self-check requires that `repo1.maven.org` and `1.1.1.1` on port 443 are unreachable and that a loopback connection works. If either does not hold, or if `unshare`, `ip` or `sandbox-exec` is missing or not permitted, the script fails with an error naming the problem and does not run the command. There is no retry and no fallback to running unblocked, and the status of the command is passed through. The runner-local Maven mirror on loopback is not reachable inside a Linux namespace; the suites pass on the seeds alone.
+
+To run the gate locally on macOS: `.github/scripts/run_without_network.sh ./gradlew --offline :kettle-gradle-plugin:test -PexternalLaunchers=only`, after a networked `./gradlew :kettle-gradle-plugin:testClasses` and the `publishAllPublicationsToKettleTestRepoRepository` tasks of `kettle-gradle-plugin/build.gradle.kts`.
+
+Exceptions, all named here:
+
+- `ScalaCliExportMillTest`: `scala-cli export --mill` downloads the generic `mill` and `mill.bat` launcher pair (version-pinned URLs under `https://github.com/com-lihaoyi/mill/raw/<version>/`) itself and cannot be pointed at a local copy. The class is left out of the blocked step with `-PexcludeTests=<class>` and runs in its own step in the same job, with the network allowed, so it still runs on every gated run.
+- The Kotlin/Native probe downloads its toolchain, so in `external-tools.yml` it runs as its own step with the network allowed, only when the probe is switched on.
+- The `test-gradle-plugin` job is not gated.
+
+There is no skip, disabled test, assumption or retry. A download that fails in a setup step is a loud failure by design. `scala_legs.py` runs in the `matrix` job and the nightly Scala workflow, before and outside the test jobs; `arrow_modules.py` is not run by any workflow or build task. Neither is part of the gate.
+
 ## Selective test execution
 
 On a pull request the `matrix` job runs `.github/scripts/select_tests.py` on the files the pull request changes (`git diff --name-only <base>...<head>`) and exposes one flag per job (`run-build`, `run-test-kt`, `run-test-plugin`, `run-test-rest`, `run-test-gradle-plugin`, `run-showcase`, `run-test-launchers`, `run-collect-reports`) plus a `reason`. A job whose flag is false is skipped, which shows as skipped and never as failed. `lint` always runs. `build` runs when any test job or `showcase` is selected, and `collect-reports` only when all four report producers are selected, so a skipped producer never leaves it with missing artifacts. A selected job therefore never depends on a skipped `build`.
