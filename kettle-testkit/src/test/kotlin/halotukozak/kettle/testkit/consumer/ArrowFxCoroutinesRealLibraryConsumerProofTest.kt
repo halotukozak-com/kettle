@@ -112,10 +112,11 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
             "arrow/fx/coroutines/ExitCase.tasty",
             "arrow/fx/coroutines/CountDownLatch.tasty",
         )
-        // Refusals carry the source-file facade name (ParZip, not ParZipKt). parZip really is refused (a suspend
-        // function with a default-valued parameter), so the exact-name check below demonstrably can match; the
-        // test therefore reaches parZip through the plain Java static, not the derived Scala surface.
-        refused shouldContain "ParZip.parZip"
+        // Refusals carry the source-file facade name (FlowExtensions, not FlowExtensionsKt). fixedRate really is
+        // refused (a Long overload and a Duration overload with defaults that Scala cannot tell apart), so the
+        // exact-name check below demonstrably can match. parZip is no longer refused: its omitted-context overload
+        // is the declared one, and the test still reaches it through the plain Java static.
+        refused shouldContain "FlowExtensions.fixedRate"
         refused.filter { it.startsWith("ExitCase") || it.startsWith("CountDownLatch") }.shouldBeEmpty()
         val drivenSubjects =
             setOf("ExitCase", "arrow/fx/coroutines/ExitCase", "CountDownLatch", "arrow/fx/coroutines/CountDownLatch")
