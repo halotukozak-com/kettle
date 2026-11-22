@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import scala.compiletime.testing.typeCheckErrors
 
 class KTypeOfTest:
-  private def of[T](using t: KTypeOf[T]): KType = t.value
+  private def of[T](using t: KTypeOf[T]): KType = t
 
   private def forwardedList[T](using KTypeOf[T]): KType = of[JList[T]]
   private def forwarded[T](using KTypeOf[T]): KType = of[T]

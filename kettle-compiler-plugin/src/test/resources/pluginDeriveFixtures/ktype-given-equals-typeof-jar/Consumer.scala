@@ -6,7 +6,7 @@ import kettle.sample.{Box, User, expected}
 import kotlin.reflect.KType
 
 object Consumer {
-  private def of[T](using t: KTypeOf[T]): KType = t.value
+  private def of[T](using t: KTypeOf[T]): KType = t
 
   def run: String = {
     val macroTypes = List[KType](

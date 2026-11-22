@@ -176,7 +176,7 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 
 | Helper | Artifact | What it does |
 |---|---|---|
-| `KTypeOf[T]` | `kettle-runtime-reflect` | Derives a `kotlin.reflect.KType` for a Scala type, equal (`==` and `hashCode`) to what kotlinc's `typeOf<T>()` returns. Summon it with `summon[KTypeOf[T]].value` or take it as a `using` parameter. |
+| `KTypeOf[T]` | `kettle-runtime-reflect` | Derives a `kotlin.reflect.KType` for a Scala type, equal (`==` and `hashCode`) to what kotlinc's `typeOf<T>()` returns. It is a `KType`: summon it with `summon[KTypeOf[T]]` or take it as a `using` parameter. |
 
 Limits of `KTypeOf`:
 

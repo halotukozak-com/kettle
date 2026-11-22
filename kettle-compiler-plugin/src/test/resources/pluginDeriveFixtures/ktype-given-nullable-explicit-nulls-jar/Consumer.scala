@@ -6,7 +6,7 @@ import kettle.sample.{User, expected}
 import kotlin.reflect.KType
 
 object Consumer {
-  private def of[T](using t: KTypeOf[T]): KType = t.value
+  private def of[T](using t: KTypeOf[T]): KType = t
 
   private def forwardedNullableList[T](using KTypeOf[T]): KType = of[JList[T] | Null]
 
