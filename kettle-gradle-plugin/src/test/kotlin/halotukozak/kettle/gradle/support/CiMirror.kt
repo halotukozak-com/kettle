@@ -13,10 +13,15 @@ private val ciMirrorUrl: String? = rawCiMirrorUrl?.takeIf { it.isNotEmpty() && i
 
 /**
  * Arguments that make a nested TestKit build resolve through the CI Maven Central mirror. A TestKit build has its
- * own Gradle user home, so the init script CI installs under the runner's user home never reaches it. Empty
- * outside CI, where the variable is not set.
+ * own Gradle user home, so the init script CI installs under the runner's user home never reaches it. With a
+ * prefetched seed the seed init script replaces the mirror one (Gradle rejects the mirror's buildscript repository
+ * next to the seed's exclusive content). Empty outside CI, where the variables are not set.
  */
-val ciMirrorArgs: Array<String> = ciMirrorInitScript?.let { arrayOf("-I", it) } ?: []
+val ciMirrorArgs: Array<String> = gradleSeedInitArgs(
+    System.getenv(SEED_INIT_SCRIPT_VARIABLE)?.takeIf { it.isNotBlank() },
+    seedRepositoryDir(System.getenv()),
+    System.getenv("GITHUB_ACTIONS") == "true",
+).ifEmpty { ciMirrorInitScript?.let { arrayOf("-I", it) } ?: [] }
 
 /**
  * Base URL (no trailing slash) of the Maven Central layout for downloads a test makes itself, outside Gradle: the CI
@@ -49,6 +54,26 @@ fun requireSeedInGithubActions(seed: Path?, inGithubActions: Boolean) {
     check(seed != null || !inGithubActions) {
         "$SEED_REPOSITORY_VARIABLE is not set: the prefetch step did not run, so sbt, Mill or scala-cli would be downloaded"
     }
+}
+
+/** Name of the variable that points at the init script putting the prefetched seed in front of a nested Gradle build. */
+const val SEED_INIT_SCRIPT_VARIABLE: String = "KETTLE_GRADLE_SEED_INIT_SCRIPT"
+
+/**
+ * Arguments that make a nested TestKit build resolve plugins and libraries from [seed] only, through [initScript].
+ * Empty outside GitHub Actions without both; in Actions a missing seed or script fails, so a skipped prefetch step is
+ * reported as such instead of surfacing as a download.
+ */
+fun gradleSeedInitArgs(
+    initScript: String?,
+    seed: Path?,
+    inGithubActions: Boolean
+): Array<String> {
+    if (inGithubActions) {
+        check(seed != null) { "$SEED_REPOSITORY_VARIABLE is not set: the Gradle prefetch step did not run" }
+        check(initScript != null) { "$SEED_INIT_SCRIPT_VARIABLE is not set: the Gradle prefetch step did not run" }
+    }
+    return if (seed != null && initScript != null) arrayOf("-I", initScript) else []
 }
 
 /**
