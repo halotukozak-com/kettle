@@ -1,0 +1,10 @@
+Q4 UNREWRITTEN infoL throws java.lang.UnsupportedOperationException: This function has a reified type parameter and thus can only be inlined at compilation time, not called directly.
+Q4 infoL<User>  List<T> equal=true got=java.util.List<pr.User> (Kotlin reflection is not available) expected=java.util.List<pr.User> (Kotlin reflection is not available)
+Q4 infoL<List<User>> List<T> equal=true got=java.util.List<java.util.List<pr.User>> (Kotlin reflection is not available) expected=java.util.List<java.util.List<pr.User>> (Kotlin reflection is not available)
+Q4 infoN<User> T? equal=true got=pr.User? (Kotlin reflection is not available) expected=pr.User? (Kotlin reflection is not available)
+Q4 infoM<User> Map<String,List<T>> equal=true got=java.util.Map<java.lang.String, java.util.List<pr.User>> (Kotlin reflection is not available) expected=java.util.Map<java.lang.String, java.util.List<pr.User>> (Kotlin reflection is not available)
+Q4 info<User>.first (T::class.java) equal=true got=class pr.User expected=class pr.User
+Q4 info<User>.second (typeOfOrNull in try) equal=true got=pr.User (Kotlin reflection is not available) expected=pr.User (Kotlin reflection is not available)
+Q4 chk<User>(User) equal=true got=true expected=true
+Q4 chk<User>(String) equal=true got=false expected=false
+Q4 FAILS=0

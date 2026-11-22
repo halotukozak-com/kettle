@@ -1,0 +1,6 @@
+Q4-REAL original raise throws java.lang.UnsupportedOperationException
+Q4-REAL response class arrow.raise.ktor.server.response.Typed
+Q4-REAL raise<List<User>> typeInfo.kotlinType equal=true got=java.util.List<fx.User> (Kotlin reflection is not available) expected=java.util.List<fx.User> (Kotlin reflection is not available)
+Q4-REAL raise<String> typeInfo.kotlinType equal=true got=java.lang.String (Kotlin reflection is not available) expected=java.lang.String (Kotlin reflection is not available)
+Q4-REAL raise<List<List<User>>> typeInfo.kotlinType equal=true got=java.util.List<java.util.List<fx.User>> (Kotlin reflection is not available) expected=java.util.List<java.util.List<fx.User>> (Kotlin reflection is not available)
+Q4-REAL FAILS=0

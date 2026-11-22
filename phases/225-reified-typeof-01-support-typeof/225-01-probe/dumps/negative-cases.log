@@ -1,0 +1,38 @@
+--- 3.3.9 N1
+-- Error: N1.scala:3:101 -------------------------------------------------------
+  |KTypeOf: Scala-only type scala.collection.immutable.List has no Kotlin counterpart
+1 error found
+--- 3.3.9 N2
+-- Error: N2.scala:2:84 --------------------------------------------------------
+  |                                  KTypeOf: no KTypeOf given for abstract T
+1 error found
+--- 3.3.9 N3
+-- Error: N3.scala:2:76 --------------------------------------------------------
+  |            KTypeOf: union scala.Int | java.lang.String has no Kotlin type
+1 error found
+--- 3.3.9 N4
+-- Error: N4.scala:3:82 --------------------------------------------------------
+  |           KTypeOf: Scala-only type scala.Option has no Kotlin counterpart
+-- Error: N4.scala:3:108 -------------------------------------------------------
+  |           KTypeOf: Scala-only type scala.Tuple2 has no Kotlin counterpart
+-- Error: N4.scala:3:126 -------------------------------------------------------
+  |             KTypeOf: Scala-only type scala.Unit has no Kotlin counterpart
+--- 3.10.1 N1
+-- Error: N1.scala:3:101 -------------------------------------------------------
+  |KTypeOf: Scala-only type scala.collection.immutable.List has no Kotlin counterpart
+1 error found
+--- 3.10.1 N2
+-- Error: N2.scala:2:84 --------------------------------------------------------
+  |                                  KTypeOf: no KTypeOf given for abstract T
+1 error found
+--- 3.10.1 N3
+-- Error: N3.scala:2:76 --------------------------------------------------------
+  |            KTypeOf: union scala.Int | java.lang.String has no Kotlin type
+1 error found
+--- 3.10.1 N4
+-- Error: N4.scala:3:82 --------------------------------------------------------
+  |           KTypeOf: Scala-only type scala.Option has no Kotlin counterpart
+-- Error: N4.scala:3:108 -------------------------------------------------------
+  |           KTypeOf: Scala-only type scala.Tuple2 has no Kotlin counterpart
+-- Error: N4.scala:3:126 -------------------------------------------------------
+  |             KTypeOf: Scala-only type scala.Unit has no Kotlin counterpart

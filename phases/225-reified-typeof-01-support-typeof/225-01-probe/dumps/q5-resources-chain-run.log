@@ -1,0 +1,6 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Q5R CONTROL original resources getOrRaise: java.lang.UnsupportedOperationException: This function has a reified type parameter and thus can only be inlined at compi
+Q5R resources getOrRaise clone chain (depth 3, Ref$ObjectRef): status=200 OK body=recorded
+Q5R TypeInfo.kotlinType == typeOf<List<User>>(): true (java.util.List<fx.User> (Kotlin reflection is not available))

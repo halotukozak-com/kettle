@@ -1,0 +1,20 @@
+B-ROW User                     equal=true
+B-ROW List<User>               equal=false
+B-ROW List<User?>?             equal=false
+B-ROW Map<String,List<Int>>    equal=false
+B-ROW Int                      equal=true
+B-ROW Int?                     equal=false
+B-ROW List<*>                  equal=false
+B-ROW Array<String>            equal=false
+B-ROW Any                      equal=true
+B-ROW Outer.Inner              equal=true
+B-ROW Box<User>                equal=false
+B-ROW String                   equal=true
+B-ROW String?                  equal=false
+B-ROW Long                     equal=true
+B-ROW Boolean                  equal=true
+B-ROW Set<User>                equal=false
+B-ROW Box<List<User>>          equal=false
+B-ROW List<out User>           equal=false
+B-ROW Map<String,User>         equal=false
+MECHANISM-B matches 7 / 19

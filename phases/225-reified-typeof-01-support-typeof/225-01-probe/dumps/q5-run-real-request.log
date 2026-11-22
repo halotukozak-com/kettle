@@ -1,0 +1,10 @@
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Q5 CONTROL original getOrRaise (the unrewritten host, as a Scala caller would call it): java.lang.UnsupportedOperationException: This function has a reified type parameter and thus can only be inlined at compilation tim
+Q5 GET getOrRaise clone: status=200 OK body=recorded
+Q5 TypeInfo.kotlinType = java.util.List<fx.User> (Kotlin reflection is not available); type=interface java.util.List (Kotlin reflection is not available); isNullable=false
+Q5 kotlinType == typeOf<List<User>>(): true; hash equal: true
+Q5 PATCH handler got request=hello
+Q5 PATCH patchOrRaiseTyped clone (2 reified): status=200 OK body=recorded
+Q5 PATCH TypeInfo.kotlinType == typeOf<List<User>>(): true (java.util.List<fx.User> (Kotlin reflection is not available))

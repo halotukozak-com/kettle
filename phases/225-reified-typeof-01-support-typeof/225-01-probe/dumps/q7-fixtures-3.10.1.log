@@ -1,0 +1,224 @@
+Calculating task graph as no cached configuration is available for tasks: :kettle-compiler-plugin:test --tests *PluginDeriveFixtureFactoryTest* --rerun
+> Task :buildSrc:checkKotlinCompilerVersion
+> Task :buildSrc:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buildSrc:compileKotlin FROM-CACHE
+> Task :buildSrc:compileJava NO-SOURCE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:pluginDescriptors
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+
+> Task :buildSrc:jar
+:jar: No valid plugin descriptors were found in META-INF/gradle-plugins
+
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-util:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-consumer:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-compiler-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-runtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-util:processResources NO-SOURCE
+> Task :kettle-consumer:processResources NO-SOURCE
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-runtime:processResources NO-SOURCE
+> Task :kettle-model:processTestFixturesResources NO-SOURCE
+> Task :kettle-compiler-plugin:processTestFixturesResources NO-SOURCE
+> Task :kettle-util:processTestFixturesResources NO-SOURCE
+> Task :kettle-tasty-emitter:processTestFixturesResources NO-SOURCE
+> Task :kettle-testkit:processResources NO-SOURCE
+> Task :kettle-compiler-plugin:processResources
+> Task :kettle-compiler-plugin:fetchArrowSources FROM-CACHE
+> Task :kettle-compiler-plugin:prepareArrowSources FROM-CACHE
+> Task :kettle-util:compileKotlin FROM-CACHE
+> Task :kettle-util:compileJava NO-SOURCE
+> Task :kettle-util:classes UP-TO-DATE
+> Task :kettle-util:jar
+> Task :kettle-model:compileKotlin FROM-CACHE
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-model:jar
+> Task :kettle-metadata-frontend:compileKotlin FROM-CACHE
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-testkit:compileKotlin FROM-CACHE
+> Task :kettle-testkit:compileJava NO-SOURCE
+> Task :kettle-testkit:classes UP-TO-DATE
+> Task :kettle-model:compileTestFixturesKotlin FROM-CACHE
+> Task :kettle-model:compileTestFixturesJava NO-SOURCE
+> Task :kettle-model:testFixturesClasses UP-TO-DATE
+> Task :kettle-mapper:compileKotlin FROM-CACHE
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-model:testFixturesJar
+> Task :kettle-metadata-frontend:jar
+> Task :kettle-testkit:jar
+> Task :kettle-mapper:jar
+> Task :kettle-tasty-emitter:compileKotlin FROM-CACHE
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:jar
+> Task :kettle-util:compileTestFixturesKotlin FROM-CACHE
+> Task :kettle-util:compileTestFixturesJava NO-SOURCE
+> Task :kettle-util:testFixturesClasses UP-TO-DATE
+> Task :kettle-util:testFixturesJar
+> Task :kettle-consumer:compileKotlin FROM-CACHE
+> Task :kettle-consumer:compileJava NO-SOURCE
+> Task :kettle-consumer:classes UP-TO-DATE
+> Task :kettle-consumer:jar
+> Task :kettle-tasty-emitter:compileTestFixturesKotlin FROM-CACHE
+> Task :kettle-tasty-emitter:compileTestFixturesJava NO-SOURCE
+> Task :kettle-tasty-emitter:testFixturesClasses UP-TO-DATE
+> Task :kettle-tasty-emitter:testFixturesJar
+> Task :kettle-runtime:deriveStdlibJar FROM-CACHE
+> Task :kettle-runtime:compileKotlin NO-SOURCE
+> Task :kettle-runtime:compileJava NO-SOURCE
+> Task :kettle-runtime:compileScala FROM-CACHE
+> Task :kettle-runtime:classes UP-TO-DATE
+> Task :kettle-runtime:jar
+> Task :kettle-compiler-plugin:processTestResources
+> Task :kettle-compiler-plugin:compileKotlin
+> Task :kettle-compiler-plugin:compileJava NO-SOURCE
+> Task :kettle-compiler-plugin:classes
+> Task :kettle-compiler-plugin:jar
+> Task :kettle-compiler-plugin:compileTestFixturesKotlin FROM-CACHE
+> Task :kettle-compiler-plugin:compileTestFixturesJava NO-SOURCE
+> Task :kettle-compiler-plugin:testFixturesClasses UP-TO-DATE
+> Task :kettle-compiler-plugin:testFixturesJar
+> Task :kettle-compiler-plugin:compileTestKotlin FROM-CACHE
+> Task :kettle-compiler-plugin:compileTestJava NO-SOURCE
+> Task :kettle-compiler-plugin:testClasses
+
+> Task :kettle-compiler-plugin:test
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-a-jar -- scratch measurement of typeOf placement (a, jar) FAILED
+    org.opentest4j.AssertionFailedError: fixture run failed:
+    expected compilation to succeed but it failed:
+    -- [E006] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-6f75beac/compiler-plugin-test/kettle-scala-src17278397005908244843/Consumer.scala:6:25 
+    6 |  def run: String = List(a[User](), a2[User](), a3[User]()).mkString(",")
+      |                         ^
+      |                         Not found: a
+      |
+      | longer explanation available when compiling with `-explain`
+    -- [E006] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-6f75beac/compiler-plugin-test/kettle-scala-src17278397005908244843/Consumer.scala:6:36 
+    6 |  def run: String = List(a[User](), a2[User](), a3[User]()).mkString(",")
+      |                                    ^^
+      |                                    Not found: a2
+      |
+      | longer explanation available when compiling with `-explain`
+    -- [E006] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-6f75beac/compiler-plugin-test/kettle-scala-src17278397005908244843/Consumer.scala:6:48 
+    6 |  def run: String = List(a[User](), a2[User](), a3[User]()).mkString(",")
+      |                                                ^^
+      |                                                Not found: a3
+      |
+      | longer explanation available when compiling with `-explain`
+    3 errors found
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureMatchersKt.shouldHavePassed(PluginDeriveFixtureMatchers.kt:17)
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest.plugin_derive_fixtures$lambda$5$0(PluginDeriveFixtureFactoryTest.kt:55)
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-a-plugin -- scratch measurement of typeOf placement (a, plugin) FAILED
+    org.opentest4j.AssertionFailedError: fixture run failed:
+    expected compilation to succeed but it failed:
+    -- [E006] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-6f75beac/compiler-plugin-test/kettle-scala-src9586735617475477670/Consumer.scala:6:25 
+    6 |  def run: String = List(a[User](), a2[User](), a3[User]()).mkString(",")
+      |                         ^
+      |                         Not found: a
+      |
+      | longer explanation available when compiling with `-explain`
+    -- [E006] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-6f75beac/compiler-plugin-test/kettle-scala-src9586735617475477670/Consumer.scala:6:36 
+    6 |  def run: String = List(a[User](), a2[User](), a3[User]()).mkString(",")
+      |                                    ^^
+      |                                    Not found: a2
+      |
+      | longer explanation available when compiling with `-explain`
+    -- [E006] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-6f75beac/compiler-plugin-test/kettle-scala-src9586735617475477670/Consumer.scala:6:48 
+    6 |  def run: String = List(a[User](), a2[User](), a3[User]()).mkString(",")
+      |                                                ^^
+      |                                                Not found: a3
+      |
+      | longer explanation available when compiling with `-explain`
+    3 errors found
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureMatchersKt.shouldHavePassed(PluginDeriveFixtureMatchers.kt:17)
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest.plugin_derive_fixtures$lambda$5$0(PluginDeriveFixtureFactoryTest.kt:55)
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-b-jar -- scratch measurement of typeOf placement (b, jar) FAILED
+    org.opentest4j.AssertionFailedError: fixture run failed:
+    expected compilation to succeed but it failed:
+    -- [E006] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-6f75beac/compiler-plugin-test/kettle-scala-src14430893940858207781/Consumer.scala:6:35 
+    6 |  def run: String = String.valueOf(b[User]())
+      |                                   ^
+      |                                   Not found: b
+      |
+      | longer explanation available when compiling with `-explain`
+    1 error found
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureMatchersKt.shouldHavePassed(PluginDeriveFixtureMatchers.kt:17)
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest.plugin_derive_fixtures$lambda$5$0(PluginDeriveFixtureFactoryTest.kt:55)
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-b-plugin -- scratch measurement of typeOf placement (b, plugin) FAILED
+    org.opentest4j.AssertionFailedError: fixture run failed:
+    expected compilation to succeed but it failed:
+    -- [E006] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-6f75beac/compiler-plugin-test/kettle-scala-src4737374457332646852/Consumer.scala:6:35 
+    6 |  def run: String = String.valueOf(b[User]())
+      |                                   ^
+      |                                   Not found: b
+      |
+      | longer explanation available when compiling with `-explain`
+    1 error found
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureMatchersKt.shouldHavePassed(PluginDeriveFixtureMatchers.kt:17)
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest.plugin_derive_fixtures$lambda$5$0(PluginDeriveFixtureFactoryTest.kt:55)
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-c-jar -- scratch measurement of typeOf placement (c, jar) FAILED
+    org.opentest4j.AssertionFailedError: fixture run failed:
+    expected compilation to succeed but it failed:
+    -- [E006] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-6f75beac/compiler-plugin-test/kettle-scala-src1366507398291143407/Consumer.scala:6:35 
+    6 |  def run: String = String.valueOf(c[User](null))
+      |                                   ^
+      |                                   Not found: c
+      |
+      | longer explanation available when compiling with `-explain`
+    1 error found
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureMatchersKt.shouldHavePassed(PluginDeriveFixtureMatchers.kt:17)
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest.plugin_derive_fixtures$lambda$5$0(PluginDeriveFixtureFactoryTest.kt:55)
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-c-plugin -- scratch measurement of typeOf placement (c, plugin) FAILED
+    org.opentest4j.AssertionFailedError: fixture run failed:
+    expected compilation to succeed but it failed:
+    -- [E006] Not Found Error: /var/folders/09/pbm5hfrs7nv_rrjgm6rt3ws40000gn/T/ktest-6f75beac/compiler-plugin-test/kettle-scala-src6604644506725996548/Consumer.scala:6:35 
+    6 |  def run: String = String.valueOf(c[User](null))
+      |                                   ^
+      |                                   Not found: c
+      |
+      | longer explanation available when compiling with `-explain`
+    1 error found
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureMatchersKt.shouldHavePassed(PluginDeriveFixtureMatchers.kt:17)
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest.plugin_derive_fixtures$lambda$5$0(PluginDeriveFixtureFactoryTest.kt:55)
+
+6 tests completed, 6 failed
+
+> Task :kettle-compiler-plugin:test FAILED
+
+[Incubating] Problems report is available at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/.claude/worktrees/typeof-q7/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':kettle-compiler-plugin:test'.
+> There were failing tests. See the report at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/.claude/worktrees/typeof-q7/kettle-compiler-plugin/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 8s
+37 actionable tasks: 20 executed, 17 from cache
+Configuration cache entry stored.

@@ -1,0 +1,19 @@
+Reusing configuration cache.
+> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-testkit:processQ8ProbeResources NO-SOURCE
+> Task :kettle-testkit:compileQ8ProbeKotlin
+> Task :kettle-testkit:compileQ8ProbeJava NO-SOURCE
+> Task :kettle-testkit:q8ProbeClasses UP-TO-DATE
+
+> Task :kettle-testkit:runQ8Probe
+Q8A serializer(KType) resolved: kettle.q8.Todos same=true
+Q8A json: {"id":"7","q":"x"}
+Q8A roundtrip: 7/x
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Q8A request: 200 OK id=7 q=hello
+
+BUILD SUCCESSFUL in 2s
+2 actionable tasks: 2 executed
+Configuration cache entry reused.

@@ -1,0 +1,2 @@
+Q8 serializer(Reflection.typeOf(Class)) = It
+Q8 serializer(List<It> from Reflection.typeOf(Class, projection)) = kotlin.collections.ArrayList

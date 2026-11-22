@@ -1,0 +1,6 @@
+3.3.9 Perf0 1.47s classes=       2 bytes=    1388
+3.3.9 Perf100 2.83s classes=       2 bytes=   24237
+3.9.0 Perf0 2.09s classes=       2 bytes=    1430
+3.9.0 Perf100 3.05s classes=       2 bytes=   22695
+3.10.1 Perf0 1.59s classes=       2 bytes=    1430
+3.10.1 Perf100 2.38s classes=       2 bytes=   22695

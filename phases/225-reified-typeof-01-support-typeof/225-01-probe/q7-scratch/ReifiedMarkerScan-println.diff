@@ -1,0 +1,50 @@
+diff --git a/kettle-compiler-plugin/src/main/kotlin/halotukozak/kettle/plugin/ir/ReifiedMarkerScan.kt b/kettle-compiler-plugin/src/main/kotlin/halotukozak/kettle/plugin/ir/ReifiedMarkerScan.kt
+index 3b8c53b73..67e42fd8a 100644
+--- a/kettle-compiler-plugin/src/main/kotlin/halotukozak/kettle/plugin/ir/ReifiedMarkerScan.kt
++++ b/kettle-compiler-plugin/src/main/kotlin/halotukozak/kettle/plugin/ir/ReifiedMarkerScan.kt
+@@ -1,6 +1,8 @@
+ package halotukozak.kettle.plugin.ir
+ 
+ import org.jetbrains.kotlin.ir.IrStatement
++import org.jetbrains.kotlin.ir.util.kotlinFqName
++import org.jetbrains.kotlin.ir.declarations.IrFunction as IrFn
+ import org.jetbrains.kotlin.ir.declarations.IrClass
+ import org.jetbrains.kotlin.ir.declarations.IrFunction
+ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+@@ -31,7 +33,7 @@ import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+  * `true`; everything else answers `false`.
+  */
+ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
+-    get() = reifiedUseScan()?.found
++    get() = reifiedUseScan()?.found.also { java.io.File("/private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p225-01b/scan.log").appendText("hostHoldsReifiedMarker ${name.asString()} -> $it\n") }
+ 
+ /**
+  * Whether every reified use in the body is one the bytecode rewrite handles: `is`, `!is` and `as` with the type
+@@ -41,7 +43,7 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
+  * reified function is therefore only derived by the metadata front end, which reads the inlined bytecode.
+  */
+ internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
+-    get() = reifiedUseScan()?.let { it.found && !it.unclassifiable } == true
++    get() = (reifiedUseScan()?.let { it.found && !it.unclassifiable } == true).also { java.io.File("/private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p225-01b/scan.log").appendText("reifiedMarkersAreSimple ${name.asString()} -> $it\n") }
+ 
+ private fun IrSimpleFunction.reifiedUseScan(): ReifiedUseScan? {
+     val reified = typeParameters.filter { it.isReified }.map { it.symbol }.toSet()
+@@ -79,6 +81,10 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) :
+     }
+ 
+     override fun visitCall(expression: IrCall): IrExpression {
++        if (expression.symbol.owner.hasReifiedTypeParameter) {
++            val o = expression.symbol.owner
++            java.io.File("/private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p225-01b/scan.log").appendText("  call-to-reified ${o.kotlinFqName} calleeBodyPresent=${o.body != null}\n")
++        }
+         markReifiedCallee(expression.symbol.owner.hasReifiedTypeParameter)
+         return super.visitCall(expression)
+     }
+@@ -94,6 +100,7 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) :
+     }
+ 
+     override fun visitFunctionExpression(expression: IrFunctionExpression): IrExpression {
++        java.io.File("/private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p225-01b/scan.log").appendText("  function-expression (lambda) seen\n")
+         unclassifiable = true
+         return super.visitFunctionExpression(expression)
+     }

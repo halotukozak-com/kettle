@@ -1,0 +1,25 @@
+diff --git a/kettle-testkit/build.gradle.kts b/kettle-testkit/build.gradle.kts
+index 236c36daa..6510d09c9 100644
+--- a/kettle-testkit/build.gradle.kts
++++ b/kettle-testkit/build.gradle.kts
+@@ -1557,3 +1557,20 @@ tasks.test {
+         exceptionFormat = TestExceptionFormat.FULL
+     }
+ }
++
++// scratch q8 probe (never committed)
++val q8Probe: SourceSet = sourceSets.create("q8Probe")
++dependencies {
++    "q8ProbeImplementation"("io.ktor:ktor-server-core-jvm:3.6.1")
++    "q8ProbeImplementation"("io.ktor:ktor-server-test-host-jvm:3.6.1")
++    "q8ProbeImplementation"("io.ktor:ktor-server-resources-jvm:3.6.0")
++    "q8ProbeImplementation"("io.ktor:ktor-resources-jvm:3.6.0")
++    "q8ProbeImplementation"("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0")
++    "q8ProbeImplementation"("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0")
++    "q8ProbeImplementation"("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0")
++    "q8ProbeImplementation"(kotlin("stdlib"))
++}
++tasks.register<JavaExec>("runQ8Probe") {
++    classpath = q8Probe.runtimeClasspath
++    mainClass.set("kettle.q8.Q8Kt")
++}

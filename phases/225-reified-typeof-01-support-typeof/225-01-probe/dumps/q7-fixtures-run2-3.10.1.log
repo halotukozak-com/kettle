@@ -1,0 +1,129 @@
+Reusing configuration cache.
+> Task :kettle-compiler-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-consumer:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-util:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-tasty-emitter:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-metadata-frontend:processResources NO-SOURCE
+> Task :kettle-runtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :kettle-mapper:processResources NO-SOURCE
+> Task :kettle-tasty-emitter:processResources NO-SOURCE
+> Task :kettle-compiler-plugin:processResources UP-TO-DATE
+> Task :kettle-model:processResources NO-SOURCE
+> Task :kettle-consumer:processResources NO-SOURCE
+> Task :kettle-util:processResources NO-SOURCE
+> Task :kettle-compiler-plugin:processTestFixturesResources NO-SOURCE
+> Task :kettle-compiler-plugin:fetchArrowSources UP-TO-DATE
+> Task :kettle-runtime:processResources NO-SOURCE
+> Task :kettle-testkit:processResources NO-SOURCE
+> Task :kettle-model:processTestFixturesResources NO-SOURCE
+> Task :kettle-tasty-emitter:processTestFixturesResources NO-SOURCE
+> Task :kettle-util:processTestFixturesResources NO-SOURCE
+> Task :kettle-util:compileKotlin UP-TO-DATE
+> Task :kettle-compiler-plugin:prepareArrowSources UP-TO-DATE
+> Task :kettle-util:compileJava NO-SOURCE
+> Task :kettle-util:classes UP-TO-DATE
+> Task :kettle-util:jar UP-TO-DATE
+> Task :kettle-model:compileKotlin UP-TO-DATE
+> Task :kettle-model:compileJava NO-SOURCE
+> Task :kettle-model:classes UP-TO-DATE
+> Task :kettle-util:compileTestFixturesKotlin UP-TO-DATE
+> Task :kettle-model:jar UP-TO-DATE
+> Task :kettle-util:compileTestFixturesJava NO-SOURCE
+> Task :kettle-util:testFixturesClasses UP-TO-DATE
+> Task :kettle-util:testFixturesJar UP-TO-DATE
+> Task :kettle-mapper:compileKotlin UP-TO-DATE
+> Task :kettle-mapper:compileJava NO-SOURCE
+> Task :kettle-mapper:classes UP-TO-DATE
+> Task :kettle-model:compileTestFixturesKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:compileKotlin UP-TO-DATE
+> Task :kettle-model:compileTestFixturesJava NO-SOURCE
+> Task :kettle-model:testFixturesClasses UP-TO-DATE
+> Task :kettle-mapper:jar UP-TO-DATE
+> Task :kettle-metadata-frontend:compileJava NO-SOURCE
+> Task :kettle-testkit:compileKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:classes UP-TO-DATE
+> Task :kettle-testkit:compileJava NO-SOURCE
+> Task :kettle-testkit:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:compileKotlin UP-TO-DATE
+> Task :kettle-metadata-frontend:jar UP-TO-DATE
+> Task :kettle-testkit:jar UP-TO-DATE
+> Task :kettle-model:testFixturesJar UP-TO-DATE
+> Task :kettle-tasty-emitter:compileJava NO-SOURCE
+> Task :kettle-tasty-emitter:classes UP-TO-DATE
+> Task :kettle-tasty-emitter:jar UP-TO-DATE
+> Task :kettle-compiler-plugin:processTestResources UP-TO-DATE
+> Task :kettle-tasty-emitter:compileTestFixturesKotlin UP-TO-DATE
+> Task :kettle-tasty-emitter:compileTestFixturesJava NO-SOURCE
+> Task :kettle-tasty-emitter:testFixturesClasses UP-TO-DATE
+> Task :kettle-consumer:compileKotlin UP-TO-DATE
+> Task :kettle-tasty-emitter:testFixturesJar UP-TO-DATE
+> Task :kettle-consumer:compileJava NO-SOURCE
+> Task :kettle-consumer:classes UP-TO-DATE
+> Task :kettle-consumer:jar UP-TO-DATE
+> Task :kettle-runtime:deriveStdlibJar UP-TO-DATE
+> Task :kettle-runtime:compileKotlin NO-SOURCE
+> Task :kettle-runtime:compileJava NO-SOURCE
+> Task :kettle-runtime:compileScala UP-TO-DATE
+> Task :kettle-runtime:classes UP-TO-DATE
+> Task :kettle-runtime:jar UP-TO-DATE
+> Task :kettle-compiler-plugin:compileKotlin
+> Task :kettle-compiler-plugin:compileJava NO-SOURCE
+> Task :kettle-compiler-plugin:classes UP-TO-DATE
+> Task :kettle-compiler-plugin:jar
+> Task :kettle-compiler-plugin:compileTestFixturesKotlin UP-TO-DATE
+> Task :kettle-compiler-plugin:compileTestFixturesJava NO-SOURCE
+> Task :kettle-compiler-plugin:testFixturesClasses UP-TO-DATE
+> Task :kettle-compiler-plugin:testFixturesJar UP-TO-DATE
+> Task :kettle-compiler-plugin:compileTestKotlin UP-TO-DATE
+> Task :kettle-compiler-plugin:compileTestJava NO-SOURCE
+> Task :kettle-compiler-plugin:testClasses UP-TO-DATE
+
+> Task :kettle-compiler-plugin:test
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-a-jar -- scratch measurement of typeOf placement (a, jar) PASSED
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-a-plugin -- scratch measurement of typeOf placement (a, plugin) FAILED
+    org.opentest4j.AssertionFailedError: fixture run failed:
+    emit-time checks failed:
+    expected no Kettle warnings; got: [w: Kettle: function Shape.a: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [at Shape.kt:8] [reified type parameter], w: Kettle: function Shape.a2: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [at Shape.kt:9] [reified type parameter], w: Kettle: function Shape.a3: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [at Shape.kt:10] [reified type parameter]]
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureMatchersKt.shouldHavePassed(PluginDeriveFixtureMatchers.kt:17)
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest.plugin_derive_fixtures$lambda$5$0(PluginDeriveFixtureFactoryTest.kt:55)
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-b-jar -- scratch measurement of typeOf placement (b, jar) PASSED
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-b-plugin -- scratch measurement of typeOf placement (b, plugin) FAILED
+    org.opentest4j.AssertionFailedError: fixture run failed:
+    emit-time checks failed:
+    expected no Kettle warnings; got: [w: Kettle: function Shape.typeOfOrNull: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [at Shape.kt:8] [reified type parameter], w: Kettle: function Shape.b: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [at Shape.kt:9] [reified type parameter], w: Kettle: function Shape.b2: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [at Shape.kt:12] [reified type parameter]]
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureMatchersKt.shouldHavePassed(PluginDeriveFixtureMatchers.kt:17)
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest.plugin_derive_fixtures$lambda$5$0(PluginDeriveFixtureFactoryTest.kt:55)
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-c-jar -- scratch measurement of typeOf placement (c, jar) PASSED
+
+PluginDeriveFixtureFactoryTest > plugin derive fixtures() > q7-c-plugin -- scratch measurement of typeOf placement (c, plugin) FAILED
+    org.opentest4j.AssertionFailedError: fixture run failed:
+    emit-time checks failed:
+    expected no Kettle warnings; got: [w: Kettle: function Shape.c: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [at Shape.kt:8] [reified type parameter]]
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureMatchersKt.shouldHavePassed(PluginDeriveFixtureMatchers.kt:17)
+        at app//halotukozak.kettle.plugin.fixture.PluginDeriveFixtureFactoryTest.plugin_derive_fixtures$lambda$5$0(PluginDeriveFixtureFactoryTest.kt:55)
+
+6 tests completed, 3 failed
+
+> Task :kettle-compiler-plugin:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':kettle-compiler-plugin:test'.
+> There were failing tests. See the report at: file:///Users/bartlomiejkozak/IdeaProjects/kettle/.claude/worktrees/typeof-q7/kettle-compiler-plugin/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 6s
+33 actionable tasks: 3 executed, 30 up-to-date
+Configuration cache entry reused.

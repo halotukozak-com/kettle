@@ -1,0 +1,37 @@
+=== BEFORE chk
+   L0
+    ICONST_0
+    ISTORE 1
+   L1
+    LINENUMBER 9 L1
+    ALOAD 0
+    ICONST_3
+    LDC "T"
+    INVOKESTATIC kotlin/jvm/internal/Intrinsics.reifiedOperationMarker (ILjava/lang/String;)V
+    INSTANCEOF java/lang/Object
+    IRETURN
+   L2
+    LOCALVARIABLE $i$f$chk I L1 L2 1
+    LOCALVARIABLE x Ljava/lang/Object; L0 L2 0
+    MAXSTACK = 3
+    MAXLOCALS = 2
+
+=== AFTER chk$kt
+    ALOAD 1
+    INVOKESTATIC Rt.box (Ljava/lang/Class;)Ljava/lang/Class;
+    ASTORE 4
+   L0
+    ICONST_0
+    ISTORE 3
+   L1
+    LINENUMBER 9 L1
+    ALOAD 0
+    ALOAD 4
+    SWAP
+    INVOKEVIRTUAL java/lang/Class.isInstance (Ljava/lang/Object;)Z
+    IRETURN
+   L2
+    MAXSTACK = 3
+    MAXLOCALS = 2
+
+wrote /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p225-01/q4/patched/pr/PrKt.class new method chk$kt(Ljava/lang/Object;Ljava/lang/Class;Lkotlin/reflect/KType;)Z

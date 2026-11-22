@@ -1,0 +1,38 @@
+=== BEFORE infoL
+    ICONST_0
+    ISTORE 0
+   L0
+    LINENUMBER 7 L0
+    LDC Ljava/util/List;.class
+    GETSTATIC kotlin/reflect/KTypeProjection.Companion : Lkotlin/reflect/KTypeProjection$Companion;
+    BIPUSH 6
+    LDC "T"
+    INVOKESTATIC kotlin/jvm/internal/Intrinsics.reifiedOperationMarker (ILjava/lang/String;)V
+    ACONST_NULL
+    INVOKEVIRTUAL kotlin/reflect/KTypeProjection$Companion.invariant (Lkotlin/reflect/KType;)Lkotlin/reflect/KTypeProjection;
+    INVOKESTATIC kotlin/jvm/internal/Reflection.typeOf (Ljava/lang/Class;Lkotlin/reflect/KTypeProjection;)Lkotlin/reflect/KType;
+    ARETURN
+   L1
+    LOCALVARIABLE $i$f$infoL I L0 L1 0
+    MAXSTACK = 4
+    MAXLOCALS = 1
+
+=== AFTER infoL$kt
+    ALOAD 0
+    INVOKESTATIC Rt.box (Ljava/lang/Class;)Ljava/lang/Class;
+    ASTORE 3
+    ICONST_0
+    ISTORE 2
+   L0
+    LINENUMBER 7 L0
+    LDC Ljava/util/List;.class
+    GETSTATIC kotlin/reflect/KTypeProjection.Companion : Lkotlin/reflect/KTypeProjection$Companion;
+    ALOAD 1
+    INVOKEVIRTUAL kotlin/reflect/KTypeProjection$Companion.invariant (Lkotlin/reflect/KType;)Lkotlin/reflect/KTypeProjection;
+    INVOKESTATIC kotlin/jvm/internal/Reflection.typeOf (Ljava/lang/Class;Lkotlin/reflect/KTypeProjection;)Lkotlin/reflect/KType;
+    ARETURN
+   L1
+    MAXSTACK = 4
+    MAXLOCALS = 1
+
+wrote /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p225-01/q4/patched/pr/PrKt.class new method infoL$kt(Ljava/lang/Class;Lkotlin/reflect/KType;)Lkotlin/reflect/KType;

@@ -1,0 +1,254 @@
+=== BEFORE raise
+  @Larrow/core/raise/RaiseDSL;()
+    TRYCATCHBLOCK L0 L1 L2 java/lang/Throwable
+   L3
+    ALOAD 0
+    LDC "r"
+    INVOKESTATIC kotlin/jvm/internal/Intrinsics.checkNotNullParameter (Ljava/lang/Object;Ljava/lang/String;)V
+    ALOAD 1
+    LDC "statusCode"
+    INVOKESTATIC kotlin/jvm/internal/Intrinsics.checkNotNullParameter (Ljava/lang/Object;Ljava/lang/String;)V
+    ICONST_0
+    ISTORE 3
+   L4
+    LINENUMBER 75 L4
+    ALOAD 0
+    GETSTATIC arrow/raise/ktor/server/response/Response.Companion : Larrow/raise/ktor/server/response/Response$Companion;
+    ASTORE 4
+    ALOAD 1
+    ASTORE 5
+    ALOAD 2
+    ASTORE 6
+    ASTORE 22
+   L5
+    ICONST_0
+    ISTORE 7
+   L6
+    LINENUMBER 273 L6
+    ALOAD 4
+    ALOAD 5
+    ALOAD 6
+    ASTORE 8
+    ASTORE 9
+    ASTORE 10
+    ICONST_0
+    ISTORE 11
+   L7
+    LINENUMBER 274 L7
+    ICONST_4
+    LDC "T"
+    INVOKESTATIC kotlin/jvm/internal/Intrinsics.reifiedOperationMarker (ILjava/lang/String;)V
+    LDC Ljava/lang/Object;.class
+    INVOKESTATIC kotlin/jvm/internal/Reflection.getOrCreateKotlinClass (Ljava/lang/Class;)Lkotlin/reflect/KClass;
+   L8
+    LINENUMBER 276 L8
+    ACONST_NULL
+    ICONST_3
+    LDC "T"
+    INVOKESTATIC kotlin/jvm/internal/Intrinsics.reifiedOperationMarker (ILjava/lang/String;)V
+    INSTANCEOF java/lang/Object
+   L9
+    LINENUMBER 277 L9
+    ISTORE 12
+    ASTORE 13
+    ICONST_0
+    ISTORE 14
+   L0
+    LINENUMBER 278 L0
+    NOP
+   L10
+    LINENUMBER 282 L10
+    BIPUSH 6
+    LDC "T"
+    INVOKESTATIC kotlin/jvm/internal/Intrinsics.reifiedOperationMarker (ILjava/lang/String;)V
+    ACONST_NULL
+    ASTORE 15
+   L1
+    GOTO L11
+   L2
+    LINENUMBER 283 L2
+    ASTORE 16
+   L12
+    LINENUMBER 284 L12
+    ACONST_NULL
+    CHECKCAST kotlin/reflect/KType
+    ASTORE 15
+   L11
+    ALOAD 15
+   L13
+    LINENUMBER 285 L13
+    NOP
+   L14
+    ASTORE 17
+    ALOAD 13
+    ILOAD 12
+    ALOAD 17
+   L15
+    LINENUMBER 274 L15
+    ASTORE 18
+    ISTORE 19
+    ASTORE 20
+    NEW io/ktor/util/reflect/TypeInfo
+    DUP
+    ALOAD 20
+    ILOAD 19
+    ALOAD 18
+    INVOKESPECIAL io/ktor/util/reflect/TypeInfo.<init> (Lkotlin/reflect/KClass;ZLkotlin/reflect/KType;)V
+   L16
+    LINENUMBER 286 L16
+    NOP
+   L17
+    ASTORE 21
+    ALOAD 10
+    ALOAD 9
+    ALOAD 8
+    ALOAD 21
+   L18
+    LINENUMBER 273 L18
+    INVOKEVIRTUAL arrow/raise/ktor/server/response/Response$Companion.Response (Lio/ktor/http/HttpStatusCode;Ljava/lang/Object;Lio/ktor/util/reflect/TypeInfo;)Larrow/raise/ktor/server/response/Response;
+   L19
+    ALOAD 22
+    SWAP
+   L20
+    LINENUMBER 75 L20
+    INVOKEINTERFACE arrow/core/raise/Raise.raise (Ljava/lang/Object;)Ljava/lang/Void; (itf)
+    POP
+    NEW kotlin/KotlinNothingValueException
+    DUP
+    INVOKESPECIAL kotlin/KotlinNothingValueException.<init> ()V
+    ATHROW
+   L21
+    LOCALVARIABLE <unused var>$iv$iv$iv Ljava/lang/Throwable; L12 L11 16
+    LOCALVARIABLE $i$f$typeOfOrNull I L0 L14 14
+    LOCALVARIABLE $i$f$typeInfo I L7 L17 11
+    LOCALVARIABLE $i$f$Response I L6 L19 7
+    LOCALVARIABLE this_$iv Larrow/raise/ktor/server/response/Response$Companion; L5 L19 4
+    LOCALVARIABLE statusCode$iv Lio/ktor/http/HttpStatusCode; L5 L19 5
+    LOCALVARIABLE value$iv Ljava/lang/Object; L5 L19 6
+    LOCALVARIABLE $i$f$raise I L4 L21 3
+    LOCALVARIABLE r Larrow/core/raise/Raise; L3 L21 0
+    LOCALVARIABLE statusCode Lio/ktor/http/HttpStatusCode; L3 L21 1
+    LOCALVARIABLE content Ljava/lang/Object; L3 L21 2
+    MAXSTACK = 5
+    MAXLOCALS = 23
+
+=== AFTER raise$kt
+  @Larrow/core/raise/RaiseDSL;()
+    TRYCATCHBLOCK L0 L1 L2 java/lang/Throwable
+    ALOAD 3
+    INVOKESTATIC Rt.box (Ljava/lang/Class;)Ljava/lang/Class;
+    ASTORE 25
+   L3
+    ALOAD 0
+    LDC "r"
+    INVOKESTATIC kotlin/jvm/internal/Intrinsics.checkNotNullParameter (Ljava/lang/Object;Ljava/lang/String;)V
+    ALOAD 1
+    LDC "statusCode"
+    INVOKESTATIC kotlin/jvm/internal/Intrinsics.checkNotNullParameter (Ljava/lang/Object;Ljava/lang/String;)V
+    ICONST_0
+    ISTORE 5
+   L4
+    LINENUMBER 75 L4
+    ALOAD 0
+    GETSTATIC arrow/raise/ktor/server/response/Response.Companion : Larrow/raise/ktor/server/response/Response$Companion;
+    ASTORE 6
+    ALOAD 1
+    ASTORE 7
+    ALOAD 2
+    ASTORE 8
+    ASTORE 24
+   L5
+    ICONST_0
+    ISTORE 9
+   L6
+    LINENUMBER 273 L6
+    ALOAD 6
+    ALOAD 7
+    ALOAD 8
+    ASTORE 10
+    ASTORE 11
+    ASTORE 12
+    ICONST_0
+    ISTORE 13
+   L7
+    LINENUMBER 274 L7
+    ALOAD 3
+    INVOKESTATIC kotlin/jvm/internal/Reflection.getOrCreateKotlinClass (Ljava/lang/Class;)Lkotlin/reflect/KClass;
+   L8
+    LINENUMBER 276 L8
+    ACONST_NULL
+    ALOAD 25
+    SWAP
+    INVOKEVIRTUAL java/lang/Class.isInstance (Ljava/lang/Object;)Z
+   L9
+    LINENUMBER 277 L9
+    ISTORE 14
+    ASTORE 15
+    ICONST_0
+    ISTORE 16
+   L0
+    LINENUMBER 278 L0
+    NOP
+   L10
+    LINENUMBER 282 L10
+    ALOAD 4
+    ASTORE 17
+   L1
+    GOTO L11
+   L2
+    LINENUMBER 283 L2
+    ASTORE 18
+   L12
+    LINENUMBER 284 L12
+    ACONST_NULL
+    CHECKCAST kotlin/reflect/KType
+    ASTORE 17
+   L11
+    ALOAD 17
+   L13
+    LINENUMBER 285 L13
+    NOP
+   L14
+    ASTORE 19
+    ALOAD 15
+    ILOAD 14
+    ALOAD 19
+   L15
+    LINENUMBER 274 L15
+    ASTORE 20
+    ISTORE 21
+    ASTORE 22
+    NEW io/ktor/util/reflect/TypeInfo
+    DUP
+    ALOAD 22
+    ILOAD 21
+    ALOAD 20
+    INVOKESPECIAL io/ktor/util/reflect/TypeInfo.<init> (Lkotlin/reflect/KClass;ZLkotlin/reflect/KType;)V
+   L16
+    LINENUMBER 286 L16
+    NOP
+   L17
+    ASTORE 23
+    ALOAD 12
+    ALOAD 11
+    ALOAD 10
+    ALOAD 23
+   L18
+    LINENUMBER 273 L18
+    INVOKEVIRTUAL arrow/raise/ktor/server/response/Response$Companion.Response (Lio/ktor/http/HttpStatusCode;Ljava/lang/Object;Lio/ktor/util/reflect/TypeInfo;)Larrow/raise/ktor/server/response/Response;
+   L19
+    ALOAD 24
+    SWAP
+   L20
+    LINENUMBER 75 L20
+    INVOKEINTERFACE arrow/core/raise/Raise.raise (Ljava/lang/Object;)Ljava/lang/Void; (itf)
+    POP
+    NEW kotlin/KotlinNothingValueException
+    DUP
+    INVOKESPECIAL kotlin/KotlinNothingValueException.<init> ()V
+    ATHROW
+   L21
+    MAXSTACK = 5
+    MAXLOCALS = 23
+
+wrote /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p225-01/q4/patched-real/arrow/raise/ktor/server/response/RespondOrRaiseKt.class new method raise$kt(Larrow/core/raise/Raise;Lio/ktor/http/HttpStatusCode;Ljava/lang/Object;Ljava/lang/Class;Lkotlin/reflect/KType;)Ljava/lang/Void;
