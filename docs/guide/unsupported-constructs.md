@@ -63,7 +63,7 @@ are refused by design or because of a platform limit.
 | `NESTED_TYPE_REFERENCE` | nested-class type reference | A reference to a nested class that was itself refused, or whose name is not a plain identifier, cannot be written on the Scala side. |
 | `INNER_CLASS` | inner class | An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so this is not applicable to real input; only hand-built input reaches this refusal. |
 | `REIFIED_TYPE_PARAMETER` | reified type parameter | Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time. |
-| `VALUE_CLASS` | @JvmInline value class | A generic value class is refused where no bridge exists (constructor, var, abstract, non-null in suspend or default functions, context); a non-public constructor is deliberate. |
+| `VALUE_CLASS` | @JvmInline value class | A generic value class is refused where no bridge exists (constructor, supertype, var, abstract, nullable over a reference underlying in a parameter or receiver, suspend, defaulted parameter, context); a non-public constructor is deliberate. |
 | `DEFAULT_ARGUMENT` | default argument | Two overloads with one JVM-erased signature cannot coexist, and secondary constructors with defaults are not modelled; a trailing or non-trailing default elsewhere ships. |
 | `SEALED_HIERARCHY_NOT_EMITTABLE` | sealed hierarchy with an unemittable child | A sealed Scala type whose child was never emitted would claim exhaustiveness and fail at run time, so the hierarchy ships as an open type instead. |
 | `MEMBER_NAME_COLLISION` | member name collision with a synthesized member | One Scala object or package cannot hold two members with the same name or erased signature, so the colliding member is skipped and its neighbors ship. |
@@ -202,14 +202,20 @@ position to the erased underlying type under a mangled name, and the runtime bac
 the real call, resolving the real method by its mangled name and erased shape. The same holds for a member
 declared inside a generic value class (`NonEmptyList.map`, `plus`, `zip`, or a member returning a different
 generic value class), including same-named overloads, which are told apart by the erased shape of the real method.
-A nullable generic value class (`Box<String>?`) in the same return, receiver and read-only property positions
-stays boxed in kotlinc, so it needs no bridge and ships as the plain `Box[...]` type.
+A nullable generic value class (`Box<String>?`) over a primitive or nullable underlying type stays boxed in
+kotlinc, so it needs no bridge and ships as the plain `Box[...]` type. Over a non-null reference underlying
+(`Nel<T>?` over `List<T>`) kotlinc erases a return position to the nullable underlying type, and the bridge passes
+`null` through and boxes only a non-null result.
 
 1. A value class that declares its own type parameter (`Box<T>`) in a position that has no bridge, except
    `kotlin.Result`: a constructor parameter, a supertype, a `var` or abstract or overriding property, a
    `suspend` or abstract function, a function with a defaulted parameter, or a `vararg` parameter in a member of a
    value class (a nullable generic value class in those shapes included), a nullable generic value class in a member
-   of a value class, and a function with a context parameter. Construction, member
+   of a value class, a nullable generic value class over a reference underlying type in a parameter or receiver
+   position, and a function with a context parameter. An abstract method that takes a generic value class parameter
+   (`fun accumulateAll(items: Nel<Item>)` in an interface, as arrow-core's `Accumulate.accumulateAll`) is a known
+   gap: a Scala implementor would compile to the boxed signature, not the mangled one kotlinc declares, so a Kotlin
+   caller would fail at runtime with `AbstractMethodError`. It stays refused on purpose. Construction, member
    access and use as a type argument ship. SQLDelight's `QueryResult.Value<T>` and `QueryResult.Unit` are no longer
    refused; `Value` is still not constructible from Scala, because a value class nested in a companion gets no `apply`.
 2. A `vararg` parameter whose element type erases to a value class. kotlinc itself rejects such source
@@ -228,7 +234,10 @@ Pinned by `Scala3TypeMappingTest` ("a value class declaring its own type paramet
 return, receiver and nullable parameter, return, receiver and property cases, and "an internal-constructor value class gets a package-qualified
 companion apply and no refusal", "a private-constructor value class gets no companion apply and a located
 construction-refuse diagnostic"); the bridged positions, the bridged members of a generic value class (`generic-vc-member-return`,
-`generic-vc-member-param`, `generic-vc-member-cross-class`) and the `internal` constructor run end to end in plugin fixtures and their
+`generic-vc-member-param`, `generic-vc-member-cross-class`), a vararg function returning a generic value class
+(`generic-vc-vararg-return`), a nullable return over a reference underlying (`generic-vc-nullable-reference-return`),
+an override returning one (`generic-vc-override-return`), the combined `distinct`, `flatMap`, set conversion and
+nullable conversion of a non-empty list and set pair (`generic-vc-collection-smoke`) and the `internal` constructor run end to end in plugin fixtures and their
 derived-jar twins. Diagnostic: `[@JvmInline value class]`.
 
 ### Value class member
@@ -329,7 +338,7 @@ cannot be lifted; the others describe what the derived surface does not do today
 | Limit | What happens |
 |-------|--------------|
 | Reified markers that a `ClassTag` cannot answer (`typeOf`, delegation to a marker-bearing callee, a `vararg` parameter, members of an enum body entry or of a nested object) | The function is refused with a located, categorised warning; koin-core's five remaining reified registrations behave this way |
-| A value class declaring its own type parameter | Refused at the reference level and in a direct position; the same class as a type argument is representable |
+| A value class declaring its own type parameter | Refused at the reference level and in the positions listed under `@JvmInline value class` above (abstract parameter, constructor parameter, `var`, suspend, defaulted parameter, context parameter); bridged in plain direct parameter, return, receiver and read-only property positions, and representable as a type argument |
 | An invariant star projection | Dropped for a stdlib type on the IR path; `HttpClient(block)` and the Ktor server suspend helper do not compile because the wildcard cannot be matched to the derived invariant parameter |
 | Default omission beyond the supported subsets | Omitting a leading and a trailing default at once through a companion `apply`, a defaulted argument of a nested-class constructor, and class-member extension functions get no reduced-arity overload |
 | kotlinx-html reduced forms | The block form works; `div(null)` is ambiguous, and `body(null) { ... }` needs a genuinely curried method |
