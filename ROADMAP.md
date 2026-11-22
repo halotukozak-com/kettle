@@ -1187,7 +1187,16 @@ Plans:
 **Plans:** not yet sized; plan 225-01 is the spike (test first, CI instead of full local suites).
 
 Plans:
-- [ ] 225-01-PLAN.md — spike: macro KType equality and TYPE_OF marker rewrite feasibility
+- [ ] 225-01-PLAN.md — spike: macro KType equality and TYPE_OF marker rewrite feasibility, suspend-lambda clone (no PR, GO/NO-GO lines)
+- [ ] 225-02-PLAN.md — the `KTypeOf[T]` macro given in kettle-runtime
+- [ ] 225-03-PLAN.md — `kotlinClassOf` and `kotlinTypeOf` helpers plus a sweep of the manual `getKotlinClass(classOf[...])` sites
+- [ ] 225-04-PLAN.md — the bytecode rewriter handles the typeOf marker (kind 6)
+- [ ] 225-05-PLAN.md — clone SuspendLambda classes
+- [ ] 225-06-PLAN.md — first end-to-end slice (mapper, facts, model, runtime backing, plugin-mode scan)
+- [ ] 225-07-PLAN.md — lift the 36 ktor-server routing functions
+- [ ] 225-08-PLAN.md — lift the 12 ktor-server-resources functions
+- [ ] 225-09-PLAN.md — the 5 owner and suspend-host functions (depends on the reified-widening plans)
+- [ ] 225-10-PLAN.md — closure: docs, measurement, negatives list
 
 ---
 
