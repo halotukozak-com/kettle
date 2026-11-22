@@ -685,7 +685,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 167: DOCS-FEATURES-01** (v0.32) — full Kotlin-feature list and the not-working register; moved from v0.24 on 2026-11-22 (user decision move-out): written last, from the final v0.32 results.
 - [x] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE (Apache-2.0, decided 2026-11-15), CONTRIBUTING, SECURITY, templates (CODE_OF_CONDUCT deferred by the user 2026-11-19 until the first outside contributor).
 - [x] **Phase 169: PUBLIC-AUDIT-01** (v0.24) — public-readiness audit.
-- [ ] **Phase 170: COORDS-01** (v0.24) — publishing coordinates.
+- [x] **Phase 170: COORDS-01** (v0.24) — publishing coordinates. — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [x] **Phase 226: KTLINT-02** (v0.24) — bump ktlint 1.8.0 to 2.0.0-ALPHA-4 and empty `config/ktlint/unparseable.txt` (195 files today); drafted 2026-11-18, supersedes backlog 999.10; the bump itself waits for the window after Phase 151 closes (user decision 2026-11-15, `alpha-after-151`); only plan 226-01 (spike) may run earlier.
 - [ ] **Phase 237: CI-NONET-01** (v0.24) — zero network access at test time for launcher tests; downloads move to checked, cached setup steps (user decision 2026-11-20).
 
@@ -728,7 +728,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 212: ARROW-SEALED-01** (v0.32) — sealed child declared inside another class.
 - [x] **Phase 213: ARROW-EXTPROP-01** (v0.32) — extension properties in general (getter `def value`, setter `def value_=`, generic receivers such as `Atomic<T>.value`, plus `errorOrNull`), measured first, then derived and callable from Scala.
 - [ ] **Phase 214: ARROW-NEW-01** (v0.32) — PLACEHOLDER: causes the extended census finds (plans after Phases 205-206).
-- [ ] **Phase 235: ARROW-REPAIR-01** (v0.32) — repair the causes found by the first full Arrow surface measurement; plans 235-01..08.
+- [x] **Phase 235: ARROW-REPAIR-01** (v0.32) — repair the causes found by the first full Arrow surface measurement; plans 235-01..08. — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [ ] **Phase 215: ARROW-CLOSE-01** (v0.32) — zero refusals on every lane, ratchet guard, docs.
 - [x] **Phase 216: PERF-CENSUS-01** (v0.33) — census of recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, with measurements.
 - [x] **Phase 217: PERF-FIX-01** (v0.33) — fix the sites the census proves superlinear, test first, bytes unchanged.
@@ -1060,7 +1060,7 @@ Plans:
 - [x] 207-02-PLAN.md — vararg parameter beside a generic value class return (4)
 - [x] 207-03-PLAN.md — nullable generic value class over a reference underlying (5) — merged #257; green main run 45002469073 on 3ddb23f0d
 - [x] 207-04-PLAN.md — abstract function with a generic value class parameter, and the jackson deserializer overrides (measure first) — merged #260; green main run 45002469073 on 3ddb23f0d
-- [ ] 207-05-PLAN.md — closure: census re-run, smoke, known-gap pins and docs (after 01-04 are merged)
+- [x] 207-05-PLAN.md — closure: census re-run, smoke, known-gap pins and docs (after 01-04 are merged) — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 
 
 ### Phase 208: ARROW-DEFAULT-01 — Default-Argument JVM-Signature Collision
@@ -1240,14 +1240,14 @@ NEW causes from the Phase 205 census (`205-CENSUS.md`, Arrow 2.3.0, `origin/main
 **Plans:** 8 plans
 
 Plans:
-- [ ] 235-01-PLAN.md — retrofit2/okhttp3 probe classpath and optics plugin lanes (wave 1)
-- [ ] 235-02-PLAN.md — star projection wildcard; Jackson E056 x17, E141 x6 (wave 1)
-- [ ] 235-03-PLAN.md — 28 tasty-unreadable reads (wave 1)
-- [ ] 235-04-PLAN.md — 13 copy-not-defined members of nested data classes (wave 2, after 235-03)
-- [ ] 235-07-PLAN.md — arrow-collectors Bad superClass (wave 2, after 235-01)
-- [ ] 235-05-PLAN.md — 2 E050 on resource (wave 3)
-- [ ] 235-06-PLAN.md — function arity above 22 (wave 4)
-- [ ] 235-08-PLAN.md — widened smoke helper, 16 no-candidate packages, docs, final measurement (wave 5)
+- [x] 235-01-PLAN.md — retrofit2/okhttp3 probe classpath and optics plugin lanes (wave 1)
+- [x] 235-02-PLAN.md — star projection wildcard; Jackson E056 x17, E141 x6 (wave 1)
+- [x] 235-03-PLAN.md — 28 tasty-unreadable reads (wave 1)
+- [x] 235-04-PLAN.md — 13 copy-not-defined members of nested data classes (wave 2, after 235-03)
+- [x] 235-07-PLAN.md — arrow-collectors Bad superClass (wave 2, after 235-01)
+- [x] 235-05-PLAN.md — 2 E050 on resource (wave 3)
+- [x] 235-06-PLAN.md — function arity above 22 (wave 4)
+- [x] 235-08-PLAN.md — widened smoke helper, 16 no-candidate packages, docs, final measurement (wave 5) — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 
 Phase 214 gains `214-02-PLAN.md` (wave 2, after 235-02).
 
@@ -1434,9 +1434,9 @@ Plans:
 **Plans:** 3 plans (replanned 2026-11-19: no committed checker; criterion 3 is met by scratch RED/GREEN evidence, the lasting guard is the failing lookup of a module's description in the shared POM block, nothing guards the group)
 
 Plans:
-- [ ] 170-01-PLAN.md — shared POM metadata and Apache-2.0 licence for every Gradle publication, verified by a scratch check against a temporary local publish
-- [ ] 170-02-PLAN.md — sbt and Mill metadata aligned with the Gradle POM
-- [ ] 170-03-PLAN.md — docs/contributing/publishing.md checked against the publish output (after 170-01 and 170-02 are merged)
+- [x] 170-01-PLAN.md — shared POM metadata and Apache-2.0 licence for every Gradle publication, verified by a scratch check against a temporary local publish
+- [x] 170-02-PLAN.md — sbt and Mill metadata aligned with the Gradle POM
+- [x] 170-03-PLAN.md — docs/contributing/publishing.md checked against the publish output (after 170-01 and 170-02 are merged) — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 
 ### Phase 226: KTLINT-02 — Bump ktlint to 2.0 and Empty the Unparseable List
 
@@ -1546,7 +1546,7 @@ Plans:
 
 - [x] **ARROW-01** (Phase 205): Every in-scope `io.arrow-kt` module at the pinned release is listed from Maven metadata and measured in the consumer lane, with a per-module, per-cause table; NEW causes are listed.
 - [ ] **ARROW-02** (Phase 206): scalac compiles the whole derived surface of every in-scope module, a real-JVM smoke call per module passes, Gradle, sbt and Mill derive Arrow, and one JSON schema is the ratchet source.
-- [ ] **ARROW-03** (Phase 207): A generic `@JvmInline value class` works in direct parameter, return, receiver and property positions (plans 151-62, 151-64).
+- [x] **ARROW-03** (Phase 207): A generic `@JvmInline value class` works in direct parameter, return, receiver and property positions (plans 151-62, 151-64). — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [ ] **ARROW-04** (Phase 208): Default-argument overloads that collide on the JVM derive and run (plan 151-34).
 - [ ] **ARROW-05** (Phase 209): Reified inline functions work or are approved intended negatives, and no ClassTag variant throws at runtime (plans 151-65..69, PR #79).
 - [ ] **ARROW-06** (Phase 210): Kotlin annotation classes are derived and applicable from Scala.
@@ -1713,8 +1713,8 @@ Plans:
 - [x] 236-01-PLAN.md — spike: hand-written Scala against the derived jar on three Scala versions, scope and design decision
 - [x] 236-02-PLAN.md — red real-code fixtures (core, control, companion guard, scope) plus the arrow-collectors proof, local branch only (feat/object-as-type-fixtures, 3 commits, not pushed; lands with the core PR of 236-04)
 - [ ] 236-03-PLAN.md — object flag in the model, singleton type in the mapper and pickler, cross-jar recognition (starts after PR #253 merges)
-- [ ] 236-04-PLAN.md — facade forwarders over the module class and the member overload pass; core fixtures go green; opens the core PR
-- [ ] 236-05-PLAN.md — nested, data object, interface-implementing and overridden-member shapes; opens the scope PR
+- [x] 236-04-PLAN.md — facade forwarders over the module class and the member overload pass; core fixtures go green; opens the core PR — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
+- [x] 236-05-PLAN.md — nested, data object, interface-implementing and overridden-member shapes; opens the scope PR — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [ ] 236-06-PLAN.md — Arrow re-measurement on the merged result and docs
 
 ### Phase 237: CI-NONET-01 — Zero Network Access at Test Time for Launcher Tests
