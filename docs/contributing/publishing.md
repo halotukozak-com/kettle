@@ -26,6 +26,7 @@ Ten modules of the Gradle build publish a library, declared by `publishableModul
 | `kettle-metadata-frontend` | `kettle-metadata-frontend` | Rebuilds the model from Kotlin metadata and bytecode of a compiled jar               |
 | `kettle-consumer-support`  | `kettle-consumer-support`  | Build-tool-agnostic support library shared by the consumer-side plugins              |
 | `kettle-runtime`           | `kettle-runtime`           | Scala-side runtime bridge for calling derived Kotlin `suspend` functions             |
+| `kettle-runtime-reflect`   | `kettle-runtime-reflect`   | Scala macro that derives a `kotlin.reflect.KType` for a Scala type (opt-in)          |
 
 Several of these exist only because another artifact's POM depends on them (for example `kettle-util` is a
 dependency of `kettle-mapper`, `kettle-tasty-emitter` and `kettle-metadata-frontend`), so a consumer that resolves

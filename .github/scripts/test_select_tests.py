@@ -121,6 +121,7 @@ class RuleTableTest(unittest.TestCase):
         ("kettle-testkit/src/main/kotlin/M.kt", TEST_JOBS),
         ("kettle-coroutines-runtime/src/main/A.kt", ["test-rest"]),
         ("kettle-runtime/src/main/A.scala", ["test-plugin", "test-kt", "test-rest"]),
+        ("kettle-runtime-reflect/src/main/A.scala", ["test-plugin", "test-kt", "test-rest"]),
         ("kettle-model/README.md", TEST_JOBS + ["showcase"]),
         ("kettle-model/src/test/kotlin/T.kt", ["test-rest"]),
         ("kettle-mapper/src/test/kotlin/T.kt", ["test-rest"]),

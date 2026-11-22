@@ -155,7 +155,7 @@ class PluginDeriveFixtureSpec(
         ]
 
         private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"
-        internal val CONSUMER_CLASSPATH_TOKENS = ["kettle-runtime", "kettle-runtime-derived-stdlib"]
+        internal val CONSUMER_CLASSPATH_TOKENS = ["kettle-runtime", "kettle-runtime-reflect", "kettle-runtime-derived-stdlib"]
         internal val INVOKE_CLASSPATH_TOKENS = ["kotlin-reflect"]
 
         /** Parses a fixture folder's `setup.properties`. Required keys: `mode`
@@ -165,7 +165,7 @@ class PluginDeriveFixtureSpec(
          *  `compile-error`/`crash`/`compile-success` (which must not have one). Optional: `scalaOptions` (space-separated, defaults to `-Werror`; a
          *  present-but-blank value parses to an empty list), `arrowCore` (`true`/`false`, defaults false).
          *  Also optional: `kotlincArgs` (space-separated; `@context-parameters` expands to the Test task's
-         *  context-parameters flag), `jvmTarget`, `consumerClasspath` (`kettle-runtime`,
+         *  context-parameters flag), `jvmTarget`, `consumerClasspath` (`kettle-runtime`, `kettle-runtime-reflect`,
          *  `kettle-runtime-derived-stdlib`), `invokeClasspath` (`kotlin-reflect`) and `expectConsumerOutputBlank`.
          *  Also required: `description` (free text, one line). Optional emit-time checks: see [EmitChecks]. */
         fun parse(setupFile: Path): PluginDeriveFixtureSpec {
@@ -541,6 +541,15 @@ object PluginDeriveFixtureRunner {
                 Paths.get(
                     Class
                         .forName("halotukozak.kettle.runtime.FutureContinuation")
+                        .protectionDomain.codeSource.location
+                        .toURI(),
+                ),
+            )
+
+            "kettle-runtime-reflect" -> listOf(
+                Paths.get(
+                    Class
+                        .forName("halotukozak.kettle.runtime.reflect.KTypeOf")
                         .protectionDomain.codeSource.location
                         .toURI(),
                 ),
