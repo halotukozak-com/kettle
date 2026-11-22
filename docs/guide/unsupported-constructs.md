@@ -89,7 +89,13 @@ fixed; what Kettle can still do is derive a different method.
   bounded parameters, multi-file facades, `try`/`catch` bodies, marker-bearing anonymous classes and lambdas,
   default-valued parameters, and string concatenation; targets must be public on the classpath. A `suspend`
   function takes the variant too when its body is a tail call to another suspend function (arrow-resilience's
-  `retry`); the tag clause follows the `Continuation` clause.
+  `retry`); the tag clause follows the `Continuation` clause. When Kettle
+  derives from Kotlin source (plugin mode), a type check inside a lambda passed to a plain parameter of an inline
+  function (`flatMap { it is B }`) counts as part of the body, because kotlinc inlines that lambda. A lambda of a
+  non-inline function, a `noinline` or `crossinline` parameter, an object expression, a call that delegates to
+  another reified function, and a lambda holding a `when` with three or more branches (which may compile to a
+  switch the rewrite cannot replay) stay refused in plugin mode; derived-jar mode reads the compiled bytes and
+  decides those exactly.
 - The whole function is still refused, on both front ends and before any other mapping, when it keeps a marker
   that a `ClassTag` cannot answer: `typeOf`, member functions, a `vararg` parameter, a superclass generic in a
   type variable (Jackson's `TypeReference<T>`), suspend lambdas, a `suspend` function that uses the result of
