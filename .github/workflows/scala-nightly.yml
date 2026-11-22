@@ -81,6 +81,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: ./.github/actions/gradle-home
+
+
       - uses: ./.github/actions/maven-mirror
         with:
           url: ${{ vars.MAVEN_MIRROR_URL }}

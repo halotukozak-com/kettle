@@ -95,7 +95,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      */
     VALUE_CLASS(
         "@JvmInline value class",
-        "A generic value class is refused where no bridge exists (constructor, var, abstract, non-null in suspend or default functions, context); a non-public constructor is deliberate.",
+        "A generic value class is refused where no bridge exists (constructor, supertype, var, abstract, nullable reference, suspend, defaulted parameter, context); a non-public constructor is deliberate.",
     ),
 
     /**

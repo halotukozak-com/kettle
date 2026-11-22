@@ -88,5 +88,33 @@ class DetektWiring(unittest.TestCase):
         self.assertIn("!!", fixture.read_text(encoding="utf-8"))
 
 
+class PerJobGradleHome(unittest.TestCase):
+    ACTION = "./.github/actions/gradle-home"
+    MIRROR = "./.github/actions/maven-mirror"
+
+    def setUp(self):
+        self.root = WORKFLOW.parents[2]
+
+    def workflows(self):
+        return sorted((self.root / ".github" / "workflows").glob("*.yml"))
+
+    def test_every_job_that_installs_the_mirror_first_isolates_the_gradle_home(self):
+        for workflow in self.workflows():
+            text = workflow.read_text(encoding="utf-8")
+            jobs = re.split(r"(?m)^  (?=[a-z][\w-]*:\n)", text.split("\njobs:\n", 1)[1])
+            for job in jobs:
+                if self.MIRROR not in job:
+                    continue
+                with self.subTest(workflow=workflow.name, job=job.split(":", 1)[0]):
+                    self.assertEqual(job.count(f"uses: {self.ACTION}"), 1)
+                    self.assertLess(job.index(self.ACTION), job.index(self.MIRROR))
+
+    def test_action_only_moves_the_home_on_self_hosted_runners(self):
+        action = (self.root / ".github" / "actions" / "gradle-home" / "action.yml").read_text(encoding="utf-8")
+        self.assertIn('"$RUNNER_ENVIRONMENT" = "self-hosted"', action)
+        self.assertIn("GRADLE_USER_HOME=$RUNNER_TEMP/gradle-home", action)
+        self.assertIn("GRADLE_RO_DEP_CACHE", action)
+
+
 if __name__ == "__main__":
     unittest.main()
