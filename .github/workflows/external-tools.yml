@@ -88,6 +88,10 @@ jobs:
         with:
           version: '1.0.6'
 
+      - uses: ./.github/actions/scala-cli-prefetch
+        with:
+          version: '1.19.0'
+
       - name: Test launcher suites
         run: |
           args=(

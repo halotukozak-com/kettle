@@ -1,0 +1,38 @@
+name: scala-cli closure prefetch
+description: >
+  Downloads the pinned scala-cli closure (the Bloop BSP server scala-cli starts, the Scala compiler of the launcher tests'
+  Scala leg, and the libraries the derived-jar probe resolves) once into a Maven-layout directory, verifies each file
+  against the sha256 committed in .github/tool-pins/scala-cli.tsv, and exports the directory as KETTLE_MAVEN_SEED_REPO. The
+  directory is the one the sbt-prefetch and mill-prefetch actions fill, so one variable serves all three tools. The derived-jar
+  probe copies it into its own coursier cache and runs scala-cli offline, so it opens no socket to resolve Bloop or the
+  compiler. It only downloads; it never runs scala-cli. Any missing file, unreachable URL or checksum mismatch fails the step;
+  nothing is retried.
+
+inputs:
+  version:
+    description: scala-cli version the pins were measured with (the version installed on the runner)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the scala-cli closure cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/kettle-maven-seed
+        key: scala-cli-seed-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}-${{ hashFiles('.github/tool-pins/scala-cli.tsv') }}
+
+    - name: Prefetch and verify the scala-cli closure
+      shell: bash
+      run: |
+        set -euo pipefail
+        seed="$RUNNER_TEMP/kettle-maven-seed"
+        mkdir -p "$seed"
+        base="${KETTLE_MAVEN_MIRROR_URL:-https://repo1.maven.org/maven2}"
+        # A file already in the cache is verified, not downloaded again; a corrupt one fails here.
+        python3 -I .github/scripts/prefetch_pins.py fetch \
+          --manifest .github/tool-pins/scala-cli.tsv \
+          --base "${base%/}" \
+          --dest "$seed" \
+          --arch "$RUNNER_ARCH"
+        echo "KETTLE_MAVEN_SEED_REPO=$seed" >> "$GITHUB_ENV"

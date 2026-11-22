@@ -1,6 +1,6 @@
 package halotukozak.kettle.gradle.spike
 
-import halotukozak.kettle.gradle.support.ciCoursierMirrorEnv
+import halotukozak.kettle.gradle.support.ciSeededCoursierEnv
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -96,6 +96,7 @@ import java.util.zip.ZipFile
 class ScalaCliDerivedJarProbeTest {
     private lateinit var root: Path
     private lateinit var isolation: Path
+    private lateinit var seededEnv: Map<String, String>
     private lateinit var scalaVersion: String
     private lateinit var kettleVersion: String
     private lateinit var toolClasspath: List<Path>
@@ -137,6 +138,7 @@ class ScalaCliDerivedJarProbeTest {
                 "ksc",
             )
         isolation = ExternalLauncher.isolationRoot(root.resolve("isolation"))
+        seededEnv = ciSeededCoursierEnv(isolation)
         scalaVersion = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull()
         kettleVersion = System.getProperty("kettle.version").shouldNotBeNull()
         val testRepo = Path.of(System.getProperty("kettle.testRepo").shouldNotBeNull())
@@ -411,6 +413,7 @@ class ScalaCliDerivedJarProbeTest {
             isolation,
             listOf("compile", "--server=false", "--print-classpath") + extraArgs + dir.toString(),
             timeoutMinutes = 30,
+            extraEnv = seededEnv,
         )
         val compileMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - compileStart)
         val runStart = System.nanoTime()
@@ -421,6 +424,7 @@ class ScalaCliDerivedJarProbeTest {
                 isolation,
                 listOf("run", "--server=false") + extraArgs + dir.toString(),
                 timeoutMinutes = 15,
+                extraEnv = seededEnv,
             )
         } else {
             null
@@ -442,6 +446,7 @@ class ScalaCliDerivedJarProbeTest {
                 isolation,
                 ["compile", "--server=false", "--print-classpath", dir.toString()],
                 timeoutMinutes = 30,
+                extraEnv = seededEnv,
             ).requireSuccess("scala-cli compile --print-classpath ($coordinate)")
         return classpathLine(result.output).filter { it.endsWith(".jar") && !jarName(it).startsWith("scala") }
     }
@@ -513,6 +518,7 @@ class ScalaCliDerivedJarProbeTest {
             isolation,
             ["setup-ide", projectDir.toString()],
             timeoutMinutes = 15,
+            extraEnv = seededEnv,
         )
         if (!setup.succeeded) return "setup-ide FAILED (exit=${setup.exitCode})\n${setup.output}"
         val bspJson = Files.readString(projectDir.resolve(".bsp/scala-cli.json"))
@@ -530,7 +536,7 @@ class ScalaCliDerivedJarProbeTest {
         val builder = ProcessBuilder(argv).directory(projectDir.toFile())
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment()["SCALA_CLI_HOME"] = isolation.resolve("scalacli").toString()
-        builder.environment().putAll(ciCoursierMirrorEnv(isolation))
+        builder.environment().putAll(seededEnv)
         return BspStdioSession(builder).use { session ->
             session.request(
                 1,

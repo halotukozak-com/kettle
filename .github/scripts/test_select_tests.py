@@ -289,6 +289,8 @@ class PrefetchInputsTest(unittest.TestCase):
     PREFETCH_PATHS = [
         ".github/actions/sbt-prefetch/action.yml",
         ".github/tool-pins/sbt.tsv",
+        ".github/actions/scala-cli-prefetch/action.yml",
+        ".github/tool-pins/scala-cli.tsv",
         ".github/scripts/prefetch_pins.py",
         ".github/scripts/test_prefetch_pins.py",
     ]

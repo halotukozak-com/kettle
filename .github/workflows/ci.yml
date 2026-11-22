@@ -603,6 +603,10 @@ jobs:
         with:
           version: '1.10.7'
 
+      - uses: ./.github/actions/scala-cli-prefetch
+        with:
+          version: '1.19.0'
+
       - name: Test launcher suites
         run: >-
           ./gradlew :kettle-gradle-plugin:test --continue
