@@ -82,6 +82,10 @@ object KTypeOf:
       case OrType(inner, right) if right =:= nullType => kType(inner, true)
       case OrType(left, inner) if left =:= nullType => kType(inner, true)
       case or @ OrType(_, _) => report.errorAndAbort(s"KTypeOf: union ${or.show} has no Kotlin type")
+      case and @ AndType(_, _) => report.errorAndAbort(s"KTypeOf: intersection ${and.show} has no Kotlin type")
+      case primitiveArray @ AppliedType(constructor, List(element))
+          if constructor.typeSymbol.fullName == "scala.Array" && ScalaPrimitives(element.dealias.typeSymbol.fullName) =>
+        build(classLiteral(primitiveArray), Nil, isNullable)
       case applied @ AppliedType(constructor, arguments) =>
         requireKotlinCounterpart(constructor)
         build(classLiteral(applied), arguments.map(projection), isNullable)
