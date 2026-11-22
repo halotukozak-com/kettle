@@ -13,61 +13,61 @@ class KTypeOfTest:
   private def forwardedList[T](using KTypeOf[T]): KType = of[JList[T]]
   private def forwarded[T](using KTypeOf[T]): KType = of[T]
 
-  private def assertSameType(expected: KType, actual: KType): Unit =
+  private def assertEqualKType(expected: KType, actual: KType): Unit =
     assertEquals(expected, actual)
     assertEquals(expected.hashCode, actual.hashCode)
 
   @Test
-  def `a plain class equals typeOf`(): Unit = assertSameType(KTypeFixtureKt.expectedUser(), of[User])
+  def `a plain class equals typeOf`(): Unit = assertEqualKType(KTypeFixtureKt.expectedUser(), of[User])
 
   @Test
   def `a read-only list equals typeOf`(): Unit =
-    assertSameType(KTypeFixtureKt.expectedListOfUser(), of[JList[User]])
+    assertEqualKType(KTypeFixtureKt.expectedListOfUser(), of[JList[User]])
 
   @Test
   def `a nested map equals typeOf`(): Unit =
-    assertSameType(KTypeFixtureKt.expectedMapStringListInt(), of[JMap[String, JList[Int]]])
+    assertEqualKType(KTypeFixtureKt.expectedMapStringListInt(), of[JMap[String, JList[Int]]])
 
   @Test
   def `primitives and String equal typeOf`(): Unit =
-    assertSameType(KTypeFixtureKt.expectedInt(), of[Int])
-    assertSameType(KTypeFixtureKt.expectedLong(), of[Long])
-    assertSameType(KTypeFixtureKt.expectedBoolean(), of[Boolean])
-    assertSameType(KTypeFixtureKt.expectedString(), of[String])
+    assertEqualKType(KTypeFixtureKt.expectedInt(), of[Int])
+    assertEqualKType(KTypeFixtureKt.expectedLong(), of[Long])
+    assertEqualKType(KTypeFixtureKt.expectedBoolean(), of[Boolean])
+    assertEqualKType(KTypeFixtureKt.expectedString(), of[String])
 
   @Test
-  def `Object equals typeOf Any`(): Unit = assertSameType(KTypeFixtureKt.expectedAny(), of[Object])
+  def `Object equals typeOf Any`(): Unit = assertEqualKType(KTypeFixtureKt.expectedAny(), of[Object])
 
   @Test
   def `a star projection equals typeOf`(): Unit =
-    assertSameType(KTypeFixtureKt.expectedStarList(), of[JList[?]])
+    assertEqualKType(KTypeFixtureKt.expectedStarList(), of[JList[?]])
 
   @Test
   def `an upper-bounded wildcard is a covariant projection`(): Unit =
-    assertSameType(KTypeFixtureKt.expectedBoxOfOutUser(), of[Box[? <: User]])
+    assertEqualKType(KTypeFixtureKt.expectedBoxOfOutUser(), of[Box[? <: User]])
 
   @Test
   def `an array equals typeOf`(): Unit =
-    assertSameType(KTypeFixtureKt.expectedArrayOfString(), of[Array[String]])
+    assertEqualKType(KTypeFixtureKt.expectedArrayOfString(), of[Array[String]])
 
   @Test
   def `a nested class equals typeOf`(): Unit =
-    assertSameType(KTypeFixtureKt.expectedInner(), of[Outer.Inner])
+    assertEqualKType(KTypeFixtureKt.expectedInner(), of[Outer.Inner])
 
   @Test
   def `a generic class equals typeOf`(): Unit =
-    assertSameType(KTypeFixtureKt.expectedBoxOfUser(), of[Box[User]])
-    assertSameType(KTypeFixtureKt.expectedBoxOfListOfUser(), of[Box[JList[User]]])
+    assertEqualKType(KTypeFixtureKt.expectedBoxOfUser(), of[Box[User]])
+    assertEqualKType(KTypeFixtureKt.expectedBoxOfListOfUser(), of[Box[JList[User]]])
 
   @Test
   def `a set and a two-argument map equal typeOf`(): Unit =
-    assertSameType(KTypeFixtureKt.expectedSetOfUser(), of[JSet[User]])
-    assertSameType(KTypeFixtureKt.expectedMapStringUser(), of[JMap[String, User]])
+    assertEqualKType(KTypeFixtureKt.expectedSetOfUser(), of[JSet[User]])
+    assertEqualKType(KTypeFixtureKt.expectedMapStringUser(), of[JMap[String, User]])
 
   @Test
   def `an abstract type argument is resolved through its own given`(): Unit =
-    assertSameType(KTypeFixtureKt.expectedListOfUser(), forwardedList[User])
-    assertSameType(KTypeFixtureKt.expectedListOfUser(), forwarded[JList[User]])
+    assertEqualKType(KTypeFixtureKt.expectedListOfUser(), forwardedList[User])
+    assertEqualKType(KTypeFixtureKt.expectedListOfUser(), forwarded[JList[User]])
 
   @Test
   def `a Scala-only type is a compile error naming the type`(): Unit =
