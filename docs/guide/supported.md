@@ -177,6 +177,15 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 | Helper | Artifact | What it does |
 |---|---|---|
 | `KTypeOf[T]` | `kettle-runtime-reflect` | Derives a `kotlin.reflect.KType` for a Scala type, equal (`==` and `hashCode`) to what kotlinc's `typeOf<T>()` returns. It is a `KType`: summon it with `summon[KTypeOf[T]]` or take it as a `using` parameter. |
+| `KTypeReference[T]` | `kettle-runtime-reflect` | Carries `kType` (the `KTypeOf[T]` value) and `javaType` (`java.lang.reflect.Type`, computed by Kotlin's `KType.javaType` from it), for libraries that take a generic type token. Derived from `KTypeOf[T]`; no second macro. |
+
+Using `KTypeReference`:
+
+- Jackson: `new TypeReference[T] { override def getType = ref.javaType }`, or `mapper.constructType(ref.javaType)`. Unlike an anonymous Scala `TypeReference`, an anonymous Scala `TypeReference` declares `Object` for an `Int` argument on Scala 3.3.9 and 3.9.0 (measured) and `Integer` on 3.10.1; `javaType` gives `Integer` on all three.
+- kotlinx.serialization: `SerializersKt.serializer(ref.kType)`. Ktor: `new TypeInfo(ref.kType.getClassifier.asInstanceOf[KClass[?]], ref.kType)`.
+- `javaType` goes through `kotlin.reflect.javaType`, which is `@ExperimentalStdlibApi`. A Scala caller needs no opt-in; a Kotlin caller needs `@OptIn(ExperimentalStdlibApi::class)`. It works on kotlin-stdlib alone.
+- A top-level `Int` gives the primitive class, a type argument gives the box, `Array[Int]` gives `int[]`, `Array[List[String]]` a generic array type, `out`/`in` give `? extends`/`? super`, a star gives `?`. Nullability is dropped from `javaType` for type arguments.
+- Not covered: a star projection is accepted by Jackson but rejected by kotlinx.serialization (`Star projections in type arguments are not allowed`), exactly as for kotlinc's own `typeOf<List<*>>()`; a class that is not `@Serializable` has no kotlinx serializer.
 
 Limits of `KTypeOf`:
 

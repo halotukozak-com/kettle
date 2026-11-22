@@ -29,6 +29,9 @@ junit = "5.14.4"
 junitPlatform = "1.14.4"
 # Test-assertion library for the test sources; independent of kettle-testkit's hard-coded kotestAssertionsCoreProbe derivation probe.
 kotestAssertions = "6.2.6"
+# Real third-party consumers of KTypeReference, test classpath of kettle-runtime-reflect only.
+jacksonDatabind = "2.22.4"
+kotlinxSerializationJson = "1.11.0"
 kctfork = "0.14.0"
 asm = "9.11.1"
 # The compiler-free Kotlin @Metadata reader for kettle-metadata-frontend. Pinned here (unlike
@@ -56,6 +59,8 @@ kotlinx-coroutines-core-jvm = { module = "org.jetbrains.kotlinx:kotlinx-coroutin
 tasty-query = { module = "ch.epfl.scala:tasty-query_3", version.ref = "tastyQuery" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junitPlatform" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jacksonDatabind" }
+kotlinx-serialization-json-jvm = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm", version.ref = "kotlinxSerializationJson" }
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotestAssertions" }
 kctfork-core = { module = "dev.zacsweers.kctfork:core", version.ref = "kctfork" }
 # Permanently frozen per-Kotlin-line kctfork pins (never bumped independently -- see the

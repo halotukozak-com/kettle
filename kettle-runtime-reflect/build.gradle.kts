@@ -34,6 +34,8 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion")
 
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.jackson.databind)
+    testImplementation(libs.kotlinx.serialization.json.jvm)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
