@@ -26,6 +26,10 @@ A Scala call of a Kotlin `inline fun <reified T>` whose body needs a generic `KT
 7. **The Scala caller types.** The derived facade maps Kotlin `List` to `java.util.List` (`Scala3TypeMapping.BUILTINS`: `kotlin.collections.List/MutableList -> java.util.List`, `Int -> scala.Int`, `String -> java.lang.String`, nullable reference types are the plain type, nullable primitives are the `java.lang` box). A macro on the Scala type therefore cannot see Kotlin nullability, mutability or declaration-site variance; the rule set in D3 of `225-DECISIONS.md` defines what the macro produces.
 8. **Real-JVM proof is available.** `kettle-testkit` already has a `ktorGlueFixture` (real `ktor-server-core-jvm` + `ktor-server-test-host-jvm` 3.6.x in-process application) and `KtorServerCoreRealLibraryConsumerProofTest`; the 12 resources functions need `kotlinx-serialization-core-jvm` on the classpath (in the cache) and a `@Serializable` Kotlin resource class, i.e. the kotlinx serialization compiler plugin in the fixture build (not verified, 225-01 Q8).
 
+## Measured after the first spike (2026-11-22)
+
+Macro GO, marker rewrite GO, suspend-lambda clone GO (three real clones served real requests). The 54 vs 50 difference is reconciled in `225-COMMON.md` A0: 54 census declarations, 50 marker-holding JVM methods; plans cover the 54. Nullable evidence needs `-Yexplicit-nulls` in the consumer (user answer); mutable collection views are a mechanism to find (plan 225-02b, user answer). Q7 and Q8 are measured by 225-01b.
+
 ## Open
 
 Everything the spike decides; see `225-01-PLAN.md` go/no-go lines and `225-DECISIONS.md`.

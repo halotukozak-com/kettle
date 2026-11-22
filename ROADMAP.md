@@ -1188,8 +1188,10 @@ Plans:
 **Plans:** not yet sized; plan 225-01 is the spike (test first, CI instead of full local suites).
 
 Plans:
-- [ ] 225-01-PLAN.md — spike: macro KType equality and TYPE_OF marker rewrite feasibility, suspend-lambda clone (no PR, GO/NO-GO lines)
-- [ ] 225-02-PLAN.md — the `KTypeOf[T]` macro given in kettle-runtime
+- [x] 225-01-PLAN.md — spike: macro KType equality and TYPE_OF marker rewrite feasibility, suspend-lambda clone (no PR, GO/NO-GO lines); measured, all three GO (see 225-01-MEASUREMENT.md)
+- [ ] 225-01b-PLAN.md — measurement: plugin-mode placement of typeOf and the serialization fixture route
+- [ ] 225-02-PLAN.md — the `KTypeOf[T]` macro given in kettle-runtime (port of the measured macro; nullable shapes need -Yexplicit-nulls in the consumer)
+- [ ] 225-02b-PLAN.md — mechanism for Kotlin mutable collection views in the type evidence (measure three candidates first)
 - [ ] 225-03-PLAN.md — `kotlinClassOf` and `kotlinTypeOf` helpers plus a sweep of the manual `getKotlinClass(classOf[...])` sites
 - [ ] 225-04-PLAN.md — the bytecode rewriter handles the typeOf marker (kind 6)
 - [ ] 225-05-PLAN.md — clone SuspendLambda classes

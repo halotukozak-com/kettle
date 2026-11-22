@@ -4,6 +4,12 @@ Every plan of this phase has this file in its context. Facts in section A were m
 
 ## A. Measurements
 
+### A0. Count reconciliation: 54 refusals vs 50 marker-holding methods (225-01 Q6, checked against the census and the jar scans on 2026-11-22)
+
+Two different quantities. (1) 54 = census REFUSALS, one per Kotlin declaration the mapper refuses (`errors[]` of `arrow-failures-207-05.json`: lane `consumer-arrow-raise-ktor-server` 42, lane `consumer-arrow-raise-ktor-server-resources` 12; reified rows in other lanes (plugin-source 9, resilience 3, core 2, optics 2) are not part of this phase's 54). The ratchet counts these. (2) 50 = JVM METHODS that hold a `reifiedOperationMarker` directly, from the spike's per-method scan (`225-01-probe/dumps/q6-per-function.md`): 13 in arrow-raise-ktor-server, 24 in arrow-raise-ktor-server-resources, 13 in ktor-server-core. They differ for three measured reasons: (a) the 36 routing declarations (`Routing.*OrRaise` x24, `RoutingReceiving.*OrRaise` x12) are static hosts that hold NO marker themselves, only `needClassReification()` and a `new` of the marker-bearing suspend lambda, so the direct scan does not list them although each is a refusal; (b) `$default` siblings are separate JVM methods of one declaration: resources 12 declarations = 24 methods; (c) the scan includes methods outside the census (the 2 public inline `RoutingHandlerKt.respondOrRaise` helpers with their `$default`, 4 methods, and the 13 ktor-server-core methods).
+Check, ktor-server: 13 holding methods = RespondOrRaiseKt 4 + `raise` 1 + `Response$Companion` 4 + `RoutingHandlerKt` 4; the census covers 9 of them as 6 declarations (G1 1, G2 3, G3 2); 6 + 36 routing declarations = 42. Resources: 24 methods = 12 declarations. Methods 13 + 24 + 13 = 50; census refusals 6 + 36 + 12 = 54; bonus outside the census 4 + 13 = 17 methods.
+RULE: every plan covers the 54 CENSUS declarations (its count line and ratchet use declarations); the 50 methods size the rewriter work (each `$default` sibling is rewritten with its declaration). Marker kinds of all 50: {3,4,6}, plus 1 on the 4 ktor-server-core config functions; every holder has a try/catch region.
+
 ### A1. The 54 refusals, by function shape (census `errors[]`, lanes `consumer-arrow-raise-ktor-server` 42 and `consumer-arrow-raise-ktor-server-resources` 12; message is the fixed `REIFIED_TYPE_PARAMETER` sentence, refusal site `FunctionMapping.kt:255-263` `refuseUnsupportedShapes`)
 
 | group | count | decl names | host (jar class) | where the markers are | shape blockers beyond marker 6 |
