@@ -684,11 +684,13 @@ internal object ModuleFacadeRuntimeBacking {
                     // An object used as a type is bridged through `X.INSTANCE` / `X$.MODULE$`, which needs a readable
                     // object class with an INSTANCE field, and a body this forwarder emits itself (a transplanted
                     // or vararg-converted body does not bridge an object position).
-                    val objectPositions = ObjectTypeOverloadRuntimeBacking.objectPositions(forwarder.descriptor, hostDescriptor)
+                    val objectPositions = ObjectTypeOverloadRuntimeBacking
+                        .objectPositions(forwarder.descriptor, hostDescriptor)
                     if (objectPositions.isNotEmpty()) {
-                        ObjectTypeOverloadRuntimeBacking.objectProblem(forwarder.descriptor, hostDescriptor) {
-                            hostClassBytes(it) ?: externalClassBytes(it)
-                        }?.let { skip("kettle: $moduleInternalName.$name: $it; skipped") }
+                        ObjectTypeOverloadRuntimeBacking
+                            .objectProblem(forwarder.descriptor, hostDescriptor) {
+                                hostClassBytes(it) ?: externalClassBytes(it)
+                            }?.let { skip("kettle: $moduleInternalName.$name: $it; skipped") }
                         if (forwarder.varargElementInternalName != null || !actualAccess.isPublic ||
                             forwarder.reifiedClassParams.isNotEmpty()
                         ) {

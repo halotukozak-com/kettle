@@ -21,19 +21,35 @@ import halotukozak.kettle.util.NonEmptyString
  */
 internal companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpec): String = when (spec) {
     is CaseClass -> "case_class"
+
     is EnumClass -> "enum"
+
     is ModuleFacade -> "module_facade"
+
     is PlainAccessors -> "plain_accessors"
+
     is DefaultForward -> "default_forward"
+
     is OperatorAliasRoot -> "operator_alias"
+
     is CtorDefaultForward -> "ctor_default_forward"
+
     is SuspendForward -> "suspend_forward"
+
+    is ValueClass, is DirectBoxBridgeRoot, is ValueClassMemberBridgeRoot, is ValueClassErasureBridge ->
+        valueClassKindTag(spec)
+
+    is ObjectTypeOverloadRoot -> "object_type_overload"
+
+    is InterfaceStaticForwarders -> "interface_static_forwarders"
+}
+
+private companion fun RuntimeBackingSpec.valueClassKindTag(spec: RuntimeBackingSpec): String = when (spec) {
     is ValueClass -> "value_class"
     is DirectBoxBridgeRoot -> "direct_box_bridge"
     is ValueClassMemberBridgeRoot -> "value_class_member_bridge"
     is ValueClassErasureBridge -> "value_class_erasure_bridge"
-    is ObjectTypeOverloadRoot -> "object_type_overload"
-    is InterfaceStaticForwarders -> "interface_static_forwarders"
+    else -> error("Not a value-class sidecar variant: $spec")
 }
 
 /** Renders [spec] as the deterministic `.kettle-backing` sidecar text, ending in a newline. */
@@ -310,7 +326,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     // One line per object-typed overload. Descriptors never contain a space.
     val objectTypeOverloads = if (spec is ObjectTypeOverloadRoot) spec.objectTypeOverloads else []
     for ((name, descriptor, hostName, hostDescriptor) in objectTypeOverloads) {
-        this += "objecttypeoverload ${name.escapeSidecarName()} $descriptor ${hostName.escapeSidecarName()} $hostDescriptor"
+        this +=
+            "objecttypeoverload ${name.escapeSidecarName()} $descriptor ${hostName.escapeSidecarName()} $hostDescriptor"
     }
     // The erased-constructor access-widening descriptor, when this class's own primary constructor
     // erased a value-class parameter. Never contains a space.

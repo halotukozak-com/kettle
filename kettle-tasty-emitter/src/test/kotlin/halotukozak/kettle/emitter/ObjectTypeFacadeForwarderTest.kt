@@ -18,7 +18,6 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -41,7 +40,11 @@ class ObjectTypeFacadeForwarderTest {
     private val hostRegistry = "Lkettle/sample/Registry;"
     private val moduleRegistry = "Lkettle/sample/Registry\$;"
 
-    private fun ClassWriter.newSingleton(owner: String, fieldName: String, withField: Boolean = true) {
+    private fun ClassWriter.newSingleton(
+        owner: String,
+        fieldName: String,
+        withField: Boolean = true
+    ) {
         with(visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
             visitCode()
             visitVarInsn(Opcodes.ALOAD, 0)
@@ -68,7 +71,14 @@ class ObjectTypeFacadeForwarderTest {
     private fun registryBytes(withInstance: Boolean = true): ByteArray = with(
         ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS),
     ) {
-        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, registry.toString(), null, "java/lang/Object", null)
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER,
+            registry.toString(),
+            null,
+            "java/lang/Object",
+            null,
+        )
         newSingleton(registry.toString(), "INSTANCE", withInstance)
         with(visitMethod(Opcodes.ACC_PUBLIC, "label", "()Ljava/lang/String;", null, null)) {
             visitCode()
@@ -103,17 +113,38 @@ class ObjectTypeFacadeForwarderTest {
      * `listOf(Registry, Object, Object)` returns `java.util.Arrays.asList(first, second)`.
      */
     private fun hostKtBytes(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER, hostKt.toString(), null, "java/lang/Object", null)
+        visit(
+            Opcodes.V1_8,
+            Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL or Opcodes.ACC_SUPER,
+            hostKt.toString(),
+            null,
+            "java/lang/Object",
+            null,
+        )
         val staticPublic = Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC
-        with(visitMethod(staticPublic, "describe", "(${hostRegistry}Ljava/lang/String;I)Ljava/lang/String;", null, null)) {
+        with(
+            visitMethod(staticPublic, "describe", "(${hostRegistry}Ljava/lang/String;I)Ljava/lang/String;", null, null),
+        ) {
             visitCode()
             visitVarInsn(Opcodes.ALOAD, 1)
             visitVarInsn(Opcodes.ILOAD, 2)
             visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/String", "valueOf", "(I)Ljava/lang/String;", false)
-            visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false)
+            visitMethodInsn(
+                Opcodes.INVOKEVIRTUAL,
+                "java/lang/String",
+                "concat",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+                false,
+            )
             visitVarInsn(Opcodes.ALOAD, 0)
             visitMethodInsn(Opcodes.INVOKEVIRTUAL, registry.toString(), "label", "()Ljava/lang/String;", false)
-            visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false)
+            visitMethodInsn(
+                Opcodes.INVOKEVIRTUAL,
+                "java/lang/String",
+                "concat",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+                false,
+            )
             visitInsn(Opcodes.ARETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -125,7 +156,15 @@ class ObjectTypeFacadeForwarderTest {
             visitMaxs(0, 0)
             visitEnd()
         }
-        with(visitMethod(staticPublic, "listOf", "(${hostRegistry}Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;", null, null)) {
+        with(
+            visitMethod(
+                staticPublic,
+                "listOf",
+                "(${hostRegistry}Ljava/lang/Object;Ljava/lang/Object;)Ljava/util/List;",
+                null,
+                null,
+            ),
+        ) {
             visitCode()
             visitVarInsn(Opcodes.ALOAD, 0)
             visitMethodInsn(Opcodes.INVOKEVIRTUAL, registry.toString(), "label", "()Ljava/lang/String;", false)
@@ -140,7 +179,13 @@ class ObjectTypeFacadeForwarderTest {
             visitInsn(Opcodes.ICONST_1)
             visitVarInsn(Opcodes.ALOAD, 2)
             visitInsn(Opcodes.AASTORE)
-            visitMethodInsn(Opcodes.INVOKESTATIC, "java/util/Arrays", "asList", "([Ljava/lang/Object;)Ljava/util/List;", false)
+            visitMethodInsn(
+                Opcodes.INVOKESTATIC,
+                "java/util/Arrays",
+                "asList",
+                "([Ljava/lang/Object;)Ljava/util/List;",
+                false,
+            )
             visitInsn(Opcodes.ARETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -204,10 +249,13 @@ class ObjectTypeFacadeForwarderTest {
         val facadeInstance = facadeClass.getField("MODULE\$").get(null)
 
         // extension receiver, with a String and an Int next to it
-        facadeClass.getMethod("describe", moduleClass, String::class.java, Int::class.javaPrimitiveType)
+        facadeClass
+            .getMethod("describe", moduleClass, String::class.java, Int::class.javaPrimitiveType)
             .invoke(facadeInstance, module, "!", 4) shouldEqual "!4registry"
         // object return: the module singleton
-        val returned = facadeClass.getMethod("registry").also { it.returnType shouldBe moduleClass }
+        val returned = facadeClass
+            .getMethod("registry")
+            .also { it.returnType shouldEqual moduleClass }
             .invoke(facadeInstance)
         returned shouldBeSameInstanceAs module
         // the descriptors that name the host class are replaced, not kept
@@ -229,7 +277,8 @@ class ObjectTypeFacadeForwarderTest {
         )
         val facadeClass = loader.loadClass("kettle.sample.Registry\$package\$")
         val moduleClass = loader.loadClass("kettle.sample.Registry\$")
-        facadeClass.getMethod("listOf", moduleClass, Any::class.java, Any::class.java)
+        facadeClass
+            .getMethod("listOf", moduleClass, Any::class.java, Any::class.java)
             .invoke(
                 facadeClass.getField("MODULE\$").get(null),
                 moduleClass.getField("MODULE\$").get(null),
@@ -240,7 +289,8 @@ class ObjectTypeFacadeForwarderTest {
 
     @Test
     fun `an object whose class has no INSTANCE field is skipped without an exception`() {
-        val result = ModuleFacadeRuntimeBacking.apply(specOf(describe), hostClassBytes = hostLookup(withInstance = false))
+        val result = ModuleFacadeRuntimeBacking
+            .apply(specOf(describe), hostClassBytes = hostLookup(withInstance = false))
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers shouldHaveSize 1
         result.value.skippedMembers.single() shouldContain "INSTANCE"
@@ -248,7 +298,9 @@ class ObjectTypeFacadeForwarderTest {
 
     @Test
     fun `an object class that cannot be read is skipped without an exception`() {
-        val result = ModuleFacadeRuntimeBacking.apply(specOf(registryFn)) { name -> ifOrNull(name == hostKt) { hostKtBytes() } }
+        val result = ModuleFacadeRuntimeBacking.apply(specOf(registryFn)) { name ->
+            ifOrNull(name == hostKt) { hostKtBytes() }
+        }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers shouldHaveSize 1
     }
@@ -270,7 +322,10 @@ class ObjectTypeFacadeForwarderTest {
                         name = NES("describe"),
                         returnType = Scala3TypeRef.STRING,
                         receiverParam = Scala3Param(NES("self"), objectType),
-                        params = [Scala3Param(NES("s"), Scala3TypeRef.STRING), Scala3Param(NES("n"), Scala3TypeRef.INT)],
+                        params = [
+                            Scala3Param(NES("s"), Scala3TypeRef.STRING),
+                            Scala3Param(NES("n"), Scala3TypeRef.INT),
+                        ],
                         jvmOwnerInternalName = hostKt,
                     ),
                     Scala3DefDef(

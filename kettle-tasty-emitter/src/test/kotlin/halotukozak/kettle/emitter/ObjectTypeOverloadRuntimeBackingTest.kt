@@ -23,7 +23,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -119,15 +118,35 @@ class ObjectTypeOverloadRuntimeBackingTest {
         classWriter(Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, holder.toString()),
     ) {
         constructor()
-        with(visitMethod(Opcodes.ACC_PUBLIC, "take", "(${hostRegistry}ILjava/lang/String;)Ljava/lang/String;", null, null)) {
+        with(
+            visitMethod(
+                Opcodes.ACC_PUBLIC,
+                "take",
+                "(${hostRegistry}ILjava/lang/String;)Ljava/lang/String;",
+                null,
+                null,
+            ),
+        ) {
             visitCode()
             visitVarInsn(Opcodes.ILOAD, 2)
             visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/String", "valueOf", "(I)Ljava/lang/String;", false)
             visitVarInsn(Opcodes.ALOAD, 3)
-            visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false)
+            visitMethodInsn(
+                Opcodes.INVOKEVIRTUAL,
+                "java/lang/String",
+                "concat",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+                false,
+            )
             visitVarInsn(Opcodes.ALOAD, 1)
             visitMethodInsn(Opcodes.INVOKEVIRTUAL, registry.toString(), "label", "()Ljava/lang/String;", false)
-            visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false)
+            visitMethodInsn(
+                Opcodes.INVOKEVIRTUAL,
+                "java/lang/String",
+                "concat",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+                false,
+            )
             visitInsn(Opcodes.ARETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -145,7 +164,13 @@ class ObjectTypeOverloadRuntimeBackingTest {
             visitMethodInsn(Opcodes.INVOKEVIRTUAL, registry.toString(), "label", "()Ljava/lang/String;", false)
             visitVarInsn(Opcodes.ALOAD, 2)
             visitMethodInsn(Opcodes.INVOKEVIRTUAL, registry.toString(), "label", "()Ljava/lang/String;", false)
-            visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false)
+            visitMethodInsn(
+                Opcodes.INVOKEVIRTUAL,
+                "java/lang/String",
+                "concat",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+                false,
+            )
             visitInsn(Opcodes.ARETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -190,12 +215,26 @@ class ObjectTypeOverloadRuntimeBackingTest {
         ),
     ) {
         constructor()
-        with(visitMethod(Opcodes.ACC_PUBLIC, "pick", "(${hostRegistry}Ljava/lang/String;)Ljava/lang/String;", null, null)) {
+        with(
+            visitMethod(
+                Opcodes.ACC_PUBLIC,
+                "pick",
+                "(${hostRegistry}Ljava/lang/String;)Ljava/lang/String;",
+                null,
+                null,
+            ),
+        ) {
             visitCode()
             visitVarInsn(Opcodes.ALOAD, 2)
             visitVarInsn(Opcodes.ALOAD, 1)
             visitMethodInsn(Opcodes.INVOKEVIRTUAL, registry.toString(), "label", "()Ljava/lang/String;", false)
-            visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false)
+            visitMethodInsn(
+                Opcodes.INVOKEVIRTUAL,
+                "java/lang/String",
+                "concat",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+                false,
+            )
             visitInsn(Opcodes.ARETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -260,16 +299,20 @@ class ObjectTypeOverloadRuntimeBackingTest {
         val module = moduleClass.getField("MODULE\$").get(null)
 
         // the original host members are untouched
-        holderClass.getMethod("take", hostClass, Int::class.javaPrimitiveType, String::class.java)
+        holderClass
+            .getMethod("take", hostClass, Int::class.javaPrimitiveType, String::class.java)
             .invoke(instance, hostClass.getField("INSTANCE").get(null), 7, "-") shouldEqual "7-registry"
 
         // parameter position, an Int and a String next to the object
-        holderClass.getMethod("take", moduleClass, Int::class.javaPrimitiveType, String::class.java)
+        holderClass
+            .getMethod("take", moduleClass, Int::class.javaPrimitiveType, String::class.java)
             .invoke(instance, module, 7, "-") shouldEqual "7-registry"
         // return position: the module singleton, not the host instance
-        val returned = holderClass.getMethod("give", Int::class.javaPrimitiveType).also {
-            it.returnType shouldBe moduleClass
-        }.invoke(instance, 3)
+        val returned = holderClass
+            .getMethod("give", Int::class.javaPrimitiveType)
+            .also {
+                it.returnType shouldEqual moduleClass
+            }.invoke(instance, 3)
         returned.shouldNotBeNull() shouldBeSameInstanceAs module
         // control: two parameters of the same type
         holderClass.getMethod("both", moduleClass, moduleClass).invoke(instance, module, module) shouldEqual
@@ -301,7 +344,7 @@ class ObjectTypeOverloadRuntimeBackingTest {
         val impl = loader.loadClass("kettle.sample.PickerImpl").getDeclaredConstructor().newInstance()
 
         val bridge = pickerClass.getMethod("pick", moduleClass, String::class.java)
-        bridge.isDefault shouldBe true
+        bridge.isDefault shouldEqual true
         bridge.invoke(impl, moduleClass.getField("MODULE\$").get(null), "x:") shouldEqual "x:registry"
     }
 
@@ -341,7 +384,8 @@ class ObjectTypeOverloadRuntimeBackingTest {
         )
         val holderClass = loader.loadClass("kettle.sample.Holder")
         val module = loader.loadClass("kettle.sample.Registry\$").getField("MODULE\$").get(null)
-        holderClass.getMethod("give", Int::class.javaPrimitiveType)
+        holderClass
+            .getMethod("give", Int::class.javaPrimitiveType)
             .invoke(holderClass.getDeclaredConstructor().newInstance(), 1) shouldBeSameInstanceAs module
     }
 
@@ -369,7 +413,9 @@ class ObjectTypeOverloadRuntimeBackingTest {
 
     @Test
     fun `a malformed overload line is rejected as an unreadable spec`() {
-        val text = RuntimeBackingSpec.render(specOf(holder, takeOverload)).lines()
+        val text = RuntimeBackingSpec
+            .render(specOf(holder, takeOverload))
+            .lines()
             .joinToString("\n") { if (it.startsWith("objecttypeoverload ")) "objecttypeoverload take" else it }
         val failure = runCatching { RuntimeBackingSpec.parse(text) }.exceptionOrNull()
         failure.shouldBeInstanceOf<IllegalArgumentException>()
@@ -410,7 +456,8 @@ class ObjectTypeOverloadRuntimeBackingTest {
                 ),
             ],
         )
-        val spec = RuntimeBackingSpec.allFor(Scala3ClassUnit(pkg, NES("Holder"), classDef))
+        val spec = RuntimeBackingSpec
+            .allFor(Scala3ClassUnit(pkg, NES("Holder"), classDef))
             .filterIsInstance<RuntimeBackingSpec.ObjectTypeOverloadRoot>()
             .single()
 
@@ -434,7 +481,8 @@ class ObjectTypeOverloadRuntimeBackingTest {
                 ),
             ],
         )
-        val spec = RuntimeBackingSpec.allFor(Scala3ClassUnit(pkg, NES("Picker"), traitDef))
+        val spec = RuntimeBackingSpec
+            .allFor(Scala3ClassUnit(pkg, NES("Picker"), traitDef))
             .filterIsInstance<RuntimeBackingSpec.ObjectTypeOverloadRoot>()
             .single()
         spec.objectTypeOverloads.single().descriptor shouldEqual
@@ -456,7 +504,8 @@ class ObjectTypeOverloadRuntimeBackingTest {
                 ),
             ],
         )
-        RuntimeBackingSpec.allFor(Scala3ClassUnit(pkg, NES("Plain"), classDef))
+        RuntimeBackingSpec
+            .allFor(Scala3ClassUnit(pkg, NES("Plain"), classDef))
             .filterIsInstance<RuntimeBackingSpec.ObjectTypeOverloadRoot>()
             .shouldBeEmpty()
     }

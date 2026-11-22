@@ -30,7 +30,7 @@ import halotukozak.kettle.util.reason
  * skipped with a reason, never emitted as a call that cannot link.
  */
 internal object ObjectTypeOverloadRuntimeBacking {
-    private val SCALA_MODULE_SUFFIX = '$'
+    private const val SCALA_MODULE_SUFFIX = '$'
 
     /** True when [facade] is the module class of the object whose own class [host] names (`LX$;` against `LX;`). */
     fun isModuleOf(facade: Type, host: Type): Boolean = facade.sort == Type.Sort.OBJECT &&
