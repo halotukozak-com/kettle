@@ -17,7 +17,6 @@ inline fun <reified B> Option<*>.filterIsInstance(): Option<B> =
         }
     }
 
-@Suppress("UNCHECKED_CAST")
 inline fun <K, reified R> Map<K, Any?>.filterIsInstance(): Map<K, R> =
     filterValues { it is R } as Map<K, R>
 
