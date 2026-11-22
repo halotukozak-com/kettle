@@ -17,3 +17,6 @@ Status: delivered in PR #265 (merge ef215bd1c) for the derived-jar probe only. W
 
 ## Not measured
 x64 runner; the native scala-cli binary on the runner (the offline check used the JVM distribution).
+
+## Closure note (2026-11-22)
+Closed by the user's instruction to close what can be closed. The unmet truths are covered as follows: the `export --mill` launcher pair is the one named exception documented by 237-06 (scala-cli downloads it itself, own networked step); `export --sbt` ran blocked and green in 237-06 (macOS locally, `test-launchers` on the runner in main run 45051933265). The showcase `maven-metadata.xml` lines and an x64 runner measurement remain unaddressed and are not claimed.

@@ -687,7 +687,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 169: PUBLIC-AUDIT-01** (v0.24) — public-readiness audit.
 - [x] **Phase 170: COORDS-01** (v0.24) — publishing coordinates. — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [x] **Phase 226: KTLINT-02** (v0.24) — bump ktlint 1.8.0 to 2.0.0-ALPHA-4 and empty `config/ktlint/unparseable.txt` (195 files today); drafted 2026-11-18, supersedes backlog 999.10; the bump itself waits for the window after Phase 151 closes (user decision 2026-11-15, `alpha-after-151`); only plan 226-01 (spike) may run earlier.
-- [ ] **Phase 237: CI-NONET-01** (v0.24) — zero network access at test time for launcher tests; downloads move to checked, cached setup steps (user decision 2026-11-20).
+- [x] **Phase 237: CI-NONET-01** (v0.24) — zero network access at test time for launcher tests; downloads move to checked, cached setup steps (user decision 2026-11-20).
 
 - [ ] **Phase 171: SITE-SCAFFOLD-01** (v0.31) — Astro Starlight scaffold and the docs-to-site sync.
 - [ ] **Phase 172: SITE-CONTENT-01** (v0.31) — guide content, sidebar and the broken-link gate.
@@ -1736,7 +1736,7 @@ Plans:
 - [x] 237-01-PLAN.md — inventory of network accesses at test time (measurement only)
 - [x] 237-02-PLAN.md — sbt boot closure plus the shared prefetch tooling and PR test-selection rules (does not need PR #252) — merged #258; green main run 45002469073 on 3ddb23f0d
 - [x] 237-03-PLAN.md — Mill distribution, toolchain and launcher pin; removes the silent Mill fallback (starts after PR #252 merges) — merged #261; green main run 45002469073 on 3ddb23f0d
-- [ ] 237-04-PLAN.md — scala-cli and coursier seed; measures the unmeasured scala-cli export classes
+- [x] 237-04-PLAN.md — scala-cli and coursier seed; measures the unmeasured scala-cli export classes
 - [x] 237-05-PLAN.md — Gradle wrapper checksums and plugin seed
 - [x] 237-06-PLAN.md — offline gate for the launcher suites
 
