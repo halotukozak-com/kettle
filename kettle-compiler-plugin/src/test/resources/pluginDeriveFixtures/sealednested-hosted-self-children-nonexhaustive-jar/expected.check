@@ -1,1 +1,1 @@
-PLACEHOLDER
+It would fail on pattern case: _: kettle.sample.Breaker.State.HalfOpen

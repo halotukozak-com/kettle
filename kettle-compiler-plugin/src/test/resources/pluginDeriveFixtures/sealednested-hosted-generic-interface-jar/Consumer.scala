@@ -6,8 +6,8 @@ import scala.deriving.Mirror
 
 object Consumer:
   def describe(d: Sched.Decision[String, String]): String = d match
-    case c: Sched.Decision.Continue[?, ?] => "continue:" + c.output + ":" + c.delay
-    case x: Sched.Decision.Done[?, ?]     => "done:" + x.output
+    case c: Sched.Decision.Continue[String, String] => "continue:" + d.output + ":" + c.delay
+    case x: Sched.Decision.Done[String, String]     => "done:" + d.output
 
   def run: String =
     val s = new Sched[String, String]()

@@ -41,7 +41,9 @@ class HostedSealedMappingTest {
         simpleName = NES("State"),
         shape = KPlainClass(
             isSealed = true,
-            sealedSubclasses = children.map { KSealedSubclass(KTypeRef(PKG, NES("CircuitBreaker.State.${it.simpleName}")), isTopLevel = false) },
+            sealedSubclasses = children.map {
+                KSealedSubclass(KTypeRef(PKG, NES("CircuitBreaker.State.${it.simpleName}")), isTopLevel = false)
+            },
         ),
         isAbstract = true,
         nested = children.toList(),
@@ -70,8 +72,9 @@ class HostedSealedMappingTest {
         stateDef.annotations shouldHaveSize 3
         stateDef.annotations.forAll { annotation ->
             val type = annotation.argument.shouldBeInstanceOf<TypeArg>().type
-            type.owner.shouldNotBeNull().owner.shouldNotBeNull().simpleName shouldEqual NES("CircuitBreaker")
-            type.owner.shouldNotBeNull().simpleName shouldEqual NES("State")
+            val stateRef = type.owner.shouldNotBeNull()
+            stateRef.simpleName shouldEqual NES("State")
+            stateRef.owner.shouldNotBeNull().simpleName shouldEqual NES("CircuitBreaker")
         }
     }
 

@@ -2,6 +2,7 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KModule
+import halotukozak.kettle.model.intermediate.KSealedSubclass
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
@@ -113,6 +114,15 @@ public class KotlinToScala3Mapper {
      * declaration referencing such a nested type is refused too, instead of silently carrying a dangling
      * reference to a type that was never written anywhere. */
     internal val refusedNestedTypeNames: MutableSet<NonEmptyString> = []
+
+    /** Dot-qualified Kotlin names (e.g. `"pkg.Outer.State.Closed"`) of nested classes and objects that were
+     * hosted successfully so far. A sealed class declared inside another class may list a child only when that
+     * child is in this set, so a `@Child` never points at a declaration that was not emitted. */
+    internal val hostedNestedNames: MutableSet<NonEmptyString> = []
+
+    /** Whether [child] is top-level or a nested declaration already hosted by this mapper. */
+    internal fun isEmittableChild(child: KSealedSubclass): Boolean =
+        child.isTopLevel || child.type.dottedName in hostedNestedNames
 
     /** Every top-level class in the module being mapped, keyed by [KClassDecl.fullName] — built once per
      * [mapModule] call so [sealedChildMappingFailureReason] can look up a sealed subclass's own declaration,
