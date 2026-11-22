@@ -1076,7 +1076,7 @@ Plans:
 
 Plans:
 - [ ] 208-01-PLAN.md — measure and classify the 13 default-arg refusals (declared-wins vs Long/Duration pair), probe a unique-JVM-name overload, verdict for 02/03
-- [ ] 208-02-PLAN.md — a synthesized default overload whose signature a declared overload already occupies is dropped silently, as Kotlin resolves it (raceN and parZip, 10 of 13)
+- [x] 208-02-PLAN.md — a synthesized default overload whose signature a declared overload already occupies is dropped silently, as Kotlin resolves it (raceN and parZip, 10 of 13)
 - [ ] 208-03-PLAN.md — the fixedRate Long/Duration pair (3 of 13): lift by the measured mechanism, or write up as a proposed intended negative for approval (gated on the 208-01 verdict and merged 208-02)
 - [ ] 208-04-PLAN.md — closure: census re-run on three legs, real arrow-fx-coroutines smoke omitting the defaulted argument, docs section 5, baseline check
 
