@@ -8,6 +8,7 @@ import halotukozak.kettle.model.intermediate.KInterface
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
@@ -77,6 +78,11 @@ class DefaultArgumentMappingTest {
     // topLevelFunctions helper shape.
     private fun mapFileTopLevel(fn: KFunctionDecl): MappedModule {
         val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = [fn])
+        return KModule([file]).mapped()
+    }
+
+    private fun mapFileTopLevelFunctions(functions: List<KFunctionDecl>): MappedModule {
+        val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = functions)
         return KModule([file]).mapped()
     }
 
@@ -274,7 +280,7 @@ class DefaultArgumentMappingTest {
     }
 
     @Test
-    fun `a new subset overload colliding with a declared overload is refused, every other sibling survives`() {
+    fun `a new subset overload with the call shape of a declared overload is dropped silently, every other sibling survives`() {
         // pick(x, y) is declared first; pick(a, b = true, c = 1.0, d) second. b: Boolean and c: Double are
         // distinct from a: Int and d: String, so only the drop-both-b-and-c sibling erases the same as the
         // declared overload.
@@ -299,9 +305,7 @@ class DefaultArgumentMappingTest {
         )
         val result = mapHolderWithFunctions([declared, withDefaults])
 
-        val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
-        val rendered = refusal.render()
-        rendered shouldContain "kettle.sample.Holder.pick"
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
 
         val overloads = result.methods().filter { it.name == NES("pick") }
         overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
@@ -676,7 +680,8 @@ class DefaultArgumentMappingTest {
     @Test
     fun `a declared overload wins over a synthesized one with the same erasure regardless of declaration order`() {
         // The suffix sibling run(label) is synthesized from a defaulted trailing parameter and declared
-        // textually before the real run(other), which happens to erase to the identical JVM signature.
+        // textually before the real run(other), which has the identical JVM signature and the same Scala
+        // parameter types: the declared one is the call, so the sibling is dropped without a diagnostic.
         val result = mapHolderWithFunctions(
             [
                 KFunctionDecl(
@@ -703,8 +708,7 @@ class DefaultArgumentMappingTest {
         val survivor = sameErasure.single()
         survivor.params.map { it.name.toString() } shouldEqual ["other"]
         (survivor.synthesis as? Scala3DefaultForward).shouldBeNull()
-        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.DEFAULT_ARGUMENT
-        refusal.render() shouldContain "kettle.sample.Holder.run"
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
 
         // Same precedence, trailing-block shape: run2(label = default, block = default) synthesizes a
         // block-only candidate that erases the same as the real run2(block) declared after it.
@@ -732,5 +736,74 @@ class DefaultArgumentMappingTest {
             sameErasure2 shouldHaveSize 1
         }
         (sameErasure2.single().synthesis as? Scala3DefaultForward).shouldBeNull()
+    }
+
+    @Test
+    fun `a facade overload pair where the omitted-parameter call is the declared overload derives without a refusal`() {
+        // race(fa, fb) next to race(ctx = default, fa, fb): two different top-level functions of one file
+        // facade, with differently named type parameters. Omitting ctx is the declared overload's own call.
+        val declared = KFunctionDecl(
+            NES("race"),
+            KTypeRef.STRING,
+            typeParameters = [KTypeParam(NES("A")), KTypeParam(NES("B"))],
+            valueParameters = [
+                KValueParam(NES("fa"), KTypeRef.typeParameter(NES("A"))),
+                KValueParam(NES("fb"), KTypeRef.typeParameter(NES("B"))),
+            ],
+        )
+        val withDefault = KFunctionDecl(
+            NES("race"),
+            KTypeRef.STRING,
+            typeParameters = [KTypeParam(NES("X")), KTypeParam(NES("Y"))],
+            valueParameters = [
+                KValueParam(NES("ctx"), KTypeRef.LONG, hasDefault = true),
+                KValueParam(NES("fa"), KTypeRef.typeParameter(NES("X"))),
+                KValueParam(NES("fb"), KTypeRef.typeParameter(NES("Y"))),
+            ],
+            location = KSourceLocation(NES("Race.kt"), 9),
+        )
+        val sibling = KFunctionDecl(
+            NES("other"),
+            KTypeRef.STRING,
+            valueParameters = [KValueParam(NES("n"), KTypeRef.INT)],
+        )
+        val result = mapFileTopLevelFunctions([declared, withDefault, sibling])
+
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
+        val overloads = result.facadeMethods().filter { it.name == NES("race") }
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual [["fa", "fb"], ["ctx", "fa", "fb"]]
+        overloads.forAll { it.synthesis.shouldBeNull() }
+        result.facadeMethods().map { it.name.toString() } shouldEqual ["race", "race", "other"]
+    }
+
+    @Test
+    fun `an erasure-equal declared overload with different Scala parameter types still refuses the synthesized one`() {
+        // pick[T](x: T, n: Int) erases to (Object, int), the same as the call that omits ctx from
+        // pick(ctx = default, x: Any, n: Int), but T and Any are different Scala types.
+        val declared = KFunctionDecl(
+            NES("pick"),
+            KTypeRef.STRING,
+            typeParameters = [KTypeParam(NES("T"))],
+            valueParameters = [
+                KValueParam(NES("x"), KTypeRef.typeParameter(NES("T"))),
+                KValueParam(NES("n"), KTypeRef.INT),
+            ],
+        )
+        val withDefault = KFunctionDecl(
+            NES("pick"),
+            KTypeRef.STRING,
+            valueParameters = [
+                KValueParam(NES("ctx"), KTypeRef.LONG, hasDefault = true),
+                KValueParam(NES("x"), KTypeRef.ANY),
+                KValueParam(NES("n"), KTypeRef.INT),
+            ],
+            location = KSourceLocation(NES("Pick.kt"), 4),
+        )
+        val result = mapFileTopLevelFunctions([declared, withDefault])
+
+        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.DEFAULT_ARGUMENT
+        refusal.render() shouldContain "Ext.pick"
+        result.facadeMethods().map { m -> m.params.map { it.name.toString() } } shouldEqual
+            [["x", "n"], ["ctx", "x", "n"]]
     }
 }

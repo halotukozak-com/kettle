@@ -7,7 +7,9 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.model.scala3.scalaJvmName
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
 
@@ -69,45 +71,89 @@ internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: No
 
 /**
  * The mandatory erased-signature collision guard for synthesized default-argument overloads. Two Scala
- * overloads whose JVM-erased
- * parameter lists are identical cannot both exist on one class; emitting both produces ambiguous or
- * outright invalid bytecode. Removes any SYNTHESIZED default overload (`synthesis is Scala3DefaultForward`)
- * whose [halotukozak.kettle.mapper.jvmOverloadKey] duplicates an earlier entry's, and refuses it with a located
- * diagnostic -- skip with warning, never abort. A declared overload always wins over a synthesized
- * one with the same erasure, regardless of declaration order; two declared overloads are both kept,
- * as before.
+ * overloads whose JVM-erased parameter lists are identical cannot both exist on one class; emitting both
+ * produces ambiguous or outright invalid bytecode. A SYNTHESIZED default overload
+ * (`synthesis is Scala3DefaultForward`) whose [halotukozak.kettle.mapper.jvmOverloadKey] is already occupied
+ * is left out of the result, with one of three outcomes:
  *
- * Deliberately compares JVM ERASURE, not `Scala3TypeRef` structural equality the way
+ * - kept: its key is free;
+ * - dropped silently: a DECLARED overload occupies the key and has the same Scala call shape
+ *   ([sameScalaCallShape]), so omitting the parameter reaches that declared overload, as it does in Kotlin
+ *   where a candidate that needs no default wins;
+ * - refused with a located diagnostic -- skip with warning, never abort: an earlier synthesized overload
+ *   occupies the key, a declared one does with different Scala parameter types, or the overload is a
+ *   constructor (constructor omissions always refuse).
+ *
+ * A declared overload always wins over a synthesized one with the same erasure, regardless of declaration
+ * order; two declared overloads are both kept.
+ *
+ * The collision itself is decided on JVM ERASURE, not on `Scala3TypeRef` structural equality the way
  * [resolveOperatorAliasCollisions] does: two structurally distinct Scala3TypeRefs can erase
  * identically (a type-parameter reference and `Any`, `Box[String]` and `Box[Int]`), and only the
  * erased form determines whether the JVM accepts both methods.
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
 internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
-    val declaredKeys = filter { it.synthesis !is Scala3DefaultForward }.mapTo(mutableSetOf()) { it.jvmOverloadKey }
+    val declaredByKey = filter { it.synthesis !is Scala3DefaultForward }.groupBy { it.jvmOverloadKey }
 
     val seen = mutableSetOf<NonEmptyString>()
     return buildList {
         for (def in this@resolveDefaultOverloadCollisions) {
             val key = def.jvmOverloadKey
+            val declared = declaredByKey[key]
             when {
-                def.synthesis is Scala3DefaultForward && (key in seen || key in declaredKeys) -> {
-                    mapper.refuse(
-                        UnsupportedConstruct.DEFAULT_ARGUMENT,
-                        "function",
-                        ownerFullName dot def.name,
-                        "omitting its defaulted parameter would produce the JVM signature $key, which another " +
-                            "overload of the same name already occupies; that specific overload is skipped and " +
-                            "the parameter must be supplied explicitly",
-                    )
-                }
-
-                else -> {
+                def.synthesis !is Scala3DefaultForward || (declared == null && key !in seen) -> {
                     seen += key
                     this += def
                 }
+
+                declared == null || def.name.isConstructor || declared.none { it.sameScalaCallShape(def) } ->
+                    mapper.refuseDefaultCollision(ownerFullName, def, key)
             }
         }
+    }
+}
+
+context(location: KSourceLocation)
+private fun KotlinToScala3Mapper.refuseDefaultCollision(
+    ownerFullName: NonEmptyString,
+    def: Scala3DefDef,
+    key: NonEmptyString,
+) {
+    refuse(
+        UnsupportedConstruct.DEFAULT_ARGUMENT,
+        "function",
+        ownerFullName dot def.name,
+        "omitting its defaulted parameter would produce the JVM signature $key, which another " +
+            "overload of the same name already occupies; that specific overload is skipped and " +
+            "the parameter must be supplied explicitly",
+    )
+}
+
+/**
+ * True when a Scala caller cannot tell `this` and [other] apart: the same number of type parameters, the same
+ * suspend-ness, and equal context, receiver and value parameter types once each side's type parameters are
+ * renamed by position.
+ */
+private fun Scala3DefDef.sameScalaCallShape(other: Scala3DefDef): Boolean = typeParams.size == other.typeParams.size &&
+    (suspendClause != null) == (other.suspendClause != null) &&
+    parameterTypesByPosition() == other.parameterTypesByPosition()
+
+private fun Scala3DefDef.parameterTypesByPosition(): List<Scala3TypeRef?> {
+    val names = typeParams.withIndex().associate { (index, param) -> param.name to NES("T$index") }
+    return (listOf(receiverParam) + contextParams + params).map { it?.type?.renamed(names) }
+}
+
+private fun Scala3TypeRef.renamed(names: Map<NonEmptyString, NonEmptyString>): Scala3TypeRef {
+    val args = typeArguments.map { it.renamed(names) }
+    return when (this) {
+        is Scala3TypeRef.TypeParam -> copy(simpleName = names[simpleName] ?: simpleName, typeArguments = args)
+        is Scala3TypeRef.TopLevel -> copy(typeArguments = args)
+        is Scala3TypeRef.Nested -> copy(owner = owner.renamed(names), typeArguments = args)
+        is Scala3TypeRef.Alias -> copy(aliasExpansion = aliasExpansion.renamed(names), typeArguments = args)
+        is Scala3TypeRef.EmptyPackageTopLevel -> copy(typeArguments = args)
+        is Scala3TypeRef.EmptyPackageAlias -> copy(aliasExpansion = aliasExpansion.renamed(names), typeArguments = args)
+        is Scala3TypeRef.UpperBoundedWildcard -> copy(upperBound = upperBound.renamed(names))
     }
 }
 
