@@ -87,7 +87,13 @@ fixed; what Kettle can still do is derive a different method.
 - When the body only needs the class (`is`, `as`, `as?`, `T::class.java` and calls forwarding to such code),
   Kettle derives a variant that takes `using ClassTag[T]` and rewrites the markers to read it. The rewrite covers
   bounded parameters, multi-file facades, `try`/`catch` bodies, marker-bearing anonymous classes and lambdas,
-  default-valued parameters, and string concatenation; targets must be public on the classpath.
+  default-valued parameters, and string concatenation; targets must be public on the classpath. When Kettle
+  derives from Kotlin source (plugin mode), a type check inside a lambda passed to a plain parameter of an inline
+  function (`flatMap { it is B }`) counts as part of the body, because kotlinc inlines that lambda. A lambda of a
+  non-inline function, a `noinline` or `crossinline` parameter, an object expression, a call that delegates to
+  another reified function, and a lambda holding a `when` with three or more branches (which may compile to a
+  switch the rewrite cannot replay) stay refused in plugin mode; derived-jar mode reads the compiled bytes and
+  decides those exactly.
 - The whole function is still refused, on both front ends and before any other mapping, when it keeps a marker
   that a `ClassTag` cannot answer: `typeOf`, member functions, a `vararg` parameter, a superclass generic in a
   type variable (Jackson's `TypeReference<T>`), suspend lambdas, a nullable is-check, and a singleton lambda
