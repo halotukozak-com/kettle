@@ -866,15 +866,21 @@ internal object ModuleFacadeRuntimeBacking {
                         val effectiveHostName = resolved.value
                         val forwarderType = Type.getType(forwarder.descriptor)
                         val hostType = Type.getType(forwarder.hostDescriptor)
-                        val reifiedOps = if (forwarder.reifiedClassParams.isEmpty()) {
-                            null
-                        } else {
-                            when (
+                        val hostBytes = hostClassBytes(forwarder.hostInternalName)
+                        val reifiedOps = when {
+                            forwarder.reifiedClassParams.isEmpty() -> {
+                                null
+                            }
+
+                            hostBytes == null -> {
+                                skippedMembers += "kettle: $moduleInternalName.${forwarder.name}: no bytes for " +
+                                    "${forwarder.hostInternalName}; skipped"
+                                null
+                            }
+
+                            else -> when (
                                 val result = ReifiedClassVariantRewriter.rewrite(
-                                    // resolve above already confirmed the host class has bytes
-                                    @Suppress("ForbiddenMethodCall") requireNotNull(
-                                        hostClassBytes(forwarder.hostInternalName),
-                                    ),
+                                    hostBytes,
                                     effectiveHostName,
                                     forwarder.hostDescriptor,
                                     forwarder.reifiedClassParams,
