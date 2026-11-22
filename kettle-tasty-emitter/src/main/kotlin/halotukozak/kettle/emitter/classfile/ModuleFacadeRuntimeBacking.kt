@@ -866,8 +866,44 @@ internal object ModuleFacadeRuntimeBacking {
                         val effectiveHostName = resolved.value
                         val forwarderType = Type.getType(forwarder.descriptor)
                         val hostType = Type.getType(forwarder.hostDescriptor)
+                        val hostBytes = hostClassBytes(forwarder.hostInternalName)
+                        val reifiedOps = when {
+                            forwarder.reifiedClassParams.isEmpty() -> {
+                                null
+                            }
+
+                            hostBytes == null -> {
+                                skippedMembers += "kettle: $moduleInternalName.${forwarder.name}: no bytes for " +
+                                    "${forwarder.hostInternalName}; skipped"
+                                null
+                            }
+
+                            else -> when (
+                                val result = ReifiedClassVariantRewriter.rewrite(
+                                    hostBytes,
+                                    effectiveHostName,
+                                    forwarder.hostDescriptor,
+                                    forwarder.reifiedClassParams,
+                                    hostClassBytes,
+                                    externalClassBytes,
+                                )
+                            ) {
+                                is ReifiedClassVariantRewriter.Result.Ok -> {
+                                    extraClasses.putAll(result.extraClasses)
+                                    result.ops
+                                }
+
+                                is ReifiedClassVariantRewriter.Result.Skip -> {
+                                    skippedMembers += result.reason
+                                    null
+                                }
+                            }
+                        }
+                        if (forwarder.reifiedClassParams.isNotEmpty() && reifiedOps == null) continue
                         method(forwarder.name, forwarder.descriptor) {
                             when {
+                                reifiedOps != null -> for (fn in reifiedOps) fn(this)
+
                                 forwarder.hostIsStatic -> {
                                     loadArgsBridgingDirect(
                                         forwarderType.argumentTypes,

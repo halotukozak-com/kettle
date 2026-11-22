@@ -87,10 +87,13 @@ fixed; what Kettle can still do is derive a different method.
 - When the body only needs the class (`is`, `as`, `as?`, `T::class.java` and calls forwarding to such code),
   Kettle derives a variant that takes `using ClassTag[T]` and rewrites the markers to read it. The rewrite covers
   bounded parameters, multi-file facades, `try`/`catch` bodies, marker-bearing anonymous classes and lambdas,
-  default-valued parameters, and string concatenation; targets must be public on the classpath.
+  default-valued parameters, and string concatenation; targets must be public on the classpath. A `suspend`
+  function takes the variant too when its body is a tail call to another suspend function (arrow-resilience's
+  `retry`); the tag clause follows the `Continuation` clause.
 - The whole function is still refused, on both front ends and before any other mapping, when it keeps a marker
   that a `ClassTag` cannot answer: `typeOf`, member functions, a `vararg` parameter, a superclass generic in a
-  type variable (Jackson's `TypeReference<T>`), suspend lambdas, a nullable is-check, and a singleton lambda
+  type variable (Jackson's `TypeReference<T>`), suspend lambdas, a `suspend` function that uses the result of
+  a suspend call, a nullable is-check, and a singleton lambda
   reached by instantiation. These are deferred to a later `KType`-based design; they are not shown to be
   impossible.
 

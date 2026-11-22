@@ -4,12 +4,14 @@ import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrClassReference
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
+import org.jetbrains.kotlin.ir.expressions.IrReturn
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
@@ -41,7 +43,9 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  * reified function is therefore only derived by the metadata front end, which reads the inlined bytecode.
  */
 internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
-    get() = reifiedUseScan()?.let { it.found && !it.unclassifiable } == true
+    get() = reifiedUseScan()?.let {
+        it.found && !it.unclassifiable && (!isSuspend || it.suspendCallsOnlyInTail(this))
+    } == true
 
 private fun IrSimpleFunction.reifiedUseScan(): ReifiedUseScan? {
     val reified = typeParameters.filter { it.isReified }.map { it.symbol }.toSet()
@@ -58,6 +62,18 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
     /** Set by a reified use or a construct whose marker shape cannot be told from IR; see [reifiedMarkersAreSimple]. */
     var unclassifiable = false
         private set
+
+    private var suspendCalls = 0
+
+    /**
+     * A suspend host is rewritable only without a state machine: the body is `return <suspend call>` and holds no
+     * other suspend call, so nothing runs after the callee may have returned `COROUTINE_SUSPENDED`.
+     */
+    fun suspendCallsOnlyInTail(function: IrSimpleFunction): Boolean {
+        if (suspendCalls == 0) return true
+        val tail = ((function.body as? IrBlockBody)?.statements?.lastOrNull() as? IrReturn)?.value as? IrCall
+        return suspendCalls == 1 && tail?.symbol?.owner?.isSuspend == true
+    }
 
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
         val operand = expression.typeOperand
@@ -80,6 +96,7 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
 
     override fun visitCall(expression: IrCall): IrExpression {
         markReifiedCallee(expression.symbol.owner.hasReifiedTypeParameter)
+        if (expression.symbol.owner.isSuspend) suspendCalls++
         return super.visitCall(expression)
     }
 

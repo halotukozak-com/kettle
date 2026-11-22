@@ -99,8 +99,40 @@ internal object AsmClassFacts {
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
         return (listOf(host) + variants).all { method ->
             method.instructions.all { insn -> insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes) }
-        }
+        } && host.suspendCallsOnlyInTailPosition()
     }
+
+    /**
+     * A suspend host is rewritable only when it has no state machine: an `inline` suspend function compiles to a
+     * plain body, so a suspend call whose result is used again would carry `COROUTINE_SUSPENDED` into the code
+     * after it. At most one call that takes the trailing `Continuation` is accepted, and it must be followed by
+     * `areturn` (inline markers aside), as in a function that forwards to another suspend function.
+     */
+    private fun MethodNode.suspendCallsOnlyInTailPosition(): Boolean {
+        if (!desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)) return true
+        val calls = instructions.filterIsInstance<MethodInsnNode>().filter { it.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) }
+        return calls.size <= 1 && calls.all { it.nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.ARETURN }
+    }
+
+    private fun MethodInsnNode.nextRealInsnSkippingInlineMarkers(): AbstractInsnNode? {
+        var next = this.next
+        while (next != null) {
+            when {
+                next.opcode < 0 -> next = next.next
+
+                next is MethodInsnNode && next.owner == INLINE_MARKER -> next = next.next
+
+                (next is InsnNode && next.opcode in Opcodes.ICONST_0..Opcodes.ICONST_5) ||
+                    (next is IntInsnNode && next.opcode == Opcodes.BIPUSH) ->
+                    if (next.next.isInlineMarkerCall()) next = next.next else return next
+
+                else -> return next
+            }
+        }
+        return null
+    }
+
+    private fun AbstractInsnNode?.isInlineMarkerCall(): Boolean = this is MethodInsnNode && owner == INLINE_MARKER
 
     private fun readNode(bytes: ByteArray): ClassNode = ClassNode().also {
         ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
@@ -228,6 +260,8 @@ internal object AsmClassFacts {
     private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
     private const val STRING_CONCAT_FACTORY = "java/lang/invoke/StringConcatFactory"
     private const val REIFIED_MARKER = "reifiedOperationMarker"
+    private const val INLINE_MARKER = "kotlin/jvm/internal/InlineMarker"
+    private const val SUSPEND_DESCRIPTOR_TAIL = "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
     private const val INSTANCE_FIELD = "INSTANCE"
     private const val NEED_CLASS_REIFICATION = "needClassReification"
     private const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
