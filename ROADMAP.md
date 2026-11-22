@@ -1150,7 +1150,7 @@ Plans:
 - [ ] 212-02-PLAN.md — seal hosted sealed types whose children are nested in the sealed type itself (State, OpeningStrategy, Decision)
 - [ ] 212-03-PLAN.md — seal hosted sealed types whose children are siblings in the same outer class (Value, TargetWithFoci)
 - [ ] 212-04-PLAN.md — closure: combined smoke, docs, baseline ratchet, census re-measurement
-- [ ] 212-05-PLAN.md — conditional (child nested in an unrelated class); not planned unless the user rejects the intended negative
+- [ ] 212-05-PLAN.md — a sealed type whose child is declared in an unrelated class: measured as representable (user chose measure-first); small-to-medium, one PR, after 212-02 and 212-03 provide the registry of hosted children
 
 
 ### Phase 213: ARROW-EXTPROP-01 — Extension Property
