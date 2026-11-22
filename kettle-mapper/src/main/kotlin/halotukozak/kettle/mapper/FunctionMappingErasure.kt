@@ -183,7 +183,7 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
     ownerIsValueClass: Boolean,
 ): List<NonEmptyString> {
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && jvmOwnerIsStatic &&
-        !ownerIsValueClass && !isSuspend && !isAbstract && contextParameters.isEmpty() &&
+        !ownerIsValueClass && !isAbstract && contextParameters.isEmpty() &&
         valueParameters.none { it.isVararg }
     return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
 }

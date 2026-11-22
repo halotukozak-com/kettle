@@ -33,6 +33,13 @@ def pinned_paths(manifest):
     return {path for path, _, _ in entries}
 
 
+GRADLE_MANIFESTS = ("gradle-libs", "gradle-plugins")
+
+
+def gradle_pinned_paths():
+    return set().union(*(pinned_paths(manifest) for manifest in GRADLE_MANIFESTS))
+
+
 class EveryMatrixLegIsPinned(unittest.TestCase):
     def test_matrix_is_not_empty(self):
         self.assertTrue(matrix_versions())
@@ -135,6 +142,98 @@ class ScalaCliClosureIsPinned(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertNotIn("maven-metadata", path)
                 self.assertNotIn("SNAPSHOT", path)
+
+
+WRAPPERS = {
+    "root": REPO / "gradle" / "wrapper" / "gradle-wrapper.properties",
+    "showcase": REPO / "examples" / "feature-showcase" / "kotlin-lib" / "gradle" / "wrapper" / "gradle-wrapper.properties",
+}
+SETTINGS_FIXTURE = REPO / "kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleSampleProject.kt"
+FOOJAY_MARKER = (
+    "org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin"
+    "/{v}/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin-{v}.pom"
+)
+
+
+def wrapper_properties(name):
+    pairs = (line.split("=", 1) for line in WRAPPERS[name].read_text(encoding="utf-8").splitlines() if "=" in line)
+    return {key: value for key, value in pairs}
+
+
+class GradleDistributionsAreChecksummed(unittest.TestCase):
+    """The wrapper verifies the zip itself, but only when the properties file carries the digest."""
+
+    def test_every_wrapper_carries_a_sha256_for_the_zip_it_downloads(self):
+        for name in WRAPPERS:
+            properties = wrapper_properties(name)
+            with self.subTest(wrapper=name):
+                self.assertRegex(properties.get("distributionSha256Sum", ""), r"[0-9a-f]{64}")
+                self.assertRegex(properties["distributionUrl"], r"/gradle-\d+\.\d+(\.\d+)?-bin\.zip$")
+
+    def test_the_wrappers_do_not_add_a_retry(self):
+        for name in WRAPPERS:
+            properties = wrapper_properties(name)
+            with self.subTest(wrapper=name):
+                self.assertEqual(properties["retries"], "0")
+
+
+class GradlePluginClosureIsPinned(unittest.TestCase):
+    """Nested TestKit builds resolve their plugins from the seed; none of them may reach the plugin portal."""
+
+    def test_the_manifests_exist_and_say_where_their_digests_came_from(self):
+        for manifest in GRADLE_MANIFESTS:
+            with self.subTest(manifest=manifest):
+                self.assertTrue((PINS / f"{manifest}.tsv").is_file())
+                provenance, entries = prefetch_pins.parse_manifest(PINS / f"{manifest}.tsv")
+                self.assertTrue(provenance)
+                self.assertTrue(entries)
+
+    def test_the_mirror_served_manifest_says_it_is_not_independent(self):
+        provenance, _ = prefetch_pins.parse_manifest(PINS / "gradle-libs.tsv")
+        self.assertTrue(provenance.startswith("mirror-served, NOT independent"))
+
+    def test_no_file_is_pinned_in_both_manifests_with_a_different_digest(self):
+        digests = {}
+        for manifest in GRADLE_MANIFESTS:
+            _, entries = prefetch_pins.parse_manifest(PINS / f"{manifest}.tsv")
+            for path, _, digest in entries:
+                self.assertEqual(digests.setdefault(path, digest), digest, path)
+
+    def test_the_foojay_resolver_the_sample_projects_apply_is_pinned_with_its_marker(self):
+        version = re.search(
+            r'foojay-resolver-convention"\) version "([^"]+)"', SETTINGS_FIXTURE.read_text(encoding="utf-8")
+        ).group(1)
+        self.assertIn(FOOJAY_MARKER.format(v=version), gradle_pinned_paths())
+
+    def test_the_kotlin_plugin_marker_of_the_matrix_kotlin_version_is_pinned(self):
+        values = scala_legs.parse_properties((REPO / "gradle.properties").read_text(encoding="utf-8"))
+        version = values["kettleKotlinVersion"]
+        marker = f"org/jetbrains/kotlin/jvm/org.jetbrains.kotlin.jvm.gradle.plugin/{version}/org.jetbrains.kotlin.jvm.gradle.plugin-{version}.pom"
+        self.assertIn(marker, gradle_pinned_paths())
+
+    def test_every_pinned_file_is_the_same_for_all_architectures(self):
+        for manifest in GRADLE_MANIFESTS:
+            _, entries = prefetch_pins.parse_manifest(PINS / f"{manifest}.tsv")
+            with self.subTest(manifest=manifest):
+                self.assertEqual({arch for _, arch, _ in entries}, {"any"})
+
+    def test_no_pin_names_a_file_the_repository_rewrites_in_place(self):
+        for path in gradle_pinned_paths():
+            with self.subTest(path=path):
+                self.assertNotIn("maven-metadata", path)
+                self.assertNotIn("SNAPSHOT", path)
+
+    def test_no_pin_names_a_module_a_test_publishes_itself(self):
+        for path in gradle_pinned_paths():
+            with self.subTest(path=path):
+                self.assertFalse(path.startswith(("com/halotukozak/", "com/example/")))
+
+    def test_every_workflow_that_runs_gradle_plugin_tests_or_the_showcase_prefetches_the_gradle_seed(self):
+        for workflow in WORKFLOWS.glob("*.yml"):
+            text = workflow.read_text(encoding="utf-8")
+            if ":kettle-gradle-plugin:test" in text or "feature-showcase/kotlin-lib" in text:
+                with self.subTest(workflow=workflow.name):
+                    self.assertIn("./.github/actions/gradle-prefetch", text)
 
 
 if __name__ == "__main__":
