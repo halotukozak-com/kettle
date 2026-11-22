@@ -2,7 +2,7 @@ package kettle.consumer.ktypegiven
 
 import halotukozak.kettle.runtime.reflect.KTypeOf
 import java.util.{List as JList, Map as JMap, Set as JSet}
-import kettle.sample.{Box, User, expected}
+import kettle.sample.{Bounded, Box, Color, Consumer, Pair2, Producer, Recursive, User, expected}
 import kotlin.reflect.KType
 
 object Consumer {
@@ -10,6 +10,15 @@ object Consumer {
 
   def run: String = {
     val macroTypes = List[KType](
+      of[Producer[User]],
+      of[Consumer[User]],
+      of[Pair2[User, String]],
+      of[Bounded[java.lang.Integer]],
+      of[Recursive[String]],
+      of[Color],
+      of[kotlin.Pair[User, String]],
+      of[Producer[?]],
+      of[Box[? >: User]],
       of[User],
       of[JList[User]],
       of[JMap[String, JList[Int]]],

@@ -41,3 +41,14 @@ class KTypeOfErasureTest:
   def `a user given KType is the one used for a plain using KType parameter`(): Unit =
     given userKType: KType = KTypeFixtureKt.expectedInt()
     assertEquals(KTypeFixtureKt.expectedInt(), ErasureProbe.wantsGivenKType)
+
+  @Test
+  def `javap shows the erased descriptor of a using KTypeOf parameter`(): Unit =
+    val classes = java.nio.file.Paths.get(ErasureProbe.getClass.getProtectionDomain.getCodeSource.getLocation.toURI)
+    val javap = java.nio.file.Paths.get(System.getProperty("java.home"), "bin", "javap")
+    val process = new ProcessBuilder(javap.toString, "-p", "-s", "-cp", classes.toString, ErasureProbe.getClass.getName)
+      .redirectErrorStream(true)
+      .start()
+    val output = new String(process.getInputStream.readAllBytes())
+    assertEquals(0, process.waitFor(), output)
+    assertTrue(output.contains("descriptor: (Lkotlin/reflect/KType;)I"), output)
