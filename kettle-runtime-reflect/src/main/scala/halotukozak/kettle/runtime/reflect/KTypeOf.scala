@@ -35,35 +35,35 @@ object KTypeOf:
 
   private def star: KTypeProjection = KTypeProjection.Companion.getSTAR
 
-  private val ScalaPrimitives = Set(
-    "scala.Int",
-    "scala.Long",
-    "scala.Short",
-    "scala.Byte",
-    "scala.Char",
-    "scala.Boolean",
-    "scala.Double",
-    "scala.Float",
-  )
-
-  private val ScalaTypesWithKotlinCounterpart = ScalaPrimitives ++ Set("scala.Array", "scala.Any", "scala.AnyRef")
-
   def derive[T: Type](using Quotes): Expr[KTypeOf[T]] = {
     import quotes.reflect.*
 
-    val nullType = TypeRepr.of[Null]
-    val nothingType = TypeRepr.of[Nothing]
-    val anyType = TypeRepr.of[Any]
+    val nullType = defn.NullClass.typeRef
+    val nothingType = defn.NothingClass.typeRef
+    val anyType = defn.AnyClass.typeRef
+
+    val scalaPrimitives = Set(
+      defn.IntClass,
+      defn.LongClass,
+      defn.ShortClass,
+      defn.ByteClass,
+      defn.CharClass,
+      defn.BooleanClass,
+      defn.DoubleClass,
+      defn.FloatClass,
+    )
+    val scalaTypesWithKotlinCounterpart = scalaPrimitives ++ Set(defn.ArrayClass, defn.AnyClass, defn.ObjectClass)
 
     def classLiteral(tpe: TypeRepr): Expr[Class[?]] =
       val erased = tpe match
-        case AppliedType(constructor, _) if constructor.typeSymbol.fullName != "scala.Array" => constructor
+        case AppliedType(constructor, _) if constructor.typeSymbol != defn.ArrayClass => constructor
         case _ => tpe
       Literal(ClassOfConstant(erased)).asExprOf[Class[?]]
 
     def requireKotlinCounterpart(tpe: TypeRepr): Unit =
-      val name = tpe.typeSymbol.fullName
-      if name.startsWith("scala.") && !ScalaTypesWithKotlinCounterpart(name) then
+      val symbol = tpe.dealias.typeSymbol
+      val name = symbol.fullName
+      if name.startsWith("scala.") && !scalaTypesWithKotlinCounterpart(symbol) then
         report.errorAndAbort(s"KTypeOf: Scala-only type $name has no Kotlin counterpart")
 
     def projection(argument: TypeRepr): Expr[KTypeProjection] = argument match
@@ -84,7 +84,7 @@ object KTypeOf:
       case or @ OrType(_, _) => report.errorAndAbort(s"KTypeOf: union ${or.show} has no Kotlin type")
       case and @ AndType(_, _) => report.errorAndAbort(s"KTypeOf: intersection ${and.show} has no Kotlin type")
       case primitiveArray @ AppliedType(constructor, List(element))
-          if constructor.typeSymbol.fullName == "scala.Array" && ScalaPrimitives(element.dealias.typeSymbol.fullName) =>
+          if constructor.typeSymbol == defn.ArrayClass && scalaPrimitives(element.dealias.typeSymbol) =>
         build(classLiteral(primitiveArray), Nil, isNullable)
       case applied @ AppliedType(constructor, arguments) =>
         requireKotlinCounterpart(constructor)
