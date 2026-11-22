@@ -1058,8 +1058,8 @@ Plans:
 Plans:
 - [x] 207-01-PLAN.md — members declared inside a generic value class (30 declarations); PR #253 merged as fb03ec92f, main green on ffc16721a (run 44752482825)
 - [x] 207-02-PLAN.md — vararg parameter beside a generic value class return (4)
-- [ ] 207-03-PLAN.md — nullable generic value class over a reference underlying (5)
-- [ ] 207-04-PLAN.md — abstract function with a generic value class parameter, and the jackson deserializer overrides (measure first)
+- [x] 207-03-PLAN.md — nullable generic value class over a reference underlying (5) — merged #257; green main run 45002469073 on 3ddb23f0d
+- [x] 207-04-PLAN.md — abstract function with a generic value class parameter, and the jackson deserializer overrides (measure first) — merged #260; green main run 45002469073 on 3ddb23f0d
 - [ ] 207-05-PLAN.md — closure: census re-run, smoke, known-gap pins and docs (after 01-04 are merged)
 
 
@@ -1713,8 +1713,8 @@ Plans:
 
 Plans:
 - [x] 237-01-PLAN.md — inventory of network accesses at test time (measurement only)
-- [ ] 237-02-PLAN.md — sbt boot closure plus the shared prefetch tooling and PR test-selection rules (does not need PR #252)
-- [ ] 237-03-PLAN.md — Mill distribution, toolchain and launcher pin; removes the silent Mill fallback (starts after PR #252 merges)
+- [x] 237-02-PLAN.md — sbt boot closure plus the shared prefetch tooling and PR test-selection rules (does not need PR #252) — merged #258; green main run 45002469073 on 3ddb23f0d
+- [x] 237-03-PLAN.md — Mill distribution, toolchain and launcher pin; removes the silent Mill fallback (starts after PR #252 merges) — merged #261; green main run 45002469073 on 3ddb23f0d
 - [ ] 237-04-PLAN.md — scala-cli and coursier seed; measures the unmeasured scala-cli export classes
 - [ ] 237-05-PLAN.md — Gradle wrapper checksums and plugin seed
 - [ ] 237-06-PLAN.md — offline gate for the launcher suites
