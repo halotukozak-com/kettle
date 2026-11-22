@@ -1,0 +1,37 @@
+PACKAGE(128) len=72
+  TERMREFpkg(64) name="kettle.ref"
+  TYPEDEF(131) len=68 name="User"
+    TEMPLATE(156) len=47
+      APPLY(136) len=10
+        SELECTin(176) len=8 name="<init>[Signed():java.lang.Object]"
+          NEW(95)
+            TYPEREF(117) name="Object"
+              TERMREFpkg(64) name="java.lang"
+          SHAREDtype(61) name="r"
+      DEFDEF(130) len=7 name="<init>"
+        EMPTYCLAUSE(45)
+        TYPEREF(117) name="Unit"
+          TERMREFpkg(64) name="scala"
+        STABLE(32)
+      DEFDEF(130) len=24 name="use"
+        PARAM(134) len=6 name="r"
+          SINGLETONtpt(101)
+            TERMREF(115) name="Registry"
+              TERMREFpkg(64) name="kettle.ref"
+        PARAM(134) len=8 name="i"
+          SINGLETONtpt(101)
+            SELECT(112) name="Inner"
+              TERMREF(115) name="Outer"
+                SHAREDtype(61)
+        SINGLETONtpt(101)
+          SHAREDtype(61)
+        TERMREFdirect(62)
+    ANNOTATION(173) len=16
+      TYPEREF(117) name="SourceFile"
+        TERMREFpkg(64) name="scala.annotation.internal"
+      APPLY(136) len=10
+        SELECTin(176) len=6 name="<init>[Signed(java.lang.String):scala.annotation.internal.SourceFile]"
+          NEW(95)
+            SHAREDtype(61)
+          SHAREDtype(61)
+        STRINGconst(74) name="Objects.scala"

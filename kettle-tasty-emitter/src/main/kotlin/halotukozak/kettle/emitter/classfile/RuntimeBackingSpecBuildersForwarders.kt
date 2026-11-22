@@ -215,6 +215,29 @@ private fun encodedNameForwardDescriptor(def: Scala3DefDef): Descriptor? = nulla
 }
 
 /**
+ * Builds the [RuntimeBackingSpec.ObjectTypeOverload] for [def], an ordinary member of a class or interface whose
+ * Scala-visible descriptor names the module class of a Kotlin object (`LX$;`) where the real host member names the
+ * object's own class (`LX;`). Null for every other def: a synthesized one, a constructor, a suspend, vararg,
+ * reified, value-class or direct-box shape (each has its own backing and its own descriptor rules), and a def whose
+ * two descriptors agree. Never throws: a type that has no descriptor drops just this one entry.
+ */
+internal fun buildObjectTypeOverload(def: Scala3DefDef): RuntimeBackingSpec.ObjectTypeOverload? = nullable {
+    assume(def.synthesis == null && def.name != CONSTRUCTOR_NAME && def.suspendClause == null)
+    assume(!def.valueClassMangledHost && !def.valueClassMemberBridge)
+    assume(def.reifiedClassParams.isEmpty() && def.reifiedTagParams.isEmpty())
+    assume(!def.directBridgeReturn && def.directBridgeParamIndices.isEmpty() && !def.directBridgeReceiver)
+    val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
+    assume(descriptors.varargElementInternalName == null)
+    assume(ObjectTypeOverloadRuntimeBacking.objectPositions(descriptors.facade, descriptors.host).isNotEmpty())
+    RuntimeBackingSpec.ObjectTypeOverload(
+        name = scalaJvmName(def.name),
+        descriptor = descriptors.facade,
+        hostName = def.jvmMethodName ?: def.name,
+        hostDescriptor = descriptors.host,
+    )
+}
+
+/**
  * Builds one [ValueClassMemberBridge] for [def] (`def.valueClassMemberBridge`; returns null when
  * unmarked, or when a type is not descriptor-representable). [underlyingFieldName] is the value
  * class's own single constructor parameter's name, read by [ValueClassMemberBridgeRuntimeBacking]

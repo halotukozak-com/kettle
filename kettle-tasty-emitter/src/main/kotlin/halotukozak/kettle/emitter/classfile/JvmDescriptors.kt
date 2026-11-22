@@ -73,7 +73,8 @@ internal object JvmDescriptors {
      * `arrow/core/Either$Left` for `Either.Left`, or `arrow/core/Either$Left$Deeper` for a two-level chain
      * — byte-identical to kotlinc's own real nested-class JVM naming (see the file KDoc).
      */
-    internal fun internalNameOf(ref: Scala3TypeRef): JvmInternalName = JvmErasure.internalNameOf(ref)
+    internal fun internalNameOf(ref: Scala3TypeRef): JvmInternalName =
+        JvmErasure.internalNameOf(ref.withObjectsAsHostClasses())
 
     /**
      * The exact JVM descriptor [ref] erases to. See the file KDoc for the guard rails.
@@ -96,11 +97,15 @@ internal object JvmDescriptors {
      * (see [KOTLINC_HOST_ALIASES]). The flag is forwarded through every recursive call -- the alias
      * expansion, the type-param bound lookup, the Array element, and the raw applied-head fallback -- so a
      * `Nothing` reached through any of those still erases to `java.lang.Void` in host mode.
+     *
+     * [moduleSingletons]: `true` keeps a Kotlin object used as a type (`X.type`) as its module class (`LX$;`), the
+     * descriptor scalac links against; `false` names the object's own class (`LX;`), the one kotlinc compiled.
      */
     internal fun descriptorOf(
         ref: Scala3TypeRef,
         typeParamBounds: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
         kotlincHost: Boolean = false,
+        moduleSingletons: Boolean = false,
     ): Descriptor {
         require(!(ref.packageName == NES("scala") && ref.simpleName == NES("<repeated>"))) {
             "JvmDescriptors.descriptorOf: scala.<repeated> is a signature-only type and has no JVM descriptor; " +
@@ -108,7 +113,11 @@ internal object JvmDescriptors {
                 "(facade forwarder) instead, got $ref"
         }
         val hostAliases = if (kotlincHost) KOTLINC_HOST_ALIASES else emptyMap()
-        return ref.descriptor(typeParamBounds, hostAliases)
+        // Unless [moduleSingletons] asks for the Scala-visible shape, an emitted method names the object's own
+        // class, the one kotlinc compiled the host code with: a module singleton (`X.type`) is pickled in the
+        // TASTY, and its module-class descriptor is what scalac calls.
+        val erased = if (moduleSingletons) ref else ref.withObjectsAsHostClasses()
+        return erased.descriptor(typeParamBounds, hostAliases)
     }
 
     /**
@@ -121,9 +130,10 @@ internal object JvmDescriptors {
         returnType: Scala3TypeRef,
         typeParamBounds: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
         kotlincHost: Boolean = false,
+        moduleSingletons: Boolean = false,
     ): Descriptor = Descriptor(
-        params.joinToString("", "(", ")") { parameterDescriptor(it, typeParamBounds, kotlincHost) } +
-            descriptorOf(returnType, typeParamBounds, kotlincHost),
+        params.joinToString("", "(", ")") { parameterDescriptor(it, typeParamBounds, kotlincHost, moduleSingletons) } +
+            descriptorOf(returnType, typeParamBounds, kotlincHost, moduleSingletons),
     )
 
     /** A parameter of type `Unit` is the `kotlin.Unit` object on the JVM; `V` is valid only as a return type. */
@@ -131,8 +141,9 @@ internal object JvmDescriptors {
         ref: Scala3TypeRef,
         typeParamBounds: Map<NonEmptyString, Scala3TypeRef>,
         kotlincHost: Boolean,
+        moduleSingletons: Boolean,
     ): String {
-        val descriptor = descriptorOf(ref, typeParamBounds, kotlincHost).toString()
+        val descriptor = descriptorOf(ref, typeParamBounds, kotlincHost, moduleSingletons).toString()
         return if (descriptor == "V") "Lkotlin/Unit;" else descriptor
     }
 

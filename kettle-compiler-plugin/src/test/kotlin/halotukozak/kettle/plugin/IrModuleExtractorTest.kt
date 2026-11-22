@@ -912,6 +912,38 @@ class IrModuleExtractorTest {
     }
 
     @Test
+    fun `a reference to a Kotlin object is flagged as an object, a companion, a class and an interface are not`() {
+        val file = extract(
+            "Probe.kt",
+            //language=kotlin
+            """
+            package objprobe
+            object Registry
+            class Outer { object Inner; companion object Companion }
+            class Plain
+            interface Greeter
+            fun Registry.describe(): String = "x"
+            fun use(r: Registry, i: Outer.Inner, c: Outer.Companion, p: Plain, g: Greeter): String = "x"
+            """.trimIndent(),
+        )
+        val use = file.topLevelFunctions.single { it.name == NES("use") }
+        val (registry, inner, companion, plain, greeter) = use.valueParameters.map { it.type }
+
+        registry.isObject.shouldBeTrue()
+        inner.isObject.shouldBeTrue()
+        companion.isObject.shouldBeFalse()
+        plain.isObject.shouldBeFalse()
+        greeter.isObject.shouldBeFalse()
+        file.topLevelFunctions
+            .single { it.name == NES("describe") }
+            .extensionReceiver
+            .shouldNotBeNull()
+            .type
+            .isObject
+            .shouldBeTrue()
+    }
+
+    @Test
     fun `a class in the default package is referenced as an empty-package type from a parameter, return type and parent`() {
         val file = extract(
             "Plain.kt",

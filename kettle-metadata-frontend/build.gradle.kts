@@ -278,3 +278,48 @@ tasks.test {
         },
     )
 }
+
+// Two plain-kotlinc fixtures compiled by this module itself (kettle.objecttype.lib.* and
+// kettle.objecttype.user.*): the library declares Kotlin objects, the user jar is compiled against it and
+// mentions them as parameter, receiver, return and member types. Reading the user jar with and without the
+// library on the classpath proves that an object defined in ANOTHER jar is recognised as an object. Both jars
+// are read as FILES in tests.
+val objectTypeLibFixture: SourceSet = sourceSets.create("objectTypeLibFixture")
+val objectTypeUserFixture: SourceSet = sourceSets.create("objectTypeUserFixture")
+
+dependencies {
+    "objectTypeLibFixtureImplementation"(kotlin("stdlib"))
+    "objectTypeUserFixtureImplementation"(kotlin("stdlib"))
+    "objectTypeUserFixtureImplementation"(objectTypeLibFixture.output)
+}
+
+val objectTypeLibFixtureJar =
+    tasks.register<Jar>("objectTypeLibFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc object library fixture (kettle.objecttype.lib.*)."
+        archiveClassifier.set("object-type-lib-fixture")
+        from(objectTypeLibFixture.output)
+    }
+
+val objectTypeUserFixtureJar =
+    tasks.register<Jar>("objectTypeUserFixtureJar") {
+        group = "build"
+        description = "Packages the plain-kotlinc object user fixture (kettle.objecttype.user.*)."
+        archiveClassifier.set("object-type-user-fixture")
+        from(objectTypeUserFixture.output)
+    }
+
+tasks.test {
+    inputs.files(objectTypeLibFixtureJar).withPropertyName("objectTypeLibFixtureJar")
+    inputs.files(objectTypeUserFixtureJar).withPropertyName("objectTypeUserFixtureJar")
+    val objectTypeLibFixtureJarFile = objectTypeLibFixtureJar.flatMap { it.archiveFile }
+    val objectTypeUserFixtureJarFile = objectTypeUserFixtureJar.flatMap { it.archiveFile }
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(
+                "-Dkettle.objectTypeLibFixture.jar=${objectTypeLibFixtureJarFile.get().asFile.absolutePath}",
+                "-Dkettle.objectTypeUserFixture.jar=${objectTypeUserFixtureJarFile.get().asFile.absolutePath}",
+            )
+        },
+    )
+}

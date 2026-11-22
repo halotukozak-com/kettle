@@ -1105,6 +1105,58 @@ class Scala3TreePicklerTest {
             listOf(TastyFormat.APPLY(), TastyFormat.SELFDEF(), TastyFormat.DEFDEF(), TastyFormat.DEFDEF())
     }
 
+    /** [methodDefDef] over a decode that resolves name refs. */
+    private fun namedMethodDefDef(asts: ByteArray, names: List<String>): AstNode =
+        namedTemplateOf(asts, names).children.filter { it.tag == TastyFormat.DEFDEF() }[1]
+
+    @Test
+    fun `a module singleton parameter pickles SINGLETONtpt over a package-qualified TERMREF`() {
+        val registry = Scala3TypeRef.ModuleSingleton(Scala3TypeRef(PKG, NES("Registry")))
+        val method = Scala3DefDef(
+            NES("use"),
+            Scala3TypeRef.UNIT,
+            params = [Scala3Param(NES("r"), registry)],
+        )
+        val [asts, names] = pickled(unitWithMethod("UsesObject", method))
+
+        val param = namedMethodDefDef(asts, names).child(TastyFormat.PARAM()).shouldNotBeNull()
+        val singleton = param.child(TastyFormat.SINGLETONtpt()).shouldNotBeNull()
+        val termRef = singleton.children.single()
+        termRef.tag shouldEqual TastyFormat.TERMREF()
+        termRef shouldHaveName "Registry"
+        termRef.children.single().tag shouldEqual TastyFormat.TERMREFpkg()
+        withClue({ AstDecoder.render(asts) }) { param shouldNotHaveChildTag TastyFormat.TYPEREF() }
+    }
+
+    @Test
+    fun `a nested module singleton return type pickles SINGLETONtpt over an owner-qualified TERMREF`() {
+        val inner = Scala3TypeRef.ModuleSingleton(
+            Scala3TypeRef(null, NES("Inner"), owner = Scala3TypeRef(PKG, NES("Outer"))),
+        )
+        val method = Scala3DefDef(NES("give"), inner, hasParamClause = true)
+        val [asts, names] = pickled(unitWithMethod("GivesObject", method))
+
+        val singleton = namedMethodDefDef(asts, names).child(TastyFormat.SINGLETONtpt()).shouldNotBeNull()
+        val termRef = singleton.children.single()
+        termRef.tag shouldEqual TastyFormat.TERMREF()
+        termRef shouldHaveName "Inner"
+        termRef.children.first().tag shouldEqual TastyFormat.THIS()
+    }
+
+    @Test
+    fun `a module singleton inside an applied type pickles as SINGLETONtpt in the argument`() {
+        val registry = Scala3TypeRef.ModuleSingleton(Scala3TypeRef(PKG, NES("Registry")))
+        val method = Scala3DefDef(
+            NES("all"),
+            Scala3TypeRef(NES("scala.collection.immutable"), NES("List"), typeArguments = [registry]),
+            hasParamClause = true,
+        )
+        val [asts] = pickle(unitWithMethod("ListsObjects", method))
+
+        val applied = methodDefDef(asts).child(TastyFormat.APPLIEDtpt()).shouldNotBeNull()
+        applied.child(TastyFormat.SINGLETONtpt()).shouldNotBeNull()
+    }
+
     @Test
     fun `isSynthetic adds SYNTHETIC after OBJECT on both the VALDEF and the TYPEDEF`() {
         val [asts, names] = pickled(TOPS)

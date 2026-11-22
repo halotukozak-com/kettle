@@ -154,6 +154,7 @@ private fun Scala3TypeRef.renamed(names: Map<NonEmptyString, NonEmptyString>): S
         is Scala3TypeRef.EmptyPackageTopLevel -> copy(typeArguments = args)
         is Scala3TypeRef.EmptyPackageAlias -> copy(aliasExpansion = aliasExpansion.renamed(names), typeArguments = args)
         is Scala3TypeRef.UpperBoundedWildcard -> copy(upperBound = upperBound.renamed(names))
+        is Scala3TypeRef.ModuleSingleton -> this
     }
 }
 

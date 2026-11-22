@@ -22,6 +22,9 @@ import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.getterSou
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.isKotlinDefaultDispatchCtor
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgs
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingNothing
+import halotukozak.kettle.emitter.classfile.ObjectTypeOverloadRuntimeBacking.isModuleOf
+import halotukozak.kettle.emitter.classfile.ObjectTypeOverloadRuntimeBacking.loadHostInstance
+import halotukozak.kettle.emitter.classfile.ObjectTypeOverloadRuntimeBacking.loadModuleInstance
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.model.scala3.isConstructor
@@ -119,9 +122,13 @@ internal object ModuleFacadeRuntimeBacking {
     ) {
         var slot = firstSlot
         for ([index, type] in facadeParams.withIndex()) {
-            visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
-            castNothingArg(type, hostParam[index])
-            castBoundArg(type, hostParam[index])
+            if (isModuleOf(type, hostParam[index])) {
+                loadHostInstance(hostParam[index])
+            } else {
+                visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+                castNothingArg(type, hostParam[index])
+                castBoundArg(type, hostParam[index])
+            }
             slot += type.size
         }
     }
@@ -141,11 +148,15 @@ internal object ModuleFacadeRuntimeBacking {
     ) {
         var slot = firstSlot
         for ([index, type] in types.withIndex()) {
-            visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
-            if (index in bridgedIndices) {
-                emitUnboxImpl()
+            if (hostArgs != null && isModuleOf(type, hostArgs[index])) {
+                loadHostInstance(hostArgs[index])
+            } else {
+                visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+                if (index in bridgedIndices) {
+                    emitUnboxImpl()
+                }
+                hostArgs?.let { castNothingArg(type, it[index]) }
             }
-            hostArgs?.let { castNothingArg(type, it[index]) }
             slot += type.size
         }
     }
@@ -670,6 +681,25 @@ internal object ModuleFacadeRuntimeBacking {
                         )
                     }
 
+                    // An object used as a type is bridged through `X.INSTANCE` / `X$.MODULE$`, which needs a readable
+                    // object class with an INSTANCE field, and a body this forwarder emits itself (a transplanted
+                    // or vararg-converted body does not bridge an object position).
+                    val objectPositions = ObjectTypeOverloadRuntimeBacking
+                        .objectPositions(forwarder.descriptor, hostDescriptor)
+                    if (objectPositions.isNotEmpty()) {
+                        ObjectTypeOverloadRuntimeBacking
+                            .objectProblem(forwarder.descriptor, hostDescriptor) {
+                                hostClassBytes(it) ?: externalClassBytes(it)
+                            }?.let { skip("kettle: $moduleInternalName.$name: $it; skipped") }
+                        if (forwarder.varargElementInternalName != null || !actualAccess.isPublic ||
+                            forwarder.reifiedClassParams.isNotEmpty()
+                        ) {
+                            skip(
+                                "kettle: $moduleInternalName.$name names an object type in a vararg, reified or non-public member; skipped",
+                            )
+                        }
+                    }
+
                     // Real, measured gap (IllegalAccessError on kotlin.Result.success/.failure, both
                     // `public inline fun` on Result's companion -- see InlineBodyTransplantRuntimeBacking's own
                     // KDoc): a forwarding target that genuinely exists with the right staticness can still be
@@ -814,8 +844,13 @@ internal object ModuleFacadeRuntimeBacking {
                     // .capture (it carried the PRIVATE target's own real, erased return type, not this
                     // facade's) -- every path, transplanted or not, ends with this SAME, correctly-typed
                     // return. castNothingReturn is a no-op whenever the host didn't just return Void.
-                    castNothingReturn(descriptorTpe.returnType.descriptor, hostParamTpe.returnType.descriptor)
-                    castBoundReturn(descriptorTpe.returnType, hostParamTpe.returnType)
+                    if (isModuleOf(descriptorTpe.returnType, hostParamTpe.returnType)) {
+                        visitInsn(Opcode.POP)
+                        loadModuleInstance(descriptorTpe.returnType)
+                    } else {
+                        castNothingReturn(descriptorTpe.returnType.descriptor, hostParamTpe.returnType.descriptor)
+                        castBoundReturn(descriptorTpe.returnType, hostParamTpe.returnType)
+                    }
                     emitReturn(descriptorTpe.returnType)
                 }
             }
