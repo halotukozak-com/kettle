@@ -24,6 +24,7 @@ private fun isA(
     simple: Boolean,
     hasDefault: Boolean = false,
     marker: Boolean? = true,
+    isSuspend: Boolean = false,
 ) = KFunctionDecl(
     name = NES("isA"),
     returnType = KTypeRef.BOOLEAN,
@@ -31,6 +32,7 @@ private fun isA(
     valueParameters = [KValueParam(NES("x"), KTypeRef.ANY.copy(isNullable = true), hasDefault = hasDefault)],
     hostHoldsReifiedMarker = marker,
     reifiedMarkersAreSimple = simple,
+    isSuspend = isSuspend,
 )
 
 private fun mapTop(fn: KFunctionDecl) = KModule([KFileDecl(PKG, NES("Tops.kt"), topLevelFunctions = [fn])]).mapped()
@@ -101,5 +103,27 @@ class ReifiedTypeParameterMappingTest {
             .single { it.name == NES("isA") }
         method.reifiedClassParams.shouldBeEmpty()
         method.params shouldHaveSize 1
+    }
+
+    @Test
+    fun `a suspend reified function whose markers are simple maps with a ClassTag parameter`() {
+        val result = mapTop(isA(simple = true, isSuspend = true))
+
+        result.unsupported.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+        method.reifiedClassParams shouldEqual [NES("T")]
+        method.suspendClause.shouldNotBeNull()
+    }
+
+    @Test
+    fun `a suspend reified function whose markers are not simple is still refused`() {
+        val result = mapTop(isA(simple = false, isSuspend = true))
+
+        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
     }
 }
