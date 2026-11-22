@@ -1345,9 +1345,9 @@ Plans:
 - [ ] **DOCS-03** (Phase 167): A complete list of supported Kotlin features, each with the mechanism that implements it, and a list of what does not work, each with the reason; both generated from or checked against the real registry and tests.
 - [x] **DOCS-04** (Phase 168): The repository root has `LICENSE` and `NOTICE` (Apache-2.0, the licence the user chose; both on main). `CONTRIBUTING.md`, `SECURITY.md`, issue and pull-request templates and `CODE_OF_CONDUCT.md` are inherited from the organisation `.github` repository (owner decision 2026-11-19; the repository-level PR was closed unmerged).
 - [x] **DOCS-05** (Phase 169): A written public-readiness audit (secrets, personal data, internal paths and runner names, third-party licences, clean-clone build) with every finding fixed or accepted by the user.
-- [ ] **DOCS-06** (Phase 170): Publishing coordinates (Maven Central group, Gradle plugin id, artifact names, POM metadata) are fixed, documented and checked locally; no publishing CI.
+- [x] **DOCS-06** (Phase 170): Publishing coordinates (Maven Central group, Gradle plugin id, artifact names, POM metadata) are fixed, documented and checked locally; no publishing CI.
 - [ ] **DOCS-07** (Phases 145, 148, 999.8, 999.9, 999.10): tooling closure carried into v0.24 as listed in the v0.24 milestone bullet (LINT-01, SCALA-NIGHTLY-01 and the backlog items); their requirement IDs stay with those phases.
-- [ ] **KTLINT-02** (Phase 226): The pinned ktlint is 2.0.x, `config/ktlint/unparseable.txt` is empty (or holds only files with a recorded reason), `ktlintCheck` is green over every non-fixture Kotlin file, and no behaviour changes (javap parity and test counts per module).
+- [x] **KTLINT-02** (Phase 226): The pinned ktlint is 2.0.x, `config/ktlint/unparseable.txt` is empty (or holds only files with a recorded reason), `ktlintCheck` is green over every non-fixture Kotlin file, and no behaviour changes (javap parity and test counts per module).
 
 ### Phase 165: README-01 — Reader-First README
 
