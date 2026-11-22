@@ -1,0 +1,2656 @@
+{
+ "schema_version": 2,
+ "exempt": [
+  {
+   "id": "consumer-arrow-optics-compose",
+   "reason": "excluded: compose-runtime-not-on-maven-central"
+  },
+  {
+   "id": "consumer-arrow-stack",
+   "reason": "excluded: bom"
+  },
+  {
+   "id": "consumer-arrow-version-catalog",
+   "reason": "excluded: catalog"
+  }
+ ],
+ "generated": "2026-11-22 10:36",
+ "origin_main": "35f4d7ae2963f8189ea4b32f20a25bd1f3c9c7f7",
+ "lanes": [
+  {
+   "id": "consumer-arrow-annotations",
+   "lane": "consumer-arrow-annotations",
+   "title": "Konsument: arrow-annotations-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 1,
+   "refused": 0,
+   "summary": {
+    "emitted": 1,
+    "refused": 0,
+    "frontend_diagnostics": 6,
+    "frontend_classes_skipped": 3,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "annotation-class",
+     "title": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)",
+     "count": 3,
+     "scope": "whole-class",
+     "plan": "decyzja: bez TASTY (pomiar w PR #164); jawna tablica enumów nie kompiluje się",
+     "status": "works-from-classfile",
+     "examples": [
+      {
+       "decl": "arrow/optics/PotentiallyUnsafeCovariantOptic",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY"
+      },
+      {
+       "decl": "arrow/optics/optics",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY",
+       "snippet": "public annotation class optics(val targets: Array<OpticsTarget> = emptyArray()) {",
+       "snippet_src": "commonMain/arrow/optics/optics.kt:11",
+       "snippet_exact": true
+      },
+      {
+       "decl": "arrow/synthetic",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY",
+       "snippet": "@MustBeDocumented\npublic annotation class synthetic",
+       "snippet_src": "commonMain/arrow/synthetic.kt:34",
+       "snippet_exact": true
+      }
+     ],
+     "kind": "refusal",
+     "label": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 12,
+    "ok": 11,
+    "failed": 0,
+    "unreferenced": 1
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-atomic",
+   "lane": "consumer-arrow-atomic",
+   "title": "Konsument: arrow-atomic-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 4,
+   "refused": 0,
+   "summary": {
+    "emitted": 4,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 39,
+    "ok": 13,
+    "failed": 0,
+    "unreferenced": 26
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-autoclose",
+   "lane": "consumer-arrow-autoclose",
+   "title": "Konsument: arrow-autoclose-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 2,
+   "refused": 0,
+   "summary": {
+    "emitted": 2,
+    "refused": 0,
+    "frontend_diagnostics": 2,
+    "frontend_classes_skipped": 1,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "annotation-class",
+     "title": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)",
+     "count": 1,
+     "scope": "whole-class",
+     "plan": "decyzja: bez TASTY (pomiar w PR #164); jawna tablica enumów nie kompiluje się",
+     "status": "works-from-classfile",
+     "examples": [
+      {
+       "decl": "arrow/AutoCloseImplementation",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 6,
+    "ok": 5,
+    "failed": 0,
+    "unreferenced": 1
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-cache4k",
+   "lane": "consumer-arrow-cache4k",
+   "title": "Konsument: arrow-cache4k-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 2,
+   "refused": 0,
+   "summary": {
+    "emitted": 2,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 11,
+    "ok": 10,
+    "failed": 0,
+    "unreferenced": 1
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-collectors",
+   "lane": "consumer-arrow-collectors",
+   "title": "Konsument: arrow-collectors-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 9,
+   "refused": 0,
+   "summary": {
+    "emitted": 9,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": null,
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-core",
+   "lane": "consumer-arrow-core",
+   "title": "Konsument: arrow-core-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 43,
+   "refused": 4,
+   "summary": {
+    "emitted": 43,
+    "refused": 4,
+    "frontend_diagnostics": 10,
+    "frontend_classes_skipped": 5,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "reified",
+     "title": "Parametr typu reified (funkcje inline)",
+     "scope": "member",
+     "plan": "151-66..69 (poszerzanie reified)",
+     "status": "planned",
+     "count": 2,
+     "examples": [
+      {
+       "decl": "function arrow.core.Companion.catchOrThrow",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function RaiseKt.catch",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Parametr typu reified (funkcje inline)"
+    },
+    {
+     "id": "value-class",
+     "title": "@JvmInline value class (NonEmptyList / NonEmptySet) w pozycji bezpośredniej",
+     "scope": "member",
+     "plan": "151-62 (zamknięcie toru: 151-64)",
+     "status": "planned",
+     "count": 1,
+     "examples": [
+      {
+       "decl": "function arrow.core.raise.Accumulate.accumulateAll",
+       "reason": "arrow.core.NonEmptyList is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property positions are not yet representable (only construction, member access and use as a type argument are)"
+      }
+     ],
+     "kind": "refusal",
+     "label": "@JvmInline value class (NonEmptyList / NonEmptySet) w pozycji bezpośredniej"
+    },
+    {
+     "id": "sealed-child",
+     "title": "Sealed z dzieckiem zadeklarowanym wewnątrz innej klasy",
+     "scope": "whole-class",
+     "plan": "151-22 / 151-45 (najbliższe: niepubliczne dziecko sealed)",
+     "status": "planned",
+     "count": 1,
+     "examples": [
+      {
+       "decl": "sealed class arrow.core.raise.Value",
+       "reason": "its subclass(es) arrow.core.raise.RaiseAccumulate.Error, arrow.core.raise.RaiseAccumulate.Ok are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it",
+       "snippet": "  public sealed class Value<out A> {",
+       "snippet_src": "commonMain/arrow/core/raise/RaiseAccumulate.kt:1002",
+       "snippet_exact": true
+      }
+     ],
+     "kind": "refusal",
+     "label": "Sealed z dzieckiem zadeklarowanym wewnątrz innej klasy"
+    },
+    {
+     "id": "annotation-class",
+     "title": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)",
+     "count": 5,
+     "scope": "whole-class",
+     "plan": "decyzja: bez TASTY (pomiar w PR #164); jawna tablica enumów nie kompiluje się",
+     "status": "works-from-classfile",
+     "examples": [
+      {
+       "decl": "arrow/core/PotentiallyUnsafeNonEmptyOperation",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY",
+       "snippet": "@RequiresOptIn\n@Retention(AnnotationRetention.BINARY)\n@Target(AnnotationTarget.FUNCTION)\npublic annotation class PotentiallyUnsafeNonEmptyOperation",
+       "snippet_src": "commonMain/arrow/core/NonEmptyCollection.kt:52",
+       "snippet_exact": true
+      },
+      {
+       "decl": "arrow/core/raise/DelicateRaiseApi",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY",
+       "snippet": "@MustBeDocumented\n@Retention(AnnotationRetention.BINARY)\n@RequiresOptIn(RaiseCancellationExceptionCaptured, RequiresOptIn.Level.WARNING)\npublic annotation class DelicateRaiseApi",
+       "snippet_src": "commonMain/arrow/core/raise/Fold.kt:268",
+       "snippet_exact": true
+      },
+      {
+       "decl": "arrow/core/raise/ExperimentalRaiseAccumulateApi",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY",
+       "snippet": "public annotation class ExperimentalRaiseAccumulateApi",
+       "snippet_src": "commonMain/arrow/core/raise/RaiseAccumulate.kt:844",
+       "snippet_exact": true
+      },
+      {
+       "decl": "arrow/core/raise/ExperimentalTraceApi",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY",
+       "snippet": "@MustBeDocumented\n@RequiresOptIn(\"This API is experimental, and may change in the future.\")\n@Retention(AnnotationRetention.BINARY)\npublic annotation class ExperimentalTraceApi",
+       "snippet_src": "commonMain/arrow/core/raise/Trace.kt:13",
+       "snippet_exact": true
+      },
+      {
+       "decl": "arrow/core/raise/RaiseDSL",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY",
+       "snippet": "@DslMarker\npublic annotation class RaiseDSL",
+       "snippet_src": "commonMain/arrow/core/raise/Raise.kt:26",
+       "snippet_exact": true
+      }
+     ],
+     "kind": "refusal",
+     "label": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 1201,
+    "ok": 770,
+    "failed": 0,
+    "unreferenced": 431
+   },
+   "smoke": {
+    "packages": 3,
+    "ok": 3,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-core-high-arity",
+   "lane": "consumer-arrow-core-high-arity",
+   "title": "Konsument: arrow-core-high-arity-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 2,
+   "refused": 0,
+   "summary": {
+    "emitted": 2,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 57,
+    "ok": 11,
+    "failed": 0,
+    "unreferenced": 46
+   },
+   "smoke": {
+    "packages": 2,
+    "ok": 0,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 2,
+    "no_candidate_packages": [
+     {
+      "package": "arrow.core",
+      "reason": "same-shape-overload x46"
+     },
+     {
+      "package": "arrow.core.raise",
+      "reason": "param-type-outside-table:applied:arrow.core.raise.Raise x11"
+     }
+    ]
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-core-jackson",
+   "lane": "consumer-arrow-core-jackson",
+   "title": "Konsument: arrow-core-jackson-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 27,
+   "refused": 0,
+   "summary": {
+    "emitted": 27,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 160,
+    "ok": 155,
+    "failed": 0,
+    "unreferenced": 5
+   },
+   "smoke": {
+    "packages": 2,
+    "ok": 2,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-core-jackson2",
+   "lane": "consumer-arrow-core-jackson2",
+   "title": "Konsument: arrow-core-jackson2-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 27,
+   "refused": 0,
+   "summary": {
+    "emitted": 27,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 158,
+    "ok": 153,
+    "failed": 0,
+    "unreferenced": 5
+   },
+   "smoke": {
+    "packages": 2,
+    "ok": 2,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-core-result4k",
+   "lane": "consumer-arrow-core-result4k",
+   "title": "Konsument: arrow-core-result4k-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 1,
+   "refused": 0,
+   "summary": {
+    "emitted": 1,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 4,
+    "ok": 3,
+    "failed": 0,
+    "unreferenced": 1
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-core-retrofit",
+   "lane": "consumer-arrow-core-retrofit",
+   "title": "Konsument: arrow-core-retrofit-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 6,
+   "refused": 0,
+   "summary": {
+    "emitted": 6,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 102,
+    "ok": 96,
+    "failed": 0,
+    "unreferenced": 6
+   },
+   "smoke": {
+    "packages": 2,
+    "ok": 2,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-core-serialization",
+   "lane": "consumer-arrow-core-serialization",
+   "title": "Konsument: arrow-core-serialization-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 6,
+   "refused": 0,
+   "summary": {
+    "emitted": 6,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 28,
+    "ok": 28,
+    "failed": 0,
+    "unreferenced": 0
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-eval",
+   "lane": "consumer-arrow-eval",
+   "title": "Konsument: arrow-eval-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 3,
+   "refused": 0,
+   "summary": {
+    "emitted": 3,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 282,
+    "ok": 249,
+    "failed": 0,
+    "unreferenced": 33
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-exception-utils",
+   "lane": "consumer-arrow-exception-utils",
+   "title": "Konsument: arrow-exception-utils-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 3,
+   "refused": 0,
+   "summary": {
+    "emitted": 3,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 5,
+    "ok": 5,
+    "failed": 0,
+    "unreferenced": 0
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-functions",
+   "lane": "consumer-arrow-functions",
+   "title": "Konsument: arrow-functions-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 4,
+   "refused": 0,
+   "summary": {
+    "emitted": 4,
+    "refused": 0,
+    "frontend_diagnostics": 3,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "unresolved-supertype-classifier-on-the-classpath",
+     "title": "Front-end metadanych: unresolved supertype classifier on the classpath",
+     "count": 3,
+     "scope": "member",
+     "plan": null,
+     "status": "new",
+     "examples": [
+      {
+       "decl": "kotlin/Function0",
+       "reason": "unresolved supertype classifier on the classpath"
+      },
+      {
+       "decl": "kotlin/Function1",
+       "reason": "unresolved supertype classifier on the classpath"
+      },
+      {
+       "decl": "kotlin/Function2",
+       "reason": "unresolved supertype classifier on the classpath"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Front-end metadanych: unresolved supertype classifier on the classpath"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 895,
+    "ok": 2,
+    "failed": 0,
+    "unreferenced": 893
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-fx",
+   "lane": "consumer-arrow-fx",
+   "title": "Konsument: arrow-fx-coroutines-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 23,
+   "refused": 3,
+   "summary": {
+    "emitted": 23,
+    "refused": 3,
+    "frontend_diagnostics": 8,
+    "frontend_classes_skipped": 4,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "default-arg",
+     "title": "Argument domyślny: kolizja sygnatury JVM z innym przeciążeniem",
+     "scope": "member",
+     "plan": "151-34 (kolizja erasure argumentu domyślnego)",
+     "status": "planned",
+     "count": 3,
+     "examples": [
+      {
+       "decl": "function FlowExtensions.fixedRate",
+       "reason": "omitting its defaulted parameter would produce the JVM signature fixedRate(JZ), which another overload of the same name already occupies; that specific overload is skipped and the parameter must be supplied explicitly"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Argument domyślny: kolizja sygnatury JVM z innym przeciążeniem"
+    },
+    {
+     "id": "annotation-class",
+     "title": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)",
+     "count": 4,
+     "scope": "whole-class",
+     "plan": "decyzja: bez TASTY (pomiar w PR #164); jawna tablica enumów nie kompiluje się",
+     "status": "works-from-classfile",
+     "examples": [
+      {
+       "decl": "arrow/fx/coroutines/ExperimentalRacingApi",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY"
+      },
+      {
+       "decl": "arrow/fx/coroutines/ResourceDSL",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY"
+      },
+      {
+       "decl": "arrow/fx/coroutines/ScopeDSL",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY"
+      },
+      {
+       "decl": "arrow/fx/coroutines/await/ExperimentalAwaitAllApi",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 276,
+    "ok": 148,
+    "failed": 0,
+    "unreferenced": 128
+   },
+   "smoke": {
+    "packages": 3,
+    "ok": 2,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 1,
+    "no_candidate_packages": [
+     {
+      "package": "arrow.fx.coroutines.await",
+      "reason": "param-type-outside-table:interface-or-abstract:kotlinx.coroutines.CoroutineScope x2; context-parameters x1"
+     }
+    ]
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-fx-stm",
+   "lane": "consumer-arrow-fx-stm",
+   "title": "Konsument: arrow-fx-stm-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 17,
+   "refused": 0,
+   "summary": {
+    "emitted": 17,
+    "refused": 0,
+    "frontend_diagnostics": 2,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 1,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "unresolved-supertype-classifier-on-the-classpath",
+     "title": "Front-end metadanych: unresolved supertype classifier on the classpath",
+     "count": 2,
+     "scope": "member",
+     "plan": null,
+     "status": "new",
+     "examples": [
+      {
+       "decl": "kotlin/Throwable",
+       "reason": "unresolved supertype classifier on the classpath"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Front-end metadanych: unresolved supertype classifier on the classpath"
+    },
+    {
+     "id": "runtime-backing-skip-host-declares-no-such-member",
+     "title": "Runtime-backing: host declares no such member",
+     "count": 1,
+     "scope": "member",
+     "plan": null,
+     "status": "new",
+     "examples": [
+      {
+       "decl": "kettle: expected arrow/fx/stm/STM.get(I)Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist); skipped",
+       "reason": "runtime-backing skip: host declares no such member"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Runtime-backing: host declares no such member"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 233,
+    "ok": 171,
+    "failed": 0,
+    "unreferenced": 62
+   },
+   "smoke": {
+    "packages": 2,
+    "ok": 2,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-optics",
+   "lane": "consumer-arrow-optics",
+   "title": "Konsument: arrow-optics-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 32,
+   "refused": 1,
+   "summary": {
+    "emitted": 32,
+    "refused": 1,
+    "frontend_diagnostics": 4,
+    "frontend_classes_skipped": 2,
+    "runtime_backing_skips": 1,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "reified",
+     "title": "Parametr typu reified (funkcje inline)",
+     "scope": "member",
+     "plan": "151-66..69 (poszerzanie reified)",
+     "status": "planned",
+     "count": 1,
+     "examples": [
+      {
+       "decl": "function arrow.optics.Companion.instanceOf",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Parametr typu reified (funkcje inline)"
+    },
+    {
+     "id": "annotation-class",
+     "title": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)",
+     "count": 2,
+     "scope": "whole-class",
+     "plan": "decyzja: bez TASTY (pomiar w PR #164); jawna tablica enumów nie kompiluje się",
+     "status": "works-from-classfile",
+     "examples": [
+      {
+       "decl": "arrow/optics/DelicateOptic",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY"
+      },
+      {
+       "decl": "arrow/optics/OpticsCopyMarker",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)"
+    },
+    {
+     "id": "runtime-backing-skip-host-declares-no-such-member",
+     "title": "Runtime-backing: host declares no such member",
+     "count": 1,
+     "scope": "member",
+     "plan": null,
+     "status": "new",
+     "examples": [
+      {
+       "decl": "kettle: expected arrow/optics/typeclasses/Index.get(Ljava/lang/Object;)Larrow/optics/POptional;, but that host declares no such member (the real operator method",
+       "reason": "runtime-backing skip: host declares no such member"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Runtime-backing: host declares no such member"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 381,
+    "ok": 291,
+    "failed": 0,
+    "unreferenced": 90
+   },
+   "smoke": {
+    "packages": 5,
+    "ok": 2,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 3,
+    "no_candidate_packages": [
+     {
+      "package": "arrow.optics.dsl",
+      "reason": "same-shape-overload x58; param-type-outside-table:applied:arrow.optics.PTraversal x6"
+     },
+     {
+      "package": "arrow.optics.regex",
+      "reason": "param-type-outside-table:applied:arrow.optics.PTraversal x5"
+     },
+     {
+      "package": "arrow.optics.regex.dsl",
+      "reason": "param-type-outside-table:applied:arrow.optics.PTraversal x2"
+     }
+    ]
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-optics-compiler-plugin",
+   "lane": "consumer-arrow-optics-compiler-plugin",
+   "title": "Konsument: arrow-optics-compiler-plugin-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 24,
+   "refused": 0,
+   "summary": {
+    "emitted": 24,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 250,
+    "ok": 236,
+    "failed": 0,
+    "unreferenced": 14
+   },
+   "smoke": {
+    "packages": 3,
+    "ok": 3,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": [],
+   "informational": true,
+   "informational_reason": "compiler-plugin"
+  },
+  {
+   "id": "consumer-arrow-optics-compose",
+   "lane": "consumer-arrow-optics-compose",
+   "title": "Konsument: arrow-optics-compose (wykluczony)",
+   "measured": false,
+   "exempt": true,
+   "reason": "excluded: compose-runtime-not-on-maven-central",
+   "summary": {},
+   "causes": [],
+   "scalac_failures": null,
+   "scalac_failures_reason": "excluded: compose-runtime-not-on-maven-central",
+   "runtime_failures": null,
+   "runtime_failures_reason": "excluded: compose-runtime-not-on-maven-central",
+   "surface": null,
+   "smoke": null,
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-optics-ksp-plugin",
+   "lane": "consumer-arrow-optics-ksp-plugin",
+   "title": "Konsument: arrow-optics-ksp-plugin-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 15,
+   "refused": 1,
+   "summary": {
+    "emitted": 15,
+    "refused": 1,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 1,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "sealed-child",
+     "title": "Sealed z dzieckiem zadeklarowanym wewnątrz innej klasy",
+     "scope": "whole-class",
+     "plan": "151-22 / 151-45 (najbliższe: niepubliczne dziecko sealed)",
+     "status": "planned",
+     "count": 1,
+     "examples": [
+      {
+       "decl": "sealed class arrow.optics.plugin.internals.TargetWithFoci",
+       "reason": "its subclass(es) arrow.optics.plugin.internals.Target.DataClassDsl, arrow.optics.plugin.internals.Target.Iso, arrow.optics.plugin.internals.Target.Lens, arrow.optics.plugin.internals.Target.Prism, arrow.optics.plugin.internals.Target.SealedClassDsl, arrow.optics.plugin.internals.Target.ValueClassDsl are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Sealed z dzieckiem zadeklarowanym wewnątrz innej klasy"
+    },
+    {
+     "id": "runtime-backing-skip-host-declares-no-such-member",
+     "title": "Runtime-backing: host declares no such member",
+     "count": 1,
+     "scope": "member",
+     "plan": null,
+     "status": "new",
+     "examples": [
+      {
+       "decl": "kettle: expected arrow/optics/plugin/internals/ADT.plus(Larrow/optics/plugin/internals/Snippet;)Larrow/optics/plugin/internals/Snippet;, but that host declares ",
+       "reason": "runtime-backing skip: host declares no such member"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Runtime-backing: host declares no such member"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 367,
+    "ok": 341,
+    "failed": 0,
+    "unreferenced": 26
+   },
+   "smoke": {
+    "packages": 2,
+    "ok": 2,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": [],
+   "informational": true,
+   "informational_reason": "ksp-plugin"
+  },
+  {
+   "id": "consumer-arrow-optics-reflect",
+   "lane": "consumer-arrow-optics-reflect",
+   "title": "Konsument: arrow-optics-reflect-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 1,
+   "refused": 1,
+   "summary": {
+    "emitted": 1,
+    "refused": 1,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "reified",
+     "title": "Parametr typu reified (funkcje inline)",
+     "scope": "member",
+     "plan": "151-66..69 (poszerzanie reified)",
+     "status": "planned",
+     "count": 1,
+     "examples": [
+      {
+       "decl": "function Reflection.instance",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Parametr typu reified (funkcje inline)"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 5,
+    "ok": 5,
+    "failed": 0,
+    "unreferenced": 0
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 0,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 1,
+    "no_candidate_packages": [
+     {
+      "package": "arrow.optics",
+      "reason": "param-type-outside-table:applied:kotlin.reflect.KProperty1 x4; param-type-outside-table:applied:kotlin.reflect.KClass x1"
+     }
+    ]
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-platform",
+   "lane": "consumer-arrow-platform",
+   "title": "Konsument: arrow-platform-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 4,
+   "refused": 0,
+   "summary": {
+    "emitted": 4,
+    "refused": 0,
+    "frontend_diagnostics": 2,
+    "frontend_classes_skipped": 1,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "annotation-class",
+     "title": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)",
+     "count": 1,
+     "scope": "whole-class",
+     "plan": "decyzja: bez TASTY (pomiar w PR #164); jawna tablica enumów nie kompiluje się",
+     "status": "works-from-classfile",
+     "examples": [
+      {
+       "decl": "arrow/platform/test/NonFlakyOnThisPlatform",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 17,
+    "ok": 16,
+    "failed": 0,
+    "unreferenced": 1
+   },
+   "smoke": {
+    "packages": 2,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 1,
+    "no_candidate_packages": [
+     {
+      "package": "arrow.platform.test",
+      "reason": "no-public-callable-member: no public function, object function or concrete class constructor in the package"
+     }
+    ]
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-raise-ktor-server",
+   "lane": "consumer-arrow-raise-ktor-server",
+   "title": "Konsument: arrow-raise-ktor-server-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 4,
+   "refused": 42,
+   "summary": {
+    "emitted": 4,
+    "refused": 42,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "reified",
+     "title": "Parametr typu reified (funkcje inline)",
+     "scope": "member",
+     "plan": "151-66..69 (poszerzanie reified)",
+     "status": "planned",
+     "count": 42,
+     "examples": [
+      {
+       "decl": "function arrow.raise.ktor.server.response.Companion.Response",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function arrow.raise.ktor.server.response.Companion.payload",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function arrow.raise.ktor.server.response.Companion.invoke",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function RespondOrRaise.respondOrRaise",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function RespondOrRaise.raise",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Parametr typu reified (funkcje inline)"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 17,
+    "ok": 8,
+    "failed": 0,
+    "unreferenced": 9
+   },
+   "smoke": {
+    "packages": 2,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 1,
+    "no_candidate_packages": [
+     {
+      "package": "arrow.raise.ktor.server.routing",
+      "reason": "interface-or-trait-only x1"
+     }
+    ]
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-raise-ktor-server-resources",
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "title": "Konsument: arrow-raise-ktor-server-resources-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 2,
+   "refused": 12,
+   "summary": {
+    "emitted": 2,
+    "refused": 12,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "reified",
+     "title": "Parametr typu reified (funkcje inline)",
+     "scope": "member",
+     "plan": "151-66..69 (poszerzanie reified)",
+     "status": "planned",
+     "count": 12,
+     "examples": [
+      {
+       "decl": "function RoutingReceivingResources.patchOrRaise",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function RoutingReceivingResources.postOrRaise",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function RoutingReceivingResources.putOrRaise",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function RoutingReceivingResources.queryOrRaise",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function RoutingResources.deleteOrRaise",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Parametr typu reified (funkcje inline)"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 2,
+    "ok": 2,
+    "failed": 0,
+    "unreferenced": 0
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 0,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 1,
+    "no_candidate_packages": [
+     {
+      "package": "arrow.raise.ktor.server.resources",
+      "reason": "no-public-callable-member: no public function, object function or concrete class constructor in the package"
+     }
+    ]
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-resilience",
+   "lane": "consumer-arrow-resilience",
+   "title": "Konsument: arrow-resilience-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 7,
+   "refused": 6,
+   "summary": {
+    "emitted": 7,
+    "refused": 6,
+    "frontend_diagnostics": 5,
+    "frontend_classes_skipped": 2,
+    "runtime_backing_skips": 1,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "sealed-child",
+     "title": "Sealed z dzieckiem zadeklarowanym wewnątrz innej klasy",
+     "scope": "whole-class",
+     "plan": "151-22 / 151-45 (najbliższe: niepubliczne dziecko sealed)",
+     "status": "planned",
+     "count": 3,
+     "examples": [
+      {
+       "decl": "sealed class arrow.resilience.State",
+       "reason": "its subclass(es) arrow.resilience.CircuitBreaker.State.Closed, arrow.resilience.CircuitBreaker.State.HalfOpen, arrow.resilience.CircuitBreaker.State.Open are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it"
+      },
+      {
+       "decl": "sealed class arrow.resilience.OpeningStrategy",
+       "reason": "its subclass(es) arrow.resilience.CircuitBreaker.OpeningStrategy.Count, arrow.resilience.CircuitBreaker.OpeningStrategy.SlidingWindow are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it"
+      },
+      {
+       "decl": "sealed interface arrow.resilience.Decision",
+       "reason": "its subclass(es) arrow.resilience.Schedule.Decision.Continue, arrow.resilience.Schedule.Decision.Done are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Sealed z dzieckiem zadeklarowanym wewnątrz innej klasy"
+    },
+    {
+     "id": "reified",
+     "title": "Parametr typu reified (funkcje inline)",
+     "scope": "member",
+     "plan": "151-66..69 (poszerzanie reified)",
+     "status": "planned",
+     "count": 3,
+     "examples": [
+      {
+       "decl": "function Schedule.retry",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function Schedule.retryOrElse",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function Schedule.retryOrElseEither",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Parametr typu reified (funkcje inline)"
+    },
+    {
+     "id": "annotation-class",
+     "title": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)",
+     "count": 2,
+     "scope": "whole-class",
+     "plan": "decyzja: bez TASTY (pomiar w PR #164); jawna tablica enumów nie kompiluje się",
+     "status": "works-from-classfile",
+     "examples": [
+      {
+       "decl": "arrow/resilience/SagaDSLMarker",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY"
+      },
+      {
+       "decl": "arrow/resilience/SagaImplementation",
+       "reason": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Klasa adnotacji Kotlina (bez .tasty; działa z classfile'a jak adnotacja javowa, argumenty nazwane)"
+    },
+    {
+     "id": "unresolved-supertype-classifier-on-the-classpath",
+     "title": "Front-end metadanych: unresolved supertype classifier on the classpath",
+     "count": 1,
+     "scope": "member",
+     "plan": null,
+     "status": "new",
+     "examples": [
+      {
+       "decl": "kotlin/Throwable",
+       "reason": "unresolved supertype classifier on the classpath"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Front-end metadanych: unresolved supertype classifier on the classpath"
+    },
+    {
+     "id": "runtime-backing-skip-host-declares-no-such-member",
+     "title": "Runtime-backing: host declares no such member",
+     "count": 1,
+     "scope": "member",
+     "plan": null,
+     "status": "new",
+     "examples": [
+      {
+       "decl": "kettle: expected arrow/resilience/SagaScope.invoke()Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist",
+       "reason": "runtime-backing skip: host declares no such member"
+      }
+     ],
+     "kind": "refusal",
+     "label": "Runtime-backing: host declares no such member"
+    }
+   ],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 215,
+    "ok": 167,
+    "failed": 0,
+    "unreferenced": 48
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-resilience-ktor-client",
+   "lane": "consumer-arrow-resilience-ktor-client",
+   "title": "Konsument: arrow-resilience-ktor-client-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 6,
+   "refused": 0,
+   "summary": {
+    "emitted": 6,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 107,
+    "ok": 98,
+    "failed": 0,
+    "unreferenced": 9
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 1,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-stack",
+   "lane": "consumer-arrow-stack",
+   "title": "Konsument: arrow-stack (wykluczony)",
+   "measured": false,
+   "exempt": true,
+   "reason": "excluded: bom",
+   "summary": {},
+   "causes": [],
+   "scalac_failures": null,
+   "scalac_failures_reason": "excluded: bom",
+   "runtime_failures": null,
+   "runtime_failures_reason": "excluded: bom",
+   "surface": null,
+   "smoke": null,
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-arrow-version-catalog",
+   "lane": "consumer-arrow-version-catalog",
+   "title": "Konsument: arrow-version-catalog (wykluczony)",
+   "measured": false,
+   "exempt": true,
+   "reason": "excluded: catalog",
+   "summary": {},
+   "causes": [],
+   "scalac_failures": null,
+   "scalac_failures_reason": "excluded: catalog",
+   "runtime_failures": null,
+   "runtime_failures_reason": "excluded: catalog",
+   "surface": null,
+   "smoke": null,
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-suspendapp",
+   "lane": "consumer-suspendapp",
+   "title": "Konsument: suspendapp-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 2,
+   "refused": 0,
+   "summary": {
+    "emitted": 2,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 12,
+    "ok": 6,
+    "failed": 0,
+    "unreferenced": 6
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 0,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 1,
+    "compile_failed": 0,
+    "no_candidate": 0,
+    "no_candidate_packages": []
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "consumer-suspendapp-ktor",
+   "lane": "consumer-suspendapp-ktor",
+   "title": "Konsument: suspendapp-ktor-jvm-2.3.0 (opublikowany jar)",
+   "measured": true,
+   "emitted": 1,
+   "refused": 0,
+   "summary": {
+    "emitted": 1,
+    "refused": 0,
+    "frontend_diagnostics": 0,
+    "frontend_classes_skipped": 0,
+    "runtime_backing_skips": 0,
+    "failed": 0
+   },
+   "causes": [],
+   "notes": [],
+   "scalac_failures": 0,
+   "scalac_failures_reason": null,
+   "runtime_failures": 0,
+   "runtime_failures_reason": null,
+   "surface": {
+    "members": 19,
+    "ok": 0,
+    "failed": 0,
+    "unreferenced": 19
+   },
+   "smoke": {
+    "packages": 1,
+    "ok": 0,
+    "threw": 0,
+    "linkage": 0,
+    "exited": 0,
+    "compile_failed": 0,
+    "no_candidate": 1,
+    "no_candidate_packages": [
+     {
+      "package": "arrow.continuations.ktor",
+      "reason": "same-shape-overload x17; param-type-outside-table:interface-or-abstract:arrow.fx.coroutines.ResourceScope x2"
+     }
+    ]
+   },
+   "surface_causes": []
+  },
+  {
+   "id": "plugin-source",
+   "lane": "plugin-source",
+   "title": "Wtyczka kompilatora: wendorowane źródła arrow-core (28 plików .kt)",
+   "measured": true,
+   "emitted": 39,
+   "refused": 11,
+   "summary": {
+    "emitted": 39,
+    "refused": 11,
+    "failed": 0
+   },
+   "causes": [
+    {
+     "id": "reified",
+     "title": "Parametr typu reified (funkcje inline) (tor źródłowy derywuje wariant ClassTag tylko dla prostych użyć: is, as, literał klasy; delegację do innej funkcji reified i lambdy zna tylko tryb jar)",
+     "scope": "member",
+     "plan": "151-66..69 (poszerzanie reified)",
+     "status": "planned",
+     "count": 9,
+     "examples": [
+      {
+       "decl": "function arrow.core.Companion.catchOrThrow",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function Either.catch",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape",
+       "snippet": "@OptIn(ExperimentalTypeInference::class)\npublic inline fun <E, reified T : Throwable, A> Either<Throwable, A>.catch(catch: Raise<E>.(T) -> A): Either<E, A> {",
+       "snippet_src": "commonMain/arrow/core/Either.kt:1617",
+       "snippet_exact": false
+      },
+      {
+       "decl": "function Option.filterIsInstance",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape",
+       "snippet": "public inline fun <reified B> Option<*>.filterIsInstance(): Option<B> =",
+       "snippet_src": "commonMain/arrow/core/Option.kt:607",
+       "snippet_exact": false
+      },
+      {
+       "decl": "function Map.filterIsInstance",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape"
+      },
+      {
+       "decl": "function ErrorHandlers.catch",
+       "reason": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape",
+       "snippet": "@JvmName(\"catchReified\")\npublic inline infix fun <reified T : Throwable, Error, A> Effect<Error, A>.catch(\n  crossinline catch: suspend Raise<Error>.(t: T) -> A,\n): Effect<Error, A> =",
+       "snippet_src": "commonMain/arrow/core/raise/ErrorHandlers.kt:88",
+       "snippet_exact": false
+      }
+     ]
+    },
+    {
+     "id": "sealed-child",
+     "title": "Sealed z dzieckiem zadeklarowanym wewnątrz innej klasy",
+     "scope": "whole-class",
+     "plan": "151-22 / 151-45 (najbliższe: niepubliczne dziecko sealed)",
+     "status": "planned",
+     "count": 1,
+     "examples": [
+      {
+       "decl": "sealed class arrow.core.raise.Value",
+       "reason": "its subclass(es) arrow.core.raise.RaiseAccumulate.Error, arrow.core.raise.RaiseAccumulate.Ok are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it",
+       "snippet": "  public sealed class Value<out A> {",
+       "snippet_src": "commonMain/arrow/core/raise/RaiseAccumulate.kt:1002",
+       "snippet_exact": true
+      }
+     ]
+    },
+    {
+     "id": "value-class",
+     "title": "@JvmInline value class (NonEmptyList / NonEmptySet) w pozycji bezpośredniej",
+     "scope": "member",
+     "plan": "151-62 (zamknięcie toru: 151-64)",
+     "status": "planned",
+     "count": 1,
+     "examples": [
+      {
+       "decl": "function arrow.core.raise.Accumulate.accumulateAll",
+       "reason": "arrow.core.NonEmptyList is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property positions are not yet representable (only construction, member access and use as a type argument are)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "proof-tests",
+   "lane": "proof-tests",
+   "title": "Testy dowodowe Arrow (kompilacja scalac -Werror + wykonanie na prawdziwych jarach)",
+   "measured": true,
+   "summary": {
+    "tests": 36,
+    "failed": 0,
+    "skipped": 0
+   },
+   "causes": [],
+   "notes": [
+    "Brak błędów scalac i błędów wykonania na przetestowanej powierzchni (Either, Option, Ior, funkcje rozszerzające, Raise DSL, Result, ExitCase, parZip, CountDownLatch)."
+   ]
+  },
+  {
+   "id": "build-tool-gradle-arrow-core",
+   "lane": "build-tool-gradle-arrow-core",
+   "title": "Narzędzie budowania gradle: arrow-core",
+   "summary": {},
+   "scalac_failures": null,
+   "runtime_failures": null,
+   "measured": false,
+   "reason": "not-run",
+   "causes": []
+  },
+  {
+   "id": "build-tool-gradle-arrow-fx-coroutines",
+   "lane": "build-tool-gradle-arrow-fx-coroutines",
+   "title": "Narzędzie budowania gradle: arrow-fx-coroutines",
+   "summary": {},
+   "scalac_failures": null,
+   "runtime_failures": null,
+   "measured": false,
+   "reason": "not-run",
+   "causes": []
+  },
+  {
+   "id": "build-tool-sbt-arrow-core",
+   "lane": "build-tool-sbt-arrow-core",
+   "title": "Narzędzie budowania sbt: arrow-core",
+   "summary": {},
+   "scalac_failures": null,
+   "runtime_failures": null,
+   "measured": false,
+   "reason": "not-run",
+   "causes": []
+  },
+  {
+   "id": "build-tool-sbt-arrow-fx-coroutines",
+   "lane": "build-tool-sbt-arrow-fx-coroutines",
+   "title": "Narzędzie budowania sbt: arrow-fx-coroutines",
+   "summary": {},
+   "scalac_failures": null,
+   "runtime_failures": null,
+   "measured": false,
+   "reason": "not-run",
+   "causes": []
+  },
+  {
+   "id": "build-tool-mill-arrow-core",
+   "lane": "build-tool-mill-arrow-core",
+   "title": "Narzędzie budowania mill: arrow-core",
+   "summary": {},
+   "scalac_failures": null,
+   "runtime_failures": null,
+   "measured": false,
+   "reason": "not-run",
+   "causes": []
+  },
+  {
+   "id": "build-tool-mill-arrow-fx-coroutines",
+   "lane": "build-tool-mill-arrow-fx-coroutines",
+   "title": "Narzędzie budowania mill: arrow-fx-coroutines",
+   "summary": {},
+   "scalac_failures": null,
+   "runtime_failures": null,
+   "measured": false,
+   "reason": "not-run",
+   "causes": []
+  }
+ ],
+ "new_causes": [
+  {
+   "artifact": "arrow-functions",
+   "label": "unresolved supertype classifier on the classpath",
+   "count": 3,
+   "examples": [
+    {
+     "decl": "kotlin/Function0",
+     "reason": "composition-jvm.kt"
+    },
+    {
+     "decl": "kotlin/Function1",
+     "reason": "composition-jvm.kt"
+    },
+    {
+     "decl": "kotlin/Function2",
+     "reason": "composition-jvm.kt"
+    }
+   ]
+  },
+  {
+   "artifact": "arrow-fx-stm",
+   "label": "unresolved supertype classifier on the classpath",
+   "count": 2,
+   "examples": [
+    {
+     "decl": "kotlin/Throwable",
+     "reason": "Impl.kt"
+    }
+   ]
+  },
+  {
+   "artifact": "arrow-fx-stm",
+   "label": "runtime-backing skip: host declares no such member",
+   "count": 1,
+   "examples": [
+    {
+     "decl": "kettle: expected arrow/fx/stm/STM.get(I)Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist); skipped",
+     "reason": "runtime-backing skip: host declares no such member"
+    }
+   ]
+  },
+  {
+   "artifact": "arrow-optics",
+   "label": "runtime-backing skip: host declares no such member",
+   "count": 1,
+   "examples": [
+    {
+     "decl": "kettle: expected arrow/optics/typeclasses/Index.get(Ljava/lang/Object;)Larrow/optics/POptional;, but that host declares no such member (the real operator method",
+     "reason": "runtime-backing skip: host declares no such member"
+    }
+   ]
+  },
+  {
+   "artifact": "arrow-optics-ksp-plugin",
+   "label": "runtime-backing skip: host declares no such member",
+   "count": 1,
+   "examples": [
+    {
+     "decl": "kettle: expected arrow/optics/plugin/internals/ADT.plus(Larrow/optics/plugin/internals/Snippet;)Larrow/optics/plugin/internals/Snippet;, but that host declares ",
+     "reason": "runtime-backing skip: host declares no such member"
+    }
+   ]
+  },
+  {
+   "artifact": "arrow-resilience",
+   "label": "unresolved supertype classifier on the classpath",
+   "count": 1,
+   "examples": [
+    {
+     "decl": "kotlin/Throwable",
+     "reason": "CircuitBreaker.kt"
+    }
+   ]
+  },
+  {
+   "artifact": "arrow-resilience",
+   "label": "runtime-backing skip: host declares no such member",
+   "count": 1,
+   "examples": [
+    {
+     "decl": "kettle: expected arrow/resilience/SagaScope.invoke()Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist",
+     "reason": "runtime-backing skip: host declares no such member"
+    }
+   ]
+  }
+ ],
+ "errors": [
+  {
+   "lane": "consumer-arrow-annotations",
+   "decl": "arrow/optics/PotentiallyUnsafeCovariantOptic",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at optics.kt]"
+  },
+  {
+   "lane": "consumer-arrow-annotations",
+   "decl": "arrow/optics/PotentiallyUnsafeCovariantOptic",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at optics.kt]"
+  },
+  {
+   "lane": "consumer-arrow-annotations",
+   "decl": "arrow/optics/optics",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at optics.kt]"
+  },
+  {
+   "lane": "consumer-arrow-annotations",
+   "decl": "arrow/optics/optics",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at optics.kt]"
+  },
+  {
+   "lane": "consumer-arrow-annotations",
+   "decl": "arrow/synthetic",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at synthetic.kt]"
+  },
+  {
+   "lane": "consumer-arrow-annotations",
+   "decl": "arrow/synthetic",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at synthetic.kt]"
+  },
+  {
+   "lane": "consumer-arrow-autoclose",
+   "decl": "arrow/AutoCloseImplementation",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at AutoCloseScope.kt]"
+  },
+  {
+   "lane": "consumer-arrow-autoclose",
+   "decl": "arrow/AutoCloseImplementation",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at AutoCloseScope.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "function arrow.core.Companion.catchOrThrow",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at Either.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "function arrow.core.raise.Accumulate.accumulateAll",
+   "message": "arrow.core.NonEmptyList is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property positions are not yet representable (only construction, member access and use as a type argument are) [@JvmInline value class; tracked as ] [at RaiseAccumulate.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "sealed class arrow.core.raise.Value",
+   "message": "its subclass(es) arrow.core.raise.RaiseAccumulate.Error, arrow.core.raise.RaiseAccumulate.Ok are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [sealed hierarchy with an unemittable child; tracked as ] [at RaiseAccumulate.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "function RaiseKt.catch",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at ErrorHandlers.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "arrow/core/PotentiallyUnsafeNonEmptyOperation",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at NonEmptyCollection.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "arrow/core/PotentiallyUnsafeNonEmptyOperation",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at NonEmptyCollection.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "arrow/core/raise/DelicateRaiseApi",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at Fold.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "arrow/core/raise/DelicateRaiseApi",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at Fold.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "arrow/core/raise/ExperimentalRaiseAccumulateApi",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at RaiseAccumulate.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "arrow/core/raise/ExperimentalRaiseAccumulateApi",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at RaiseAccumulate.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "arrow/core/raise/ExperimentalTraceApi",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at Trace.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "arrow/core/raise/ExperimentalTraceApi",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at Trace.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "arrow/core/raise/RaiseDSL",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at Raise.kt]"
+  },
+  {
+   "lane": "consumer-arrow-core",
+   "decl": "arrow/core/raise/RaiseDSL",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at Raise.kt]"
+  },
+  {
+   "lane": "consumer-arrow-functions",
+   "decl": "kotlin/Function0",
+   "message": "unresolved supertype classifier on the classpath [at composition-jvm.kt]"
+  },
+  {
+   "lane": "consumer-arrow-functions",
+   "decl": "kotlin/Function1",
+   "message": "unresolved supertype classifier on the classpath [at composition-jvm.kt]"
+  },
+  {
+   "lane": "consumer-arrow-functions",
+   "decl": "kotlin/Function2",
+   "message": "unresolved supertype classifier on the classpath [at composition-jvm.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx",
+   "decl": "function FlowExtensions.fixedRate",
+   "message": "omitting its defaulted parameter would produce the JVM signature fixedRate(JZ), which another overload of the same name already occupies; that specific overload is skipped and the parameter must be supplied explicitly [default argument; tracked as ] [at FlowExtensions.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx",
+   "decl": "function FlowExtensions.fixedRate",
+   "message": "omitting its defaulted parameter would produce the JVM signature fixedRate(J), which another overload of the same name already occupies; that specific overload is skipped and the parameter must be supplied explicitly [default argument; tracked as ] [at FlowExtensions.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx",
+   "decl": "function FlowExtensions.fixedRate",
+   "message": "omitting its defaulted parameter would produce the JVM signature fixedRate(JLkotlin/jvm/functions/Function0;), which another overload of the same name already occupies; that specific overload is skipped and the parameter must be supplied explicitly [default argument; tracked as ] [at FlowExtensions.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx",
+   "decl": "arrow/fx/coroutines/ExperimentalRacingApi",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at Racing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx",
+   "decl": "arrow/fx/coroutines/ExperimentalRacingApi",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at Racing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx",
+   "decl": "arrow/fx/coroutines/ResourceDSL",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at Resource.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx",
+   "decl": "arrow/fx/coroutines/ResourceDSL",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at Resource.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx",
+   "decl": "arrow/fx/coroutines/ScopeDSL",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at Resource.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx",
+   "decl": "arrow/fx/coroutines/ScopeDSL",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at Resource.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx",
+   "decl": "arrow/fx/coroutines/await/ExperimentalAwaitAllApi",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at AwaitAllScope.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx",
+   "decl": "arrow/fx/coroutines/await/ExperimentalAwaitAllApi",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at AwaitAllScope.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx-stm",
+   "decl": "kotlin/Throwable",
+   "message": "unresolved supertype classifier on the classpath [at Impl.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx-stm",
+   "decl": "kotlin/Throwable",
+   "message": "unresolved supertype classifier on the classpath [at RetryException.kt]"
+  },
+  {
+   "lane": "consumer-arrow-fx-stm",
+   "decl": "runtime-backing skip",
+   "message": "kettle: expected arrow/fx/stm/STM.get(I)Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist); skipped"
+  },
+  {
+   "lane": "consumer-arrow-optics",
+   "decl": "function arrow.optics.Companion.instanceOf",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at Prism.kt]"
+  },
+  {
+   "lane": "consumer-arrow-optics",
+   "decl": "arrow/optics/DelicateOptic",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at Delicate.kt]"
+  },
+  {
+   "lane": "consumer-arrow-optics",
+   "decl": "arrow/optics/DelicateOptic",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at Delicate.kt]"
+  },
+  {
+   "lane": "consumer-arrow-optics",
+   "decl": "arrow/optics/OpticsCopyMarker",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at Copy.kt]"
+  },
+  {
+   "lane": "consumer-arrow-optics",
+   "decl": "arrow/optics/OpticsCopyMarker",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at Copy.kt]"
+  },
+  {
+   "lane": "consumer-arrow-optics",
+   "decl": "runtime-backing skip",
+   "message": "kettle: expected arrow/optics/typeclasses/Index.get(Ljava/lang/Object;)Larrow/optics/POptional;, but that host declares no such member (the real operator method genuinely does not exist); skipped"
+  },
+  {
+   "lane": "consumer-arrow-optics-ksp-plugin",
+   "decl": "sealed class arrow.optics.plugin.internals.TargetWithFoci",
+   "message": "its subclass(es) arrow.optics.plugin.internals.Target.DataClassDsl, arrow.optics.plugin.internals.Target.Iso, arrow.optics.plugin.internals.Target.Lens, arrow.optics.plugin.internals.Target.Prism, arrow.optics.plugin.internals.Target.SealedClassDsl, arrow.optics.plugin.internals.Target.ValueClassDsl are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [sealed hierarchy with an unemittable child; tracked as ] [at domain.kt]"
+  },
+  {
+   "lane": "consumer-arrow-optics-ksp-plugin",
+   "decl": "runtime-backing skip",
+   "message": "kettle: expected arrow/optics/plugin/internals/ADT.plus(Larrow/optics/plugin/internals/Snippet;)Larrow/optics/plugin/internals/Snippet;, but that host declares no such member (the real operator method genuinely does not exist); skipped"
+  },
+  {
+   "lane": "consumer-arrow-optics-reflect",
+   "decl": "function Reflection.instance",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at Reflection.kt]"
+  },
+  {
+   "lane": "consumer-arrow-platform",
+   "decl": "arrow/platform/test/NonFlakyOnThisPlatform",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at Flaky.kt]"
+  },
+  {
+   "lane": "consumer-arrow-platform",
+   "decl": "arrow/platform/test/NonFlakyOnThisPlatform",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at Flaky.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function arrow.raise.ktor.server.response.Companion.Response",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at Response.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function arrow.raise.ktor.server.response.Companion.payload",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at Response.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function arrow.raise.ktor.server.response.Companion.invoke",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at Response.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RespondOrRaise.respondOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at respondOrRaise.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RespondOrRaise.respondOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at respondOrRaise.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RespondOrRaise.raise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at respondOrRaise.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.deleteOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.deleteOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.deleteOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.getOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.getOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.getOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.headOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.headOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.headOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.optionsOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.optionsOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.optionsOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.patchOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.patchOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.patchOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.postOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.postOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.postOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.putOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.putOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.putOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.queryOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.queryOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function Routing.queryOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routing.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.patchOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.patchOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.patchOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.postOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.postOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.postOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.putOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.putOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.putOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.queryOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.queryOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server",
+   "decl": "function RoutingReceiving.queryOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceiving.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingReceivingResources.patchOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceivingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingReceivingResources.postOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceivingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingReceivingResources.putOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceivingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingReceivingResources.queryOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingReceivingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingResources.deleteOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingResources.getOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingResources.headOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingResources.optionsOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingResources.patchOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingResources.postOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingResources.putOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-raise-ktor-server-resources",
+   "decl": "function RoutingResources.queryOrRaise",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at routingResources.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "sealed class arrow.resilience.State",
+   "message": "its subclass(es) arrow.resilience.CircuitBreaker.State.Closed, arrow.resilience.CircuitBreaker.State.HalfOpen, arrow.resilience.CircuitBreaker.State.Open are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [sealed hierarchy with an unemittable child; tracked as ] [at CircuitBreaker.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "sealed class arrow.resilience.OpeningStrategy",
+   "message": "its subclass(es) arrow.resilience.CircuitBreaker.OpeningStrategy.Count, arrow.resilience.CircuitBreaker.OpeningStrategy.SlidingWindow are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [sealed hierarchy with an unemittable child; tracked as ] [at CircuitBreaker.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "sealed interface arrow.resilience.Decision",
+   "message": "its subclass(es) arrow.resilience.Schedule.Decision.Continue, arrow.resilience.Schedule.Decision.Done are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [sealed hierarchy with an unemittable child; tracked as ] [at Schedule.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "function Schedule.retry",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at Schedule.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "function Schedule.retryOrElse",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at Schedule.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "function Schedule.retryOrElseEither",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter; tracked as ] [at Schedule.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "arrow/resilience/SagaDSLMarker",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at Saga.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "arrow/resilience/SagaDSLMarker",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at Saga.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "arrow/resilience/SagaImplementation",
+   "message": "out of scope: ANNOTATION_CLASS/ENUM_ENTRY [at Saga.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "arrow/resilience/SagaImplementation",
+   "message": "unhandled ClassKind ANNOTATION_CLASS [at Saga.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "kotlin/Throwable",
+   "message": "unresolved supertype classifier on the classpath [at CircuitBreaker.kt]"
+  },
+  {
+   "lane": "consumer-arrow-resilience",
+   "decl": "runtime-backing skip",
+   "message": "kettle: expected arrow/resilience/SagaScope.invoke()Ljava/lang/Object;, but that host declares no such member (the real operator method genuinely does not exist); skipped"
+  },
+  {
+   "lane": "plugin-source",
+   "decl": "function arrow.core.Companion.catchOrThrow",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter] [at Either.kt:853]"
+  },
+  {
+   "lane": "plugin-source",
+   "decl": "function Either.catch",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter] [at Either.kt:1617]"
+  },
+  {
+   "lane": "plugin-source",
+   "decl": "function Option.filterIsInstance",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter] [at Option.kt:607]"
+  },
+  {
+   "lane": "plugin-source",
+   "decl": "function Map.filterIsInstance",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter] [at map.kt:306]"
+  },
+  {
+   "lane": "plugin-source",
+   "decl": "function ErrorHandlers.catch",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter] [at ErrorHandlers.kt:88]"
+  },
+  {
+   "lane": "plugin-source",
+   "decl": "function ErrorHandlers.catch",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter] [at ErrorHandlers.kt:134]"
+  },
+  {
+   "lane": "plugin-source",
+   "decl": "function Raise.recover",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter] [at Raise.kt:425]"
+  },
+  {
+   "lane": "plugin-source",
+   "decl": "function Raise.catch",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter] [at Raise.kt:534]"
+  },
+  {
+   "lane": "plugin-source",
+   "decl": "function Raise.catch",
+   "message": "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [reified type parameter] [at Raise.kt:552]"
+  },
+  {
+   "lane": "plugin-source",
+   "decl": "sealed class arrow.core.raise.Value",
+   "message": "its subclass(es) arrow.core.raise.RaiseAccumulate.Error, arrow.core.raise.RaiseAccumulate.Ok are declared inside another class body, which Kettle does not emit; it is emitted as an ordinary open type instead, so Scala 3 exhaustiveness checking will not apply to it [sealed hierarchy with an unemittable child] [at RaiseAccumulate.kt:1002]"
+  },
+  {
+   "lane": "plugin-source",
+   "decl": "function arrow.core.raise.Accumulate.accumulateAll",
+   "message": "arrow.core.NonEmptyList is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property positions are not yet representable (only construction, member access and use as a type argument are) [@JvmInline value class] [at RaiseAccumulate.kt:1152]"
+  }
+ ],
+ "notes": [
+  "Tor konsumenta (jar) i tor wtyczki (źródła) mierzą różne wejścia: stąd różnica liczby odmów value class (106 vs 94) i reified (3 vs 9).",
+  "ARROW-COVERAGE-BASELINE.md w repo podaje 34 emitowane i 116 nieobsługiwanych; bieżący pomiar to inne liczby, plik bazowy jest tylko pułapką regresji (nie rośnie, nie maleje).",
+  "Znaczniki KNOWN-GAP / @Disabled / assumeTrue w testach i fixture'ach Arrow: brak. Pośrednio związane: 3 piny KNOWN-GAP o generycznej klasie value w Scala3TypeMappingTest (NonEmptyList to taka klasa).",
+  "NIE ZMIERZONO (błąd w torze konsumenta): brak, każdy niewykluczony moduł zmierzony.",
+  "Cztery warianty reified z ClassTag z try/catch (arrow-core: catch x3 i recover), które wcześniej były pomijane w runtime-backingu, są od PR #99 (zmergowany 2026-11-15) wspierane; pomiar potwierdza runtime_backing_skips = 0.",
+  "Pomiar uruchamia skrypt measure-arrow.sh ręcznie; serwer tylko czyta ten plik.",
+  "NIE ZMIERZONO: ścieżka Gradle/sbt/Mill na Arrow (ArrowTransformAcceptanceTest, examples/arrow-showcase) nie była uruchamiana.",
+  "Fragmenty kodu: 12/58 przykładów ma fragment prawdziwego źródła Arrow (dopasowanie po nazwie deklaracji; brak = źródeł nie ma w lokalnym cache, nic nie jest pobierane)."
+ ]
+}
