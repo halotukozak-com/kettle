@@ -550,7 +550,7 @@ object PluginDeriveFixtureRunner {
             "kettle-runtime-reflect" -> listOf(
                 Paths.get(
                     Class
-                        .forName("halotukozak.kettle.runtime.reflect.KTypeOf")
+                        .forName("halotukozak.kettle.runtime.reflect.KTypeOf\$package")
                         .protectionDomain.codeSource.location
                         .toURI(),
                 ),

@@ -5,15 +5,19 @@ import kotlin.reflect.{KType, KTypeProjection}
 import scala.quoted.*
 
 /**
- * Evidence carrying the `kotlin.reflect.KType` that kotlinc's `typeOf<T>()` produces for `T`.
+ * Evidence that is a `kotlin.reflect.KType`: the one that kotlinc's `typeOf<T>()` produces for `T`.
  *
  * A nullable Kotlin type (`T?`) is derived for `T | Null` only when the consumer compiles with
  * `-Yexplicit-nulls`; without that flag the union collapses to `T` before the macro runs. Collections map to the
  * read-only Kotlin view.
  */
-final class KTypeOf[T](val value: KType)
+opaque type KTypeOf[T] <: KType = KType
 
 object KTypeOf:
+  extension [T](self: KTypeOf[T]) def value: KType = self
+
+  def evidence[T](kType: KType): KTypeOf[T] = kType
+
   inline given kTypeOf[T]: KTypeOf[T] = ${ derive[T] }
 
   // The helpers below are called from the expanded macro. They are plain Scala functions so that the call sites in
@@ -101,5 +105,5 @@ object KTypeOf:
           build(classLiteral(dealiased), Nil, isNullable)
 
     val derived = kType(TypeRepr.of[T], false)
-    '{ new KTypeOf[T]($derived) }
+    '{ KTypeOf.evidence[T]($derived) }
   }
