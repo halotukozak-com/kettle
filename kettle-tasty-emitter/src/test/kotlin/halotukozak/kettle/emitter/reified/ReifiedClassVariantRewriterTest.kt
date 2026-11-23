@@ -386,82 +386,7 @@ class ReifiedClassVariantRewriterTest {
         returnOpcode: Opcode,
         extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
         parent: ClassLoader? = null,
-    ): Any {
-        val cw = ClassWriter(
-            ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS,
-            commonSuperClass = parent?.let(::commonSuperClassIn),
-        )
-        with(cw) {
-            visit(
-                ClassFileVersion.V1_8,
-                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                JvmInternalName("kettle/sample/Facade"),
-                superName = JvmInternalName("java/lang/Object"),
-            )
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
-                visitCode()
-                visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(
-                    Opcode.INVOKESPECIAL,
-                    JvmInternalName("java/lang/Object"),
-                    NES("<init>"),
-                    Descriptor("()V"),
-                    false,
-                )
-                visitInsn(Opcode.RETURN)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-            with(visitMethod(AccessFlag.PUBLIC, NES(name), Descriptor(descriptor)).shouldNotBeNull()) {
-                visitCode()
-                ops.forEach { it(this) }
-                visitInsn(returnOpcode)
-                visitMaxs(0, 0)
-                visitEnd()
-            }
-            visitEnd()
-        }
-        val facadeBytes = cw.toByteArray()
-        if (parent != null) {
-            val checkerOutput = StringWriter()
-            CheckClassAdapter.verify(
-                org.objectweb.asm.ClassReader(facadeBytes),
-                parent,
-                false,
-                PrintWriter(checkerOutput),
-            )
-            checkerOutput.toString().shouldBeBlank()
-        }
-        val loader = InMemoryClassLoader(
-            "kettle/sample/Facade" to facadeBytes,
-            *extraClasses.map { (name, bytes) -> name.toString() to bytes }.toTypedArray(),
-            parent = parent ?: javaClass.classLoader,
-        )
-        return Class.forName("kettle.sample.Facade", true, loader).getDeclaredConstructor().newInstance()
-    }
-
-    /** The frame computation's common super class, answered from [loader] and `Object` when a class is not there. */
-    private fun commonSuperClassIn(loader: ClassLoader): (JvmInternalName, JvmInternalName) -> JvmInternalName =
-        { first, second ->
-            try {
-                var one = Class.forName(first.toString().replace('/', '.'), false, loader)
-                val two = Class.forName(second.toString().replace('/', '.'), false, loader)
-                when {
-                    one.isAssignableFrom(two) -> first
-
-                    two.isAssignableFrom(one) -> second
-
-                    one.isInterface || two.isInterface -> JvmInternalName("java/lang/Object")
-
-                    else -> {
-                        while (!one.isAssignableFrom(two)) one = one.superclass
-                        JvmInternalName(one.name.replace('.', '/'))
-                    }
-                }
-            } catch (_: ClassNotFoundException) {
-                JvmInternalName("java/lang/Object")
-            }
-        }
+    ): Any = loadVariantFacade(name, descriptor, ops, returnOpcode, extraClasses, parent, javaClass.classLoader)
 
     /** A real `scala.reflect.ClassTag` for [cls], built reflectively as the module has no Scala dependency. */
     private fun tag(cls: Class<*>): Any {
@@ -1393,9 +1318,9 @@ class ReifiedClassVariantRewriterTest {
     }
 
     @Test
-    fun `an anonymous class extending a suspend lambda base is refused`() {
+    fun `an anonymous class extending a continuation state machine base is refused`() {
         val result = rewriteMatcher(
-            anonymousClass(superName = "kotlin/coroutines/jvm/internal/SuspendLambda") {
+            anonymousClass(superName = "kotlin/coroutines/jvm/internal/ContinuationImpl") {
                 visitVarInsn(Opcode.ALOAD, 1)
                 marker(3, "T")
                 visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
@@ -1403,7 +1328,7 @@ class ReifiedClassVariantRewriterTest {
             },
         )
         result.shouldBeInstanceOf<Skip>()
-        result.reason shouldContain "suspend"
+        result.reason shouldContain "coroutine state machine"
     }
 
     @Test

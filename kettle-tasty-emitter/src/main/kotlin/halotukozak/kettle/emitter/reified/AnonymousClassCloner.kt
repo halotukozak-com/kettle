@@ -21,8 +21,10 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.MARKER
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATION
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.typeOfValue
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -42,25 +44,41 @@ import org.objectweb.asm.Type as AsmType
  *
  * For `Owner$f$1` the clone is `Owner$f$1$ct`. Every constructor takes `2 * reified.size` extra `Class`
  * parameters, first the raw classes of the type parameters and then their boxed counterparts (see
- * [ReifiedClassVariantRewriter]), and stores them in private fields. The markers inside the clone read those
- * fields exactly like the host variant reads its locals, and the `needClassReification` calls kotlinc emits
- * before instantiating such a class are dropped. A class the clone instantiates that is marker-bearing in
- * turn is cloned along with it.
+ * [ReifiedClassVariantRewriter]), and stores them in private fields. A class that holds a `typeOf` marker, or
+ * instantiates a class that reaches one, takes one more extra `kotlin.reflect.KType` per parameter in
+ * `kTypeParameters`, after the `Class` pairs, so a closure holding only is-checks, as-casts and class literals
+ * keeps the constructors it had. The markers inside the clone read those fields exactly like the host variant
+ * reads its locals, and the `needClassReification` calls kotlinc emits before instantiating such a class are
+ * dropped. A class the clone instantiates that is marker-bearing in turn is cloned along with it and receives
+ * the extras from the fields of the clone that instantiates it.
  *
- * A class that fixing with a `Class` field cannot repair is refused: a suspend lambda (its state machine is
- * the class) and a class whose superclass is generic in a type variable (the generic argument is read back
- * reflectively). A singleton lambda (kotlinc's default lambda `{}` of a reified parameter) is cloned only when the
+ * A suspend lambda (`SuspendLambda`) is cloned like any other class: its fields (`label`, `L$n`, the captured
+ * values) are copied, the extras follow the trailing `Continuation`, its `create` instantiates the clone and hands
+ * the extras on from the fields of `this`, and `invokeSuspend` and `invokeSuspend$$forInline` read them from
+ * those fields. It must have one constructor and, when it has a `create` (kotlinc omits it where `invoke`
+ * instantiates the lambda), a `create` that instantiates only the class itself among the classes of its own
+ * family. Any other coroutine state machine (the continuation of a suspend function) and a class whose superclass
+ * is generic in a type variable (the generic argument is read back reflectively) are refused. A singleton lambda (kotlinc's default lambda `{}` of a reified parameter) is cloned only when the
  * host reads its `INSTANCE` field: the clone drops the field and the class initializer, opens its constructor and
  * is instantiated per read with the tag classes, because one shared instance cannot carry a tag.
  */
 internal class AnonymousClassCloner(
     private val reified: List<NonEmptyString>,
+    kTypeParameters: Set<NonEmptyString>,
     private val inputBytes: (JvmInternalName) -> ByteArray?,
     private val access: ClassAccess,
 ) {
     private val built = linkedMapOf<JvmInternalName, ByteArray>()
     private val singletons = mutableSetOf<JvmInternalName>()
     private val factsByName = mutableMapOf<JvmInternalName, ClassFacts?>()
+
+    /** The indices of the reified parameters whose evidence is a `KType`, in declaration order. */
+    private val kTypeIndices: List<Int> = reified.indices.filter { reified[it] in kTypeParameters }
+
+    private val typeOfReached = mutableSetOf<Int>()
+
+    /** The indices of the reified parameters named by a `typeOf` marker of a class cloned so far. */
+    val typeOfParameterIndices: Set<Int> get() = typeOfReached
 
     /** The first reason a class could not be cloned, or null. */
     var rejected: String? = null
@@ -69,20 +87,38 @@ internal class AnonymousClassCloner(
     /** The cloned classes by clone name, in the order they were built. */
     val clones: Map<JvmInternalName, ByteArray> get() = built
 
-    /** The constructor parameters a clone adds: the raw classes, then the boxed ones. */
-    val extraParameters: NonEmptyString = NES(CLASS_DESCRIPTOR.toString().repeat(2 * reified.size))
+    /** Whether the clone of [name] takes `KType` extras: it holds a `typeOf` marker or instantiates a class that does. */
+    fun carriesKTypes(name: JvmInternalName): Boolean = kTypeIndices.isNotEmpty() && reachesTypeOf(name, mutableSetOf())
+
+    private fun reachesTypeOf(name: JvmInternalName, visiting: MutableSet<JvmInternalName>): Boolean {
+        val facts = factsOf(name) ?: return false
+        if (facts.typeOfMarkers > 0) return true
+        if (!visiting.add(name)) return false
+        return facts.instantiated.any { reachesTypeOf(it, visiting) }
+    }
+
+    /** The constructor parameters the clone of [name] adds: the raw classes, the boxed ones, then the `KType`s. */
+    fun extraParameters(name: JvmInternalName): NonEmptyString = NES(
+        CLASS_DESCRIPTOR.toString().repeat(2 * reified.size) +
+            if (carriesKTypes(name)) KTYPE_DESCRIPTOR.repeat(kTypeIndices.size) else "",
+    )
+
+    private fun extraSlots(name: JvmInternalName): Int =
+        2 * reified.size + if (carriesKTypes(name)) kTypeIndices.size else 0
 
     fun cloneName(name: JvmInternalName): JvmInternalName = JvmInternalName("$name$CLONE_SUFFIX")
 
     fun isCloned(name: JvmInternalName): Boolean = cloneName(name) in built
 
-    /** [descriptor] of a cloned class's constructor: its parameters renamed to the clones, then the extra parameters. */
-    fun withExtraParameters(descriptor: Descriptor): Descriptor {
+    /** [descriptor] of the constructor of the clone of [owner]: its parameters renamed to the clones, then the extras. */
+    fun withExtraParameters(descriptor: Descriptor, owner: JvmInternalName): Descriptor {
         val renamed = built.keys.fold(descriptor.toString()) { acc, clone ->
             val original = clone.toString().removeSuffix(CLONE_SUFFIX)
             acc.replace("L$original;", "L$clone;")
         }
-        return Descriptor(renamed.substringBeforeLast(')') + extraParameters + ")" + renamed.substringAfterLast(')'))
+        return Descriptor(
+            renamed.substringBeforeLast(')') + extraParameters(owner) + ")" + renamed.substringAfterLast(')'),
+        )
     }
 
     /** Whether [name], a class of the input, holds or instantiates something only a real call site can resolve. */
@@ -132,13 +168,7 @@ internal class AnonymousClassCloner(
 
     private fun refusalFor(name: JvmInternalName, singleton: Boolean): String? {
         val facts = factsOf(name) ?: return "the class $name is not part of the input"
-        return when {
-            facts.superName.startsWith(
-                SUSPEND_BASE_PREFIX,
-            ) -> {
-                "$name is a suspend lambda, whose state machine a Class field does not fix"
-            }
-
+        return coroutineRefusal(name, facts) ?: when {
             facts.signature != null && hasGenericSuperclass(
                 facts.signature,
             ) -> {
@@ -152,6 +182,28 @@ internal class AnonymousClassCloner(
             else -> {
                 null
             }
+        }
+    }
+
+    private fun coroutineRefusal(name: JvmInternalName, facts: ClassFacts): String? = when {
+        !facts.superName.startsWith(SUSPEND_BASE_PREFIX) -> {
+            null
+        }
+
+        facts.superName != SUSPEND_LAMBDA -> {
+            "$name extends ${facts.superName}, a coroutine state machine the clone does not rebuild"
+        }
+
+        facts.constructors != 1 -> {
+            "$name is a suspend lambda with ${facts.constructors} constructors, and the clone extends exactly one"
+        }
+
+        facts.createInstantiated?.let { it != setOf(name) } == true -> {
+            "$name is a suspend lambda whose create does not instantiate only the class itself"
+        }
+
+        else -> {
+            null
         }
     }
 
@@ -184,9 +236,12 @@ internal class AnonymousClassCloner(
         val superName: JvmInternalName,
         val signature: String?,
         val markers: Int,
+        val typeOfMarkers: Int,
         val reificationCalls: Int,
         val instantiated: Set<JvmInternalName>,
         val initializerReifies: Boolean,
+        val constructors: Int,
+        val createInstantiated: Set<JvmInternalName>?,
     )
 
     private fun factsOf(name: JvmInternalName): ClassFacts? = factsByName.getOrPut(name) {
@@ -197,8 +252,11 @@ internal class AnonymousClassCloner(
         var foundSuperName = OBJECT
         var foundSignature: String? = null
         var markers = 0
+        var typeOfMarkers = 0
         var reificationCalls = 0
         var initializerReifies = false
+        var constructors = 0
+        var createInstantiated: MutableSet<JvmInternalName>? = null
         val instantiated = linkedSetOf<JvmInternalName>()
         var siblingPrefix = ""
 
@@ -241,8 +299,30 @@ internal class AnonymousClassCloner(
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor {
                     val inInitializer = name == CLASS_INITIALIZER
+                    if (name == CONSTRUCTOR) constructors++
+                    val createdHere = if (name == CREATE) {
+                        createInstantiated ?: linkedSetOf<JvmInternalName>().also { createInstantiated = it }
+                    } else {
+                        null
+                    }
                     instantiated += siblings(descriptor)
                     return object : MethodVisitor(APIVersion.ASM9) {
+                        private var lastInt: Int? = null
+                        private var markerKind: Int? = null
+
+                        override fun visitInsn(opcode: Opcode) {
+                            lastInt = (opcode.underlying - Opcode.ICONST_0.underlying).takeIf { it in 0..5 }
+                        }
+
+                        override fun visitIntInsn(opcode: Opcode, operand: Int) {
+                            lastInt = operand.takeIf { opcode == Opcode.BIPUSH }
+                        }
+
+                        override fun visitLdcInsn(value: Any?) {
+                            markerKind = lastInt.takeIf { value is String }
+                            lastInt = null
+                        }
+
                         override fun visitMethodInsn(
                             opcode: Opcode,
                             owner: JvmInternalName,
@@ -251,7 +331,10 @@ internal class AnonymousClassCloner(
                             isInterface: Boolean,
                         ) {
                             if (owner != INTRINSICS) return
-                            if (name == MARKER) markers++
+                            if (name == MARKER) {
+                                markers++
+                                if (markerKind == TYPE_OF_KIND) typeOfMarkers++
+                            }
                             if (name == NEED_CLASS_REIFICATION) {
                                 reificationCalls++
                                 if (inInitializer) initializerReifies = true
@@ -259,14 +342,27 @@ internal class AnonymousClassCloner(
                         }
 
                         override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
-                            if (opcode == Opcode.NEW) instantiated += typeName
+                            if (opcode == Opcode.NEW) {
+                                instantiated += typeName
+                                if (typeName.startsWith(siblingPrefix)) createdHere?.add(typeName)
+                            }
                         }
                     }
                 }
             },
             ParsingOptions.SKIP_DEBUG or ParsingOptions.SKIP_FRAMES,
         )
-        return ClassFacts(foundSuperName, foundSignature, markers, reificationCalls, instantiated, initializerReifies)
+        return ClassFacts(
+            foundSuperName,
+            foundSignature,
+            markers,
+            typeOfMarkers,
+            reificationCalls,
+            instantiated,
+            initializerReifies,
+            constructors,
+            createInstantiated,
+        )
     }
 
     private fun transform(name: JvmInternalName, renaming: Renaming): ByteArray? {
@@ -373,7 +469,9 @@ internal class AnonymousClassCloner(
         ): MethodVisitor? {
             if (isSingleton && name == CLASS_INITIALIZER) return null
             val isConstructor = name == CONSTRUCTOR
-            val target = renaming.descriptor(descriptor).let { if (isConstructor) withExtraParameters(it) else it }
+            val target = renaming.descriptor(descriptor).let {
+                if (isConstructor) withExtraParameters(it, self) else it
+            }
             val methodAccess = if (isConstructor && isSingleton) {
                 (access and AccessFlag.PRIVATE.inv()) or AccessFlag.PUBLIC
             } else {
@@ -396,6 +494,18 @@ internal class AnonymousClassCloner(
         }
 
         override fun visitEnd() {
+            if (carriesKTypes(self)) {
+                for (i in kTypeIndices) {
+                    super
+                        .visitField(
+                            AccessFlag.PRIVATE or AccessFlag.FINAL,
+                            kTypeField(i),
+                            Descriptor(KTYPE_DESCRIPTOR),
+                            null,
+                            null,
+                        )?.visitEnd()
+                }
+            }
             for (i in reified.indices) {
                 super
                     .visitField(
@@ -433,6 +543,8 @@ internal class AnonymousClassCloner(
 
     private fun boxedField(parameter: Int): NonEmptyString = NES("kettle\$boxed\$$parameter")
 
+    private fun kTypeField(parameter: Int): NonEmptyString = NES("kettle\$ktype\$$parameter")
+
     /**
      * Copies one method of a clone: renames the cloned classes, swaps the reified markers for reads of the
      * tag fields, drops `needClassReification`, passes the tag classes on to the constructors of nested
@@ -445,9 +557,11 @@ internal class AnonymousClassCloner(
         private var heldName: Pair<String, () -> Unit>? = null
         private var pendingKind: Int? = null
         private var pendingParameter = 0
+        private var pendingNullable = false
         private var openNews = 0
         private val renaming = method.renaming
-        private val extraCount = 2 * reified.size
+        private val extraCount = extraSlots(method.self)
+        private val carriesKTypes = carriesKTypes(method.self)
 
         private fun reject(reason: String) = this@AnonymousClassCloner.reject("in ${method.self}: $reason")
 
@@ -473,6 +587,9 @@ internal class AnonymousClassCloner(
 
         private fun boxedSlot(parameter: Int) = method.parameterSlots + reified.size + parameter
 
+        private fun kTypeSlot(parameter: Int) =
+            method.parameterSlots + 2 * reified.size + kTypeIndices.indexOf(parameter)
+
         private fun loadField(field: NonEmptyString) {
             out.visitVarInsn(Opcode.ALOAD, 0)
             out.visitFieldInsn(Opcode.GETFIELD, method.cloneSelf, field, CLASS_DESCRIPTOR)
@@ -493,9 +610,24 @@ internal class AnonymousClassCloner(
             loadField(boxedField(parameter))
         }
 
-        private fun pushTagClasses() {
+        private fun loadKType(parameter: Int) = if (method.isConstructor) {
+            out.visitVarInsn(Opcode.ALOAD, kTypeSlot(parameter))
+        } else {
+            out.visitVarInsn(Opcode.ALOAD, 0)
+            out.visitFieldInsn(Opcode.GETFIELD, method.cloneSelf, kTypeField(parameter), Descriptor(KTYPE_DESCRIPTOR))
+        }
+
+        /** The extras of the clone of [target], read from this method's own extras. */
+        private fun pushTagClasses(target: JvmInternalName) {
             for (i in reified.indices) loadRaw(i)
             for (i in reified.indices) loadBoxed(i)
+            if (carriesKTypes(target)) for (i in kTypeIndices) loadKType(i)
+        }
+
+        private fun pushConstructorTagClasses(target: JvmInternalName) {
+            for (i in reified.indices) out.visitVarInsn(Opcode.ALOAD, rawSlot(i))
+            for (i in reified.indices) out.visitVarInsn(Opcode.ALOAD, boxedSlot(i))
+            if (carriesKTypes(target)) for (i in kTypeIndices) out.visitVarInsn(Opcode.ALOAD, kTypeSlot(i))
         }
 
         private fun storeTagClasses() {
@@ -506,6 +638,12 @@ internal class AnonymousClassCloner(
                 out.visitVarInsn(Opcode.ALOAD, 0)
                 out.visitVarInsn(Opcode.ALOAD, boxedSlot(i))
                 out.visitFieldInsn(Opcode.PUTFIELD, method.cloneSelf, boxedField(i), CLASS_DESCRIPTOR)
+            }
+            if (!carriesKTypes) return
+            for (i in kTypeIndices) {
+                out.visitVarInsn(Opcode.ALOAD, 0)
+                out.visitVarInsn(Opcode.ALOAD, kTypeSlot(i))
+                out.visitFieldInsn(Opcode.PUTFIELD, method.cloneSelf, kTypeField(i), Descriptor(KTYPE_DESCRIPTOR))
             }
         }
 
@@ -523,6 +661,12 @@ internal class AnonymousClassCloner(
         }
 
         override fun visitInsn(opcode: Opcode) {
+            if (pendingKind == TYPE_OF_KIND && opcode == Opcode.ACONST_NULL) {
+                pendingKind = null
+                val parameter = pendingParameter
+                out.typeOfValue(pendingNullable) { loadKType(parameter) }
+                return
+            }
             val value = opcode.underlying - Opcode.ICONST_0.underlying
             if (value in 0..5) {
                 beforeInstruction()
@@ -660,12 +804,12 @@ internal class AnonymousClassCloner(
             if (openNews > 0) {
                 openNews--
                 if (owner in renaming) {
-                    pushTagClasses()
+                    pushTagClasses(owner)
                     out.visitMethodInsn(
                         Opcode.INVOKESPECIAL,
                         cloneName(owner),
                         CONSTRUCTOR,
-                        withExtraParameters(renamedDescriptor),
+                        withExtraParameters(renamedDescriptor, owner),
                         isInterface,
                     )
                 } else {
@@ -679,13 +823,12 @@ internal class AnonymousClassCloner(
                 return
             }
             if (owner == method.self) {
-                for (i in reified.indices) out.visitVarInsn(Opcode.ALOAD, rawSlot(i))
-                for (i in reified.indices) out.visitVarInsn(Opcode.ALOAD, boxedSlot(i))
+                pushConstructorTagClasses(owner)
                 out.visitMethodInsn(
                     Opcode.INVOKESPECIAL,
                     method.cloneSelf,
                     CONSTRUCTOR,
-                    withExtraParameters(renamedDescriptor),
+                    withExtraParameters(renamedDescriptor, owner),
                     isInterface,
                 )
             } else {
@@ -718,17 +861,23 @@ internal class AnonymousClassCloner(
                     reject("a reified marker in a static method")
                 }
 
-                kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND) -> {
-                    reject("marker kind $kind for '$name' is not an is-check, as-cast or class literal")
+                kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND, TYPE_OF_KIND) -> {
+                    reject("marker kind $kind for '$name' is not an is-check, as-cast, class literal or typeOf")
                 }
 
                 parameter < 0 -> {
-                    reject("the marker names '$name', which has no ClassTag parameter ($reified)")
+                    reject("the marker names '$name', which has no ClassTag or KType parameter ($reified)")
+                }
+
+                kind == TYPE_OF_KIND && parameter !in kTypeIndices -> {
+                    reject("the typeOf marker for '$name' needs a KType parameter, but its evidence is a ClassTag")
                 }
 
                 else -> {
                     pendingKind = kind
                     pendingParameter = parameter
+                    pendingNullable = kind == TYPE_OF_KIND && name.endsWith("?")
+                    if (kind == TYPE_OF_KIND) typeOfReached += parameter
                 }
             }
         }
@@ -816,6 +965,9 @@ internal class AnonymousClassCloner(
     private companion object {
         const val CLONE_SUFFIX = "\$ct"
         const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
+        const val KTYPE_DESCRIPTOR = "Lkotlin/reflect/KType;"
+        val SUSPEND_LAMBDA = JvmInternalName("kotlin/coroutines/jvm/internal/SuspendLambda")
+        val CREATE = NES("create")
         val CONSTRUCTOR = NES("<init>")
         val CLASS_INITIALIZER = NES("<clinit>")
         val INSTANCE_FIELD = NES("INSTANCE")

@@ -194,6 +194,86 @@ private fun nestedClass(
     return writer.toByteArray()
 }
 
+private const val SUSPEND_LAMBDA = "kotlin/coroutines/jvm/internal/SuspendLambda"
+private const val COMPLETION_DESC = "Lkotlin/coroutines/Continuation;"
+private const val CREATE_DESC = "(Ljava/lang/Object;$COMPLETION_DESC)$COMPLETION_DESC"
+
+/**
+ * A suspend lambda as kotlinc emits one: a constructor taking the completion, a `create` that instantiates the
+ * class itself, and an `invokeSuspend` holding [markerKinds] each followed by an `instanceof` placeholder.
+ */
+private fun suspendLambda(
+    markerKinds: List<Int> = listOf(3, 4),
+    constructors: Int = 1,
+    createInstantiates: String? = NESTED,
+    withCreate: Boolean = true,
+    signature: String? = null,
+    clinitReifies: Boolean = false,
+): ByteArray {
+    val writer = ClassWriter(0)
+    writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, NESTED, signature, SUSPEND_LAMBDA, null)
+    repeat(constructors) { index ->
+        val descriptor = if (index == 0) "($COMPLETION_DESC)V" else "(I$COMPLETION_DESC)V"
+        val completionSlot = if (index == 0) 1 else 2
+        with(writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", descriptor, null, null)) {
+            visitCode()
+            visitVarInsn(Opcodes.ALOAD, 0)
+            visitInsn(Opcodes.ICONST_1)
+            visitVarInsn(Opcodes.ALOAD, completionSlot)
+            visitMethodInsn(Opcodes.INVOKESPECIAL, SUSPEND_LAMBDA, "<init>", "(I$COMPLETION_DESC)V", false)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(3, 3)
+            visitEnd()
+        }
+    }
+    if (withCreate) {
+        with(writer.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, "create", CREATE_DESC, null, null)) {
+            visitCode()
+            if (createInstantiates == null) {
+                visitInsn(Opcodes.ACONST_NULL)
+            } else {
+                visitTypeInsn(Opcodes.NEW, createInstantiates)
+                visitInsn(Opcodes.DUP)
+                visitVarInsn(Opcodes.ALOAD, 2)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, createInstantiates, "<init>", "($COMPLETION_DESC)V", false)
+            }
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(3, 3)
+            visitEnd()
+        }
+    }
+    with(writer.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, "invokeSuspend", ID_DESC, null, null)) {
+        visitCode()
+        visitVarInsn(Opcodes.ALOAD, 1)
+        for (kind in markerKinds) {
+            callMarker(kind)
+            visitTypeInsn(Opcodes.INSTANCEOF, "java/lang/Object")
+            visitInsn(Opcodes.POP)
+            visitVarInsn(Opcodes.ALOAD, 1)
+        }
+        visitInsn(Opcodes.ARETURN)
+        visitMaxs(2, 2)
+        visitEnd()
+    }
+    if (clinitReifies) {
+        with(writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
+            visitCode()
+            visitMethodInsn(
+                Opcodes.INVOKESTATIC,
+                "kotlin/jvm/internal/Intrinsics",
+                "needClassReification",
+                "()V",
+                false,
+            )
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+    }
+    writer.visitEnd()
+    return writer.toByteArray()
+}
+
 class ReifiedMarkerScanTest {
     private fun nestedIsSimple(nested: ByteArray?): Boolean {
         val bytes = hostClass { staticMethod("viaObject") { instantiateNestedClassThenReturnArgument() } }
@@ -218,8 +298,56 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a nested suspend lambda makes the host not simple`() {
-        nestedIsSimple(nestedClass(superName = "kotlin/coroutines/jvm/internal/SuspendLambda")).shouldBeFalse()
+    fun `a nested class extending a suspend lambda without a create that instantiates it makes the host not simple`() {
+        nestedIsSimple(nestedClass(superName = SUSPEND_LAMBDA)).shouldBeFalse()
+    }
+
+    @Test
+    fun `a nested suspend lambda with is-check and class-literal markers keeps the host simple`() {
+        nestedIsSimple(suspendLambda()).shouldBeTrue()
+        nestedIsSimple(suspendLambda(markerKinds = listOf(1, 3, 4))).shouldBeTrue()
+    }
+
+    @Test
+    fun `a nested suspend lambda without any marker keeps the host simple`() {
+        nestedIsSimple(suspendLambda(markerKinds = emptyList())).shouldBeTrue()
+    }
+
+    @Test
+    fun `a nested suspend lambda holding a marker kind that is not simple makes the host not simple`() {
+        nestedIsSimple(suspendLambda(markerKinds = listOf(3, 2))).shouldBeFalse()
+        nestedIsSimple(suspendLambda(markerKinds = listOf(3, 6))).shouldBeFalse()
+    }
+
+    @Test
+    fun `a nested suspend lambda without a create keeps the host simple`() {
+        nestedIsSimple(suspendLambda(withCreate = false)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a nested suspend lambda with a second constructor makes the host not simple`() {
+        nestedIsSimple(suspendLambda(constructors = 2)).shouldBeFalse()
+    }
+
+    @Test
+    fun `a nested suspend lambda whose create does not instantiate itself makes the host not simple`() {
+        nestedIsSimple(suspendLambda(createInstantiates = null)).shouldBeFalse()
+        nestedIsSimple(suspendLambda(createInstantiates = "$HOST\$2")).shouldBeFalse()
+    }
+
+    @Test
+    fun `a nested suspend lambda with a superclass generic in a type variable makes the host not simple`() {
+        nestedIsSimple(suspendLambda(signature = "Lkotlin/coroutines/jvm/internal/SuspendLambda<TT;>;")).shouldBeFalse()
+    }
+
+    @Test
+    fun `a nested suspend lambda that is a singleton reached by instantiation makes the host not simple`() {
+        nestedIsSimple(suspendLambda(clinitReifies = true)).shouldBeFalse()
+    }
+
+    @Test
+    fun `a nested continuation of a suspend function makes the host not simple`() {
+        nestedIsSimple(nestedClass(superName = "kotlin/coroutines/jvm/internal/ContinuationImpl")).shouldBeFalse()
     }
 
     @Test

@@ -71,7 +71,8 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * bounded parameters, multi-file facades, `try`/`catch`, anonymous classes, string concatenation and
      * default-valued parameters). Still refused, deferred to a later `KType`-based design and not shown to
      * be impossible: `typeOf`, member functions, `vararg` parameters, superclasses generic in a type
-     * variable, suspend lambdas, a nullable is-check and singleton lambdas reached by instantiation.
+     * variable, a coroutine state machine that is not a plain suspend lambda, a nullable is-check and singleton
+     * lambdas reached by instantiation.
      */
     REIFIED_TYPE_PARAMETER(
         "reified type parameter",

@@ -173,6 +173,13 @@ class ReifiedClassTagSmokeTest {
     @Test
     fun `the derived jar carries exactly the ClassTag variants this file calls`() {
         val variants = ClassTagVariantScan.signatures(derived.derivedJar).filterNot { it.startsWith("Map\$package\$.") }
-        variants.size shouldEqual 5
+        variants.sorted() shouldEqual listOf(
+            "EitherKt\$package\$.catch:(Larrow/core/Either;Lkotlin/jvm/functions/Function2;Lscala/reflect/ClassTag;)Larrow/core/Either;",
+            "RaiseKt\$package\$.catch:(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+            "RaiseKt\$package\$.catch:(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+            "RaiseKt\$package\$.catch:(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lscala/reflect/ClassTag;)Lkotlin/jvm/functions/Function1;",
+            "RaiseKt\$package\$.catch:(Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lscala/reflect/ClassTag;)Lkotlin/jvm/functions/Function2;",
+            "RaiseKt\$package\$.recover:(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+        )
     }
 }

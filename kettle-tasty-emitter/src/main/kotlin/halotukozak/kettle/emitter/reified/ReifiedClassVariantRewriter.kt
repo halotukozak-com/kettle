@@ -218,7 +218,7 @@ internal object ReifiedClassVariantRewriter {
         isStatic: Boolean,
     ) : MethodVisitor(APIVersion.ASM9) {
         private val access = ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) }
-        private val cloner = AnonymousClassCloner(reified, hostClassBytes, access)
+        private val cloner = AnonymousClassCloner(reified, kTypeParameters, hostClassBytes, access)
         private val ops = mutableListOf<(MethodVisitor) -> Unit>()
 
         var rejected: String? = if (isStatic) null else "the host method is not static"
@@ -246,7 +246,8 @@ internal object ReifiedClassVariantRewriter {
         private val typeOfReached = mutableSetOf<Int>()
 
         /** The reified parameters named by a `typeOf` marker of the host, in declaration order. */
-        val typeOfParameters: List<NonEmptyString> get() = reified.filterIndexed { i, _ -> i in typeOfReached }
+        val typeOfParameters: List<NonEmptyString>
+            get() = reified.filterIndexed { i, _ -> i in typeOfReached || i in cloner.typeOfParameterIndices }
 
         val reifiedConstructCount: Int get() = markerCount + clonedCount
 
@@ -479,7 +480,7 @@ internal object ReifiedClassVariantRewriter {
             }
             val staticAccess = opcode == Opcode.GETSTATIC || opcode == Opcode.PUTSTATIC
             when {
-                !staticAccess -> reject("accesses instance field $owner.$name")
+                !staticAccess && !access.isTrusted(owner) -> reject("accesses instance field $owner.$name")
 
                 !access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = true) ->
                     reject("reads or writes non-public field $owner.$name:$descriptor")
@@ -520,24 +521,33 @@ internal object ReifiedClassVariantRewriter {
         /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
         private fun replayClonedSingleton(owner: JvmInternalName) {
             val target = cloner.cloneName(owner)
-            val constructor = cloner.withExtraParameters(Descriptor("()V"))
+            val constructor = cloner.withExtraParameters(Descriptor("()V"), owner)
             add { it.visitTypeInsn(Opcode.NEW, target) }
             add { it.visitInsn(Opcode.DUP) }
             add {
-                for (i in reified.indices) it.visitVarInsn(Opcode.ALOAD, rawClassSlot(i))
-                for (i in reified.indices) it.visitVarInsn(Opcode.ALOAD, boxedClassSlot(i))
+                pushExtras(it, owner)
                 it.visitMethodInsn(Opcode.INVOKESPECIAL, target, INIT, constructor, false)
             }
         }
 
-        /** The constructor of a cloned class takes the raw classes, then the boxed ones, after its own arguments. */
+        /**
+         * The constructor of a cloned class takes the raw classes, the boxed ones, then (for a class reaching a
+         * `typeOf` marker) the `KType`s, after its own arguments.
+         */
         private fun replayClonedConstructorCall(owner: JvmInternalName, descriptor: Descriptor) {
             val target = cloner.cloneName(owner)
-            val extended = cloner.withExtraParameters(descriptor)
+            val extended = cloner.withExtraParameters(descriptor, owner)
             add {
-                for (i in reified.indices) it.visitVarInsn(Opcode.ALOAD, rawClassSlot(i))
-                for (i in reified.indices) it.visitVarInsn(Opcode.ALOAD, boxedClassSlot(i))
+                pushExtras(it, owner)
                 it.visitMethodInsn(Opcode.INVOKESPECIAL, target, INIT, extended, false)
+            }
+        }
+
+        private fun pushExtras(visitor: MethodVisitor, owner: JvmInternalName) {
+            for (i in reified.indices) visitor.visitVarInsn(Opcode.ALOAD, rawClassSlot(i))
+            for (i in reified.indices) visitor.visitVarInsn(Opcode.ALOAD, boxedClassSlot(i))
+            if (cloner.carriesKTypes(owner)) {
+                for (i in reified.indices.filter { hasKType[it] }) visitor.visitVarInsn(Opcode.ALOAD, kTypeSlot(i))
             }
         }
 
