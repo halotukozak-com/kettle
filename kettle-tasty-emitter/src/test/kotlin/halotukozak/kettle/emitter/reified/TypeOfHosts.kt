@@ -27,7 +27,8 @@ inline fun <reified A, reified B> pairType(): KType = typeOf<Map<A, B>>()
 
 inline fun <reified T> info(): Pair<Class<*>, KType?> = T::class.java to typeOfOrNull<T>()
 
-inline fun <reified T> everything(x: Any?): Triple<Boolean, Class<*>, KType> = Triple(x is T, T::class.java, typeOf<T>())
+inline fun <reified T> everything(x: Any?): Triple<Boolean, Class<*>, KType> =
+    Triple(x is T, T::class.java, typeOf<T>())
 
 inline fun <reified T> checkAndClass(x: Any?): Pair<Boolean, Class<*>> = (x is T) to T::class.java
 

@@ -15,6 +15,13 @@ internal object ReifiedMarkerOps {
     const val AS_KIND = 1
     const val IS_KIND = 3
     const val CLASS_LITERAL_KIND = 4
+    const val TYPE_OF_KIND = 6
+
+    private val KTYPE = JvmInternalName("kotlin/reflect/KType")
+    private val KCLASS = JvmInternalName("kotlin/reflect/KClass")
+    private val KTYPE_PROJECTION = JvmInternalName("kotlin/reflect/KTypeProjection")
+    private val REFLECTION = JvmInternalName("kotlin/jvm/internal/Reflection")
+    private val JVM_CLASS_MAPPING = JvmInternalName("kotlin/jvm/JvmClassMappingKt")
 
     val INTRINSICS = JvmInternalName("kotlin/jvm/internal/Intrinsics")
     val MARKER = NES("reifiedOperationMarker")
@@ -45,15 +52,69 @@ internal object ReifiedMarkerOps {
     }
 
     /**
-     * The reified parameter a marker names: an as-cast to `T?` names `T?` and `Class.cast` already lets null
-     * through, so only the as-cast accepts the nullable spelling. `-1` when the name is not a reified parameter.
+     * The `KType` of a `typeOf` marker whose parameter has a `KType` in the local that [loadType] pushes. A nullable
+     * marker (`typeOf<T?>()`) is the same type marked nullable, built with `Reflection.nullableTypeOf` from the
+     * class and arguments of that type, which is what kotlinc compiles `typeOf<X?>()` to: the result is equal to it
+     * whether or not kotlin-reflect is on the class path, and a type that is already nullable stays equal to itself.
+     */
+    fun MethodVisitor.typeOfValue(nullable: Boolean, loadType: MethodVisitor.() -> Unit) {
+        loadType()
+        if (!nullable) return
+        classOfType()
+        loadType()
+        visitMethodInsn(Opcode.INVOKEINTERFACE, KTYPE, NES("getArguments"), Descriptor("()Ljava/util/List;"), true)
+        visitInsn(Opcode.ICONST_0)
+        visitTypeInsn(Opcode.ANEWARRAY, KTYPE_PROJECTION)
+        visitMethodInsn(
+            Opcode.INVOKEINTERFACE,
+            JvmInternalName("java/util/List"),
+            NES("toArray"),
+            Descriptor("([Ljava/lang/Object;)[Ljava/lang/Object;"),
+            true,
+        )
+        visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("[Lkotlin/reflect/KTypeProjection;"))
+        visitMethodInsn(
+            Opcode.INVOKESTATIC,
+            REFLECTION,
+            NES("nullableTypeOf"),
+            Descriptor("(Ljava/lang/Class;[Lkotlin/reflect/KTypeProjection;)Lkotlin/reflect/KType;"),
+            false,
+        )
+    }
+
+    /**
+     * Replaces the `KType` on the stack by the `Class` of its classifier, as `T::class.java` is for `T`
+     * (the primitive class for `Int`): `((KClass) type.getClassifier()).getJavaClass()`.
+     */
+    fun MethodVisitor.classOfType() {
+        visitMethodInsn(
+            Opcode.INVOKEINTERFACE,
+            KTYPE,
+            NES("getClassifier"),
+            Descriptor("()Lkotlin/reflect/KClassifier;"),
+            true,
+        )
+        visitTypeInsn(Opcode.CHECKCAST, KCLASS)
+        visitMethodInsn(
+            Opcode.INVOKESTATIC,
+            JVM_CLASS_MAPPING,
+            NES("getJavaClass"),
+            Descriptor("(Lkotlin/reflect/KClass;)Ljava/lang/Class;"),
+            false,
+        )
+    }
+
+    /**
+     * The reified parameter a marker names: an as-cast to `T?` or a `typeOf<T?>()` names `T?`; `Class.cast` already
+     * lets null through and the `KType` is made nullable, so only these two accept the nullable spelling. `-1` when
+     * the name is not a reified parameter.
      */
     fun indexOfMarkerParameter(
         reified: List<NonEmptyString>,
         name: String,
         kind: Int
     ): Int {
-        val plain = if (kind == AS_KIND) name.removeSuffix("?") else name
+        val plain = if (kind == AS_KIND || kind == TYPE_OF_KIND) name.removeSuffix("?") else name
         return reified.indexOf(NES(plain))
     }
 }

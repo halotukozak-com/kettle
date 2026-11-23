@@ -17,8 +17,11 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.MARKER
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATION
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.classOfType
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.typeOfValue
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -29,8 +32,8 @@ import org.objectweb.asm.Type as AsmType
 
 /**
  * Rewrites the compiled fallback body of a Kotlin `inline fun <reified T>` into the body of a method that
- * takes one extra trailing `scala.reflect.ClassTag` parameter per reified type parameter, which is what a
- * Scala `def f[T: ClassTag](...)` compiles to.
+ * takes one extra trailing `scala.reflect.ClassTag` (or `kotlin.reflect.KType`) parameter per reified type parameter,
+ * which is what a Scala `def f[T: ClassTag](...)` compiles to.
  *
  * kotlinc leaves `Intrinsics.reifiedOperationMarker(kind, "T")` in the fallback body, followed by a
  * placeholder operation on `java.lang.Object`; at a real call site the inliner swaps the placeholder for the
@@ -48,6 +51,16 @@ import org.objectweb.asm.Type as AsmType
  *
  * A bounded placeholder is swapped the same way. After the replaced `Class.cast` a `checkcast` to the bound
  * is re-emitted, so later bytecode keeps its static type.
+ *
+ * A reified parameter in `kTypeParameters` takes a `kotlin.reflect.KType` in the place of its `ClassTag`. The
+ * prologue keeps the `KType` in a local of its own and derives the raw class from it the way `T::class.java` is
+ * derived from a `KClass` (`((KClass) type.getClassifier())` and `getJavaClass`), so is-checks, casts and class
+ * literals of that parameter work as with a tag. A `typeOf` marker (kind 6) is followed by an `aconst_null`
+ * placeholder, which becomes a load of that `KType`; the nullable spelling `"T?"` marks it nullable.
+ * ```
+ * kind 6 (typeOf)     aconst_null         ->  aload kType   (nullable: Reflection.nullableTypeOf(class, arguments))
+ * ```
+ * A `typeOf` marker for a parameter whose evidence is a `ClassTag` is refused.
  *
  * Delegation to another reified function needs nothing extra: kotlinc has already inlined the callee into
  * the host and relabelled its markers with the host's own parameter names.
@@ -80,7 +93,7 @@ import org.objectweb.asm.Type as AsmType
  * classes as extra constructor arguments; the clones are returned in [Result.Ok.extraClasses].
  * The `needClassReification` calls kotlinc emits before such an instantiation are dropped.
  *
- * Anything outside the proven shapes (other marker kinds, `typeOf`, unknown parameter names,
+ * Anything outside the proven shapes (other marker kinds, unknown parameter names,
  * switches, any other `invokedynamic`, calls into non-public members) is refused with a reason instead of
  * rewritten.
  */
@@ -151,6 +164,7 @@ internal object ReifiedClassVariantRewriter {
                     if (name != hostName || descriptor != hostDescriptor) return null
                     val capture = Capture(
                         reifiedParameterNames,
+                        kTypeParameters,
                         hostParameterSlots,
                         tagSlot,
                         hostClassBytes,
@@ -185,7 +199,7 @@ internal object ReifiedClassVariantRewriter {
         capture.rejected?.let {
             return Result.Skip("kettle: cannot rewrite reified $hostName$hostDescriptor -- $it; skipped")
         }
-        return Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones)
+        return Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones, capture.typeOfParameters)
     }
 
     private data class MethodRef(
@@ -196,6 +210,7 @@ internal object ReifiedClassVariantRewriter {
 
     private class Capture(
         private val reified: List<NonEmptyString>,
+        kTypeParameters: Set<NonEmptyString>,
         private val hostParameterSlots: Int,
         private val tagSlot: Int,
         hostClassBytes: (JvmInternalName) -> ByteArray?,
@@ -213,6 +228,7 @@ internal object ReifiedClassVariantRewriter {
         private var lastLdc: Triple<String, Int, Int>? = null
         private var pendingKind: Int? = null
         private var pendingParameter = 0
+        private var pendingNullable = false
         private var lastReturnIndex = -1
         private var instructionCount = 0
         private var loadCount = 0
@@ -220,6 +236,17 @@ internal object ReifiedClassVariantRewriter {
 
         private var markerCount = 0
         private var clonedCount = 0
+
+        /** Whether each reified parameter's evidence is a `KType` (otherwise a `ClassTag`). */
+        private val hasKType: List<Boolean> = reified.map { it in kTypeParameters }
+
+        /** The own local of each `KType` parameter, in the order of the `KType` parameters. */
+        private val kTypeRank: List<Int> = hasKType.runningFold(0) { rank, kType -> if (kType) rank + 1 else rank }
+
+        private val typeOfReached = mutableSetOf<Int>()
+
+        /** The reified parameters named by a `typeOf` marker of the host, in declaration order. */
+        val typeOfParameters: List<NonEmptyString> get() = reified.filterIndexed { i, _ -> i in typeOfReached }
 
         val reifiedConstructCount: Int get() = markerCount + clonedCount
 
@@ -263,26 +290,39 @@ internal object ReifiedClassVariantRewriter {
         private fun slot(index: Int): Int = when {
             index < tagSlot -> index + 1
             index < hostParameterSlots -> index + 1 + reified.size
-            else -> index + 1 + 2 * reified.size
+            else -> index + 1 + 2 * reified.size + kTypeRank.last()
         }
 
         private fun rawClassSlot(parameterIndex: Int): Int = tagSlot + 1 + parameterIndex
 
         private fun boxedClassSlot(parameterIndex: Int): Int = hostParameterSlots + 1 + reified.size + parameterIndex
 
-        /** Per tag: `raw = tag.runtimeClass(); boxed = MethodType.methodType(raw).wrap().returnType()`. */
+        private fun kTypeSlot(parameterIndex: Int): Int =
+            hostParameterSlots + 1 + 2 * reified.size + kTypeRank[parameterIndex]
+
+        /**
+         * Per evidence parameter, `raw = tag.runtimeClass()` or, for a `KType`, `kType = <parameter>; raw =
+         * ((KClass) kType.getClassifier()).getJavaClass()` (which is what `KClassOf` is); then
+         * `boxed = MethodType.methodType(raw).wrap().returnType()`.
+         */
         fun prologue(): List<(MethodVisitor) -> Unit> = reified.indices.map { i ->
             val raw = rawClassSlot(i)
             val boxed = boxedClassSlot(i)
             val op: (MethodVisitor) -> Unit = { visitor ->
                 visitor.visitVarInsn(Opcode.ALOAD, raw)
-                visitor.visitMethodInsn(
-                    Opcode.INVOKEINTERFACE,
-                    CLASS_TAG,
-                    NES("runtimeClass"),
-                    Descriptor("()Ljava/lang/Class;"),
-                    true,
-                )
+                if (hasKType[i]) {
+                    visitor.visitInsn(Opcode.DUP)
+                    visitor.visitVarInsn(Opcode.ASTORE, kTypeSlot(i))
+                    visitor.classOfType()
+                } else {
+                    visitor.visitMethodInsn(
+                        Opcode.INVOKEINTERFACE,
+                        CLASS_TAG,
+                        NES("runtimeClass"),
+                        Descriptor("()Ljava/lang/Class;"),
+                        true,
+                    )
+                }
                 visitor.visitInsn(Opcode.DUP)
                 visitor.visitVarInsn(Opcode.ASTORE, raw)
                 visitor.visitMethodInsn(
@@ -313,7 +353,13 @@ internal object ReifiedClassVariantRewriter {
 
         private fun add(op: (MethodVisitor) -> Unit) {
             if (pendingKind != null) {
-                reject("a reified marker is not directly followed by its operation")
+                reject(
+                    if (pendingKind == TYPE_OF_KIND) {
+                        "a typeOf marker is not directly followed by its placeholder"
+                    } else {
+                        "a reified marker is not directly followed by its operation"
+                    },
+                )
                 pendingKind = null
             }
             ops += op
@@ -336,6 +382,13 @@ internal object ReifiedClassVariantRewriter {
         override fun visitInsn(opcode: Opcode) {
             val value = opcode.underlying - Opcode.ICONST_0.underlying
             when {
+                pendingKind == TYPE_OF_KIND && opcode == Opcode.ACONST_NULL -> {
+                    pendingKind = null
+                    val i = pendingParameter
+                    val nullable = pendingNullable
+                    ops += { it.typeOfValue(nullable) { visitVarInsn(Opcode.ALOAD, kTypeSlot(i)) } }
+                }
+
                 opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> {
                     add { it.visitInsn(opcode) }
                     lastReturnIndex = ops.lastIndex
@@ -502,14 +555,20 @@ internal object ReifiedClassVariantRewriter {
             lastLdc = null
             val parameterIndex = ReifiedMarkerOps.indexOfMarkerParameter(reified, name, kind)
             when {
-                kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND) ->
-                    reject("marker kind $kind for '$name' is not an is-check, as-cast or class literal")
+                kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND, TYPE_OF_KIND) ->
+                    reject("marker kind $kind for '$name' is not an is-check, as-cast, class literal or typeOf")
 
-                parameterIndex < 0 -> reject("the marker names '$name', which has no ClassTag parameter ($reified)")
+                parameterIndex < 0 ->
+                    reject("the marker names '$name', which has no ClassTag or KType parameter ($reified)")
+
+                kind == TYPE_OF_KIND && !hasKType[parameterIndex] ->
+                    reject("the typeOf marker for '$name' needs a KType parameter, but its evidence is a ClassTag")
 
                 else -> {
                     pendingKind = kind
                     pendingParameter = parameterIndex
+                    pendingNullable = kind == TYPE_OF_KIND && name.endsWith("?")
+                    if (kind == TYPE_OF_KIND) typeOfReached += parameterIndex
                 }
             }
         }

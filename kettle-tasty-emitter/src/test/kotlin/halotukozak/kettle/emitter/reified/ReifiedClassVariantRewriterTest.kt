@@ -448,8 +448,11 @@ class ReifiedClassVariantRewriterTest {
                 val two = Class.forName(second.toString().replace('/', '.'), false, loader)
                 when {
                     one.isAssignableFrom(two) -> first
+
                     two.isAssignableFrom(one) -> second
+
                     one.isInterface || two.isInterface -> JvmInternalName("java/lang/Object")
+
                     else -> {
                         while (!one.isAssignableFrom(two)) one = one.superclass
                         JvmInternalName(one.name.replace('.', '/'))
@@ -1493,21 +1496,31 @@ class ReifiedClassVariantRewriterTest {
     private val classTagParameter = "Lscala/reflect/ClassTag;"
     private val kTypeParameter = "Lkotlin/reflect/KType;"
     private val typeOfHosts: Class<*> = Class.forName("halotukozak.kettle.emitter.reified.TypeOfHosts")
-    private val typeOfHostBytes: ByteArray = typeOfHosts.getResourceAsStream("TypeOfHosts.class").shouldNotBeNull()
+    private val typeOfHostBytes: ByteArray = typeOfHosts
+        .getResourceAsStream("TypeOfHosts.class")
+        .shouldNotBeNull()
         .use { it.readBytes() }
 
     private fun typeOfHostDescriptor(name: String): String =
         AsmType.getMethodDescriptor(typeOfHosts.declaredMethods.single { it.name == name })
 
     /** The host descriptor with one evidence parameter per entry of [evidence], before the `$default` tail if any. */
-    private fun variantDescriptor(name: String, hostDescriptor: String, evidence: List<String>): String {
+    private fun variantDescriptor(
+        name: String,
+        hostDescriptor: String,
+        evidence: List<String>
+    ): String {
         val tail = if (name.endsWith("\$default")) "ILjava/lang/Object;)" else ")"
         val at = hostDescriptor.lastIndexOf(tail)
         return hostDescriptor.substring(0, at) + evidence.joinToString("") + hostDescriptor.substring(at)
     }
 
     /** A loaded variant of the compiled `TypeOfHosts` function [name], rewritten for [evidence] per reified parameter. */
-    private fun typeOfVariant(name: String, reified: List<String>, evidence: List<String>): Any {
+    private fun typeOfVariant(
+        name: String,
+        reified: List<String>,
+        evidence: List<String>
+    ): Any {
         val hostDescriptor = typeOfHostDescriptor(name)
         val kTypes = reified.filterIndexed { index, _ -> evidence[index] == kTypeParameter }.toSet()
         val result = rewrite(typeOfHostBytes, name, hostDescriptor, *reified.toTypedArray(), kTypeParameters = kTypes)
@@ -1570,7 +1583,9 @@ class ReifiedClassVariantRewriterTest {
 
         info.call("info", listOfUser) shouldEqual info<List<User>>()
         info.call("info", kTypeOf(String::class.java)) shouldEqual info<String>()
-        info.call("info", kTypeOf(Int::class.javaPrimitiveType!!)) shouldEqual info<Int>()
+        // kotlinc's own inline `T::class.java` is the boxed class for Int; every variant, ClassTag or KType, returns int
+        info.call("info", kTypeOf(Int::class.javaPrimitiveType!!)) shouldEqual
+            (Int::class.javaPrimitiveType to typeOf<Int>())
     }
 
     @Test
@@ -1609,7 +1624,8 @@ class ReifiedClassVariantRewriterTest {
         val user = User()
         everything.call("everything", user, userType) shouldEqual everything<User>(user)
         everything.call("everything", "s", kTypeOf(String::class.java)) shouldEqual everything<String>("s")
-        everything.call("everything", 5, kTypeOf(Int::class.javaPrimitiveType!!)) shouldEqual everything<Int>(5)
+        everything.call("everything", 5, kTypeOf(Int::class.javaPrimitiveType!!)) shouldEqual
+            Triple(true, Int::class.javaPrimitiveType, typeOf<Int>())
     }
 
     private fun outcome(block: () -> Any?): Any? = try {
@@ -1638,11 +1654,14 @@ class ReifiedClassVariantRewriterTest {
 
     @Test
     fun `the real ktor raise records the generic type it is given`() {
-        val urls = System.getProperty("kettle.arrowRaiseKtorServer.classpath").shouldNotBeNull()
+        val urls = System
+            .getProperty("kettle.arrowRaiseKtorServer.classpath")
+            .shouldNotBeNull()
             .split(File.pathSeparator)
             .map { File(it).toURI().toURL() }
         val probe = URLClassLoader(urls.toTypedArray(), javaClass.classLoader)
         val arrowOnly = URLClassLoader(arrayOf(urls.single { "arrow-raise-ktor-server-jvm" in it.path }), null)
+
         fun bytes(loader: ClassLoader, name: JvmInternalName): ByteArray? =
             loader.getResourceAsStream("$name.class")?.use { it.readBytes() }
 
@@ -1668,11 +1687,16 @@ class ReifiedClassVariantRewriterTest {
             parent = probe,
         )
 
-        val raise = Proxy.newProxyInstance(probe, arrayOf(probe.loadClass("arrow.core.raise.Raise"))) { _, _, arguments ->
+        val raise = Proxy.newProxyInstance(probe, arrayOf(probe.loadClass("arrow.core.raise.Raise"))) {
+            _,
+            _,
+            arguments
+            ->
             throw Raised(arguments.first())
         }
         val statusCode = probe.loadClass("io.ktor.http.HttpStatusCode")
-        val ok = statusCode.getMethod("getOK").invoke(statusCode.getField("Companion").get(null))
+        val companion = statusCode.getField("Companion").get(null)
+        val ok = companion.javaClass.getMethod("getOK").invoke(companion)
         val rows = listOf(
             Triple(listOf(User()), listOfUser, typeOf<List<User>>()),
             Triple("s", kTypeOf(String::class.java), typeOf<String>()),
@@ -1684,7 +1708,10 @@ class ReifiedClassVariantRewriterTest {
                 .shouldBeInstanceOf<Raised>()
                 .response
                 .shouldNotBeNull()
-            val typed = response.javaClass.getMethod("getTypeInfo").apply { isAccessible = true }.invoke(response)
+            val typed = response.javaClass
+                .getMethod("getTypeInfo")
+                .apply { isAccessible = true }
+                .invoke(response)
             typed.javaClass.getMethod("getKotlinType").invoke(typed) shouldEqual expected
         }
     }
