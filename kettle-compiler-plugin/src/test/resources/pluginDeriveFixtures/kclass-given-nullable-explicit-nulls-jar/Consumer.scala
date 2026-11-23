@@ -8,7 +8,7 @@ import kotlin.reflect.KClass
 object Consumer {
   private def of[T](using k: KClassOf[T]): KClass[?] = k
 
-  private def javaOf[T](using k: KClassOf[T]): Class[?] = kotlin.jvm.JvmClassMappingKt.getJavaClass(k)
+  private def javaOf[T](using k: KClassOf[T]): Class[?] = kotlin.jvm.JvmClassMappingKt.getJavaClass(k).nn
 
   private def forwardedNullable[T](using KTypeOf[T]): KClass[?] = of[T | Null]
 
