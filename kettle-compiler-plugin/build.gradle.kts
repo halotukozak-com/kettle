@@ -108,6 +108,7 @@ fun DependencyHandler.kettlePluginTestDeps(impl: String, runtimeOnly: String) {
     // real FutureContinuation.callSuspend adapter -- the first kettle-compiler-plugin test needing
     // kettle-runtime on a CONSUMER's classpath (never on the derived facade's own compile classpath).
     add(impl, project(":kettle-runtime"))
+    add(impl, project(":kettle-runtime-reflect"))
     // Derives a real kotlin-stdlib class slice through the production metadata-path assembler
     add(impl, project(":kettle-consumer"))
     add(impl, libs.junit.jupiter)

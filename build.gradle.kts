@@ -72,6 +72,9 @@ val publishableModules = setOf(
     // resolvable by Maven coordinate, the same way kettle-coroutines-runtime already depends on it as a
     // project dependency inside this build.
     "kettle-runtime",
+    // Opt-in: the KTypeOf macro for consumers that need a kotlin.reflect.KType for a Scala type. Separate from
+    // kettle-runtime so a consumer that only calls derived suspend functions does not take it on.
+    "kettle-runtime-reflect",
 )
 
 // kettle-gradle-plugin also applies java-gradle-plugin, which — once maven-publish is present — generates
@@ -94,6 +97,7 @@ val moduleDescriptions = mapOf(
     "kettle-metadata-frontend" to "Reconstructs the Kettle model from the Kotlin metadata and bytecode of an already-compiled jar.",
     "kettle-consumer-support" to "Build-tool-agnostic support library shared by the Kettle consumer-side build plugins.",
     "kettle-runtime" to "Scala-side runtime bridge for calling Kotlin suspend functions derived by Kettle.",
+    "kettle-runtime-reflect" to "Scala 3 macro that derives a kotlin.reflect.KType for a Scala type, equal to Kotlin's typeOf.",
 )
 
 val pomUrl = "https://github.com/halotukozak-com/kettle"

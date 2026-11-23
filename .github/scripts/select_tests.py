@@ -77,6 +77,7 @@ RULES = [
     ("kettle-sbt-plugin/**", jobs("test-gradle-plugin", "test-launchers")),
     ("kettle-mill-plugin/**", jobs("test-gradle-plugin", "test-launchers")),
     ("kettle-runtime/**", jobs("test-plugin", "test-kt", "test-rest")),
+    ("kettle-runtime-reflect/**", jobs("test-plugin", "test-kt", "test-rest")),
     ("kettle-coroutines-runtime/**", jobs("test-rest")),
 ]
 

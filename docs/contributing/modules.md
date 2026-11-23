@@ -5,12 +5,12 @@ this document is generated against that, not the other way around. See [`archite
 for how these modules compose into the three generation paths and four delivery layers, and
 [`usage.md`](../guide/usage.md) for how a consumer actually applies them.
 
-**Current modules (14):** `kettle-util`, `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`,
+**Current modules (15):** `kettle-util`, `kettle-model`, `kettle-mapper`, `kettle-tasty-emitter`,
 `kettle-metadata-frontend`, `kettle-compiler-plugin`, `kettle-consumer`, `kettle-consumer-support`,
-`kettle-gradle-plugin`, `kettle-testkit`, `kettle-runtime`, `kettle-coroutines-runtime`,
+`kettle-gradle-plugin`, `kettle-testkit`, `kettle-runtime`, `kettle-runtime-reflect`, `kettle-coroutines-runtime`,
 `kettle-sbt-plugin`, `kettle-mill-plugin`.
 
-**Gradle-built:** the first twelve are declared in `settings.gradle.kts`'s `include(...)` and build via
+**Gradle-built:** the first thirteen are declared in `settings.gradle.kts`'s `include(...)` and build via
 `./gradlew`. **`kettle-sbt-plugin` and `kettle-mill-plugin` are deliberately excluded from that list** —
 each is built and published only with its own build tool's native launcher (see their sections below for
 why).
@@ -207,6 +207,15 @@ parameter expects (e.g. `FlowKt.onEach`'s `action`), and `FutureContinuation` co
 
 **Dependency rule:** no project-internal dependencies — a small, standalone Scala library. Depended on by
 `kettle-coroutines-runtime` and by any consumer that calls a derived `suspend fun` directly.
+
+## `kettle-runtime-reflect`
+
+**Responsibility:** `KTypeOf[T]`, a Scala 3 macro-derived given whose `value` is the `kotlin.reflect.KType` that
+kotlinc's `typeOf<T>()` would produce for the same type. It is a separate, opt-in artifact so a consumer that only
+calls derived `suspend` functions does not take the macro on. Production Scala sources; Kotlin is applied only to
+compile the module's own tests.
+
+**Dependency rule:** no project-internal dependencies, only `kotlin-stdlib`.
 
 ## `kettle-coroutines-runtime`
 

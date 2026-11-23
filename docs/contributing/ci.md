@@ -167,7 +167,7 @@ Rule families, first match wins per path and the selections of all changed paths
 | `kettle-gradle-plugin/src/main` | `test-gradle-plugin`, `showcase` |
 | rest of `kettle-gradle-plugin` | `test-gradle-plugin` |
 | `kettle-sbt-plugin`, `kettle-mill-plugin` | `test-gradle-plugin`, `test-launchers` |
-| `kettle-runtime` | `test-plugin`, `test-kt`, `test-rest` |
+| `kettle-runtime`, `kettle-runtime-reflect` | `test-plugin`, `test-kt`, `test-rest` |
 | `kettle-coroutines-runtime` | `test-rest` |
 
 `test-launchers` is selected only by those two rows and by the prefetch inputs (`.github/actions/*-prefetch/`, `.github/tool-pins/`, `.github/scripts/prefetch_pins.py` and its test). The rules that select everything (build scripts, other `.github/` files, an unmapped path) leave it out, and so do push, schedule and manual runs, which leave the launcher classes to `external-tools.yml`.

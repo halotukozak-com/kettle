@@ -65,5 +65,6 @@ include(
     "kettle-gradle-plugin",
     "kettle-testkit",
     "kettle-runtime",
+    "kettle-runtime-reflect",
     "kettle-coroutines-runtime",
 )

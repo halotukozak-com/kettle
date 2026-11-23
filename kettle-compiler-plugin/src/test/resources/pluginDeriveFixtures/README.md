@@ -90,7 +90,7 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
           feature is stable). `jvmTarget` -- `-jvm-target` for the same compilation (for example `1.8`, `17`).
           Both need `mode=new-plugin-derive`, no `arrowCore`, and exactly one `.kt` file.
         - `consumerClasspath` -- comma-separated tokens added to the scalac compile classpath and the invoke
-          classpath: `kettle-runtime`, `kettle-runtime-derived-stdlib` (needs the `kettle.runtime.derivedStdlibJar`
+          classpath: `kettle-runtime`, `kettle-runtime-reflect`, `kettle-runtime-derived-stdlib` (needs the `kettle.runtime.derivedStdlibJar`
           system property, which the Test task sets). For consumers that call the Kettle runtime.
         - `invokeClasspath` -- comma-separated tokens added to the invoke classpath only: `kotlin-reflect`
           (the `kettle.kotlinReflect.jar` system property). For consumers that reach kotlin-reflect reflectively
