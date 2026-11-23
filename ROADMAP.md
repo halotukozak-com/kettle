@@ -1110,8 +1110,8 @@ Plans:
 - [ ] 225-02-PLAN.md — the `KTypeOf[T]` macro given in kettle-runtime (port of the measured macro; nullable shapes need -Yexplicit-nulls in the consumer)
 - [ ] 225-02b-PLAN.md — mechanism for Kotlin mutable collection views in the type evidence (measure three candidates first)
 - [ ] 225-03-PLAN.md — `kotlinClassOf` and `kotlinTypeOf` helpers plus a sweep of the manual `getKotlinClass(classOf[...])` sites
-- [ ] 225-04-PLAN.md — the bytecode rewriter handles the typeOf marker (kind 6)
-- [ ] 225-05-PLAN.md — clone SuspendLambda classes
+- [x] 225-04-PLAN.md — the bytecode rewriter handles the typeOf marker (kind 6); PR #278 merged e220bda43, main green at 3cb01c033 (run 45174268336)
+- [x] 225-05-PLAN.md — clone SuspendLambda classes; PR #279 merged 3cb01c033, main green (run 45174268336)
 - [ ] 225-06-PLAN.md — first end-to-end slice (mapper, facts, model, runtime backing, plugin-mode scan)
 - [ ] 225-07-PLAN.md — lift the 36 ktor-server routing functions
 - [ ] 225-08-PLAN.md — lift the 12 ktor-server-resources functions
