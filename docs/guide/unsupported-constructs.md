@@ -183,9 +183,14 @@ gets scalac's own exhaustivity warning. Remaining triggers: the hierarchy declar
 child that cannot itself be mapped, including a hidden child with an unrepresentable supertype; or a disagreement
 between the `@Metadata` sealed-subclass list and the class file's `PermittedSubclasses` attribute, in which case
 Kettle refuses to pick a side. A sealed type with a missing child is strictly worse than an open type, which is why
-this is a refusal and not a best effort. The refusal does not cascade to a sealed parent of the hierarchy. Pinned by
+this is a refusal and not a best effort. The refusal does not cascade to a sealed parent of the hierarchy. A
+`sealed` class or interface declared inside another class is sealed when every child was emitted, whether the
+children are nested in it (`CircuitBreaker.State.Closed`) or are its siblings in the same outer class
+(`RaiseAccumulate.Value` with `Error` and `Ok`), including a sealed node that is itself a child of a sealed parent;
+the order of the declarations in the source does not matter. It stays open when a child is non-public, does not
+map, or lives in an unrelated class. Pinned by
 `SealedRefusalTest` and `PermittedSubclassesDisagreementTest` in `kettle-consumer`, and
-`PermittedSubclassesPrecedenceTest` in `kettle-mapper`.
+`PermittedSubclassesPrecedenceTest` and `HostedSealedMappingTest` in `kettle-mapper`.
 Diagnostic: `[sealed hierarchy with an unemittable child]`.
 
 ## 4. Value classes and suspend compounding
