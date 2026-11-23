@@ -52,6 +52,27 @@ tasks.test {
     }
 }
 
+// The nullable KType must equal kotlinc's typeOf with kotlin-reflect on the class path as well as without it, so the
+// nullable rows run a second time with the consumer-side kotlin-reflect jar added.
+val kotlinReflectProbe = detachedJarProbe("kotlinReflectProbe")
+dependencies {
+    "kotlinReflectProbe"("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
+}
+
+val testWithKotlinReflect by tasks.registering(Test::class) {
+    group = "verification"
+    description = "Runs the nullable KType tests with kotlin-reflect on the class path."
+    val testTask = tasks.test.get()
+    testClassesDirs = testTask.testClassesDirs
+    classpath = testTask.classpath + files(kotlinReflectProbe)
+    useJUnitPlatform()
+    filter { includeTestsMatching("*KTypeOfNullableTest") }
+    testLogging {
+        events("passed", "failed", "skipped")
+        exceptionFormat = TestExceptionFormat.FULL
+    }
+}
+
 val checkRuntimeReflectPurity = registerPurityGate(
     taskName = "checkRuntimeReflectPurity",
     moduleName = ":kettle-runtime-reflect",
@@ -61,5 +82,5 @@ val checkRuntimeReflectPurity = registerPurityGate(
 )
 
 tasks.named("check") {
-    dependsOn(checkRuntimeReflectPurity)
+    dependsOn(checkRuntimeReflectPurity, testWithKotlinReflect)
 }
