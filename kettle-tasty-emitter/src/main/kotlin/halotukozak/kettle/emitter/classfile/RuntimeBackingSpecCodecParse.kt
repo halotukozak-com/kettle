@@ -135,6 +135,11 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                         ?.split(",")
                         ?.map { it.toNonEmpty() }
                         .orEmpty(),
+                    reifiedKTypeParams = suffixes[SidecarSuffixTag.REIFIED_KTYPE]
+                        ?.single()
+                        ?.split(",")
+                        ?.map { it.toNonEmpty() }
+                        .orEmpty(),
                 )
             }
 

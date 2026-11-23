@@ -4,6 +4,8 @@ import kotlin.reflect.typeOf
 
 inline fun <reified T> isInstanceOfT(x: Any?): Boolean = x is T
 
-inline fun <reified T> classNameOfT(): String = typeOf<T>().toString()
+inline fun <reified T> typeNameOfT(): String = typeOf<T>().toString()
+
+inline fun <reified T> classNameOfT(): String = typeNameOfT<T>()
 
 fun greet(name: String): String = "hello " + name

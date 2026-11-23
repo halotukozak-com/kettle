@@ -446,7 +446,8 @@ class ReifiedMarkerScanTest {
             }
         }
 
-        AsmClassFacts.reifiedTypeOfParameters(bytes, NES("kindOf"), Descriptor(ID_DESC)) shouldEqual [NES("B"), NES("C")]
+        AsmClassFacts.reifiedTypeOfParameters(bytes, NES("kindOf"), Descriptor(ID_DESC)) shouldEqual
+            [NES("B"), NES("C")]
     }
 
     @Test

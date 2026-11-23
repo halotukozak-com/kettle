@@ -66,6 +66,20 @@ internal object ModuleFacadeRuntimeBacking {
         val extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
     )
 
+    /**
+     * A refusal reason when the parameters the rewriter found reaching a `typeOf` marker differ from the ones the
+     * signature promised a `KType` for, else `null`. The two are computed from the same bytecode by different code,
+     * so a mismatch is a bug that must not reach a consumer as a wrongly-typed forwarder.
+     */
+    private fun kTypeMismatch(
+        result: ReifiedClassVariantRewriter.Result.Ok,
+        promised: List<NonEmptyString>,
+        name: NonEmptyString,
+    ): String? = ifOrNull(result.kTypeParameters.toSet() != promised.toSet()) {
+        "kettle: $name was signed with KTypeOf evidence for $promised but its body reaches typeOf for " +
+            "${result.kTypeParameters}; skipped"
+    }
+
     private fun MethodVisitor.loadArgs(args: List<Type>, firstSlot: Int) = args.fold(firstSlot) { slot, arg ->
         visitVarInsn(arg.getOpcode(Opcode.ILOAD), slot)
         slot + arg.size
@@ -717,9 +731,11 @@ internal object ModuleFacadeRuntimeBacking {
                                 forwarder.reifiedClassParams,
                                 hostClassBytes,
                                 externalClassBytes,
+                                forwarder.reifiedKTypeParams.toSet(),
                             )
                         ) {
                             is ReifiedClassVariantRewriter.Result.Ok -> {
+                                kTypeMismatch(result, forwarder.reifiedKTypeParams, forwarder.name)?.let { skip(it) }
                                 extraClasses.putAll(result.extraClasses)
                                 result.ops
                             }
@@ -886,11 +902,18 @@ internal object ModuleFacadeRuntimeBacking {
                                     forwarder.reifiedClassParams,
                                     hostClassBytes,
                                     externalClassBytes,
+                                    forwarder.reifiedKTypeParams.toSet(),
                                 )
                             ) {
                                 is ReifiedClassVariantRewriter.Result.Ok -> {
-                                    extraClasses.putAll(result.extraClasses)
-                                    result.ops
+                                    val mismatch = kTypeMismatch(result, forwarder.reifiedKTypeParams, forwarder.name)
+                                    if (mismatch == null) {
+                                        extraClasses.putAll(result.extraClasses)
+                                        result.ops
+                                    } else {
+                                        skippedMembers += mismatch
+                                        null
+                                    }
                                 }
 
                                 is ReifiedClassVariantRewriter.Result.Skip -> {
@@ -990,12 +1013,17 @@ internal object ModuleFacadeRuntimeBacking {
                                 forwarder.reifiedClassParams,
                                 hostClassBytes,
                                 externalClassBytes,
+                                forwarder.reifiedKTypeParams.toSet(),
                             )
                         }
-                        when (rewritten) {
-                            is ReifiedClassVariantRewriter.Result.Skip -> skippedMembers += rewritten.reason
+                        val mismatch = (rewritten as? ReifiedClassVariantRewriter.Result.Ok)
+                            ?.let { kTypeMismatch(it, forwarder.reifiedKTypeParams, forwarder.name) }
+                        when {
+                            mismatch != null -> skippedMembers += mismatch
 
-                            is ReifiedClassVariantRewriter.Result.Ok -> {
+                            rewritten is ReifiedClassVariantRewriter.Result.Skip -> skippedMembers += rewritten.reason
+
+                            rewritten is ReifiedClassVariantRewriter.Result.Ok -> {
                                 extraClasses.putAll(rewritten.extraClasses)
                                 method(bridge, bridgeDescriptor, AccessFlag.PUBLIC or AccessFlag.SYNTHETIC) {
                                     for (op in rewritten.ops) op(this)

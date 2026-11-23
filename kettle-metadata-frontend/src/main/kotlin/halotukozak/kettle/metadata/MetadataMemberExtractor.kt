@@ -138,6 +138,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                     jvmMethodName = fn.jvmName?.takeIf { it.toString() != fn.name },
                     hostHoldsReifiedMarker = fn.hostHoldsReifiedMarker(hostBytes),
                     reifiedMarkersAreSimple = fn.reifiedMarkersAreSimple(hostBytes, classBytes),
+                    reifiedKTypeParameterNames = fn.reifiedTypeOfParameters(hostBytes),
                 )
             }
         }
@@ -151,6 +152,15 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
         val descriptor = erasedDescriptor.nn()
         AsmClassFacts.hostHoldsReifiedMarker(bytes, name, descriptor).nn()
     }
+
+    /** The metadata-front-end half of [KFunctionDecl.reifiedKTypeParameterNames]; empty when the host bytes cannot be read. */
+    private fun KmFunction.reifiedTypeOfParameters(hostBytes: () -> ByteArray?): List<NonEmptyString> = nullable {
+        assume(typeParameters.any { it.isReified })
+        val bytes = hostBytes().nn()
+        val name = jvmName.nn()
+        val descriptor = erasedDescriptor.nn()
+        AsmClassFacts.reifiedTypeOfParameters(bytes, name, descriptor)
+    }.orEmpty()
 
     /** The metadata-front-end half of [KFunctionDecl.reifiedMarkersAreSimple]; `false` when the host bytes cannot be read. */
     private fun KmFunction.reifiedMarkersAreSimple(

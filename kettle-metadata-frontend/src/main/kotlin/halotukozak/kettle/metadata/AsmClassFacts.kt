@@ -6,6 +6,7 @@ import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
+import halotukozak.kettle.util.toNonEmptyOrNull
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.signature.SignatureReader
@@ -100,7 +101,9 @@ internal object AsmClassFacts {
                 ?: return false
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
         return (listOf(host) + variants).all { method ->
-            method.instructions.all { insn -> insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes) }
+            method.instructions.all { insn ->
+                insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes, allowTypeOf = true)
+            }
         } && host.suspendCallsOnlyInTailPosition()
     }
 
@@ -113,7 +116,18 @@ internal object AsmClassFacts {
         bytes: ByteArray,
         jvmName: NonEmptyString,
         descriptor: Descriptor,
-    ): List<NonEmptyString> = emptyList()
+    ): List<NonEmptyString> {
+        val node = readNode(bytes)
+        val host =
+            node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
+                ?: return emptyList()
+        val variants = node.methods.filter { it.name == "$jvmName\$default" }
+        return (listOf(host) + variants)
+            .flatMap { method -> method.instructions.filterIsInstance<MethodInsnNode>() }
+            .filter { it.isReifiedMarker() && it.markerKind() == TYPE_OF_MARKER_KIND }
+            .mapNotNull { it.markerName()?.removeSuffix("?")?.toNonEmptyOrNull() }
+            .distinct()
+    }
 
     /**
      * A suspend host is rewritable only when it has no state machine: an `inline` suspend function compiles to a
@@ -151,9 +165,14 @@ internal object AsmClassFacts {
         ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
     }
 
+    /**
+     * Whether this instruction can be replayed into a variant. A `typeOf` marker is accepted only when [allowTypeOf]
+     * (in the host or its `$default` sibling): inside a class the host instantiates it is not.
+     */
     private fun AbstractInsnNode.isSimpleForClassVariant(
         ownerInternalName: JvmInternalName,
         classBytes: (JvmInternalName) -> ByteArray?,
+        allowTypeOf: Boolean = false,
     ): Boolean = when (this) {
         is InvokeDynamicInsnNode -> {
             isStringConcat()
@@ -165,7 +184,8 @@ internal object AsmClassFacts {
         }
 
         is MethodInsnNode -> {
-            !(owner == INTRINSICS && name == REIFIED_MARKER) || markerKind() in SIMPLE_MARKER_KINDS
+            !isReifiedMarker() || markerKind() in SIMPLE_MARKER_KINDS ||
+                (allowTypeOf && markerKind() == TYPE_OF_MARKER_KIND)
         }
 
         is FieldInsnNode -> {
@@ -266,6 +286,11 @@ internal object AsmClassFacts {
     private fun InvokeDynamicInsnNode.isStringConcat(): Boolean =
         bsm.owner == STRING_CONCAT_FACTORY && bsmArgs.all { it is String || it is Int }
 
+    private fun MethodInsnNode.isReifiedMarker(): Boolean = owner == INTRINSICS && name == REIFIED_MARKER
+
+    /** The type parameter name the `ldc` before this marker call carries, `null` if computed. */
+    private fun MethodInsnNode.markerName(): String? = (previousRealInsn() as? LdcInsnNode)?.cst as? String
+
     /** The constant kind pushed by the `iconst`/`bipush` before the `ldc` name of this marker call, `null` if computed. */
     private fun MethodInsnNode.markerKind(): Int? {
         val name = previousRealInsn() as? LdcInsnNode ?: return null
@@ -303,4 +328,7 @@ internal object AsmClassFacts {
 
     /** `reifiedOperationMarker` kinds: 1 as-cast, 3 is-check, 4 class literal. */
     private val SIMPLE_MARKER_KINDS = setOf(1, 3, 4)
+
+    /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
+    private const val TYPE_OF_MARKER_KIND = 6
 }

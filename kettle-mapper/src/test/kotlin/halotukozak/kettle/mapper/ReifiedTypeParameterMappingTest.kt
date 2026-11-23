@@ -149,7 +149,14 @@ class ReifiedTypeParameterMappingTest {
                 [Scala3TypeRef.TypeParam(NES("T"))],
                 aliasExpansion = Scala3TypeRef(NES("kotlin.reflect"), NES("KType")),
             )
-        with(JvmErasure) { method.reifiedTagParams.single().type.descriptor().toString() } shouldEqual "Lkotlin/reflect/KType;"
+        with(JvmErasure) {
+            method.reifiedTagParams
+                .single()
+                .type
+                .descriptor()
+                .toString()
+        } shouldEqual
+            "Lkotlin/reflect/KType;"
     }
 
     @Test
@@ -163,7 +170,8 @@ class ReifiedTypeParameterMappingTest {
             reifiedKTypeParameterNames = [NES("B")],
         )
 
-        val method = mapTop(fn).units
+        val method = mapTop(fn)
+            .units
             .single()
             .unit.objectDef
             .shouldNotBeNull()
@@ -173,12 +181,14 @@ class ReifiedTypeParameterMappingTest {
         method.reifiedClassParams shouldEqual [NES("A"), NES("B"), NES("C")]
         method.reifiedKTypeParams shouldEqual [NES("B")]
         method.reifiedTagParams.map { it.name } shouldEqual [NES("evidence\$1"), NES("evidence\$2"), NES("evidence\$3")]
-        method.reifiedTagParams.map { it.type.simpleName } shouldEqual [NES("ClassTag"), NES("KTypeOf"), NES("ClassTag")]
+        method.reifiedTagParams.map { it.type.simpleName } shouldEqual
+            [NES("ClassTag"), NES("KTypeOf"), NES("ClassTag")]
     }
 
     @Test
     fun `a host whose markers never reach typeOf keeps the ClassTag variant`() {
-        val method = mapTop(isA(simple = true)).units
+        val method = mapTop(isA(simple = true))
+            .units
             .single()
             .unit.objectDef
             .shouldNotBeNull()

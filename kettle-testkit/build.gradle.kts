@@ -1124,6 +1124,10 @@ dependencies {
     // kettle-runtime/src/main never depends on kettle-testkit.
     testImplementation(project(":kettle-runtime"))
 
+    // A derived signature that takes `KTypeOf` (a reified function whose body asks for `typeOf`) names this
+    // module's opaque type, so every consumer of such a library needs it on the compile classpath.
+    testImplementation(project(":kettle-runtime-reflect"))
+
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
