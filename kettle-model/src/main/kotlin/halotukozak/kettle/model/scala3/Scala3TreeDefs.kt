@@ -294,6 +294,12 @@ public data class Scala3DefDef(
      */
     val reifiedClassParams: List<NonEmptyString> = [],
     /**
+     * The subset of [reifiedClassParams] whose evidence is a `KTypeOf[T]` (the opaque `kotlin.reflect.KType`) in
+     * place of a `ClassTag[T]`: the host body asks `typeOf` for them. Their evidence sits at the same position of
+     * [reifiedTagParams] as a `ClassTag` would.
+     */
+    val reifiedKTypeParams: List<NonEmptyString> = [],
+    /**
      * The package this method is qualified-private to (`private[pkg] def`), or null for an unrestricted method.
      * Pickled as `PRIVATEqualified` over a reference to the package, so scalac rejects a caller outside it;
      * the compiled method itself stays public.

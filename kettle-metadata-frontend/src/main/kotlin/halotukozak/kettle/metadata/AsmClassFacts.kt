@@ -105,6 +105,17 @@ internal object AsmClassFacts {
     }
 
     /**
+     * The reified type parameters named by a `typeOf` marker (kind 6) of the host method [jvmName]`[descriptor]` or
+     * of its `$default` siblings, in first-appearance order; the nullable spelling `T?` names `T`. Empty when the
+     * method is not in the class.
+     */
+    internal fun reifiedTypeOfParameters(
+        bytes: ByteArray,
+        jvmName: NonEmptyString,
+        descriptor: Descriptor,
+    ): List<NonEmptyString> = emptyList()
+
+    /**
      * A suspend host is rewritable only when it has no state machine: an `inline` suspend function compiles to a
      * plain body, so a suspend call whose result is used again would carry `COROUTINE_SUSPENDED` into the code
      * after it. At most one call that takes the trailing `Continuation` is accepted, and it must be followed by

@@ -7,6 +7,7 @@ import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
@@ -125,5 +126,105 @@ class ReifiedTypeParameterMappingTest {
         val result = mapTop(isA(simple = false, isSuspend = true))
 
         result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+    }
+
+    @Test
+    fun `a reified function whose host asks for typeOf maps with a KTypeOf evidence parameter instead of a ClassTag`() {
+        val result = mapTop(isA(simple = true).copy(reifiedKTypeParameterNames = [NES("T")]))
+
+        result.unsupported.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+        method.reifiedClassParams shouldEqual [NES("T")]
+        method.reifiedKTypeParams shouldEqual [NES("T")]
+        method.reifiedTagParams.map { it.name } shouldEqual [NES("evidence\$1")]
+        method.reifiedTagParams.single().type shouldEqual
+            Scala3TypeRef(
+                NES("halotukozak.kettle.runtime.reflect"),
+                NES("KTypeOf"),
+                [Scala3TypeRef.TypeParam(NES("T"))],
+                aliasExpansion = Scala3TypeRef(NES("kotlin.reflect"), NES("KType")),
+            )
+        with(JvmErasure) { method.reifiedTagParams.single().type.descriptor().toString() } shouldEqual "Lkotlin/reflect/KType;"
+    }
+
+    @Test
+    fun `only the parameters that reach typeOf take KTypeOf and the others keep a ClassTag in declaration order`() {
+        val fn = isA(simple = true).copy(
+            typeParameters = [
+                KTypeParam(NES("A"), isReified = true),
+                KTypeParam(NES("B"), isReified = true),
+                KTypeParam(NES("C"), isReified = true),
+            ],
+            reifiedKTypeParameterNames = [NES("B")],
+        )
+
+        val method = mapTop(fn).units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+
+        method.reifiedClassParams shouldEqual [NES("A"), NES("B"), NES("C")]
+        method.reifiedKTypeParams shouldEqual [NES("B")]
+        method.reifiedTagParams.map { it.name } shouldEqual [NES("evidence\$1"), NES("evidence\$2"), NES("evidence\$3")]
+        method.reifiedTagParams.map { it.type.simpleName } shouldEqual [NES("ClassTag"), NES("KTypeOf"), NES("ClassTag")]
+    }
+
+    @Test
+    fun `a host whose markers never reach typeOf keeps the ClassTag variant`() {
+        val method = mapTop(isA(simple = true)).units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+
+        method.reifiedKTypeParams.shouldBeEmpty()
+        method.reifiedTagParams.single().type shouldEqual
+            Scala3TypeRef(NES("scala.reflect"), NES("ClassTag"), [Scala3TypeRef.TypeParam(NES("T"))])
+    }
+
+    @Test
+    fun `the default overload of a typeOf host carries the KTypeOf evidence too`() {
+        val result = mapTop(isA(simple = true, hasDefault = true).copy(reifiedKTypeParameterNames = [NES("T")]))
+
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("isA") }
+        methods.map { it.reifiedKTypeParams }.distinct() shouldEqual [[NES("T")]]
+    }
+
+    @Test
+    fun `a suspend host that asks for typeOf is still refused`() {
+        val fn = isA(simple = true, isSuspend = true).copy(reifiedKTypeParameterNames = [NES("T")])
+
+        mapTop(fn).unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+    }
+
+    @Test
+    fun `a typeOf host that is not simple is still refused`() {
+        val fn = isA(simple = false).copy(reifiedKTypeParameterNames = [NES("T")])
+
+        mapTop(fn).unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+    }
+
+    @Test
+    fun `a typeOf host with a vararg parameter is still refused`() {
+        val fn = isA(simple = true).copy(
+            valueParameters = [KValueParam(NES("xs"), KTypeRef.ANY, varargElementType = KTypeRef.ANY)],
+            reifiedKTypeParameterNames = [NES("T")],
+        )
+
+        mapTop(fn).unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
     }
 }

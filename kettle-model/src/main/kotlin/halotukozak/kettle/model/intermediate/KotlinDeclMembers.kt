@@ -118,6 +118,12 @@ public data class KFunctionDecl(
      */
     val reifiedMarkersAreSimple: Boolean = false,
     /**
+     * The reified type parameters the host body asks `typeOf` for (marker kind 6, in the host or its `$default`
+     * sibling). A variant takes a `KTypeOf` evidence parameter for each of these instead of a `ClassTag`; empty for a
+     * host whose markers are all is-checks, casts and class literals, and when the front end could not tell.
+     */
+    val reifiedKTypeParameterNames: List<NonEmptyString> = [],
+    /**
      * True for the getter or setter an extension property lowers to ([extensionPropertyAccessors]). Its
      * [jvmMethodName] is the accessor's compiled name (`getValue`), which is not an author-chosen alternate
      * name, so the mapper emits no second member under it.
