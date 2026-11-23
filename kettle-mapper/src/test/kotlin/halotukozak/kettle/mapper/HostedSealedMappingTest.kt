@@ -105,7 +105,11 @@ class HostedSealedMappingTest {
         result.diagnostics.shouldExist { it.contains("State") }
     }
 
-    private fun sibling(name: String, parent: String, visibility: KVisibility = KVisibility.PUBLIC) = KClassDecl(
+    private fun sibling(
+        name: String,
+        parent: String,
+        visibility: KVisibility = KVisibility.PUBLIC
+    ) = KClassDecl(
         packageName = PKG,
         simpleName = NES(name),
         shape = KPlainClass(),
@@ -113,7 +117,12 @@ class HostedSealedMappingTest {
         visibility = visibility,
     )
 
-    private fun sealedSibling(name: String, owner: String, parent: String?, vararg children: KClassDecl) = KClassDecl(
+    private fun sealedSibling(
+        name: String,
+        owner: String,
+        parent: String?,
+        vararg children: KClassDecl
+    ) = KClassDecl(
         packageName = PKG,
         simpleName = NES(name),
         shape = KPlainClass(
@@ -134,8 +143,12 @@ class HostedSealedMappingTest {
         nested = members.toList(),
     )
 
-    private fun Scala3ClassDef.childNames() =
-        annotations.map { it.argument.shouldBeInstanceOf<TypeArg>().type.simpleName.toString() }
+    private fun Scala3ClassDef.childNames() = annotations.map {
+        it.argument
+            .shouldBeInstanceOf<TypeArg>()
+            .type.simpleName
+            .toString()
+    }
 
     private fun nestedOf(result: MappedModule, name: String): Scala3ClassDef = result.units
         .single()
@@ -156,7 +169,10 @@ class HostedSealedMappingTest {
             valueDef.isSealed.shouldBeTrue()
             valueDef.childNames() shouldContainExactly listOf("Error", "Ok")
             valueDef.annotations.forAll { annotation ->
-                val ownerRef = annotation.argument.shouldBeInstanceOf<TypeArg>().type.owner.shouldNotBeNull()
+                val ownerRef = annotation.argument
+                    .shouldBeInstanceOf<TypeArg>()
+                    .type.owner
+                    .shouldNotBeNull()
                 ownerRef.simpleName shouldEqual NES("Accumulate")
             }
         }
@@ -187,7 +203,10 @@ class HostedSealedMappingTest {
         val rootDef = unit.classDef.shouldNotBeNull()
         rootDef.isSealed.shouldBeTrue()
         rootDef.childNames() shouldContainExactly listOf("Copy", "WithFoci")
-        val nodeDef = unit.objectDef.shouldNotBeNull().nestedClasses.single { it.simpleName == NES("WithFoci") }
+        val nodeDef = unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .single { it.simpleName == NES("WithFoci") }
         nodeDef.isSealed.shouldBeTrue()
         nodeDef.childNames() shouldContainExactly listOf("Iso", "Lens")
     }
@@ -214,7 +233,8 @@ class HostedSealedMappingTest {
             typeArguments = [KTypeRef.INT],
             valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
         )
-        val bad = sibling("Error", "Value").copy(typeParameters = [KTypeParam(NES("A"), upperBounds = [unmappableBound])])
+        val bad = sibling("Error", "Value")
+            .copy(typeParameters = [KTypeParam(NES("A"), upperBounds = [unmappableBound])])
         val ok = sibling("Ok", "Value")
         val value = sealedSibling("Value", "Accumulate", null, bad, ok)
         val result = fileWith(PKG, owner(bad, value, ok)).mapped()

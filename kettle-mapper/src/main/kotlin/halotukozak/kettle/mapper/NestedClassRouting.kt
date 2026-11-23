@@ -215,11 +215,9 @@ context(mapper: KotlinToScala3Mapper, _: BreakContext)
 private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3TypeRef): HostedClass? {
     val selfRef = Scala3TypeRef(null, simpleName, owner = ownerRef)
     val emittableNested = emittableNestedDecls()
-    val hostedClasses = emittableNested
-        .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-        .mapNotNull { it.mapHostedClass(pkg, selfRef) }
     val hostedObjects = hostNestedObjects(emittableNested, pkg, selfRef)
     val hostedEnums = hostNestedEnums(emittableNested, pkg, selfRef)
+    val hostedClasses = hostNestedClasses(emittableNested, pkg, selfRef)
     val classDef = mapClassDef(pkg, mapper::isEmittableChild, owner = ownerRef)
     if (classDef == null) {
         // The nested declarations are dropped with their owner, so none of them may be offered as a sealed child.
@@ -239,6 +237,33 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
 }
 
 /**
+ * Hosts the nested classes and interfaces among [emittableNested], each owned by [ownerRef], and returns them in
+ * declaration order. A sealed class is hosted after the siblings it lists as children, whatever order the source
+ * declares them in, so its sealed check sees which of them were emitted. Sealed hierarchies are acyclic, so the
+ * recursion ends.
+ */
+context(_: KotlinToScala3Mapper, _: BreakContext)
+private fun hostNestedClasses(
+    emittableNested: List<KClassDecl>,
+    pkg: NonEmptyString?,
+    ownerRef: Scala3TypeRef,
+): List<HostedClass> {
+    val classes = emittableNested.filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
+    val bySiblingName = classes.associateBy { Scala3TypeRef(null, it.simpleName, owner = ownerRef).dottedName }
+    val hosted = mutableMapOf<NonEmptyString, HostedClass?>()
+
+    fun host(decl: KClassDecl) {
+        if (decl.simpleName in hosted) return
+        for (child in decl.sealedSubclasses) {
+            bySiblingName[child.type.dottedName]?.let(::host)
+        }
+        hosted[decl.simpleName] = decl.mapHostedClass(pkg, ownerRef)
+    }
+    classes.forEach(::host)
+    return classes.mapNotNull { hosted[it.simpleName] }
+}
+
+/**
  * [objectDef] with this declaration's nested classes, interfaces, enums and objects hosted in it, owned by
  * [ownerRef]; Kotlin's `Holder$Kind` is the class a Scala client reaches as `Holder.Kind`.
  */
@@ -249,11 +274,9 @@ private fun KClassDecl.withHostedDeclarations(
     ownerRef: Scala3TypeRef,
 ): Scala3ObjectDef {
     val emittableNested = emittableNestedDecls()
-    val hostedClasses = emittableNested
-        .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-        .mapNotNull { it.mapHostedClass(pkg, ownerRef) }
     val hostedObjects = hostNestedObjects(emittableNested, pkg, ownerRef)
     val hostedEnums = hostNestedEnums(emittableNested, pkg, ownerRef)
+    val hostedClasses = hostNestedClasses(emittableNested, pkg, ownerRef)
     return objectDef.copy(
         nestedClasses = objectDef.nestedClasses + hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef },
         nestedObjects = objectDef.nestedObjects + hostedClasses.mapNotNull { it.companion } + hostedObjects +
@@ -426,11 +449,9 @@ private fun KClassDecl.hostCompanionNestedDecls(pkg: NonEmptyString?, ownerRef: 
     val companion = companion ?: return CompanionHosted([], [], [])
     val prefix = "${companion.simpleName}$"
     val prefixed = companion.emittableNestedDecls().map { it.copy(simpleName = NES(prefix + it.simpleName)) }
-    val hostedClasses = prefixed
-        .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-        .mapNotNull { it.mapHostedClass(pkg, ownerRef) }
     val hostedEnums = companion.hostNestedEnums(prefixed, pkg, ownerRef)
     val hostedObjects = companion.hostNestedObjects(prefixed, pkg, ownerRef)
+    val hostedClasses = hostNestedClasses(prefixed, pkg, ownerRef)
     val classes = hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef }
     val aliases = classes.map { hosted ->
         Scala3TypeAlias(
@@ -501,13 +522,11 @@ private fun KClassDecl.buildCompanionObjectDef(
     emittableNested: List<KClassDecl>,
 ): ClassWithCompanion {
     val ownerRef = Scala3TypeRef.inPackage(pkg, simpleName)
-    val hostedClasses = emittableNested
-        .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-        .mapNotNull { it.mapHostedClass(pkg, ownerRef) }
-    val nestedPlainClasses = hostedClasses.map { it.classDef }
-    val nestedClassCompanions = hostedClasses.mapNotNull { it.companion }
     val nestedObjects = hostNestedObjects(emittableNested, pkg, ownerRef)
     val nestedEnums = hostNestedEnums(emittableNested, pkg, ownerRef)
+    val hostedClasses = hostNestedClasses(emittableNested, pkg, ownerRef)
+    val nestedPlainClasses = hostedClasses.map { it.classDef }
+    val nestedClassCompanions = hostedClasses.mapNotNull { it.companion }
     val hiddenChildren = if (isSealed) hostHiddenChildren(pkg, ownerRef, simpleName, null) else NO_HIDDEN_CHILDREN
     val companionHosted = hostCompanionNestedDecls(pkg, ownerRef)
     val nestedClasses =
