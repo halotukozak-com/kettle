@@ -1318,9 +1318,9 @@ class ReifiedClassVariantRewriterTest {
     }
 
     @Test
-    fun `an anonymous class extending a suspend lambda base is refused`() {
+    fun `an anonymous class extending a continuation state machine base is refused`() {
         val result = rewriteMatcher(
-            anonymousClass(superName = "kotlin/coroutines/jvm/internal/SuspendLambda") {
+            anonymousClass(superName = "kotlin/coroutines/jvm/internal/ContinuationImpl") {
                 visitVarInsn(Opcode.ALOAD, 1)
                 marker(3, "T")
                 visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
@@ -1328,7 +1328,7 @@ class ReifiedClassVariantRewriterTest {
             },
         )
         result.shouldBeInstanceOf<Skip>()
-        result.reason shouldContain "suspend"
+        result.reason shouldContain "coroutine state machine"
     }
 
     @Test

@@ -120,8 +120,14 @@ class RealKtorCloneTest {
         }
     }
 
-    private fun jarOf(className: String): URLClassLoader =
-        URLClassLoader(arrayOf(Class.forName(className).protectionDomain.codeSource.location), null)
+    private fun jarOf(className: String): URLClassLoader = URLClassLoader(
+        arrayOf(
+            Class
+                .forName(className)
+                .protectionDomain.codeSource.location,
+        ),
+        null,
+    )
 
     private fun bytes(loader: ClassLoader, name: JvmInternalName): ByteArray? =
         loader.getResourceAsStream("$name.class")?.use { it.readBytes() }
@@ -163,7 +169,10 @@ class RealKtorCloneTest {
 
     /** Calls the variant [name], which registers a route on the receiver and returns it. */
     private fun Any.mount(name: String, vararg args: Any?) {
-        javaClass.methods.single { it.name == name }.invoke(this, *args).shouldNotBeNull()
+        javaClass.methods
+            .single { it.name == name }
+            .invoke(this, *args)
+            .shouldNotBeNull()
     }
 
     /** Mounts routes through [mount], sends [request], and returns the status and the recorded response type. */
@@ -218,7 +227,8 @@ class RealKtorCloneTest {
 
     @Test
     fun `the unrewritten arrow routing function throws the reified call error at request time`() {
-        val original = Class.forName("arrow.raise.ktor.server.routing.RoutingKt")
+        val original = Class
+            .forName("arrow.raise.ktor.server.routing.RoutingKt")
             .getMethod("getOrRaise", Route::class.java, HttpStatusCode::class.java, Function3::class.java)
 
         val error = shouldThrow<Throwable> {
@@ -228,7 +238,9 @@ class RealKtorCloneTest {
             )
         }
 
-        rootCause(error).shouldBeInstanceOf<UnsupportedOperationException>().message
+        rootCause(error)
+            .shouldBeInstanceOf<UnsupportedOperationException>()
+            .message
             .shouldNotBeNull() shouldContain "reified type parameter"
     }
 
@@ -321,12 +333,14 @@ class RealKtorCloneTest {
 
         status shouldEqual HttpStatusCode.OK
         type.kotlinType() shouldEqual typeOf<List<CloneUser>>()
-        cloned.result.extraClasses.keys.count { it.toString().contains("queryOrRaise") } shouldEqual 3
+        cloned.result.extraClasses.keys
+            .count { it.toString().contains("queryOrRaise") } shouldEqual 3
     }
 
     @Test
     fun `the unrewritten resources function throws the reified call error at request time`() {
-        val original = Class.forName("arrow.raise.ktor.server.resources.RoutingResourcesKt")
+        val original = Class
+            .forName("arrow.raise.ktor.server.resources.RoutingResourcesKt")
             .getMethod("getOrRaise", Route::class.java, HttpStatusCode::class.java, Function4::class.java)
 
         val error = shouldThrow<Throwable> {
@@ -337,7 +351,9 @@ class RealKtorCloneTest {
             )
         }
 
-        rootCause(error).shouldBeInstanceOf<UnsupportedOperationException>().message
+        rootCause(error)
+            .shouldBeInstanceOf<UnsupportedOperationException>()
+            .message
             .shouldNotBeNull() shouldContain "reified type parameter"
     }
 

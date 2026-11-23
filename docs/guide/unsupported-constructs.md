@@ -98,8 +98,8 @@ fixed; what Kettle can still do is derive a different method.
   decides those exactly.
 - The whole function is still refused, on both front ends and before any other mapping, when it keeps a marker
   that a `ClassTag` cannot answer: `typeOf`, member functions, a `vararg` parameter, a superclass generic in a
-  type variable (Jackson's `TypeReference<T>`), suspend lambdas, a `suspend` function that uses the result of
-  a suspend call, a nullable is-check, and a singleton lambda
+  type variable (Jackson's `TypeReference<T>`), a coroutine state machine that is not a plain suspend lambda, a
+  `suspend` function that uses the result of a suspend call, a nullable is-check, and a singleton lambda
   reached by instantiation. These are deferred to a later `KType`-based design; they are not shown to be
   impossible.
 

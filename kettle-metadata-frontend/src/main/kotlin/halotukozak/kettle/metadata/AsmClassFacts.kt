@@ -82,9 +82,11 @@ internal object AsmClassFacts {
      * host and in every `$default` sibling; `false` when the method is not in the class.
      *
      * A class of the host's own that the host instantiates (a regenerated object or crossinline lambda) must be
-     * readable through [classBytes] and clonable with a type argument held in a field: a suspend lambda, a class
-     * whose superclass is generic in a type variable and a singleton lambda are not, and the same checks apply to
-     * every class such a class instantiates in turn.
+     * readable through [classBytes] and clonable with a type argument held in a field: a class whose superclass is
+     * generic in a type variable, a singleton lambda and a coroutine state machine that is not a plain suspend
+     * lambda are not, and the same checks apply to every class such a class instantiates in turn. A suspend lambda
+     * (`SuspendLambda`) is clonable when it has exactly one constructor and, if it has a `create`, that `create`
+     * instantiates no class of the host's family but the lambda itself.
      */
     internal fun reifiedMarkersAreSimple(
         bytes: ByteArray,
@@ -182,7 +184,7 @@ internal object AsmClassFacts {
         if (!visiting.add(name)) return true
         val node = classBytes(name)?.let(::readNode) ?: return false
         val initializerNeedsReification = node.methods.any { it.name == "<clinit>" && it.callsNeedClassReification() }
-        return !node.superName.startsWith(SUSPEND_BASE_PREFIX) &&
+        return isPlainOrSuspendLambda(node, ownerInternalName) &&
             !(node.signature?.let(::hasGenericSuperclass) ?: false) &&
             (singleton || !initializerNeedsReification) &&
             node.methods.all { method ->
@@ -200,6 +202,27 @@ internal object AsmClassFacts {
                 }
             }
     }
+
+    private fun isPlainOrSuspendLambda(node: ClassNode, ownerInternalName: JvmInternalName): Boolean = when {
+        !node.superName.startsWith(SUSPEND_BASE_PREFIX) -> {
+            true
+        }
+
+        node.superName != SUSPEND_LAMBDA -> {
+            false
+        }
+
+        else -> {
+            val creates = node.methods.filter { it.name == "create" }
+            val created = creates.flatMap { it.instantiatedFamily(ownerInternalName) }.toSet()
+            node.methods.count { it.name == "<init>" } == 1 && (creates.isEmpty() || created == setOf(node.name))
+        }
+    }
+
+    private fun MethodNode.instantiatedFamily(ownerInternalName: JvmInternalName): List<String> = instructions
+        .filterIsInstance<TypeInsnNode>()
+        .filter { it.opcode == Opcodes.NEW && it.desc.startsWith("$ownerInternalName\$") }
+        .map { it.desc }
 
     private fun MethodNode.callsNeedClassReification(): Boolean = instructions.any {
         it is MethodInsnNode && it.owner == INTRINSICS && it.name == NEED_CLASS_REIFICATION
@@ -265,6 +288,7 @@ internal object AsmClassFacts {
     private const val INSTANCE_FIELD = "INSTANCE"
     private const val NEED_CLASS_REIFICATION = "needClassReification"
     private const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
+    private const val SUSPEND_LAMBDA = "kotlin/coroutines/jvm/internal/SuspendLambda"
 
     /** `reifiedOperationMarker` kinds: 1 as-cast, 3 is-check, 4 class literal. */
     private val SIMPLE_MARKER_KINDS = setOf(1, 3, 4)

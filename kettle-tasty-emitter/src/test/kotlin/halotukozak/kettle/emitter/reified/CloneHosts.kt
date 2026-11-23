@@ -12,11 +12,9 @@ import kotlin.coroutines.suspendCoroutine
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
-/**
- * Real kotlinc output for `inline fun <reified T>` hosts that build a suspend lambda or a chain of anonymous
- * classes: the fallback bodies of these functions instantiate marker-bearing classes, which is what the cloner
- * copies. The tests read this file's own class bytes.
- */
+// Real kotlinc output for `inline fun <reified T>` hosts that build a suspend lambda or a chain of anonymous
+// classes: the fallback bodies of these functions instantiate marker-bearing classes, which is what the cloner
+// copies. The tests read this file's own class bytes.
 
 /** Suspends for real: the value is delivered from another thread, so the caller's state machine must resume. */
 suspend fun <T> onAnotherThread(value: T): T = suspendCoroutine { continuation ->
@@ -34,7 +32,7 @@ fun <T> runSuspending(block: suspend () -> T): T {
         },
     )
     done.await()
-    return outcome!!.getOrThrow()
+    return checkNotNull(outcome).getOrThrow()
 }
 
 /** A suspend lambda that suspends twice and holds an as-cast, an is-check, a class literal and a `typeOf`. */
@@ -76,7 +74,8 @@ inline fun <reified T> objectOverRoute(): Supplier<suspend () -> String> = objec
 
 class CloneUser
 
-fun stringType(): KType = kotlin.jvm.internal.Reflection.typeOf(String::class.java)
+fun stringType(): KType = kotlin.jvm.internal.Reflection
+    .typeOf(String::class.java)
 
 fun listOfUserType(): KType = typeOf<List<CloneUser>>()
 

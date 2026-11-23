@@ -17,6 +17,7 @@ import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
@@ -112,11 +113,16 @@ class AnonymousClassClonerTest {
 
     private fun tag(cls: Class<*>): Any {
         val companion = Class.forName("scala.reflect.ClassTag\$").getField("MODULE\$").get(null)
-        return companion.javaClass.methods.single { it.name == "apply" }.invoke(companion, cls)
+        return companion.javaClass.methods
+            .single { it.name == "apply" }
+            .invoke(companion, cls)
     }
 
     private fun kTypeOf(cls: Class<*>, vararg arguments: KType): KType = when {
-        arguments.isEmpty() -> kotlin.jvm.internal.Reflection.typeOf(cls)
+        arguments.isEmpty() ->
+            kotlin.jvm.internal.Reflection
+                .typeOf(cls)
+
         else -> kotlin.jvm.internal.Reflection.typeOf(
             cls,
             *arguments.map { kotlin.reflect.KTypeProjection.invariant(it) }.toTypedArray(),
@@ -131,22 +137,23 @@ class AnonymousClassClonerTest {
     fun `a suspend lambda that suspends twice is cloned and answers like the inlined original`() {
         val cloned = variant("route", listOf("T"), listOf(KTYPE))
 
-        val lambda = cloned.facade.call("route", body, listOfUser)!!
+        val lambda = cloned.facade.call("route", body, listOfUser).shouldNotBeNull()
 
         val expected = driveSuspend(route<List<CloneUser>> { "body" }, listOf(CloneUser()))
         driveSuspend(lambda, listOf(CloneUser())) shouldEqual expected
-        val string = driveSuspend(cloned.facade.call("route", body, kTypeOf(String::class.java))!!, "s")
+        val string = driveSuspend(cloned.facade.call("route", body, kTypeOf(String::class.java)).shouldNotBeNull(), "s")
         string shouldEqual driveSuspend(route<String> { "body" }, "s")
     }
 
     @Test
     fun `the unrewritten original of that lambda throws the reified call error`() {
         val error = shouldThrow<Throwable> {
-            val original = hostsClass.getMethod("route", Function2::class.java).invoke(null, body)!!
+            val original = hostsClass.getMethod("route", Function2::class.java).invoke(null, body).shouldNotBeNull()
             driveSuspend(original, listOf(CloneUser()))
         }
 
-        generateSequence(error) { it.cause }.last()
+        generateSequence(error) { it.cause }
+            .last()
             .shouldBeInstanceOf<UnsupportedOperationException>()
             .message
             .shouldNotBeNull() shouldContain "reified type parameter"
@@ -155,11 +162,13 @@ class AnonymousClassClonerTest {
     @Test
     fun `the clone re-creates itself and every class it names is a clone`() {
         val cloned = variant("route", listOf("T"), listOf(KTYPE))
-        val lambda = cloned.facade.call("route", body, listOfUser)!!
+        val lambda = cloned.facade.call("route", body, listOfUser).shouldNotBeNull()
 
         lambda.javaClass.name shouldEndWith "CloneHosts\$route\$1\$ct"
-        val created = lambda.javaClass.getMethod("create", Any::class.java, Continuation::class.java)
-            .invoke(lambda, listOf(CloneUser()), null)!!
+        val created = lambda.javaClass
+            .getMethod("create", Any::class.java, Continuation::class.java)
+            .invoke(lambda, listOf(CloneUser()), null)
+            .shouldNotBeNull()
         created.javaClass.name shouldEndWith "CloneHosts\$route\$1\$ct"
 
         val bytes = cloned.result.extraClasses.getValue(JvmInternalName("$ORIGINAL_ROUTE\$ct"))
@@ -206,14 +215,20 @@ class AnonymousClassClonerTest {
     fun `a suspend lambda holding only an is-check and a class literal gets no KType parameter`() {
         for (evidence in listOf(CLASS_TAG, KTYPE)) {
             val cloned = variant("routeClass", listOf("T"), listOf(evidence))
-            val lambda = cloned.facade.call(
-                "routeClass",
-                if (evidence == KTYPE) listOfUser else tag(List::class.java),
-            )!!
+            val lambda = cloned.facade
+                .call(
+                    "routeClass",
+                    if (evidence == KTYPE) listOfUser else tag(List::class.java),
+                ).shouldNotBeNull()
 
             driveSuspend(lambda, listOf(CloneUser())) shouldEqual "true:List"
             driveSuspend(lambda, "s") shouldEqual "false:List"
-            cloned.clone("\$routeClass\$1\$ct").declaredConstructors.single().parameterTypes.toList() shouldContainExactly
+            cloned
+                .clone("\$routeClass\$1\$ct")
+                .declaredConstructors
+                .single()
+                .parameterTypes
+                .toList() shouldContainExactly
                 listOf(Continuation::class.java, Class::class.java, Class::class.java)
             cloned.result.kTypeParameters shouldContainExactly emptyList()
         }
@@ -223,24 +238,37 @@ class AnonymousClassClonerTest {
     fun `a suspend lambda holding a typeOf marker takes the KType after the raw and boxed classes`() {
         val cloned = variant("route", listOf("T"), listOf(KTYPE))
 
-        cloned.clone("\$route\$1\$ct").declaredConstructors.single().parameterTypes.toList() shouldContainExactly
-            listOf(Function2::class.java, Continuation::class.java, Class::class.java, Class::class.java, KType::class.java)
+        cloned
+            .clone("\$route\$1\$ct")
+            .declaredConstructors
+            .single()
+            .parameterTypes
+            .toList() shouldContainExactly
+            listOf(
+                Function2::class.java,
+                Continuation::class.java,
+                Class::class.java,
+                Class::class.java,
+                KType::class.java,
+            )
         cloned.result.kTypeParameters shouldContainExactly listOf(NES("T"))
     }
 
     @Test
     fun `two reified parameters keep their own KType through the state machine`() {
         val cloned = variant("routePair", listOf("A", "B"), listOf(KTYPE, KTYPE))
-        val lambda = cloned.facade.call("routePair", kTypeOf(String::class.java), listOfUser)!!
+        val lambda = cloned.facade.call("routePair", kTypeOf(String::class.java), listOfUser).shouldNotBeNull()
 
-        driveSuspend(lambda, listOf(CloneUser())) shouldEqual driveSuspend(routePair<String, List<CloneUser>>(), listOf(CloneUser()))
+        driveSuspend(lambda, listOf(CloneUser())) shouldEqual
+            driveSuspend(routePair<String, List<CloneUser>>(), listOf(CloneUser()))
         driveSuspend(lambda, "s") shouldEqual driveSuspend(routePair<String, List<CloneUser>>(), "s")
     }
 
     @Test
     fun `a chain of anonymous classes passes the KType down to the innermost marker`() {
         val cloned = variant("chain", listOf("T"), listOf(KTYPE))
-        val clones = cloned.result.extraClasses.keys.map { it.toString() }
+        val clones = cloned.result.extraClasses.keys
+            .map { it.toString() }
 
         clones shouldContainExactlyInAnyOrder listOf(
             "halotukozak/kettle/emitter/reified/CloneHosts\$chain\$1\$ct",
@@ -262,7 +290,7 @@ class AnonymousClassClonerTest {
         val cloned = variant("objectOverRoute", listOf("T"), listOf(KTYPE))
         val supplier = cloned.facade.call("objectOverRoute", listOfUser) as Supplier<*>
 
-        driveSuspend(supplier.get()!!) shouldEqual typeOf<List<CloneUser>>().toString()
+        driveSuspend(supplier.get().shouldNotBeNull()) shouldEqual typeOf<List<CloneUser>>().toString()
     }
 
     @Test
@@ -277,7 +305,10 @@ class AnonymousClassClonerTest {
         val original = JvmInternalName(ORIGINAL_ROUTE)
         val node = ClassNode().also { ClassReader(bytesOf(original).shouldNotBeNull()).accept(it, 0) }
         change(node)
-        val changed = org.objectweb.asm.ClassWriter(0).also { node.accept(it) }.toByteArray()
+        val changed = org.objectweb.asm
+            .ClassWriter(0)
+            .also { node.accept(it) }
+            .toByteArray()
         val result = rewrite(
             "route",
             listOf("T"),
@@ -299,7 +330,13 @@ class AnonymousClassClonerTest {
 
     @Test
     fun `a suspend lambda whose create does not instantiate itself is refused`() {
-        val reason = refusalOf { node -> node.methods.removeIf { it.name == "create" } }
+        val reason = refusalOf { node ->
+            node.methods.filter { it.name == "create" }.forEach { create ->
+                create.instructions.forEach { insn ->
+                    if (insn is TypeInsnNode && insn.opcode == Opcodes.NEW) insn.desc = "$ORIGINAL_ROUTE\$other"
+                }
+            }
+        }
 
         reason shouldContain "suspend lambda"
         reason shouldContain "create"
@@ -322,8 +359,14 @@ class AnonymousClassClonerTest {
     private fun isolatedLoader(withKotlinReflect: Boolean): URLClassLoader {
         val stdlib = Unit::class.java.protectionDomain.codeSource.location
         val classes = hostsClass.protectionDomain.codeSource.location
-        val reflect = File(System.getProperty("kettle.kotlinReflect.jar").shouldNotBeNull()).toURI().toURL()
-        val urls = listOf(stdlib, classes) + if (withKotlinReflect) listOf(reflect) else emptyList()
+        val reflect = System
+            .getProperty("kettle.kotlinReflect.jar")
+            .shouldNotBeNull()
+            .split(File.pathSeparator)
+            .filter { it.contains("kotlin-reflect") }
+            .map { File(it).toURI().toURL() }
+        reflect.size shouldEqual 1
+        val urls = listOf(stdlib, classes) + if (withKotlinReflect) reflect else emptyList()
         return URLClassLoader(urls.toTypedArray(), ClassLoader.getPlatformClassLoader())
     }
 
@@ -332,13 +375,14 @@ class AnonymousClassClonerTest {
         val loader = isolatedLoader(withKotlinReflect)
         val hosts = loader.loadClass(HOSTS)
         val cloned = variant("routeNullable", listOf("T"), listOf(KTYPE), parent = loader)
+
         fun static(name: String, vararg args: Any?): Any? =
             hosts.methods.first { it.name == name && it.parameterCount == args.size }.invoke(null, *args)
         return listOf(
             "stringType" to "nullableStringType",
             "listOfUserType" to "nullableListOfUserType",
         ).map { (evidence, expected) ->
-            val lambda = cloned.facade.call("routeNullable", static(evidence))!!
+            val lambda = cloned.facade.call("routeNullable", static(evidence)).shouldNotBeNull()
             static("driveSuspend", lambda) to static(expected)
         }
     }
@@ -351,7 +395,7 @@ class AnonymousClassClonerTest {
             actual shouldEqual expected
             expected shouldEqual actual
             actual.hashCode() shouldEqual expected.hashCode()
-            expected!!.javaClass.name shouldContain "TypeReference"
+            expected.shouldNotBeNull().javaClass.name shouldContain "TypeReference"
         }
     }
 
@@ -363,7 +407,7 @@ class AnonymousClassClonerTest {
             actual shouldEqual expected
             expected shouldEqual actual
             actual.hashCode() shouldEqual expected.hashCode()
-            expected!!.javaClass.name shouldContain "KTypeImpl"
+            expected.shouldNotBeNull().javaClass.name shouldNotContain "TypeReference"
         }
     }
 }

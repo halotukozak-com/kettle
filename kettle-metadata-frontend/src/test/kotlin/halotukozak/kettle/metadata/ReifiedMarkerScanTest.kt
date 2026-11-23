@@ -206,6 +206,7 @@ private fun suspendLambda(
     markerKinds: List<Int> = listOf(3, 4),
     constructors: Int = 1,
     createInstantiates: String? = NESTED,
+    withCreate: Boolean = true,
     signature: String? = null,
     clinitReifies: Boolean = false,
 ): ByteArray {
@@ -225,19 +226,21 @@ private fun suspendLambda(
             visitEnd()
         }
     }
-    with(writer.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, "create", CREATE_DESC, null, null)) {
-        visitCode()
-        if (createInstantiates == null) {
-            visitInsn(Opcodes.ACONST_NULL)
-        } else {
-            visitTypeInsn(Opcodes.NEW, createInstantiates)
-            visitInsn(Opcodes.DUP)
-            visitVarInsn(Opcodes.ALOAD, 2)
-            visitMethodInsn(Opcodes.INVOKESPECIAL, createInstantiates, "<init>", "($COMPLETION_DESC)V", false)
+    if (withCreate) {
+        with(writer.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, "create", CREATE_DESC, null, null)) {
+            visitCode()
+            if (createInstantiates == null) {
+                visitInsn(Opcodes.ACONST_NULL)
+            } else {
+                visitTypeInsn(Opcodes.NEW, createInstantiates)
+                visitInsn(Opcodes.DUP)
+                visitVarInsn(Opcodes.ALOAD, 2)
+                visitMethodInsn(Opcodes.INVOKESPECIAL, createInstantiates, "<init>", "($COMPLETION_DESC)V", false)
+            }
+            visitInsn(Opcodes.ARETURN)
+            visitMaxs(3, 3)
+            visitEnd()
         }
-        visitInsn(Opcodes.ARETURN)
-        visitMaxs(3, 3)
-        visitEnd()
     }
     with(writer.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, "invokeSuspend", ID_DESC, null, null)) {
         visitCode()
@@ -255,7 +258,13 @@ private fun suspendLambda(
     if (clinitReifies) {
         with(writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
             visitCode()
-            visitMethodInsn(Opcodes.INVOKESTATIC, "kotlin/jvm/internal/Intrinsics", "needClassReification", "()V", false)
+            visitMethodInsn(
+                Opcodes.INVOKESTATIC,
+                "kotlin/jvm/internal/Intrinsics",
+                "needClassReification",
+                "()V",
+                false,
+            )
             visitInsn(Opcodes.RETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -308,6 +317,11 @@ class ReifiedMarkerScanTest {
     fun `a nested suspend lambda holding a marker kind that is not simple makes the host not simple`() {
         nestedIsSimple(suspendLambda(markerKinds = listOf(3, 2))).shouldBeFalse()
         nestedIsSimple(suspendLambda(markerKinds = listOf(3, 6))).shouldBeFalse()
+    }
+
+    @Test
+    fun `a nested suspend lambda without a create keeps the host simple`() {
+        nestedIsSimple(suspendLambda(withCreate = false)).shouldBeTrue()
     }
 
     @Test
