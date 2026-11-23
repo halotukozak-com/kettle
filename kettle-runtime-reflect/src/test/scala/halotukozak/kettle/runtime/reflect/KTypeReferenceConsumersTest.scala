@@ -35,7 +35,10 @@ class KTypeReferenceConsumersTest:
 
   @Test
   def `Jackson reads an array of generic lists`(): Unit =
-    assertEquals(List(List("x"), List("y", "z")), parsed[Array[JList[String]]]("""[["x"],["y","z"]]""").toList.map(_.toArray.toList))
+    assertEquals(
+      List(List("x"), List("y", "z")),
+      parsed[Array[JList[String]]]("""[["x"],["y","z"]]""").toList.map(_.toArray.toList),
+    )
 
   @Test
   def `Jackson reads a primitive array`(): Unit =

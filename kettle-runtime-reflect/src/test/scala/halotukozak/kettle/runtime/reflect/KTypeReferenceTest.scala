@@ -32,7 +32,11 @@ class KTypeReferenceTest:
 
   @Test
   def `a generic class is a parameterized type`(): Unit =
-    compare(KTypeFixtureKt.expectedBoxOfUser(), "halotukozak.kettle.runtime.reflect.fixture.Box<halotukozak.kettle.runtime.reflect.fixture.User>", of[Box[User]])
+    compare(
+      KTypeFixtureKt.expectedBoxOfUser(),
+      "halotukozak.kettle.runtime.reflect.fixture.Box<halotukozak.kettle.runtime.reflect.fixture.User>",
+      of[Box[User]],
+    )
 
   @Test
   def `a nested map is a parameterized type`(): Unit = compare(
