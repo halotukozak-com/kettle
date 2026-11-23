@@ -72,6 +72,7 @@ internal fun KClassDecl.mapClassDef(
                 it.toScala3(fullName, jvmOwnerIsStatic = false, ownerIsValueClass = isValueClass, seqForwarded = false)
             }.toList()
             .resolveOperatorAliasCollisions(fullName)
+            .resolveValueClassOverloadCollisions(fullName)
             .resolveDefaultOverloadCollisions(fullName)
             .toMutableList()
 

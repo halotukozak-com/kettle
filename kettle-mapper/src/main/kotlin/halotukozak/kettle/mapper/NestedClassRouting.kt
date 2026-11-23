@@ -606,6 +606,7 @@ internal fun mapObjectDef(
             .flatMap { it.toScala3(decl.fullName, jvmOwnerIsStatic = !it.hasDispatchableTwin) }
             .toList()
             .resolveOperatorAliasCollisions(decl.fullName)
+            .resolveValueClassOverloadCollisions(decl.fullName)
             .resolveDefaultOverloadCollisions(decl.fullName)
 
         val values = decl.properties

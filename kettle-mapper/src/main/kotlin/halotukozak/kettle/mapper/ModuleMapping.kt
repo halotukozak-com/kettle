@@ -413,6 +413,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
                 .flatMap { it.toScala3(facadeBaseName) }
                 .toList()
                 .resolveOperatorAliasCollisions(facadeBaseName)
+                .resolveValueClassOverloadCollisions(facadeBaseName)
                 .resolveDefaultOverloadCollisions(facadeBaseName)
 
             val values = topLevelProperties

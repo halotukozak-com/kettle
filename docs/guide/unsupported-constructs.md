@@ -325,6 +325,11 @@ the rest of the declaration ships.
   the companion already declares (`DataClassMappingTest`, `ValueClassMappingTest`).
 - An extension function whose receiver name equals one of its own parameter names, or context parameter
   names that collide with the receiver or each other.
+- A function taking a `@JvmInline` value class (`kotlin.time.Duration`) beside an overload of the same name taking
+  its underlying type (`Long`), such as `metered(Long)` and `metered(Duration)`. Kotlin tells them apart by
+  mangling the value-class host, but both reach Scala with one signature. The `Long` overload is kept, the
+  value-class overload is skipped together with its default-argument overloads, and one warning names the
+  function (`ValueClassOverloadCollisionTest`).
 
 Diagnostic: `[member name collision with a synthesized member]`.
 

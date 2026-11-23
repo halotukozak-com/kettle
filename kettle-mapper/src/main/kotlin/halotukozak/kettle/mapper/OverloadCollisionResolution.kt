@@ -70,6 +70,51 @@ internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: No
     }
 
 /**
+ * Resolves a value-class overload pair that Scala cannot tell apart. Kotlin keeps `f(Long)` and
+ * `f(Duration)` apart by mangling the value-class host (`f-<hash>`), but a table-stakes value class is erased
+ * to its underlying type on the Scala side, so both overloads reach scalac with one signature and the facade
+ * can forward only one of them.
+ *
+ * When a primary def whose real host is name-mangled ([Scala3DefDef.valueClassMangledHost]) has the same
+ * [jvmOverloadKey] as an ordinary def of the same owner, the ordinary (typically `Long`) overload is kept and
+ * the mangled primary is dropped together with everything synthesized from it (default-argument overloads and
+ * operator aliases), refused once as [UnsupportedConstruct.MEMBER_NAME_COLLISION]. Deciding at the primary keeps
+ * a defaulted function from producing one refusal per dropped parameter, and keeps the surviving forwarder
+ * pointed at the plain host. Derivation never fails.
+ *
+ * A synthesized def stays attached to the primary it directly follows in the list, which is how
+ * `toScala3` emits a function's family.
+ */
+context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
+internal fun List<Scala3DefDef>.resolveValueClassOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
+    val plainKeys = filter { it.synthesis == null && !it.valueClassMangledHost }
+        .mapTo(mutableSetOf()) { it.jvmOverloadKey }
+    var skippingFamily = false
+    return filter { def ->
+        if (def.synthesis == null) {
+            skippingFamily = def.isValueClassTwinOf(plainKeys)
+            if (skippingFamily) mapper.refuseValueClassCollision(ownerFullName, def)
+        }
+        !skippingFamily
+    }
+}
+
+private fun Scala3DefDef.isValueClassTwinOf(plainKeys: Set<NonEmptyString>): Boolean =
+    valueClassMangledHost && !valueClassMemberBridge && jvmOverloadKey in plainKeys
+
+context(location: KSourceLocation)
+private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmptyString, def: Scala3DefDef) {
+    refuse(
+        UnsupportedConstruct.MEMBER_NAME_COLLISION,
+        "function",
+        ownerFullName dot def.name,
+        "its overload taking a value class erased to the same Scala signature as another overload of the same " +
+            "name (for example a kotlin.time.Duration overload beside a Long one) is skipped together with its " +
+            "default-argument overloads, and the other overload is kept",
+    )
+}
+
+/**
  * The mandatory erased-signature collision guard for synthesized default-argument overloads. Two Scala
  * overloads whose JVM-erased parameter lists are identical cannot both exist on one class; emitting both
  * produces ambiguous or outright invalid bytecode. A SYNTHESIZED default overload

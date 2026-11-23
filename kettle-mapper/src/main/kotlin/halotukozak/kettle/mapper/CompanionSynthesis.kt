@@ -119,6 +119,7 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
             .flatMap { it.toScala3(fullName, jvmOwnerIsStatic = false, seqForwarded = false) }
             .toList()
             .resolveOperatorAliasCollisions(fullName)
+            .resolveValueClassOverloadCollisions(fullName)
             .resolveDefaultOverloadCollisions(fullName)
 
         val values = properties
@@ -165,8 +166,13 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
             ?.flatMap { it.toScala3(companion.fullName, jvmOwnerIsStatic = false, seqForwarded = false) }
             ?.toList()
             ?.resolveOperatorAliasCollisions(companion.fullName)
-            ?.let { context(companion.location) { it.resolveDefaultOverloadCollisions(companion.fullName) } }
-            .orEmpty() + EnumSynthesis.companionMembers(selfType)
+            ?.let {
+                context(companion.location) {
+                    it
+                        .resolveValueClassOverloadCollisions(companion.fullName)
+                        .resolveDefaultOverloadCollisions(companion.fullName)
+                }
+            }.orEmpty() + EnumSynthesis.companionMembers(selfType)
 
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
