@@ -6,6 +6,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.function.Supplier
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 import kotlin.coroutines.resume
 import kotlin.coroutines.startCoroutine
 import kotlin.coroutines.suspendCoroutine
@@ -83,11 +84,14 @@ fun nullableStringType(): KType = typeOf<String?>()
 
 fun nullableListOfUserType(): KType = typeOf<List<CloneUser>?>()
 
-/** Drives a `suspend () -> R` lambda held as an `Any`, from code loaded by the same class loader as the lambda. */
-@Suppress("UNCHECKED_CAST")
-fun driveSuspend(lambda: Any): Any? = runSuspending { (lambda as suspend () -> Any?).invoke() }
-
-/** Drives a `suspend (Any?) -> R` lambda held as an `Any`. */
-@Suppress("UNCHECKED_CAST")
-fun driveSuspend(lambda: Any, argument: Any?): Any? =
-    runSuspending { (lambda as suspend (Any?) -> Any?).invoke(argument) }
+/**
+ * Drives a suspend lambda held as an `Any` by calling its erased `invoke(arguments..., Continuation)`, so the call
+ * runs in code loaded by the same class loader as the lambda.
+ */
+fun driveSuspend(lambda: Any, vararg arguments: Any?): Any? = runSuspending {
+    val invoke = lambda.javaClass.methods.first { method ->
+        method.name == "invoke" && method.parameterCount == arguments.size + 1 &&
+            method.parameterTypes.all { it == Any::class.java || it == Continuation::class.java }
+    }
+    suspendCoroutineUninterceptedOrReturn { continuation -> invoke.invoke(lambda, *arguments, continuation) }
+}

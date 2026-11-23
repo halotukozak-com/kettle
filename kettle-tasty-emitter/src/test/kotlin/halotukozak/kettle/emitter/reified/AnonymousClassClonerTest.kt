@@ -383,7 +383,7 @@ class AnonymousClassClonerTest {
             "listOfUserType" to "nullableListOfUserType",
         ).map { (evidence, expected) ->
             val lambda = cloned.facade.call("routeNullable", static(evidence)).shouldNotBeNull()
-            static("driveSuspend", lambda) to static(expected)
+            static("driveSuspend", lambda, emptyArray<Any?>()) to static(expected)
         }
     }
 
