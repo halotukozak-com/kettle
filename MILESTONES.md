@@ -1,5 +1,16 @@
 # Milestones
 
+## v0.24 Public-Ready Documentation & Repository (Shipped: 2026-11-22)
+
+**Phases completed:** 9 phases (145, 148, 165, 166, 168, 169, 170, 226, 237), all plans with a SUMMARY. Audit: tech_debt, no blockers
+(`v0.24-MILESTONE-AUDIT.md`). Main run 45051933265 on 4c4fa4516 green.
+
+**Delivered:** three push Scala legs and manual nightlies; ktlint in CI, bumped to 2.0.0-ALPHA-4 with an empty unparseable list;
+a reader-first README; docs split into a user guide and contributor internals; LICENSE and NOTICE (Apache-2.0) with community files
+inherited from the organisation; a public-readiness audit; publishing coordinates; network-blocked launcher suites with seeded caches.
+
+**Moved out:** Phase 167 (full feature list) to v0.32; backlog 999.8 back to the backlog. Accepted debt: see the audit file.
+
 ## v0.30 Idiomatic Kotlin, Inline & Value Classes (Shipped: 2026-11-19)
 
 **Phases completed:** 8 phases (199-204, 224, 227), 31 plans, all with a SUMMARY. Audit: tech_debt, no blockers

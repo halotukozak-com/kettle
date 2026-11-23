@@ -111,24 +111,8 @@ before any batch is migrated.
   registry entries retired, 9 remain; UNSUP-ZERO-01 NOT ticked, carried forward as pending) — see
   [`.planning/milestones/v0.23-ROADMAP.md`](milestones/v0.23-ROADMAP.md) and [`.planning/MILESTONES.md`](MILESTONES.md).
   <!-- phases: 151 -->
-- 📋 **v0.24 Public-Ready Documentation & Repository (PLANNED, scope approved 2026-11-14 by the user; phases 165-170 drafted 2026-11-14, no plans yet; drafted 2026-11-13)** — user
-  request 2026-11-13: human-readable docs, a proper README, and the repository prepared to become public. Starts
-  after v0.23. Measured 2026-11-13 as the starting point: `halotukozak/kettle` is private; `README.md` has 190 lines;
-  `docs/` already holds ARCHITECTURE, MODULES, USAGE, COMPATIBILITY, FEATURE_PARITY, UNSUPPORTED_CONSTRUCTS,
-  version-configuration, tasty-version-target, TEST_PINS, SUPPORT and CI (written for contributors and agents rather
-  than first-time readers); the repository root has no `LICENSE`, `CONTRIBUTING`, `SECURITY` or `CODE_OF_CONDUCT`.
-  Phase 145 (SCALA-NIGHTLY-01, three push Scala legs and the manual nightlies; moved here from v0.21 by the user 2026-11-13) is finished in this milestone: the nightly run proof and the bookkeeping. Phases moved here by the user 2026-11-13, in this order: 148 LINT-01 closure (plans 148-01..06 done; 148-07 and the CI proof remain, moved from v0.21); (152 CI wall-clock time moved on to milestone v0.29 CI Speed-Up, user decision 2026-11-13); then the tooling backlog items 999.8 stop requiring experimental Kotlin compiler flags in published modules; 999.9 scalafmt; 999.10 ktlint 2.0 bump (the earlier text said "1550", a typo for 999.10; Phase 155 is the v0.22 transfer and is already shipped) and empty unparseable list (late, so the alpha can settle; they run after the v0.22 rename and `.planning` purge, so the mass format touches the renamed tree once). Draft scope for the docs part: (1) a reader-first README (what Kettle is, a 5-minute example, install coordinates under the new
-  `com.halotukozak` group, supported Kotlin and Scala versions, status and limits); (2) rewrite or split `docs/` into a
-  guide for users versus internals for contributors, with the full Kotlin-feature list and what does not work and why
-  (the earlier full-docs request); (3) licence choice and headers, `CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`,
-  issue and PR templates; (4) public-readiness audit: secrets and personal data in the tree and in history, internal
-  paths and runner names in `ci.yml` and docs, third-party licence compatibility, a clean-clone build from scratch;
-  (5) publishing coordinates only (Maven Central group `com.halotukozak`, Gradle plugin portal id
-  `com.halotukozak.kettle`); the publishing CI itself is milestone v0.28 (user decision 2026-11-13). Flipping the repository to public is NOT part of this milestone: it is milestone v1.0.0 (user decision 2026-11-13). It happens only after 157 (history purge)
-  and 155 (transfer) from v0.22, so `.planning/` and old hashes are never exposed. The user approves the final
-  scope before `/gsd:new-milestone` runs.
-  **Drafted phases (2026-11-14):** 165 README-01, 166 DOCS-SPLIT-01, 167 DOCS-FEATURES-01 (blocked on Phase 151), 168 REPO-FILES-01 (licence decided by the user 2026-11-15: Apache-2.0, so the licence blocker is cleared), 169 PUBLIC-AUDIT-01, 170 COORDS-01; requirements DOCS-01..DOCS-07 are listed under "v0.24 Requirements" before the Backlog. The order and blockers are in Phase Details.
-  <!-- phases: 145, 148, 165, 166, 168, 169, 170, 226, 237, 999.9, 999.10 -->
+- ✅ **v0.24 Public-Ready Documentation & Repository** — Phases 145, 148, 165, 166, 168, 169, 170, 226, 237 (SHIPPED 2026-11-22; audit tech_debt, no blockers; Phase 167 moved to v0.32) — see [`.planning/milestones/v0.24-ROADMAP.md`](milestones/v0.24-ROADMAP.md) and [`.planning/MILESTONES.md`](MILESTONES.md).
+  <!-- phases: 145, 148, 165, 166, 168, 169, 170, 226, 237 -->
 - ✅ **v0.25 Pins to Zero** — Phases 177-182 (SHIPPED 2026-11-19; no audit, own-work pin budget is 0) — see [`.planning/milestones/v0.25-ROADMAP.md`](milestones/v0.25-ROADMAP.md) and
   [`.planning/MILESTONES.md`](MILESTONES.md).
   <!-- phases: 177, 178, 179, 180, 181, 182 -->
@@ -673,21 +657,12 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 
 ### Phases carried out of v0.21 (not shipped; details under Phase Details)
 
-- [x] **Phase 145: SCALA-NIGHTLY-01** (v0.24) — three push Scala legs and manual nightlies; all five plans done, nightly run recorded (2026-11-14).
-- [x] **Phase 148: LINT-01** (v0.24) — ktlint in CI; all seven plans done, `lint` job green on main (run of 2026-11-14 09:05, 95a8f604).
 - [x] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero. Closed PARTIAL 2026-11-17 (user decision `close-partial`): 9 of 18 entries retired, 9 remain (open b lifts, user-deferred reified, unproven c shapes); UNSUP-ZERO-01 NOT ticked; see 151-CLOSURE.md, 151-REGISTRY-AUDIT.md and 151-FOLLOWUPS.md.
 - [~] **Phase 152: CI-COST-01** (v0.29) — closed partial 2026-11-20 (owner closed the milestone): 152-01 (#243), 152-02 (baseline) and 152-03 (#245) done; 152-04 executed then dropped (PR #248 closed unmerged, markdown-read gap in the trigger filter stays known); 152-05 dropped; CI-COST-01 NOT ticked.
 
 ### Phases drafted for v0.24 (2026-11-14)
 
-- [x] **Phase 165: README-01** (v0.24) — reader-first README.
-- [x] **Phase 166: DOCS-SPLIT-01** (v0.24) — docs split into a user guide and contributor internals; all four plans done, the split is on main (docs/guide, docs/contributing; 9da19efe1).
 - [ ] **Phase 167: DOCS-FEATURES-01** (v0.32) — full Kotlin-feature list and the not-working register; moved from v0.24 on 2026-11-22 (user decision move-out): written last, from the final v0.32 results.
-- [x] **Phase 168: REPO-FILES-01** (v0.24) — LICENSE (Apache-2.0, decided 2026-11-15), CONTRIBUTING, SECURITY, templates (CODE_OF_CONDUCT deferred by the user 2026-11-19 until the first outside contributor).
-- [x] **Phase 169: PUBLIC-AUDIT-01** (v0.24) — public-readiness audit.
-- [x] **Phase 170: COORDS-01** (v0.24) — publishing coordinates. — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
-- [x] **Phase 226: KTLINT-02** (v0.24) — bump ktlint 1.8.0 to 2.0.0-ALPHA-4 and empty `config/ktlint/unparseable.txt` (195 files today); drafted 2026-11-18, supersedes backlog 999.10; the bump itself waits for the window after Phase 151 closes (user decision 2026-11-15, `alpha-after-151`); only plan 226-01 (spike) may run earlier.
-- [x] **Phase 237: CI-NONET-01** (v0.24) — zero network access at test time for launcher tests; downloads move to checked, cached setup steps (user decision 2026-11-20).
 
 - [ ] **Phase 171: SITE-SCAFFOLD-01** (v0.31) — Astro Starlight scaffold and the docs-to-site sync.
 - [ ] **Phase 172: SITE-CONTENT-01** (v0.31) — guide content, sidebar and the broken-link gate.
@@ -756,64 +731,6 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 234: TIDY-GUARD-01** (v0.36) — detekt guards for the conventions the tidy establishes, baseline ratchet, closing census and docs.
 
 ## Phase Details
-
-### Phase 145: SCALA-NIGHTLY-01 — Scala Test Legs: 3.3 Floor, 3.9 LTS, 3-next, Manual Nightlies
-
-**Milestone**: moved from v0.21 to v0.24 on 2026-11-13 (user decision); all five plans are done and proven on master; the recorded manual nightly run is in 145-05-NIGHTLY-RUN.md (closed 2026-11-14).
-**Goal**: CI exercises Kettle on three Scala legs on every push and pull request, and offers three nightly legs by
-manual trigger only.
-**Added 2026-11-09**; second revision by the user 2026-11-10 (supersedes both the first nightly-matrix idea and the
-"single newest-LTS leg, no matrix" text). Push/PR legs: (a) newest Scala 3.3.x (Kettle emits TASTY 28.3-0, Scala
-3.3.8's stamp, so this leg is the only CI check of "accepted from 3.3.8 up"), (b) Scala 3.9 LTS (3.9.0 today),
-(c) Scala 3-next (newest Maven Central release above the LTS, 3.10.1 today, resolved at run time). Manual only
-(`workflow_dispatch`, never scheduled, never on push): 3.3-nightly, 3.9-nightly, 3-nightly (main).
-**Depends on**: Phase 147-02 verified in CI (both edit `.github/workflows/ci.yml`); 147-03's single-leg timing
-baseline should be recorded before 145-04 lands. Run after Phases 138-140 so test-source churn is not measured twice.
-**Requirements**: SCALA-NIGHTLY-01
-**Success Criteria** (what must be TRUE):
-  1. A push or PR runs test-default, showcase and collect-reports on the legs listed in `gradle.properties`
-     (`kettleScalaPushLegs`, first leg the required 3.3.x floor); 3-next is `continue-on-error` per
-     `kettleScalaNonBlockingLegs`; the `matrix` job fails with a clear message if the leg list is malformed.
-  2. `lint`, `build` and the six `test-kt` jobs run once, on the LTS leg; they do not multiply by the Scala legs.
-  3. A CI measurement run recorded the real failing task/test lists for 3.3.x and 3-next BEFORE any guard, ledger
-     entry or assert change; every exclusion lives in `scala-line-exclusions/scala-3.3.txt` with category and
-     reason (measured failures only); no test hardcodes the oracle version as 3.9.0; zero unexplained failures
-     on the blocking legs and unchanged 3.9.0 test counts.
-  4. A separate `workflow_dispatch`-only workflow resolves the newest 3.3.x, lts-3.9 and main nightly versions
-     at run time from repo.scala-lang.org (maven-nightlies) and runs the suite informationally; a real dispatch run
-     is recorded.
-  5. README, COMPATIBILITY, FEATURE_PARITY, version-configuration and tasty-version-target describe exactly these
-     legs; nothing is claimed on the basis of 3-next or a nightly; the lint literal and table assertions cover
-     every leg version.
-**Plans**: 5 plans
-Plans:
-- [x] 145-01-PLAN.md -- wave 1: CI-only measurement of the unchanged suite on 3.3.9 and 3-next (throwaway workflow, failing-test extractor, 145-MEASUREMENT.md)
-- [x] 145-02-PLAN.md -- wave 2: `kettleScalaPushLegs`/`kettleScalaNonBlockingLegs` keys, unit-tested `scala_legs.py` (validate/matrix/resolve), property-gated nightly repository in settings
-- [x] 145-03-PLAN.md -- wave 2: measured fixes only: leg-aware version asserts, `scala-line-exclusions/scala-3.3.txt` ledger plus reader, tastyQuery decision, CI gate on the measure branch
-- [x] 145-04-PLAN.md -- wave 3: ci.yml three-leg matrix (lint/build/test-kt on the LTS leg only, next non-blocking), docs and lint assertions, first-master-run gate
-- [x] 145-05-PLAN.md -- wave 4: manual-only `scala-nightly.yml`, delete the measurement workflow, docs, first recorded dispatch run (run 43420728744, recorded in 145-05-NIGHTLY-RUN.md)
-
-### Phase 148: LINT-01 — Real ktlint in CI
-
-**Milestone**: moved from v0.21 to v0.24 on 2026-11-13 (user decision). Plans 148-01..06 are done; 148-07 (whole-repo parity and closing document) and the green CI run for 148-04/148-06 remain.
-**Goal**: The `lint` CI job runs an actual Kotlin style check (ktlint) instead of only version/doc assertions.
-**Added 2026-11-10** on user request ("tak, dopisz"); no ktlint Gradle task exists today, only `.editorconfig`.
-**Depends on**: Phase 147 (the `lint` job exists after 147-01); run after Phases 140-143 so the test-source churn
-there is not reformatted twice.
-**Requirements**: LINT-01
-**Success Criteria** (what must be TRUE):
-  1. Research measures the violation count per module with the repo's `.editorconfig` before any source change,
-     and picks the ktlint integration (Gradle plugin or CLI) compatible with the Kotlin lines Kettle builds on.
-     Measured by 148-01: ktlint 1.8.0 parses only about 75 percent of the non-resource sources (189 of 741 files do
-     not parse: companion blocks, collection and name-based destructuring), so coverage is PARTIAL by design and the
-     exclusion list is GENERATED (`ktlintUnparseableList`), not hand-kept; `pluginDeriveFixtures` resources (3867 of
-     5505 violations) are excluded from ktlint; the formatting proof is a normalising javap parity, not literal identity.
-  2. A `ktlintCheck` task exists and the `lint` job runs it; it is green on master, either because the tree is
-     clean or because the existing violations are fixed/baselined with a recorded reason (no mass reformat
-     mixed into feature commits).
-  3. IDE format-on-save settings no longer disagree with the checked rules (documented in `docs/CI.md` or the
-     contributor notes).
-**Plans**: 7 plans (5 waves; mass format plans 03-05 run after Phases 144, 146, 149, 150, baseline fallback otherwise)
 
 ### Phase 151: UNSUP-ZERO-01 — closed PARTIAL 2026-11-17 (v0.23)
 
@@ -1340,47 +1257,7 @@ Plans:
 
 ## v0.24 Requirements
 
-- [x] **DOCS-01** (Phase 165): `README.md` is reader-first: what Kettle is, a 5-minute example that was run, install coordinates, supported Kotlin and Scala versions, status and limits, links to the guide.
-- [x] **DOCS-02** (Phase 166): `docs/` has a user guide (adopting Kettle) and a contributor part (architecture, modules, CI, pins) in separate places, and every existing page has a home or is deleted.
 - [ ] **DOCS-03** (Phase 167): A complete list of supported Kotlin features, each with the mechanism that implements it, and a list of what does not work, each with the reason; both generated from or checked against the real registry and tests.
-- [x] **DOCS-04** (Phase 168): The repository root has `LICENSE` and `NOTICE` (Apache-2.0, the licence the user chose; both on main). `CONTRIBUTING.md`, `SECURITY.md`, issue and pull-request templates and `CODE_OF_CONDUCT.md` are inherited from the organisation `.github` repository (owner decision 2026-11-19; the repository-level PR was closed unmerged).
-- [x] **DOCS-05** (Phase 169): A written public-readiness audit (secrets, personal data, internal paths and runner names, third-party licences, clean-clone build) with every finding fixed or accepted by the user.
-- [x] **DOCS-06** (Phase 170): Publishing coordinates (Maven Central group, Gradle plugin id, artifact names, POM metadata) are fixed, documented and checked locally; no publishing CI.
-- [ ] **DOCS-07** (Phases 145, 148, 999.8, 999.9, 999.10): tooling closure carried into v0.24 as listed in the v0.24 milestone bullet (LINT-01, SCALA-NIGHTLY-01 and the backlog items); their requirement IDs stay with those phases.
-- [x] **KTLINT-02** (Phase 226): The pinned ktlint is 2.0.x, `config/ktlint/unparseable.txt` is empty (or holds only files with a recorded reason), `ktlintCheck` is green over every non-fixture Kotlin file, and no behaviour changes (javap parity and test counts per module).
-
-### Phase 165: README-01 — Reader-First README
-
-**Goal:** A first-time reader learns in the README what Kettle is, runs a 5-minute example and finds the install coordinates, without opening `docs/`.
-**Requirements**: DOCS-01
-**Depends on:** Phase 170 for the final coordinates (use the current `com.halotukozak` names; update once 170 closes). Not blocked on Phase 151 (limits link to the guide).
-**Success criteria:**
-1. The README sections are: what and why, 5-minute example, install, supported versions, status and limits, links; the version table equals `docs/COMPATIBILITY.md` (checked by a script or by hand with the diff recorded).
-2. The example was run from a clean checkout and its output is pasted verbatim; the command is in the README.
-3. Every relative link resolves (link check run and recorded); no claim of "supports all of Kotlin": limits point to the guide.
-4. The old README text is not lost: facts moved to `docs/` pages (Phase 166) are listed in the plan summary.
-**Plans:** 3 plans
-Plans:
-- [x] 165-01-PLAN.md — link checker, README fact inventory, move the facts that have no docs home
-- [x] 165-02-PLAN.md — run the feature-showcase example from a clean checkout and record the output verbatim
-- [x] 165-03-PLAN.md — reader-first README, claim checks, moved-facts summary
-
-### Phase 166: DOCS-SPLIT-01 — Split `docs/` Into a User Guide and Contributor Internals
-
-**Goal:** `docs/` separates what an adopter reads from what a contributor or agent reads, with an index.
-**Requirements**: DOCS-02
-**Depends on:** none (structure and prose only). Can run in parallel with Phase 151; the feature list and the not-working register are Phase 167.
-**Success criteria:**
-1. `docs/` has an index; the guide part covers architecture overview, how to adopt Kettle (Gradle, sbt, Mill, scala-cli as supported today), configuration and troubleshooting; the contributor part holds the module map, CI, test pins, version targets.
-2. A table maps each of the 11 current pages to its new place (moved, merged, split or deleted); no page disappears without a row.
-3. Every claim about a build step or task name was checked against the current build files (the plan records how); planning IDs (phase numbers, requirement IDs) do not appear in the guide.
-4. Link check green; `docs/CI.md` and other files referenced by CI scripts (path filters, selector) are not broken: the CI selector tests pass.
-**Plans:** 4 plans
-Plans:
-- [x] 166-01-PLAN.md — link checker, link baseline, reference inventory, layout and 11-page mapping table
-- [x] 166-02-PLAN.md — contributor part: move five pages, split the architecture page, update references
-- [x] 166-03-PLAN.md — guide part: move five pages, docs index, README links, CI-safety check
-- [x] 166-04-PLAN.md — configuration and troubleshooting pages, build-claim check, identifier scrub, mapping summary
 
 ### Phase 167: DOCS-FEATURES-01 — Full Kotlin-Feature List and the Not-Working Register
 
@@ -1394,73 +1271,6 @@ Plans:
 3. `docs/FEATURE_PARITY.md` and the new list agree (no feature in one and missing in the other); disagreements are resolved against code, not planning prose.
 4. A reviewer who has not read the planning files can find, for any Kotlin construct, whether it works.
 **Plans:** 0 plans
-
-### Phase 168: REPO-FILES-01 — Licence and Community Files
-
-Licence decided 2026-11-15: Apache-2.0, no file headers (dashboard `licence-choice` = apache2, `licence-headers` = none); `LICENSE` and `NOTICE` are already on main. Security channel: GitHub private vulnerability reporting (`security-contact` = github-advisory); the user enables the setting before the repository goes public.
-**Goal:** The repository carries a licence and the standard community files.
-**Requirements**: DOCS-04
-**Depends on:** Phase 169 third-party licence results (the chosen licence must be compatible with the dependencies).
-**Success criteria:**
-1. `LICENSE` holds the chosen licence text unchanged; the README and the published POM metadata name it (POM part checked in Phase 170); the file-header decision (headers or none) is the user's answer, applied or consistently not applied.
-2. `CONTRIBUTING.md` (build, test, format commands that were run), `SECURITY.md` (a private reporting channel the user named) and issue and PR templates (`CODE_OF_CONDUCT.md` deferred by the user 2026-11-19) exist under `.github/`; the contact address is supplied by the user, not invented.
-3. The templates render (the PR template and issue forms apply from the default branch, so the final look is after the user's merge; the pull request is opened non-draft, no comments posted) and the commands in `CONTRIBUTING.md` match `docs/contributing/ci.md`.
-**Plans:** 4 plans (3 waves)
-
-### Phase 169: PUBLIC-AUDIT-01 — Public-Readiness Audit
-
-**Goal:** Everything that would be embarrassing or harmful once the repository is public is found and either fixed or accepted by the user. Making it public stays in v1.0.0.
-**Requirements**: DOCS-05
-**Depends on:** none to start; best after Phases 157 and 155 (shipped in v0.22) and before 168 completes. Fixes to history are not done here: findings in history go to the v1.0.0 purge plan.
-**Success criteria:**
-1. A written audit lists the checks and results: secret scan of the tree and of all history (tool and version named), personal data (names, emails, local paths such as `/Users/...`), internal runner names and hosts in `ci.yml` and docs, `.planning` references from tracked files, and a dependency licence report with compatibility against the chosen licence.
-2. A clean-clone build and test from scratch (no caches, no local config) is run once; the result and the exact commands are recorded.
-3. Each finding has a state: fixed (commit), accepted (user decision id) or deferred to v1.0.0 with a reason; zero findings stay unclassified.
-**Plans:** 3 plans
-
-Plans:
-- [x] 169-01-PLAN.md — secrets, personal data, runner names and planning references: tree and history evidence
-- [x] 169-02-PLAN.md — clean-clone build and third-party licence report
-- [x] 169-03-PLAN.md — classify findings, history-purge list, user decisions, close the audit
-
-### Phase 170: COORDS-01 — Publishing Coordinates
-
-**Goal:** The names under which Kettle will be published are fixed and verified locally. Publishing CI is v0.28 and is out of scope.
-**Requirements**: DOCS-06
-**Depends on:** none; the licence field in the POM waits for the licence decision (Phase 168). Maven Central namespace ownership for `com.halotukozak` is a user action (the namespace itself is decided).
-**Success criteria:**
-1. The group (`com.halotukozak`), each artifact id, the Gradle plugin ids (`com.halotukozak.kettle`, `com.halotukozak.kettle.consumer`) and the sbt/Mill plugin coordinates are listed in one doc page and equal what `publishToMavenLocal` produces (checked by running it and listing the repository).
-2. Each published POM has name, description, URL, licence, developers and SCM; the licence entry stays a placeholder-free value only after the decision, and the plan says which fields wait.
-3. A test or script fails when a publishable module lacks the metadata or uses a different group.
-4. Nothing is uploaded to any remote repository.
-**Plans:** 3 plans (replanned 2026-11-19: no committed checker; criterion 3 is met by scratch RED/GREEN evidence, the lasting guard is the failing lookup of a module's description in the shared POM block, nothing guards the group)
-
-Plans:
-- [x] 170-01-PLAN.md — shared POM metadata and Apache-2.0 licence for every Gradle publication, verified by a scratch check against a temporary local publish
-- [x] 170-02-PLAN.md — sbt and Mill metadata aligned with the Gradle POM
-- [x] 170-03-PLAN.md — docs/contributing/publishing.md checked against the publish output (after 170-01 and 170-02 are merged) — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
-
-### Phase 226: KTLINT-02 — Bump ktlint to 2.0 and Empty the Unparseable List
-
-**Milestone**: v0.24 (drafted 2026-11-18 on user decision `draft-phase`; supersedes backlog Phase 999.10, which keeps its measurements)
-**Goal:** The pinned ktlint is the 2.0 line and `config/ktlint/unparseable.txt` is empty, so every non-fixture Kotlin file is style-checked, with no behaviour change.
-**Requirements**: KTLINT-02
-**Depends on:** Phase 148 (closed; `KettleKtlint.kt` already picks `io.github.ktlint.core.Main` for a 2.x version and fetches the GitHub release asset). Timing (user decision 2026-11-15, `alpha-after-151`): the bump and the mass format (plans 02 and 03) run in the window after Phase 151 closes and while no engine pull request is open, because the format touches most Kotlin files; plan 01 (spike on a scratch branch, no tracked change on main) may run any time. Stable 2.0.0 does not exist yet (only 2.0.0-ALPHA-4, pre-release published 21 August 2026); the pin is ALPHA-4 unless the stable release appears before plan 02 starts, in which case plan 01's numbers are re-measured against it.
-**Verified facts (2026-11-18, GitHub release page):** latest stable is 1.8.0 (14 November 2025); 2.0.0-ALPHA-4 is the only 2.x release and earlier alphas are not published; Maven group moved `com.pinterest.ktlint` to `io.github.ktlint`, namespace `io.github.ktlint.core`; the notes list "positional name based destructuring" support and a Kotlin 2.4.0/2.4.10 base, rules now all run on a node before the walk moves on (possibly breaking for rules that edit visited nodes), `ConditionWrappingRule` and `DiscouragedCommentLocationRule` removed, Java 8 and 11 dropped. The release notes do NOT mention collection literals or companion blocks; the claim that ALPHA-4 parses them rests only on the 2026-11-13 probe (zero parse errors over the 190 files then listed) and is re-measured by plan 01 over today's 195.
-**Measured today (main, 2026-11-18):** `config/ktlint/unparseable.txt` has 195 entries; no `config/ktlint/baseline.xml` is committed (0 entries; the "17 line-keyed entries" in 999.10 are obsolete); `ktlintCheck` is green on 1.8.0; the 2026-11-13 probe found 381 findings in 83 files under ALPHA-4 (recount).
-**Success criteria:**
-1. Plan 01 records on a scratch branch: files on the list that ALPHA-4 parses (expected 195 of 195), parse failures with their cause, and the finding count per rule over the whole non-fixture tree, with 1.8.0 findings as the control.
-2. After the bump: `config/ktlint/unparseable.txt` has 0 entries (from 195), or each remaining entry has a one-line reason in the plan summary; the stale-entry guard in `ktlintCheck` (`now parses`) passes with the list empty.
-3. `config/ktlint/baseline.xml` is absent (0 entries, as today) or every entry is justified in the summary; no rule is disabled in `.editorconfig` to reduce counts.
-4. `./gradlew ktlintCheck` reports 0 violations and 0 unparseable-list problems on CI; the check covers the 195 formerly excluded files (checked count rises by 195).
-5. No behaviour change: `148-tools/javap-parity.py` shows an empty diff and `test-counts.py compare` identical counts per module, including the formerly unformatted files.
-6. `docs/contributing/ci.md`, the build-hygiene skill and the dependency pin comment name the real version and no longer describe an unparseable list.
-**Plans:** 3 plans
-
-Plans:
-- [x] 226-01-PLAN.md — spike on a scratch branch: parse and findings measurement under 2.0.0-ALPHA-4 (no tracked change)
-- [x] 226-02-PLAN.md — bump the pin, autofix, empty the unparseable list, parity proof (waits for the post-151 window)
-- [x] 226-03-PLAN.md — docs, skill and pin-comment updates; CI proof
 
 ### Phase 228: SUPPRESS-CENSUS-01 — Census of Every Remaining Suppress
 
@@ -1718,29 +1528,6 @@ Plans:
 - [x] 236-04-PLAN.md — facade forwarders over the module class and the member overload pass; core fixtures go green; opens the core PR — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [x] 236-05-PLAN.md — nested, data object, interface-implementing and overridden-member shapes; opens the scope PR — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [x] 236-06-PLAN.md — Arrow re-measurement on the merged result and docs
-
-### Phase 237: CI-NONET-01 — Zero Network Access at Test Time for Launcher Tests
-
-**Milestone**: v0.24 (added 2026-11-20 on user decision `launcher-tests-zero-network`; user rule: no retries, tests must never flake)
-**Goal:** No launcher or build-tool test downloads anything while it runs; every download happens in a CI setup step that fails loudly, uses the GitHub cache and a pinned, checksum-verified artifact per runner architecture.
-**Requirements**: CI-NONET-01
-**Depends on:** PR #252 (Mill launcher prefetch through the mirror; its checksum is only the sha1 served by the same mirror)
-**Success criteria:**
-1. A measured inventory lists every network access during test runs (sbt, Mill plugin publish and validation, scala-cli export --mill, `MillPluginFixture` and `MillClasspathOverrideProbeTest` launcher downloads, coursier resolution through `COURSIER_MIRRORS`, GitHub releases lookups), taken from a CI log or an offline run, with one row per access.
-2. Each access is either moved to a setup step with a cache and a pinned checksum per runner architecture, or listed with a reason it cannot be.
-3. An offline run (network blocked after setup) of the launcher suites passes.
-4. No retry or backoff is added anywhere; no test is marked flaky or skipped.
-**Plans:** not yet sized (inventory first)
-
-Plans:
-- [x] 237-01-PLAN.md — inventory of network accesses at test time (measurement only)
-- [x] 237-02-PLAN.md — sbt boot closure plus the shared prefetch tooling and PR test-selection rules (does not need PR #252) — merged #258; green main run 45002469073 on 3ddb23f0d
-- [x] 237-03-PLAN.md — Mill distribution, toolchain and launcher pin; removes the silent Mill fallback (starts after PR #252 merges) — merged #261; green main run 45002469073 on 3ddb23f0d
-- [x] 237-04-PLAN.md — scala-cli and coursier seed; measures the unmeasured scala-cli export classes
-- [x] 237-05-PLAN.md — Gradle wrapper checksums and plugin seed
-- [x] 237-06-PLAN.md — offline gate for the launcher suites
-
----
 
 ### Phase 999.10: Bump ktlint to 2.0 and empty the unparseable-file list (BACKLOG, promote right after Phase 148)
 
