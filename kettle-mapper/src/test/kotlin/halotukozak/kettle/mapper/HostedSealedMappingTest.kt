@@ -2,6 +2,7 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.mapper.support.fileWith
 import halotukozak.kettle.model.intermediate.KClassDecl
+import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KSealedSubclass
 import halotukozak.kettle.model.intermediate.KTypeParam
@@ -243,5 +244,35 @@ class HostedSealedMappingTest {
         valueDef.isSealed.shouldBeFalse()
         valueDef.annotations.shouldBeEmpty()
         result.diagnostics.filter { it.contains("sealed") } shouldHaveSize 1
+    }
+
+    @Test
+    fun `a hosted sealed class with a sibling object child is sealed whatever the declaration order`() {
+        val ok = sibling("Ok", "Value")
+        val empty = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Empty"),
+            shape = KObject(),
+            superClass = KTypeRef(PKG, NES("Value")),
+        )
+        val value = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Value"),
+            shape = KPlainClass(
+                isSealed = true,
+                sealedSubclasses = [
+                    KSealedSubclass(KTypeRef(PKG, NES("Accumulate.Empty")), isObject = true, isTopLevel = false),
+                    KSealedSubclass(KTypeRef(PKG, NES("Accumulate.Ok")), isTopLevel = false),
+                ],
+            ),
+            isAbstract = true,
+        )
+        for (members in listOf(arrayOf(value, empty, ok), arrayOf(empty, ok, value))) {
+            val result = fileWith(PKG, owner(*members)).mapped()
+            result.diagnostics.shouldBeEmpty()
+            val valueDef = nestedOf(result, "Value")
+            valueDef.isSealed.shouldBeTrue()
+            valueDef.annotations shouldHaveSize 2
+        }
     }
 }
