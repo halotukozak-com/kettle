@@ -134,7 +134,9 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * (`unsup151-56-control-occupied-apply`, `unsup151-56-control-value-class-same-apply`), an extension
      * receiver named like a companion (`unsup151-25-control-extension-named-like-companion`), an operator
      * alias onto a second `apply` (`unsup151-24-control-operator-alias-collision`) and an encoded-name
-     * collision (`unsup151-15-control-encoded-name-collision`). The value-versus-value cross-file guard
+     * collision (`unsup151-15-control-encoded-name-collision`), and a value-class overload (`Duration`) whose
+     * Scala signature equals that of its underlying-type overload (`valueclass-duration-overload-metered-keeps-long`).
+     * The value-versus-value cross-file guard
      * and the property-named-like-a-companion guard are unreachable (kotlinc rejects the source). The
      * `reason` text says which.
      */
