@@ -1,9 +1,11 @@
 package halotukozak.kettle.runtime.reflect
 
-import kotlin.jvm.internal.{Reflection, TypeReference}
-import kotlin.reflect.{KType, KTypeProjection}
+import kotlin.jvm.JvmClassMappingKt
+import kotlin.jvm.internal.Reflection
+import kotlin.reflect.{KClass, KType, KTypeProjection}
 
 import scala.annotation.tailrec
+import scala.jdk.CollectionConverters.*
 import scala.quoted.*
 
 /**
@@ -18,8 +20,14 @@ opaque type KTypeOf[T] <: KType = KType
 object KTypeOf:
   inline given kTypeOf[T]: KTypeOf[T] = ${ derive[T] }
 
-  private def nullable(kType: KType): KType =
-    new TypeReference(kType.getClassifier, kType.getArguments, true)
+  /**
+   * The nullable form of `kType`, built from its class and arguments the way kotlinc compiles `typeOf<X?>()`, so it
+   * equals that value whether or not kotlin-reflect is on the class path. A type that is already nullable stays
+   * equal to itself.
+   */
+  private[reflect] def nullable(kType: KType): KType =
+    val cls = JvmClassMappingKt.getJavaClass(kType.getClassifier.asInstanceOf[KClass[?]])
+    nullablePlain(cls, kType.getArguments.asScala.toList)
 
   private def plain(cls: Class[?], arguments: List[KTypeProjection]): KType =
     if arguments.isEmpty then Reflection.typeOf(cls) else Reflection.typeOf(cls, arguments*)

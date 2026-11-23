@@ -50,3 +50,11 @@ fun expectedNullableInt(): KType = typeOf<Int?>()
 fun expectedNullableString(): KType = typeOf<String?>()
 
 fun expectedNullableListOfUser(): KType = typeOf<List<User>?>()
+
+fun nullableRows(): Map<String, KType> = mapOf(
+    "String" to typeOf<String?>(),
+    "List<User>" to typeOf<List<User>?>(),
+    "Int" to typeOf<Int?>(),
+    "Array<String>" to typeOf<Array<String>?>(),
+    "User" to typeOf<User?>(),
+)
