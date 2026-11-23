@@ -6,6 +6,8 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.mapper.Scala3TypeMapping.isKotlinFunctionType
 import halotukozak.kettle.model.intermediate.KFunctionDecl
+import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
@@ -134,12 +136,24 @@ private val NonEmptyString.isUnaryOperatorAliasName: Boolean get() = startsWith(
 // interface's own abstract member (needs `INVOKEINTERFACE`) -- unverified, out of this
 // alias's own narrow scope. Also excludes a marked bridge member of either shape: an alias would
 // INVOKEVIRTUAL a method that only exists after the emitter's own bridge patching runs.
+context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
 internal fun KFunctionDecl.synthesizeOperatorAlias(
     primary: Scala3DefDef,
     valueClassInSignature: Boolean,
 ): Scala3DefDef? = nullable {
     assume(!isAbstract && isOperator && !valueClassInSignature && !primary.valueClassMemberBridge)
     val aliasName = KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name].nn()
+    // A mangled host (a bridged generic value class receiver or parameter) cannot also carry an alias: a
+    // synthesized forwarder is exactly one kind. The plain-named member stays callable.
+    if (primary.valueClassMangledHost) {
+        return mapper.refuse(
+            UnsupportedConstruct.MEMBER_NAME_COLLISION,
+            "operator alias",
+            primary.name,
+            "the Scala alias '$aliasName' for Kotlin operator '$name' is skipped because the real method " +
+                "has a name-mangled value-class host; the plain-named '$name' method is unaffected",
+        )
+    }
     // A paramful `def unary_-(): Vec` rejects bare prefix `-v` ("must be called with () argument"; proof:
     // OperatorOverloadAcceptanceTest), so a unary alias drops its parameter clause -- except on an extension,
     // since Scala3DefDef requires a parameter clause whenever a receiver is present.
