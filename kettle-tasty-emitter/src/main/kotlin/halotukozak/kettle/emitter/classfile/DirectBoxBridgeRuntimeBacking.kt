@@ -153,21 +153,11 @@ internal object DirectBoxBridgeRuntimeBacking {
         hostClassBytes: ByteArray?,
     ): BackingResult<RuntimeBackingSpec.DirectBoxBridge> {
         val exact = verify(bridge, hostClassBytes)
-        if (exact == null || hostClassBytes == null || !bridgesGenericValueClass(bridge)) {
+        val shadowed = exact == null && isShadowedByPlainOverload(bridge)
+        if (hostClassBytes == null || !bridgesGenericValueClass(bridge) || (exact == null && !shadowed)) {
             return exact?.let { BackingResult.Skipped(it) } ?: BackingResult.Backed(bridge)
         }
-        val expectStatic = bridge.receiverSource == DefaultReceiverSource.NONE
-        val wanted = Type.getMethodType(bridge.hostDescriptor)
-        val candidates = ClassMemberTable.read(hostClassBytes).methods.entries.mapNotNull { [key, isStatic] ->
-            val text = key.toString()
-            val name = text.substringBefore('(')
-            val descriptor = text.substring(name.length).toDescriptor()
-            ifOrNull(
-                isStatic == expectStatic &&
-                    (name == "${bridge.hostName}" || name.startsWith("${bridge.hostName}-")) &&
-                    erasedShapeMatches(wanted, Type.getMethodType(descriptor), bridge),
-            ) { name to descriptor.toString() }
-        }
+        val candidates = scanCandidates(bridge, hostClassBytes)
         val preferred =
             candidates.filter { it.first.contains('-') }.takeIf {
                 bridge.paramBridgedIndices.isNotEmpty() && it.isNotEmpty()
@@ -182,12 +172,43 @@ internal object DirectBoxBridgeRuntimeBacking {
                     ),
             )
 
-            0 -> BackingResult.Skipped(exact)
+            0 -> BackingResult.Skipped(
+                exact
+                    ?: (
+                        "kettle: ${bridge.hostInternalName}.${bridge.hostName} has no name-mangled real member " +
+                            "for its bridged parameter; skipped"
+                    ),
+            )
 
             else -> BackingResult.Skipped(
                 "kettle: ${bridge.hostInternalName}.${bridge.hostName} matches several real members " +
                     "(${preferred.joinToString { it.first }}); skipped",
             )
+        }
+    }
+
+    /**
+     * A bridged parameter always name-mangles the real host, so a plain name that exists with the same descriptor
+     * is another overload (`f(Long)` beside `f(Duration)`), never this bridge's host.
+     */
+    private fun isShadowedByPlainOverload(bridge: RuntimeBackingSpec.DirectBoxBridge): Boolean =
+        bridge.paramBridgedIndices.isNotEmpty() && '-' !in "${bridge.hostName}"
+
+    private fun scanCandidates(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        hostClassBytes: ByteArray,
+    ): List<Pair<String, String>> {
+        val expectStatic = bridge.receiverSource == DefaultReceiverSource.NONE
+        val wanted = Type.getMethodType(bridge.hostDescriptor)
+        return ClassMemberTable.read(hostClassBytes).methods.entries.mapNotNull { [key, isStatic] ->
+            val text = key.toString()
+            val name = text.substringBefore('(')
+            val descriptor = text.substring(name.length).toDescriptor()
+            ifOrNull(
+                isStatic == expectStatic &&
+                    (name == "${bridge.hostName}" || name.startsWith("${bridge.hostName}-")) &&
+                    erasedShapeMatches(wanted, Type.getMethodType(descriptor), bridge),
+            ) { name to descriptor.toString() }
         }
     }
 

@@ -1,5 +1,6 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
@@ -14,6 +15,7 @@ import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.testing.shouldHaveRefusals
 import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -42,7 +44,11 @@ private data class OverloadPair(
     val suspend: Boolean = false,
     val operator: Boolean = false,
     val returnType: KTypeRef = KTypeRef.UNIT,
+    val isAbstract: Boolean = false,
 ) {
+    /** Whether a Duration parameter of this shape keeps its own Scala type (no suspend, no default, not abstract). */
+    val bridgeable: Boolean get() = !suspend && defaulted.isEmpty() && !isAbstract
+
     fun decl(time: KTypeRef): KFunctionDecl {
         val types = leading + time + trailing
         return KFunctionDecl(
@@ -52,6 +58,7 @@ private data class OverloadPair(
             extensionReceiver = receiver?.let { KValueParam(NES("receiver"), it) },
             isSuspend = suspend,
             isOperator = operator,
+            isAbstract = isAbstract,
         )
     }
 
@@ -88,7 +95,7 @@ private val KNOWN_PAIRS = listOf(
     OverloadPair("coroutines withTimeoutOrNull", "withTimeoutOrNull", trailing = [BLOCK], suspend = true),
     OverloadPair("coroutines debounce", "debounce", receiver = FLOW, returnType = FLOW),
     OverloadPair("coroutines sample", "sample", receiver = FLOW, returnType = FLOW),
-    OverloadPair("coroutines onTimeout", "onTimeout", Owner.INTERFACE_MEMBER, trailing = [BLOCK]),
+    OverloadPair("coroutines onTimeout", "onTimeout", Owner.INTERFACE_MEMBER, trailing = [BLOCK], isAbstract = true),
     OverloadPair("kotest eventually", "eventually", trailing = [BLOCK], suspend = true),
     OverloadPair("kotest continually", "continually", trailing = [BLOCK], suspend = true),
     OverloadPair("kotest until", "until", trailing = [BLOCK], suspend = true),
@@ -138,8 +145,8 @@ class ValueClassOverloadCollisionTest {
     )
 
     @TestFactory
-    fun `every known Long and Duration pair keeps only the Long overload and reports one collision`() =
-        KNOWN_PAIRS.map { pair ->
+    fun `every known Long and Duration pair that cannot be bridged keeps only the Long overload and reports one collision`() =
+        KNOWN_PAIRS.filterNot { it.bridgeable }.map { pair ->
             DynamicTest.dynamicTest(pair.label) {
                 val long = pair.decl(KTypeRef.LONG)
                 val both = pair.module(long, pair.decl(DURATION)).mapped()
@@ -156,13 +163,90 @@ class ValueClassOverloadCollisionTest {
             }
         }
 
+    @TestFactory
+    fun `every known Long and Duration pair that can be bridged keeps both overloads with distinct Scala types`() =
+        KNOWN_PAIRS.filter { it.bridgeable }.map { pair ->
+            DynamicTest.dynamicTest(pair.label) {
+                val result = pair.module(pair.decl(KTypeRef.LONG), pair.decl(DURATION)).mapped()
+
+                // The only diagnostic left is the skipped symbolic alias of an operator on the bridged overload.
+                result.unsupported
+                    .shouldHaveRefusals(UnsupportedConstruct.MEMBER_NAME_COLLISION, if (pair.operator) 1 else 0)
+                val overloads = result.methods(pair.owner).filter { it.name == NES(pair.name) && it.synthesis == null }
+                overloads.size shouldEqual 2
+                val index = pair.leading.size
+                val duration = overloads.single { it.valueClassMangledHost }
+                duration.params[index].type shouldEqual DURATION.toScala3()
+                duration.directBridgeParamIndices shouldEqual setOf(index)
+                val long = overloads.single { !it.valueClassMangledHost }
+                long.params[index].type shouldEqual KTypeRef.LONG.toScala3()
+                long.directBridgeParamIndices shouldEqual emptySet()
+            }
+        }
+
     @Test
-    fun `a Duration overload with a distinct Scala signature is kept`() {
+    fun `a Duration overload with a distinct arity is kept`() {
         val pair = OverloadPair("distinct", "wait", trailing = [KTypeRef.INT])
         val result = pair.module(pair.decl(KTypeRef.LONG), pair.decl(DURATION).copy(valueParameters = [])).mapped()
 
         result.unsupported.shouldHaveRefusals(UnsupportedConstruct.MEMBER_NAME_COLLISION, 0)
         result.methods(Owner.TOP_LEVEL).filter { it.name == NES("wait") }.size shouldEqual 2
+    }
+
+    @Test
+    fun `a Duration function with a defaulted parameter keeps erasing Duration to Long`() {
+        val pair = OverloadPair("alone", "alone", trailing = [KTypeRef.BOOLEAN], defaulted = setOf(1))
+        val defs = pair
+            .module(pair.decl(DURATION))
+            .mapped()
+            .methods(Owner.TOP_LEVEL)
+            .filter { it.name == NES("alone") }
+
+        defs.forEach { def ->
+            def.params[0].type shouldEqual KTypeRef.LONG.toScala3()
+            def.directBridgeParamIndices shouldEqual emptySet()
+        }
+    }
+
+    @Test
+    fun `a bridgeable Duration return and receiver keep the Duration type`() {
+        val twice = KFunctionDecl(
+            NES("twice"),
+            DURATION,
+            valueParameters = [KValueParam(NES("d"), DURATION)],
+            extensionReceiver = KValueParam(NES("receiver"), DURATION),
+        )
+        val def = KModule([KFileDecl(PKG, NES("Pair.kt"), topLevelFunctions = [twice])])
+            .mapped()
+            .methods(Owner.TOP_LEVEL)
+            .single { it.name == NES("twice") }
+
+        def.returnType shouldEqual DURATION.toScala3()
+        def.receiverParam?.type shouldEqual DURATION.toScala3()
+        def.params.single().type shouldEqual DURATION.toScala3()
+        def.directBridgeReturn.shouldBeTrue()
+        def.directBridgeReceiver.shouldBeTrue()
+        def.directBridgeParamIndices shouldEqual setOf(0)
+        def.directBridgeUnderlying[0] shouldEqual KTypeRef.LONG.toScala3()
+    }
+
+    @Test
+    fun `an operator returning a bridged Duration keeps the plain name and skips only the symbolic alias`() {
+        val minus = KFunctionDecl(
+            NES("minus"),
+            DURATION,
+            valueParameters = [KValueParam(NES("other"), FLOW)],
+            extensionReceiver = KValueParam(NES("receiver"), FLOW),
+            isOperator = true,
+        )
+        val result = KModule([KFileDecl(PKG, NES("Pair.kt"), topLevelFunctions = [minus])]).mapped()
+
+        val defs = result.methods(Owner.TOP_LEVEL).filter { it.name == NES("minus") || it.name == NES("-") }
+        defs.map { it.name } shouldEqual [NES("minus")]
+        defs.single().directBridgeReturn.shouldBeTrue()
+        (result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.MEMBER_NAME_COLLISION)
+            .declarationName
+            .toString() shouldContain "minus"
     }
 
     @Test

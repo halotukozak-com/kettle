@@ -143,15 +143,16 @@ internal fun KFunctionDecl.synthesizeOperatorAlias(
 ): Scala3DefDef? = nullable {
     assume(!isAbstract && isOperator && !valueClassInSignature && !primary.valueClassMemberBridge)
     val aliasName = KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name].nn()
-    // A mangled host (a bridged generic value class receiver or parameter) cannot also carry an alias: a
-    // synthesized forwarder is exactly one kind. The plain-named member stays callable.
-    if (primary.valueClassMangledHost) {
+    // A mangled host (a bridged value class receiver or parameter) or a bridged value-class return cannot also
+    // carry an alias: a synthesized forwarder is exactly one kind. The plain-named member stays callable.
+    if (primary.valueClassMangledHost || primary.directBridgeUnderlying.isNotEmpty()) {
         return mapper.refuse(
             UnsupportedConstruct.MEMBER_NAME_COLLISION,
             "operator alias",
             primary.name,
             "the Scala alias '$aliasName' for Kotlin operator '$name' is skipped because the real method " +
-                "has a name-mangled value-class host; the plain-named '$name' method is unaffected",
+                "has a name-mangled value-class host or a bridged value-class return; the plain-named '$name' method " +
+                "is unaffected",
         )
     }
     // A paramful `def unary_-(): Vec` rejects bare prefix `-v` ("must be called with () argument"; proof:

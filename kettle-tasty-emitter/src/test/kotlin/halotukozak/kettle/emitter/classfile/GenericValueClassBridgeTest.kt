@@ -143,6 +143,36 @@ class GenericValueClassBridgeTest {
             )
     }
 
+    private val millis = Scala3TypeRef(NES("kettle.sample"), NES("Millis"))
+
+    private val waitFor = Scala3DefDef(
+        name = NES("waitFor"),
+        returnType = Scala3TypeRef.STRING,
+        params = [Scala3Param(NES("ms"), millis)],
+        jvmOwnerInternalName = facadeInternalName,
+        valueClassMangledHost = true,
+        directBridgeParamIndices = [0],
+        directBridgeUnderlying = mapOf(0 to Scala3TypeRef.LONG),
+    )
+
+    @Test
+    fun `a bridged parameter reaches the mangled host and never a plain overload with the same descriptor`() {
+        val host = stubHostBytes(
+            facadeInternalName.toString(),
+            StubMethod("waitFor", "(J)Ljava/lang/String;", isStatic = true),
+            StubMethod("waitFor-AbCdEfG", "(J)Ljava/lang/String;", isStatic = true),
+        )
+        val bytes = moduleBytes(applyFacade(facadeUnit(waitFor), host))
+
+        instructionsOf(bytes, "waitFor", "(Lkettle/sample/Millis;)Ljava/lang/String;") shouldEqual
+            listOf(
+                "VAR_${Opcode.ALOAD} 1",
+                "INVOKEVIRTUAL kettle/sample/Millis.unbox-impl()J",
+                "INVOKESTATIC kettle/sample/BoxKt.waitFor-AbCdEfG(J)Ljava/lang/String;",
+                "INSN_${Opcode.ARETURN}",
+            )
+    }
+
     private val makeAll = Scala3DefDef(
         name = NES("makeAll"),
         returnType = boxOfString,

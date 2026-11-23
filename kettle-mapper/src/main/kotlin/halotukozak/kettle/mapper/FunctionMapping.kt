@@ -33,6 +33,31 @@ internal val KTypeRef.isBridgedGenericValueClass: Boolean
     get() = isGenericValueClass && !isNullable
 
 /**
+ * Non-generic `@JvmInline value classes` whose direct non-null positions keep their own Scala type and are
+ * bridged like a generic one, where the function shape allows it. Every other table-stakes value class is
+ * still erased to its underlying type at those positions.
+ */
+private val BRIDGED_NON_GENERIC_VALUE_CLASSES: Set<NonEmptyString> = setOf(NES("kotlin.time.Duration"))
+
+/** A non-null direct-position reference to a class of [BRIDGED_NON_GENERIC_VALUE_CLASSES]. */
+internal val KTypeRef.isBridgedNonGenericValueClass: Boolean
+    get() = isValueClass && !isNullable && dottedName in BRIDGED_NON_GENERIC_VALUE_CLASSES
+
+/**
+ * True when [type] at a direct position of this function keeps its own Scala type and is bridged at runtime:
+ * a generic value class, or a class of [BRIDGED_NON_GENERIC_VALUE_CLASSES] in a function shape that can be
+ * backed ([genericValueClassBridgeable]). A function that cannot be backed keeps erasing the non-generic class
+ * to its underlying type.
+ */
+internal fun KFunctionDecl.bridgesPosition(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
+    type.isBridgedGenericValueClass ||
+        (type.isBridgedNonGenericValueClass && genericValueClassBridgeable(ownerIsValueClass))
+
+/** [Scala3TypeMapping.tableStakesValueClassUnderlying] except where this function bridges [type]. */
+internal fun KFunctionDecl.erasedUnderlying(type: KTypeRef, ownerIsValueClass: Boolean): Scala3TypeRef? =
+    if (bridgesPosition(type, ownerIsValueClass)) null else Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+
+/**
  * A nullable generic `@JvmInline value class` (`Box<String>?`) that kotlinc keeps boxed in every position, so
  * nothing needs unboxing and the plain box class is already the real signature type. That holds only when the
  * underlying type can carry the null itself (a type parameter, a nullable type or a primitive); over a
@@ -191,7 +216,7 @@ private fun KFunctionDecl.mapErased(
         val signature =
             erasePrimarySignature(fullName, seqForwarded, jvmOwnerIsStatic, ownerIsValueClass, reifiedClassParams)
 
-        val bridges = computeDirectResultBridges()
+        val bridges = computeDirectResultBridges(ownerIsValueClass)
 
         val primary = buildPrimaryDefDef(
             fullName,

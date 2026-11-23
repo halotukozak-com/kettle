@@ -42,7 +42,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
     // position erases to its underlying primitive/String; every other value-class shape (generic,
     // nullable, non-primitive underlying, nested) falls through to the unchanged unrepresentableReason
     // refusal.
-    val returnUnderlying = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
+    val returnUnderlying = erasedUnderlying(returnType, ownerIsValueClass)
 
     // A suspend function delivers its result boxed through the Continuation, so a value-class return keeps
     // its boxed class instead of the erased underlying type.
@@ -76,7 +76,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
     // representability: erasing is the already-proven, forwarder-backed path; boxing a value
     // class into a position kotlinc itself never boxes would typecheck from Scala and throw at
     // runtime, exactly the hazard this whole mechanism exists to avoid.
-    val erasedReceiver = extensionReceiver?.let { Scala3TypeMapping.tableStakesValueClassUnderlying(it.type) }
+    val erasedReceiver = extensionReceiver?.let { erasedUnderlying(it.type, ownerIsValueClass) }
     val receiverParam: Scala3Param? = extensionReceiver?.let { receiver ->
         if (erasedReceiver == null) {
             // Same machinery as every other type reference: a generic (applied) receiver type
@@ -94,7 +94,8 @@ internal fun KFunctionDecl.erasePrimarySignature(
     }
 
     var valueClassInSignature = returnUnderlying != null || erasedReceiver != null
-    val bridgedGenericReceiver = bridgeable && extensionReceiver?.type?.isBridgedGenericValueClass == true
+    val bridgedGenericReceiver =
+        bridgeable && extensionReceiver?.type?.let { bridgesPosition(it, ownerIsValueClass) } == true
     // MEASURED: the real compiled host name is mangled only by a PARAMETER-position erasure --
     // a return-only erasure (`fun mint(raw: Long): UserId`) compiles to a plain, unmangled name.
     // Tracked separately from `valueClassInSignature` (which stays return-inclusive, driving the
@@ -108,7 +109,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
         nullableValueClassReturn || (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
     val params = valueParameters.mapIndexed { index, vp ->
         // Same direct-position erase as the return type above.
-        val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(vp.type)
+        val erased = erasedUnderlying(vp.type, ownerIsValueClass)
         if (erased == null) {
             mapper
                 .refuseAndAbortIfUnrepresentable(
@@ -121,7 +122,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
             valueClassInSignature = true
             realHostNameMangled = true
         }
-        if (bridgeable && vp.type.isBridgedGenericValueClass) {
+        if (bridgeable && bridgesPosition(vp.type, ownerIsValueClass)) {
             realHostNameMangled = true
         }
         // A NULLABLE value-class parameter is boxed, not erased -- but real kotlinc still
@@ -196,7 +197,8 @@ internal class DirectResultBridges(
     val directBridgeReturnNullable: Boolean,
 )
 
-internal fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
+internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean): DirectResultBridges {
+    fun KTypeRef.isBridged() = bridgesPosition(this, ownerIsValueClass)
     // A DIRECT, non-nullable kotlin.Result<T> reference -- the position real kotlinc compiles
     // to a bare java.lang.Object, never box-impl'd. Computed from the ORIGINAL KTypeRef (still
     // nullability-aware), before .toScala3() drops it -- a nullable or generic-argument-nested
@@ -207,7 +209,7 @@ internal fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
     val directBridgeReturn = !isAbstract &&
         (
             returnType.isDirectResult ||
-                returnType.isBridgedGenericValueClass ||
+                returnType.isBridged() ||
                 returnType.isNullableBridgedGenericValueClass
         )
     val directBridgeReturnNullable = directBridgeReturn && returnType.isNullableBridgedGenericValueClass
@@ -217,7 +219,7 @@ internal fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
         valueParameters
             .asSequence()
             .withIndex()
-            .filter { [_, vp] -> vp.type.isDirectResult || vp.type.isBridgedGenericValueClass }
+            .filter { [_, vp] -> vp.type.isDirectResult || vp.type.isBridged() }
             .map { it.index }
             .toSet()
     }
@@ -227,18 +229,18 @@ internal fun KFunctionDecl.computeDirectResultBridges(): DirectResultBridges {
     // above -- an abstract member has no forwarder to bridge.
     val receiverType = extensionReceiver?.type
     val directBridgeReceiver = !isAbstract &&
-        (receiverType?.isDirectResult == true || receiverType?.isBridgedGenericValueClass == true)
+        (receiverType?.isDirectResult == true || receiverType?.isBridged() == true)
     val underlying = buildMap {
-        if (directBridgeReturnNullable || (directBridgeReturn && returnType.isBridgedGenericValueClass)) {
+        if (directBridgeReturnNullable || (directBridgeReturn && returnType.isBridged())) {
             returnType.bridgedUnderlying?.let { put(Scala3DefDef.BRIDGE_RETURN, it) }
         }
         receiverType
-            ?.takeIf { directBridgeReceiver && it.isBridgedGenericValueClass }
+            ?.takeIf { directBridgeReceiver && it.isBridged() }
             ?.bridgedUnderlying
             ?.let { put(Scala3DefDef.BRIDGE_RECEIVER, it) }
         for (index in directBridgeParamIndices) {
             val type = valueParameters[index].type
-            if (type.isBridgedGenericValueClass) type.bridgedUnderlying?.let { put(index, it) }
+            if (type.isBridged()) type.bridgedUnderlying?.let { put(index, it) }
         }
     }
     return DirectResultBridges(
@@ -284,7 +286,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
 
     val bridgesGenericValueClass = genericValueClassBridgeable(ownerIsValueClass) &&
         (valueParameters.map { it.type } + listOfNotNull(returnType, extensionReceiver?.type))
-            .any { it.isBridgedGenericValueClass }
+            .any { bridgesPosition(it, ownerIsValueClass) }
     // An override of an interface member keeps its real instance twin, but that twin returns the interface type,
     // so a member bridging a generic value class still needs its own box-typed method patched in.
     val valueClassMemberBridge = ownerIsValueClass &&

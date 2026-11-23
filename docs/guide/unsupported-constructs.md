@@ -261,7 +261,7 @@ instance-dispatchable bridge onto the class for it. Members with an extension re
 `suspend` modifier, a defaulted parameter, a `vararg` or a direct `kotlin.Result` ship, including the
 compounds of `suspend` with a defaulted parameter and of `suspend` with a direct `kotlin.Result`.
 `kotlin.time.Duration`'s arithmetic and `compareTo` bridge and
-execute (`ValueClassMemberBridgeAcceptanceTest`). No member of a value class is refused, and the registry has
+execute, taking and returning a real `Duration` (`ValueClassMemberBridgeAcceptanceTest`). No member of a value class is refused, and the registry has
 no entry for them.
 
 ## 5. Default arguments
@@ -329,7 +329,13 @@ the rest of the declaration ships.
   its underlying type (`Long`), such as `metered(Long)` and `metered(Duration)`. Kotlin tells them apart by
   mangling the value-class host, but both reach Scala with one signature. The `Long` overload is kept, the
   value-class overload is skipped together with its default-argument overloads, and one warning names the
-  function (`ValueClassOverloadCollisionTest`).
+  function (`ValueClassOverloadCollisionTest`). This holds where the value-class parameter cannot keep its own
+  type: a `suspend` function, one with defaulted parameters, or an abstract member. A plain function takes
+  a real `kotlin.time.Duration` at its direct non-null parameter, receiver and return positions, so the two
+  overloads stay distinct and both are kept.
+- The symbolic operator alias (`a + b`) of an operator whose parameter, receiver or return is a bridged
+  `kotlin.time.Duration` (for example `GMTDate.plus(Duration)`). The plain-named method (`plus(a)(b)`) stays
+  callable.
 
 Diagnostic: `[member name collision with a synthesized member]`.
 
