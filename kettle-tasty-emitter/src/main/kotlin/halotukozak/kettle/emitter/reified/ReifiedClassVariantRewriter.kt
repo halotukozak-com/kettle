@@ -89,6 +89,7 @@ internal object ReifiedClassVariantRewriter {
         data class Ok(
             val ops: List<(MethodVisitor) -> Unit>,
             val extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
+            val kTypeParameters: List<NonEmptyString> = emptyList(),
         ) : Result
 
         data class Skip(val reason: String) : Result
@@ -109,6 +110,7 @@ internal object ReifiedClassVariantRewriter {
         reifiedParameterNames: List<NonEmptyString>,
         hostClassBytes: (JvmInternalName) -> ByteArray?,
         externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
+        kTypeParameters: Set<NonEmptyString> = emptySet(),
     ): Result = rewrite(
         hostBytes,
         hostName,
@@ -116,6 +118,7 @@ internal object ReifiedClassVariantRewriter {
         reifiedParameterNames,
         hostClassBytes,
         externalClassBytes,
+        kTypeParameters,
         followStub = true,
     )
 
@@ -126,6 +129,7 @@ internal object ReifiedClassVariantRewriter {
         reifiedParameterNames: List<NonEmptyString>,
         hostClassBytes: (JvmInternalName) -> ByteArray?,
         externalClassBytes: (JvmInternalName) -> ByteArray?,
+        kTypeParameters: Set<NonEmptyString>,
         followStub: Boolean,
     ): Result {
         var captured: Capture? = null
@@ -171,6 +175,7 @@ internal object ReifiedClassVariantRewriter {
                     reifiedParameterNames,
                     hostClassBytes,
                     externalClassBytes,
+                    kTypeParameters,
                     followStub = false,
                 )
             } ?: Result.Skip(

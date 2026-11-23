@@ -33,11 +33,21 @@ import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.Label
+import org.objectweb.asm.Opcodes
 import org.objectweb.asm.util.CheckClassAdapter
+import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
+import java.net.URLClassLoader
+import kotlin.jvm.internal.Reflection
+import kotlin.reflect.KType
+import kotlin.reflect.KTypeProjection
+import kotlin.reflect.typeOf
 import org.objectweb.asm.Type as AsmType
+
+private const val TYPE_OF_KIND = 6
 
 /**
  * Proves [ReifiedClassVariantRewriter] on host methods hand-built to the exact shape `javap` shows for
@@ -51,17 +61,21 @@ class ReifiedClassVariantRewriterTest {
     private val intrinsics = JvmInternalName("kotlin/jvm/internal/Intrinsics")
 
     private fun MethodVisitor.marker(kind: Int, name: String) {
-        visitInsn(
-            when (kind) {
-                0 -> Opcode.ICONST_0
-                1 -> Opcode.ICONST_1
-                2 -> Opcode.ICONST_2
-                3 -> Opcode.ICONST_3
-                4 -> Opcode.ICONST_4
-                5 -> Opcode.ICONST_5
-                else -> error("unsupported kind $kind")
-            },
-        )
+        if (kind == TYPE_OF_KIND) {
+            visitIntInsn(Opcode.BIPUSH, kind)
+        } else {
+            visitInsn(
+                when (kind) {
+                    0 -> Opcode.ICONST_0
+                    1 -> Opcode.ICONST_1
+                    2 -> Opcode.ICONST_2
+                    3 -> Opcode.ICONST_3
+                    4 -> Opcode.ICONST_4
+                    5 -> Opcode.ICONST_5
+                    else -> error("unsupported kind $kind")
+                },
+            )
+        }
         visitLdcInsn(name)
         visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, marker, Descriptor("(ILjava/lang/String;)V"), false)
     }
@@ -285,6 +299,7 @@ class ReifiedClassVariantRewriterTest {
         vararg reified: String,
         hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
         externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
+        kTypeParameters: Set<String> = emptySet(),
     ): ReifiedClassVariantRewriter.Result = ReifiedClassVariantRewriter.rewrite(
         hostBytes,
         NES(name),
@@ -292,6 +307,7 @@ class ReifiedClassVariantRewriterTest {
         reified.map { NES(it) },
         hostClassBytes = hostClassBytes,
         externalClassBytes = externalClassBytes,
+        kTypeParameters = kTypeParameters.mapTo(mutableSetOf()) { NES(it) },
     )
 
     private fun emptyClass(access: AccessFlag): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_MAXS)) {
@@ -369,8 +385,12 @@ class ReifiedClassVariantRewriterTest {
         ops: List<(MethodVisitor) -> Unit>,
         returnOpcode: Opcode,
         extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
+        parent: ClassLoader? = null,
     ): Any {
-        val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
+        val cw = ClassWriter(
+            ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS,
+            commonSuperClass = parent?.let(::commonSuperClassIn),
+        )
         with(cw) {
             visit(
                 ClassFileVersion.V1_8,
@@ -401,13 +421,44 @@ class ReifiedClassVariantRewriterTest {
             }
             visitEnd()
         }
+        val facadeBytes = cw.toByteArray()
+        if (parent != null) {
+            val checkerOutput = StringWriter()
+            CheckClassAdapter.verify(
+                org.objectweb.asm.ClassReader(facadeBytes),
+                parent,
+                false,
+                PrintWriter(checkerOutput),
+            )
+            checkerOutput.toString().shouldBeBlank()
+        }
         val loader = InMemoryClassLoader(
-            "kettle/sample/Facade" to cw.toByteArray(),
+            "kettle/sample/Facade" to facadeBytes,
             *extraClasses.map { (name, bytes) -> name.toString() to bytes }.toTypedArray(),
-            parent = javaClass.classLoader,
+            parent = parent ?: javaClass.classLoader,
         )
         return Class.forName("kettle.sample.Facade", true, loader).getDeclaredConstructor().newInstance()
     }
+
+    /** The frame computation's common super class, answered from [loader] and `Object` when a class is not there. */
+    private fun commonSuperClassIn(loader: ClassLoader): (JvmInternalName, JvmInternalName) -> JvmInternalName =
+        { first, second ->
+            try {
+                var one = Class.forName(first.toString().replace('/', '.'), false, loader)
+                val two = Class.forName(second.toString().replace('/', '.'), false, loader)
+                when {
+                    one.isAssignableFrom(two) -> first
+                    two.isAssignableFrom(one) -> second
+                    one.isInterface || two.isInterface -> JvmInternalName("java/lang/Object")
+                    else -> {
+                        while (!one.isAssignableFrom(two)) one = one.superclass
+                        JvmInternalName(one.name.replace('.', '/'))
+                    }
+                }
+            } catch (_: ClassNotFoundException) {
+                JvmInternalName("java/lang/Object")
+            }
+        }
 
     /** A real `scala.reflect.ClassTag` for [cls], built reflectively as the module has no Scala dependency. */
     private fun tag(cls: Class<*>): Any {
@@ -1437,5 +1488,279 @@ class ReifiedClassVariantRewriterTest {
         val result = rewrite(hostWith(nullableIs), "isNullable", "(Ljava/lang/Object;)Z", "T")
         result.shouldBeInstanceOf<Skip>()
         result.reason shouldContain "T?"
+    }
+
+    private val classTagParameter = "Lscala/reflect/ClassTag;"
+    private val kTypeParameter = "Lkotlin/reflect/KType;"
+    private val typeOfHosts: Class<*> = Class.forName("halotukozak.kettle.emitter.reified.TypeOfHosts")
+    private val typeOfHostBytes: ByteArray = typeOfHosts.getResourceAsStream("TypeOfHosts.class").shouldNotBeNull()
+        .use { it.readBytes() }
+
+    private fun typeOfHostDescriptor(name: String): String =
+        AsmType.getMethodDescriptor(typeOfHosts.declaredMethods.single { it.name == name })
+
+    /** The host descriptor with one evidence parameter per entry of [evidence], before the `$default` tail if any. */
+    private fun variantDescriptor(name: String, hostDescriptor: String, evidence: List<String>): String {
+        val tail = if (name.endsWith("\$default")) "ILjava/lang/Object;)" else ")"
+        val at = hostDescriptor.lastIndexOf(tail)
+        return hostDescriptor.substring(0, at) + evidence.joinToString("") + hostDescriptor.substring(at)
+    }
+
+    /** A loaded variant of the compiled `TypeOfHosts` function [name], rewritten for [evidence] per reified parameter. */
+    private fun typeOfVariant(name: String, reified: List<String>, evidence: List<String>): Any {
+        val hostDescriptor = typeOfHostDescriptor(name)
+        val kTypes = reified.filterIndexed { index, _ -> evidence[index] == kTypeParameter }.toSet()
+        val result = rewrite(typeOfHostBytes, name, hostDescriptor, *reified.toTypedArray(), kTypeParameters = kTypes)
+        result.shouldBeInstanceOf<Ok>()
+        return loadFacade(
+            name,
+            variantDescriptor(name, hostDescriptor, evidence),
+            result.ops,
+            Opcode(AsmType.getReturnType(hostDescriptor).getOpcode(Opcodes.IRETURN)),
+            parent = javaClass.classLoader,
+        )
+    }
+
+    private fun kTypeOf(cls: Class<*>, vararg arguments: KType): KType = when {
+        arguments.isEmpty() -> Reflection.typeOf(cls)
+        else -> Reflection.typeOf(cls, *arguments.map { KTypeProjection.invariant(it) }.toTypedArray())
+    }
+
+    private val userType = kTypeOf(User::class.java)
+    private val listOfUser = kTypeOf(List::class.java, userType)
+
+    @Test
+    fun `a typeOf marker becomes the KType the variant receives, whatever its depth`() {
+        val plain = typeOfVariant("plainType", listOf("T"), listOf(kTypeParameter))
+
+        plain.call("plainType", listOfUser) shouldEqual typeOf<List<User>>()
+        plain.call("plainType", kTypeOf(String::class.java)) shouldEqual typeOf<String>()
+        plain.call("plainType", kTypeOf(List::class.java, listOfUser)) shouldEqual typeOf<List<List<User>>>()
+    }
+
+    @Test
+    fun `a nullable typeOf marker makes the type nullable and leaves a nullable type alone`() {
+        val nullable = typeOfVariant("nullableType", listOf("T"), listOf(kTypeParameter))
+
+        nullable.call("nullableType", kTypeOf(String::class.java)) shouldEqual typeOf<String?>()
+        nullable.call("nullableType", listOfUser) shouldEqual typeOf<List<User>?>()
+        nullable.call("nullableType", typeOf<String?>()) shouldEqual typeOf<String?>()
+    }
+
+    @Test
+    fun `a typeOf marker nested in a type argument is replaced in place`() {
+        val nested = typeOfVariant("nestedType", listOf("T"), listOf(kTypeParameter))
+
+        nested.call("nestedType", userType) shouldEqual typeOf<List<User>>()
+        nested.call("nestedType", listOfUser) shouldEqual typeOf<List<List<User>>>()
+    }
+
+    @Test
+    fun `two reified parameters each get their own KType`() {
+        val pair = typeOfVariant("pairType", listOf("A", "B"), listOf(kTypeParameter, kTypeParameter))
+        val listOfInt = kTypeOf(List::class.java, kTypeOf(Int::class.javaPrimitiveType!!))
+
+        pair.call("pairType", kTypeOf(String::class.java), listOfInt) shouldEqual typeOf<Map<String, List<Int>>>()
+        pair.call("pairType", listOfUser, userType) shouldEqual typeOf<Map<List<User>, User>>()
+    }
+
+    @Test
+    fun `a typeOf marker inside a try-catch region next to a class literal runs on a real JVM`() {
+        val info = typeOfVariant("info", listOf("T"), listOf(kTypeParameter))
+
+        info.call("info", listOfUser) shouldEqual info<List<User>>()
+        info.call("info", kTypeOf(String::class.java)) shouldEqual info<String>()
+        info.call("info", kTypeOf(Int::class.javaPrimitiveType!!)) shouldEqual info<Int>()
+    }
+
+    @Test
+    fun `a default bridge takes the KType before the mask`() {
+        val bridge = typeOfVariant("typeWithDefault\$default", listOf("T"), listOf(kTypeParameter))
+
+        bridge.call("typeWithDefault\$default", null, listOfUser, 1, null) shouldEqual typeWithDefault<List<User>>()
+        bridge.call("typeWithDefault\$default", "x", listOfUser, 0, null) shouldEqual
+            typeWithDefault<List<User>>("x")
+    }
+
+    @Test
+    fun `a KType as the only evidence answers is, as and class literal like a ClassTag`() {
+        val types = listOf(
+            userType to User::class.java,
+            listOfUser to List::class.java,
+            kTypeOf(Int::class.javaPrimitiveType!!) to Int::class.javaPrimitiveType!!,
+            typeOf<Array<User>>() to Array<User>::class.java,
+        )
+        val values = listOf(User(), listOf(User()), 5, arrayOf(User()), "s")
+        val checkByType = typeOfVariant("checkAndClass", listOf("T"), listOf(kTypeParameter))
+        val checkByTag = typeOfVariant("checkAndClass", listOf("T"), listOf(classTagParameter))
+        val castByType = typeOfVariant("castTo", listOf("T"), listOf(kTypeParameter))
+        val castByTag = typeOfVariant("castTo", listOf("T"), listOf(classTagParameter))
+
+        for ((kType, cls) in types) {
+            for (value in values) {
+                checkByType.call("checkAndClass", value, kType) shouldEqual
+                    checkByTag.call("checkAndClass", value, tag(cls))
+                outcome { castByType.call("castTo", value, kType) } shouldEqual
+                    outcome { castByTag.call("castTo", value, tag(cls)) }
+            }
+            (checkByType.call("checkAndClass", null, kType) as Pair<*, *>).second shouldEqual cls
+        }
+        val everything = typeOfVariant("everything", listOf("T"), listOf(kTypeParameter))
+        val user = User()
+        everything.call("everything", user, userType) shouldEqual everything<User>(user)
+        everything.call("everything", "s", kTypeOf(String::class.java)) shouldEqual everything<String>("s")
+        everything.call("everything", 5, kTypeOf(Int::class.javaPrimitiveType!!)) shouldEqual everything<Int>(5)
+    }
+
+    private fun outcome(block: () -> Any?): Any? = try {
+        block()
+    } catch (e: InvocationTargetException) {
+        e.targetException.javaClass
+    }
+
+    @Test
+    fun `the result lists the parameters that reach a typeOf marker`() {
+        val pair = rewrite(
+            typeOfHostBytes,
+            "pairType",
+            typeOfHostDescriptor("pairType"),
+            "A",
+            "B",
+            kTypeParameters = setOf("A", "B"),
+        )
+        pair.shouldBeInstanceOf<Ok>()
+        pair.kTypeParameters shouldEqual listOf(NES("A"), NES("B"))
+
+        val classOnly = rewrite(typeOfHostBytes, "checkAndClass", typeOfHostDescriptor("checkAndClass"), "T")
+        classOnly.shouldBeInstanceOf<Ok>()
+        classOnly.kTypeParameters shouldEqual emptyList()
+    }
+
+    @Test
+    fun `the real ktor raise records the generic type it is given`() {
+        val urls = System.getProperty("kettle.arrowRaiseKtorServer.classpath").shouldNotBeNull()
+            .split(File.pathSeparator)
+            .map { File(it).toURI().toURL() }
+        val probe = URLClassLoader(urls.toTypedArray(), javaClass.classLoader)
+        val arrowOnly = URLClassLoader(arrayOf(urls.single { "arrow-raise-ktor-server-jvm" in it.path }), null)
+        fun bytes(loader: ClassLoader, name: JvmInternalName): ByteArray? =
+            loader.getResourceAsStream("$name.class")?.use { it.readBytes() }
+
+        val host = JvmInternalName("arrow/raise/ktor/server/response/RespondOrRaiseKt")
+        val hostDescriptor =
+            "(Larrow/core/raise/Raise;Lio/ktor/http/HttpStatusCode;Ljava/lang/Object;)Ljava/lang/Void;"
+        val result = ReifiedClassVariantRewriter.rewrite(
+            bytes(arrowOnly, host).shouldNotBeNull(),
+            NES("raise"),
+            Descriptor(hostDescriptor),
+            listOf(NES("T")),
+            hostClassBytes = { bytes(arrowOnly, it) },
+            externalClassBytes = { bytes(probe, it) },
+            kTypeParameters = setOf(NES("T")),
+        )
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "raise",
+            variantDescriptor("raise", hostDescriptor, listOf(kTypeParameter)),
+            result.ops,
+            Opcode.ARETURN,
+            result.extraClasses,
+            parent = probe,
+        )
+
+        val raise = Proxy.newProxyInstance(probe, arrayOf(probe.loadClass("arrow.core.raise.Raise"))) { _, _, arguments ->
+            throw Raised(arguments.first())
+        }
+        val statusCode = probe.loadClass("io.ktor.http.HttpStatusCode")
+        val ok = statusCode.getMethod("getOK").invoke(statusCode.getField("Companion").get(null))
+        val rows = listOf(
+            Triple(listOf(User()), listOfUser, typeOf<List<User>>()),
+            Triple("s", kTypeOf(String::class.java), typeOf<String>()),
+            Triple(listOf(listOf(User())), kTypeOf(List::class.java, listOfUser), typeOf<List<List<User>>>()),
+        )
+        for ((content, given, expected) in rows) {
+            val response = shouldThrow<InvocationTargetException> { facade.call("raise", raise, ok, content, given) }
+                .targetException
+                .shouldBeInstanceOf<Raised>()
+                .response
+                .shouldNotBeNull()
+            val typed = response.javaClass.getMethod("getTypeInfo").apply { isAccessible = true }.invoke(response)
+            typed.javaClass.getMethod("getKotlinType").invoke(typed) shouldEqual expected
+        }
+    }
+
+    private class Raised(val response: Any?) : RuntimeException()
+
+    @Test
+    fun `hosts without a typeOf marker keep the exact number of instructions they had`() {
+        fun opCount(host: Triple<String, String, MethodVisitor.() -> Unit>, vararg reified: String): Int {
+            val result = rewrite(hostWith(host), host.first, host.second, *reified)
+            result.shouldBeInstanceOf<Ok>()
+            return result.ops.size
+        }
+
+        listOf(
+            opCount(isA, "T"),
+            opCount(castTo, "T"),
+            opCount(classNameOfT, "T"),
+            opCount(either, "T", "U"),
+            opCount(isADefault, "T"),
+        ) shouldEqual listOf(5, 5, 6, 12, 12)
+    }
+
+    @Test
+    fun `a typeOf marker for a parameter that has no KType parameter is refused`() {
+        val result = rewrite(typeOfHostBytes, "plainType", typeOfHostDescriptor("plainType"), "T")
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "KType"
+    }
+
+    @Test
+    fun `a typeOf marker naming an unknown parameter is refused`() {
+        val result = rewrite(
+            typeOfHostBytes,
+            "plainType",
+            typeOfHostDescriptor("plainType"),
+            "U",
+            kTypeParameters = setOf("U"),
+        )
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "T"
+    }
+
+    private fun unsupportedKind(kind: Int): Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("kind$kind", "(Ljava/lang/Object;)Z") {
+            visitVarInsn(Opcode.ALOAD, 0)
+            marker(kind, "T")
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
+            visitInsn(Opcode.IRETURN)
+        }
+
+    @Test
+    fun `the array, safe-cast and other marker kinds are still refused beside typeOf`() {
+        for (kind in listOf(0, 2, 5)) {
+            val result = rewrite(
+                hostWith(unsupportedKind(kind)),
+                "kind$kind",
+                "(Ljava/lang/Object;)Z",
+                "T",
+                kTypeParameters = setOf("T"),
+            )
+            result.shouldBeInstanceOf<Skip>()
+            result.reason shouldContain "marker kind $kind"
+        }
+    }
+
+    @Test
+    fun `a typeOf marker not followed by its placeholder is refused`() {
+        val unplaced: Triple<String, String, MethodVisitor.() -> Unit> =
+            Triple("unplaced", "()Ljava/lang/Object;") {
+                marker(TYPE_OF_KIND, "T")
+                visitLdcInsn("x")
+                visitInsn(Opcode.ARETURN)
+            }
+        val result = rewrite(hostWith(unplaced), "unplaced", "()Ljava/lang/Object;", "T", kTypeParameters = setOf("T"))
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "placeholder"
     }
 }
