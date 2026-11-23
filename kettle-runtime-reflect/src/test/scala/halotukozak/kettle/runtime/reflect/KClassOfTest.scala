@@ -128,3 +128,88 @@ class KClassOfTest:
   def `a type KTypeOf refuses is refused`(): Unit =
     assertFalse(typeChecks("summon[KClassOf[scala.Option[String]]]"))
     assertFalse(typeChecks("summon[KClassOf[User & Marker]]"))
+
+  @Test
+  def `nested arrays, enums, a Kotlin object and bounded generic classes`(): Unit = compare(
+    KClassFixtureKt.classRows(),
+    "Array[Array[Int]]" -> of[Array[Array[Int]]],
+    "Array[List]" -> of[Array[JList[User]]],
+    "Color" -> of[Color],
+    "Singleton" -> of[Singleton],
+    "Bounded" -> of[Bounded[java.lang.Integer]],
+    "Recursive" -> of[Recursive[String]],
+    "Mixed" -> of[Mixed[User, String]],
+    "Triple3" -> of[Triple3[User, String, Int]],
+    "Consumer" -> of[Consumer[?]],
+  )
+
+  @Test
+  def `a type alias to a primitive gives the primitive class`(): Unit = compare(
+    KClassFixtureKt.classRows(),
+    "Int" -> of[ClassCount],
+    "Long" -> of[Long],
+  )
+
+  @Test
+  def `java of each primitive, array, enum and Kotlin class equals Kotlin's T::class.java`(): Unit =
+    val expected = KClassFixtureKt.javaClassRows()
+    val rows = Seq[(String, Class[?])](
+      "Int" -> javaOf[Int],
+      "Long" -> javaOf[Long],
+      "Short" -> javaOf[Short],
+      "Byte" -> javaOf[Byte],
+      "Char" -> javaOf[Char],
+      "Boolean" -> javaOf[Boolean],
+      "Double" -> javaOf[Double],
+      "Float" -> javaOf[Float],
+      "String" -> javaOf[String],
+      "List" -> javaOf[JList[User]],
+      "IntArray" -> javaOf[Array[Int]],
+      "Array[Array[Int]]" -> javaOf[Array[Array[Int]]],
+      "Array[List]" -> javaOf[Array[JList[User]]],
+      "User" -> javaOf[User],
+      "Color" -> javaOf[Color],
+      "Singleton" -> javaOf[Singleton],
+      "Bounded" -> javaOf[Bounded[java.lang.Integer]],
+      "Recursive" -> javaOf[Recursive[String]],
+    )
+    val failures = rows.filterNot((name, actual) => expected.get(name) == actual).map(_._1)
+    assertTrue(failures.isEmpty, s"java differs for $failures")
+
+  private def compareInstances(rows: (String, KClass[?], Any, Boolean)*): Unit =
+    val failures = rows.flatMap: (name, kClass, value, expected) =>
+      val actual = kClass.isInstance(value)
+      println(s"KCLASS isInstance $name expected=$expected actual=$actual")
+      Option.unless(actual == expected)(s"$name: expected=$expected actual=$actual")
+    assertTrue(failures.isEmpty, failures.mkString("\n", "\n", ""))
+
+  // These rows pin kotlin-stdlib behaviour of KClass.isInstance that a later is/as? lowering would rely on; they do
+  // not test code of ours.
+  @Test
+  def `stdlib isInstance boxes primitives`(): Unit = compareInstances(
+    ("Int accepts a boxed Int", of[Int], 1: Any, true),
+    ("Int refuses a String", of[Int], "s": Any, false),
+    ("Int refuses a boxed Long", of[Int], 1L: Any, false),
+    ("Boolean accepts a boxed Boolean", of[Boolean], true: Any, true),
+    ("String accepts a String", of[String], "s": Any, true),
+    ("Any accepts a String", of[Any], "s": Any, true),
+  )
+
+  @Test
+  def `stdlib isInstance tells a Kotlin List from a Scala List`(): Unit = compareInstances(
+    ("List accepts a java ArrayList", of[JList[User]], new java.util.ArrayList[Int](): Any, true),
+    ("List refuses a Scala List", of[JList[User]], scala.List(1): Any, false),
+    ("Set refuses a java ArrayList", of[JSet[User]], new java.util.ArrayList[Int](): Any, false),
+  )
+
+  @Test
+  def `stdlib isInstance refuses null and checks array element types`(): Unit = compareInstances(
+    ("User refuses null", of[User], null, false),
+    ("User accepts a User", of[User], new User(): Any, true),
+    ("IntArray accepts an int[]", of[Array[Int]], Array(1): Any, true),
+    ("IntArray refuses a long[]", of[Array[Int]], Array(1L): Any, false),
+    ("Array[String] accepts a String[]", of[Array[String]], Array("a"): Any, true),
+    ("Array[String] refuses an int[]", of[Array[String]], Array(1): Any, false),
+  )
+
+type ClassCount = Int

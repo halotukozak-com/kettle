@@ -12,4 +12,4 @@ import kotlin.reflect.KClass
 opaque type KClassOf[T] <: KClass[T] = KClass[T]
 
 object KClassOf:
-  given kClassOf[T](using kType: KTypeOf[T]): KClassOf[T] = kType.getClassifier.asInstanceOf[KClass[T]]
+  inline given kClassOf[T]: KClassOf[T] = KTypeOf.kTypeOf[T].getClassifier.asInstanceOf[KClass[T]]
