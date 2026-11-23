@@ -177,6 +177,7 @@ val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 | Helper | Artifact | What it does |
 |---|---|---|
 | `KTypeOf[T]` | `kettle-runtime-reflect` | Derives a `kotlin.reflect.KType` for a Scala type, equal (`==` and `hashCode`) to what kotlinc's `typeOf<T>()` returns. It is a `KType`: summon it with `summon[KTypeOf[T]]` or take it as a `using` parameter. |
+| `KClassOf[T]` | `kettle-runtime-reflect` | Gives the `kotlin.reflect.KClass` of a Scala type, equal (`==` and `hashCode`) to what kotlinc's `T::class` returns. It is the classifier of the `KTypeOf[T]`, so no extra macro runs. It is a `KClass`: `summon[KClassOf[T]]` or a `using` parameter. `T::class.java` is `kotlin.jvm.JvmClassMappingKt.getJavaClass(summon[KClassOf[T]])`. |
 
 Limits of `KTypeOf`:
 
@@ -185,6 +186,13 @@ Limits of `KTypeOf`:
 - Type arguments are invariant unless a Scala wildcard bound says otherwise; `?` is a star projection.
 - A Scala-only type (`scala.Option`, `scala.collection.immutable.List`, tuples, `Unit`), an intersection type, a union that is not `X | Null`, a bounded wildcard with both bounds, and an abstract type parameter without its own `KTypeOf` given are compile errors that name the type.
 - Each call site costs roughly 1 s of compile time per 100 expansions.
+
+Limits of `KClassOf`:
+
+- It takes the limits of `KTypeOf`: the same types are accepted and the same ones are refused, and a type parameter needs a `KTypeOf` given of its own.
+- Type arguments and nullability are dropped, as in Kotlin: `List<User>` and `List<User>?` both give `java.util.List`.
+- `Int` gives the primitive `int` through `getJavaClass`, as `Int::class.java` does; `java.lang.Integer` gives an equal `KClass`.
+- The `KClass` comes from kotlin-stdlib only, so members that need kotlin-reflect (`members`, `primaryConstructor`) are not available unless kotlin-reflect is on the classpath.
 
 ## Not supported — permanent boundary
 

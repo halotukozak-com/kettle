@@ -1,0 +1,50 @@
+package halotukozak.kettle.runtime.reflect.fixture
+
+import kotlin.reflect.KClass
+
+fun classRows(): Map<String, KClass<*>> = mapOf(
+    "Int" to Int::class,
+    "Long" to Long::class,
+    "Short" to Short::class,
+    "Byte" to Byte::class,
+    "Char" to Char::class,
+    "Boolean" to Boolean::class,
+    "Double" to Double::class,
+    "Float" to Float::class,
+    "String" to String::class,
+    "Any" to Any::class,
+    "kotlin.Unit" to Unit::class,
+    "IntArray" to IntArray::class,
+    "LongArray" to LongArray::class,
+    "ByteArray" to ByteArray::class,
+    "Array[String]" to Array<String>::class,
+    "Array[User]" to Array<User>::class,
+    "Array[Array[String]]" to Array<Array<String>>::class,
+    "List" to List::class,
+    "Set" to Set::class,
+    "Map" to Map::class,
+    "Collection" to Collection::class,
+    "Iterable" to Iterable::class,
+    "Iterator" to Iterator::class,
+    "User" to User::class,
+    "Box" to Box::class,
+    "Pair2" to Pair2::class,
+    "Producer" to Producer::class,
+    "Marker" to Marker::class,
+    "Holder.Nested" to Holder.Nested::class,
+    "Outer.Inner" to Outer.Inner::class,
+    "Color" to Color::class,
+    "Singleton" to Singleton::class,
+    "kotlin.Pair" to Pair::class,
+    "Function1" to Function1::class,
+)
+
+fun javaClassRows(): Map<String, Class<*>> = mapOf(
+    "Int" to Int::class.java,
+    "Boolean" to Boolean::class.java,
+    "String" to String::class.java,
+    "List" to List::class.java,
+    "IntArray" to IntArray::class.java,
+    "User" to User::class.java,
+    "Color" to Color::class.java,
+)
