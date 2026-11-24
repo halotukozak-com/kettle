@@ -586,6 +586,19 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
+    fun `derivedStdlibFirst needs the derived stdlib on the consumer classpath`(
+        @TempDir dir: Path
+    ) {
+        shouldThrow<IllegalStateException> {
+            PluginDeriveFixtureSpec.parse(setup(dir, "consumerClasspath=kettle-runtime", "derivedStdlibFirst=true"))
+        }
+        PluginDeriveFixtureSpec
+            .parse(setup(dir, "consumerClasspath=kettle-runtime-derived-stdlib", "derivedStdlibFirst=true"))
+            .derivedStdlibFirst
+            .shouldBeTrue()
+    }
+
+    @Test
     fun `expectConsumerOutputBlank is rejected for expectations that do not compile cleanly`(
         @TempDir dir: Path
     ) {

@@ -128,6 +128,8 @@ class PluginDeriveFixtureSpec(
     val invokeClasspath: List<String> = [],
     /** After a successful consumer compile the scalac output must be blank. */
     val expectConsumerOutputBlank: Boolean = false,
+    /** Puts the `consumerClasspath` jars ahead of the real kotlin-stdlib on the scalac compile classpath. */
+    val derivedStdlibFirst: Boolean = false,
     /** Kotlin test lines (`19`..`24`, from `-Dkettle.kotlinLine`) on which the fixture is skipped, each with a ledger-style reason in the description or README. */
     val skipKotlinLines: List<String> = [],
     /** What a `skipKotlinLines` gate means (`not-applicable` or `not-supported`); required with it, absent otherwise. */
@@ -150,8 +152,8 @@ class PluginDeriveFixtureSpec(
             "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
             "kotlincArgs", "jvmTarget", "consumerClasspath", "invokeClasspath", "expectFiles",
-            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "skipKotlinLines", "minScalaVersion",
-            "knownGapReason", "knownGapUpstreamReason", "maxScalaVersion", "skipReason", "gateKind",
+            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "derivedStdlibFirst", "skipKotlinLines",
+            "minScalaVersion", "knownGapReason", "knownGapUpstreamReason", "maxScalaVersion", "skipReason", "gateKind",
         ]
 
         private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"
@@ -234,6 +236,14 @@ class PluginDeriveFixtureSpec(
                 "$setupFile sets expectConsumerOutputBlank, which needs expect=success|compile-success|runtime-error"
             }
 
+            val derivedStdlibFirst = props.getProperty("derivedStdlibFirst")?.trim()?.toBoolean() ?: false
+            check(
+                !derivedStdlibFirst ||
+                    "kettle-runtime-derived-stdlib" in tokens("consumerClasspath", CONSUMER_CLASSPATH_TOKENS),
+            ) {
+                "$setupFile sets derivedStdlibFirst, which needs kettle-runtime-derived-stdlib on consumerClasspath"
+            }
+
             val skipKotlinLines = tokens("skipKotlinLines", KOTLIN_LINE_TOKENS)
             val minScalaVersion = props
                 .getProperty("minScalaVersion")
@@ -287,6 +297,7 @@ class PluginDeriveFixtureSpec(
                 consumerClasspath = tokens("consumerClasspath", CONSUMER_CLASSPATH_TOKENS),
                 invokeClasspath = tokens("invokeClasspath", INVOKE_CLASSPATH_TOKENS),
                 expectConsumerOutputBlank = expectBlank,
+                derivedStdlibFirst = derivedStdlibFirst,
                 skipKotlinLines = skipKotlinLines,
                 gateKind = gateKind,
                 minScalaVersion = minScalaVersion,
@@ -655,8 +666,15 @@ object PluginDeriveFixtureRunner {
         log("[${dir.name}] derived classpath entry: $derivedMain")
         val emitViolations = spec.emitChecks.violations(derivation.observation)
         // Every pilot site needs real kotlin-stdlib on the classpath -- dotc forces full completion of a
-        // referenced Kotlin stdlib type even without a direct call.
-        val classpath = [derivedMain, ConsumerJarOracle.kotlinStdlibJar] + consumerJars(spec.consumerClasspath)
+        // referenced Kotlin stdlib type even without a direct call. The real stdlib comes before the consumer jars,
+        // so a real kotlin.* classfile wins over a derived one of the same name; `derivedStdlibFirst` flips that
+        // for a fixture whose consumer reaches the members of a derived stdlib class.
+        val consumer = consumerJars(spec.consumerClasspath)
+        val classpath = if (spec.derivedStdlibFirst) {
+            listOf(derivedMain) + consumer + ConsumerJarOracle.kotlinStdlibJar
+        } else {
+            listOf(derivedMain, ConsumerJarOracle.kotlinStdlibJar) + consumer
+        }
         val invokeClasspath = classpath + consumerJars(spec.invokeClasspath)
         val outDir = tmp.resolve("out")
 
