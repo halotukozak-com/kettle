@@ -92,6 +92,45 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
+    fun `a reified function with a context parameter maps with the context clause first and the evidence last`() {
+        val withContext = isA(simple = true).copy(
+            contextParameters = [KValueParam(NES("logger"), KTypeRef.STRING)],
+        )
+
+        val result = mapTop(withContext)
+
+        result.unsupported.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+        method.contextParams.map { it.name } shouldEqual [NES("logger")]
+        method.params.map { it.name } shouldEqual [NES("x")]
+        method.reifiedTagParams.map { it.name } shouldEqual [NES("evidence\$1")]
+        method.reifiedClassParams shouldEqual [NES("T")]
+    }
+
+    @Test
+    fun `a reified function with a context parameter whose host asks for typeOf takes KTypeOf evidence`() {
+        val withContext = isA(simple = true).copy(
+            contextParameters = [KValueParam(NES("logger"), KTypeRef.STRING)],
+            reifiedKTypeParameterNames = [NES("T")],
+        )
+
+        val method = mapTop(withContext)
+            .units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+        method.reifiedKTypeParams shouldEqual [NES("T")]
+        method.contextParams.map { it.name } shouldEqual [NES("logger")]
+    }
+
+    @Test
     fun `a marker-free reified function keeps mapping without a ClassTag parameter`() {
         val result = mapTop(isA(simple = true, marker = false))
 

@@ -101,6 +101,9 @@ fixed; what Kettle can still do is derive a different method.
   place of the `ClassTag`; it erases to `kotlin.reflect.KType`. A consumer needs `kettle-runtime-reflect` on the
   classpath, and `-Yexplicit-nulls` to ask for a nullable `T`. In plugin mode only a direct `typeOf` call is seen; a
   `typeOf` reached through another reified function is derived from a jar only.
+- A function with a Kotlin context parameter takes the same variants: the context parameters stay a leading `using`
+  clause and the `ClassTag` or `KTypeOf` evidence follows the own parameters in a trailing `using` clause
+  (arrow-raise-ktor-server's `raise`).
 - The whole function is still refused, on both front ends and before any other mapping, when it keeps a marker
   that a `ClassTag` cannot answer: `typeOf` in a `suspend` function or in a member, member functions, a `vararg` parameter, a superclass generic in a
   type variable (Jackson's `TypeReference<T>`), a coroutine state machine that is not a plain suspend lambda, a
