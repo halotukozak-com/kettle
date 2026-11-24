@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.pickle
 
+import com.sun.management.ThreadMXBean
 import halotukozak.kettle.emitter.support.AstDecoder
 import halotukozak.kettle.emitter.support.flatTags
 import halotukozak.kettle.model.scala3.Scala3ClassDef
@@ -15,9 +16,8 @@ import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeGreaterThan
-import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Test
-import java.time.Duration
+import java.lang.management.ManagementFactory
 import io.kotest.matchers.doubles.shouldBeGreaterThan as shouldBeGreaterThanDouble
 
 class DeepTreePicklerTest {
@@ -101,12 +101,25 @@ class DeepTreePicklerTest {
         }
     }
 
+    private fun allocatedByPickling(depth: Int): Double {
+        val unit = standaloneUnit(depth)
+        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
+        val thread = Thread.currentThread().threadId()
+        val before = threads.getThreadAllocatedBytes(thread)
+        Scala3TreePickler(NameTableWriter()).pickle(unit).size shouldBeGreaterThan depth
+        return (threads.getThreadAllocatedBytes(thread) - before).toDouble()
+    }
+
+    // Wall-clock time is machine-dependent, so the cost is measured as bytes allocated by the pickling thread.
+    // The output is quadratic in the depth (see below) and allocation follows it, so doubling the depth must
+    // multiply the allocation by about four; re-copying the whole subtree at every nesting level would add a
+    // further linear factor and push the ratio towards eight.
     @Test
-    fun `pickles standalone nested objects 4000 deep within a time bound`() {
-        val unit = standaloneUnit(NESTED_OBJECT_DEPTH)
-        assertTimeoutPreemptively(Duration.ofSeconds(MEASURED_SECONDS)) {
-            Scala3TreePickler(NameTableWriter()).pickle(unit).size shouldBeGreaterThan NESTED_OBJECT_DEPTH
-        }
+    fun `standalone nested object pickling allocation grows quadratically not cubically with depth`() {
+        val small = allocatedByPickling(GROWTH_DEPTH)
+        val large = allocatedByPickling(GROWTH_DEPTH * 2)
+        (large / small) shouldBeGreaterThanDouble 3.5
+        (large / small) shouldBeLessThan 4.5
     }
 
     // Every nested object spells its full owner chain, so the pickle is quadratic in the depth; doubling the
@@ -136,6 +149,5 @@ class DeepTreePicklerTest {
         const val DEPTH = 20_000
         const val NESTED_OBJECT_DEPTH = 4_000
         const val GROWTH_DEPTH = 1_000
-        const val MEASURED_SECONDS = 5L
     }
 }
