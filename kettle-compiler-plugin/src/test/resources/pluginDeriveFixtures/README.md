@@ -95,6 +95,10 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
         - `invokeClasspath` -- comma-separated tokens added to the invoke classpath only: `kotlin-reflect`
           (the `kettle.kotlinReflect.jar` system property). For consumers that reach kotlin-reflect reflectively
           at run time.
+        - `derivedStdlibFirst` -- `true` puts the `consumerClasspath` jars ahead of the real kotlin-stdlib on the
+          scalac compile classpath (needs `kettle-runtime-derived-stdlib`). By default the real stdlib wins, so scalac
+          reads a class like `kotlin.time.Duration` from its mangled classfile and sees none of its members; set it
+          when the consumer calls members of a derived stdlib class.
         - `expectConsumerOutputBlank` -- `true` requires the scalac output of a successful compile to be blank
           (`expect` is `success`, `compile-success` or `runtime-error`). Pair it with `scalaOptions=` or an
           explicit warning flag; it is the shape of an original that asserted no scalac diagnostics at all.
