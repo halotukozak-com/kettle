@@ -123,7 +123,7 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
 
     override fun visitCall(expression: IrCall): IrExpression {
         if (expression.symbol.owner.kotlinFqName == TYPE_OF) {
-            expression.typeArguments.firstOrNull()?.let { argument ->
+            expression.firstTypeArgument()?.let { argument ->
                 val mentioned = argument.reifiedMentions()
                 found = found || mentioned.isNotEmpty()
                 typeOfParameters += mentioned

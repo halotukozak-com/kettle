@@ -5,6 +5,7 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.resolve.annotations.JVM_STATIC_ANNOTATION_FQ_NAME
 
@@ -22,5 +23,7 @@ internal fun IrFunction.dispatchReceiver(): IrValueParameter? = dispatchReceiver
 
 internal fun IrCall.argumentsByParameter(): List<Pair<IrValueParameter, IrExpression?>> =
     symbol.owner.valueParameters.mapIndexed { index, parameter -> parameter to getValueArgument(index) }
+
+internal fun IrCall.firstTypeArgument(): IrType? = if (typeArgumentsCount > 0) getTypeArgument(0) else null
 
 internal fun IrAnnotationContainer.hasJvmStatic(): Boolean = hasAnnotation(JVM_STATIC_ANNOTATION_FQ_NAME)

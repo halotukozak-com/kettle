@@ -31,6 +31,8 @@ internal fun IrFunction.dispatchReceiver(): IrValueParameter? = parameters.singl
 internal fun IrCall.argumentsByParameter(): List<Pair<IrValueParameter, IrExpression?>> =
     symbol.owner.parameters.zip(arguments)
 
+internal fun IrCall.firstTypeArgument(): IrType? = typeArguments.firstOrNull()
+
 internal fun IrType.isNullable(): Boolean = this.irIsNullable()
 
 internal fun IrAnnotationContainer.hasJvmStatic(): Boolean = hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic)
