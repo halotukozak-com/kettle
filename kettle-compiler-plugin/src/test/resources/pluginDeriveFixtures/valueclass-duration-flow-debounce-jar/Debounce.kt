@@ -10,3 +10,6 @@ fun <T> Flow<T>.debounce(timeout: Duration): String = "duration:" + label + ":" 
 
 fun <T> Flow<T>.debounce(timeoutMillis: (T) -> Long): String = "selector:" + label
 
+
+@JvmName("debounceDuration")
+fun <T> Flow<T>.debounce(timeout: (T) -> Duration): String = "durationSelector:" + label

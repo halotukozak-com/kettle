@@ -336,6 +336,11 @@ the rest of the declaration ships.
 - The symbolic operator alias (`a + b`) of an operator whose parameter, receiver or return is a bridged
   `kotlin.time.Duration` (for example `GMTDate.plus(Duration)`). The plain-named method (`plus(a)(b)`) stays
   callable.
+- A function renamed with `@JvmName` that erases to the same Scala signature as another overload of the same name,
+  such as kotlinx-coroutines' `debounce((T) -> Long)` beside `@JvmName("debounceDuration") debounce((T) -> Duration)`.
+  Kotlin keeps them apart by their real JVM names, but the facade holds one forwarder per Scala name and erased
+  signature. The unrenamed overload keeps its name, the renamed one is skipped under it with one warning and stays
+  reachable under its real JVM name (`debounceDuration`) (`JvmNameAlternateMemberTest`).
 
 Diagnostic: `[member name collision with a synthesized member]`.
 
