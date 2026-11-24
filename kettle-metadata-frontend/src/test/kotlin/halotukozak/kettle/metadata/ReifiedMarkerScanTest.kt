@@ -69,6 +69,17 @@ private fun MethodVisitor.instantiateNestedClassThenReturnArgument() {
     visitEnd()
 }
 
+private fun MethodVisitor.instantiateNestedClassThenMarkerThenReturnArgument(marker: Pair<Int, String>) {
+    visitCode()
+    visitTypeInsn(Opcodes.NEW, "$HOST\$1")
+    visitInsn(Opcodes.POP)
+    visitVarInsn(Opcodes.ALOAD, 0)
+    callMarker(marker.first, marker.second)
+    visitInsn(Opcodes.ARETURN)
+    visitMaxs(2, 1)
+    visitEnd()
+}
+
 private fun MethodVisitor.callMarker(kind: Int, name: String = "T") {
     if (kind in 0..5) visitInsn(Opcodes.ICONST_0 + kind) else visitIntInsn(Opcodes.BIPUSH, kind)
     visitLdcInsn(name)
@@ -180,11 +191,12 @@ private fun nestedClass(
     signature: String? = null,
     clinitReifies: Boolean = false,
     withMarker: Boolean = true,
+    markerKind: Int = 3,
 ): ByteArray {
     val writer = ClassWriter(0)
     writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, NESTED, signature, superName, null)
     if (withMarker) {
-        writer.visitMethod(Opcodes.ACC_PUBLIC, "test", ID_DESC, null, null).markerOfKindThenReturnArgument(3)
+        writer.visitMethod(Opcodes.ACC_PUBLIC, "test", ID_DESC, null, null).markerOfKindThenReturnArgument(markerKind)
     }
     if (clinitReifies) {
         with(writer.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)) {
@@ -327,7 +339,35 @@ class ReifiedMarkerScanTest {
     @Test
     fun `a nested suspend lambda holding a marker kind that is not simple makes the host not simple`() {
         nestedIsSimple(suspendLambda(markerKinds = listOf(3, 2))).shouldBeFalse()
-        nestedIsSimple(suspendLambda(markerKinds = listOf(3, 6))).shouldBeFalse()
+    }
+
+    @Test
+    fun `a nested suspend lambda holding a typeOf marker keeps the host simple`() {
+        nestedIsSimple(suspendLambda(markerKinds = listOf(3, 4, 6))).shouldBeTrue()
+    }
+
+    @Test
+    fun `a nested class holding a typeOf marker keeps the host simple`() {
+        nestedIsSimple(nestedClass(markerKind = 6)).shouldBeTrue()
+    }
+
+    @Test
+    fun `the typeOf parameters include those of the classes the host instantiates`() {
+        val bytes = hostClass {
+            staticMethod("viaLambda") { instantiateNestedClassThenMarkerThenReturnArgument(6 to "A") }
+        }
+        val nested = suspendLambda(markerKinds = listOf(3, 4, 6))
+
+        AsmClassFacts.reifiedTypeOfParameters(bytes, NES("viaLambda"), Descriptor(ID_DESC)) { name ->
+            nested.takeIf { name.toString() == NESTED }
+        } shouldEqual [NES("A"), NES("T")]
+    }
+
+    @Test
+    fun `the typeOf parameters of an unreadable nested class are those of the host alone`() {
+        val bytes = hostClass { staticMethod("viaLambda") { instantiateNestedClassThenReturnArgument() } }
+
+        AsmClassFacts.reifiedTypeOfParameters(bytes, NES("viaLambda"), Descriptor(ID_DESC)).shouldBeEmpty()
     }
 
     @Test
