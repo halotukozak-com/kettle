@@ -75,15 +75,15 @@ class ValueClassMemberBridgeAcceptanceTest {
          *  Task 2 tests check for -- eight arithmetic (shape 1, static-only) plus compareTo (shape 2,
          *  name-mangled dispatchable). */
         val DURATION_BRIDGE_SIGNATURES = [
-            "plus(J)J",
-            "minus(J)J",
-            "times(I)J",
-            "times(D)J",
-            "div(I)J",
-            "div(D)J",
-            "div(J)D",
-            "unaryMinus()J",
-            "compareTo(J)I",
+            "plus(Lkotlin/time/Duration;)Lkotlin/time/Duration;",
+            "minus(Lkotlin/time/Duration;)Lkotlin/time/Duration;",
+            "times(I)Lkotlin/time/Duration;",
+            "times(D)Lkotlin/time/Duration;",
+            "div(I)Lkotlin/time/Duration;",
+            "div(D)Lkotlin/time/Duration;",
+            "div(Lkotlin/time/Duration;)D",
+            "unaryMinus()Lkotlin/time/Duration;",
+            "compareTo(Lkotlin/time/Duration;)I",
         ]
     }
 
@@ -138,11 +138,12 @@ class ValueClassMemberBridgeAcceptanceTest {
     private fun durationConsumerSource(): String = $$"""
         package kettle.consumer.vc621duration
         import kettle.sample.{fiveSecondsBoxed, threeSeconds, eightSeconds, wholeSeconds}
+        import kotlin.time.Duration
 
         object Consumer {
           def run: String = {
             val d = fiveSecondsBoxed()
-            val three: Long = threeSeconds()
+            val three: Duration = threeSeconds()
             List(
               wholeSeconds(d.plus(three)),
               wholeSeconds(d.minus(three)),
@@ -158,8 +159,8 @@ class ValueClassMemberBridgeAcceptanceTest {
         object CompareConsumer {
           def run: String = {
             val d = fiveSecondsBoxed()
-            val three: Long = threeSeconds()
-            val eight: Long = eightSeconds()
+            val three: Duration = threeSeconds()
+            val eight: Duration = eightSeconds()
             s"${d.compareTo(three)},${d.compareTo(eight)}"
           }
         }
@@ -235,7 +236,8 @@ class ValueClassMemberBridgeAcceptanceTest {
         }
 
         // Negative control: the ORIGINAL stdlib Duration.class declares none of the nine bridge signatures --
-        // the bridge, not something pre-existing, is what makes each call work.
+        // the bridge, not something pre-existing, is what makes each call work. Every one takes and returns the
+        // real Duration, boxed on the Scala side and unboxed again around the raw-long host.
         val originalMethods = readJarEntryMethodStaticness(kotlinStdlibJar, "kotlin/time/Duration.class")
         originalMethods.keys shouldNotContainAnyOf DURATION_BRIDGE_SIGNATURES
         // Sanity: the shape-2 target really exists -- a real, non-static, name-mangled compareTo(J)I.
@@ -277,7 +279,7 @@ class ValueClassMemberBridgeAcceptanceTest {
     }
 
     @Test
-    fun `real Duration compareTo with a raw Long argument fails against the original class and succeeds through the patched bridge`(
+    fun `real Duration compareTo with a Duration argument fails against the original class and succeeds through the patched bridge`(
         @TempDir tmp: Path,
     ) {
         val derived = deriveDurationSlice(tmp)
@@ -296,7 +298,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         compiled.shouldCompile()
 
         // RED: the ORIGINAL stdlib Duration.class wins the run classpath -- the mangled instance
-        // compareTo-<hash>(J)I is real, but nothing named plain `compareTo(J)I` exists on it.
+        // compareTo-<hash>(J)I is real, but nothing named plain `compareTo(Duration)I` exists on it.
         val redClasspath = [consumerOut, helperOut.classesDir, kotlinStdlibJar, derived.jar]
         val failure = shouldThrow<Throwable> {
             ScalaOracle.invokeObjectMethod(redClasspath, "kettle.consumer.vc621duration.CompareConsumer", "run")

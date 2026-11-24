@@ -1,5 +1,6 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
@@ -7,7 +8,9 @@ import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
+import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -119,5 +122,69 @@ class JvmNameAlternateMemberTest {
         methods.map { it.name.toString() } shouldEqual listOf("sourceName", "realName")
         (methods.single { it.name == NES("sourceName") }.synthesis is Scala3OperatorAlias).shouldBeFalse()
         (methods.single { it.name == NES("realName") }.synthesis is Scala3OperatorAlias).shouldBeFalse()
+    }
+
+    @Test
+    fun `a JvmName-renamed overload with a different parameter layout than its plain twin is kept`() {
+        val bytes = KTypeRef(PKG, NES("ByteString"))
+        val extension = KFunctionDecl(
+            NES("encodeUtf8"),
+            bytes,
+            extensionReceiver = KValueParam(NES("receiver"), KTypeRef.STRING),
+        )
+        val renamed = KFunctionDecl(
+            NES("encodeUtf8"),
+            bytes,
+            valueParameters = [KValueParam(NES("string"), KTypeRef.STRING)],
+            jvmMethodName = NES("-deprecated_encodeUtf8"),
+        )
+        val result = KModule([KFileDecl(PKG, NES("Okio.kt"), topLevelFunctions = [extension, renamed])]).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+        methods.count { it.name == NES("encodeUtf8") } shouldEqual 2
+    }
+
+    @Test
+    fun `a JvmName-renamed overload that erases like a plain overload is skipped and stays reachable under its real name`() {
+        val flow = KTypeRef(NES("kotlinx.coroutines.flow"), NES("Flow"))
+        val duration =
+            KTypeRef(NES("kotlin.time"), NES("Duration"), isValueClass = true, valueClassUnderlying = KTypeRef.LONG)
+
+        fun selector(result: KTypeRef) =
+            KTypeRef(NES("kotlin"), NES("Function1"), typeArguments = [KTypeRef.INT, result])
+
+        fun debounce(result: KTypeRef, jvmName: String?) = KFunctionDecl(
+            NES("debounce"),
+            flow,
+            valueParameters = [KValueParam(NES("timeout"), selector(result))],
+            extensionReceiver = KValueParam(NES("receiver"), flow),
+            jvmMethodName = jvmName?.let { NES(it) },
+        )
+
+        val module = KModule(
+            [
+                KFileDecl(
+                    PKG,
+                    NES("Flow.kt"),
+                    topLevelFunctions = [debounce(KTypeRef.LONG, null), debounce(duration, "debounceDuration")],
+                ),
+            ],
+        )
+        val result = module.mapped()
+
+        val methods = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+        methods.map { it.name.toString() } shouldEqual listOf("debounce", "debounceDuration")
+        val kept = methods.single { it.name == NES("debounce") }
+        kept.params.single().type shouldEqual selector(KTypeRef.LONG).toScala3()
+        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.MEMBER_NAME_COLLISION
     }
 }
