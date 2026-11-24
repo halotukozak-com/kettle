@@ -65,7 +65,7 @@ val area = shape match
 | `internal` visibility | ✅ | filtered out of the emitted TASTy entirely |
 | `@JvmInline value class` | ✅ | direct, generic, nullable and `Any` positions; any representable underlying type; Scala-side construction via the companion `apply`, nested chains included; class properties, primary-constructor parameters and class member parameters |
 | Reified type parameters (`inline fun <reified T>`) | ⚠️ | an unused parameter derives as an ordinary generic function; a body that only needs the class (`is`, `as`, `as?`, `T::class.java`) derives a variant taking `using ClassTag[T]`, default parameters included; `typeOf`, member functions and `vararg` parameters stay refused, see [`unsupported-constructs.md`](unsupported-constructs.md#reified-type-parameter) |
-| Unsigned primitives (`UInt`, ...) | ✅ | raw round-trip value |
+| Unsigned primitives (`UInt`, ...) | ✅ | keep their own Scala type at direct non-null positions; not constructible from Scala |
 | Function literal with receiver | ✅ | functional use; DSL *feel* doesn't carry over |
 | Callable/property references as values | ✅ | → `FunctionN` lambda |
 | Functional interfaces (SAM) | ✅ | Scala 3's own SAM conversion |
