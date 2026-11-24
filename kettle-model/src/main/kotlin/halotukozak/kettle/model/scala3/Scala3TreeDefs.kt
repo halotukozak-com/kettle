@@ -207,14 +207,17 @@ public data class Scala3DefDef(
      * What this `Scala3DefDef` is beyond an ordinary, unmodified-from-Kotlin method, or `null` for an
      * ordinary one: exactly one of [Scala3DefaultForward]/[Scala3OperatorAlias]/[Scala3CopyOverload]/
      * [Scala3ValueClassConstructor], selecting which forwarding body the runtime backing synthesizes. It adds
-     * no TASTY shape: the def pickles as an ordinary method or overload.
+     * no TASTY shape: the def pickles as an ordinary method or overload. An operator alias of a method whose host
+     * is name-mangled ([valueClassMangledHost]) or bridged keeps those markers and is backed by the same kind of
+     * entry as its primary, under the alias name and the real method's name.
      */
     val synthesis: Scala3DefDefSynthesis? = null,
     /**
      * True when a parameter or the return type is a `@JvmInline value class` erased to its underlying
      * primitive/`String` by `Scala3TypeMapping.tableStakesValueClassUnderlying`. kotlinc name-mangles such a
      * method (`-<hash>`), so the runtime backing resolves the real host method by scanning the compiled host
-     * `.class` (name prefix plus erased-descriptor match) rather than trusting [name].
+     * `.class` (name prefix plus erased-descriptor match) rather than trusting [name]. For an operator alias
+     * [name] is the symbolic name, so the prefix is [Scala3OperatorAlias.realMethodName].
      */
     val valueClassMangledHost: Boolean = false,
     /**
@@ -329,6 +332,10 @@ public data class Scala3DefDef(
         )
     }
 
+    /** True when the return, the receiver or a parameter is bridged between its box type and the real host's type. */
+    val hasDirectBridge: Boolean
+        get() = directBridgeReturn || directBridgeParamIndices.isNotEmpty() || directBridgeReceiver
+
     /**
      * The trailing `using` parameters for [reifiedClassParams], named as scalac names context-bound evidence: a
      * `ClassTag[T]` each, or a `KTypeOf[T]` for a parameter of [reifiedKTypeParams].
@@ -346,9 +353,6 @@ public data class Scala3DefDef(
         require(reifiedClassParams.containsAll(reifiedKTypeParams)) {
             "$name takes KTypeOf evidence for $reifiedKTypeParams, which are not all among its reified parameters " +
                 "$reifiedClassParams"
-        }
-        require(!valueClassMangledHost || synthesis !is Scala3OperatorAlias) {
-            "$name carries valueClassMangledHost alongside an operatorAlias -- a synthesized forwarder is exactly one kind"
         }
         require(hasParamClause || params.isEmpty()) {
             "$name declares ${params.size} parameters but hasParamClause=false"

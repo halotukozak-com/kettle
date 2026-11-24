@@ -15,6 +15,7 @@ import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.testing.shouldHaveRefusals
 import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
+import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.equals.shouldEqual
@@ -169,9 +170,7 @@ class ValueClassOverloadCollisionTest {
             DynamicTest.dynamicTest(pair.label) {
                 val result = pair.module(pair.decl(KTypeRef.LONG), pair.decl(DURATION)).mapped()
 
-                // The only diagnostic left is the skipped symbolic alias of an operator on the bridged overload.
-                result.unsupported
-                    .shouldHaveRefusals(UnsupportedConstruct.MEMBER_NAME_COLLISION, if (pair.operator) 1 else 0)
+                result.unsupported.shouldHaveRefusals(UnsupportedConstruct.MEMBER_NAME_COLLISION, 0)
                 val overloads = result.methods(pair.owner).filter { it.name == NES(pair.name) && it.synthesis == null }
                 overloads.size shouldEqual 2
                 val index = pair.leading.size
@@ -231,7 +230,7 @@ class ValueClassOverloadCollisionTest {
     }
 
     @Test
-    fun `an operator returning a bridged Duration keeps the plain name and skips only the symbolic alias`() {
+    fun `an operator returning a bridged Duration keeps both the plain name and the symbolic alias`() {
         val minus = KFunctionDecl(
             NES("minus"),
             DURATION,
@@ -242,11 +241,9 @@ class ValueClassOverloadCollisionTest {
         val result = KModule([KFileDecl(PKG, NES("Pair.kt"), topLevelFunctions = [minus])]).mapped()
 
         val defs = result.methods(Owner.TOP_LEVEL).filter { it.name == NES("minus") || it.name == NES("-") }
-        defs.map { it.name } shouldEqual [NES("minus")]
-        defs.single().directBridgeReturn.shouldBeTrue()
-        (result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.MEMBER_NAME_COLLISION)
-            .declarationName
-            .toString() shouldContain "minus"
+        defs.map { it.name } shouldEqual [NES("minus"), NES("-")]
+        defs.forAll { it.directBridgeReturn.shouldBeTrue() }
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.MEMBER_NAME_COLLISION, 0)
     }
 
     @Test
