@@ -5,7 +5,9 @@ import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
+import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -168,5 +170,33 @@ class ExtensionOperatorAliasMapperTest {
             .shouldNotBeNull()
             .methods
         methods.map { it.name.toString() } shouldEqual listOf("plus")
+    }
+
+    @Test
+    fun `an operator extension over a bridged generic value class keeps its plain primary and skips the alias with one warning`() {
+        val box = KTypeRef(
+            PKG,
+            NES("Box"),
+            isValueClass = true,
+            typeArguments = [KTypeRef.STRING],
+            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
+        )
+        val plus = KFunctionDecl(
+            NES("plus"),
+            box,
+            valueParameters = [KValueParam(NES("other"), box)],
+            extensionReceiver = KValueParam(NES("self"), box),
+            isOperator = true,
+        )
+        val result = KModule([KFileDecl(PKG, NES("Box.kt"), topLevelFunctions = [plus])]).mapped()
+
+        val methods = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+        methods.map { it.name.toString() } shouldEqual listOf("plus")
+        methods.single().valueClassMangledHost.shouldBeTrue()
+        result.unsupported.shouldHaveSingleRefusal(UnsupportedConstruct.MEMBER_NAME_COLLISION)
     }
 }
