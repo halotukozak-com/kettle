@@ -495,6 +495,7 @@ internal class IrModuleExtractor {
             hasDispatchableTwin = !ownerIsValueClass || function.overriddenSymbols.isNotEmpty(),
             hostHoldsReifiedMarker = function.hostHoldsReifiedMarker,
             reifiedMarkersAreSimple = function.reifiedMarkersAreSimple,
+            reifiedKTypeParameterNames = function.reifiedTypeOfParameterNames,
         )
     }
 

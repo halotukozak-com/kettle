@@ -156,6 +156,7 @@ internal fun buildDefaultForwarder(
             underlyingFieldName = valueClassUnderlying?.name,
             boxedReturn = def.boxedReturn(),
             reifiedClassParams = def.reifiedClassParams,
+            reifiedKTypeParams = def.reifiedKTypeParams,
         )
     }
 }

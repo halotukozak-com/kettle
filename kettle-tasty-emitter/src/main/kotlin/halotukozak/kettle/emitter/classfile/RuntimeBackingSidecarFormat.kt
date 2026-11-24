@@ -65,6 +65,10 @@ internal val FORWARDER_DIRECT_BRIDGE = NES("directbridge")
  *  parameter names -- see [Forwarder.reifiedClassParams]. */
 internal val FORWARDER_REIFIED = NES("reified")
 
+/** The optional `forwarder` sidecar token (right after [FORWARDER_REIFIED]'s pair) introducing the comma-joined
+ *  names of the reified parameters whose evidence is a `KType` -- see [Forwarder.reifiedKTypeParams]. */
+internal val FORWARDER_KTYPE = NES("ktype")
+
 /** The optional, always-last `forwarder`/`suspendforwarder`/`valueclasserasureforwarder` sidecar token introducing
  *  a [RuntimeBackingSpec.BoxedReturn] as `boxreturn <boxInternalName> <rootDescriptor> <0|1>`. */
 internal val BOXED_RETURN = NES("boxreturn")
@@ -119,6 +123,7 @@ internal enum class SidecarSuffixTag(val token: NonEmptyString, val arity: Int) 
     UNDERLYING(NES("underlying"), arity = 1),
     BOXED_RETURN(NES("boxreturn"), arity = 3),
     REIFIED(NES("reified"), arity = 1),
+    REIFIED_KTYPE(NES("ktype"), arity = 1),
     ;
 
     companion {
@@ -222,6 +227,10 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
         " $FORWARDER_REIFIED ${forwarder.reifiedClassParams.joinToString(",")}"
     } else {
         ""
+    } + if (forwarder.reifiedKTypeParams.isNotEmpty()) {
+        " $FORWARDER_KTYPE ${forwarder.reifiedKTypeParams.joinToString(",")}"
+    } else {
+        ""
     }
     return "$directive ${name.escapeSidecarName()} ${hostName.escapeSidecarName()} $descriptor $hostInternalName " +
         (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + hostDescSuffix +
@@ -233,9 +242,12 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
  *  byte-identical; [originalLine] is only for error messages. */
 internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     val [boxedReturn, allParts] = splitBoxedReturn(body.split(" ").map { it.toNonEmpty() })
-    val hasReified = allParts.size >= 2 && allParts[allParts.size - 2] == FORWARDER_REIFIED
-    val reifiedClassParams = if (hasReified) allParts.last().split(",").map { it.toNonEmpty() } else []
-    val rawParts = if (hasReified) allParts.dropLast(2) else allParts
+    val hasKType = allParts.size >= 2 && allParts[allParts.size - 2] == FORWARDER_KTYPE
+    val reifiedKTypeParams = if (hasKType) allParts.last().split(",").map { it.toNonEmpty() } else []
+    val withoutKType = if (hasKType) allParts.dropLast(2) else allParts
+    val hasReified = withoutKType.size >= 2 && withoutKType[withoutKType.size - 2] == FORWARDER_REIFIED
+    val reifiedClassParams = if (hasReified) withoutKType.last().split(",").map { it.toNonEmpty() } else []
+    val rawParts = if (hasReified) withoutKType.dropLast(2) else withoutKType
     // Strip an optional trailing " directbridge <hostDescriptor> <0|1> <paramIndices>" 4-tuple
     // FIRST (the outermost/rightmost suffix render emits), then an optional trailing " mangled"
     // token, then an optional trailing " vararg <hostDescriptor> <element>" triple, so an existing
@@ -295,5 +307,6 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         directBridgeParamIndices = directBridgeParamIndices,
         reifiedClassParams = reifiedClassParams,
         boxedReturn = boxedReturn,
+        reifiedKTypeParams = reifiedKTypeParams,
     )
 }

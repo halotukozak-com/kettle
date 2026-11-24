@@ -294,6 +294,12 @@ public data class Scala3DefDef(
      */
     val reifiedClassParams: List<NonEmptyString> = [],
     /**
+     * The subset of [reifiedClassParams] whose evidence is a `KTypeOf[T]` (the opaque `kotlin.reflect.KType`) in
+     * place of a `ClassTag[T]`: the host body asks `typeOf` for them. Their evidence sits at the same position of
+     * [reifiedTagParams] as a `ClassTag` would.
+     */
+    val reifiedKTypeParams: List<NonEmptyString> = [],
+    /**
      * The package this method is qualified-private to (`private[pkg] def`), or null for an unrestricted method.
      * Pickled as `PRIVATEqualified` over a reference to the package, so scalac rejects a caller outside it;
      * the compiled method itself stays public.
@@ -309,18 +315,38 @@ public data class Scala3DefDef(
     companion {
         const val BRIDGE_RECEIVER: Int = -1
         const val BRIDGE_RETURN: Int = -2
+
+        private val CLASS_TAG = Scala3TypeRef(NES("scala.reflect"), NES("ClassTag"))
+
+        /**
+         * The opaque `KTypeOf` of `kettle-runtime-reflect`, referenced from outside its package the way scalac
+         * references a top-level type alias, and erasing to `kotlin.reflect.KType`.
+         */
+        private val KTYPE_OF = Scala3TypeRef(
+            NES("halotukozak.kettle.runtime.reflect"),
+            NES("KTypeOf"),
+            aliasExpansion = Scala3TypeRef(NES("kotlin.reflect"), NES("KType")),
+        )
     }
 
-    /** The trailing `using` parameters for [reifiedClassParams], named as scalac names context-bound evidence. */
+    /**
+     * The trailing `using` parameters for [reifiedClassParams], named as scalac names context-bound evidence: a
+     * `ClassTag[T]` each, or a `KTypeOf[T]` for a parameter of [reifiedKTypeParams].
+     */
     val reifiedTagParams: List<Scala3Param>
         get() = reifiedClassParams.mapIndexed { index, typeParam ->
+            val evidence = if (typeParam in reifiedKTypeParams) KTYPE_OF else CLASS_TAG
             Scala3Param(
                 NES("evidence\$${index + 1}"),
-                Scala3TypeRef(NES("scala.reflect"), NES("ClassTag"), [Scala3TypeRef.TypeParam(typeParam)]),
+                evidence.withTypeArguments([Scala3TypeRef.TypeParam(typeParam)]),
             )
         }
 
     init {
+        require(reifiedClassParams.containsAll(reifiedKTypeParams)) {
+            "$name takes KTypeOf evidence for $reifiedKTypeParams, which are not all among its reified parameters " +
+                "$reifiedClassParams"
+        }
         require(!valueClassMangledHost || synthesis !is Scala3OperatorAlias) {
             "$name carries valueClassMangledHost alongside an operatorAlias -- a synthesized forwarder is exactly one kind"
         }

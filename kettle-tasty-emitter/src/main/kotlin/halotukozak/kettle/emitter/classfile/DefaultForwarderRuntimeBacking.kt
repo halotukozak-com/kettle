@@ -88,8 +88,13 @@ internal object DefaultForwarderRuntimeBacking {
 
     private const val DEFAULT_TAIL = "ILjava/lang/Object;)"
     private const val CLASS_TAG_DESCRIPTOR = "Lscala/reflect/ClassTag;"
+    private const val KTYPE_DESCRIPTOR = "Lkotlin/reflect/KType;"
 
-    /** The descriptor of the rewritten `$default` method a reified [forwarder] calls: the host's, with one `ClassTag` per reified parameter ahead of the mask. */
+    /**
+     * The descriptor of the rewritten `$default` method a reified [forwarder] calls: the host's, with one `ClassTag` per
+     * reified parameter ahead of the mask, or a `KType` for a parameter of
+     * [RuntimeBackingSpec.DefaultForwarder.reifiedKTypeParams].
+     */
     fun reifiedBridgeDescriptor(forwarder: RuntimeBackingSpec.DefaultForwarder): Descriptor {
         val descriptor = forwarder.defaultMethodDescriptor.toString()
         val tailStart = descriptor.lastIndexOf(DEFAULT_TAIL)
@@ -97,7 +102,10 @@ internal object DefaultForwarderRuntimeBacking {
             "${forwarder.name}: $descriptor does not end in the mask and marker of a \$default bridge"
         }
         return Descriptor(
-            descriptor.substring(0, tailStart) + CLASS_TAG_DESCRIPTOR.repeat(forwarder.reifiedClassParams.size) +
+            descriptor.substring(0, tailStart) +
+                forwarder.reifiedClassParams.joinToString("") {
+                    if (it in forwarder.reifiedKTypeParams) KTYPE_DESCRIPTOR else CLASS_TAG_DESCRIPTOR
+                } +
                 descriptor.substring(tailStart),
         )
     }

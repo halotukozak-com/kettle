@@ -37,6 +37,8 @@ class ReifiedTypeParameterAcceptanceTest {
 
             inline fun <reified T> classNameOfT(): String = typeOf<T>().toString()
 
+            inline fun <reified T> delegatedNameOfT(): String = classNameOfT<T>()
+
             fun greet(name: String): String = "hello " + name
             """
     }
@@ -44,13 +46,15 @@ class ReifiedTypeParameterAcceptanceTest {
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "Reified.kt" to FIXTURE_SOURCE.trimIndent())
 
     @Test
-    fun `a reified function whose body needs typeOf is refused with a located, categorised warning naming its category`(
+    fun `a reified function that reaches typeOf only through another reified function is refused with a located warning`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
         // An is-check is rewritten into a ClassTag-taking variant and so is no longer refused.
         out.kettleWarnings shouldHaveNoEntryContaining "isInstanceOfT"
-        out.kettleWarnings.shouldHaveEntryContainingAll("classNameOfT", "reified type parameter")
+        // A direct typeOf is rewritten into a KTypeOf-taking variant; a delegating helper may hide it.
+        out.kettleWarnings shouldHaveNoEntryContaining "classNameOfT"
+        out.kettleWarnings.shouldHaveEntryContainingAll("delegatedNameOfT", "reified type parameter")
         // The ORDINARY declaration alongside them must NOT be refused -- one unrepresentable declaration
         // doesn't sacrifice the rest of the module.
         out.kettleWarnings shouldHaveNoEntryContaining "greet"

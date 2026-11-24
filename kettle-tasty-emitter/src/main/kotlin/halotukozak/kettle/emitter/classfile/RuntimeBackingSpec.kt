@@ -345,6 +345,11 @@ public sealed interface RuntimeBackingSpec {
          * static `$default`. Empty for every other forwarder.
          */
         val reifiedClassParams: List<NonEmptyString> = [],
+        /**
+         * The subset of [reifiedClassParams] whose evidence is a `kotlin.reflect.KType` (the erasure of `KTypeOf`)
+         * in the place of a `scala.reflect.ClassTag`.
+         */
+        val reifiedKTypeParams: List<NonEmptyString> = [],
     )
 
     /**
@@ -579,9 +584,18 @@ public sealed interface RuntimeBackingSpec {
         val reifiedClassParams: List<NonEmptyString> = [],
         /** Non-null for a suspend forwarder whose function returns a value class over a reference type. */
         val boxedReturn: BoxedReturn? = null,
+        /**
+         * The subset of [reifiedClassParams] whose evidence is a `kotlin.reflect.KType` (the erasure of `KTypeOf`)
+         * in the place of a `scala.reflect.ClassTag`.
+         */
+        val reifiedKTypeParams: List<NonEmptyString> = [],
     ) {
         init {
             val directBridged = directBridgeReturn || directBridgeParamIndices.isNotEmpty()
+            require(reifiedClassParams.containsAll(reifiedKTypeParams)) {
+                "Forwarder $name: KType evidence for $reifiedKTypeParams must be among the reified parameters " +
+                    "$reifiedClassParams"
+            }
             require(
                 reifiedClassParams.isEmpty() ||
                     Type.getMethodType(descriptor).argumentCount ==

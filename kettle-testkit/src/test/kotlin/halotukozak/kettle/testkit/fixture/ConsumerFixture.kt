@@ -184,7 +184,13 @@ private fun kettleRuntimeClasspath(): List<Path> {
         .split(File.pathSeparator)
         .map(Path::of)
         .single { it.name == "kotlin-stdlib-derived.jar" }
-    return [runtimeJar, derivedStdlibJar]
+    val runtimeReflectJar = Path.of(
+        Class
+            .forName("halotukozak.kettle.runtime.reflect.KTypeOf\$package")
+            .protectionDomain.codeSource.location
+            .toURI(),
+    )
+    return [runtimeJar, derivedStdlibJar, runtimeReflectJar]
 }
 
 private const val CHECK_FILE = "expected.check"

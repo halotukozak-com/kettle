@@ -201,6 +201,7 @@ private fun KFunctionDecl.mapErased(
             signature,
             bridges,
             reifiedClassParams,
+            reifiedKTypeVariantParams(reifiedClassParams),
         )
 
         // Default-value overloads: no context parameter, and EITHER no extension receiver OR a

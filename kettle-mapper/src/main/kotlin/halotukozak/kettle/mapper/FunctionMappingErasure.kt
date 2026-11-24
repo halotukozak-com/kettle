@@ -172,11 +172,12 @@ private fun KotlinToScala3Mapper.refuseErasedVararg(fullName: NonEmptyString, pa
     )
 
 /**
- * The reified type parameters that get a trailing `using ClassTag` parameter: non-empty exactly when the host body's
+ * The reified type parameters that get a trailing `using` evidence parameter: non-empty exactly when the host body's
  * markers are all simple (see [KFunctionDecl.reifiedMarkersAreSimple]) and the function is a plain top-level
  * or object member whose compiled signature the facade forwarder can extend. Everything that would change
- * the host descriptor (vararg, context parameters, suspend, value classes) stays refused. A defaulted parameter is
- * accepted: its `$default` sibling is rewritten the same way.
+ * the host descriptor (vararg, context parameters, suspend, value classes) stays refused, and so does a suspend
+ * host that asks for `typeOf`. A defaulted parameter is accepted: its `$default` sibling is rewritten the same way.
+ * The evidence is a `ClassTag`, except for the parameters [reifiedKTypeVariantParams] names.
  */
 internal fun KFunctionDecl.reifiedClassVariantParams(
     jvmOwnerIsStatic: Boolean,
@@ -184,9 +185,13 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
 ): List<NonEmptyString> {
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && jvmOwnerIsStatic &&
         !ownerIsValueClass && !isAbstract && contextParameters.isEmpty() &&
-        valueParameters.none { it.isVararg }
+        valueParameters.none { it.isVararg } && (reifiedKTypeParameterNames.isEmpty() || !isSuspend)
     return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
 }
+
+/** The parameters of [reifiedClassParams] whose evidence is a `KTypeOf` because the host body asks for `typeOf`. */
+internal fun KFunctionDecl.reifiedKTypeVariantParams(reifiedClassParams: List<NonEmptyString>): List<NonEmptyString> =
+    reifiedClassParams.filter { it in reifiedKTypeParameterNames }
 
 internal class DirectResultBridges(
     val directBridgeReturn: Boolean,
@@ -271,6 +276,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
     signature: ErasedPrimarySignature,
     bridges: DirectResultBridges,
     reifiedClassParams: List<NonEmptyString>,
+    reifiedKTypeParams: List<NonEmptyString>,
 ): Scala3DefDef {
     // The pickler-side machinery builds a trailing `using Continuation[T]` clause for this --
     // T is the function's own real (possibly value-class-erased) return type, never the
@@ -319,5 +325,6 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         directBridgeUnderlying = bridges.directBridgeUnderlying,
         valueClassMemberBridge = valueClassMemberBridge,
         reifiedClassParams = reifiedClassParams,
+        reifiedKTypeParams = reifiedKTypeParams,
     )
 }

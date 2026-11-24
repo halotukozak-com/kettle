@@ -4,6 +4,8 @@ import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
@@ -83,6 +85,15 @@ private fun MethodVisitor.markerOfKindThenReturnArgument(vararg kinds: Int) {
     visitCode()
     visitVarInsn(Opcodes.ALOAD, 0)
     for (kind in kinds) callMarker(kind)
+    visitInsn(Opcodes.ARETURN)
+    visitMaxs(2, 1)
+    visitEnd()
+}
+
+private fun MethodVisitor.namedMarkersThenReturnArgument(vararg markers: Pair<Int, String>) {
+    visitCode()
+    visitVarInsn(Opcodes.ALOAD, 0)
+    for ((kind, name) in markers) callMarker(kind, name)
     visitInsn(Opcodes.ARETURN)
     visitMaxs(2, 1)
     visitEnd()
@@ -421,10 +432,41 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a typeOf marker is not simple`() {
+    fun `a typeOf marker in the host is simple`() {
         val bytes = hostClass { staticMethod("kindOf") { markerOfKindThenReturnArgument(3, 6) } }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("kindOf"), Descriptor(ID_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("kindOf"), Descriptor(ID_DESC)).shouldBeTrue()
+    }
+
+    @Test
+    fun `the typeOf parameters of a host are the names its kind 6 markers carry`() {
+        val bytes = hostClass {
+            staticMethod("kindOf") {
+                namedMarkersThenReturnArgument(3 to "A", 6 to "B", 6 to "C?", 6 to "B", 4 to "D")
+            }
+        }
+
+        AsmClassFacts.reifiedTypeOfParameters(bytes, NES("kindOf"), Descriptor(ID_DESC)) shouldEqual
+            [NES("B"), NES("C")]
+    }
+
+    @Test
+    fun `the typeOf parameters include those of the default variant`() {
+        val bytes = hostClass {
+            staticMethod("withDefault") { namedMarkersThenReturnArgument(6 to "A") }
+            staticMethod("withDefault\$default") { namedMarkersThenReturnArgument(6 to "A", 6 to "B") }
+        }
+
+        AsmClassFacts.reifiedTypeOfParameters(bytes, NES("withDefault"), Descriptor(ID_DESC)) shouldEqual
+            [NES("A"), NES("B")]
+    }
+
+    @Test
+    fun `a host without a typeOf marker has no typeOf parameters`() {
+        val bytes = hostClass { staticMethod("isA") { markerOfKindThenReturnArgument(3, 1, 4) } }
+
+        AsmClassFacts.reifiedTypeOfParameters(bytes, NES("isA"), Descriptor(ID_DESC)).shouldBeEmpty()
+        AsmClassFacts.reifiedTypeOfParameters(bytes, NES("absent"), Descriptor(ID_DESC)).shouldBeEmpty()
     }
 
     @Test
@@ -452,13 +494,13 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a host whose default variant holds a typeOf marker is not simple`() {
+    fun `a host whose default variant holds a typeOf marker is simple`() {
         val bytes = hostClass {
             staticMethod("withDefault") { markerOfKindThenReturnArgument(3) }
             staticMethod("withDefault\$default") { markerOfKindThenReturnArgument(6) }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("withDefault"), Descriptor(ID_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("withDefault"), Descriptor(ID_DESC)).shouldBeTrue()
     }
 
     @Test

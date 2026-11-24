@@ -160,6 +160,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         underlyingFieldName,
         boxedReturn,
         reifiedClassParams,
+        reifiedKTypeParams,
     ) in defaultForwarders
     ) {
         val receiverText = receiverToken(receiverSource)
@@ -186,6 +187,10 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         val underlyingSuffix = underlyingFieldName?.let { " ${SidecarSuffixTag.UNDERLYING.token} $it" }.orEmpty()
         val reifiedSuffix = if (reifiedClassParams.isNotEmpty()) {
             " ${SidecarSuffixTag.REIFIED.token} ${reifiedClassParams.joinToString(",")}"
+        } else {
+            ""
+        } + if (reifiedKTypeParams.isNotEmpty()) {
+            " ${SidecarSuffixTag.REIFIED_KTYPE.token} ${reifiedKTypeParams.joinToString(",")}"
         } else {
             ""
         }
