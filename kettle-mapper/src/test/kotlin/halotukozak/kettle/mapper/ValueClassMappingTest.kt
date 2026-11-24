@@ -71,7 +71,7 @@ class ValueClassMappingTest {
     ).mapped()
 
     @Test
-    fun `stretch(Meters) Meters erases both param and return to Double and flags the mangled host`() {
+    fun `stretch(Meters) Meters keeps Meters at both positions and flags the mangled host`() {
         val result =
             mapTopLevel(KFunctionDecl(NES("stretch"), metersRef, valueParameters = [KValueParam(NES("m"), metersRef)]))
         result.diagnostics.shouldBeEmpty()
@@ -81,13 +81,13 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("stretch") }
-        method.params.map { it.type } shouldEqual listOf(Scala3TypeRef.DOUBLE)
-        method.returnType shouldEqual Scala3TypeRef.DOUBLE
+        method.params.map { it.type } shouldEqual listOf(metersRef.toScala3())
+        method.returnType shouldEqual metersRef.toScala3()
         method.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
-    fun `raw(Meters) Double erases the param, keeps the ordinary return, still flags the mangled host`() {
+    fun `raw(Meters) Double keeps the Meters param, keeps the ordinary return, still flags the mangled host`() {
         val result = mapTopLevel(
             KFunctionDecl(
                 NES("raw"),
@@ -101,13 +101,13 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("raw") }
-        method.params.map { it.type } shouldEqual listOf(Scala3TypeRef.DOUBLE)
+        method.params.map { it.type } shouldEqual listOf(metersRef.toScala3())
         method.returnType shouldEqual Scala3TypeRef.DOUBLE
         method.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
-    fun `a String-underlying value class round-trips through the mapper`() {
+    fun `a String-underlying value class keeps its own type through the mapper`() {
         val result =
             mapTopLevel(KFunctionDecl(NES("greet"), nameRef, valueParameters = [KValueParam(NES("n"), nameRef)]))
         result.diagnostics.shouldBeEmpty()
@@ -117,7 +117,7 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("greet") }
-        val stringRef = KTypeRef.STRING.toScala3()
+        val stringRef = nameRef.toScala3()
         method.params.map { it.type } shouldEqual listOf(stringRef)
         method.returnType shouldEqual stringRef
         method.valueClassMangledHost.shouldBeTrue()
@@ -184,7 +184,7 @@ class ValueClassMappingTest {
     private val outer2Ref = KTypeRef(PKG, NES("Outer2"), isValueClass = true, valueClassUnderlying = outerRef)
 
     @Test
-    fun `a two-level nested value class at a direct position round-trips through the underlying Int`() {
+    fun `a two-level nested value class at a direct position keeps its own type and unboxes to the root Int`() {
         val result = mapTopLevel(
             KFunctionDecl(NES("wrap"), outerRef, valueParameters = [KValueParam(NES("x"), outerRef)]),
         )
@@ -195,14 +195,14 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("wrap") }
-        val intRef = KTypeRef.INT.toScala3()
+        val intRef = outerRef.toScala3()
         method.params.map { it.type } shouldEqual listOf(intRef)
         method.returnType shouldEqual intRef
         method.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
-    fun `a three-level nested value class at a direct position round-trips through the underlying Int`() {
+    fun `a three-level nested value class at a direct position keeps its own type and unboxes to the root Int`() {
         val result = mapTopLevel(
             KFunctionDecl(NES("wrap2"), outer2Ref, valueParameters = [KValueParam(NES("x"), outer2Ref)]),
         )
@@ -213,14 +213,14 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("wrap2") }
-        val intRef = KTypeRef.INT.toScala3()
+        val intRef = outer2Ref.toScala3()
         method.params.map { it.type } shouldEqual listOf(intRef)
         method.returnType shouldEqual intRef
         method.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
-    fun `a nested value class with an interface-implementing intermediate level erases to the root Int at a direct position`() {
+    fun `a nested value class with an interface-implementing intermediate level keeps its own type at a direct position`() {
         val comparableInnerRef = innerRef.copy(valueClassHasExtraSupertype = true)
         val outerOverComparableInner = KTypeRef(
             PKG,
@@ -242,7 +242,7 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("wrapIface") }
-        val intRef = KTypeRef.INT.toScala3()
+        val intRef = outerOverComparableInner.toScala3()
         method.params.map { it.type } shouldEqual listOf(intRef)
         method.returnType shouldEqual intRef
         method.valueClassMangledHost.shouldBeTrue()
@@ -383,7 +383,7 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("asAny") }
-        method.params.map { it.type } shouldEqual listOf(KTypeRef.DOUBLE.toScala3())
+        method.params.map { it.type } shouldEqual listOf(metersRef.toScala3())
         method.returnType shouldEqual anyRef.toScala3()
         method.valueClassMangledHost.shouldBeTrue()
     }
@@ -406,13 +406,13 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("asT") }
-        method.params.map { it.type } shouldEqual listOf(KTypeRef.DOUBLE.toScala3())
+        method.params.map { it.type } shouldEqual listOf(metersRef.toScala3())
         method.returnType shouldEqual tRef.toScala3()
         method.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
-    fun `a value-class-bounded type parameter maps with the parameter and return erased to the underlying type`() {
+    fun `a value-class-bounded type parameter maps with the parameter and return bridged to the bound`() {
         val tRef = KTypeRef(packageName = null, simpleName = NES("T"), isTypeParameterRef = true)
         val result = mapTopLevel(
             KFunctionDecl(
@@ -429,8 +429,8 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("boundT") }
-        method.params.map { it.type } shouldEqual listOf(KTypeRef.DOUBLE.toScala3())
-        method.returnType shouldEqual KTypeRef.DOUBLE.toScala3()
+        method.params.map { it.type } shouldEqual listOf(metersRef.toScala3())
+        method.returnType shouldEqual metersRef.toScala3()
     }
 
     @Test
@@ -659,15 +659,15 @@ class ValueClassMappingTest {
         withClue("a derived value class must be abstract -- no public constructor") {
             classDef.isAbstract.shouldBeTrue()
         }
-        val doubleRef = KTypeRef.DOUBLE.toScala3()
+        val metersScala = metersRef.toScala3()
         val intRef = KTypeRef.INT.toScala3()
         val plus = classDef.methods.single { it.name == NES("plus") }
         plus.valueClassMemberBridge.shouldBeTrue()
-        plus.params.map { it.type } shouldEqual listOf(doubleRef)
-        plus.returnType shouldEqual doubleRef
+        plus.params.map { it.type } shouldEqual listOf(metersScala)
+        plus.returnType shouldEqual metersScala
         val compareTo = classDef.methods.single { it.name == NES("compareTo") }
         compareTo.valueClassMemberBridge.shouldBeTrue()
-        compareTo.params.map { it.type } shouldEqual listOf(doubleRef)
+        compareTo.params.map { it.type } shouldEqual listOf(metersScala)
         compareTo.returnType shouldEqual intRef
         classDef.traitParents shouldHaveSize 1
         classDef.traitParents.single().simpleName shouldEqual NES("Comparable")
@@ -697,10 +697,9 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
         val between = classDef.methods.single { it.name == NES("between") }
         between.valueClassMemberBridge.shouldBeTrue()
-        val doubleRef = KTypeRef.DOUBLE.toScala3()
-        val stringRef = KTypeRef.STRING.toScala3()
-        between.params.map { it.type } shouldEqual listOf(doubleRef, doubleRef)
-        between.returnType shouldEqual stringRef
+        val metersScala = metersRef.toScala3()
+        between.params.map { it.type } shouldEqual listOf(metersScala, metersScala)
+        between.returnType shouldEqual nameRef.toScala3()
     }
 
     @Test
@@ -1037,7 +1036,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a name-mangled dispatchable operator member ships as a bridge-marked plain method with no operator alias`() {
+    fun `a name-mangled dispatchable operator member ships as a bridge-marked method with its operator alias`() {
         val meters = KClassDecl(
             packageName = PKG,
             simpleName = NES("Meters"),
@@ -1061,7 +1060,7 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
         val get = classDef.methods.single { it.name == NES("get") }
         get.valueClassMemberBridge.shouldBeTrue()
-        classDef.methods shouldHaveNoMethodNamed NES("apply")
+        classDef.methods.map { it.name.toString() } shouldContain "apply"
     }
 
     @Test
@@ -1978,7 +1977,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `an operator whose only value-class position is its return gets no operator alias and an unmangled host name`() {
+    fun `an operator whose only value-class position is its return gets the operator alias and an unmangled host name`() {
         val result = mapTopLevel(
             KFunctionDecl(
                 NES("plus"),
@@ -1994,11 +1993,9 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .filter { it.name != NES("sanity") }
-        // The alias is withheld because the signature touches a value class at all, even though the
-        // real host name is not mangled -- the two facts are deliberately different.
-        methods.map { it.name.toString() } shouldEqual listOf("plus")
+        methods.map { it.name.toString() } shouldEqual listOf("plus", "+")
         val primary = methods.single { it.name == NES("plus") }
-        primary.returnType shouldEqual Scala3TypeRef.DOUBLE
+        primary.returnType shouldEqual metersRef.toScala3()
         primary.valueClassMangledHost.shouldBeFalse()
     }
 

@@ -151,13 +151,14 @@ internal object DirectBoxBridgeRuntimeBacking {
     fun resolve(
         bridge: RuntimeBackingSpec.DirectBoxBridge,
         hostClassBytes: ByteArray?,
+        inheritedHosts: List<ByteArray> = [],
     ): BackingResult<RuntimeBackingSpec.DirectBoxBridge> {
-        val exact = verify(bridge, hostClassBytes)
+        val exact = verify(bridge, hostClassBytes, inheritedHosts)
         val shadowed = exact == null && isShadowedByPlainOverload(bridge)
         if (hostClassBytes == null || !bridgesGenericValueClass(bridge) || (exact == null && !shadowed)) {
             return exact?.let { BackingResult.Skipped(it) } ?: BackingResult.Backed(bridge)
         }
-        val candidates = scanCandidates(bridge, hostClassBytes)
+        val candidates = scanCandidates(bridge, hostClassBytes, inheritedHosts)
         val preferred =
             candidates.filter { it.first.contains('-') }.takeIf {
                 bridge.paramBridgedIndices.isNotEmpty() && it.isNotEmpty()
@@ -197,10 +198,11 @@ internal object DirectBoxBridgeRuntimeBacking {
     private fun scanCandidates(
         bridge: RuntimeBackingSpec.DirectBoxBridge,
         hostClassBytes: ByteArray,
+        inheritedHosts: List<ByteArray>,
     ): List<Pair<String, String>> {
         val expectStatic = bridge.receiverSource == DefaultReceiverSource.NONE
         val wanted = Type.getMethodType(bridge.hostDescriptor)
-        return ClassMemberTable.read(hostClassBytes).methods.entries.mapNotNull { [key, isStatic] ->
+        return hostMethods(hostClassBytes, inheritedHosts).entries.mapNotNull { [key, isStatic] ->
             val text = key.toString()
             val name = text.substringBefore('(')
             val descriptor = text.substring(name.length).toDescriptor()
@@ -254,14 +256,18 @@ internal object DirectBoxBridgeRuntimeBacking {
      * with the expected staticness (the DESCRIPTOR SAFETY RULE -- see the object KDoc). Returns a
      * human-readable skip reason, or null when it is safe to emit.
      */
-    fun verify(bridge: RuntimeBackingSpec.DirectBoxBridge, hostClassBytes: ByteArray?): String? = reason {
+    fun verify(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        hostClassBytes: ByteArray?,
+        inheritedHosts: List<ByteArray> = [],
+    ): String? = reason {
         assume(hostClassBytes != null) {
             "kettle: ${bridge.name} Result direct-position bridge for '${bridge.hostName}' targets " +
                 "${bridge.hostInternalName}, which has no compiled class file; skipped"
         }
         val expectStatic = bridge.receiverSource == DefaultReceiverSource.NONE
         val key = NES("${bridge.hostName}${bridge.hostDescriptor}")
-        val actualStatic = ClassMemberTable.read(hostClassBytes).methods[key]
+        val actualStatic = hostMethods(hostClassBytes, inheritedHosts)[key]
 
         assume(actualStatic != null) {
             "kettle: expected ${bridge.hostInternalName}.$key, but that host declares no such member " +
@@ -280,18 +286,40 @@ internal object DirectBoxBridgeRuntimeBacking {
      *  matters: a real, measured `IllegalAccessError` (`kotlin.Result.Companion.success`/`.failure`, both
      *  `public inline fun` whose compiled JVM method is `private`) happens exactly when a bridge's target is
      *  NOT public and [emitBody] is used anyway. */
-    fun isPublicTarget(bridge: RuntimeBackingSpec.DirectBoxBridge, hostClassBytes: ByteArray): Boolean {
+    fun isPublicTarget(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        hostClassBytes: ByteArray,
+        inheritedHosts: List<ByteArray> = [],
+    ): Boolean {
         val key = "${bridge.hostName}${bridge.hostDescriptor}"
         var found = false
-        ClassReader(hostClassBytes).visit(
-            onMethod = { access, name, descriptor ->
-                if ("$name$descriptor" == key && access.isPublic) {
-                    found = true
-                    abort()
-                }
-            },
-        )
-        return found
+        for (bytes in listOf(hostClassBytes) + inheritedHosts) {
+            ClassReader(bytes).visit(
+                onMethod = { access, name, descriptor ->
+                    if ("$name$descriptor" == key && access.isPublic) {
+                        found = true
+                        abort()
+                    }
+                },
+            )
+            if (found) return true
+        }
+        return false
+    }
+
+    /**
+     * The host's declared methods plus the static methods it inherits from [inheritedHosts], its superclass chain:
+     * kotlinc compiles a multifile facade as an empty class extending its parts, each holding the real statics, and
+     * `invokestatic` resolves them through the facade. A member the host declares itself wins.
+     */
+    private fun hostMethods(hostClassBytes: ByteArray, inheritedHosts: List<ByteArray>): Map<NonEmptyString, Boolean> {
+        val methods = ClassMemberTable.read(hostClassBytes).methods.toMutableMap()
+        for (parent in inheritedHosts) {
+            for ((key, isStatic) in ClassMemberTable.read(parent).methods) {
+                if (isStatic && !key.startsWith("<")) methods.putIfAbsent(key, true)
+            }
+        }
+        return methods
     }
 
     /**

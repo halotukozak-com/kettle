@@ -8,10 +8,10 @@ import kettle.sample.boundT
 
 object BareConsumer {
   def run: String = {
-    val s: String = bareT[String](1.5)
-    val i: Int = bareTInt[Int](2.0)
-    val m: Meters = bareTMeters[Meters](3.0)
-    val b: Double = boundT(4.0)
+    val s: String = bareT[String](Meters(1.5))
+    val i: Int = bareTInt[Int](Meters(2.0))
+    val m: Meters = bareTMeters[Meters](Meters(3.0))
+    val b: Double = boundT(Meters(4.0)).value
     List(s, i, m.value, b).mkString("|")
   }
 }

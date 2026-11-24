@@ -213,7 +213,11 @@ surface and for shapes that are *unmeasured* but not refused.
 The category covers the refusals below; everything else about value classes (non-generic classes at direct,
 generic, nullable and nested positions, unsigned types, `kotlin.Result`, functions mixing a value class with a
 defaulted parameter or a bare type-parameter return, generic value classes constructed and used as type
-arguments) ships. A generic value class (`Box<T>`, also `Box<Box<String>>` and a bounded `Box<T : CharSequence>`)
+arguments) ships. Every non-generic, non-null value class
+keeps its own Scala type at a direct parameter, receiver or return position of a plain function; a `vararg` of
+one stays the array wrapper, and `suspend`, defaulted, abstract and `kotlin.Result` shapes stay erased. The
+unsigned types are not constructible from Scala (`UInt(5)` is rejected); a consumer obtains one from
+`kotlin.text.toUInt("5")()`, and a property such as `UInt.MAX_VALUE` stays an erased `Int`. A generic value class (`Box<T>`, also `Box<Box<String>>` and a bounded `Box<T : CharSequence>`)
 in a direct parameter, return or receiver position of a non-suspend, non-abstract function without defaulted
 parameters (a `vararg` parameter is allowed outside a value class, as in `nonEmptyListOf(head, vararg tail)`), and as
 a read-only property type, keeps its `Box[...]` view in Scala; kotlinc compiles the
@@ -336,8 +340,9 @@ the rest of the declaration ships.
   value-class overload is skipped together with its default-argument overloads, and one warning names the
   function (`ValueClassOverloadCollisionTest`). This holds where the value-class parameter cannot keep its own
   type: a `suspend` function, one with defaulted parameters, or an abstract member. A plain function takes
-  a real `kotlin.time.Duration` at its direct non-null parameter, receiver and return positions, so the two
-  overloads stay distinct and both are kept.
+  the real value class (any non-generic, non-null `@JvmInline` value class, `kotlin.time.Duration` and the
+  unsigned types included) at its direct parameter, receiver and return positions, so the two overloads stay
+  distinct and both are kept.
 - A function renamed with `@JvmName` that erases to the same Scala signature as another overload of the same name,
   such as kotlinx-coroutines' `debounce((T) -> Long)` beside `@JvmName("debounceDuration") debounce((T) -> Duration)`.
   Kotlin keeps them apart by their real JVM names, but the facade holds one forwarder per Scala name and erased

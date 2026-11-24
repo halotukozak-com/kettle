@@ -1,0 +1,151 @@
+package halotukozak.kettle.mapper
+
+import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
+import halotukozak.kettle.model.intermediate.KFileDecl
+import halotukozak.kettle.model.intermediate.KFunctionDecl
+import halotukozak.kettle.model.intermediate.KModule
+import halotukozak.kettle.model.intermediate.KTypeRef
+import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.util.NES
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
+
+private val PKG = NES("kettle.sample")
+
+private fun valueClass(
+    pkg: String,
+    name: String,
+    underlying: KTypeRef,
+    vararg typeArguments: KTypeRef
+) = KTypeRef(
+    NES(pkg),
+    NES(name),
+    typeArguments = typeArguments.toList(),
+    isValueClass = true,
+    valueClassUnderlying = underlying,
+)
+
+private val CENTS = valueClass("kettle.sample", "Cents", KTypeRef.LONG)
+private val TAG = valueClass("kettle.sample", "Tag", KTypeRef.STRING)
+private val UINT = valueClass("kotlin", "UInt", KTypeRef.INT)
+private val FLAG = valueClass("kettle.sample", "Flag", KTypeRef.BOOLEAN)
+private val DURATION = valueClass("kotlin.time", "Duration", KTypeRef.LONG)
+private val CHAINED = valueClass("kettle.sample", "Chained", CENTS)
+
+private val BRIDGED_FAMILIES = listOf(
+    "Long-rooted" to CENTS,
+    "String-rooted" to TAG,
+    "Int-rooted unsigned" to UINT,
+    "Boolean-rooted" to FLAG,
+    "Duration" to DURATION,
+)
+
+class GeneralValueClassBridgeTest {
+    private fun map(function: KFunctionDecl): Scala3DefDef = KModule(
+        [KFileDecl(PKG, NES("Pair.kt"), topLevelFunctions = [function])],
+    ).mapped()
+        .units
+        .single()
+        .unit.objectDef
+        .shouldNotBeNull()
+        .methods
+        .first { it.name == function.name }
+
+    private fun fn(
+        type: KTypeRef,
+        isSuspend: Boolean = false,
+        isAbstract: Boolean = false,
+        hasDefault: Boolean = false,
+    ) = KFunctionDecl(
+        NES("f"),
+        type,
+        valueParameters = [KValueParam(NES("p"), type, hasDefault = hasDefault)],
+        extensionReceiver = KValueParam(NES("receiver"), type),
+        isSuspend = isSuspend,
+        isAbstract = isAbstract,
+    )
+
+    @TestFactory
+    fun `a non-generic value class at a bridgeable direct position keeps its own type`() =
+        BRIDGED_FAMILIES.map { (label, type) ->
+            DynamicTest.dynamicTest(label) {
+                val def = map(fn(type))
+                def.returnType shouldEqual type.toScala3()
+                def.params.single().type shouldEqual type.toScala3()
+                def.receiverParam?.type shouldEqual type.toScala3()
+                def.directBridgeReturn.shouldBeTrue()
+                def.directBridgeReceiver.shouldBeTrue()
+                def.directBridgeParamIndices shouldEqual setOf(0)
+                def.directBridgeUnderlying[0] shouldEqual
+                    type.valueClassUnderlying.shouldNotBeNull().toScala3()
+                def.valueClassMangledHost.shouldBeTrue()
+            }
+        }
+
+    @TestFactory
+    fun `a defaulted, suspend or abstract shape keeps erasing to the underlying type`() =
+        BRIDGED_FAMILIES.flatMap { (label, type) ->
+            listOf(
+                "defaulted" to fn(type, hasDefault = true),
+                "suspend" to fn(type, isSuspend = true),
+                "abstract" to fn(type, isAbstract = true),
+            ).map { (shape, function) ->
+                DynamicTest.dynamicTest("$label $shape") {
+                    val def = map(function)
+                    def.params.first().type shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3()
+                    def.directBridgeParamIndices shouldEqual emptySet()
+                    def.directBridgeReceiver.shouldBeFalse()
+                }
+            }
+        }
+
+    @Test
+    fun `a nested chain of value classes is bridged as its direct class over the root underlying type`() {
+        val def = map(fn(CHAINED))
+        def.params.single().type shouldEqual CHAINED.toScala3()
+        def.directBridgeParamIndices shouldEqual setOf(0)
+        def.directBridgeUnderlying[0] shouldEqual KTypeRef.LONG.toScala3()
+    }
+
+    @Test
+    fun `a nullable value class is not a direct bridged position`() {
+        val def = map(
+            KFunctionDecl(
+                NES("f"),
+                KTypeRef.UNIT,
+                valueParameters = [KValueParam(NES("p"), TAG.copy(isNullable = true))],
+            ),
+        )
+        def.directBridgeParamIndices shouldEqual emptySet()
+    }
+
+    @Test
+    fun `kotlin Result is never a bridged non-generic value class`() {
+        val result = valueClass("kotlin", "Result", KTypeRef.STRING)
+        result.isBridgedNonGenericValueClass.shouldBeFalse()
+    }
+
+    @Test
+    fun `a value class with its own type parameter is not a bridged non-generic value class`() {
+        valueClass("kettle.sample", "Box", KTypeRef.STRING, KTypeRef.STRING)
+            .isBridgedNonGenericValueClass
+            .shouldBeFalse()
+    }
+
+    @Test
+    fun `a vararg of a value class keeps its array wrapper erased`() {
+        val array = valueClass("kotlin", "UIntArray", KTypeRef.INT)
+        val function = KFunctionDecl(
+            NES("f"),
+            KTypeRef.UNIT,
+            valueParameters = [KValueParam(NES("p"), array, varargElementType = KTypeRef.INT)],
+        )
+        function.bridgesParameter(function.valueParameters.single(), ownerIsValueClass = false).shouldBeFalse()
+    }
+}

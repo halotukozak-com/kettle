@@ -1,19 +1,25 @@
 package kettle.consumer.unsignedshape1
 
+import kettle.sample.{ubyteLess, uintCompare, uintDiv, uintLess, uintMinus, uintPlus, uintRem, ulongCompare, ulongDiv, ulongLess, ushortLess}
+import kotlin.text.{toUByte, toUInt, toULong, toUShort}
+
 object Consumer {
-  // Sign-bit/high-bit boundary values: an operand read as unsigned differs from its
-  // signed reading here (e.g. Int.MinValue == 2147483648u unsigned).
-  def uintLessBoundary: Boolean = kettle.sample.uintLess(Int.MinValue, 1)
-  def uintCompareBoundary: Int = kettle.sample.uintCompare(Int.MinValue, 1)
-  def uintDivBoundary: Int = kettle.sample.uintDiv(Int.MinValue, 2)
-  def uintRemBoundary: Int = kettle.sample.uintRem(-2147483647, 10)
-  def uintPlusRegression: Int = kettle.sample.uintPlus(Int.MaxValue, 1)
-  def uintMinusRegression: Int = kettle.sample.uintMinus(0, 1)
-  def ulongLessBoundary: Boolean = kettle.sample.ulongLess(Long.MinValue, 1L)
-  def ulongCompareBoundary: Int = kettle.sample.ulongCompare(Long.MinValue, 1L)
-  def ulongDivBoundary: Long = kettle.sample.ulongDiv(Long.MinValue, 2L)
-  def ubyteLessBoundary: Boolean = kettle.sample.ubyteLess((-128).toByte, 1.toByte)
-  def ushortLessBoundary: Boolean = kettle.sample.ushortLess((-32768).toShort, 1.toShort)
+  // Sign-bit/high-bit boundary values, built from their unsigned decimal text: an operand read as
+  // unsigned differs from its signed reading here (e.g. 2147483648u is Int.MinValue signed).
+  private def uint(text: String) = toUInt(text)()
+  private def ulong(text: String) = toULong(text)()
+
+  def uintLessBoundary: Boolean = uintLess(uint("2147483648"), uint("1"))
+  def uintCompareBoundary: Int = uintCompare(uint("2147483648"), uint("1"))
+  def uintDivBoundary: Int = uintDiv(uint("2147483648"), uint("2")).toString.toLong.toInt
+  def uintRemBoundary: Int = uintRem(uint("2147483649"), uint("10")).toString.toLong.toInt
+  def uintPlusRegression: Int = uintPlus(uint("2147483647"), uint("1")).toString.toLong.toInt
+  def uintMinusRegression: Int = uintMinus(uint("0"), uint("1")).toString.toLong.toInt
+  def ulongLessBoundary: Boolean = ulongLess(ulong("9223372036854775808"), ulong("1"))
+  def ulongCompareBoundary: Int = ulongCompare(ulong("9223372036854775808"), ulong("1"))
+  def ulongDivBoundary: Long = ulongDiv(ulong("9223372036854775808"), ulong("2")).toString.toLong
+  def ubyteLessBoundary: Boolean = ubyteLess(toUByte("128")(), toUByte("1")())
+  def ushortLessBoundary: Boolean = ushortLess(toUShort("32768")(), toUShort("1")())
 
   def run: String = List(
     uintLessBoundary,

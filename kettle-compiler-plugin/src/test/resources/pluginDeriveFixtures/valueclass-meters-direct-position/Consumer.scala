@@ -1,4 +1,4 @@
-package kettle.consumer.vc17named
+package kettle.consumer.vc17
 
-object Bad:
+object Consumer:
   def run: Double = kettle.sample.raw(kettle.sample.stretch(kettle.sample.Meters(3.0)))
