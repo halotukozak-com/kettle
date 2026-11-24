@@ -6,8 +6,6 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.mapper.Scala3TypeMapping.isKotlinFunctionType
 import halotukozak.kettle.model.intermediate.KFunctionDecl
-import halotukozak.kettle.model.intermediate.KSourceLocation
-import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
@@ -128,33 +126,23 @@ private val NonEmptyString.isUnaryOperatorAliasName: Boolean get() = startsWith(
 // directly, no alias needed) and `compareTo`/`rangeTo`/`plusAssign`-style compound-assignment
 // operators (a different Scala mechanism -- `Ordered`, `Range`, `var`-rebinding -- not a simple
 // rename; a separate, larger problem if ever revisited).
-// An operator alias forwarding to a name-mangled value-class method is out of
-// table-stakes scope (the alias would need the same .class-scan resolution); skip it.
+// An operator alias of a name-mangled value-class method (a bridged generic value class receiver, parameter or
+// return) is kept: it carries its primary's markers and is backed by the same kind of entry, found by the real
+// method's name. An alias of a method whose value class is erased to its underlying type
+// (`valueClassInSignature`) stays out of scope, and so does a value-class member bridge with no bridged position:
+// its alias would need a bridge the real member never needed.
 // Still excludes an ABSTRACT member -- unlike a default-value overload's `$default`
 // INVOKESTATIC bounce, `OperatorAliasRuntimeBacking.emitBody` always emits a hardcoded,
 // unconditional `INVOKEVIRTUAL` to the real method, which is invalid bytecode against an
 // interface's own abstract member (needs `INVOKEINTERFACE`) -- unverified, out of this
-// alias's own narrow scope. Also excludes a marked bridge member of either shape: an alias would
-// INVOKEVIRTUAL a method that only exists after the emitter's own bridge patching runs.
-context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
+// alias's own narrow scope.
 internal fun KFunctionDecl.synthesizeOperatorAlias(
     primary: Scala3DefDef,
     valueClassInSignature: Boolean,
 ): Scala3DefDef? = nullable {
-    assume(!isAbstract && isOperator && !valueClassInSignature && !primary.valueClassMemberBridge)
+    assume(!isAbstract && isOperator && !valueClassInSignature)
+    assume(!primary.valueClassMemberBridge || primary.hasDirectBridge)
     val aliasName = KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name].nn()
-    // A mangled host (a bridged value class receiver or parameter) or a bridged value-class return cannot also
-    // carry an alias: a synthesized forwarder is exactly one kind. The plain-named member stays callable.
-    if (primary.valueClassMangledHost || primary.directBridgeUnderlying.isNotEmpty()) {
-        return mapper.refuse(
-            UnsupportedConstruct.MEMBER_NAME_COLLISION,
-            "operator alias",
-            primary.name,
-            "the Scala alias '$aliasName' for Kotlin operator '$name' is skipped because the real method " +
-                "has a name-mangled value-class host or a bridged value-class return; the plain-named '$name' method " +
-                "is unaffected",
-        )
-    }
     // A paramful `def unary_-(): Vec` rejects bare prefix `-v` ("must be called with () argument"; proof:
     // OperatorOverloadAcceptanceTest), so a unary alias drops its parameter clause -- except on an extension,
     // since Scala3DefDef requires a parameter clause whenever a receiver is present.

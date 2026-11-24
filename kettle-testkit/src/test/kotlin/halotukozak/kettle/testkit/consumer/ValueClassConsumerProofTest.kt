@@ -67,6 +67,7 @@ class ValueClassConsumerProofTest {
         expected: Any?,
         fallbackClassInternalName: String,
         tmp: Path,
+        derivedStdlib: Path? = null,
     ) {
         val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val refusals = d.mapperUnsupported.filter { u -> markers.any { it in u.declarationName.toString() } }
@@ -81,13 +82,22 @@ class ValueClassConsumerProofTest {
         if (refusals.isEmpty() && skips.isEmpty()) {
             val derived = DerivedJarResult(d.jar)
             val out = tmp.resolve("$label-out")
-            val res = ConsumerJarOracle.compile(mapOf("$label.scala" to consumerSrc), out, derived)
+            val res = if (derivedStdlib == null) {
+                ConsumerJarOracle.compile(mapOf("$label.scala" to consumerSrc), out, derived)
+            } else {
+                ConsumerJarOracle.compileAgainst(mapOf("$label.scala" to consumerSrc), out, [d.jar, derivedStdlib])
+            }
             if (!res.success) {
                 throw AssertionError(
                     "$label expected to SHIP but the consumer compile FAILED on Scala ${ScalaOracle.scalaVersion}:\n${res.output}",
                 )
             }
-            val value = ConsumerJarOracle.run(derived, out, objectFqn, "run")
+            val value = if (derivedStdlib == null) {
+                ConsumerJarOracle.run(derived, out, objectFqn, "run")
+            } else {
+                ScalaOracle
+                    .invokeObjectMethod([out, derived.derivedJar, derivedStdlib, kotlinStdlibJar], objectFqn, "run")
+            }
             withClue("$label expected $expected on Scala ${ScalaOracle.scalaVersion}") { value shouldEqual expected }
             println("[ValueClassConsumerProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
         } else {
@@ -122,14 +132,14 @@ class ValueClassConsumerProofTest {
     }
 
     @Test
-    fun `a top-level fun over a String-underlying value class erases and executes -- slugify`(
+    fun `a top-level fun over a String-underlying value class keeps its own type and executes -- slugify`(
         @TempDir tmp: Path,
     ) {
         val src = """
             package kettle.consumer.reach
             import kettle.reach.slugify
             object ValueClassStringConsumer {
-              def run(): String = slugify("Hello")
+              def run(): String = slugify("Hello").text
             }
         """.trimIndent()
         shipsOrLocatedSkip(
@@ -144,16 +154,16 @@ class ValueClassConsumerProofTest {
     }
 
     @Test
-    fun `an unsigned primitive rides the same erasure and executes -- twice UInt`(
+    fun `an unsigned primitive keeps its own type and executes -- twice UInt`(
         @TempDir tmp: Path,
     ) {
-        // UInt erases to Int; `twice(21)` executes kotlinc's own unsigned add -- the RAW round-trip value
-        // (42) only, never unsigned-correct semantics (out of scope for this slice).
+        // UInt keeps its own Scala type: `twice("21".toUInt())` runs kotlinc's own unsigned add on the real host.
         val src = """
             package kettle.consumer.reach
             import kettle.reach.twice
+            import kotlin.text.toUInt
             object UnsignedPrimitiveConsumer {
-              def run(): Int = twice(21)
+              def run(): Int = twice(toUInt("21")()).toInt()
             }
         """.trimIndent()
         shipsOrLocatedSkip(
@@ -164,8 +174,15 @@ class ValueClassConsumerProofTest {
             42,
             "kettle/reach/InnerAndValueKt",
             tmp,
+            derivedStdlib = derivedStdlibJar(),
         )
     }
+
+    private fun derivedStdlibJar(): Path = System
+        .getProperty("java.class.path")
+        .split(java.io.File.pathSeparator)
+        .map(Path::of)
+        .single { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
 
     // --- SHIPPED: a value class in generic position (flipped from the old refusal) ---
 

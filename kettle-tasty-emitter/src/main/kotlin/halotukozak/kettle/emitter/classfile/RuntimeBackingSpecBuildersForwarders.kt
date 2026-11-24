@@ -161,6 +161,19 @@ internal fun buildDefaultForwarder(
     }
 }
 
+/** The Kotlin method name an operator alias forwards to, or null for every other def. */
+internal val Scala3DefDef.aliasedMethodName: NonEmptyString? get() = (synthesis as? Scala3OperatorAlias)?.realMethodName
+
+/**
+ * True for an operator alias of a method whose host is name-mangled or whose positions are bridged. Such an alias
+ * keeps its primary's markers and is backed by the same kind of entry as the primary (a direct box bridge or a
+ * value-class member bridge), never by a plain [OperatorAlias] or an ordinary forwarder, whose descriptor and host
+ * name the real class does not declare.
+ */
+internal val Scala3DefDef.isBackedLikePrimary: Boolean
+    get() = synthesis is Scala3OperatorAlias &&
+        (valueClassMangledHost || valueClassMemberBridge || hasDirectBridge)
+
 /**
  * Builds one [OperatorAlias] for [def] (a synthesized operator-alias forwarder -- `def.synthesis`
  * must be a [Scala3OperatorAlias] -- or a member whose name is not a plain identifier, see
@@ -178,7 +191,8 @@ internal fun buildOperatorAlias(
     companionOuterInternalName: JvmInternalName? = null,
     companionFieldName: NonEmptyString? = null,
 ): OperatorAlias? = nullable {
-    val operatorRealName = (def.synthesis as? Scala3OperatorAlias)?.realMethodName
+    assume(!def.isBackedLikePrimary)
+    val operatorRealName = def.aliasedMethodName
     val encodedMemberDescriptor = ifOrNull(operatorRealName == null) { encodedNameForwardDescriptor(def) }
     assume(operatorRealName != null || encodedMemberDescriptor != null)
     return catchToNull {
@@ -245,7 +259,8 @@ internal fun buildObjectTypeOverload(def: Scala3DefDef): RuntimeBackingSpec.Obje
  * only for the shape-1 (static-twin) fallback. Mirrors [buildDirectBoxBridge]'s own never-throw
  * contract: a computation failure drops just this one bridge.
  *
- * `hostName` is ALWAYS [def]'s own plain, unmangled Kotlin source name -- deliberately NEVER
+ * `hostName` is ALWAYS [def]'s own plain, unmangled Kotlin source name (for an operator alias, the real operator
+ * method's name, since [def]'s own name is the symbolic one) -- deliberately NEVER
  * `def.jvmMethodName` (unlike every other builder in this file, which needs the real, already-known
  * exact host name for a direct-match forwarder). [ValueClassMemberBridge.hostName]'s own contract is
  * "name PREFIX of the real target (`<hostName>-impl` or `<hostName>-<hash>`)" --
@@ -260,7 +275,7 @@ internal fun buildValueClassMemberBridge(
     def: Scala3DefDef,
     host: JvmInternalName,
     underlyingFieldName: NonEmptyString,
-): ValueClassMemberBridge? = if (!def.valueClassMemberBridge || def.synthesis != null) {
+): ValueClassMemberBridge? = if (!def.valueClassMemberBridge || (def.synthesis != null && !def.isBackedLikePrimary)) {
     null
 } else {
     catchToNull {
@@ -273,7 +288,7 @@ internal fun buildValueClassMemberBridge(
                 name = scalaJvmName(def.name),
                 descriptor = descriptors.facade,
                 hostInternalName = host,
-                hostName = def.name,
+                hostName = def.aliasedMethodName ?: def.name,
                 underlyingFieldName = underlyingFieldName,
                 returnBridged = def.directBridgeReturn,
                 paramBridgedIndices = bridgedParams.toSet(),
@@ -420,10 +435,11 @@ internal fun buildDirectBoxBridge(
             name = scalaJvmName(def.name),
             descriptor = descriptor,
             hostInternalName = host,
+            // An operator alias is named by its symbolic Scala name, so its host is the real operator method's name.
             hostName = if (def.valueClassMangledHost && def.bridgesGenericValueClass()) {
-                def.jvmMethodName ?: def.hostSourceName ?: def.name
+                def.jvmMethodName ?: def.hostSourceName ?: def.aliasedMethodName ?: def.name
             } else {
-                def.jvmMethodName ?: def.name
+                def.jvmMethodName ?: def.aliasedMethodName ?: def.name
             },
             hostDescriptor = hostDescriptor.toDescriptor(),
             returnBridged = def.directBridgeReturn,

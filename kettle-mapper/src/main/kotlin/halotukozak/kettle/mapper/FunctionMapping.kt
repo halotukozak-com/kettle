@@ -8,6 +8,7 @@ import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeRef
+import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVariance
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3DefDef
@@ -33,19 +34,16 @@ internal val KTypeRef.isBridgedGenericValueClass: Boolean
     get() = isGenericValueClass && !isNullable
 
 /**
- * Non-generic `@JvmInline value classes` whose direct non-null positions keep their own Scala type and are
- * bridged like a generic one, where the function shape allows it. Every other table-stakes value class is
- * still erased to its underlying type at those positions.
+ * A non-null direct-position reference to a non-generic `@JvmInline value class` that would otherwise be erased to
+ * its underlying type ([Scala3TypeMapping.tableStakesValueClassUnderlying]). Such a position keeps the class's own
+ * Scala type and is bridged like a generic one, where the function shape allows it.
  */
-private val BRIDGED_NON_GENERIC_VALUE_CLASSES: Set<NonEmptyString> = setOf(NES("kotlin.time.Duration"))
-
-/** A non-null direct-position reference to a class of [BRIDGED_NON_GENERIC_VALUE_CLASSES]. */
 internal val KTypeRef.isBridgedNonGenericValueClass: Boolean
-    get() = isValueClass && !isNullable && dottedName in BRIDGED_NON_GENERIC_VALUE_CLASSES
+    get() = !isNullable && Scala3TypeMapping.tableStakesValueClassUnderlying(this) != null
 
 /**
  * True when [type] at a direct position of this function keeps its own Scala type and is bridged at runtime:
- * a generic value class, or a class of [BRIDGED_NON_GENERIC_VALUE_CLASSES] in a function shape that can be
+ * a generic value class, or a non-generic one ([isBridgedNonGenericValueClass]) in a function shape that can be
  * backed ([genericValueClassBridgeable]). A function that cannot be backed keeps erasing the non-generic class
  * to its underlying type.
  */
@@ -53,9 +51,26 @@ internal fun KFunctionDecl.bridgesPosition(type: KTypeRef, ownerIsValueClass: Bo
     type.isBridgedGenericValueClass ||
         (type.isBridgedNonGenericValueClass && genericValueClassBridgeable(ownerIsValueClass))
 
+/**
+ * [bridgesPosition] for the value parameter [param]. A vararg of a non-generic value class is the class's own
+ * array wrapper (`UInt` varargs arrive as `UIntArray`), which is not a bridgeable position: it keeps erasing to
+ * the underlying array as before.
+ */
+internal fun KFunctionDecl.bridgesParameter(param: KValueParam, ownerIsValueClass: Boolean): Boolean =
+    bridgesPosition(param.type, ownerIsValueClass) &&
+        !(param.isVararg && param.type.isBridgedNonGenericValueClass)
+
 /** [Scala3TypeMapping.tableStakesValueClassUnderlying] except where this function bridges [type]. */
 internal fun KFunctionDecl.erasedUnderlying(type: KTypeRef, ownerIsValueClass: Boolean): Scala3TypeRef? =
     if (bridgesPosition(type, ownerIsValueClass)) null else Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+
+/** [erasedUnderlying] for the value parameter [param]. */
+internal fun KFunctionDecl.erasedParameterUnderlying(param: KValueParam, ownerIsValueClass: Boolean): Scala3TypeRef? =
+    if (bridgesParameter(param, ownerIsValueClass)) {
+        null
+    } else {
+        Scala3TypeMapping.tableStakesValueClassUnderlying(param.type)
+    }
 
 /**
  * A nullable generic `@JvmInline value class` (`Box<String>?`) that kotlinc keeps boxed in every position, so
@@ -84,12 +99,17 @@ private val KTypeRef.isGenericValueClass: Boolean
     get() = isValueClass && typeArguments.isNotEmpty() && dottedName != KOTLIN_RESULT_DOTTED_NAME
 
 /**
- * The Scala view of the underlying type a bridged generic value class wraps (`List<E>` for `NonEmptyList<E>`),
- * or null when it is unknown or itself a value class. kotlinc erases the position to it, so the runtime
- * backing uses it to tell same-named overloads over different value classes apart.
+ * The Scala view of the underlying type a bridged value class wraps (`List<E>` for `NonEmptyList<E>`, the root
+ * type of a nested chain for a non-generic class), or null when it is unknown or itself a value class. kotlinc
+ * erases the position to it, so the runtime backing uses it to tell same-named overloads over different value
+ * classes apart.
  */
 internal val KTypeRef.bridgedUnderlying: Scala3TypeRef?
-    get() = valueClassUnderlying?.takeIf { !it.isValueClass }?.let { runCatching { it.toScala3() }.getOrNull() }
+    get() = if (isBridgedNonGenericValueClass) {
+        Scala3TypeMapping.tableStakesValueClassUnderlying(this)
+    } else {
+        valueClassUnderlying?.takeIf { !it.isValueClass }?.let { runCatching { it.toScala3() }.getOrNull() }
+    }
 
 /**
  * True when a generic value class at this position is representable: a non-null one is bridged where the

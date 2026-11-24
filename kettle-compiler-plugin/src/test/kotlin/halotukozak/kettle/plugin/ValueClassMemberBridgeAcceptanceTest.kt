@@ -174,11 +174,11 @@ class ValueClassMemberBridgeAcceptanceTest {
 
         val rootMethods = readMethodStaticness(out.classesDir.resolve("kettle/sample/Distance.class"))
         [
-            "plus(D)D",
-            "between(DD)D",
-            "label()Ljava/lang/String;",
+            "plus(Lkettle/sample/Distance;)Lkettle/sample/Distance;",
+            "between(Lkettle/sample/Distance;Lkettle/sample/Distance;)Lkettle/sample/Distance;",
+            "label()Lkettle/sample/Label;",
             "scaled(I)D",
-            "compareTo(D)I",
+            "compareTo(Lkettle/sample/Distance;)I",
         ].forAll { nameDescriptor ->
             rootMethods shouldContainKey nameDescriptor
             rootMethods.getValue(nameDescriptor).shouldBeFalse()

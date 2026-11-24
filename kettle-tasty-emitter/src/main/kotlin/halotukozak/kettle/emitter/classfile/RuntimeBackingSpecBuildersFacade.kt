@@ -336,7 +336,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         )
     }
     val directBoxBridges = objectDef.methods.mapNullable { def ->
-        assume(def.synthesis == null && def.suspendClause == null)
+        assume((def.synthesis == null || def.isBackedLikePrimary) && def.suspendClause == null)
         assume(
             def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver,
         )
@@ -368,7 +368,8 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
     // already verifies-against-real-bytes and emits this exact INVOKESTATIC-with-full-descriptor
     // shape.
     val extensionOperatorAliasForwarders = objectDef.methods.mapNullable { def ->
-        val realName = (def.synthesis as? Scala3OperatorAlias).nn().realMethodName
+        val realName = def.aliasedMethodName.nn()
+        assume(!def.isBackedLikePrimary)
         assumeNotNull(def.receiverParam)
         val host = (def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
         val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()

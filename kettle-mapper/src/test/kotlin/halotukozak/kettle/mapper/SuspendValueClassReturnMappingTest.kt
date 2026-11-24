@@ -239,7 +239,7 @@ class SuspendValueClassReturnMappingTest {
     }
 
     @Test
-    fun `a non-suspend function returning a value class still erases to the underlying type`() {
+    fun `a non-suspend function returning a value class keeps the value class type`() {
         val fn = KFunctionDecl(NES("mint"), METERS_REF)
         val result = mapModule(KModule([KFileDecl(PKG, NES("Mint.kt"), topLevelFunctions = [fn])]))
 
@@ -250,6 +250,6 @@ class SuspendValueClassReturnMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-            .returnType shouldEqual Scala3TypeRef.DOUBLE
+            .returnType shouldEqual BOXED_METERS
     }
 }

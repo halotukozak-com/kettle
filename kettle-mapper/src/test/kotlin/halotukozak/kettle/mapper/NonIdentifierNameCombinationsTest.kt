@@ -80,7 +80,7 @@ class NonIdentifierNameCombinationsTest {
             .methods
             .single()
         method.valueClassMangledHost.shouldBeTrue()
-        method.params.single().type shouldEqual Scala3TypeRef.DOUBLE
+        method.params.single().type shouldEqual Scala3TypeRef(PKG, NES("Meters"))
     }
 
     @Test

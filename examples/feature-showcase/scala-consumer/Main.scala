@@ -218,25 +218,25 @@ import com.example.features.*
   assert(inner.describe() == "L:5", s"inner class: got ${inner.describe()}")
   println(s"new Outer.Inner(outer, 5).describe() = ${inner.describe()}")
 
-  // A `@JvmInline value class` over a primitive AND over String -- erase-everywhere,
-  // so the value-class name (Meters/Name) never appears in a Scala signature, only the underlying Double/String.
-  val stretched = raw(stretch(3.0))
+  // A `@JvmInline value class` over a primitive AND over String keeps its own Scala type at direct
+  // non-null positions; a consumer builds one through its derived companion `apply`.
+  val stretched = raw(stretch(Meters(3.0)))
   assert(stretched == 6.0, s"primitive-underlying: got $stretched")
-  val greeted2 = nameOf(greetName("bob"))
+  val greeted2 = nameOf(greetName(Name("bob")))
   assert(greeted2 == "hi bob", s"String-underlying: got $greeted2")
-  println(s"""raw(stretch(3.0)) = $stretched, nameOf(greetName("bob")) = $greeted2""")
+  println(s"""raw(stretch(Meters(3.0))) = $stretched, nameOf(greetName(Name("bob"))) = $greeted2""")
 
-  // UInt/ULong/UByte/UShort ride the same erase+mangle mechanism -- the RAW
-  // round-trip value only, never unsigned-correct arithmetic semantics.
-  val addResult = addU(2, 3)
-  assert(addResult == 5, s"UInt: got $addResult")
-  val wideResult = wideU(2L, 3L)
-  assert(wideResult == 5L, s"ULong: got $wideResult")
-  val byteResult = byteU(7.toByte).toInt
-  assert(byteResult == 7, s"UByte: got $byteResult")
-  val shortResult = shortU(9.toShort).toInt
-  assert(shortResult == 9, s"UShort: got $shortResult")
-  println(s"addU(2,3) = $addResult, wideU(2L,3L) = $wideResult, byteU(7) = $byteResult, shortU(9) = $shortResult")
+  // UInt/ULong/UByte/UShort keep their Kotlin type too; Scala cannot construct them, so each comes
+  // from a Kotlin-side `...Of(text)` helper and is read back through `toString`.
+  val addResult = addU(uintOf("2"), uintOf("3")).toString
+  assert(addResult == "5", s"UInt: got $addResult")
+  val wideResult = wideU(ulongOf("2"), ulongOf("3")).toString
+  assert(wideResult == "5", s"ULong: got $wideResult")
+  val byteResult = byteU(ubyteOf("7")).toString
+  assert(byteResult == "7", s"UByte: got $byteResult")
+  val shortResult = shortU(ushortOf("9")).toString
+  assert(shortResult == "9", s"UShort: got $shortResult")
+  println(s"addU(2,3) = $addResult, wideU(2,3) = $wideResult, byteU(7) = $byteResult, shortU(9) = $shortResult")
 
   // Intersection-bound runtime round-trip and class-level + method-level f-bounds are both deferred to
   // v2. Not demonstrated in this showcase.

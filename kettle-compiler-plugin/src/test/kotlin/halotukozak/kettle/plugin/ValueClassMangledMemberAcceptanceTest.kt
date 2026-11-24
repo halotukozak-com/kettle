@@ -67,7 +67,7 @@ class ValueClassMangledMemberAcceptanceTest {
         val signatures = methodSignatures(Files.readAllBytes(out.classesDir.resolve("kettle/sample/Ruler.class")))
 
         signatures.shouldExist { it.startsWith("lengthPlusOne-") && it.endsWith("(D)D") }
-        signatures shouldContain "lengthPlusOne(D)D"
+        signatures shouldContain "lengthPlusOne(Lkettle/sample/Meters;)D"
         signatures.filter { it.startsWith("plain-") }.shouldBeEmpty()
         withClue("plain(I)I must stay the single, real, unpatched control method; got: ${signatures.sorted()}") {
             signatures.count { it == "plain(I)I" } shouldEqual 1

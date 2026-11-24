@@ -120,10 +120,13 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
-                    Descriptor("(D)D"),
+                    Descriptor("(Lkettle/sample/Meters;)Lkettle/sample/Meters;"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
+                    returnBridged = true,
+                    paramBridgedIndices = setOf(0),
+                    hostDescriptor = Descriptor("(D)D"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("scaled"),
@@ -134,10 +137,12 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("compareTo"),
-                    Descriptor("(D)I"),
+                    Descriptor("(Lkettle/sample/Meters;)I"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("compareTo"),
                     NES("v"),
+                    paramBridgedIndices = setOf(0),
+                    hostDescriptor = Descriptor("(D)I"),
                 ),
             )
         withClue(
@@ -200,10 +205,13 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
-                    Descriptor("(D)D"),
+                    Descriptor("(Lkettle/sample/Meters;)Lkettle/sample/Meters;"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
+                    returnBridged = true,
+                    paramBridgedIndices = setOf(0),
+                    hostDescriptor = Descriptor("(D)D"),
                 ),
             )
     }
@@ -217,10 +225,13 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             valueClassMemberBridges = [
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
-                    Descriptor("(D)D"),
+                    Descriptor("(Lkettle/sample/Meters;)Lkettle/sample/Meters;"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
+                    returnBridged = true,
+                    paramBridgedIndices = setOf(0),
+                    hostDescriptor = Descriptor("(D)D"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("scaled"),
@@ -231,10 +242,12 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("compareTo"),
-                    Descriptor("(D)I"),
+                    Descriptor("(Lkettle/sample/Meters;)I"),
                     JvmInternalName("kettle/sample/Meters"),
                     NES("compareTo"),
                     NES("v"),
+                    paramBridgedIndices = setOf(0),
+                    hostDescriptor = Descriptor("(D)I"),
                 ),
             ],
         )

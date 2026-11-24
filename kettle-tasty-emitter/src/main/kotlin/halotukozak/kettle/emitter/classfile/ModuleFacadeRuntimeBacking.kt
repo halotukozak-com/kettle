@@ -564,17 +564,22 @@ internal object ModuleFacadeRuntimeBacking {
         classBytes: (JvmInternalName) -> ByteArray?,
     ): Map<NonEmptyString, AccessFlag> {
         val access = readHostAccess(hostBytes).toMutableMap()
-        val parents = generateSequence(hostBytes) { bytes ->
-            val superName = ClassReader(bytes).superName
-            ifOrNull(superName != OBJECT_INTERNAL_NAME) { classBytes(superName) }
-        }.drop(1).take(MAX_SUPERCLASS_CHAIN_HOPS)
-        for (parentBytes in parents) {
+        for (parentBytes in superclassChainBytes(hostBytes, classBytes)) {
             for ((key, flags) in readHostAccess(parentBytes)) {
                 if (flags.isStatic && !key.startsWith("<")) access.putIfAbsent(key, flags)
             }
         }
         return access
     }
+
+    /** The class files of [hostBytes]'s superclass chain, nearest parent first, up to `java.lang.Object`. */
+    internal fun superclassChainBytes(
+        hostBytes: ByteArray,
+        classBytes: (JvmInternalName) -> ByteArray?,
+    ): List<ByteArray> = generateSequence(hostBytes) { bytes ->
+        val superName = ClassReader(bytes).superName
+        ifOrNull(superName != OBJECT_INTERNAL_NAME) { classBytes(superName) }
+    }.drop(1).take(MAX_SUPERCLASS_CHAIN_HOPS).toList()
 
     /** A [RuntimeBackingSpec.Forwarder] that passed every verify-or-skip check: [effectiveHostName] is the
      *  real host method name to invoke (may diverge from [RuntimeBackingSpec.Forwarder.hostName] under
@@ -1061,9 +1066,10 @@ internal object ModuleFacadeRuntimeBacking {
             val resolvedBridges = spec.facade.directBoxBridges.mapNotNull { declared ->
                 nullable {
                     val hostBytesForBridge = hostClassBytes(declared.hostInternalName)
+                    val inheritedHosts = hostBytesForBridge?.let { superclassChainBytes(it, hostClassBytes) }.orEmpty()
                     val bridge = when (
                         val resolved = DirectBoxBridgeRuntimeBacking
-                            .resolve(declared, hostBytesForBridge)
+                            .resolve(declared, hostBytesForBridge, inheritedHosts)
                     ) {
                         is BackingResult.Backed -> resolved.value
                         is BackingResult.Skipped -> skip(resolved.reason)
@@ -1075,6 +1081,7 @@ internal object ModuleFacadeRuntimeBacking {
                             @Suppress("ForbiddenMethodCall") requireNotNull(hostBytesForBridge) {
                                 "verify already confirmed $bridge has host bytes"
                             },
+                            inheritedHosts,
                         ) -> null
 
                         bridge.receiverSource == DefaultReceiverSource.NONE -> skip(
