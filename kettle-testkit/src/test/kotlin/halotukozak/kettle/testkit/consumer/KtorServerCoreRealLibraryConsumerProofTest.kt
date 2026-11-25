@@ -112,15 +112,15 @@ class KtorServerCoreRealLibraryConsumerProofTest {
 
         d.skipped.filter { "RoutingBuilder" in it || "RoutingRoot" in it }.shouldBeEmpty()
 
-        // The report names a top-level member by its source file stem ("RoutingBuilder.post"), not by the
-        // JVM facade class ("RoutingBuilderKt"). Other RoutingBuilder members (the vararg-not-last
-        // accept/contentType and the reified-body post/put/patch overloads) really are refused, so a
-        // non-empty RoutingBuilder.* set proves the exact-name check below is matching the real key format.
-        val routingBuilderRefusals = d.mapperUnsupported
+        // The report names a top-level member by its source file stem ("ApplicationReceiveFunctions.receive"), not
+        // by the JVM facade class ("ApplicationReceiveFunctionsKt"). The reified receive functions really are
+        // refused, so a non-empty ApplicationReceiveFunctions.* set proves the exact-name check below is
+        // matching the real key format.
+        val receiveRefusals = d.mapperUnsupported
             .map { it.declarationName.toString() }
-            .filter { it.startsWith("RoutingBuilder.") }
-        println("KTOR-SERVER-CORE-ROUTINGBUILDER-REFUSALS: $routingBuilderRefusals")
-        routingBuilderRefusals.shouldNotBeEmpty()
+            .filter { it.startsWith("ApplicationReceiveFunctions.") }
+        println("KTOR-SERVER-CORE-RECEIVE-REFUSALS: $receiveRefusals")
+        receiveRefusals.shouldNotBeEmpty()
         withClue("a mapperUnsupported entry names route/routing exactly: ${d.mapperUnsupported.map { it.render() }}") {
             d.mapperUnsupported
                 .filter {

@@ -102,31 +102,54 @@ internal object AsmClassFacts {
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
         return (listOf(host) + variants).all { method ->
             method.instructions.all { insn ->
-                insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes, allowTypeOf = true)
+                insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes)
             }
         } && host.suspendCallsOnlyInTailPosition()
     }
 
     /**
-     * The reified type parameters named by a `typeOf` marker (kind 6) of the host method [jvmName]`[descriptor]` or
-     * of its `$default` siblings, in first-appearance order; the nullable spelling `T?` names `T`. Empty when the
-     * method is not in the class.
+     * The reified type parameters named by a `typeOf` marker (kind 6) of the host method [jvmName]`[descriptor]`, of
+     * its `$default` siblings or of a class of the host's own that they instantiate, transitively and readable through
+     * [classBytes], in first-appearance order; the nullable spelling `T?` names `T`. Empty when the method is not in
+     * the class.
      */
     internal fun reifiedTypeOfParameters(
         bytes: ByteArray,
         jvmName: NonEmptyString,
         descriptor: Descriptor,
+        classBytes: (JvmInternalName) -> ByteArray? = { null },
     ): List<NonEmptyString> {
         val node = readNode(bytes)
         val host =
             node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
                 ?: return emptyList()
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
-        return (listOf(host) + variants)
-            .flatMap { method -> method.instructions.filterIsInstance<MethodInsnNode>() }
-            .filter { it.isReifiedMarker() && it.markerKind() == TYPE_OF_MARKER_KIND }
-            .mapNotNull { it.markerName()?.removeSuffix("?")?.toNonEmptyOrNull() }
-            .distinct()
+        val owner = JvmInternalName(node.name)
+        val hostMethods = listOf(host) + variants
+        val visited = mutableSetOf<JvmInternalName>()
+        val nestedNames = hostMethods
+            .flatMap { it.instantiatedFamily(owner) }
+            .flatMap { nestedTypeOfNames(JvmInternalName(it), owner, classBytes, visited) }
+        return (typeOfNames(hostMethods) + nestedNames).distinct()
+    }
+
+    private fun typeOfNames(methods: List<MethodNode>): List<NonEmptyString> = methods
+        .flatMap { method -> method.instructions.filterIsInstance<MethodInsnNode>() }
+        .filter { it.isReifiedMarker() && it.markerKind() == TYPE_OF_MARKER_KIND }
+        .mapNotNull { it.markerName()?.removeSuffix("?")?.toNonEmptyOrNull() }
+
+    private fun nestedTypeOfNames(
+        name: JvmInternalName,
+        owner: JvmInternalName,
+        classBytes: (JvmInternalName) -> ByteArray?,
+        visited: MutableSet<JvmInternalName>,
+    ): List<NonEmptyString> {
+        if (!visited.add(name)) return emptyList()
+        val node = classBytes(name)?.let(::readNode) ?: return emptyList()
+        val deeper = node.methods
+            .flatMap { it.instantiatedFamily(owner) }
+            .flatMap { nestedTypeOfNames(JvmInternalName(it), owner, classBytes, visited) }
+        return typeOfNames(node.methods) + deeper
     }
 
     /**
@@ -166,13 +189,12 @@ internal object AsmClassFacts {
     }
 
     /**
-     * Whether this instruction can be replayed into a variant. A `typeOf` marker is accepted only when [allowTypeOf]
-     * (in the host or its `$default` sibling): inside a class the host instantiates it is not.
+     * Whether this instruction can be replayed into a variant, in the host, its `$default` sibling or a class the
+     * host instantiates.
      */
     private fun AbstractInsnNode.isSimpleForClassVariant(
         ownerInternalName: JvmInternalName,
         classBytes: (JvmInternalName) -> ByteArray?,
-        allowTypeOf: Boolean = false,
     ): Boolean = when (this) {
         is InvokeDynamicInsnNode -> {
             isStringConcat()
@@ -184,8 +206,7 @@ internal object AsmClassFacts {
         }
 
         is MethodInsnNode -> {
-            !isReifiedMarker() || markerKind() in SIMPLE_MARKER_KINDS ||
-                (allowTypeOf && markerKind() == TYPE_OF_MARKER_KIND)
+            !isReifiedMarker() || markerKind() in SIMPLE_MARKER_KINDS
         }
 
         is FieldInsnNode -> {
@@ -326,9 +347,9 @@ internal object AsmClassFacts {
     private const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
     private const val SUSPEND_LAMBDA = "kotlin/coroutines/jvm/internal/SuspendLambda"
 
-    /** `reifiedOperationMarker` kinds: 1 as-cast, 3 is-check, 4 class literal. */
-    private val SIMPLE_MARKER_KINDS = setOf(1, 3, 4)
-
     /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
     private const val TYPE_OF_MARKER_KIND = 6
+
+    /** `reifiedOperationMarker` kinds: 1 as-cast, 3 is-check, 4 class literal, 6 typeOf. */
+    private val SIMPLE_MARKER_KINDS = setOf(1, 3, 4, TYPE_OF_MARKER_KIND)
 }

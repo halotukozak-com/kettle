@@ -100,7 +100,9 @@ fixed; what Kettle can still do is derive a different method.
   `typeOf<List<T>>()`), Kettle derives a variant that takes `using KTypeOf[T]` from `kettle-runtime-reflect` in the
   place of the `ClassTag`; it erases to `kotlin.reflect.KType`. A consumer needs `kettle-runtime-reflect` on the
   classpath, and `-Yexplicit-nulls` to ask for a nullable `T`. In plugin mode only a direct `typeOf` call is seen; a
-  `typeOf` reached through another reified function is derived from a jar only.
+  `typeOf` reached through another reified function is derived from a jar only. A `typeOf` held by a suspend lambda
+  or another class that the function instantiates (the routing helpers of arrow-raise-ktor-server) is also derived
+  from a jar only: the class is cloned with the `KType` as an extra constructor argument.
 - A function with a Kotlin context parameter takes the same variants: the context parameters stay a leading `using`
   clause and the `ClassTag` or `KTypeOf` evidence follows the own parameters in a trailing `using` clause
   (arrow-raise-ktor-server's `raise`).
