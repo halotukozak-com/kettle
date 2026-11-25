@@ -5,7 +5,7 @@ import kettle.sample.*
 object Consumer {
   private def attempt(label: String)(body: => Any): String =
     try String.valueOf(body)
-    catch { case e: Throwable => s"$label!${e.getClass.getSimpleName}:${e.getMessage}" }
+    catch { case e: Exception => s"$label!${e.getClass.getSimpleName}:${e.getMessage}" }
 
   def run: String = {
     val strings: Array[String] = Array("a", "b")
