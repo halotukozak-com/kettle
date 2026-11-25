@@ -524,10 +524,10 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `an is-check against a nullable parameter is not simple`() {
+    fun `an is-check against a nullable parameter is simple`() {
         val bytes = hostClass { staticMethod("isNullable") { namedMarkersThenReturnArgument(3 to "T?") } }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("isNullable"), Descriptor(ID_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("isNullable"), Descriptor(ID_DESC)).shouldBeTrue()
     }
 
     @Test

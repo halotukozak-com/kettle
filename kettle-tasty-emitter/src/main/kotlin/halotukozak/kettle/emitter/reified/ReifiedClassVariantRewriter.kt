@@ -468,7 +468,8 @@ internal object ReifiedClassVariantRewriter {
             when {
                 pendingKind == IS_KIND && opcode == Opcode.INSTANCEOF -> {
                     this.pendingKind = null
-                    ops += { it.isCheck { visitVarInsn(Opcode.ALOAD, cls) } }
+                    val nullable = pendingNullable
+                    ops += { it.isCheck(nullable) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
                 pendingKind == AS_KIND && opcode == Opcode.CHECKCAST -> {
@@ -625,7 +626,7 @@ internal object ReifiedClassVariantRewriter {
                 else -> {
                     pendingKind = kind
                     pendingParameter = parameterIndex
-                    pendingNullable = kind == TYPE_OF_KIND && name.endsWith("?")
+                    pendingNullable = (kind == TYPE_OF_KIND || kind == IS_KIND) && name.endsWith("?")
                     if (kind == TYPE_OF_KIND) typeOfReached += parameterIndex
                 }
             }

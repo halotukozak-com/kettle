@@ -19,7 +19,7 @@ internal object ReifiedMarkerOps {
     const val CLASS_LITERAL_KIND = 4
     const val TYPE_OF_KIND = 6
 
-    private val NULLABLE_NAME_KINDS = setOf(AS_KIND, SAFE_AS_KIND, TYPE_OF_KIND)
+    private val NULLABLE_NAME_KINDS = setOf(AS_KIND, SAFE_AS_KIND, IS_KIND, TYPE_OF_KIND)
 
     private val KTYPE = JvmInternalName("kotlin/reflect/KType")
     private val KCLASS = JvmInternalName("kotlin/reflect/KClass")
@@ -35,10 +35,26 @@ internal object ReifiedMarkerOps {
     val CLASS_DESCRIPTOR = Descriptor("Ljava/lang/Class;")
     val STRING_CONCAT_FACTORY = JvmInternalName("java/lang/invoke/StringConcatFactory")
 
-    fun MethodVisitor.isCheck(loadBoxed: MethodVisitor.() -> Unit) {
+    /**
+     * `x is T`, or with [nullable] `x is T?`: null is an instance, the shape kotlinc inlines
+     * (`dup; ifnull Lnull; <test>; goto Lend; Lnull: pop; iconst_1; Lend:`). One int replaces the value either way.
+     */
+    fun MethodVisitor.isCheck(nullable: Boolean, loadBoxed: MethodVisitor.() -> Unit) {
+        val isNull = Label()
+        val end = Label()
+        if (nullable) {
+            visitInsn(Opcode.DUP)
+            visitJumpInsn(Opcode.IFNULL, isNull)
+        }
         loadBoxed()
         visitInsn(Opcode.SWAP)
         visitMethodInsn(Opcode.INVOKEVIRTUAL, CLASS, NES("isInstance"), Descriptor("(Ljava/lang/Object;)Z"), false)
+        if (!nullable) return
+        visitJumpInsn(Opcode.GOTO, end)
+        visitLabel(isNull)
+        visitInsn(Opcode.POP)
+        visitInsn(Opcode.ICONST_1)
+        visitLabel(end)
     }
 
     /** `Class.cast`, then a `checkcast` to [bound] (a bounded type parameter) so later bytecode keeps its static type. */
@@ -127,9 +143,9 @@ internal object ReifiedMarkerOps {
     }
 
     /**
-     * The reified parameter a marker names: an as-cast to `T?`, a safe cast to `T?` or a `typeOf<T?>()` names `T?`; the casts already
-     * let null through and the `KType` is made nullable, so only these accept the nullable spelling. `-1` when
-     * the name is not a reified parameter.
+     * The reified parameter a marker names: a cast, an is-check or a `typeOf` may name `T?`; the casts already let
+     * null through, an is-check accepts it and the `KType` is made nullable. `-1` when the name is not a
+     * reified parameter.
      */
     fun indexOfMarkerParameter(
         reified: List<NonEmptyString>,
