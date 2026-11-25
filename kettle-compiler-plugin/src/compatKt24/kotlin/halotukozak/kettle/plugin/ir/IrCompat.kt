@@ -5,6 +5,8 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.util.hasAnnotation
@@ -38,3 +40,5 @@ internal fun IrCall.typeArgumentList(): List<IrType?> = typeArguments
 internal fun IrType.isNullable(): Boolean = this.irIsNullable()
 
 internal fun IrAnnotationContainer.hasJvmStatic(): Boolean = hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic)
+
+internal fun IrConstructorCall.firstConstantString(): String? = (arguments.firstOrNull() as? IrConst)?.value as? String

@@ -56,7 +56,6 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
-import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -610,7 +609,7 @@ internal class IrModuleExtractor {
     /** The name given by `@kotlin.jvm.JvmName` on this function, or null when it carries none. */
     private fun IrSimpleFunction.jvmNameAnnotation(): String? = annotations
         .firstOrNull { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
-        ?.let { (it.arguments.firstOrNull() as? IrConst)?.value as? String }
+        ?.firstConstantString()
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
     private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic() || getter?.hasJvmStatic() == true
