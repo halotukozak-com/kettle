@@ -414,7 +414,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
                 .toList()
                 .resolveOperatorAliasCollisions(facadeBaseName)
                 .resolveValueClassOverloadCollisions(facadeBaseName)
-                .resolveDefaultOverloadCollisions(facadeBaseName, renamedOverloadsKeepKotlinName = true)
+                .resolveDefaultOverloadCollisions(facadeBaseName)
 
             val values = topLevelProperties
                 .asSequence()

@@ -2,13 +2,16 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
 import halotukozak.kettle.model.intermediate.KClassDecl
+import halotukozak.kettle.model.intermediate.KClassShape
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
+import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.JvmInternalName
@@ -296,23 +299,64 @@ class JvmNameAlternateMemberTest {
         methods.map { it.targetName?.toString() } shouldEqual listOf(null, "pickString")
     }
 
+    private fun flattenMember(parameter: KTypeRef, jvmName: String?) = KFunctionDecl(
+        NES("flatten"),
+        KTypeRef.INT,
+        valueParameters = [KValueParam(NES("items"), parameter)],
+        jvmMethodName = jvmName?.let { NES(it) },
+    )
+
+    private fun mapMembers(shape: KClassShape, vararg members: KFunctionDecl): Pair<MappedModule, List<Scala3DefDef>> {
+        val holder =
+            KClassDecl(packageName = PKG, simpleName = NES("Envelope"), shape = shape, functions = members.toList())
+        val result = KModule([KFileDecl(PKG, NES("Envelope.kt"), classes = [holder])]).mapped()
+        val unit = result.units.single().unit
+        return result to (unit.classDef?.methods ?: unit.objectDef.shouldNotBeNull().methods)
+    }
+
     @Test
-    fun `a JvmName-renamed class member collision stays on the skip and alias path`() {
-        fun member(receiverType: KTypeRef, jvmName: String?) = KFunctionDecl(
-            NES("flatten"),
+    fun `a JvmName-renamed class member that Scala can tell apart keeps its Kotlin name with a targetName`() {
+        val (result, methods) = mapMembers(
+            KPlainClass(),
+            flattenMember(listType(KTypeRef.INT), null),
+            flattenMember(listType(KTypeRef.STRING), "flattenStrings"),
+        )
+
+        result.unsupported.shouldBeEmpty()
+        methods.map { it.name.toString() } shouldEqual listOf("flatten", "flatten")
+        methods.map { it.targetName?.toString() } shouldEqual listOf(null, "flattenStrings")
+    }
+
+    @Test
+    fun `a JvmName-renamed object member that Scala can tell apart keeps its Kotlin name with a targetName`() {
+        val (result, methods) = mapMembers(
+            KObject(),
+            flattenMember(listType(KTypeRef.INT), null),
+            flattenMember(listType(KTypeRef.STRING), "flattenStrings"),
+        )
+
+        result.unsupported.shouldBeEmpty()
+        methods.map { it.name.toString() } shouldEqual listOf("flatten", "flatten")
+        methods.map { it.targetName?.toString() } shouldEqual listOf(null, "flattenStrings")
+    }
+
+    @Test
+    fun `the debounce shape of a class member stays on the skip and alias path`() {
+        fun pick(result: KTypeRef, jvmName: String?) = KFunctionDecl(
+            NES("pick"),
             KTypeRef.INT,
-            valueParameters = [KValueParam(NES("items"), receiverType)],
+            valueParameters = [KValueParam(NES("selector"), fn1(KTypeRef.INT, result))],
             jvmMethodName = jvmName?.let { NES(it) },
         )
 
-        val holder = KClassDecl(
-            packageName = PKG,
-            simpleName = NES("Envelope"),
-            shape = KPlainClass(),
-            functions = [member(listType(KTypeRef.INT), null), member(listType(KTypeRef.STRING), "flattenStrings")],
+        val (result, methods) = mapMembers(
+            KPlainClass(),
+            pick(KTypeRef.LONG, null),
+            pick(KTypeRef.STRING, "pickString"),
         )
-        val result = KModule([KFileDecl(PKG, NES("Envelope.kt"), classes = [holder])]).mapped()
 
+        methods.map { it.name.toString() } shouldEqual listOf("pick", "pickString")
+        methods.map { it.targetName } shouldEqual listOf(null, null)
         result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.MEMBER_NAME_COLLISION
     }
 

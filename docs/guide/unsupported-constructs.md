@@ -348,25 +348,26 @@ the rest of the declaration ships.
   the real value class (any non-generic, non-null `@JvmInline` value class, `kotlin.time.Duration` and the
   unsigned types included) at its direct parameter, receiver and return positions, so the two overloads stay
   distinct and both are kept.
-- A top-level or extension function renamed with `@JvmName` whose function-typed parameters differ from another
-  overload of the same name only in their result type, such as kotlinx-coroutines'
+- A top-level, extension or member function renamed with `@JvmName` whose function-typed parameters differ from
+  another overload of the same name only in their result type, such as kotlinx-coroutines'
   `debounce((T) -> Long)` beside `@JvmName("debounceDuration") debounce((T) -> Duration)`. Kotlin keeps them
   apart by their real JVM names, but Scala would see two overloads that an untyped lambda
   (`flow.debounce(_ => 5L)`) cannot choose between. The unrenamed overload keeps its name, the renamed one is
   skipped under it with one warning and stays reachable under its real JVM name (`debounceDuration`)
   (`JvmNameAlternateMemberTest`).
-- A renamed member of a class, object or companion that erases to the same Scala signature as another overload
-  of the same name. Only top-level and extension functions use the `@targetName` route below; members keep the
-  skip, with one warning, and stay reachable under their real JVM name.
 
-A `@JvmName`-renamed top-level or extension function that erases like another overload but differs from it in
-the receiver or in a parameter type (Arrow's `curried` beside `curriedEffect`, `flattenOrAccumulate` beside
-`flattenNelOrAccumulate`) is not refused. Both overloads keep the Kotlin name, and the renamed one carries
+A `@JvmName`-renamed top-level, extension, class, object or companion member function that erases like another
+overload but differs from it in the receiver or in a parameter type (Arrow's `curried` beside `curriedEffect`,
+`flattenOrAccumulate` beside `flattenNelOrAccumulate`, the `bindAll` members of its `Raise` classes and
+`Companion.zipOrAccumulate`) is not refused. Both overloads keep the Kotlin name, and the renamed one carries
 `@targetName` with its real JVM name, so Scala sees two ordinary overloads and each call reaches its own body
-(fixtures `jvmname-renamed-overload-target-name-jar` and `jvmname-renamed-suspend-function-overload-jar`). The
-real JVM name is then no longer a Scala member of its own, and the renamed overload's operator alias is not
-emitted. Its default-argument overloads are kept unless one erases like another declared overload, which is
-refused as an omitted default parameter.
+(fixtures `jvmname-renamed-overload-target-name-jar`, `jvmname-renamed-suspend-function-overload-jar`,
+`jvmname-renamed-class-member-target-name-jar` and `jvmname-renamed-companion-member-target-name-jar`). The real
+JVM name is then no longer a Scala member of its own, so Scala code calls the renamed overload by its Kotlin name,
+and the renamed overload's operator alias is not emitted. Kotlin rejects `@JvmName` on an open, abstract or
+overriding member, so a renamed member is never one that must repeat an inherited `@targetName`; such a member
+cannot reach this route. Its default-argument overloads are kept unless one erases like another declared
+overload, which is refused as an omitted default parameter.
 
 Diagnostic: `[member name collision with a synthesized member]`.
 
