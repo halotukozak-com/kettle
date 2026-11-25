@@ -434,7 +434,9 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
                         memberPickler.defDef(
                             defDef,
                             owner = null,
-                            targetName = varargTargetNames[VarargOverloadDisambiguation.keyOf(defDef)],
+                            targetName =
+                                defDef.targetName?.toString()
+                                    ?: varargTargetNames[VarargOverloadDisambiguation.keyOf(defDef)],
                         ),
                     )
                 }
