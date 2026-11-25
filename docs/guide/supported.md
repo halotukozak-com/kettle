@@ -43,6 +43,7 @@ val area = shape match
 |---|---|---|
 | `class`/`interface` + inheritance | ✅ | real inheritance edges |
 | Generics, `in`/`out` variance | ✅ | → Scala `-`/`+` |
+| `Array<T>` of a type parameter | ✅ | → `Array[T & AnyRef]` when `T` has no class bound, the way Scala reads a Java `T[]`; it links against kotlinc's `Object[]` in parameter, return, receiver and constructor positions, takes any `Array[String]` and returns a usable array |
 | Top-level functions/properties | ✅ | no synthetic wrapper class |
 | `object` / companion `object` | ✅ | real `MODULE$` singleton |
 | `data class` | ✅ | → case class: `copy`/`equals`/`hashCode`/`unapply`; an inner data class is rejected by kotlinc (measured on 2.0.21) |

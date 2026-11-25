@@ -413,7 +413,7 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
                     // resolves too: `TYPEREF A -> THIS -> TYPEREF Left -> THIS -> TYPEREF Either$ -> TERMREFpkg
                     // arrow.core`.
                     val enclosingRef = enclosing.selfRef()
-                    ByteRope(
+                    val param = ByteRope(
                         [
                             ByteRope(
                                 buffer {
@@ -424,6 +424,12 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
                             callRecursive(enclosingRef, null, false),
                         ],
                     )
+                    if (ref.andAnyRef) {
+                        ByteRope([param, callRecursive(Scala3TypeRef.ANY_REF, null, true)])
+                            .framedAs(TastyFormat.ANDtype())
+                    } else {
+                        param
+                    }
                 }
             }
         }
@@ -621,7 +627,15 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
         DeepRecursiveFunction { (ref, owner, mode) ->
             if (ref.isTypeParamRef) {
                 mode.methodTypeParamLabels[ref.simpleName]?.let { label ->
-                    return@DeepRecursiveFunction selfReference(ref, label, wrapInIdentTpt = false)
+                    val param = selfReference(ref, label, wrapInIdentTpt = false)
+                    return@DeepRecursiveFunction if (ref is Scala3TypeRef.TypeParam && ref.andAnyRef) {
+                        lengthFramedPicked(
+                            TastyFormat.ANDtype(),
+                            concatPicked([param, plain(typeRef(Scala3TypeRef.ANY_REF, owner, semantic = true))]),
+                        )
+                    } else {
+                        param
+                    }
                 }
             }
             if (ref.isApplied) {
