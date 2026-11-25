@@ -8,7 +8,6 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.equals.shouldEqual
@@ -112,12 +111,8 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
             "arrow/fx/coroutines/ExitCase.tasty",
             "arrow/fx/coroutines/CountDownLatch.tasty",
         )
-        // Refusals carry the source-file facade name (FlowExtensions, not FlowExtensionsKt). fixedRate really is
-        // refused (a Long overload and a Duration overload with defaults that Scala cannot tell apart), so the
-        // exact-name check below demonstrably can match. parZip is no longer refused: its omitted-context overload
-        // is the declared one, and the test still reaches it through the plain Java static.
-        refused shouldContain "FlowExtensions.fixedRate"
-        refused.filter { it.startsWith("ExitCase") || it.startsWith("CountDownLatch") }.shouldBeEmpty()
+        // Nothing is refused: fixedRate's Duration overload keeps its own type next to the Long one.
+        refused.shouldBeEmpty()
         val drivenSubjects =
             setOf("ExitCase", "arrow/fx/coroutines/ExitCase", "CountDownLatch", "arrow/fx/coroutines/CountDownLatch")
         d.frontEndDiagnostics.filter { it.subject.toString() in drivenSubjects }.shouldBeEmpty()
