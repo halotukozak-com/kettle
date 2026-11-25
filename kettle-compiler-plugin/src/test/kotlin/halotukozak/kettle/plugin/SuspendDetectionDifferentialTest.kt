@@ -8,13 +8,11 @@ import halotukozak.kettle.model.testing.shouldContainFunctionNamed
 import halotukozak.kettle.plugin.support.KettleCompilation
 import halotukozak.kettle.plugin.support.shouldCompile
 import halotukozak.kettle.util.NES
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
-import io.kotest.matchers.equals.shouldNotEqual
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -27,13 +25,7 @@ import java.nio.file.Path
  * [InnerClassDifferentialTest] / [DataEnumSealedDifferentialTest] convention. The flag checked here
  * (`KFunctionDecl.isSuspend`) is a DECLARATION fact only — nothing downstream consumes it yet.
  *
- * The SC4 tests below measure a SEPARATE construct -- a suspend function TYPE, as opposed to a suspend
- * function declaration -- and are unaffected by this phase's own SC3 change: `isSuspend` is added to
- * `KFunctionDecl` only, and neither `IrModuleExtractor`'s `IrType.toKotlin()` nor `MetadataTypeMapper`'s
- * classifier logic appears anywhere in this phase's diff. A reader can check that claim directly with
- * `git diff` over this phase's own commits against `kettle-compiler-plugin/src/main/kotlin/halotukozak/kettle/plugin
- * /ir/IrModuleExtractor.kt` and `kettle-metadata-frontend/src/main/kotlin/halotukozak/kettle/metadata
- * /MetadataTypeMapper.kt`.
+ * The SC4 tests measure a suspend function TYPE, as opposed to a suspend function declaration.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SuspendDetectionDifferentialTest {
@@ -79,36 +71,23 @@ class SuspendDetectionDifferentialTest {
         functionNamed(metadata.module, "memberOrdinary").isSuspend.shouldBeFalse()
     }
 
-    // --- SC4: the suspend-function-TYPE construct is measured and pinned SEPARATELY per front-end --------
+    // --- SC4: the suspend-function-TYPE construct, as a parameter type -----------------------------------
     //
-    // Measured (classifier shapes): neither `IrModuleExtractor
-    // .IrType.toKotlin()` nor `MetadataTypeMapper`'s classifier logic appears in this phase's diff (`git diff`
-    // over this phase's own attribution-filtered commits touches only `KFunctionDecl`, `IrModuleExtractor
-    // .extractFunction`'s one added line, `MetadataMemberExtractor.extractFunction`'s one added line/import,
-    // and this test file) -- this measurement is therefore of PRE-EXISTING, untouched behaviour, not of
-    // anything this phase changed.
+    // kotlinc compiles `suspend (Int) -> String` to `kotlin.jvm.functions.Function2<Int, Continuation<String>, Any?>`.
+    // The metadata front end reads that arity-bumped type; the IR front end sees the pre-lowering
+    // `kotlin.coroutines.SuspendFunction1<Int, String>`, which has no class file, and maps it to the same shape.
 
     @Test
-    fun `SC4 -- IR front-end -- a suspend function TYPE parameter is the kotlin_coroutines SuspendFunctionN classifier, unrefused and unmapped`() {
-        // This classifier has no real .class file on any classpath -- real kotlinc emits the arity-bumped
-        // `kotlin.jvm.functions.Function2` instead (pinned by `SuspendAbiGroundTruthTest`).
-        // `Scala3TypeMapping.isKotlinFunctionType()` checks `packageName == "kotlin"` and therefore does not
-        // match this `kotlin.coroutines` classifier; no `unrepresentableConstruct`/`unrepresentableReason`
-        // branch names it either, so it is passed through as if representable. This assertion PINS that
-        // pre-existing gap; it does not endorse it.
+    fun `SC4 -- IR front-end -- a suspend function TYPE parameter is the arity-bumped kotlin_Function2`() {
         val t = functionNamed(oracle, "higherOrder").valueParameters.single().type
-        t.packageName shouldEqual NES("kotlin.coroutines")
-        t.simpleName shouldEqual NES("SuspendFunction1")
-        t.typeArguments shouldHaveSize 2
+        t.packageName shouldEqual NES("kotlin")
+        t.simpleName shouldEqual NES("Function2")
+        t.typeArguments shouldHaveSize 3
+        t.typeArguments shouldExist { it.simpleName == NES("Continuation") }
     }
 
     @Test
-    fun `SC4 -- metadata front-end -- the same parameter is the arity-bumped kotlin_Function2, with the suspend bit dropped`() {
-        // Metadata stores the POST-transform representation (`KmType.isSuspend`'s own KDoc,
-        // kotlin/metadata/Attributes.kt:445-459, pinned 2.4.0). `MetadataTypeMapper`'s own
-        // `KOTLIN_FUNCTION_TYPE_CLASSIFIER = Regex("^kotlin/Function[0-9]+$")` MATCHES `kotlin/Function2`, so
-        // this silently becomes an ordinary function type and `KmType.isSuspend` is never read anywhere in
-        // this codebase. Usable-by-accident is not support.
+    fun `SC4 -- metadata front-end -- the same parameter is the arity-bumped kotlin_Function2`() {
         val t = functionNamed(metadata.module, "higherOrder").valueParameters.single().type
         t.packageName shouldEqual NES("kotlin")
         t.simpleName shouldEqual NES("Function2")
@@ -117,22 +96,14 @@ class SuspendDetectionDifferentialTest {
     }
 
     @Test
-    fun `SC4 -- the two front-ends genuinely DISAGREE on this construct, and that disagreement is the finding`() {
+    fun `SC4 -- the two front-ends agree on a suspend function TYPE parameter`() {
         val ir = functionNamed(oracle, "higherOrder").valueParameters.single().type
         val md = functionNamed(metadata.module, "higherOrder").valueParameters.single().type
-        withClue(
-            "SC4 pins a real, honest divergence: if these ever agree, the boundary has moved and " +
-                "49-GATE-EVIDENCE.md's SC4 verdict must be re-derived rather than silently inherited",
-        ) {
-            md.dottedName shouldNotEqual ir.dottedName
-        }
-        // Control: an ordinary (non-suspend) higher-order parameter is NOT a source of divergence -- both
-        // front-ends already agree there, so the suspend case's divergence is shown to be specific to
-        // `suspend`, not an artifact of function types in general.
+        ir shouldEqual md
         val irOrd = functionNamed(oracle, "ordinaryHigherOrder").valueParameters.single().type
         val mdOrd = functionNamed(metadata.module, "ordinaryHigherOrder").valueParameters.single().type
         irOrd.dottedName shouldEqual NES("kotlin.Function1")
-        mdOrd.dottedName shouldEqual irOrd.dottedName
+        mdOrd shouldEqual irOrd
     }
 
     @Test

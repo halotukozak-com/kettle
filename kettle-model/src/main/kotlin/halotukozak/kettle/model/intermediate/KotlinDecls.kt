@@ -206,6 +206,28 @@ public data class KTypeRef(
         public fun arrayStarProjection(targetPackageName: NonEmptyString, targetSimpleName: NonEmptyString): KTypeRef? =
             if (targetPackageName == kotlinPkg && targetSimpleName == NES("Array")) STAR_PROJECTION else null
 
+        /**
+         * The type kotlinc compiles a `suspend (P1, ..., Pn) -> R` to: `kotlin.FunctionN+1` over the parameters, a
+         * `kotlin.coroutines.Continuation<R>` and `Any?`. The metadata front end reads this shape from the class
+         * file; the IR front end builds it here, since its `kotlin.coroutines.SuspendFunctionN` has no class file.
+         */
+        public fun suspendFunction(
+            parameterTypes: List<KTypeRef>,
+            returnType: KTypeRef,
+            isNullable: Boolean,
+        ): KTypeRef = KTypeRef(
+            Named(kotlinPkg),
+            NES("Function${parameterTypes.size + 1}"),
+            parameterTypes + KTypeRef(
+                Named(NES("kotlin.coroutines")),
+                NES("Continuation"),
+                [returnType],
+                isInterface = true,
+            ) + ANY.copy(isNullable = true),
+            isNullable,
+            isInterface = true,
+        )
+
         /** Reference to the type parameter named [name] of an enclosing declaration. */
         public fun typeParameter(name: NonEmptyString): KTypeRef = KTypeRef(TypeParam, name)
 
