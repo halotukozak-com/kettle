@@ -16,7 +16,7 @@ warning and a negative-control fixture, and is documented.
 | 242-02 | D1 `T` only inside a type argument (`as? List<T>`, `as? Array<T>`) | plugin | S-M | agent running (feat/plugin-typearg-mentions) |
 | 242-03 | IR `SuspendFunctionN` parameter has no class file: map to `FunctionN+1<..., Continuation<R>, Any?>` | plugin | M | next; must update the SC4 differential tests that pin the IR shape |
 | 242-04 | Plugin twins for the 10 jar-only `ifacedelegmeta-*` fixtures, `@JvmStatic` function in an object (koin), `kotlin.collections` supertype members | plugin (unverified) | S-M | next; tests first to find the real divergences |
-| 242-05 | D7 `when` with 3+ branches in an inlined lambda (switch heuristic) | plugin | S | after 242-02 (same file) |
+| 242-05 | D7 `when` with 3+ branches in an inlined lambda (switch heuristic) | plugin | S | PR #319 open; #313-#317 merged 2026-11-26 |
 | 242-06 | D2 object expression or non-inlined lambda holding a marker | plugin | M-L | design after 242-02/05: accept simple bodies, or one shared post-codegen rewriter |
 | 242-07 | D3 `typeOf` held by a suspend lambda | plugin | L | after 242-06, same root |
 | 242-08 | D6 reified callee in another module, suspend callee, `crossinline` (arrow `ErrorHandlers.catch`) | plugin | M-L | after 242-06; first verify the jar side links and runs |
@@ -30,3 +30,6 @@ Order: (a) refine the `when` rule in 242-05 to Int/String/enum-constant branches
 supertypes and simple operators; (c) non-inlined, crossinline and noinline lambdas; (d) suspend lambda holding `typeOf`;
 (e) post-compile verify step that fails the build with the rewriter's reason; (f) real-code sweep of arrow-optics-reflect and ktor.
 Stay refused: superclass generic in T, private access, capturing suspend lambdas. Unverified: Kotlin 2.0-2.3, sbt/Mill post-task hook.
+
+New jar-side gap (found in 242-05): derived-jar mode refuses a reified host with 2+ non-reified `is` checks after the reified one,
+even as a plain if/else-if chain; no switch in bytecode, skip reason not surfaced. Likely ReifiedClassVariantRewriter/AsmClassFacts. Slice 242-10.
