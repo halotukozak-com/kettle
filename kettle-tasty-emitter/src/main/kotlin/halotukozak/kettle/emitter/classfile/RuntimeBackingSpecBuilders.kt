@@ -333,8 +333,10 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // real-descriptor verification a concrete one does.
     val suspendMemberSpec = classDef
         ?.methods
-        ?.filter { it.suspendClause != null && it.synthesis == null && !it.valueClassMemberBridge }
-        ?.mapNotNull { def -> classMemberSuspendForwarder(def, host = rootInternalName) }
+        ?.filter {
+            it.suspendClause != null && it.synthesis == null && !it.valueClassMemberBridge &&
+                !it.bridgesGenericValueClass()
+        }?.mapNotNull { def -> classMemberSuspendForwarder(def, host = rootInternalName) }
         ?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
             SuspendForward(

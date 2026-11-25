@@ -42,7 +42,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
     // position erases to its underlying primitive/String; every other value-class shape (generic,
     // nullable, non-primitive underlying, nested) falls through to the unchanged unrepresentableReason
     // refusal.
-    val returnUnderlying = erasedUnderlying(returnType, ownerIsValueClass)
+    val returnUnderlying = erasedReturnUnderlying(ownerIsValueClass)
 
     // A suspend function delivers its result boxed through the Continuation, so a value-class return keeps
     // its boxed class instead of the erased underlying type.
@@ -217,7 +217,7 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
     val directBridgeReturn = !isAbstract &&
         (
             returnType.isDirectResult ||
-                returnType.isBridged() ||
+                bridgesReturn(returnType, ownerIsValueClass) ||
                 returnType.isNullableBridgedGenericValueClass
         )
     val directBridgeReturnNullable = directBridgeReturn && returnType.isNullableBridgedGenericValueClass
@@ -239,7 +239,7 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
     val directBridgeReceiver = !isAbstract &&
         (receiverType?.isDirectResult == true || receiverType?.isBridged() == true)
     val underlying = buildMap {
-        if (directBridgeReturnNullable || (directBridgeReturn && returnType.isBridged())) {
+        if (directBridgeReturnNullable || (directBridgeReturn && bridgesReturn(returnType, ownerIsValueClass))) {
             returnType.bridgedUnderlying?.let { put(Scala3DefDef.BRIDGE_RETURN, it) }
         }
         receiverType

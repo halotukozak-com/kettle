@@ -243,7 +243,65 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
         value shouldEqual "2|1|0"
     }
 
+    /**
+     * Both `fixedRate` overloads tick at their own period. A Duration of 100 ms reaching the Long host raw would
+     * wait days, and 100 L reaching the Duration host raw would be 50 ns, so the elapsed time tells them apart.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `fixedRate ticks at its period through both the Duration and the Long overload`(
+        @TempDir tmp: Path
+    ) {
+        val d = derive(tmp)
+        val derived = DerivedJarResult(derivedJar = d.jar, skipped = d.skipped, extraRuntimeJars = consumerRuntime)
+        val sources = mapOf(
+            "FixedRateConsumer.scala" to """
+                package kettle.consumer.arrowfx
+
+                import arrow.fx.coroutines.fixedRate
+                import halotukozak.kettle.runtime.{CoroutineSuspended, fromSuspend}
+                import kotlin.time.{DurationUnit, toDuration}
+                import kotlinx.coroutines.flow.{Flow, FlowKt}
+                import scala.concurrent.Future
+
+                object FixedRateConsumer {
+                  private def ticks(label: String, flow: Flow[Unit]): String = {
+                    val start = System.nanoTime()
+                    val fut = Future.fromSuspend[java.util.List[? <: Unit]] { c ?=>
+                      FlowKt.toList(FlowKt.take(flow, 3), new java.util.ArrayList[Unit](), c)
+                        .asInstanceOf[java.util.List[? <: Unit] | CoroutineSuspended]
+                    }
+                    val count = scala.concurrent.Await.result(fut, scala.concurrent.duration.DurationInt(30).seconds).size
+                    val elapsedMillis = (System.nanoTime() - start) / 1000000L
+                    s"${'$'}label:${'$'}count:${'$'}{elapsedMillis >= 250L && elapsedMillis < 20000L}"
+                  }
+
+                  def run(): String = {
+                    val period = 100L.toDuration(DurationUnit.MILLISECONDS)
+                    List(
+                      ticks("duration", fixedRate(period)),
+                      ticks("duration-undampened", fixedRate(period, false)),
+                      ticks("long", fixedRate(100L)),
+                    ).mkString("|")
+                  }
+                }
+            """.trimIndent(),
+        )
+        val value = ConsumerJarOracle.assertRoundTripsAgainst(
+            sources = sources,
+            outDir = tmp.resolve("arrowfx-fixedrate-out"),
+            derived = derived,
+            objectFqn = "kettle.consumer.arrowfx.FixedRateConsumer",
+            methodName = "run",
+            expected = FIXED_RATE_EXPECTED,
+        )
+        println("ARROWFX-FIXEDRATE: $value")
+        value shouldEqual FIXED_RATE_EXPECTED
+    }
+
     private companion object {
+        const val FIXED_RATE_EXPECTED = "duration:3:true|duration-undampened:3:true|long:3:true"
+
         const val EXIT_CASE_EXPECTED =
             "ExitCase\$Completed\$,Cancelled,Failure,Failure|Cancelled(exception=java.util.concurrent.CancellationException: c)"
     }

@@ -1,6 +1,7 @@
 package kettle.consumer.suspend
 
 import kettle.sample.Gate
+import kettle.sample.Meters
 import kettle.sample.Scaler
 import kettle.sample.scaled
 import kettle.sample.scaledLater
@@ -15,8 +16,8 @@ object SuspendDefaultConsumer {
   private def later(by: Option[Int]): String = {
     val gate = new Gate()
     val f = by match {
-      case Some(n) => Future.fromSuspend(scaledLater(3.0, gate, n))
-      case None    => Future.fromSuspend(scaledLater(3.0, gate))
+      case Some(n) => Future.fromSuspend(scaledLater(Meters(3.0), gate, n))
+      case None    => Future.fromSuspend(scaledLater(Meters(3.0), gate))
     }
     val completedOnReturn = f.isCompleted
     gate.open()
@@ -26,10 +27,10 @@ object SuspendDefaultConsumer {
   def run: String = {
     val s = new Scaler(2)
     List(
-      get(Future.fromSuspend(scaled(3.0))),
-      get(Future.fromSuspend(scaled(3.0, 4))),
-      get(Future.fromSuspend(s.scale(3.0))),
-      get(Future.fromSuspend(s.scale(3.0, 5))),
+      get(Future.fromSuspend(scaled(Meters(3.0)))),
+      get(Future.fromSuspend(scaled(Meters(3.0), 4))),
+      get(Future.fromSuspend(s.scale(Meters(3.0)))),
+      get(Future.fromSuspend(s.scale(Meters(3.0), 5))),
       later(None),
       later(Some(5))
     ).mkString("|")

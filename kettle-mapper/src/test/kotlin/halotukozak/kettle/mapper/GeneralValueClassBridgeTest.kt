@@ -127,6 +127,54 @@ class GeneralValueClassBridgeTest {
             }
         }
 
+    @TestFactory
+    fun `a suspend function with a defaulted parameter keeps the value class at its parameter and receiver`() =
+        BRIDGED_FAMILIES.map { (label, type) ->
+            DynamicTest.dynamicTest(label) {
+                val function = fn(type, isSuspend = true, hasDefault = true).copy(returnType = KTypeRef.STRING)
+                val methods = mapAll(function)
+                val primary = methods.single { it.synthesis == null }
+                primary.params.single().type shouldEqual type.toScala3()
+                primary.receiverParam?.type shouldEqual type.toScala3()
+                primary.directBridgeParamIndices shouldEqual setOf(0)
+                primary.directBridgeReceiver.shouldBeTrue()
+                primary.directBridgeReturn.shouldBeFalse()
+                primary.valueClassMangledHost.shouldBeTrue()
+                val sibling = methods.single { it.synthesis is Scala3DefaultForward }
+                sibling.receiverParam?.type shouldEqual type.toScala3()
+                (sibling.synthesis as Scala3DefaultForward).droppedDirectResultIndices shouldEqual setOf(0)
+            }
+        }
+
+    @TestFactory
+    fun `a defaulted suspend function returning a value class keeps erasing to the underlying type`() =
+        BRIDGED_FAMILIES.map { (label, type) ->
+            DynamicTest.dynamicTest(label) {
+                val def = map(fn(type, isSuspend = true, hasDefault = true))
+                def.params.single().type shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3()
+                def.directBridgeParamIndices shouldEqual emptySet()
+                def.directBridgeReceiver.shouldBeFalse()
+            }
+        }
+
+    @TestFactory
+    fun `a defaulted member of a value class keeps a value class parameter`() = BRIDGED_FAMILIES.map { (label, type) ->
+        DynamicTest.dynamicTest(label) {
+            val owner = valueClass("kettle.sample", "Owner", KTypeRef.LONG)
+            val function = KFunctionDecl(
+                NES("f"),
+                KTypeRef.STRING,
+                valueParameters = [KValueParam(NES("p"), type, hasDefault = true)],
+            )
+            function.bridgesParameter(function.valueParameters.single(), ownerIsValueClass = true).shouldBeTrue()
+            function
+                .copy(isSuspend = true)
+                .bridgesParameter(function.valueParameters.single(), ownerIsValueClass = true)
+                .shouldBeFalse()
+            owner.isBridgedNonGenericValueClass.shouldBeTrue()
+        }
+    }
+
     @Test
     fun `a nested chain of value classes is bridged as its direct class over the root underlying type`() {
         val def = map(fn(CHAINED))
