@@ -206,7 +206,7 @@ internal object AsmClassFacts {
         }
 
         is MethodInsnNode -> {
-            !isReifiedMarker() || isSimpleMarker()
+            !isReifiedMarker() || markerKind() in SIMPLE_MARKER_KINDS
         }
 
         is FieldInsnNode -> {
@@ -309,15 +309,6 @@ internal object AsmClassFacts {
 
     private fun MethodInsnNode.isReifiedMarker(): Boolean = owner == INTRINSICS && name == REIFIED_MARKER
 
-    /**
-     * An is-check against `T?` must also accept null, which `Class.isInstance` rejects, so only the casts and
-     * `typeOf` may name a nullable parameter.
-     */
-    private fun MethodInsnNode.isSimpleMarker(): Boolean {
-        val kind = markerKind()
-        return kind in SIMPLE_MARKER_KINDS && (kind != IS_MARKER_KIND || markerName()?.endsWith("?") != true)
-    }
-
     /** The type parameter name the `ldc` before this marker call carries, `null` if computed. */
     private fun MethodInsnNode.markerName(): String? = (previousRealInsn() as? LdcInsnNode)?.cst as? String
 
@@ -359,8 +350,6 @@ internal object AsmClassFacts {
     /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
     private const val TYPE_OF_MARKER_KIND = 6
 
-    private const val IS_MARKER_KIND = 3
-
     /** `reifiedOperationMarker` kinds: 1 as-cast, 2 safe cast, 3 is-check, 4 class literal, 6 typeOf. */
-    private val SIMPLE_MARKER_KINDS = setOf(1, 2, IS_MARKER_KIND, 4, TYPE_OF_MARKER_KIND)
+    private val SIMPLE_MARKER_KINDS = setOf(1, 2, 3, 4, TYPE_OF_MARKER_KIND)
 }

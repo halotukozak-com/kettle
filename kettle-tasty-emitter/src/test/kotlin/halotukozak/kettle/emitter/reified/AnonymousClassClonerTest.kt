@@ -313,6 +313,26 @@ class AnonymousClassClonerTest {
         matcher.probe(null) shouldEqual "miss"
     }
 
+    @Test
+    fun `a suspend lambda holding a nullable is-check and its negation accepts null like the inlined original`() {
+        val cloned = variant("routeNullableIs", listOf("T"), listOf(CLASS_TAG))
+        val lambda = cloned.facade.call("routeNullableIs", tag(String::class.java)).shouldNotBeNull()
+
+        driveSuspend(lambda, null) shouldEqual "true:false"
+        driveSuspend(lambda, "s") shouldEqual "true:false"
+        driveSuspend(lambda, 1) shouldEqual "false:true"
+    }
+
+    @Test
+    fun `an anonymous class holding a nullable is-check in a when is cloned and keeps the null semantics`() {
+        val cloned = variant("nullableIsMatcher", listOf("T"), listOf(CLASS_TAG))
+        val matcher = cloned.facade.call("nullableIsMatcher", tag(Integer.TYPE)) as Probe
+
+        matcher.probe(null) shouldEqual "in"
+        matcher.probe(3) shouldEqual "in"
+        matcher.probe("s") shouldEqual "out"
+    }
+
     /** `route$1` after [change], answered to the rewriter in place of the compiled class. */
     private fun refusalOf(change: (ClassNode) -> Unit): String {
         val original = JvmInternalName(ORIGINAL_ROUTE)

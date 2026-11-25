@@ -1604,8 +1604,8 @@ class ReifiedClassVariantRewriterTest {
         strings.test(null) shouldEqual false
     }
 
-    @Test
-    fun `a nullable is-check marker is still refused`() {
+    /** `x is T?`: marker kind 3 named `T?`, then `instanceof Object`, as kotlinc emits it in the inline template. */
+    private fun nullableIsFacade(): Any {
         val nullableIs: Triple<String, String, MethodVisitor.() -> Unit> =
             Triple("isNullable", "(Ljava/lang/Object;)Z") {
                 visitInsn(Opcode.ICONST_0)
@@ -1616,8 +1616,31 @@ class ReifiedClassVariantRewriterTest {
                 visitInsn(Opcode.IRETURN)
             }
         val result = rewrite(hostWith(nullableIs), "isNullable", "(Ljava/lang/Object;)Z", "T")
-        result.shouldBeInstanceOf<Skip>()
-        result.reason shouldContain "T?"
+        result.shouldBeInstanceOf<Ok>()
+        return loadFacade(
+            "isNullable",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z",
+            result.ops,
+            Opcode.IRETURN,
+        )
+    }
+
+    @Test
+    fun `a nullable is-check answers true for null and isInstance otherwise like kotlinc dup ifnull instanceof`() {
+        val facade = nullableIsFacade()
+
+        facade.call("isNullable", null, tag(String::class.java)) shouldEqual true
+        facade.call("isNullable", "s", tag(String::class.java)) shouldEqual true
+        facade.call("isNullable", 1, tag(String::class.java)) shouldEqual false
+    }
+
+    @Test
+    fun `a nullable is-check on a primitive type parameter tests the boxed class`() {
+        val facade = nullableIsFacade()
+
+        facade.call("isNullable", null, tag(Int::class.javaPrimitiveType!!)) shouldEqual true
+        facade.call("isNullable", 3, tag(Int::class.javaPrimitiveType!!)) shouldEqual true
+        facade.call("isNullable", 3L, tag(Int::class.javaPrimitiveType!!)) shouldEqual false
     }
 
     private val classTagParameter = "Lscala/reflect/ClassTag;"

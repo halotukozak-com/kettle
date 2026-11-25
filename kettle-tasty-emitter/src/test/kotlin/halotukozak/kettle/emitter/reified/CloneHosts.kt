@@ -56,6 +56,19 @@ inline fun <reified T> safeMatcher(): Probe = object : Probe {
     override fun probe(x: Any?): Any? = (x as? T)?.let { "hit:$it" } ?: "miss"
 }
 
+/** A suspend lambda holding a nullable is-check (`x is T?`) and its negation. */
+inline fun <reified T> routeNullableIs(): suspend (Any?) -> String = { x ->
+    onAnotherThread((x is T?).toString() + ":" + (x !is T?))
+}
+
+/** An anonymous class whose method holds a nullable is-check inside a `when`. */
+inline fun <reified T> nullableIsMatcher(): Probe = object : Probe {
+    override fun probe(x: Any?): Any? = when (x) {
+        is T? -> "in"
+        else -> "out"
+    }
+}
+
 interface Probe {
     fun probe(x: Any?): Any?
 }

@@ -720,7 +720,7 @@ internal class AnonymousClassCloner(
             when {
                 kind == IS_KIND && opcode == Opcode.INSTANCEOF -> {
                     pendingKind = null
-                    out.isCheck { loadBoxed(pendingParameter) }
+                    out.isCheck(pendingNullable) { loadBoxed(pendingParameter) }
                 }
 
                 (kind == AS_KIND || kind == SAFE_AS_KIND) && opcode == Opcode.CHECKCAST -> {
@@ -885,7 +885,7 @@ internal class AnonymousClassCloner(
                 else -> {
                     pendingKind = kind
                     pendingParameter = parameter
-                    pendingNullable = kind == TYPE_OF_KIND && name.endsWith("?")
+                    pendingNullable = (kind == TYPE_OF_KIND || kind == IS_KIND) && name.endsWith("?")
                     if (kind == TYPE_OF_KIND) typeOfReached += parameter
                 }
             }
