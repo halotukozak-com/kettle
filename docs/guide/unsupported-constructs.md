@@ -381,13 +381,18 @@ overload but differs from it in the receiver or in a parameter type (Arrow's `cu
 `flattenOrAccumulate` beside `flattenNelOrAccumulate`, the `bindAll` members of its `Raise` classes and
 `Companion.zipOrAccumulate`) is not refused. Both overloads keep the Kotlin name, and the renamed one carries
 `@targetName` with its real JVM name, so Scala sees two ordinary overloads and each call reaches its own body
-(fixtures `jvmname-renamed-overload-target-name-jar`, `jvmname-renamed-suspend-function-overload-jar`,
-`jvmname-renamed-class-member-target-name-jar` and `jvmname-renamed-companion-member-target-name-jar`). The real
+(fixtures `jvmname-renamed-overload-target-name`, `jvmname-renamed-suspend-function-overload-jar`,
+`jvmname-renamed-class-member-target-name` and `jvmname-renamed-companion-member-target-name`, each also with a
+`-jar` twin except the suspend one). The real
 JVM name is then no longer a Scala member of its own, so Scala code calls the renamed overload by its Kotlin name,
 and the renamed overload's operator alias is not emitted. Kotlin rejects `@JvmName` on an open, abstract or
 overriding member, so a renamed member is never one that must repeat an inherited `@targetName`; such a member
 cannot reach this route. Its default-argument overloads are kept unless one erases like another declared
 overload, which is refused as an omitted default parameter.
+
+In compiler-plugin mode the pair `curried`/`curriedEffect` is derived from a jar only: the IR names a `suspend`
+function-typed parameter `kotlin.coroutines.SuspendFunctionN`, which has no class file, so a facade declaring one
+does not resolve in Scala (the jar front end sees the real `FunctionN+1` with a trailing `Continuation`).
 
 Diagnostic: `[member name collision with a synthesized member]`.
 

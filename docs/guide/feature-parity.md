@@ -188,7 +188,7 @@ Limits measured along the way, none of them specific to `expect`/`actual`:
   skipped with a located diagnostic and the property is kept.
 - An extension property with a receiver type is derived as an `extension` getter (and a `value_=` setter for a
   `var`); the earlier refusal of `ktor-client-core`'s `ProxyConfig.type` is lifted. An extension property with context
-  parameters is still skipped, and in compiler-plugin (IR) mode so is one whose accessor carries `@JvmName`.
+  parameters is still skipped. An accessor renamed with `@JvmName` is linked under its real name in both modes.
 - Only a class's primary constructor is exposed, so a public secondary `actual constructor` behind an
   `internal` primary one (`kotlinx-datetime`'s `FixedOffsetTimeZone`) is unreachable from Scala.
 - Every measurement is pinned to Kotlin 2.4.0, the Kotlin Gradle plugin 2.4.0 and Gradle 9.6.1.
