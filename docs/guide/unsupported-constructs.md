@@ -224,8 +224,9 @@ arguments) ships. Every non-generic, non-null value class
 keeps its own Scala type at a direct parameter, receiver or return position of a plain function, including one
 with defaulted parameters, whose default-argument overloads take the value class too. A `suspend` function
 with defaulted parameters keeps it at its parameter and receiver positions as well, unless it returns a value
-class. A `vararg` of one stays the array wrapper, and other `suspend`, abstract and `kotlin.Result` shapes stay
-erased, as do defaulted members of a value class itself. The
+class. A defaulted non-suspend member of a value class keeps a value-class parameter or return too. A `vararg`
+of one stays the array wrapper, and other `suspend`, abstract and `kotlin.Result` shapes stay erased, as does a
+defaulted `suspend` member of a value class. The
 unsigned types are not constructible from Scala (`UInt(5)` is rejected); a consumer obtains one from
 `kotlin.text.toUInt("5")()`, and a property such as `UInt.MAX_VALUE` stays an erased `Int`. A generic value class (`Box<T>`, also `Box<Box<String>>` and a bounded `Box<T : CharSequence>`)
 in a direct parameter, return or receiver position of a non-suspend, non-abstract function without defaulted

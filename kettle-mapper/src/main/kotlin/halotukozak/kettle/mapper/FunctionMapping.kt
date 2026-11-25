@@ -55,11 +55,16 @@ internal fun KFunctionDecl.bridgesPosition(type: KTypeRef, ownerIsValueClass: Bo
  * [genericValueClassBridgeable] for a non-generic value class, which also bridges in a function with defaulted
  * parameters: each default-argument overload unboxes it before calling kotlinc's `$default` host. That includes a
  * suspend function with defaulted parameters that does not return a value class, since the result arrives through
- * the Continuation (see [bridgesReturn]). A member of a value class keeps refusing that shape.
+ * the Continuation (see [bridgesReturn]). A member of a value class bridges it in a defaulted non-suspend member
+ * without a vararg.
  */
 private fun KFunctionDecl.nonGenericValueClassBridgeable(ownerIsValueClass: Boolean): Boolean =
     genericValueClassBridgeable(ownerIsValueClass) ||
-        (!ownerIsValueClass && !isAbstract && (!isSuspend || bridgeableSuspendShape))
+        if (ownerIsValueClass) {
+            !isSuspend && !isAbstract && valueParameters.none { it.isVararg }
+        } else {
+            !isAbstract && (!isSuspend || bridgeableSuspendShape)
+        }
 
 private val KFunctionDecl.bridgeableSuspendShape: Boolean
     get() = valueParameters.any { it.hasDefault } &&
