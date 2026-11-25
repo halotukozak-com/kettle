@@ -1016,7 +1016,7 @@ Plans:
 - [ ] 151-65-PLAN.md .. 151-69-PLAN.md — existing, executed from Phase 151 (referenced, not touched)
 - [ ] 209-01-PLAN.md — measurement: the mapper's refusal reason per reified function, emitted ClassTag variants per module (no PR)
 - [x] 209-02-PLAN.md — source lane: lambdas of inline callees count as host code (plugin-source 9 to 3)
-- [ ] 209-03-PLAN.md — reified members of a companion or object (design check first, gated on a decision)
+- [x] 209-03-PLAN.md — reified members of a companion or object (design check first, gated on a decision) — merged #297 (6f4fb661a), green main run 45588710623; SUMMARY lists deviations
 - [x] 209-04-PLAN.md — reified suspend functions (resilience 3 to 0, gated on a decision and a probe)
 - [ ] 209-05-PLAN.md — `as?` marker in the rewriter (optional, gated on a decision and a probe)
 - [ ] 209-06-PLAN.md — closure: final measurement, intended-negatives list, guard pins, docs
