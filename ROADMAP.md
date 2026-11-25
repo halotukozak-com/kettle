@@ -725,6 +725,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
 - [ ] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker.
 - [x] **Phase 236: ARROW-OBJECT-TYPE-01** (v0.32) — Kotlin object used as a type: extension functions and members on objects derive and are callable (user decision 2026-11-20; the refusal PR #251 was closed).
+- [ ] **Phase 242: PARITY-01** (v0.32) — plugin mode and jar mode derive the same surface: `@JvmName` accessors and renamed overloads, `T` inside type arguments, suspend function-typed parameters, delegation and `@JvmStatic` twins, `when` switch heuristic, marker-holding object expressions and suspend lambdas, cross-module reified callees; plan in `phases/242-plugin-jar-parity/242-PLAN.md` (user decision 2026-11-25).
 - [ ] **Phase 228: SUPPRESS-CENSUS-01** (v0.35) — census of every remaining suppress by rule and file, each classified removable by model change, removable by config, or irremovable, with the reason.
 - [ ] **Phase 229: SUPPRESS-REMOVE-01** (v0.35) — removal slices for the removable groups, test first, bytes unchanged, budget lowered with each slice.
 - [ ] **Phase 230: SUPPRESS-CLOSE-01** (v0.35) — closing census, the reason recorded for every suppress that stays, docs, closure.

@@ -1,0 +1,25 @@
+# Phase 242: PARITY-01 — Plugin mode and jar mode derive the same surface
+
+User decision 2026-11-25: "jednak zmaksymalizowac to parity". Evidence: scratchpad `parity/INVENTORY.md` (D1-D10).
+Shared mapper, model and emitter stay as they are; the work is in what each front end tells them.
+
+## Rules for every slice
+Test first (red for the real reason, then green), one fix PR per slice with a real-code fixture in both modes
+(`.kt`, `.scala`, `setup.properties`, `expected.check`, `-jar` twin where the jar side exists), reuse shared helpers,
+no new `@Suppress`, user merges. What is inherently impossible in IR (bytecode not visible) stays refused with a located
+warning and a negative-control fixture, and is documented.
+
+## Slices
+| Slice | Gap | Mode that lacks it | Size | Status |
+|---|---|---|---|---|
+| 242-01 | D4/D5 `@JvmName` on extension-property accessors and renamed overloads | plugin | S | PR #313 open; suspend-typed `curried` pair left refused |
+| 242-02 | D1 `T` only inside a type argument (`as? List<T>`, `as? Array<T>`) | plugin | S-M | agent running (feat/plugin-typearg-mentions) |
+| 242-03 | IR `SuspendFunctionN` parameter has no class file: map to `FunctionN+1<..., Continuation<R>, Any?>` | plugin | M | next; must update the SC4 differential tests that pin the IR shape |
+| 242-04 | Plugin twins for the 10 jar-only `ifacedelegmeta-*` fixtures, `@JvmStatic` function in an object (koin), `kotlin.collections` supertype members | plugin (unverified) | S-M | next; tests first to find the real divergences |
+| 242-05 | D7 `when` with 3+ branches in an inlined lambda (switch heuristic) | plugin | S | after 242-02 (same file) |
+| 242-06 | D2 object expression or non-inlined lambda holding a marker | plugin | M-L | design after 242-02/05: accept simple bodies, or one shared post-codegen rewriter |
+| 242-07 | D3 `typeOf` held by a suspend lambda | plugin | L | after 242-06, same root |
+| 242-08 | D6 reified callee in another module, suspend callee, `crossinline` (arrow `ErrorHandlers.catch`) | plugin | M-L | after 242-06; first verify the jar side links and runs |
+| 242-09 | Closing census: re-run the inventory, document what stays different and why, update feature-parity.md | both | S | last |
+
+Intended negatives (no work): D8 multi-file facade grouping in the oracle, line numbers, `permittedSubclasses`.
