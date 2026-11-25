@@ -746,6 +746,15 @@ internal class IrModuleExtractor {
             } else {
                 arguments.mapNotNull { argument -> argument.typeOrNull?.let { callRecursive(it) } }
             }
+            val isSuspendFunction = ownPackage?.toString() == "kotlin.coroutines" &&
+                classId.relativeClassName.asString().startsWith("SuspendFunction")
+            if (isSuspendFunction) {
+                return@DeepRecursiveFunction KTypeRef.suspendFunction(
+                    parameterTypes = typeArguments.dropLast(1),
+                    returnType = typeArguments.last(),
+                    isNullable = isNullable(),
+                )
+            }
             return@DeepRecursiveFunction KTypeRef(
                 packageName = ownPackage,
                 simpleName = NES(classId.relativeClassName.asString()),
