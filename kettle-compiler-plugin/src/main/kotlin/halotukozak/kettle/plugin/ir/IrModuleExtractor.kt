@@ -56,6 +56,7 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
+import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
@@ -489,6 +490,7 @@ internal class IrModuleExtractor {
             location = function.locationIn(file),
             isOperator = function.isOperator,
             isSuspend = function.isSuspend,
+            jvmMethodName = function.jvmNameAnnotation()?.takeIf { it != function.name.asString() }?.toNonEmptyOrNull(),
             // Only a value class's own member can compile static-only (measured: an ordinary interface
             // override or an Any member like equals/hashCode/toString always has a real instance twin) --
             // every other function keeps the default `true` unconditionally.
@@ -538,8 +540,7 @@ internal class IrModuleExtractor {
      * An ordinary property becomes a [KPropertyDecl]. An extension property has no property shape, so it becomes
      * the getter, and for a `var` the setter, it compiles to (see [extensionPropertyAccessors]); its own type
      * parameters live on those accessor functions in IR, so they stay on the declaration and never need an
-     * enclosing class to be qualified against. An extension property whose accessor carries `@JvmName` is
-     * skipped: the real name is not read from IR here.
+     * enclosing class to be qualified against. An accessor's `@JvmName` supplies its real compiled name.
      */
     private fun extractProperty(property: IrProperty, file: IrFile): PropertyExtraction =
         if (property.hasExtensionReceiver()) {
@@ -552,15 +553,14 @@ internal class IrModuleExtractor {
         val getter = property.getter ?: return []
         val receiver = getter.extensionReceiver() ?: return []
         val setter = property.setter
-        if (getter.hasJvmName() || setter?.hasJvmName() == true) return []
         val name = property.name.asString()
         return extensionPropertyAccessors(
             name = NES(name),
             receiver = KValueParam(name = receiverName(receiver, []), type = receiver.type.toKotlin()),
             typeParameters = getter.typeParameters.map { it.toKotlin() },
             type = getter.returnType.toKotlin(),
-            getterJvmName = JvmAbi.getterName(name).toNonEmpty(),
-            setterJvmName = setter?.let { JvmAbi.setterName(name).toNonEmpty() },
+            getterJvmName = (getter.jvmNameAnnotation() ?: JvmAbi.getterName(name)).toNonEmpty(),
+            setterJvmName = setter?.let { (it.jvmNameAnnotation() ?: JvmAbi.setterName(name)).toNonEmpty() },
             isAbstract = property.modality == Modality.ABSTRACT,
             visibility = property.visibility.toKVisibility(),
             location = property.locationIn(file),
@@ -607,9 +607,10 @@ internal class IrModuleExtractor {
 
     private fun IrProperty.hasExtensionReceiver(): Boolean = (getter ?: setter)?.extensionReceiver() != null
 
-    /** True when this accessor carries `@kotlin.jvm.JvmName`, so its real compiled name differs from the default. */
-    private fun IrSimpleFunction.hasJvmName(): Boolean =
-        annotations.any { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
+    /** The name given by `@kotlin.jvm.JvmName` on this function, or null when it carries none. */
+    private fun IrSimpleFunction.jvmNameAnnotation(): String? = annotations
+        .firstOrNull { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
+        ?.let { (it.arguments.firstOrNull() as? IrConst)?.value as? String }
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
     private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic() || getter?.hasJvmStatic() == true
