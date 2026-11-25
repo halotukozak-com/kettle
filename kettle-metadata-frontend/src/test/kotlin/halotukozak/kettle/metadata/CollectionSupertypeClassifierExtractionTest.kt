@@ -79,4 +79,23 @@ class CollectionSupertypeClassifierExtractionTest {
         sizeProperties shouldHaveSize 1
         sizeProperties.single().isOverride.shouldBeTrue()
     }
+
+    @Test
+    fun `ThrowableSubclass keeps kotlin Throwable as its superclass with zero unresolved-classifier diagnostic`() {
+        val (decl, diagnostics) = extract("kettle/collectionsupertype/ThrowableSubclass")
+
+        decl.superClass.shouldNotBeNull().let {
+            it.packageName shouldEqual NES("kotlin")
+            it.simpleName shouldEqual NES("Throwable")
+        }
+        diagnostics.all.filter { it.reason == "unresolved supertype classifier on the classpath" }.shouldBeEmpty()
+    }
+
+    @Test
+    fun `FunctionSubclass keeps kotlin Function1 as a superInterface with zero unresolved-classifier diagnostic`() {
+        val (decl, diagnostics) = extract("kettle/collectionsupertype/FunctionSubclass")
+
+        decl.superInterfaces.map { it.simpleName } shouldEqual listOf(NES("Function1"))
+        diagnostics.all.filter { it.reason == "unresolved supertype classifier on the classpath" }.shouldBeEmpty()
+    }
 }

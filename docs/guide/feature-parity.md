@@ -410,9 +410,11 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   directly AND is now assignable to the equivalent `java.util.*` interface from Scala — the
   supertype-classifier admission fix (see the "Engine fidelity and interop fixes" table above) closes both
   axes for these seven names, as a measured consequence of admitting the supertype candidate, not a second
-  mechanism. `kotlin.CharSequence` and
-  `kotlin.Function1` are dropped supertype classifiers the same way, but they are NOT part of that admitted
-  name list and remain broken on both axes — a separate, still-open residual.
+  mechanism. `kotlin.CharSequence` is a dropped supertype classifier the same way, but it is NOT part of that
+  admitted name list and remains broken on both axes — a separate, still-open residual. `kotlin.Throwable`
+  and `kotlin.Function0`..`kotlin.Function22` are admitted by name as well (a class extending `Throwable` extends
+  `java.lang.Throwable` and can be thrown and caught from Scala with its message and cause; a class implementing a
+  Kotlin function type extends the matching `kotlin.jvm.functions.FunctionN`).
 - **A delegated primitive-bound generic `var`'s setter throws `NoSuchMethodError`** (a bare, synthetic
   fixture shape: `interface Cell<T> { var value: T }`, `class IntCell(c: Cell<Int>) : Cell<Int> by c`).
   kotlinc's own specialized delegated getter for a primitive-bound generic property is boxed (confirmed
@@ -523,8 +525,9 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   `encode`/`decode`) works end to end. The library-wide refusal count of 11 `mapperUnsupported` entries was taken
   before generic value classes derived and is now lower: the remaining entries were not re-measured:
   2 suspend functions with a default-valued parameter, 1 reified type parameter and the 4 vararg-not-last entries
-  covered below. `QueryResult` itself derives as a sealed type with no refusal of its own. The metadata front-end
-  also reports an unresolved `kotlin/Throwable` supertype classifier. Measured on Scala 3.9.0; construction is not yet fixed. The 4 vararg-not-last entries and the 2
+  covered below. `QueryResult` itself derives as a sealed type with no refusal of its own. Construction is not yet
+  fixed (measured on Scala 3.9.0). The unresolved `kotlin/Throwable` supertype classifier the metadata front-end
+  used to report is admitted since. The 4 vararg-not-last entries and the 2
   suspend-with-default entries are lifted since (see the entries below).
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/SqldelightRuntimeRealLibraryConsumerProofTest.kt`)
 - **A Scala class cannot yet usefully implement SQLDelight's `SqlDriver` / `QueryResult` interfaces** (the

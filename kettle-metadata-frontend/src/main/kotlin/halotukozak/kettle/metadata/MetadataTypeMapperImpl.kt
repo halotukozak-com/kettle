@@ -117,7 +117,7 @@ private val KOTLIN_BUILTIN_CLASSIFIERS: Set<ClassName> = [
  * [KOTLIN_BUILTIN_CLASSIFIERS] -- a set literal cannot express 23 near-identical names cleanly, hence a
  * regex sibling instead.
  */
-private val KOTLIN_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/Function[0-9]+$")
+internal val KOTLIN_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/Function[0-9]+$")
 
 /**
  * `kotlin/reflect/KFunction0` .. `kotlin/reflect/KFunction22` -- same no-`.class`-file shape as
