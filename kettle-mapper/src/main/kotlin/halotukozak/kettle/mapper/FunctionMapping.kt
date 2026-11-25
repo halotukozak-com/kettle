@@ -53,11 +53,24 @@ internal fun KFunctionDecl.bridgesPosition(type: KTypeRef, ownerIsValueClass: Bo
 
 /**
  * [genericValueClassBridgeable] for a non-generic value class, which also bridges in a function with defaulted
- * parameters: each default-argument overload unboxes it before calling kotlinc's `$default` host. A member of a
- * value class keeps refusing that shape.
+ * parameters: each default-argument overload unboxes it before calling kotlinc's `$default` host. That includes a
+ * suspend function with defaulted parameters that does not return a value class, since the result arrives through
+ * the Continuation (see [bridgesReturn]). A member of a value class keeps refusing that shape.
  */
 private fun KFunctionDecl.nonGenericValueClassBridgeable(ownerIsValueClass: Boolean): Boolean =
-    genericValueClassBridgeable(ownerIsValueClass) || (!ownerIsValueClass && !isSuspend && !isAbstract)
+    genericValueClassBridgeable(ownerIsValueClass) ||
+        (!ownerIsValueClass && !isAbstract && (!isSuspend || bridgeableSuspendShape))
+
+private val KFunctionDecl.bridgeableSuspendShape: Boolean
+    get() = valueParameters.any { it.hasDefault } &&
+        Scala3TypeMapping.tableStakesValueClassUnderlying(returnType) == null
+
+/**
+ * [bridgesPosition] for the return type. A suspend function delivers its result through the Continuation, so a
+ * non-generic value-class return keeps its boxed class there instead of being bridged.
+ */
+internal fun KFunctionDecl.bridgesReturn(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
+    bridgesPosition(type, ownerIsValueClass) && !(isSuspend && type.isBridgedNonGenericValueClass)
 
 /**
  * [bridgesPosition] for the value parameter [param]. A vararg of a non-generic value class is the class's own
@@ -71,6 +84,14 @@ internal fun KFunctionDecl.bridgesParameter(param: KValueParam, ownerIsValueClas
 /** [Scala3TypeMapping.tableStakesValueClassUnderlying] except where this function bridges [type]. */
 internal fun KFunctionDecl.erasedUnderlying(type: KTypeRef, ownerIsValueClass: Boolean): Scala3TypeRef? =
     if (bridgesPosition(type, ownerIsValueClass)) null else Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+
+/** [erasedUnderlying] for the return type, see [bridgesReturn]. */
+internal fun KFunctionDecl.erasedReturnUnderlying(ownerIsValueClass: Boolean): Scala3TypeRef? =
+    if (bridgesReturn(returnType, ownerIsValueClass)) {
+        null
+    } else {
+        Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
+    }
 
 /** [erasedUnderlying] for the value parameter [param]. */
 internal fun KFunctionDecl.erasedParameterUnderlying(param: KValueParam, ownerIsValueClass: Boolean): Scala3TypeRef? =

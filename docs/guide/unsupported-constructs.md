@@ -222,9 +222,10 @@ generic, nullable and nested positions, unsigned types, `kotlin.Result`, functio
 defaulted parameter or a bare type-parameter return, generic value classes constructed and used as type
 arguments) ships. Every non-generic, non-null value class
 keeps its own Scala type at a direct parameter, receiver or return position of a plain function, including one
-with defaulted parameters, whose default-argument overloads take the value class too; a `vararg` of one stays
-the array wrapper, and `suspend`, abstract and `kotlin.Result` shapes stay erased, as do defaulted members of a
-value class itself. The
+with defaulted parameters, whose default-argument overloads take the value class too. A `suspend` function
+with defaulted parameters keeps it at its parameter and receiver positions as well, unless it returns a value
+class. A `vararg` of one stays the array wrapper, and other `suspend`, abstract and `kotlin.Result` shapes stay
+erased, as do defaulted members of a value class itself. The
 unsigned types are not constructible from Scala (`UInt(5)` is rejected); a consumer obtains one from
 `kotlin.text.toUInt("5")()`, and a property such as `UInt.MAX_VALUE` stays an erased `Int`. A generic value class (`Box<T>`, also `Box<Box<String>>` and a bounded `Box<T : CharSequence>`)
 in a direct parameter, return or receiver position of a non-suspend, non-abstract function without defaulted
@@ -348,11 +349,13 @@ the rest of the declaration ships.
   mangling the value-class host, but both reach Scala with one signature. The `Long` overload is kept, the
   value-class overload is skipped together with its default-argument overloads, and one warning names the
   function (`ValueClassOverloadCollisionTest`). This holds where the value-class parameter cannot keep its own
-  type: a `suspend` function or an abstract member. A plain function takes the real value class (any
-  non-generic, non-null `@JvmInline` value class, `kotlin.time.Duration` and the unsigned types included) at
-  its direct parameter, receiver and return positions, also when it has defaulted parameters (Arrow's
-  `fixedRate(Long, ...)` beside `fixedRate(Duration, ...)`), so the two overloads stay distinct and both are
-  kept together with their default-argument overloads.
+  type: a `suspend` function without defaulted parameters (kotlinx-coroutines' `delay(Long)` beside
+  `delay(Duration)`), a defaulted `suspend` function returning a value class, or an abstract member. A plain
+  function takes the real value class (any non-generic, non-null `@JvmInline` value class, `kotlin.time.Duration`
+  and the unsigned types included) at its direct parameter, receiver and return positions, also when it has
+  defaulted parameters (Arrow's `fixedRate(Long, ...)` beside `fixedRate(Duration, ...)`), and so does a
+  defaulted `suspend` function at its parameter and receiver positions. The two overloads then stay distinct and
+  both are kept together with their default-argument overloads.
 - A top-level, extension or member function renamed with `@JvmName` whose function-typed parameters differ from
   another overload of the same name only in their result type, such as kotlinx-coroutines'
   `debounce((T) -> Long)` beside `@JvmName("debounceDuration") debounce((T) -> Duration)`. Kotlin keeps them

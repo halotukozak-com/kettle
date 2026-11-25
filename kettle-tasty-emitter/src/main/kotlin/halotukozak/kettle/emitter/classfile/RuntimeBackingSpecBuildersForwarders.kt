@@ -434,7 +434,9 @@ internal fun buildDirectBoxBridge(
         val varargDescriptors = VarargOverloadDisambiguation
             .descriptorsOf(def)
             ?.takeIf { it.varargElementInternalName != null }
-        val descriptor = varargDescriptors?.facade ?: JvmDescriptors.methodDescriptor(all, def.returnType)
+        // A suspend def returns `T | CoroutineSuspended`, which erases to Object, and so does its real host.
+        val returnType = if (def.suspendClause != null) Scala3TypeRef.OBJECT else def.returnType
+        val descriptor = varargDescriptors?.facade ?: JvmDescriptors.methodDescriptor(all, returnType)
         val receiverOffset = def.contextParams.size
         val hostParamDescriptors = all.mapIndexed { index, type ->
             if (index in bridged) {
@@ -452,7 +454,7 @@ internal fun buildDirectBoxBridge(
             def.directBridgeUnderlying[Scala3DefDef.BRIDGE_RETURN]?.let(JvmDescriptors::descriptorOf)
                 ?: "Ljava/lang/Object;"
         } else {
-            JvmDescriptors.descriptorOf(def.returnType)
+            JvmDescriptors.descriptorOf(returnType)
         }
         val hostDescriptor = "(${hostParamDescriptors.joinToString("")})$hostReturnDescriptor"
         DirectBoxBridge(

@@ -158,7 +158,8 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
     // mismatch distinctly.
     val suspendForwarders = objectDef.methods.mapNullable { def ->
         assumeNotNull(def.suspendClause)
-        assume(def.synthesis == null)
+        // A suspend def bridging a value class is backed by its DirectBoxBridge below.
+        assume(def.synthesis == null && !def.bridgesGenericValueClass())
         val host = (def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName)
         assumeNotNull(host)
         val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
@@ -344,7 +345,8 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         )
     }
     val directBoxBridges = objectDef.methods.mapNullable { def ->
-        assume((def.synthesis == null || def.isBackedLikePrimary) && def.suspendClause == null)
+        assume(def.synthesis == null || def.isBackedLikePrimary)
+        assume(def.suspendClause == null || def.bridgesGenericValueClass())
         assume(
             def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver,
         )
