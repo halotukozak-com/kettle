@@ -95,7 +95,9 @@ fixed; what Kettle can still do is derive a different method.
   non-inline function, a `noinline` or `crossinline` parameter, an object expression, a call that delegates to
   another reified function, and a lambda holding a `when` with three or more branches (which may compile to a
   switch the rewrite cannot replay) stay refused in plugin mode; derived-jar mode reads the compiled bytes and
-  decides those exactly.
+  decides those exactly. An object expression whose method holds `as?` (arrow-optics-reflect's
+  `Reflection.instance`, a `Prism` over a reified subtype) is therefore derived from a jar only; the same body
+  as a direct host or inside an inlined lambda derives in both modes.
 - When the body of a static, non-suspend function asks for `typeOf<T>()` (directly, or `typeOf<T?>()`,
   `typeOf<List<T>>()`), Kettle derives a variant that takes `using KTypeOf[T]` from `kettle-runtime-reflect` in the
   place of the `ClassTag`; it erases to `kotlin.reflect.KType`. A consumer needs `kettle-runtime-reflect` on the

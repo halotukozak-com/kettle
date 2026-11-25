@@ -41,12 +41,12 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
     get() = reifiedUseScan()?.found
 
 /**
- * Whether every reified use in the body is one the bytecode rewrite handles: `is`, `!is` and `as` with the type
+ * Whether every reified use in the body is one the bytecode rewrite handles: `is`, `!is`, `as` and `as?` with the type
  * parameter itself as the operand, or a class reference to it. A lambda passed to a plain parameter of an inline
  * function is part of the body, because kotlinc inlines it; a smart cast to the type parameter and an unchecked
  * cast to a type that only mentions it in a type argument leave no marker. Anything the scan cannot classify from
  * IR (a call to another reified function, which may hide `typeOf`; a lambda that is not inlined or an object
- * expression, which kotlinc may regenerate; `as?`; the type parameter nested in a type argument; a `when` with
+ * expression, which kotlinc may regenerate; the type parameter nested in a type argument; a `when` with
  * three or more branches inside an inlined lambda, which may compile to a switch the rewrite cannot replay)
  * answers `false`. Delegation to a simple reified function is therefore only derived by the metadata front
  * end, which reads the inlined bytecode.
@@ -184,7 +184,12 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
     private companion object {
         const val MIN_SWITCH_BRANCHES = 3
         val TYPE_OF = FqName("kotlin.reflect.typeOf")
-        val SIMPLE_OPERATORS = setOf(IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF, IrTypeOperator.CAST)
+        val SIMPLE_OPERATORS = setOf(
+            IrTypeOperator.INSTANCEOF,
+            IrTypeOperator.NOT_INSTANCEOF,
+            IrTypeOperator.CAST,
+            IrTypeOperator.SAFE_CAST,
+        )
     }
 
     private val IrFunction.hasReifiedTypeParameter: Boolean

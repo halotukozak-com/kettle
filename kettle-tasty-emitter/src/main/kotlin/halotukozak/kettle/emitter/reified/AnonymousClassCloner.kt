@@ -20,10 +20,12 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.IS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.MARKER
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATION
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SAFE_AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.safeCast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.typeOfValue
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
@@ -704,6 +706,15 @@ internal class AnonymousClassCloner(
             out.visitLdcInsn(renamed ?: value)
         }
 
+        private fun replaceCast(kind: Int?, bound: JvmInternalName) {
+            pendingKind = null
+            if (bound != OBJECT && !mayReach(bound)) {
+                reject("a bound $bound, which is neither a platform or stdlib class nor a public class")
+            }
+            val boxed: MethodVisitor.() -> Unit = { loadBoxed(pendingParameter) }
+            if (kind == SAFE_AS_KIND) out.safeCast(bound, boxed) else out.cast(bound, boxed)
+        }
+
         override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
             val kind = pendingKind
             when {
@@ -712,12 +723,8 @@ internal class AnonymousClassCloner(
                     out.isCheck { loadBoxed(pendingParameter) }
                 }
 
-                kind == AS_KIND && opcode == Opcode.CHECKCAST -> {
-                    pendingKind = null
-                    if (typeName != OBJECT && !mayReach(typeName)) {
-                        reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
-                    }
-                    out.cast(typeName) { loadBoxed(pendingParameter) }
+                (kind == AS_KIND || kind == SAFE_AS_KIND) && opcode == Opcode.CHECKCAST -> {
+                    replaceCast(kind, typeName)
                 }
 
                 else -> {
@@ -861,8 +868,10 @@ internal class AnonymousClassCloner(
                     reject("a reified marker in a static method")
                 }
 
-                kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND, TYPE_OF_KIND) -> {
-                    reject("marker kind $kind for '$name' is not an is-check, as-cast, class literal or typeOf")
+                kind !in listOf(IS_KIND, AS_KIND, SAFE_AS_KIND, CLASS_LITERAL_KIND, TYPE_OF_KIND) -> {
+                    reject(
+                        "marker kind $kind for '$name' is not an is-check, as-cast, safe cast, class literal or typeOf",
+                    )
                 }
 
                 parameter < 0 -> {

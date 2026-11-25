@@ -351,5 +351,5 @@ internal object AsmClassFacts {
     private const val TYPE_OF_MARKER_KIND = 6
 
     /** `reifiedOperationMarker` kinds: 1 as-cast, 3 is-check, 4 class literal, 6 typeOf. */
-    private val SIMPLE_MARKER_KINDS = setOf(1, 3, 4, TYPE_OF_MARKER_KIND)
+    private val SIMPLE_MARKER_KINDS = setOf(1, 2, 3, 4, TYPE_OF_MARKER_KIND)
 }
