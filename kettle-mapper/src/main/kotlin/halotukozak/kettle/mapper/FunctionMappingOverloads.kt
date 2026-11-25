@@ -10,6 +10,7 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3Param
+import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.invoke
@@ -136,12 +137,16 @@ private val NonEmptyString.isUnaryOperatorAliasName: Boolean get() = startsWith(
 // unconditional `INVOKEVIRTUAL` to the real method, which is invalid bytecode against an
 // interface's own abstract member (needs `INVOKEINTERFACE`) -- unverified, out of this
 // alias's own narrow scope.
+// Also excludes an extension operator on a suspend function-typed receiver (`suspend () -> A`): the receiver is
+// pickled as `kotlin.coroutines.SuspendFunctionN` while kotlinc compiles it to `FunctionN+1` taking a trailing
+// `Continuation`, so no descriptor of the real method can be built from it and the alias would have no body.
 internal fun KFunctionDecl.synthesizeOperatorAlias(
     primary: Scala3DefDef,
     valueClassInSignature: Boolean,
 ): Scala3DefDef? = nullable {
     assume(!isAbstract && isOperator && !valueClassInSignature)
     assume(!primary.valueClassMemberBridge || primary.hasDirectBridge)
+    assume(primary.receiverParam?.type?.isSuspendFunctionType != true)
     val aliasName = KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name].nn()
     // A paramful `def unary_-(): Vec` rejects bare prefix `-v` ("must be called with () argument"; proof:
     // OperatorOverloadAcceptanceTest), so a unary alias drops its parameter clause -- except on an extension,
@@ -182,3 +187,6 @@ internal fun KFunctionDecl.synthesizeJvmNameAlias(primary: Scala3DefDef, realHos
     ifOrNull(!isAbstract && !isPropertyAccessor && !primary.valueClassMemberBridge && !realHostNameMangled) {
         jvmMethodName?.let { realJvmName -> primary.copy(name = realJvmName) }
     }
+
+private val Scala3TypeRef.isSuspendFunctionType: Boolean
+    get() = packageName?.toString() == "kotlin.coroutines" && simpleName.toString().startsWith("SuspendFunction")

@@ -373,7 +373,7 @@ public sealed interface RuntimeBackingSpec {
          * 3.x consumer (see the encoding table's own KDoc on [scalaJvmName]).
          */
         val name: NonEmptyString,
-        /** This new method's OWN descriptor — IDENTICAL to [realMethodName]'s real descriptor on [hostInternalName] (no receiver, no mask/dummy suffix: every parameter is always supplied). */
+        /** This new method's OWN descriptor — IDENTICAL to [realMethodName]'s real descriptor on [hostInternalName]: a member-extension operator's receiver is its leading parameter and a suspend one's trailing `Continuation` is included; no mask/dummy suffix (every parameter is always supplied). */
         val descriptor: Descriptor,
         /** JVM internal name of the class that declares the real [realMethodName] instance method kotlinc compiled — also the class [DefaultReceiverSource.ALOAD_THIS]/[DefaultReceiverSource.GETSTATIC_INSTANCE] read the receiver's static type from. */
         val hostInternalName: JvmInternalName,
