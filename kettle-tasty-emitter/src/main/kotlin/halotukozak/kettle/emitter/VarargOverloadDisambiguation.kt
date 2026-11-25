@@ -3,6 +3,7 @@
 package halotukozak.kettle.emitter
 
 import halotukozak.kettle.emitter.classfile.JvmDescriptors
+import halotukozak.kettle.emitter.classfile.isNestedArrayDescriptor
 import halotukozak.kettle.emitter.classfile.isObjectArrayDescriptor
 import halotukozak.kettle.emitter.classfile.isPrimitiveArrayDescriptor
 import halotukozak.kettle.model.scala3.Scala3DefDef
@@ -32,8 +33,9 @@ internal object VarargOverloadDisambiguation {
     data class ForwarderDescriptors(
         val facade: Descriptor,
         val host: Descriptor,
-        /** The element's internal name for a reference array, or the whole array descriptor (`[B`) for a
-         *  primitive array; null when the last parameter is not a repeated one. */
+        /** The element's internal name for a reference array, or the whole array descriptor (`[B`, `[[I`,
+         *  `[[Ljava/lang/String;`) when the elements are primitives or arrays; null when the last parameter
+         *  is not a repeated one. */
         val varargElementInternalName: JvmInternalName?,
     )
 
@@ -47,8 +49,9 @@ internal object VarargOverloadDisambiguation {
      * FACADE must declare the Seq shape while the REAL kotlinc host keeps its array shape; the vararg's own
      * array descriptor and element name stay scalac-mode (Kotlin forbids `Array<Nothing>`, so no Nothing
      * vararg element can ever reach this branch). Returns null when the vararg's own array descriptor is
-     * neither a reference array (`^\[L.+;$`, rebuilt with `ANEWARRAY`) nor a one-dimensional primitive
-     * array (`[B`, rebuilt with `NEWARRAY`) -- no forwarder can be emitted for it at all. `typeParamBounds` is computed internally, so no caller has to supply it.
+     * neither a reference array (`^\[L.+;$`, rebuilt with `ANEWARRAY`), a one-dimensional primitive
+     * array (`[B`, rebuilt with `NEWARRAY`) nor an array of arrays (`[[I`, rebuilt with `ANEWARRAY [I`) --
+     * no forwarder can be emitted for it at all. `typeParamBounds` is computed internally, so no caller has to supply it.
      *
      * A type parameter carrying a [halotukozak.kettle.model.scala3.Scala3TypeParam.scalaErasure] erases to it in the
      * FACADE descriptor and to its first bound in the HOST descriptor.
@@ -85,17 +88,21 @@ internal object VarargOverloadDisambiguation {
             ?: return ForwarderDescriptors(facadeOwn, host, null)
 
         val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
-        return ifOrNull(arrayDescriptor.isObjectArrayDescriptor || arrayDescriptor.isPrimitiveArrayDescriptor) {
+        return ifOrNull(
+            arrayDescriptor.isObjectArrayDescriptor ||
+                arrayDescriptor.isPrimitiveArrayDescriptor ||
+                arrayDescriptor.isNestedArrayDescriptor,
+        ) {
             val facade = JvmDescriptors.methodDescriptor(
                 leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing + tags,
                 effectiveReturn,
                 facadeBounds,
                 moduleSingletons = true,
             )
-            val element = if (arrayDescriptor.isPrimitiveArrayDescriptor) {
-                arrayDescriptor
-            } else {
+            val element = if (arrayDescriptor.isObjectArrayDescriptor) {
                 arrayDescriptor.removePrefix("[L").removeSuffix(";")
+            } else {
+                arrayDescriptor
             }
             ForwarderDescriptors(facade, host, JvmInternalName(element.toString()))
         }
@@ -184,12 +191,19 @@ internal object VarargOverloadDisambiguation {
         'D' to "Double",
     )
 
+    /** `java/lang/String` -> `String`, `[I` -> `Int`, `[[I` -> `IntArray`, `[[Ljava/lang/String;` -> `StringArray`. */
     private fun simpleElementName(internalName: JvmInternalName): String {
         val name = internalName.toString()
-        return if (internalName.isPrimitiveArrayDescriptor) {
-            PRIMITIVE_ELEMENT_NAMES.getValue(name[1])
+        if (!name.startsWith('[')) return simpleClassName(name)
+        val base = name.trimStart('[')
+        val baseName = if (base.length == 1) {
+            PRIMITIVE_ELEMENT_NAMES.getValue(base[0])
         } else {
-            name.substringAfterLast('/').substringAfterLast('$')
+            simpleClassName(base.removePrefix("L").removeSuffix(";"))
         }
+        return baseName + "Array".repeat(name.length - base.length - 1)
     }
+
+    private fun simpleClassName(internalName: String): String =
+        internalName.substringAfterLast('/').substringAfterLast('$')
 }

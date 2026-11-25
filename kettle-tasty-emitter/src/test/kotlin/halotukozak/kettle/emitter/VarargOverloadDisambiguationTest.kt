@@ -117,6 +117,56 @@ class VarargOverloadDisambiguationTest {
         names.values.toSet() shouldEqual setOf($$"sum$vararg$Byte", $$"sum$vararg$Short")
     }
 
+    @Test
+    fun `a vararg whose element is itself an array keeps the whole host array descriptor as its element`() {
+        fun rows(element: Scala3TypeRef, typeParams: List<Scala3TypeParam> = []) = Scala3DefDef(
+            name = NES("rows"),
+            returnType = Scala3TypeRef.INT,
+            typeParams = typeParams,
+            params = listOf(Scala3Param(NES("values"), Scala3TypeRef.array(element), isVararg = true)),
+        ).withStaticOwner()
+        val t = Scala3TypeRef.typeParam(NES("T"))
+
+        val shapes = listOf(
+            rows(Scala3TypeRef.array(Scala3TypeRef.INT)),
+            rows(Scala3TypeRef.array(Scala3TypeRef.STRING)),
+            rows(Scala3TypeRef.array(t), listOf(Scala3TypeParam(NES("T")))),
+            rows(Scala3TypeRef.array(Scala3TypeRef.array(Scala3TypeRef.INT))),
+        ).map { VarargOverloadDisambiguation.descriptorsOf(it).shouldNotBeNull() }
+
+        shapes.map { it.facade }.toSet() shouldEqual setOf(Descriptor("(Lscala/collection/immutable/Seq;)I"))
+        shapes.map { it.host } shouldEqual listOf(
+            Descriptor("([[I)I"),
+            Descriptor("([[Ljava/lang/String;)I"),
+            Descriptor("([[Ljava/lang/Object;)I"),
+            Descriptor("([[[I)I"),
+        )
+        shapes.map { it.varargElementInternalName } shouldEqual listOf(
+            JvmInternalName("[[I"),
+            JvmInternalName("[[Ljava/lang/String;"),
+            JvmInternalName("[[Ljava/lang/Object;"),
+            JvmInternalName("[[[I"),
+        )
+    }
+
+    @Test
+    fun `colliding vararg overloads over an element and an array of it get distinct names`() {
+        fun sum(element: Scala3TypeRef) = Scala3DefDef(
+            name = NES("sum"),
+            returnType = Scala3TypeRef.INT,
+            params = listOf(Scala3Param(NES("values"), Scala3TypeRef.array(element), isVararg = true)),
+        ).withStaticOwner()
+
+        val names = VarargOverloadDisambiguation.targetNames(
+            listOf(
+                sum(Scala3TypeRef.INT),
+                sum(Scala3TypeRef.array(Scala3TypeRef.INT)),
+                sum(Scala3TypeRef.array(Scala3TypeRef.STRING)),
+            ),
+        )
+        names.values.toSet() shouldEqual setOf($$"sum$vararg$Int", $$"sum$vararg$IntArray", $$"sum$vararg$StringArray")
+    }
+
     // Arrow's real sort(A, vararg A) shape: a leading bounded param plus a bounded vararg -- kotlinc erases
     // both the leading param and the vararg's own bracketed element to the bound, javap-measured.
     @Test
