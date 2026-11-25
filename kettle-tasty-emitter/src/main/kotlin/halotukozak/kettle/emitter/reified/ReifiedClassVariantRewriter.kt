@@ -16,11 +16,13 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.IS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.MARKER
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATION
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SAFE_AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.classOfType
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.safeCast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.typeOfValue
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
@@ -477,6 +479,14 @@ internal object ReifiedClassVariantRewriter {
                     ops += { it.cast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
+                pendingKind == SAFE_AS_KIND && opcode == Opcode.CHECKCAST -> {
+                    this.pendingKind = null
+                    if (typeName != OBJECT && !access.isTrusted(typeName) && !access.isPublicClass(typeName)) {
+                        reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
+                    }
+                    ops += { it.safeCast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
+                }
+
                 opcode == Opcode.NEW && needsClone(typeName) -> {
                     if (cloner.clone(typeName)) {
                         clonedCount++
@@ -601,8 +611,10 @@ internal object ReifiedClassVariantRewriter {
             lastLdc = null
             val parameterIndex = ReifiedMarkerOps.indexOfMarkerParameter(reified, name, kind)
             when {
-                kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND, TYPE_OF_KIND) ->
-                    reject("marker kind $kind for '$name' is not an is-check, as-cast, class literal or typeOf")
+                kind !in listOf(IS_KIND, AS_KIND, SAFE_AS_KIND, CLASS_LITERAL_KIND, TYPE_OF_KIND) ->
+                    reject(
+                        "marker kind $kind for '$name' is not an is-check, as-cast, safe cast, class literal or typeOf",
+                    )
 
                 parameterIndex < 0 ->
                     reject("the marker names '$name', which has no ClassTag or KType parameter ($reified)")

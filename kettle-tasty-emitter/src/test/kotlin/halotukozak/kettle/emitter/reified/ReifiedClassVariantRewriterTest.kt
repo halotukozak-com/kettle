@@ -1891,8 +1891,8 @@ class ReifiedClassVariantRewriterTest {
         }
 
     @Test
-    fun `the array, safe-cast and other marker kinds are still refused beside typeOf`() {
-        for (kind in listOf(0, 2, 5)) {
+    fun `the array and other marker kinds are still refused beside typeOf`() {
+        for (kind in listOf(0, 5)) {
             val result = rewrite(
                 hostWith(unsupportedKind(kind)),
                 "kind$kind",

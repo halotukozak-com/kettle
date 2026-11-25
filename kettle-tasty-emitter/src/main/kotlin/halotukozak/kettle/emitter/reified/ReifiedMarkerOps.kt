@@ -6,6 +6,7 @@ import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import org.objectweb.asm.Label
 
 /**
  * The instructions that stand in for a reified operation once its type is a `Class` held by the caller:
@@ -13,9 +14,12 @@ import halotukozak.kettle.util.NonEmptyString
  */
 internal object ReifiedMarkerOps {
     const val AS_KIND = 1
+    const val SAFE_AS_KIND = 2
     const val IS_KIND = 3
     const val CLASS_LITERAL_KIND = 4
     const val TYPE_OF_KIND = 6
+
+    private val NULLABLE_NAME_KINDS = setOf(AS_KIND, SAFE_AS_KIND, TYPE_OF_KIND)
 
     private val KTYPE = JvmInternalName("kotlin/reflect/KType")
     private val KCLASS = JvmInternalName("kotlin/reflect/KClass")
@@ -48,6 +52,24 @@ internal object ReifiedMarkerOps {
             Descriptor("(Ljava/lang/Object;)Ljava/lang/Object;"),
             false,
         )
+        if (bound != OBJECT) visitTypeInsn(Opcode.CHECKCAST, bound)
+    }
+
+    /**
+     * `x as? T`: leaves `x` when it is an instance of the boxed class and null otherwise, then `checkcast`s to [bound]
+     * (a bounded type parameter) so later bytecode keeps its static type. The stack holds the one value before and
+     * after, as the placeholder `checkcast` it replaces did.
+     */
+    fun MethodVisitor.safeCast(bound: JvmInternalName, loadBoxed: MethodVisitor.() -> Unit) {
+        val matched = Label()
+        visitInsn(Opcode.DUP)
+        loadBoxed()
+        visitInsn(Opcode.SWAP)
+        visitMethodInsn(Opcode.INVOKEVIRTUAL, CLASS, NES("isInstance"), Descriptor("(Ljava/lang/Object;)Z"), false)
+        visitJumpInsn(Opcode.IFNE, matched)
+        visitInsn(Opcode.POP)
+        visitInsn(Opcode.ACONST_NULL)
+        visitLabel(matched)
         if (bound != OBJECT) visitTypeInsn(Opcode.CHECKCAST, bound)
     }
 
@@ -105,8 +127,8 @@ internal object ReifiedMarkerOps {
     }
 
     /**
-     * The reified parameter a marker names: an as-cast to `T?` or a `typeOf<T?>()` names `T?`; `Class.cast` already
-     * lets null through and the `KType` is made nullable, so only these two accept the nullable spelling. `-1` when
+     * The reified parameter a marker names: an as-cast to `T?`, a safe cast to `T?` or a `typeOf<T?>()` names `T?`; the casts already
+     * let null through and the `KType` is made nullable, so only these accept the nullable spelling. `-1` when
      * the name is not a reified parameter.
      */
     fun indexOfMarkerParameter(
@@ -114,7 +136,7 @@ internal object ReifiedMarkerOps {
         name: String,
         kind: Int
     ): Int {
-        val plain = if (kind == AS_KIND || kind == TYPE_OF_KIND) name.removeSuffix("?") else name
+        val plain = if (kind in NULLABLE_NAME_KINDS) name.removeSuffix("?") else name
         return reified.indexOf(NES(plain))
     }
 }
