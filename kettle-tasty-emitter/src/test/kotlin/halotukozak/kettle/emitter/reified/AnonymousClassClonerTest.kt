@@ -294,10 +294,23 @@ class AnonymousClassClonerTest {
     }
 
     @Test
-    fun `a suspend lambda holding a marker kind the rewriter does not know is refused`() {
-        val result = rewrite("routeSafe", listOf("T"), setOf("T"))
+    fun `a suspend lambda holding a safe cast answers the value or null like the inlined original`() {
+        val cloned = variant("routeSafe", listOf("T"), listOf(KTYPE))
+        val lambda = cloned.facade.call("routeSafe", userType).shouldNotBeNull()
+        val user = CloneUser()
 
-        result.shouldBeInstanceOf<Skip>().reason shouldContain "marker kind 2"
+        driveSuspend(lambda, user) shouldEqual user
+        driveSuspend(lambda, "s") shouldEqual null
+    }
+
+    @Test
+    fun `an anonymous class holding a safe cast is cloned and keeps the null semantics`() {
+        val cloned = variant("safeMatcher", listOf("T"), listOf(CLASS_TAG))
+        val matcher = cloned.facade.call("safeMatcher", tag(CloneUser::class.java)) as Probe
+
+        matcher.probe(CloneUser()).toString() shouldContain "hit:"
+        matcher.probe("s") shouldEqual "miss"
+        matcher.probe(null) shouldEqual "miss"
     }
 
     /** `route$1` after [change], answered to the rewriter in place of the compiled class. */

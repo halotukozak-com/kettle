@@ -338,7 +338,7 @@ class ReifiedMarkerScanTest {
 
     @Test
     fun `a nested suspend lambda holding a marker kind that is not simple makes the host not simple`() {
-        nestedIsSimple(suspendLambda(markerKinds = listOf(3, 2))).shouldBeFalse()
+        nestedIsSimple(suspendLambda(markerKinds = listOf(3, 5))).shouldBeFalse()
     }
 
     @Test
@@ -510,10 +510,17 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a safe-cast marker is not simple`() {
+    fun `a safe-cast marker is simple`() {
         val bytes = hostClass { staticMethod("safe") { markerOfKindThenReturnArgument(2) } }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("safe"), Descriptor(ID_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("safe"), Descriptor(ID_DESC)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a marker of an unknown kind is not simple`() {
+        val bytes = hostClass { staticMethod("unknown") { markerOfKindThenReturnArgument(5) } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("unknown"), Descriptor(ID_DESC)).shouldBeFalse()
     }
 
     @Test

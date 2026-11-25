@@ -1517,6 +1517,93 @@ class ReifiedClassVariantRewriterTest {
             .shouldBeInstanceOf<ClassCastException>()
     }
 
+    /** `x as? T`: marker kind 2, then the placeholder `checkcast` to [bound]. */
+    private fun safeCastTo(bound: String): Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("safeCastTo", "(Ljava/lang/Object;)Ljava/lang/Object;") {
+            visitInsn(Opcode.ICONST_0)
+            visitVarInsn(Opcode.ISTORE, 1)
+            visitVarInsn(Opcode.ALOAD, 0)
+            marker(2, "T")
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName(bound))
+            visitInsn(Opcode.ARETURN)
+        }
+
+    private fun safeCastFacade(bound: String): Any {
+        val result =
+            rewrite(hostWith(safeCastTo(bound)), "safeCastTo", "(Ljava/lang/Object;)Ljava/lang/Object;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        return loadFacade(
+            "safeCastTo",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+            result.ops,
+            Opcode.ARETURN,
+        )
+    }
+
+    @Test
+    fun `a safe-cast variant returns the value for an instance and null otherwise`() {
+        val facade = safeCastFacade("java/lang/Object")
+
+        facade.call("safeCastTo", "s", tag(String::class.java)) shouldEqual "s"
+        facade.call("safeCastTo", 1, tag(String::class.java)) shouldEqual null
+        facade.call("safeCastTo", null, tag(String::class.java)) shouldEqual null
+    }
+
+    @Test
+    fun `a safe-cast on a primitive type parameter matches the boxed value`() {
+        val facade = safeCastFacade("java/lang/Object")
+
+        facade.call("safeCastTo", 3, tag(Int::class.javaPrimitiveType!!)) shouldEqual 3
+        facade.call("safeCastTo", 3L, tag(Int::class.javaPrimitiveType!!)) shouldEqual null
+    }
+
+    @Test
+    fun `a bounded safe-cast keeps the bound as the static type`() {
+        val facade = safeCastFacade("java/lang/Throwable")
+
+        val failure = IllegalStateException("x")
+        facade.call("safeCastTo", failure, tag(IllegalStateException::class.java)) shouldEqual failure
+        facade.call("safeCastTo", "s", tag(IllegalStateException::class.java)) shouldEqual null
+    }
+
+    /** `x as? T != null` inside the anonymous class, the shape of `Prism.getOrModify` in a regenerated object. */
+    private val safeCastMatcher: ByteArray = anonymousClass {
+        val absent = Label()
+        visitVarInsn(Opcode.ALOAD, 1)
+        marker(2, "T")
+        visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/lang/Object"))
+        visitJumpInsn(Opcode.IFNULL, absent)
+        visitInsn(Opcode.ICONST_1)
+        visitInsn(Opcode.IRETURN)
+        visitLabel(absent)
+        visitInsn(Opcode.ICONST_0)
+        visitInsn(Opcode.IRETURN)
+    }
+
+    @Test
+    fun `a host spawning an anonymous class that holds a safe-cast yields a clone that matches by class`() {
+        val result = rewriteMatcher(safeCastMatcher)
+        result.shouldBeInstanceOf<Ok>()
+        result.extraClasses.keys.toList() shouldEqual listOf(anonymousClone)
+
+        val cloneBytes = result.extraClasses.getValue(anonymousClone)
+        val verifyOutput = StringWriter()
+        CheckClassAdapter.verify(org.objectweb.asm.ClassReader(cloneBytes), false, PrintWriter(verifyOutput))
+        verifyOutput.toString().shouldBeBlank()
+
+        val facade = loadFacade(
+            "matcher",
+            "(Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+            result.ops,
+            Opcode.ARETURN,
+            result.extraClasses,
+        )
+        val strings = facade.call("matcher", tag(String::class.java))!!
+        strings.test("s") shouldEqual true
+        strings.test(1) shouldEqual false
+        strings.test(null) shouldEqual false
+    }
+
     @Test
     fun `a nullable is-check marker is still refused`() {
         val nullableIs: Triple<String, String, MethodVisitor.() -> Unit> =

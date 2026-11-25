@@ -48,8 +48,17 @@ inline fun <reified T> routeClass(): suspend (Any?) -> String = { x ->
     onAnotherThread((x is T).toString() + ":" + T::class.java.simpleName)
 }
 
-/** A suspend lambda holding a safe cast, a marker kind the rewriter does not know. */
+/** A suspend lambda holding a safe cast. */
 inline fun <reified T> routeSafe(): suspend (Any?) -> Any? = { x -> onAnotherThread(x as? T) }
+
+/** An anonymous class whose method holds a safe cast to the reified parameter. */
+inline fun <reified T> safeMatcher(): Probe = object : Probe {
+    override fun probe(x: Any?): Any? = (x as? T)?.let { "hit:$it" } ?: "miss"
+}
+
+interface Probe {
+    fun probe(x: Any?): Any?
+}
 
 /** A suspend lambda whose `typeOf` is nullable. */
 inline fun <reified T> routeNullable(): suspend () -> KType = { onAnotherThread(typeOf<T?>()) }
