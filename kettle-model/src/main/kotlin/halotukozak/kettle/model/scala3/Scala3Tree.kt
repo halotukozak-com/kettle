@@ -129,9 +129,16 @@ public sealed class Scala3TypeRef {
         override val aliasModule: String? get() = null
     }
 
+    /**
+     * [andAnyRef] marks a use as an `Array` element that pickles as `T & AnyRef`. kotlinc erases `Array<T>` to
+     * `Object[]` for every `T`, while scalac erases `Array[T]` to plain `Object` when `T` has no class bound, since
+     * `T` could then stand for a primitive; `Array[T & AnyRef]` erases to `Object[]` and still accepts any array
+     * of a reference type.
+     */
     public data class TypeParam(
         override val simpleName: NonEmptyString,
         override val typeArguments: List<Scala3TypeRef> = [],
+        val andAnyRef: Boolean = false,
     ) : Scala3TypeRef() {
         override val packageName: NonEmptyString? get() = null
         override val isTypeParamRef: Boolean get() = true
@@ -330,7 +337,7 @@ public sealed class Scala3TypeRef {
         ): Scala3TypeRef = invoke(packageName, simpleName, typeArguments, inEmptyPackage = packageName == null)
 
         public val NOTHING: Scala3TypeRef = TopLevel(scalaPkg, NES("Nothing"))
-        internal val ANY_REF: Scala3TypeRef = TopLevel(scalaPkg, NES("AnyRef"))
+        public val ANY_REF: Scala3TypeRef = TopLevel(scalaPkg, NES("AnyRef"))
 
         /** `scala.Array`'s element for a Kotlin `Array<*>`: it erases to `Object[]`, which bare `Array[?]` does not. */
         public val ANY_REF_WILDCARD: Scala3TypeRef = UpperBoundedWildcard(ANY_REF)
