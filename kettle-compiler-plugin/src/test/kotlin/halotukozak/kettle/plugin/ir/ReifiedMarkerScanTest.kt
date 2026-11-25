@@ -35,6 +35,30 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `a cast or class reference mentioning the type parameter only in a type argument leaves no marker`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            inline fun <reified T> safeList(x: Any?): List<T>? = x as? List<T>
+
+            inline fun <reified T> castArray(x: Any?): Array<T> = x as Array<T>
+
+            inline fun <reified T> arrayClass(): Any = Array<T>::class
+
+            inline fun <reified T> safeBare(x: Any?): T? = x as? T
+
+            inline fun <reified T> listAndBare(x: Any?): Pair<List<T>?, T?> = (x as? List<T>) to (x as? T)
+            """,
+        )
+        verdicts["safeList"] shouldEqual Verdict(holdsMarker = false, simple = false)
+        verdicts["castArray"] shouldEqual Verdict(holdsMarker = false, simple = false)
+        verdicts["arrayClass"] shouldEqual Verdict(holdsMarker = false, simple = false)
+        verdicts["safeBare"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["listAndBare"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
+
+    @Test
     fun `delegation to a same-module reified function with a simple body is simple`() {
         val verdicts = verdicts(
             """

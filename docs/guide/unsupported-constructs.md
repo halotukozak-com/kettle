@@ -102,9 +102,9 @@ fixed; what Kettle can still do is derive a different method.
   `Reflection.instance`, a `Prism` over a reified subtype) is therefore derived from a jar only; the same body
   as a direct host or inside an inlined lambda derives in both modes. A cast to `T?` (`as T?`, `as? T?`) and an
   is-check against `T?` (`x is T?`, `x !is T?`, a `when` branch) derive; the nullable is-check answers true for null
-  and `isInstance` otherwise, as kotlinc's own inlining does. A safe cast to a type that mentions `T` only as a type
-  argument (`as? List<T>`, `as? Array<T>`) leaves no marker, because kotlinc checks the erased class; plugin mode
-  still refuses it, and derived-jar mode treats it as an ordinary generic function.
+  and `isInstance` otherwise, as kotlinc's own inlining does. A cast or class reference to a type that mentions `T` only
+  as a type argument (`as? List<T>`, `as? Array<T>`, `Array<T>::class`) leaves no marker, because kotlinc uses the
+  erased class; both modes treat such a function as an ordinary generic function.
 - When the body of a static, non-suspend function asks for `typeOf<T>()` (directly, or `typeOf<T?>()`,
   `typeOf<List<T>>()`), Kettle derives a variant that takes `using KTypeOf[T]` from `kettle-runtime-reflect` in the
   place of the `ClassTag`; it erases to `kotlin.reflect.KType`. A consumer needs `kettle-runtime-reflect` on the

@@ -50,8 +50,7 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  * the callee's reified parameters must receive either a type that does not mention the caller's reified parameters
  * or exactly one of them, and the callee body must itself be simple under the inlined-lambda rules and reach no
  * `typeOf`. Anything the scan cannot classify from IR (a reified callee whose body is not visible, is suspend or
- * reaches `typeOf`; a lambda that is not inlined or an object expression, which kotlinc may regenerate; the type
- * parameter nested in a type argument; a `when` with three or more branches inside an inlined lambda, which may
+ * reaches `typeOf`; a lambda that is not inlined or an object expression, which kotlinc may regenerate; a `when` with three or more branches inside an inlined lambda, which may
  * compile to a switch the rewrite cannot replay) answers `false`.
  */
 internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
@@ -109,26 +108,15 @@ private class ReifiedUseScan(
     }
 
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
-        val operand = expression.typeOperand
-        val operandIsReified = operand.classifierOrNull in reified
-        val leavesNoMarker = when (expression.operator) {
-            IrTypeOperator.IMPLICIT_CAST -> operandIsReified
-            IrTypeOperator.CAST -> !operandIsReified
-            else -> false
-        }
-        if (operand.mentionsReified && !leavesNoMarker) {
+        if (expression.typeOperand.classifierOrNull in reified && expression.operator != IrTypeOperator.IMPLICIT_CAST) {
             found = true
-            unclassifiable = unclassifiable || !operandIsReified || expression.operator !in SIMPLE_OPERATORS
+            unclassifiable = unclassifiable || expression.operator !in SIMPLE_OPERATORS
         }
         return super.visitTypeOperator(expression)
     }
 
     override fun visitClassReference(expression: IrClassReference): IrExpression {
-        val type = expression.classType
-        if (type.mentionsReified) {
-            found = true
-            unclassifiable = unclassifiable || type.classifierOrNull !in reified
-        }
+        if (expression.classType.classifierOrNull in reified) found = true
         return super.visitClassReference(expression)
     }
 
