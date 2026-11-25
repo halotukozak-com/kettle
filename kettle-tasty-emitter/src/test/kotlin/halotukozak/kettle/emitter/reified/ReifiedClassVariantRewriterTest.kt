@@ -1081,6 +1081,121 @@ class ReifiedClassVariantRewriterTest {
         module.call("isA", 1, tag(String::class.java)) shouldEqual false
     }
 
+    /**
+     * A host class `kettle/sample/Comp` with a static `INSTANCE` and two final instance methods:
+     * `yes()Z` returning true and `isA(Object)Z`, whose body is an is-check on its argument that then asks
+     * `this.yes()`, so it only verifies when `this` is a real `Comp`.
+     */
+    private fun instanceHost(): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        val comp = JvmInternalName("kettle/sample/Comp")
+        visit(
+            ClassFileVersion.V1_8,
+            AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+            comp,
+            superName = JvmInternalName("java/lang/Object"),
+        )
+        visitField(
+            AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
+            NES("INSTANCE"),
+            Descriptor("Lkettle/sample/Comp;"),
+        )
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
+            visitCode()
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                JvmInternalName("java/lang/Object"),
+                NES("<init>"),
+                Descriptor("()V"),
+                false,
+            )
+            visitInsn(Opcode.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), Descriptor("()V")).shouldNotBeNull()) {
+            visitCode()
+            visitTypeInsn(Opcode.NEW, comp)
+            visitInsn(Opcode.DUP)
+            visitMethodInsn(Opcode.INVOKESPECIAL, comp, NES("<init>"), Descriptor("()V"), false)
+            visitFieldInsn(Opcode.PUTSTATIC, comp, NES("INSTANCE"), Descriptor("Lkettle/sample/Comp;"))
+            visitInsn(Opcode.RETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        with(
+            visitMethod(AccessFlag.PUBLIC or AccessFlag.FINAL, NES("yes"), Descriptor("()Z")).shouldNotBeNull(),
+        ) {
+            visitCode()
+            visitInsn(Opcode.ICONST_1)
+            visitInsn(Opcode.IRETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        with(
+            visitMethod(AccessFlag.PUBLIC or AccessFlag.FINAL, NES("isA"), Descriptor("(Ljava/lang/Object;)Z"))
+                .shouldNotBeNull(),
+        ) {
+            visitCode()
+            visitVarInsn(Opcode.ALOAD, 1)
+            marker(3, "T")
+            visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
+            visitVarInsn(Opcode.ISTORE, 2)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKEVIRTUAL, comp, NES("yes"), Descriptor("()Z"), false)
+            visitVarInsn(Opcode.ILOAD, 2)
+            visitInsn(Opcode.IAND)
+            visitInsn(Opcode.IRETURN)
+            visitMaxs(0, 0)
+            visitEnd()
+        }
+        visitEnd()
+        toByteArray()
+    }
+
+    @Test
+    fun `the module facade backs a final instance host through its INSTANCE and keeps this pointing at it`() {
+        val forwarder = RuntimeBackingSpec.Forwarder(
+            name = NES("isA"),
+            descriptor = Descriptor("(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z"),
+            hostInternalName = JvmInternalName("kettle/sample/Comp"),
+            hostIsStatic = false,
+            hostDescriptor = Descriptor("(Ljava/lang/Object;)Z"),
+            reifiedClassParams = [NES("T")],
+        )
+        val spec = RuntimeBackingSpec.ModuleFacade(
+            rootInternalName = JvmInternalName("kettle/sample/Comp"),
+            moduleInternalName = JvmInternalName("kettle/sample/Comp\$Facade"),
+            simpleName = NES("Comp"),
+            facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
+        )
+        val hostBytes = instanceHost()
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+            ifOrNull(host.toString() == "kettle/sample/Comp") {
+                hostBytes
+            }
+        }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
+        result.value.skippedMembers.shouldBeEmpty()
+
+        val verifyOutput = StringWriter()
+        CheckClassAdapter.verify(
+            org.objectweb.asm.ClassReader(result.value.moduleBytes),
+            false,
+            PrintWriter(verifyOutput),
+        )
+        verifyOutput.toString().shouldBeBlank()
+
+        val loader = InMemoryClassLoader(
+            "kettle/sample/Comp" to hostBytes,
+            "kettle/sample/Comp\$Facade" to result.value.moduleBytes,
+            parent = javaClass.classLoader,
+        )
+        val module = Class.forName("kettle.sample.Comp\$Facade", true, loader).getField("MODULE\$").get(null)
+        module.call("isA", "s", tag(String::class.java)) shouldEqual true
+        module.call("isA", 1, tag(String::class.java)) shouldEqual false
+    }
+
     @Test
     fun `the module facade backs a reified default overload through the rewritten default bridge and the sidecar keeps it`() {
         val full = RuntimeBackingSpec.Forwarder(

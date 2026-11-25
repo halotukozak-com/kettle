@@ -1,8 +1,11 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
+import halotukozak.kettle.model.intermediate.KObject
+import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
@@ -275,5 +278,39 @@ class ReifiedTypeParameterMappingTest {
         )
 
         mapTop(fn).unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+    }
+
+    private fun mapMember(fn: KFunctionDecl, shape: halotukozak.kettle.model.intermediate.KClassShape) = KModule(
+        [KFileDecl(PKG, NES("Host.kt"), classes = [KClassDecl(PKG, NES("Host"), shape, functions = [fn])])],
+    ).mapped()
+
+    @Test
+    fun `a simple-marker reified member of an object maps with its evidence parameter and is not refused`() {
+        val result = mapMember(isA(simple = true).copy(reifiedKTypeParameterNames = [NES("T")]), KObject())
+
+        result.unsupported.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+        method.jvmOwnerIsStatic shouldEqual false
+        method.reifiedClassParams shouldEqual [NES("T")]
+        method.reifiedKTypeParams shouldEqual [NES("T")]
+    }
+
+    @Test
+    fun `a suspend reified member of an object is still refused`() {
+        val result = mapMember(isA(simple = true, isSuspend = true), KObject())
+
+        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+    }
+
+    @Test
+    fun `a simple-marker reified member of an ordinary class is still refused`() {
+        val result = mapMember(isA(simple = true), KPlainClass())
+
+        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
     }
 }

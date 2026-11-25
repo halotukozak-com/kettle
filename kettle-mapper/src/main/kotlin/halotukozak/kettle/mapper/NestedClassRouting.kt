@@ -603,7 +603,7 @@ internal fun mapObjectDef(
         val methods = decl.functions
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
-            .flatMap { it.toScala3(decl.fullName, jvmOwnerIsStatic = !it.hasDispatchableTwin) }
+            .flatMap { it.toScala3(decl.fullName, jvmOwnerIsStatic = !it.hasDispatchableTwin, ownerIsObject = true) }
             .toList()
             .resolveOperatorAliasCollisions(decl.fullName)
             .resolveValueClassOverloadCollisions(decl.fullName)

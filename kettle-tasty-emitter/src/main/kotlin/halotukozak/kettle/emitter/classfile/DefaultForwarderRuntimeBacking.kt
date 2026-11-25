@@ -25,7 +25,12 @@ import halotukozak.kettle.util.reason
  * alongside the real method, and the dummy value passed for a dropped (mask-bit-set) parameter is ignored.
  */
 internal object DefaultForwarderRuntimeBacking {
-    private val REIFIED_RECEIVER_SOURCES = setOf(DefaultReceiverSource.NONE, DefaultReceiverSource.LOAD_LEADING_PARAM)
+    private val REIFIED_RECEIVER_SOURCES = setOf(
+        DefaultReceiverSource.NONE,
+        DefaultReceiverSource.LOAD_LEADING_PARAM,
+        DefaultReceiverSource.GETSTATIC_INSTANCE,
+        DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
+    )
 
     /**
      * Returns [forwarder] with [RuntimeBackingSpec.DefaultForwarder.hostName] replaced by the real
@@ -138,7 +143,7 @@ internal object DefaultForwarderRuntimeBacking {
         val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
         val reified = forwarder.reifiedClassParams.isNotEmpty()
         require(!reified || (reifiedBridgeOwner != null && forwarder.receiverSource in REIFIED_RECEIVER_SOURCES)) {
-            "${forwarder.name}: a reified default forwarder needs the facade that holds the rewritten \$default and a static host"
+            "${forwarder.name}: a reified default forwarder needs the facade that holds the rewritten \$default and a receiver the facade can load"
         }
         if (reified) visitVarInsn(Opcode.ALOAD, 0)
 
