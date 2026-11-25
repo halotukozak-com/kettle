@@ -21,6 +21,7 @@ import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
@@ -34,22 +35,24 @@ import org.jetbrains.kotlin.name.FqName
  *
  * A marker is only emitted when a reified parameter is used reifiedly: as the operand of a type operator
  * (`is`, `as`), in a class reference, or passed to a callee that itself has reified type parameters
- * (`typeOf`, a delegating inline call). Any such use, or any call to a reified function at all, answers
- * `true`; everything else answers `false`.
+ * (`typeOf`, a delegating inline call). Any such use, including one inside a followed delegation callee, or any
+ * call to a reified function the scan cannot follow, answers `true`; everything else answers `false`.
  */
 internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
     get() = reifiedUseScan()?.found
 
 /**
  * Whether every reified use in the body is one the bytecode rewrite handles: `is`, `!is`, `as` and `as?` with the type
- * parameter itself as the operand (`T?` included), or a class reference to it. A lambda passed to a plain parameter
- * of an inline function is part of the body, because kotlinc inlines it; a smart cast to the type parameter and an
- * unchecked cast to a type that only mentions it in a type argument leave no marker. Anything the scan cannot classify from
- * IR (a call to another reified function, which may hide `typeOf`; a lambda that is not inlined or an object
- * expression, which kotlinc may regenerate; the type parameter nested in a type argument; a `when` with
- * three or more branches inside an inlined lambda, which may compile to a switch the rewrite cannot replay)
- * answers `false`. Delegation to a simple reified function is therefore only derived by the metadata front
- * end, which reads the inlined bytecode.
+ * parameter itself as the operand (`T?` included), or a class reference to it. A lambda
+ * passed to a plain parameter of an inline function is part of the body, because kotlinc inlines it; a smart cast to
+ * the type parameter and an unchecked cast to a type that only mentions it in a type argument leave no marker. A call
+ * to another inline reified function of the same module is followed into its body, which kotlinc inlines: each of
+ * the callee's reified parameters must receive either a type that does not mention the caller's reified parameters
+ * or exactly one of them, and the callee body must itself be simple under the inlined-lambda rules and reach no
+ * `typeOf`. Anything the scan cannot classify from IR (a reified callee whose body is not visible, is suspend or
+ * reaches `typeOf`; a lambda that is not inlined or an object expression, which kotlinc may regenerate; the type
+ * parameter nested in a type argument; a `when` with three or more branches inside an inlined lambda, which may
+ * compile to a switch the rewrite cannot replay) answers `false`.
  */
 internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
     get() = reifiedUseScan()?.let {
@@ -72,7 +75,15 @@ private fun IrSimpleFunction.reifiedUseScan(): ReifiedUseScan? {
     return scan
 }
 
-private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : IrElementTransformerVoid() {
+/**
+ * [inlinedBody] scans a delegation callee's body as kotlinc inlines it into the caller; [visiting] holds the callees
+ * already being followed, so a cycle stays unclassifiable instead of looping.
+ */
+private class ReifiedUseScan(
+    private val reified: Set<IrTypeParameterSymbol>,
+    inlinedBody: Boolean = false,
+    private val visiting: Set<IrSimpleFunction> = emptySet(),
+) : IrElementTransformerVoid() {
     var found = false
         private set
 
@@ -84,7 +95,7 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
     val typeOfParameters = linkedSetOf<IrTypeParameterSymbol>()
 
     private val inlinedLambdas = mutableSetOf<IrFunctionExpression>()
-    private var inlinedLambdaDepth = 0
+    private var inlinedLambdaDepth = if (inlinedBody) 1 else 0
     private var suspendCalls = 0
 
     /**
@@ -122,14 +133,15 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
     }
 
     override fun visitCall(expression: IrCall): IrExpression {
-        if (expression.symbol.owner.kotlinFqName == TYPE_OF) {
-            expression.firstTypeArgument()?.let { argument ->
+        val callee = expression.symbol.owner
+        when {
+            callee.kotlinFqName == TYPE_OF -> expression.firstTypeArgument()?.let { argument ->
                 val mentioned = argument.reifiedMentions()
                 found = found || mentioned.isNotEmpty()
                 typeOfParameters += mentioned
             }
-        } else {
-            markReifiedCallee(expression.symbol.owner.hasReifiedTypeParameter)
+
+            callee.hasReifiedTypeParameter -> followDelegation(expression, callee)
         }
         inlinedLambdas += expression.inlinedLambdaArguments()
         if (expression.symbol.owner.isSuspend) suspendCalls++
@@ -176,6 +188,39 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
         }
     }
 
+    /**
+     * Scans the body of [callee], a reified function [call] reaches, with its reified parameters bound to this
+     * scan's; a callee that binds none of them, or that the scan cannot follow, counts as an unclassifiable use.
+     */
+    private fun followDelegation(call: IrCall, callee: IrSimpleFunction) {
+        val bound = call.boundReifiedParameters(callee)
+        if (bound.isNullOrEmpty() || !callee.isInline || callee.isSuspend || callee.body == null ||
+            callee in visiting
+        ) {
+            markReifiedCallee(true)
+            return
+        }
+        val nested = ReifiedUseScan(bound, inlinedBody = true, visiting = visiting + callee)
+        callee.transformChildrenVoid(nested)
+        found = found || nested.found
+        unclassifiable = unclassifiable || nested.unclassifiable || nested.typeOfParameters.isNotEmpty()
+        suspendCalls += nested.suspendCalls
+    }
+
+    /**
+     * The callee's reified parameters that receive one of this scan's reified parameters, `null` when one receives
+     * a type that only mentions them (`List<T>`, `T?`).
+     */
+    private fun IrCall.boundReifiedParameters(callee: IrSimpleFunction): Set<IrTypeParameterSymbol>? {
+        val bound = mutableSetOf<IrTypeParameterSymbol>()
+        for ((parameter, argument) in callee.typeParameters.zip(typeArgumentList())) {
+            if (!parameter.isReified || argument?.mentionsReified != true) continue
+            if (!argument.isBareReified) return null
+            bound += parameter.symbol
+        }
+        return bound
+    }
+
     private fun markReifiedCallee(reifiedCallee: Boolean) {
         found = found || reifiedCallee
         unclassifiable = unclassifiable || reifiedCallee
@@ -200,6 +245,9 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
         val nested = (this as? IrSimpleType)?.arguments.orEmpty().flatMap { it.typeOrNull?.reifiedMentions().orEmpty() }
         return listOfNotNull(own) + nested
     }
+
+    private val IrType.isBareReified: Boolean
+        get() = classifierOrNull in reified && !isMarkedNullable() && (this as? IrSimpleType)?.arguments.isNullOrEmpty()
 
     private val IrType.mentionsReified: Boolean
         get() = classifierOrNull in reified || (this as? IrSimpleType)?.arguments.orEmpty().any {

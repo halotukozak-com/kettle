@@ -33,6 +33,8 @@ internal fun IrCall.argumentsByParameter(): List<Pair<IrValueParameter, IrExpres
 
 internal fun IrCall.firstTypeArgument(): IrType? = typeArguments.firstOrNull()
 
+internal fun IrCall.typeArgumentList(): List<IrType?> = typeArguments
+
 internal fun IrType.isNullable(): Boolean = this.irIsNullable()
 
 internal fun IrAnnotationContainer.hasJvmStatic(): Boolean = hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic)
