@@ -138,11 +138,8 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
  * erased form determines whether the JVM accepts both methods.
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
-internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(
-    ownerFullName: NonEmptyString,
-    renamedOverloadsKeepKotlinName: Boolean = false,
-): List<Scala3DefDef> {
-    val candidates = resolveJvmNameOverloadCollisions(ownerFullName, renamedOverloadsKeepKotlinName)
+internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
+    val candidates = resolveJvmNameOverloadCollisions(ownerFullName)
     val declaredByKey = candidates.filter { it.synthesis !is Scala3DefaultForward }.groupBy { it.jvmOverloadKey }
 
     val seen = mutableSetOf<NonEmptyString>()
@@ -172,11 +169,13 @@ internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(
  * ([synthesizeJvmNameAlias]). When its [jvmOverloadKey] and parameter layout ([ParameterLayout]) are already
  * held by an unrenamed overload or by an earlier renamed one, it is resolved one of two ways:
  *
- * - [renamedOverloadsKeepKotlinName] and the pair is distinguishable by Scala types (anything but
- *   [differsOnlyInFunctionResults]): both overloads keep the Kotlin name and the renamed one gets
- *   `@targetName(<jvmName>)`, so scalac sees two overloads and the facade forwarder keeps the real JVM name.
- *   Its alias named after the real JVM name is dropped, as it would repeat that forwarder, and so is its operator
- *   alias, as it would clash with the operator alias of the plain overload.
+ * - the pair is distinguishable by Scala types (anything but [differsOnlyInFunctionResults]): both overloads keep
+ *   the Kotlin name and the renamed one gets `@targetName(<jvmName>)`, so scalac sees two overloads and a call
+ *   links to the real JVM method. A facade or object forwarder takes the target name as its own JVM name, and a
+ *   class member is called directly under it. Kotlin rejects `@JvmName` on an open, abstract or overriding member, so
+ *   a renamed member is always final and never has to repeat an inherited `@targetName` (E164); an abstract def is
+ *   kept on the path below regardless. Its alias named after the real JVM name is dropped, as it would repeat that
+ *   forwarder, and so is its operator alias, as it would clash with the operator alias of the plain overload.
  * - otherwise the renamed one is dropped, refused once as [UnsupportedConstruct.MEMBER_NAME_COLLISION]; the
  *   alias stays and still reaches it. Function-typed parameters differing only in their result (kotlinx-coroutines'
  *   `debounce((T) -> Long)` beside `@JvmName("debounceDuration") debounce((T) -> Duration)`) make an untyped
@@ -186,10 +185,7 @@ internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(
  * `@JvmName`-renamed `encodeUtf8(String)`, is two spellings of one call and stays untouched.
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
-private fun List<Scala3DefDef>.resolveJvmNameOverloadCollisions(
-    ownerFullName: NonEmptyString,
-    renamedOverloadsKeepKotlinName: Boolean,
-): List<Scala3DefDef> {
+private fun List<Scala3DefDef>.resolveJvmNameOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
     val held = filter { it.synthesis == null && !it.isJvmNameRenamedPrimary }
         .groupByTo(mutableMapOf<Pair<NonEmptyString, ParameterLayout>, MutableList<Scala3DefDef>>()) {
             it.jvmOverloadKey to it.parameterLayout
@@ -203,7 +199,7 @@ private fun List<Scala3DefDef>.resolveJvmNameOverloadCollisions(
         when {
             !collides -> def
 
-            renamedOverloadsKeepKotlinName && peers.none { it !== def && it.differsOnlyInFunctionResults(def) } -> {
+            !def.isAbstract && peers.none { it !== def && it.differsOnlyInFunctionResults(def) } -> {
                 retargeted += def
                 def.copy(targetName = def.jvmMethodName)
             }
