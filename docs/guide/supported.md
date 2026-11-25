@@ -58,6 +58,7 @@ val area = shape match
 |---|---|---|
 | Default & named parameters | ✅ | both directions; any omittable subset of non-trailing defaults, optionally with a trailing suffix |
 | Operator overloading | ✅ | `+`, `-`, `*`, `apply`, `update`, ... |
+| Operator on a member extension (`operator fun Recv.get(i)` inside a class or interface, also `suspend`) | ✅ | `recv(i)`, `a + b` after importing the owner; a member extension operator on a `suspend` function-typed receiver gets no operator alias, only the dot-syntax method |
 | Nullable types (`T?`) | ✅ | plain `T`, or boxed `java.lang` wrapper for a primitive |
 | Delegated properties | ✅ | |
 | Mutable `var` properties | ✅ | real write-side backing |

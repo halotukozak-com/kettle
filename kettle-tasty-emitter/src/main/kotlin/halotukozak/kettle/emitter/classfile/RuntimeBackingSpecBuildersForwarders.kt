@@ -181,7 +181,8 @@ internal val Scala3DefDef.isBackedLikePrimary: Boolean
  * lands on [host], the real class declaring the alias's plain-named method. [def]'s own
  * `name`/`params`/`returnType` are IDENTICAL to that real method's (see [Scala3OperatorAlias]'s
  * own KDoc), so unlike [buildDefaultForwarder] this new method's descriptor is the SAME as the real
- * method's -- no receiver descriptor, no mask/marker suffix. Mirrors [facadeForwarders]'s own
+ * method's -- the receiver of a member-extension operator and the trailing `Continuation` of a suspend one
+ * included, no mask/marker suffix. Mirrors [facadeForwarders]'s own
  * never-throw contract: a computation failure drops just this one alias.
  */
 internal fun buildOperatorAlias(
@@ -195,11 +196,11 @@ internal fun buildOperatorAlias(
     val operatorRealName = def.aliasedMethodName
     val encodedMemberDescriptor = ifOrNull(operatorRealName == null) { encodedNameForwardDescriptor(def) }
     assume(operatorRealName != null || encodedMemberDescriptor != null)
+    val descriptor = encodedMemberDescriptor ?: catchToNull { operatorAliasDescriptor(def) }.nn()
     return catchToNull {
         OperatorAlias(
             name = scalaJvmName(def.name),
-            descriptor =
-                encodedMemberDescriptor ?: JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType),
+            descriptor = descriptor,
             hostInternalName = host,
             // Target the real @JvmName-compiled method name, falling back to the
             // Kotlin operator name (realName) for every non-diverging alias.
@@ -208,6 +209,19 @@ internal fun buildOperatorAlias(
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldName,
         )
+    }
+}
+
+/**
+ * The descriptor of [def]'s real operator method. A member-extension operator or a suspend one is compiled by
+ * kotlinc with the receiver as a leading parameter and a trailing `Continuation`, so the descriptor then comes
+ * from [VarargOverloadDisambiguation.descriptorsOf]; every other operator is described by its own parameters.
+ */
+private fun operatorAliasDescriptor(def: Scala3DefDef): Descriptor? = nullable {
+    if (def.receiverParam != null || def.suspendClause != null) {
+        VarargOverloadDisambiguation.descriptorsOf(def).nn().host
+    } else {
+        JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
     }
 }
 
