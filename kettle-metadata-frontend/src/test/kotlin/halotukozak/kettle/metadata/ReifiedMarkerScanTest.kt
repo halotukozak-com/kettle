@@ -517,6 +517,20 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `an as-cast and a safe cast to a nullable parameter are simple`() {
+        val bytes = hostClass { staticMethod("nullable") { namedMarkersThenReturnArgument(1 to "T?", 2 to "T?") } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("nullable"), Descriptor(ID_DESC)).shouldBeTrue()
+    }
+
+    @Test
+    fun `an is-check against a nullable parameter is not simple`() {
+        val bytes = hostClass { staticMethod("isNullable") { namedMarkersThenReturnArgument(3 to "T?") } }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("isNullable"), Descriptor(ID_DESC)).shouldBeFalse()
+    }
+
+    @Test
     fun `a marker of an unknown kind is not simple`() {
         val bytes = hostClass { staticMethod("unknown") { markerOfKindThenReturnArgument(5) } }
 
