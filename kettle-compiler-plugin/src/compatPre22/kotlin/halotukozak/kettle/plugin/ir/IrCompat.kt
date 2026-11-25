@@ -26,4 +26,6 @@ internal fun IrCall.argumentsByParameter(): List<Pair<IrValueParameter, IrExpres
 
 internal fun IrCall.firstTypeArgument(): IrType? = if (typeArgumentsCount > 0) getTypeArgument(0) else null
 
+internal fun IrCall.typeArgumentList(): List<IrType?> = List(typeArgumentsCount, ::getTypeArgument)
+
 internal fun IrAnnotationContainer.hasJvmStatic(): Boolean = hasAnnotation(JVM_STATIC_ANNOTATION_FQ_NAME)
