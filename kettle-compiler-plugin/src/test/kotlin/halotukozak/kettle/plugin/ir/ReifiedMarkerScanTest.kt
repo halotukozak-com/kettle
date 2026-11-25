@@ -136,4 +136,52 @@ class ReifiedMarkerScanTest {
         verdicts["viaOtherModule"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaRegeneratedLambda"]?.simple shouldEqual false
     }
+
+    @Test
+    fun `a when inside an inlined lambda is unclassifiable only when kotlinc compiles it to a switch`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            enum class Color { RED, GREEN, BLUE }
+
+            inline fun <R> inlineRun(f: () -> R): R = f()
+
+            inline fun <reified T> intSwitch(x: Any?, n: Int): String = inlineRun {
+                if (x is T) when (n) { 1 -> "one"; 2 -> "two"; 3 -> "three"; else -> "many" } else "no"
+            }
+
+            inline fun <reified T> stringSwitch(x: Any?, s: String): Int = inlineRun {
+                if (x is T) when (s) { "a" -> 1; "b" -> 2; "c" -> 3; else -> 0 } else -1
+            }
+
+            inline fun <reified T> multiConstantSwitch(x: Any?, n: Int): Int = inlineRun {
+                if (x is T) when (n) { 1, 2 -> 1; 3 -> 2; 4 -> 3; else -> 0 } else -1
+            }
+
+            inline fun <reified T> enumSwitch(x: Any?, c: Color): Int = inlineRun {
+                if (x is T) when (c) { Color.RED -> 1; Color.GREEN -> 2; Color.BLUE -> 3 } else -1
+            }
+
+            inline fun <reified T> shortSwitch(x: Any?, n: Int): Int = inlineRun {
+                if (x is T) when (n) { 1 -> 1; else -> 0 } else -1
+            }
+
+            inline fun <reified T> conditionChain(x: Any?, n: Int): String = inlineRun {
+                if (x is T) when { n < 0 -> "neg"; n == 0 -> "zero"; n < 10 -> "small"; else -> "big" } else "no"
+            }
+
+            inline fun <reified T> typeChain(x: Any?, y: Any?): String = inlineRun {
+                if (x is T) when (y) { is String -> "s"; is Int -> "i"; is Long -> "l"; else -> "o" } else "no"
+            }
+            """,
+        )
+        verdicts["intSwitch"] shouldEqual Verdict(holdsMarker = true, simple = false)
+        verdicts["stringSwitch"] shouldEqual Verdict(holdsMarker = true, simple = false)
+        verdicts["multiConstantSwitch"] shouldEqual Verdict(holdsMarker = true, simple = false)
+        verdicts["enumSwitch"] shouldEqual Verdict(holdsMarker = true, simple = false)
+        verdicts["shortSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["conditionChain"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["typeChain"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
 }

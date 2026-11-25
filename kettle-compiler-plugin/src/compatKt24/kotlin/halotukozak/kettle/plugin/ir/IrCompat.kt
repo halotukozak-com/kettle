@@ -42,3 +42,5 @@ internal fun IrType.isNullable(): Boolean = this.irIsNullable()
 internal fun IrAnnotationContainer.hasJvmStatic(): Boolean = hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic)
 
 internal fun IrConstructorCall.firstConstantString(): String? = (arguments.firstOrNull() as? IrConst)?.value as? String
+
+internal fun IrExpression.constantValue(): Any? = (this as? IrConst)?.value

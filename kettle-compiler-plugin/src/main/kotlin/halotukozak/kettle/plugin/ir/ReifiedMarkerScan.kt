@@ -13,7 +13,9 @@ import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
+import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.expressions.IrReturn
+import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.IrWhen
@@ -50,8 +52,9 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  * the callee's reified parameters must receive either a type that does not mention the caller's reified parameters
  * or exactly one of them, and the callee body must itself be simple under the inlined-lambda rules and reach no
  * `typeOf`. Anything the scan cannot classify from IR (a reified callee whose body is not visible, is suspend or
- * reaches `typeOf`; a lambda that is not inlined or an object expression, which kotlinc may regenerate; a `when` with three or more branches inside an inlined lambda, which may
- * compile to a switch the rewrite cannot replay) answers `false`.
+ * reaches `typeOf`; a lambda that is not inlined or an object expression, which kotlinc may regenerate; a `when`
+ * inside an inlined lambda comparing against three or more Int-like, String or enum constants, which compiles to a
+ * switch the rewrite cannot replay) answers `false`.
  */
 internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
     get() = reifiedUseScan()?.let {
@@ -160,7 +163,11 @@ private class ReifiedUseScan(
     }
 
     override fun visitWhen(expression: IrWhen): IrExpression {
-        if (inlinedLambdaDepth > 0 && expression.branches.size >= MIN_SWITCH_BRANCHES) unclassifiable = true
+        if (inlinedLambdaDepth > 0 &&
+            expression.branches.sumOf { it.condition.switchConstants() } >= MIN_SWITCH_BRANCHES
+        ) {
+            unclassifiable = true
+        }
         return super.visitWhen(expression)
     }
 
@@ -168,6 +175,25 @@ private class ReifiedUseScan(
         unclassifiable = true
         return super.visitClass(declaration)
     }
+
+    /**
+     * The constants a branch condition compares the subject against with `==`, counting through `||` for a
+     * multi-constant branch. Only Int-like, String and enum constants make kotlinc emit a switch; `when { cond }`
+     * and `is` branches stay an if-chain.
+     */
+    private fun IrExpression.switchConstants(): Int = when {
+        this is IrCall && origin == IrStatementOrigin.EQEQ ->
+            if (argumentsByParameter().any { (_, argument) -> argument.isSwitchConstant }) 1 else 0
+
+        this is IrWhen && origin == IrStatementOrigin.OROR ->
+            branches.sumOf { it.condition.switchConstants() + it.result.switchConstants() }
+
+        else -> 0
+    }
+
+    private val IrExpression?.isSwitchConstant: Boolean
+        get() = this is IrGetEnumValue ||
+            this?.constantValue().let { it is Int || it is Char || it is Short || it is Byte || it is String }
 
     private fun IrCall.inlinedLambdaArguments(): List<IrFunctionExpression> {
         if (!symbol.owner.isInline) return emptyList()
