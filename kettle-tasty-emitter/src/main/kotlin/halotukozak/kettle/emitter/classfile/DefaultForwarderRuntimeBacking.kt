@@ -183,7 +183,11 @@ internal object DefaultForwarderRuntimeBacking {
             // This new method's OWN first declared parameter (local slot 1, exactly where a receiver
             // parameter lands on an instance method whose slot 0 is `this`) IS the receiver -- never
             // `this`/`GETSTATIC`, the only shapes every other case above reads from.
-            DefaultReceiverSource.LOAD_LEADING_PARAM -> visitVarInsn(defaultArgTypes[0].getOpcode(Opcode.ILOAD), 1)
+            DefaultReceiverSource.LOAD_LEADING_PARAM -> {
+                val ownReceiver = Type.getArgumentTypes(forwarder.descriptor)[0]
+                visitVarInsn(ownReceiver.getOpcode(Opcode.ILOAD), 1)
+                if (0 in forwarder.valueClassArgIndices) emitUnboxValueClass(ownReceiver, defaultArgTypes[0])
+            }
         }
 
         val receiverCount = if (forwarder.receiverSource == DefaultReceiverSource.NONE) 0 else 1
@@ -198,24 +202,27 @@ internal object DefaultForwarderRuntimeBacking {
             "${forwarder.name}: mask ${forwarder.mask} sets ${Integer.bitCount(forwarder.mask)} bits but " +
                 "droppedParamDescriptors has ${forwarder.droppedParamDescriptors.size} entries"
         }
-        var slot = 1 +
-            (if (forwarder.receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) defaultArgTypes[0].size else 0)
-        var droppedIndex = 0
-        var suppliedIndex = 0
         val ownArgTypes = Type.getArgumentTypes(forwarder.descriptor)
         val ownOffset = if (forwarder.receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) 1 else 0
+        var slot = 1 + (if (ownOffset == 1) ownArgTypes[0].size else 0)
+        var droppedIndex = 0
+        var suppliedIndex = 0
         repeat(originalParamCount) { i ->
             if (forwarder.mask and (1 shl i) != 0) {
                 pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
                 droppedIndex++
             } else {
-                val argType = defaultArgTypes[receiverCount + i]
-                visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
-                if (ownArgTypes[ownOffset + suppliedIndex].isBoxedResultOver(argType)) {
+                val hostType = defaultArgTypes[receiverCount + i]
+                val ownIndex = ownOffset + suppliedIndex
+                val ownType = ownArgTypes[ownIndex]
+                visitVarInsn(ownType.getOpcode(Opcode.ILOAD), slot)
+                if (ownIndex in forwarder.valueClassArgIndices) {
+                    emitUnboxValueClass(ownType, hostType)
+                } else if (ownType.isBoxedResultOver(hostType)) {
                     with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
                 }
                 suppliedIndex++
-                slot += argType.size
+                slot += ownType.size
             }
         }
         if (forwarder.isSuspend) {
@@ -245,10 +252,20 @@ internal object DefaultForwarderRuntimeBacking {
             )
         }
         val boxedReturn = forwarder.boxedReturn
+        val hostReturn = Type.getReturnType(forwarder.defaultMethodDescriptor)
         if (boxedReturn != null) {
             emitBoxedValueClassReturn(boxedReturn)
+        } else if (forwarder.valueClassReturn) {
+            val box = Type.getReturnType(forwarder.descriptor).internalName
+            visitMethodInsn(
+                Opcode.INVOKESTATIC,
+                box,
+                JvmNames.BOX_IMPL,
+                Descriptor("(${hostReturn.descriptor})L$box;"),
+                false,
+            )
+            visitInsn(Opcode.ARETURN)
         } else {
-            val hostReturn = Type.getReturnType(forwarder.defaultMethodDescriptor)
             if (Type.getReturnType(forwarder.descriptor).isBoxedResultOver(hostReturn)) {
                 with(DirectBoxBridgeRuntimeBacking) { emitBoxImpl() }
                 visitInsn(Opcode.ARETURN)
@@ -256,6 +273,17 @@ internal object DefaultForwarderRuntimeBacking {
                 visitInsn(hostReturn.getOpcode(Opcode.IRETURN))
             }
         }
+    }
+
+    /** `INVOKEVIRTUAL <own>.unbox-impl` on the loaded value-class box, leaving the [host] underlying value. */
+    private fun MethodVisitor.emitUnboxValueClass(own: Type, host: Type) {
+        visitMethodInsn(
+            Opcode.INVOKEVIRTUAL,
+            own.internalName,
+            JvmNames.UNBOX_IMPL,
+            Descriptor("()${host.descriptor}"),
+            false,
+        )
     }
 
     /** True when this new method's own type is `kotlin.Result` while the real host takes or returns bare `Object` there. */

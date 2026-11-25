@@ -6,4 +6,4 @@ fun fixedRate(periodMillis: Long, dispatchOnFirst: Boolean = true, timeMark: () 
     "long:" + periodMillis + ":" + dispatchOnFirst + ":" + timeMark()
 
 fun fixedRate(period: Duration, dispatchOnFirst: Boolean = true, timeMark: () -> String = { "now" }): String =
-    "duration:" + dispatchOnFirst + ":" + timeMark()
+    "duration:" + period.inWholeMilliseconds + ":" + dispatchOnFirst + ":" + timeMark()

@@ -291,8 +291,8 @@ class ValueClassMappingTest {
             .filter { it.name == NES("scaled") }
         scaled shouldHaveSize 2
         val reduced = scaled.single { it.synthesis is Scala3DefaultForward }
-        reduced.params.map { it.type } shouldEqual listOf(Scala3TypeRef.DOUBLE)
-        reduced.returnType shouldEqual Scala3TypeRef.DOUBLE
+        reduced.params.map { it.type } shouldEqual listOf(metersRef.toScala3())
+        reduced.returnType shouldEqual metersRef.toScala3()
         reduced.valueClassMangledHost.shouldBeTrue()
     }
 

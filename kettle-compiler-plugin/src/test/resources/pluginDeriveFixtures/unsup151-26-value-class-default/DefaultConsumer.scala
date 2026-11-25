@@ -1,5 +1,6 @@
 package kettle.consumer.vcdefault
 
+import kettle.sample.Meters
 import kettle.sample.Scaler
 import kettle.sample.fromDefault
 import kettle.sample.mix
@@ -9,16 +10,16 @@ object DefaultConsumer {
   def run: String = {
     val s = new Scaler(2.0)
     List(
-      scaled(3.0),
-      scaled(3.0, 4.0),
-      mix(2.0),
-      mix(5, 2.0),
-      mix(2.0, 7),
-      mix(9, 2.0, 8),
+      scaled(Meters(3.0)).value,
+      scaled(Meters(3.0), 4.0).value,
+      mix(Meters(2.0)),
+      mix(5, Meters(2.0)),
+      mix(Meters(2.0), 7),
+      mix(9, Meters(2.0), 8),
       fromDefault(4),
-      fromDefault(2.0, 4),
-      s.scale(3.0),
-      s.scale(3.0, 5.0)
+      fromDefault(Meters(2.0), 4),
+      s.scale(Meters(3.0)).value,
+      s.scale(Meters(3.0), 5.0).value
     ).mkString("|")
   }
 }

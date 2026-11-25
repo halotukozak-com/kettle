@@ -7,6 +7,7 @@ import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -47,7 +48,7 @@ private val BRIDGED_FAMILIES = listOf(
 )
 
 class GeneralValueClassBridgeTest {
-    private fun map(function: KFunctionDecl): Scala3DefDef = KModule(
+    private fun mapAll(function: KFunctionDecl): List<Scala3DefDef> = KModule(
         [KFileDecl(PKG, NES("Pair.kt"), topLevelFunctions = [function])],
     ).mapped()
         .units
@@ -55,7 +56,9 @@ class GeneralValueClassBridgeTest {
         .unit.objectDef
         .shouldNotBeNull()
         .methods
-        .first { it.name == function.name }
+        .filter { it.name == function.name }
+
+    private fun map(function: KFunctionDecl): Scala3DefDef = mapAll(function).first()
 
     private fun fn(
         type: KTypeRef,
@@ -89,10 +92,29 @@ class GeneralValueClassBridgeTest {
         }
 
     @TestFactory
-    fun `a defaulted, suspend or abstract shape keeps erasing to the underlying type`() =
+    fun `a defaulted value class parameter keeps its own type in the primary and its default overload`() =
+        BRIDGED_FAMILIES.map { (label, type) ->
+            DynamicTest.dynamicTest(label) {
+                val methods = mapAll(fn(type, hasDefault = true))
+                val primary = methods.single { it.synthesis == null }
+                primary.params.single().type shouldEqual type.toScala3()
+                primary.directBridgeParamIndices shouldEqual setOf(0)
+                primary.directBridgeReturn.shouldBeTrue()
+                primary.directBridgeReceiver.shouldBeTrue()
+                primary.valueClassMangledHost.shouldBeTrue()
+                val sibling = methods.single { it.synthesis is Scala3DefaultForward }
+                sibling.params shouldEqual emptyList()
+                sibling.receiverParam?.type shouldEqual type.toScala3()
+                sibling.returnType shouldEqual type.toScala3()
+                (sibling.synthesis as Scala3DefaultForward).droppedDirectResultIndices shouldEqual setOf(0)
+                sibling.directBridgeUnderlying[0] shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3()
+            }
+        }
+
+    @TestFactory
+    fun `a suspend or abstract shape keeps erasing to the underlying type`() =
         BRIDGED_FAMILIES.flatMap { (label, type) ->
             listOf(
-                "defaulted" to fn(type, hasDefault = true),
                 "suspend" to fn(type, isSuspend = true),
                 "abstract" to fn(type, isAbstract = true),
             ).map { (shape, function) ->

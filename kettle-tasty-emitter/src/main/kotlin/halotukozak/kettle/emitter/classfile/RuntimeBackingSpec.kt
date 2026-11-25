@@ -350,6 +350,13 @@ public sealed interface RuntimeBackingSpec {
          * in the place of a `scala.reflect.ClassTag`.
          */
         val reifiedKTypeParams: List<NonEmptyString> = [],
+        /**
+         * Indices into [descriptor]'s parameters that take a `@JvmInline value class` box while the `$default`
+         * host takes its underlying type there: the body calls the box's `unbox-impl` after loading each one.
+         */
+        val valueClassArgIndices: Set<Int> = [],
+        /** The `$default` host returns the underlying type of [descriptor]'s value-class return, boxed by `box-impl`. */
+        val valueClassReturn: Boolean = false,
     )
 
     /**

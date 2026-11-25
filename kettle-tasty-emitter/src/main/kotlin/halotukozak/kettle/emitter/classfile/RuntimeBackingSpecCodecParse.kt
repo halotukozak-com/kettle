@@ -140,6 +140,12 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                         ?.split(",")
                         ?.map { it.toNonEmpty() }
                         .orEmpty(),
+                    valueClassArgIndices = suffixes[SidecarSuffixTag.VALUE_CLASS_ARGS]
+                        ?.single()
+                        ?.split(",")
+                        ?.mapTo(mutableSetOf()) { it.toInt() }
+                        .orEmpty(),
+                    valueClassReturn = SidecarSuffixTag.VALUE_CLASS_RETURN in suffixes,
                 )
             }
 

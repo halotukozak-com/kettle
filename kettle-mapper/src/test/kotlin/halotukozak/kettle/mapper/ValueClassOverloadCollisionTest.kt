@@ -47,8 +47,8 @@ private data class OverloadPair(
     val returnType: KTypeRef = KTypeRef.UNIT,
     val isAbstract: Boolean = false,
 ) {
-    /** Whether a Duration parameter of this shape keeps its own Scala type (no suspend, no default, not abstract). */
-    val bridgeable: Boolean get() = !suspend && defaulted.isEmpty() && !isAbstract
+    /** Whether a Duration parameter of this shape keeps its own Scala type (no suspend, not abstract). */
+    val bridgeable: Boolean get() = !suspend && !isAbstract
 
     fun decl(time: KTypeRef): KFunctionDecl {
         val types = leading + time + trailing
@@ -193,7 +193,32 @@ class ValueClassOverloadCollisionTest {
     }
 
     @Test
-    fun `a Duration function with a defaulted parameter keeps erasing Duration to Long`() {
+    fun `arrow fixedRate keeps the whole Duration family beside the Long family`() {
+        val pair = KNOWN_PAIRS.single { it.name == "fixedRate" }
+        val durationFamily = pair
+            .module(pair.decl(KTypeRef.LONG), pair.decl(DURATION))
+            .mapped()
+            .methods(Owner.TOP_LEVEL)
+            .filter { it.name == NES("fixedRate") && it.valueClassMangledHost }
+
+        val duration = DURATION.toScala3()
+        val flag = KTypeRef.BOOLEAN.toScala3()
+        val block = BLOCK.toScala3()
+        durationFamily.map {
+            it.params.map { p ->
+                p.type
+            } to (it.synthesis as? Scala3DefaultForward)?.mask
+        } shouldEqual
+            listOf(
+                listOf(duration, flag, block) to null,
+                listOf(duration, flag) to 4,
+                listOf(duration) to 6,
+                listOf(duration, block) to 2,
+            )
+    }
+
+    @Test
+    fun `a Duration function with a defaulted parameter keeps Duration in every overload`() {
         val pair = OverloadPair("alone", "alone", trailing = [KTypeRef.BOOLEAN], defaulted = setOf(1))
         val defs = pair
             .module(pair.decl(DURATION))
@@ -201,9 +226,10 @@ class ValueClassOverloadCollisionTest {
             .methods(Owner.TOP_LEVEL)
             .filter { it.name == NES("alone") }
 
+        defs.size shouldEqual 2
         defs.forEach { def ->
-            def.params[0].type shouldEqual KTypeRef.LONG.toScala3()
-            def.directBridgeParamIndices shouldEqual emptySet()
+            def.params[0].type shouldEqual DURATION.toScala3()
+            def.directBridgeParamIndices shouldEqual setOf(0)
         }
     }
 

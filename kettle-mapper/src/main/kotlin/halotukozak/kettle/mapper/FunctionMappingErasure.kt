@@ -48,7 +48,6 @@ internal fun KFunctionDecl.erasePrimarySignature(
     // its boxed class instead of the erased underlying type.
     val erasedReturn = returnUnderlying.takeUnless { isSuspend }
 
-    val bridgeable = genericValueClassBridgeable(ownerIsValueClass)
     if (erasedReturn == null) {
         mapper.refuseAndAbortIfUnrepresentable(
             returnType,
@@ -94,8 +93,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
     }
 
     var valueClassInSignature = returnUnderlying != null || erasedReceiver != null
-    val bridgedGenericReceiver =
-        bridgeable && extensionReceiver?.type?.let { bridgesPosition(it, ownerIsValueClass) } == true
+    val bridgedGenericReceiver = extensionReceiver?.type?.let { bridgesPosition(it, ownerIsValueClass) } == true
     // MEASURED: the real compiled host name is mangled only by a PARAMETER-position erasure --
     // a return-only erasure (`fun mint(raw: Long): UserId`) compiles to a plain, unmangled name.
     // Tracked separately from `valueClassInSignature` (which stays return-inclusive, driving the
@@ -122,7 +120,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
             valueClassInSignature = true
             realHostNameMangled = true
         }
-        if (bridgeable && bridgesParameter(vp, ownerIsValueClass)) {
+        if (bridgesParameter(vp, ownerIsValueClass)) {
             realHostNameMangled = true
         }
         // A NULLABLE value-class parameter is boxed, not erased -- but real kotlinc still
