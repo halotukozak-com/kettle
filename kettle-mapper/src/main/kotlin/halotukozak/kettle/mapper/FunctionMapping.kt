@@ -170,8 +170,9 @@ internal fun KFunctionDecl.toScala3(
     jvmOwnerIsStatic: Boolean = true,
     ownerIsValueClass: Boolean = false,
     seqForwarded: Boolean = true,
-): List<Scala3DefDef> =
-    withValueClassBoundedTypeParamsErased().mapErased(ownerFullName, jvmOwnerIsStatic, ownerIsValueClass, seqForwarded)
+    ownerIsObject: Boolean = false,
+): List<Scala3DefDef> = withValueClassBoundedTypeParamsErased()
+    .mapErased(ownerFullName, jvmOwnerIsStatic, ownerIsValueClass, seqForwarded, ownerIsObject)
 
 /**
  * A type parameter whose single bound is a table-stakes (final) value class can only ever stand for that
@@ -225,11 +226,12 @@ private fun KFunctionDecl.mapErased(
     jvmOwnerIsStatic: Boolean,
     ownerIsValueClass: Boolean,
     seqForwarded: Boolean,
+    ownerIsObject: Boolean,
 ): List<Scala3DefDef> = nullable {
     context(location) {
         val fullName = ownerFullName dot name
 
-        val reifiedClassParams = reifiedClassVariantParams(jvmOwnerIsStatic, ownerIsValueClass)
+        val reifiedClassParams = reifiedClassVariantParams(jvmOwnerIsStatic, ownerIsValueClass, ownerIsObject)
 
         val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass, seqForwarded, reifiedClassParams)
 

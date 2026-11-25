@@ -175,7 +175,9 @@ private fun KotlinToScala3Mapper.refuseErasedVararg(fullName: NonEmptyString, pa
 /**
  * The reified type parameters that get a trailing `using` evidence parameter: non-empty exactly when the host body's
  * markers are all simple (see [KFunctionDecl.reifiedMarkersAreSimple]) and the function is a plain top-level
- * or object member whose compiled signature the facade forwarder can extend. A context parameter is a leading
+ * function, a `@JvmStatic` member, or a non-suspend member of an object or companion (final by construction, so the
+ * facade forwarder replays the host body against the object's instance) whose compiled signature the forwarder can
+ * extend. A member of an ordinary class stays refused: it may be overridden. A context parameter is a leading
  * parameter of the host descriptor and stays a leading `using` clause ahead of the evidence. Everything that would
  * change the host descriptor (vararg, suspend, value classes) stays refused, and so does a suspend
  * host that asks for `typeOf`. A defaulted parameter is accepted: its `$default` sibling is rewritten the same way.
@@ -184,8 +186,10 @@ private fun KotlinToScala3Mapper.refuseErasedVararg(fullName: NonEmptyString, pa
 internal fun KFunctionDecl.reifiedClassVariantParams(
     jvmOwnerIsStatic: Boolean,
     ownerIsValueClass: Boolean,
+    ownerIsObject: Boolean = false,
 ): List<NonEmptyString> {
-    val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && jvmOwnerIsStatic &&
+    val hostIsReachable = jvmOwnerIsStatic || (ownerIsObject && !isSuspend)
+    val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
         !ownerIsValueClass && !isAbstract &&
         valueParameters.none { it.isVararg } && (reifiedKTypeParameterNames.isEmpty() || !isSuspend)
     return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []

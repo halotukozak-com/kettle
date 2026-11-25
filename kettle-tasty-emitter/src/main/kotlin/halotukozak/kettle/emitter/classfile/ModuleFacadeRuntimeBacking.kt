@@ -80,6 +80,33 @@ internal object ModuleFacadeRuntimeBacking {
             "${result.kTypeParameters}; skipped"
     }
 
+    /**
+     * How a rewritten instance host reaches the object whose method it replays: through the companion's static field
+     * on its outer class, or through the object's `INSTANCE`. `null` for a static host, which has none.
+     */
+    private fun hostInstanceLoader(forwarder: RuntimeBackingSpec.Forwarder): ((MethodVisitor) -> Unit)? =
+        ifOrNull(!forwarder.hostIsStatic) {
+            { visitor ->
+                val outer = forwarder.companionOuterInternalName
+                val field = forwarder.companionFieldName
+                if (outer != null && field != null) {
+                    visitor.visitFieldInsn(
+                        Opcode.GETSTATIC,
+                        outer,
+                        field,
+                        Descriptor("L${forwarder.hostInternalName};"),
+                    )
+                } else {
+                    visitor.visitFieldInsn(
+                        Opcode.GETSTATIC,
+                        forwarder.hostInternalName,
+                        JvmNames.INSTANCE,
+                        Descriptor("L${forwarder.hostInternalName};"),
+                    )
+                }
+            }
+        }
+
     private fun MethodVisitor.loadArgs(args: List<Type>, firstSlot: Int) = args.fold(firstSlot) { slot, arg ->
         visitVarInsn(arg.getOpcode(Opcode.ILOAD), slot)
         slot + arg.size
@@ -737,6 +764,7 @@ internal object ModuleFacadeRuntimeBacking {
                                 hostClassBytes,
                                 externalClassBytes,
                                 forwarder.reifiedKTypeParams.toSet(),
+                                hostInstanceLoader(forwarder),
                             )
                         ) {
                             is ReifiedClassVariantRewriter.Result.Ok -> {

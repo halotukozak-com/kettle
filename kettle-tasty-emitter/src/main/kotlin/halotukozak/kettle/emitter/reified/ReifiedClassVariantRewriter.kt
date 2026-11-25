@@ -66,8 +66,9 @@ import org.objectweb.asm.Type as AsmType
  * the host and relabelled its markers with the host's own parameter names.
  *
  * The result is an instruction list to be replayed into an INSTANCE method of a facade whose descriptor is
- * the host's descriptor followed by one `ClassTag` per entry of `reifiedParameterNames`: the host is static,
- * so every local slot shifts by one for the facade's `this`, and the host's own locals (everything above its
+ * the host's descriptor followed by one `ClassTag` per entry of `reifiedParameterNames`: a static host
+ * has every local slot shifted by one for the facade's `this`, while a final instance host (a companion member)
+ * keeps its `this` in slot 0, which the prologue overwrites with the real host instance. The host's own locals (everything above its
  * parameters) shift again past the tag parameters and the boxed-class locals the prologue adds. The raw
  * class overwrites its tag's slot. The trailing return is stripped, like
  * [InlineBodyTransplantRuntimeBacking.capture], so the caller emits its own correctly-typed one.
@@ -124,6 +125,7 @@ internal object ReifiedClassVariantRewriter {
         hostClassBytes: (JvmInternalName) -> ByteArray?,
         externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
         kTypeParameters: Set<NonEmptyString> = emptySet(),
+        hostInstance: ((MethodVisitor) -> Unit)? = null,
     ): Result = rewrite(
         hostBytes,
         hostName,
@@ -132,6 +134,7 @@ internal object ReifiedClassVariantRewriter {
         hostClassBytes,
         externalClassBytes,
         kTypeParameters,
+        hostInstance,
         followStub = true,
     )
 
@@ -143,6 +146,7 @@ internal object ReifiedClassVariantRewriter {
         hostClassBytes: (JvmInternalName) -> ByteArray?,
         externalClassBytes: (JvmInternalName) -> ByteArray?,
         kTypeParameters: Set<NonEmptyString>,
+        hostInstance: ((MethodVisitor) -> Unit)?,
         followStub: Boolean,
     ): Result {
         var captured: Capture? = null
@@ -170,6 +174,8 @@ internal object ReifiedClassVariantRewriter {
                         hostClassBytes,
                         externalClassBytes,
                         isStatic = access.isStatic,
+                        hostInstance = hostInstance,
+                        hostOwner = ClassReader(hostBytes).className,
                     )
                     captured = capture
                     return capture
@@ -190,6 +196,7 @@ internal object ReifiedClassVariantRewriter {
                     hostClassBytes,
                     externalClassBytes,
                     kTypeParameters,
+                    hostInstance,
                     followStub = false,
                 )
             } ?: Result.Skip(
@@ -215,13 +222,15 @@ internal object ReifiedClassVariantRewriter {
         private val tagSlot: Int,
         hostClassBytes: (JvmInternalName) -> ByteArray?,
         externalClassBytes: (JvmInternalName) -> ByteArray?,
-        isStatic: Boolean,
+        private val isStatic: Boolean,
+        private val hostInstance: ((MethodVisitor) -> Unit)?,
+        private val hostOwner: JvmInternalName,
     ) : MethodVisitor(APIVersion.ASM9) {
         private val access = ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) }
         private val cloner = AnonymousClassCloner(reified, kTypeParameters, hostClassBytes, access)
         private val ops = mutableListOf<(MethodVisitor) -> Unit>()
 
-        var rejected: String? = if (isStatic) null else "the host method is not static"
+        var rejected: String? = if (isStatic || hostInstance != null) null else "the host method is not static"
             private set
 
         private var lastConst: Pair<Int, Int>? = null
@@ -284,11 +293,28 @@ internal object ReifiedClassVariantRewriter {
             return hostClassBytes(target.owner)?.let { it to target }
         }
 
+        /**
+         * Only a class nested in the host's own class is regenerated at each inlining, so only such a class is cloned.
+         * Any other class the host instantiates is used as it is, even when it holds a marker of its own somewhere.
+         */
+        private fun needsClone(name: JvmInternalName): Boolean =
+            name.startsWith("$hostOwner\$") && cloner.needsClone(name)
+
         private fun reject(reason: String) {
             if (rejected == null) rejected = reason
         }
 
+        /**
+         * The variant's slot for the host's local [index]. A static host has no `this`, so every local moves up by
+         * one for the facade's own. An instance host has one: its local 0 stays slot 0 (the prologue overwrites it
+         * with the real host instance), and every other local is numbered as if the host were static.
+         */
         private fun slot(index: Int): Int = when {
+            !isStatic && index == 0 -> 0
+            else -> staticSlot(if (isStatic) index else index - 1)
+        }
+
+        private fun staticSlot(index: Int): Int = when {
             index < tagSlot -> index + 1
             index < hostParameterSlots -> index + 1 + reified.size
             else -> index + 1 + 2 * reified.size + kTypeRank.last()
@@ -306,7 +332,7 @@ internal object ReifiedClassVariantRewriter {
          * ((KClass) kType.getClassifier()).getJavaClass()` (which is what `KClassOf` is); then
          * `boxed = MethodType.methodType(raw).wrap().returnType()`.
          */
-        fun prologue(): List<(MethodVisitor) -> Unit> = reified.indices.map { i ->
+        fun prologue(): List<(MethodVisitor) -> Unit> = listOfNotNull(hostInstanceOp()) + reified.indices.map { i ->
             val raw = rawClassSlot(i)
             val boxed = boxedClassSlot(i)
             val op: (MethodVisitor) -> Unit = { visitor ->
@@ -350,6 +376,16 @@ internal object ReifiedClassVariantRewriter {
                 visitor.visitVarInsn(Opcode.ASTORE, boxed)
             }
             op
+        }
+
+        /** For an instance host: `this` of the variant becomes the real host instance, which the body then uses. */
+        private fun hostInstanceOp(): ((MethodVisitor) -> Unit)? = if (isStatic) {
+            null
+        } else {
+            { visitor ->
+                hostInstance?.invoke(visitor)
+                visitor.visitVarInsn(Opcode.ASTORE, 0)
+            }
         }
 
         private fun add(op: (MethodVisitor) -> Unit) {
@@ -441,7 +477,7 @@ internal object ReifiedClassVariantRewriter {
                     ops += { it.cast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
-                opcode == Opcode.NEW && cloner.needsClone(typeName) -> {
+                opcode == Opcode.NEW && needsClone(typeName) -> {
                     if (cloner.clone(typeName)) {
                         clonedCount++
                         add { it.visitTypeInsn(opcode, cloner.cloneName(typeName)) }
@@ -468,7 +504,7 @@ internal object ReifiedClassVariantRewriter {
             descriptor: Descriptor,
         ) {
             if (opcode == Opcode.GETSTATIC && name == INSTANCE_FIELD && descriptor.toString() == "L$owner;" &&
-                cloner.needsClone(owner)
+                needsClone(owner)
             ) {
                 if (cloner.clone(owner, singleton = true)) {
                     clonedCount++

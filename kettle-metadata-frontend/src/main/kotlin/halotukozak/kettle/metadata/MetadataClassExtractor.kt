@@ -316,9 +316,13 @@ internal class MetadataClassExtractor(
                         KDeclKind.ENUM_CLASS -> KEnumClass(entries = enumEntries)
                     }
                     val declaredFunctions = kmClass.functions.mapNotNull { fn ->
-                        members.extractFunction(fn, classInternalName, owner = ownerFacts) {
-                            index.bytesOf(classInternalName)
-                        }
+                        members.extractFunction(
+                            fn,
+                            classInternalName,
+                            owner = ownerFacts,
+                            hostBytes = { index.bytesOf(classInternalName) },
+                            classBytes = index::bytesOf,
+                        )
                     }
                     val extractedProperties = kmClass.properties.map { property ->
                         members.extractProperty(property, classInternalName, owner = ownerFacts)
