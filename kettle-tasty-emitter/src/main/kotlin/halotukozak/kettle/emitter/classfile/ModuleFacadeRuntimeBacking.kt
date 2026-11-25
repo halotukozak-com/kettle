@@ -210,7 +210,8 @@ internal object ModuleFacadeRuntimeBacking {
      * `scala-library-2.13.x`, `size()I`/`copyToArray(Ljava/lang/Object;)I` both resolve through ordinary
      * superinterface lookup (`scala.collection.IterableOnceOps`'s own `default` methods). A primitive array
      * ([elementInternalName] is its `[B`-style descriptor) is built with `NEWARRAY`; `copyToArray` stores the
-     * boxed elements into it through `ScalaRunTime.array_update`, which unboxes.
+     * boxed elements into it through `ScalaRunTime.array_update`, which unboxes. An array of arrays
+     * ([elementInternalName] is its `[[I`-style descriptor) is built with `ANEWARRAY` of its component.
      */
     internal fun MethodVisitor.loadArgsBridgingTrailingSeq(
         facadeParams: List<Type>,
@@ -221,7 +222,7 @@ internal object ModuleFacadeRuntimeBacking {
         emitSeqToArray(seqSlot, elementInternalName)
     }
 
-    /** Loads the `Seq` at [seqSlot] and leaves the `[L<element>;` array copy of it on the stack. */
+    /** Loads the `Seq` at [seqSlot] and leaves the host-shaped array copy of it on the stack. */
     internal fun MethodVisitor.emitSeqToArray(seqSlot: Int, elementInternalName: JvmInternalName) {
         visitVarInsn(Opcode.ALOAD, seqSlot) // seq
         visitInsn(Opcode.DUP) // seq, seq
@@ -249,11 +250,16 @@ internal object ModuleFacadeRuntimeBacking {
         'D' to NewArrayType.DOUBLE,
     )
 
+    /** `ANEWARRAY` takes the component's own descriptor when the component is itself an array (`[I` for `[[I`). */
     private fun MethodVisitor.visitNewArray(elementInternalName: JvmInternalName) {
-        if (elementInternalName.isPrimitiveArrayDescriptor) {
-            visitIntInsn(Opcode.NEWARRAY, NEW_ARRAY_TYPES.getValue(elementInternalName.toString()[1]).underlying)
-        } else {
-            visitTypeInsn(Opcode.ANEWARRAY, elementInternalName)
+        when {
+            elementInternalName.isPrimitiveArrayDescriptor ->
+                visitIntInsn(Opcode.NEWARRAY, NEW_ARRAY_TYPES.getValue(elementInternalName.toString()[1]).underlying)
+
+            elementInternalName.isNestedArrayDescriptor ->
+                visitTypeInsn(Opcode.ANEWARRAY, JvmInternalName(elementInternalName.toString().drop(1)))
+
+            else -> visitTypeInsn(Opcode.ANEWARRAY, elementInternalName)
         }
     }
 

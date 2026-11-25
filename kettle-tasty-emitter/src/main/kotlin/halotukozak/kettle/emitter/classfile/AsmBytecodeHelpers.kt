@@ -24,6 +24,10 @@ internal val CharSequence.isObjectArrayDescriptor: Boolean
 internal val CharSequence.isPrimitiveArrayDescriptor: Boolean
     get() = length == 2 && startsWith("[") && this[1] in "ZBCSIJFD"
 
+/** `[[I`, `[[Ljava/lang/String;`, ... -- an array whose elements are themselves arrays. */
+internal val CharSequence.isNestedArrayDescriptor: Boolean
+    get() = startsWith("[[")
+
 /** Wraps a return-type descriptor as a no-argument method descriptor, e.g. `I` -> `()I`. */
 internal fun Descriptor.asNoArgMethodDescriptor(): Descriptor = Descriptor("()$this")
 

@@ -137,6 +137,7 @@ Things that used to crash against real third-party jars — fixed, proven agains
 | Bounded method type params in facade forwarders | ✅ | |
 | `@JvmField`-hoisted companion constants/factories | ✅ | |
 | Generic-array `vararg` | ✅ | real `T*` syntax |
+| `vararg` whose element is an array (`Array<T>`, `Array<String>`, `IntArray`) | ✅ | real `T*` syntax on top-level and object members; class members keep the host `Array` parameter |
 | `object X : SomeGenericSuperclass(...)` | ✅ | |
 
 ## Real libraries, running for real

@@ -1204,6 +1204,70 @@ class ModuleFacadeRuntimeBackingTest {
         }
     }
 
+    @Test
+    fun `a vararg of arrays forwarder builds the outer host array with ANEWARRAY of its component and verifies`() {
+        val components = mapOf(
+            "[[I" to "[I",
+            "[[Ljava/lang/String;" to "[Ljava/lang/String;",
+            "[[[J" to "[[J",
+        )
+        for ((arrayDescriptor, component) in components) {
+            val spec = RuntimeBackingSpec.ModuleFacade(
+                rootInternalName = JvmInternalName($$"kettle/sample/Primitives$package"),
+                moduleInternalName = JvmInternalName($$"kettle/sample/Primitives$package$"),
+                simpleName = NES("Primitives"),
+                facade = RuntimeBackingSpec.FacadeForwarders(
+                    forwarders = [
+                        RuntimeBackingSpec.Forwarder(
+                            name = NES("total"),
+                            descriptor = Descriptor("(Lscala/collection/immutable/Seq;)I"),
+                            hostInternalName = JvmInternalName("kettle/sample/PrimitivesKt"),
+                            hostIsStatic = true,
+                            hostDescriptor = Descriptor("($arrayDescriptor)I"),
+                            varargElementInternalName = JvmInternalName(arrayDescriptor),
+                        ),
+                    ],
+                    defaultForwarders = [],
+                ),
+            )
+            val hostBytes = stubPrimitiveVarargHostBytes(arrayDescriptor)
+            val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+                ifOrNull(host == JvmInternalName("kettle/sample/PrimitivesKt")) { hostBytes }
+            }
+            result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
+            withClue(arrayDescriptor) {
+                result.value.skippedMembers.shouldBeEmpty()
+                val newArrayTypes = mutableListOf<String>()
+                val reader = org.objectweb.asm.ClassReader(result.value.moduleBytes)
+                reader.accept(
+                    object : org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        override fun visitMethod(
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            exceptions: Array<out String>?,
+                        ) = object : org.objectweb.asm.MethodVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                            override fun visitIntInsn(opcode: Int, operand: Int) {
+                                if (opcode == org.objectweb.asm.Opcodes.NEWARRAY) newArrayTypes += "NEWARRAY"
+                            }
+
+                            override fun visitTypeInsn(opcode: Int, type: String) {
+                                if (opcode == org.objectweb.asm.Opcodes.ANEWARRAY) newArrayTypes += type
+                            }
+                        }
+                    },
+                    0,
+                )
+                newArrayTypes shouldEqual listOf(component)
+
+                val verifyOutput = StringWriter()
+                CheckClassAdapter.verify(reader, false, PrintWriter(verifyOutput))
+                verifyOutput.toString().shouldBeBlank()
+            }
+        }
+    }
+
     // ---- a disambiguated colliding vararg pair is emitted under two distinct facade names ----
 
     /**
