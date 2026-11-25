@@ -44,12 +44,20 @@ internal val KTypeRef.isBridgedNonGenericValueClass: Boolean
 /**
  * True when [type] at a direct position of this function keeps its own Scala type and is bridged at runtime:
  * a generic value class, or a non-generic one ([isBridgedNonGenericValueClass]) in a function shape that can be
- * backed ([genericValueClassBridgeable]). A function that cannot be backed keeps erasing the non-generic class
+ * backed ([nonGenericValueClassBridgeable]). A function that cannot be backed keeps erasing the non-generic class
  * to its underlying type.
  */
 internal fun KFunctionDecl.bridgesPosition(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
     type.isBridgedGenericValueClass ||
-        (type.isBridgedNonGenericValueClass && genericValueClassBridgeable(ownerIsValueClass))
+        (type.isBridgedNonGenericValueClass && nonGenericValueClassBridgeable(ownerIsValueClass))
+
+/**
+ * [genericValueClassBridgeable] for a non-generic value class, which also bridges in a function with defaulted
+ * parameters: each default-argument overload unboxes it before calling kotlinc's `$default` host. A member of a
+ * value class keeps refusing that shape.
+ */
+private fun KFunctionDecl.nonGenericValueClassBridgeable(ownerIsValueClass: Boolean): Boolean =
+    genericValueClassBridgeable(ownerIsValueClass) || (!ownerIsValueClass && !isSuspend && !isAbstract)
 
 /**
  * [bridgesPosition] for the value parameter [param]. A vararg of a non-generic value class is the class's own

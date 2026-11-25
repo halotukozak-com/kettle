@@ -427,6 +427,45 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `a default forwarder over a bridged Duration passes its underlying long to the default host`() {
+        val duration = Scala3TypeRef(NES("kotlin.time"), NES("Duration"))
+        val period = Scala3Param(NES("period"), duration)
+        val full = Scala3DefDef(
+            name = NES("stretched"),
+            returnType = duration,
+            receiverParam = Scala3Param(NES("base"), duration),
+            params = [Scala3Param(NES("label"), Scala3TypeRef.STRING), period],
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/StretchKt"),
+            jvmOwnerIsStatic = true,
+            valueClassMangledHost = true,
+            directBridgeReturn = true,
+            directBridgeReceiver = true,
+            directBridgeParamIndices = setOf(1),
+            directBridgeUnderlying = mapOf(
+                Scala3DefDef.BRIDGE_RETURN to Scala3TypeRef.LONG,
+                Scala3DefDef.BRIDGE_RECEIVER to Scala3TypeRef.LONG,
+                1 to Scala3TypeRef.LONG,
+            ),
+        )
+        val dropPeriod = full.copy(
+            params = [Scala3Param(NES("label"), Scala3TypeRef.STRING)],
+            directBridgeParamIndices = [],
+            synthesis = Scala3DefaultForward(droppedParams = [period], mask = 2, droppedDirectResultIndices = setOf(1)),
+        )
+        val unit =
+            Scala3ObjectUnit(pkg, NES("Stretch"), Scala3ObjectDef(pkg, NES("Stretch"), methods = [full, dropPeriod]))
+
+        val spec = RuntimeBackingSpec.of(unit).shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
+        val forwarder = spec.facade.defaultForwarders.single()
+        forwarder.descriptor shouldEqual Descriptor("(Lkotlin/time/Duration;Ljava/lang/String;)Lkotlin/time/Duration;")
+        forwarder.defaultMethodDescriptor shouldEqual Descriptor("(JLjava/lang/String;JILjava/lang/Object;)J")
+        forwarder.droppedParamDescriptors shouldEqual [Descriptor("J")]
+        forwarder.valueClassArgIndices shouldEqual setOf(0)
+        forwarder.valueClassReturn.shouldBeTrue()
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
+    }
+
+    @Test
     fun `a diverging default-forwarder host name survives render and parse`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
             rootInternalName = JvmInternalName($$"kettle/sample/Cfg$package"),

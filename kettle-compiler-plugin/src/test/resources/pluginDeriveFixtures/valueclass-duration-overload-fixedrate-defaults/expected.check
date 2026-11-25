@@ -1,1 +1,1 @@
-long:5:true:now|long:5:false:now
+long:5:true:now|long:5:false:now|long:5:false:mark|duration:2000:true:now|duration:2000:false:now|duration:2000:false:mark

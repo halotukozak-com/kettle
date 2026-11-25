@@ -161,6 +161,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         boxedReturn,
         reifiedClassParams,
         reifiedKTypeParams,
+        valueClassArgIndices,
+        valueClassReturn,
     ) in defaultForwarders
     ) {
         val receiverText = receiverToken(receiverSource)
@@ -194,10 +196,15 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         } else {
             ""
         }
+        val valueClassSuffix = if (valueClassArgIndices.isNotEmpty()) {
+            " ${SidecarSuffixTag.VALUE_CLASS_ARGS.token} ${valueClassArgIndices.sorted().joinToString(",")}"
+        } else {
+            ""
+        } + if (valueClassReturn) " ${SidecarSuffixTag.VALUE_CLASS_RETURN.token}" else ""
         this += "defaultforward ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "$defaultMethodDescriptor $mask $receiverText " +
             droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix + mangledSuffix +
-            underlyingSuffix + reifiedSuffix + boxedReturnSuffix(boxedReturn)
+            underlyingSuffix + reifiedSuffix + boxedReturnSuffix(boxedReturn) + valueClassSuffix
     }
     // One line per synthesized partial-`copy` overload, carrying the
     // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an

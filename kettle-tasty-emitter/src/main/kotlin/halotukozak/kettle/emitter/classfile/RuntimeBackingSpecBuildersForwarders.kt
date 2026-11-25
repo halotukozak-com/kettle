@@ -68,6 +68,11 @@ internal fun buildDefaultForwarder(
     val continuationType = def.suspendClause?.param?.type
     val returnType = if (continuationType != null) Scala3TypeRef.OBJECT else def.returnType
     val objectDescriptor = "Ljava/lang/Object;"
+
+    // A bridged position of the `$default` host takes the value class's underlying type, or bare Object for
+    // kotlin.Result; keys are the original parameter indices, BRIDGE_RECEIVER or BRIDGE_RETURN.
+    fun underlyingDescriptor(key: Int): String? =
+        def.directBridgeUnderlying[key]?.let { JvmDescriptors.descriptorOf(it, typeParamBounds).toString() }
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(
             listOfNotNull(def.receiverParam?.type) + def.params.map { it.type } + listOfNotNull(continuationType) +
@@ -75,13 +80,15 @@ internal fun buildDefaultForwarder(
             returnType,
             facadeBounds,
         )
+        val unboxedReceiverDescriptor = underlyingDescriptor(Scala3DefDef.BRIDGE_RECEIVER)
+            ?.takeIf { receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM && def.directBridgeReceiver }
         val receiverDescriptor = when (receiverSource) {
             DefaultReceiverSource.NONE -> {
                 ""
             }
 
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
-                JvmDescriptors.descriptorOf(
+                unboxedReceiverDescriptor ?: JvmDescriptors.descriptorOf(
                     // the value is set by the preceding pass; a missing one is a bug that must fail loudly
                     @Suppress("ForbiddenMethodCall") requireNotNull(def.receiverParam) {
                         "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
@@ -102,34 +109,37 @@ internal fun buildDefaultForwarder(
         }
         var suppliedIdx = 0
         var droppedIdx = 0
+        val ownOffset = if (receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) 1 else 0
+        val valueClassArgIndices = mutableSetOf<Int>()
+        if (unboxedReceiverDescriptor != null) valueClassArgIndices += 0
+        val droppedHostDescriptors = mutableListOf<Descriptor>()
         val fullParamDescriptors = (0 until totalCount).joinToString("") { i ->
-            // kotlinc compiles a direct kotlin.Result position of `$default` as bare Object.
             if (forward.mask and (1 shl i) != 0) {
                 val type = forward.droppedParams[droppedIdx++].type
-                if (i in
-                    forward.droppedDirectResultIndices
-                ) {
-                    objectDescriptor
+                val hostDescriptor = if (i in forward.droppedDirectResultIndices) {
+                    underlyingDescriptor(i) ?: objectDescriptor
                 } else {
-                    JvmDescriptors.descriptorOf(type, typeParamBounds)
+                    JvmDescriptors.descriptorOf(type, typeParamBounds).toString()
                 }
+                droppedHostDescriptors += hostDescriptor.toDescriptor()
+                hostDescriptor
             } else {
                 val index = suppliedIdx++
                 if (index in def.directBridgeParamIndices) {
-                    objectDescriptor
+                    underlyingDescriptor(i)?.also { valueClassArgIndices += ownOffset + index } ?: objectDescriptor
                 } else {
                     JvmDescriptors.descriptorOf(def.params[index].type, typeParamBounds)
                 }
             }
         }
         val continuationDescriptor = continuationType?.let { JvmDescriptors.descriptorOf(it, typeParamBounds) } ?: ""
+        val bridgedReturn = continuationType == null && def.directBridgeReturn
+        val underlyingReturn = underlyingDescriptor(Scala3DefDef.BRIDGE_RETURN)?.takeIf { bridgedReturn }
         val defaultMethodDescriptor = "($receiverDescriptor$fullParamDescriptors$continuationDescriptor" +
             "ILjava/lang/Object;)" +
             (
-                if (continuationType == null &&
-                    def.directBridgeReturn
-                ) {
-                    objectDescriptor
+                if (bridgedReturn) {
+                    underlyingReturn ?: objectDescriptor
                 } else {
                     JvmDescriptors.descriptorOf(returnType, typeParamBounds)
                 }
@@ -141,9 +151,7 @@ internal fun buildDefaultForwarder(
             defaultMethodDescriptor = defaultMethodDescriptor.toDescriptor(),
             receiverSource = receiverSource,
             mask = forward.mask,
-            droppedParamDescriptors = forward.droppedParams.map {
-                JvmDescriptors.descriptorOf(it.type, typeParamBounds)
-            },
+            droppedParamDescriptors = droppedHostDescriptors,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldName,
             hostName = if (def.valueClassMangledHost) def.hostSourceName ?: def.name else def.jvmMethodName ?: def.name,
@@ -157,6 +165,8 @@ internal fun buildDefaultForwarder(
             boxedReturn = def.boxedReturn(),
             reifiedClassParams = def.reifiedClassParams,
             reifiedKTypeParams = def.reifiedKTypeParams,
+            valueClassArgIndices = valueClassArgIndices,
+            valueClassReturn = underlyingReturn != null,
         )
     }
 }
