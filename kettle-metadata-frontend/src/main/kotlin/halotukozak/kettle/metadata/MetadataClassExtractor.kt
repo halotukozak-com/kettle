@@ -163,6 +163,10 @@ internal class MetadataClassExtractor(
                             // "unresolved supertype" diagnostic on every single enum this front-end extracts.
                             "kotlin/Enum" -> SupertypeCandidate(supertype, isInterface = false, isAny = false)
 
+                            // kotlin/Throwable is a compiler built-in with no `.class` file either; the mapper
+                            // renders it as java.lang.Throwable.
+                            "kotlin/Throwable" -> SupertypeCandidate(supertype, isInterface = false, isAny = false)
+
                             in COLLECTION_SUPERTYPE_CLASSIFIERS -> {
                                 // Same treatment as kotlin/Any and kotlin/Enum above: recognized by name alone, never
                                 // resolved through the classpath index, which can never succeed for one of these on any
@@ -171,6 +175,11 @@ internal class MetadataClassExtractor(
                             }
 
                             else -> {
+                                // kotlin/Function0..N: same no-`.class` shape; the mapper renders them as the real
+                                // kotlin.jvm.functions.FunctionN interfaces.
+                                if (KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name)) {
+                                    return@mapNotNull SupertypeCandidate(supertype, isInterface = true, isAny = false)
+                                }
                                 when (val resolved = index.resolve(name.toAsmInternalName())) {
                                     null ->
                                         diagnostics
