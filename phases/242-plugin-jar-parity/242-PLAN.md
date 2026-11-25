@@ -23,3 +23,10 @@ warning and a negative-control fixture, and is documented.
 | 242-09 | Closing census: re-run the inventory, document what stays different and why, update feature-parity.md | both | S | last |
 
 Intended negatives (no work): D8 multi-file facade grouping in the oracle, line numbers, `permittedSubclasses`.
+
+## Design for 242-06..08 (probe-verified on kotlinc 1.9.25 and 2.4.0)
+Recommendation: accept more shapes in the IR scan, narrowly, plus a post-compile verification of the rewrite as a safety net.
+Order: (a) refine the `when` rule in 242-05 to Int/String/enum-constant branches only; (b) object expressions with interface-only
+supertypes and simple operators; (c) non-inlined, crossinline and noinline lambdas; (d) suspend lambda holding `typeOf`;
+(e) post-compile verify step that fails the build with the rewriter's reason; (f) real-code sweep of arrow-optics-reflect and ktor.
+Stay refused: superclass generic in T, private access, capturing suspend lambdas. Unverified: Kotlin 2.0-2.3, sbt/Mill post-task hook.
