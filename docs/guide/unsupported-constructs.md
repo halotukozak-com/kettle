@@ -300,7 +300,11 @@ synthesized one, and when that declared overload has the same Scala parameter ty
 compared by position) it is the very call Kotlin resolves the omitted-parameter call to, so the synthesized
 overload is dropped without a diagnostic (`race(fa, fb)` next to `race(ctx = default, fa, fb)`). The refusal
 remains for two synthesized overloads with one erasure and for a declared overload with different Scala
-parameter types. (2) A Kotlin
+parameter types. A `Duration` overload beside a `Long` overload keeps both when the `Duration` parameter is itself
+the defaulted one and the `Long` overload has no default (`runIt(timeout: Duration = 10.seconds, block)` beside
+`runIt(timeoutMillis: Long, block)`). When both overloads default the same parameter, Kotlin rejects the call that
+omits it as ambiguous, so only one of the two identical reduced overloads is derived (the first declared) and the
+other is refused as above; both stay callable with the parameter supplied. (2) A Kotlin
 secondary constructor with a defaulted parameter: Kettle exposes one constructor per class and does not model
 secondary constructors at all, so the defaults cannot be omitted from Scala (call the primary constructor or
 add a factory). Secondary constructors without defaults are ignored silently.
