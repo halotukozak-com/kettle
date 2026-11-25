@@ -32,6 +32,14 @@ import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.substringAfterLast
 
 /**
+ * The JVM name of the facade method a Scala call links to: the def's `@targetName` (a `@JvmName`-renamed overload
+ * that kept its Kotlin name), else the name chosen for a same-erasure vararg overload, else the def's own name.
+ * The host method it forwards to keeps the def's real compiled name.
+ */
+private fun Scala3DefDef.forwarderName(varargTargetNames: Map<String, String>): String =
+    targetName?.toString() ?: varargTargetNames[VarargOverloadDisambiguation.keyOf(this)] ?: name.toString()
+
+/**
  * One [Forwarder] per public member of [objectDef], targeting the real Kotlin JVM host [Task 1/2][
  * halotukozak.kettle.model.scala3.Scala3DefDef.jvmOwnerInternalName] recorded — falling back to the
  * object's own [halotukozak.kettle.model.scala3.Scala3ObjectDef.jvmFacadeInternalName] when a member's own
@@ -120,7 +128,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         // (measured). A multi-bound parameter's facade descriptor uses the Scala erasure instead.
         val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
         Forwarder(
-            name = scalaJvmName(NES(varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name.toString())),
+            name = scalaJvmName(NES(def.forwarderName(varargTargetNames))),
             descriptor = descriptors.facade,
             hostDescriptor = descriptors.host,
             varargElementInternalName = descriptors.varargElementInternalName,
@@ -171,7 +179,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             bridgedParamIndices,
         )
         Forwarder(
-            name = scalaJvmName(NES(varargTargetNames[VarargOverloadDisambiguation.keyOf(def)] ?: def.name.toString())),
+            name = scalaJvmName(NES(def.forwarderName(varargTargetNames))),
             descriptor = descriptors.facade,
             hostDescriptor = hostDescriptor,
             varargElementInternalName = descriptors.varargElementInternalName,

@@ -187,4 +187,189 @@ class JvmNameAlternateMemberTest {
         kept.params.single().type shouldEqual selector(KTypeRef.LONG).toScala3()
         result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.MEMBER_NAME_COLLISION
     }
+
+    private fun listType(element: KTypeRef) =
+        KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [element])
+
+    private fun fn1(param: KTypeRef, result: KTypeRef) =
+        KTypeRef(NES("kotlin"), NES("Function1"), typeArguments = [param, result])
+
+    private fun facadeMethods(vararg functions: KFunctionDecl) =
+        KModule([KFileDecl(PKG, NES("Lists.kt"), topLevelFunctions = functions.toList())])
+            .mapped()
+            .let { result ->
+                result to result.units
+                    .single()
+                    .unit.objectDef
+                    .shouldNotBeNull()
+                    .methods
+            }
+
+    private fun mapFlatten(plainReceiver: KTypeRef, renamedReceiver: KTypeRef) = facadeMethods(
+        KFunctionDecl(
+            NES("flatten"),
+            KTypeRef.INT,
+            extensionReceiver = KValueParam(NES("receiver"), plainReceiver),
+        ),
+        KFunctionDecl(
+            NES("flatten"),
+            KTypeRef.INT,
+            extensionReceiver = KValueParam(NES("receiver"), renamedReceiver),
+            jvmMethodName = NES("flattenStrings"),
+        ),
+    )
+
+    @Test
+    fun `a JvmName-renamed facade overload that Scala can tell apart keeps its Kotlin name with a targetName`() {
+        val (result, methods) = mapFlatten(listType(KTypeRef.INT), listType(KTypeRef.STRING))
+
+        result.unsupported.shouldBeEmpty()
+        methods.map { it.name.toString() } shouldEqual listOf("flatten", "flatten")
+        methods.map { it.targetName?.toString() } shouldEqual listOf(null, "flattenStrings")
+        methods.map { it.jvmMethodName?.toString() } shouldEqual listOf(null, "flattenStrings")
+    }
+
+    @Test
+    fun `a JvmName-renamed facade overload whose function parameter differs in its argument types keeps both`() {
+        val (result, methods) = facadeMethods(
+            KFunctionDecl(
+                NES("pick"),
+                KTypeRef.INT,
+                valueParameters = [KValueParam(NES("selector"), fn1(KTypeRef.INT, KTypeRef.LONG))],
+            ),
+            KFunctionDecl(
+                NES("pick"),
+                KTypeRef.INT,
+                valueParameters = [KValueParam(NES("selector"), fn1(KTypeRef.STRING, KTypeRef.LONG))],
+                jvmMethodName = NES("pickString"),
+            ),
+        )
+
+        result.unsupported.shouldBeEmpty()
+        methods.map { it.targetName?.toString() } shouldEqual listOf(null, "pickString")
+    }
+
+    @Test
+    fun `the debounce shape of a function parameter differing only in its result type keeps the skip and alias`() {
+        val (result, methods) = facadeMethods(
+            KFunctionDecl(
+                NES("pick"),
+                KTypeRef.INT,
+                valueParameters = [KValueParam(NES("selector"), fn1(KTypeRef.INT, KTypeRef.LONG))],
+            ),
+            KFunctionDecl(
+                NES("pick"),
+                KTypeRef.INT,
+                valueParameters = [KValueParam(NES("selector"), fn1(KTypeRef.INT, KTypeRef.STRING))],
+                jvmMethodName = NES("pickString"),
+            ),
+        )
+
+        methods.map { it.name.toString() } shouldEqual listOf("pick", "pickString")
+        methods.map { it.targetName } shouldEqual listOf(null, null)
+        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.MEMBER_NAME_COLLISION
+    }
+
+    @Test
+    fun `a renamed overload that differs in a non-function parameter besides the function result is not the debounce shape`() {
+        val (result, methods) = facadeMethods(
+            KFunctionDecl(
+                NES("pick"),
+                KTypeRef.INT,
+                valueParameters = [
+                    KValueParam(NES("items"), listType(KTypeRef.INT)),
+                    KValueParam(NES("selector"), fn1(KTypeRef.INT, KTypeRef.LONG)),
+                ],
+            ),
+            KFunctionDecl(
+                NES("pick"),
+                KTypeRef.INT,
+                valueParameters = [
+                    KValueParam(NES("items"), listType(KTypeRef.STRING)),
+                    KValueParam(NES("selector"), fn1(KTypeRef.INT, KTypeRef.STRING)),
+                ],
+                jvmMethodName = NES("pickString"),
+            ),
+        )
+
+        result.unsupported.shouldBeEmpty()
+        methods.map { it.targetName?.toString() } shouldEqual listOf(null, "pickString")
+    }
+
+    @Test
+    fun `a JvmName-renamed class member collision stays on the skip and alias path`() {
+        fun member(receiverType: KTypeRef, jvmName: String?) = KFunctionDecl(
+            NES("flatten"),
+            KTypeRef.INT,
+            valueParameters = [KValueParam(NES("items"), receiverType)],
+            jvmMethodName = jvmName?.let { NES(it) },
+        )
+
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Envelope"),
+            shape = KPlainClass(),
+            functions = [member(listType(KTypeRef.INT), null), member(listType(KTypeRef.STRING), "flattenStrings")],
+        )
+        val result = KModule([KFileDecl(PKG, NES("Envelope.kt"), classes = [holder])]).mapped()
+
+        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.MEMBER_NAME_COLLISION
+    }
+
+    private fun flattenOverload(
+        element: KTypeRef,
+        depth: Boolean,
+        defaulted: Boolean = false,
+        jvmName: String? = null
+    ) = KFunctionDecl(
+        NES("flatten"),
+        KTypeRef.INT,
+        valueParameters = if (depth) [KValueParam(NES("depth"), KTypeRef.INT, hasDefault = defaulted)] else [],
+        extensionReceiver = KValueParam(NES("receiver"), listType(element)),
+        jvmMethodName = jvmName?.let { NES(it) },
+    )
+
+    @Test
+    fun `a renamed overload with a defaulted parameter keeps its primary and refuses only the colliding default overload`() {
+        val (result, methods) = facadeMethods(
+            flattenOverload(KTypeRef.INT, depth = false),
+            flattenOverload(KTypeRef.INT, depth = true),
+            flattenOverload(KTypeRef.STRING, depth = true, defaulted = true, jvmName = "flattenStrings"),
+        )
+
+        methods.single { it.targetName != null }.targetName shouldEqual NES("flattenStrings")
+        methods.map { it.name.toString() }.distinct() shouldEqual listOf("flatten")
+        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.DEFAULT_ARGUMENT
+    }
+
+    @Test
+    fun `a renamed overload with a non-colliding default overload keeps the default overload`() {
+        val (result, methods) = facadeMethods(
+            flattenOverload(KTypeRef.INT, depth = true),
+            flattenOverload(KTypeRef.STRING, depth = true, defaulted = true, jvmName = "flattenStrings"),
+        )
+
+        result.unsupported.shouldBeEmpty()
+        methods.map { it.name.toString() }.distinct() shouldEqual listOf("flatten")
+        methods.count { it.name == NES("flatten") } shouldEqual 3
+        methods.single { it.targetName != null }.targetName shouldEqual NES("flattenStrings")
+    }
+
+    @Test
+    fun `a renamed operator extension that collides with a plain one keeps both overloads and only the plain overload operator alias`() {
+        fun invoke(element: KTypeRef, jvmName: String?) = KFunctionDecl(
+            NES("invoke"),
+            KTypeRef.INT,
+            valueParameters = [KValueParam(NES("step"), KTypeRef.INT)],
+            extensionReceiver = KValueParam(NES("receiver"), listType(element)),
+            isOperator = true,
+            jvmMethodName = jvmName?.let { NES(it) },
+        )
+
+        val (result, methods) = facadeMethods(invoke(KTypeRef.INT, null), invoke(KTypeRef.STRING, "invokeText"))
+
+        result.unsupported.shouldBeEmpty()
+        methods.map { it.name.toString() } shouldEqual listOf("invoke", "apply", "invoke")
+        methods.single { it.targetName != null }.targetName shouldEqual NES("invokeText")
+    }
 }
