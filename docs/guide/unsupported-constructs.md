@@ -97,7 +97,11 @@ fixed; what Kettle can still do is derive a different method.
   switch the rewrite cannot replay) stay refused in plugin mode; derived-jar mode reads the compiled bytes and
   decides those exactly. An object expression whose method holds `as?` (arrow-optics-reflect's
   `Reflection.instance`, a `Prism` over a reified subtype) is therefore derived from a jar only; the same body
-  as a direct host or inside an inlined lambda derives in both modes.
+  as a direct host or inside an inlined lambda derives in both modes. A cast to `T?` (`as T?`, `as? T?`)
+  derives, but an is-check against `T?` stays refused in both modes: it must accept null, which
+  `Class.isInstance` does not. A safe cast to a type that mentions `T` only as a type argument (`as? List<T>`,
+  `as? Array<T>`) leaves no marker, because kotlinc checks the erased class; plugin mode still refuses it, and
+  derived-jar mode treats it as an ordinary generic function.
 - When the body of a static, non-suspend function asks for `typeOf<T>()` (directly, or `typeOf<T?>()`,
   `typeOf<List<T>>()`), Kettle derives a variant that takes `using KTypeOf[T]` from `kettle-runtime-reflect` in the
   place of the `ClassTag`; it erases to `kotlin.reflect.KType`. A consumer needs `kettle-runtime-reflect` on the

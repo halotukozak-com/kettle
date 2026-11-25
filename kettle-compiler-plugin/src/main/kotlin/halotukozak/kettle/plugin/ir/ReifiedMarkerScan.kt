@@ -21,6 +21,7 @@ import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
@@ -42,8 +43,8 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
 
 /**
  * Whether every reified use in the body is one the bytecode rewrite handles: `is`, `!is`, `as` and `as?` with the type
- * parameter itself as the operand, or a class reference to it. A lambda passed to a plain parameter of an inline
- * function is part of the body, because kotlinc inlines it; a smart cast to the type parameter and an unchecked
+ * parameter itself as the operand (an is-check only against the non-null `T`), or a class reference to it. A lambda
+ * passed to a plain parameter of an inline function is part of the body, because kotlinc inlines it; a smart cast to the type parameter and an unchecked
  * cast to a type that only mentions it in a type argument leave no marker. Anything the scan cannot classify from
  * IR (a call to another reified function, which may hide `typeOf`; a lambda that is not inlined or an object
  * expression, which kotlinc may regenerate; the type parameter nested in a type argument; a `when` with
@@ -107,7 +108,8 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
         }
         if (operand.mentionsReified && !leavesNoMarker) {
             found = true
-            unclassifiable = unclassifiable || !operandIsReified || expression.operator !in SIMPLE_OPERATORS
+            unclassifiable = unclassifiable || !operandIsReified || expression.operator !in SIMPLE_OPERATORS ||
+                (expression.operator in IS_CHECKS && operand.isMarkedNullable())
         }
         return super.visitTypeOperator(expression)
     }
@@ -190,6 +192,9 @@ private class ReifiedUseScan(private val reified: Set<IrTypeParameterSymbol>) : 
             IrTypeOperator.CAST,
             IrTypeOperator.SAFE_CAST,
         )
+
+        /** An is-check against `T?` must also accept null, which the `Class.isInstance` rewrite rejects. */
+        val IS_CHECKS = setOf(IrTypeOperator.INSTANCEOF, IrTypeOperator.NOT_INSTANCEOF)
     }
 
     private val IrFunction.hasReifiedTypeParameter: Boolean
