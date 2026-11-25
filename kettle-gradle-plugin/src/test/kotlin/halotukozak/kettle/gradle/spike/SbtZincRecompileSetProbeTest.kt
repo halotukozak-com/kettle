@@ -432,7 +432,7 @@ private fun findDerivedJar(cp: List<String>): File {
 
 private fun sha256OfEntry(jar: File, entryName: String): String = ZipFile(jar).use { zip ->
     val bytes = withClue("no entry $entryName in $jar") { zip.getBytes(entryName).shouldNotBeNull() }
-    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
 }
 
 private fun renderZincSnapshotTable(

@@ -5,6 +5,10 @@ import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KPropertyDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.intermediate.PropertyExtraction
+import halotukozak.kettle.model.intermediate.extensionPropertyAccessors
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
@@ -12,6 +16,7 @@ import halotukozak.kettle.util.holds
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.substringAfterLast
+import halotukozak.kettle.util.toDescriptor
 import halotukozak.kettle.util.toNonEmpty
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
@@ -20,8 +25,8 @@ import kotlin.metadata.KmType
 import kotlin.metadata.MemberKind
 import kotlin.metadata.Modality
 import kotlin.metadata.isNullable
-import kotlin.metadata.isReified
 import kotlin.metadata.isOperator
+import kotlin.metadata.isReified
 import kotlin.metadata.isSuspend
 import kotlin.metadata.isVar
 import kotlin.metadata.jvm.getterSignature
@@ -44,9 +49,9 @@ private const val RECEIVER_BASE_NAME = "self"
  * currently reads it — an enum's own `KmClass.functions`/`.properties` never contains a synthesized entry
  * to filter.
  */
-class OwnerFacts(val isData: Boolean, val kind: KDeclKind) {
+internal class OwnerFacts(public val isData: Boolean, public val kind: KDeclKind) {
     companion {
-        val NONE = OwnerFacts(isData = false, kind = KDeclKind.CLASS)
+        internal val NONE: OwnerFacts = OwnerFacts(isData = false, kind = KDeclKind.CLASS)
     }
 }
 
@@ -69,20 +74,20 @@ class OwnerFacts(val isData: Boolean, val kind: KDeclKind) {
  * [extractFunction] derive the JVM name fields straight off the `KmProperty`/`KmFunction` argument already
  * in hand, via `JvmSignatureFacts.kt`'s extension facts -- never an ASM scan, never a name heuristic.
  */
-class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics: MetadataDiagnostics) :
+internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics: MetadataDiagnostics) :
     MetadataTypeMapper by types {
     @OptIn(ExperimentalContextParameters::class)
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun extractFunction(
+    internal fun extractFunction(
         fn: KmFunction,
-        ownerInternalName: NonEmptyString,
+        ownerInternalName: JvmInternalName,
         owner: OwnerFacts = OwnerFacts.NONE,
         hostBytes: () -> ByteArray? = { null },
-        classBytes: (String) -> ByteArray? = { null },
+        classBytes: (JvmInternalName) -> ByteArray? = { null },
     ): KFunctionDecl? = when (fn.kind) {
-        MemberKind.FAKE_OVERRIDE -> {
-            diagnostics.skip(fn.name, "MemberKind.${fn.kind} function, not a declared member")
-        }
+        MemberKind.FAKE_OVERRIDE ->
+            diagnostics
+                .skip(NES(fn.name), "MemberKind.${fn.kind} function, not a declared member")
 
         else if (isSynthesizedMember(fn.kind, owner)) -> {
             // Kotlin's own synthesized data-class member (copy/componentN/equals/hashCode/toString) --
@@ -133,6 +138,7 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
                     jvmMethodName = fn.jvmName?.takeIf { it.toString() != fn.name },
                     hostHoldsReifiedMarker = fn.hostHoldsReifiedMarker(hostBytes),
                     reifiedMarkersAreSimple = fn.reifiedMarkersAreSimple(hostBytes, classBytes),
+                    reifiedKTypeParameterNames = fn.reifiedTypeOfParameters(hostBytes, classBytes),
                 )
             }
         }
@@ -144,81 +150,127 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
         val bytes = hostBytes().nn()
         val name = jvmName.nn()
         val descriptor = erasedDescriptor.nn()
-        AsmClassFacts.hostHoldsReifiedMarker(bytes, name.toString(), descriptor.toString()).nn()
+        AsmClassFacts.hostHoldsReifiedMarker(bytes, name, descriptor).nn()
     }
+
+    /** The metadata-front-end half of [KFunctionDecl.reifiedKTypeParameterNames]; empty when the host bytes cannot be read. */
+    private fun KmFunction.reifiedTypeOfParameters(
+        hostBytes: () -> ByteArray?,
+        classBytes: (JvmInternalName) -> ByteArray?,
+    ): List<NonEmptyString> = nullable {
+        assume(typeParameters.any { it.isReified })
+        val bytes = hostBytes().nn()
+        val name = jvmName.nn()
+        val descriptor = erasedDescriptor.nn()
+        AsmClassFacts.reifiedTypeOfParameters(bytes, name, descriptor, classBytes)
+    }.orEmpty()
 
     /** The metadata-front-end half of [KFunctionDecl.reifiedMarkersAreSimple]; `false` when the host bytes cannot be read. */
     private fun KmFunction.reifiedMarkersAreSimple(
         hostBytes: () -> ByteArray?,
-        classBytes: (String) -> ByteArray?,
+        classBytes: (JvmInternalName) -> ByteArray?,
     ): Boolean = nullable {
         assume(typeParameters.any { it.isReified })
         val bytes = hostBytes().nn()
         val name = jvmName.nn()
         val descriptor = erasedDescriptor.nn()
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, name.toString(), descriptor.toString(), classBytes)
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, name, descriptor, classBytes)
     } ?: false
 
     /**
-     * Kotlin extension properties and contextual properties are skipped here, mirroring
-     * `IrProperty.hasExtensionReceiver()`/`hasContextParameters()`: the real compiled JVM getter takes extra
-     * leading arguments a plain `KPropertyDecl` cannot represent — a `NoSuchMethodError` waiting to happen
-     * for a Scala consumer. This guard exists so an unrepresentable construct degrades safely instead of
-     * silently mis-mapping.
+     * An ordinary property becomes a [KPropertyDecl]; an extension property becomes the accessor functions it
+     * compiles to (see [extensionPropertyAccessors]). A contextual property is skipped: its real compiled
+     * getter takes extra leading arguments a plain property cannot represent, a `NoSuchMethodError` waiting
+     * to happen for a Scala consumer, so it degrades safely instead of silently mis-mapping.
      */
     @OptIn(ExperimentalContextParameters::class)
     context(location: KSourceLocation, scope: TypeParameterScope)
-    fun extractProperty(
+    internal fun extractProperty(
         property: KmProperty,
-        ownerInternalName: NonEmptyString,
+        ownerInternalName: JvmInternalName,
         owner: OwnerFacts = OwnerFacts.NONE,
-    ): KPropertyDecl? = when {
-        property.receiverParameterType != null -> {
-            diagnostics.skip(
-                property.name,
-                "extension property (has a receiver type) is not representable here",
-            )
-        }
+    ): PropertyExtraction {
+        if (!isDeclaredAndRepresentable(property, owner)) return PropertyExtraction()
+        val receiver = property.receiverParameterType
+            ?: return PropertyExtraction(properties = [extractOrdinaryProperty(property, ownerInternalName)])
+        return PropertyExtraction(
+            functions = extractExtensionAccessors(property, receiver, ownerInternalName).orEmpty(),
+        )
+    }
 
-        property.contextParameters.isNotEmpty() -> {
-            diagnostics.skip(
-                property.name,
-                "contextual property (has context parameters) is not representable here",
-            )
-        }
+    /** False, with a diagnostic when it is a refusal, for a property that is not a declared member or declares
+     *  context parameters, and silently for a Kotlin-synthesized one. */
+    @OptIn(ExperimentalContextParameters::class)
+    context(location: KSourceLocation)
+    private fun isDeclaredAndRepresentable(property: KmProperty, owner: OwnerFacts): Boolean {
+        val refusal = when {
+            property.contextParameters.isNotEmpty() ->
+                "contextual property (has context parameters) is not representable here"
 
-        property.kind == MemberKind.FAKE_OVERRIDE -> {
-            diagnostics.skip(property.name, "MemberKind.${property.kind} property, not a declared member")
-        }
+            property.kind == MemberKind.FAKE_OVERRIDE -> "MemberKind.${property.kind} property, not a declared member"
 
-        isSynthesizedMember(property.kind, owner) -> {
-            // A data class's own properties are plain declared vals, and an enum's `entries` never
-            // surfaces in `KmClass.properties` at all, so this branch is unexercised in practice -- kept
-            // for symmetry with extractFunction's own filter, to degrade safely rather than silently
-            // mis-map if a synthesized property ever does appear.
-            null
+            else -> null
         }
+        if (refusal != null) {
+            diagnostics.skip(NES(property.name), refusal)
+            return false
+        }
+        // A data class's own properties are plain declared vals, and an enum's `entries` never surfaces in
+        // `KmClass.properties` at all, so a synthesized property is unexercised in practice -- dropped
+        // for symmetry with extractFunction's own filter, to degrade safely rather than silently mis-map.
+        return !isSynthesizedMember(property.kind, owner)
+    }
 
-        else -> {
-            val getterDescriptor = property.getterSignature?.descriptor?.toNonEmpty()
-            val boxedReturn =
-                property.kind == MemberKind.DELEGATION && returnsOwnBox(property.returnType, getterDescriptor)
-            val type = property.returnType.toKotlin().let { t ->
-                if (boxedReturn) t.copy(overridesPrimitiveGenericSupertypeMember = true) else t
-            }
-            KPropertyDecl(
+    /** The getter, and for a `var` the setter, an extension property compiles to; null (with a diagnostic) when
+     *  the metadata does not name a compiled accessor, since a name is never recomputed. */
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    private fun extractExtensionAccessors(
+        property: KmProperty,
+        receiver: KmType,
+        ownerInternalName: JvmInternalName,
+    ): List<KFunctionDecl>? {
+        val getterName = property.getterName
+            ?: return diagnostics.skip(NES(property.name), "extension property has no getter signature in its metadata")
+        val setterName = property.setterName.takeIf { property.isVar }
+        if (property.isVar && setterName == null) {
+            return diagnostics.skip(NES(property.name), "extension property has no setter signature in its metadata")
+        }
+        return context(scope.push(property.typeParameters)) {
+            extensionPropertyAccessors(
                 name = NES(property.name),
-                type = type,
-                isMutable = property.isVar,
+                receiver = KValueParam(name = NES(RECEIVER_BASE_NAME), type = receiver.toKotlin()),
+                typeParameters = property.typeParameters.map { it.toKotlin() },
+                type = property.returnType.toKotlin(),
+                getterJvmName = getterName,
+                setterJvmName = setterName,
                 isAbstract = property.modality == Modality.ABSTRACT,
                 visibility = property.visibility.toKotlin(),
                 location = location,
                 jvmOwnerInternalName = ownerInternalName,
-                jvmGetterName = property.getterName,
-                jvmFieldName = property.fieldName,
-                isOverride = property.kind == MemberKind.DELEGATION,
             )
         }
+    }
+
+    context(location: KSourceLocation, scope: TypeParameterScope)
+    private fun extractOrdinaryProperty(property: KmProperty, ownerInternalName: JvmInternalName): KPropertyDecl {
+        val getterDescriptor = property.getterSignature?.descriptor?.toDescriptor()
+        val boxedReturn =
+            property.kind == MemberKind.DELEGATION && returnsOwnBox(property.returnType, getterDescriptor)
+        val type = property.returnType.toKotlin().let { t ->
+            if (boxedReturn) t.copy(overridesPrimitiveGenericSupertypeMember = true) else t
+        }
+        return KPropertyDecl(
+            name = NES(property.name),
+            type = type,
+            isMutable = property.isVar,
+            isAbstract = property.modality == Modality.ABSTRACT,
+            visibility = property.visibility.toKotlin(),
+            location = location,
+            jvmOwnerInternalName = ownerInternalName,
+            jvmGetterName = property.getterName,
+            jvmFieldName = property.fieldName,
+            isOverride = property.kind == MemberKind.DELEGATION,
+        )
     }
 
     /**
@@ -234,11 +286,11 @@ class MetadataMemberExtractor(types: MetadataTypeMapper, private val diagnostics
      *  returned as `Ljava/lang/Integer;`): kotlinc boxes a delegated member that overrides a generic `T` return,
      *  and the metadata descriptor is what it actually compiled -- including for classfile-less built-in
      *  supertypes (`List`, `Function1`) where no interface signature can be read. */
-    private fun returnsOwnBox(type: KmType, descriptor: NonEmptyString?): Boolean = holds {
+    private fun returnsOwnBox(type: KmType, descriptor: Descriptor?): Boolean = holds {
         assume(descriptor != null && !type.isNullable)
         val classifier = (type.classifier as? KmClassifier.Class)?.name.nn()
         val box = PRIMITIVE_BOX_DESCRIPTORS[classifier].nn()
-        descriptor.substringAfterLast(')') == box
+        descriptor.endsWith(")$box")
     }
 
     /**

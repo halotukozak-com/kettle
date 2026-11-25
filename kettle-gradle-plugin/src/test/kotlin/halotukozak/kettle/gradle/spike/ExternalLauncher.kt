@@ -1,6 +1,11 @@
 package halotukozak.kettle.gradle.spike
 
 import halotukozak.kettle.gradle.spike.ExternalLauncher.launch
+import halotukozak.kettle.gradle.support.ciCoursierMirrorEnv
+import halotukozak.kettle.gradle.support.ciMillCoursierMirrorEnv
+import halotukozak.kettle.gradle.support.ciMirroredLauncher
+import halotukozak.kettle.gradle.support.ciSbtLauncherArgs
+import halotukozak.kettle.gradle.support.ciSeededCoursierEnv
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -109,12 +114,12 @@ object ExternalLauncher {
             "-Dsbt.global.base=${isolation.resolve("gb")}",
             "-Dsbt.boot.directory=${isolation.resolve("boot")}",
             "-Dsbt.ivy.home=${isolation.resolve("ivy")}",
-            "-batch",
-        ) + commands
+        ) + ciSbtLauncherArgs(isolation) + listOf("-batch") + commands
         val builder = ProcessBuilder(command)
             .directory(projectDir.toFile())
             .redirectErrorStream(true)
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
+        builder.environment().putAll(ciSeededCoursierEnv(isolation))
         builder.environment().remove("SBT_OPTS")
         builder.environment().remove("JAVA_OPTS")
         builder.environment().remove("SBT_CREDENTIALS")
@@ -140,7 +145,7 @@ object ExternalLauncher {
         // so a from-scratch consumer's own build.mill stays free of any Kettle-specific line.
         extraEnv: Map<String, String> = emptyMap(),
     ): LaunchResult {
-        val resolved = launcher ?: requireLauncherPresent(MILL_LAUNCHER_PROPERTY)
+        val resolved = ciMirroredLauncher(launcher ?: requireLauncherPresent(MILL_LAUNCHER_PROPERTY), isolation)
         val command = listOf(resolved.toString()) + extraFlags + args
         val builder = millProcessBuilder(projectDir, isolation, command, extraEnv)
         return launch(command, builder, timeoutMinutes)
@@ -161,6 +166,7 @@ object ExternalLauncher {
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment()["MILL_HOME"] = isolation.resolve("millhome").toString()
         builder.environment()["XDG_CACHE_HOME"] = isolation.resolve("xdg").toString()
+        builder.environment().putAll(ciMillCoursierMirrorEnv(isolation))
         builder.environment().remove("MILL_VERSION")
         for ([k, v] in extraEnv) {
             builder.environment()[k] = v
@@ -189,6 +195,7 @@ object ExternalLauncher {
             .redirectErrorStream(true)
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment()["SCALA_CLI_HOME"] = isolation.resolve("scalacli").toString()
+        builder.environment().putAll(ciCoursierMirrorEnv(isolation))
         builder.environment().remove("JAVA_OPTS")
         for ([k, v] in extraEnv) {
             builder.environment()[k] = v
@@ -265,7 +272,10 @@ object ExternalLauncher {
     @IgnorableReturnValue
     fun recordScalaCliEvidence(fileName: String, content: String): Path {
         val dirProperty = withClue(
-            { "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts" },
+            {
+                "$SCALA_CLI_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in " +
+                    "kettle-gradle-plugin/build.gradle.kts"
+            },
         ) {
             System.getProperty(SCALA_CLI_EVIDENCE_DIR_PROPERTY).shouldNotBeNull()
         }
@@ -281,7 +291,9 @@ object ExternalLauncher {
     @IgnorableReturnValue
     fun recordErgonomicsEvidence(fileName: String, content: String): Path {
         val dirProperty = withClue(
-            { "$ERGONOMICS_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts" },
+            {
+                "$ERGONOMICS_EVIDENCE_DIR_PROPERTY is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts"
+            },
         ) {
             System.getProperty(ERGONOMICS_EVIDENCE_DIR_PROPERTY).shouldNotBeNull()
         }

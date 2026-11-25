@@ -22,10 +22,10 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -47,7 +47,7 @@ private fun pairNamed(methods: List<Scala3DefDef>, name: String): Pair<Scala3Def
     withClue("expected exactly two members named $name, got: $matches") {
         matches shouldHaveSize 2
     }
-    matches.count { it.suspendClause != null } shouldBe 1
+    matches.count { it.suspendClause != null } shouldEqual 1
     val suspendDef = matches.single { it.suspendClause != null }
     val plainDef = matches.single { it.suspendClause == null }
     return suspendDef to plainDef
@@ -76,12 +76,12 @@ class SuspendMappingTest {
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
-        method.returnType shouldBe Scala3TypeRef.INT
-        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
+        method.returnType shouldEqual Scala3TypeRef.INT
+        method.suspendClause?.param?.type shouldEqual Scala3TypeRef.continuation(Scala3TypeRef.INT)
         method.suspendClause
             ?.param
             ?.name
-            ?.toString() shouldBe $$"$completion"
+            ?.toString() shouldEqual $$"$completion"
     }
 
     @Test
@@ -103,9 +103,9 @@ class SuspendMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.typeParams.map { it.name } shouldBe listOf(NES("T"))
-        method.params.map { it.name.toString() } shouldBe listOf("x")
-        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.typeParam(NES("T")))
+        method.typeParams.map { it.name } shouldEqual listOf(NES("T"))
+        method.params.map { it.name.toString() } shouldEqual listOf("x")
+        method.suspendClause?.param?.type shouldEqual Scala3TypeRef.continuation(Scala3TypeRef.typeParam(NES("T")))
     }
 
     @Test
@@ -121,7 +121,7 @@ class SuspendMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.UNIT)
+        method.suspendClause?.param?.type shouldEqual Scala3TypeRef.continuation(Scala3TypeRef.UNIT)
     }
 
     @Test
@@ -159,9 +159,9 @@ class SuspendMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
+        method.contextParams.map { it.name.toString() } shouldEqual listOf("logger")
         method.suspendClause.shouldNotBeNull()
-        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.STRING)
+        method.suspendClause?.param?.type shouldEqual Scala3TypeRef.continuation(Scala3TypeRef.STRING)
     }
 
     @Test
@@ -179,7 +179,7 @@ class SuspendMappingTest {
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
-        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
+        method.suspendClause?.param?.type shouldEqual Scala3TypeRef.continuation(Scala3TypeRef.INT)
     }
 
     @Test
@@ -208,11 +208,11 @@ class SuspendMappingTest {
         greets shouldHaveSize 2
         greets.forAll { it.suspendClause.shouldNotBeNull() }
         val (full, reduced) = greets.partition { it.synthesis == null }
-        full.single().params.map { it.name.toString() } shouldBe listOf("name", "greeting")
-        reduced.single().params.map { it.name.toString() } shouldBe listOf("name")
+        full.single().params.map { it.name.toString() } shouldEqual listOf("name", "greeting")
+        reduced.single().params.map { it.name.toString() } shouldEqual listOf("name")
         val forward = reduced.single().synthesis as Scala3DefaultForward
-        forward.mask shouldBe 0b10
-        forward.droppedParams.map { it.name.toString() } shouldBe listOf("greeting")
+        forward.mask shouldEqual 0b10
+        forward.droppedParams.map { it.name.toString() } shouldEqual listOf("greeting")
         methods.map { it.name.toString() }.contains("plain").shouldBeTrue()
     }
 
@@ -241,7 +241,7 @@ class SuspendMappingTest {
         methods.forAll { it.suspendClause.shouldNotBeNull() }
         methods
             .mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }
-            .toSet() shouldBe setOf(0b100, 0b001, 0b101)
+            .toSet() shouldEqual setOf(0b100, 0b001, 0b101)
     }
 
     @Test
@@ -273,7 +273,7 @@ class SuspendMappingTest {
             .methods
         methods shouldHaveSize 2
         methods.forAll { it.suspendClause.shouldNotBeNull() }
-        methods.count { it.synthesis is Scala3DefaultForward } shouldBe 1
+        methods.count { it.synthesis is Scala3DefaultForward } shouldEqual 1
     }
 
     @Test
@@ -302,7 +302,7 @@ class SuspendMappingTest {
             it.suspendClause.shouldNotBeNull()
             it.valueClassMangledHost.shouldBeTrue()
         }
-        (methods.single { it.synthesis is Scala3DefaultForward }.synthesis as Scala3DefaultForward).mask shouldBe 2
+        (methods.single { it.synthesis is Scala3DefaultForward }.synthesis as Scala3DefaultForward).mask shouldEqual 2
     }
 
     @Test
@@ -325,7 +325,7 @@ class SuspendMappingTest {
             .single()
         method.suspendClause.shouldNotBeNull()
         method.valueClassMangledHost.shouldBeTrue()
-        method.params.single().type shouldBe Scala3TypeRef.DOUBLE
+        method.params.single().type shouldEqual Scala3TypeRef.DOUBLE
     }
 
     @Test
@@ -348,7 +348,7 @@ class SuspendMappingTest {
             .single()
         method.suspendClause.shouldNotBeNull()
         method.valueClassMangledHost.shouldBeTrue()
-        method.receiverParam?.type shouldBe Scala3TypeRef.DOUBLE
+        method.receiverParam?.type shouldEqual Scala3TypeRef.DOUBLE
     }
 
     @Test
@@ -392,15 +392,15 @@ class SuspendMappingTest {
             .single()
         method.suspendClause.shouldNotBeNull()
         method.isExtension.shouldBeTrue()
-        method.receiverParam?.name?.toString() shouldBe "self"
-        method.receiverParam?.type shouldBe Scala3TypeRef.INT
+        method.receiverParam?.name?.toString() shouldEqual "self"
+        method.receiverParam?.type shouldEqual Scala3TypeRef.INT
         method.params.shouldBeEmpty()
         method.suspendClause
             ?.param
             ?.name
-            ?.toString() shouldBe $$"$completion"
-        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
-        method.returnType shouldBe Scala3TypeRef.INT
+            ?.toString() shouldEqual $$"$completion"
+        method.suspendClause?.param?.type shouldEqual Scala3TypeRef.continuation(Scala3TypeRef.INT)
+        method.returnType shouldEqual Scala3TypeRef.INT
     }
 
     /** The mapper-produced analogue of VarargOverloadDisambiguationSuspendTest's hand-built `described` def. */
@@ -424,10 +424,10 @@ class SuspendMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.contextParams.map { it.name.toString() } shouldBe listOf("logger")
-        method.receiverParam?.name?.toString() shouldBe "self"
-        method.params.map { it.name.toString() } shouldBe listOf("x")
-        method.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.STRING)
+        method.contextParams.map { it.name.toString() } shouldEqual listOf("logger")
+        method.receiverParam?.name?.toString() shouldEqual "self"
+        method.params.map { it.name.toString() } shouldEqual listOf("x")
+        method.suspendClause?.param?.type shouldEqual Scala3TypeRef.continuation(Scala3TypeRef.STRING)
         method.suspendClause.shouldNotBeNull()
     }
 
@@ -456,7 +456,7 @@ class SuspendMappingTest {
             .unit.classDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("lengthSuspend", "ok")
+        methods.map { it.name.toString() } shouldEqual listOf("lengthSuspend", "ok")
         methods.single { it.name == NES("lengthSuspend") }.valueClassMangledHost.shouldBeTrue()
     }
 
@@ -492,11 +492,11 @@ class SuspendMappingTest {
                 .methods,
             "load",
         )
-        suspendDef.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.STRING)
-        suspendDef.params.map { it.name.toString() } shouldBe listOf("id", "tag")
+        suspendDef.suspendClause?.param?.type shouldEqual Scala3TypeRef.continuation(Scala3TypeRef.STRING)
+        suspendDef.params.map { it.name.toString() } shouldEqual listOf("id", "tag")
         plainDef.suspendClause?.param.shouldBeNull()
         plainDef.suspendClause.shouldBeNull()
-        plainDef.params.map { it.name.toString() } shouldBe listOf("id")
+        plainDef.params.map { it.name.toString() } shouldEqual listOf("id")
     }
 
     @Test
@@ -527,8 +527,8 @@ class SuspendMappingTest {
         )
         val suspendKey = suspendDef.jvmOverloadKey
         val plainKey = plainDef.jvmOverloadKey
-        suspendKey shouldNotBe plainKey
-        suspendKey shouldBe NES(plainKey.toString().dropLast(1) + "Lkotlin/coroutines/Continuation;)")
+        suspendKey shouldNotEqual plainKey
+        suspendKey shouldEqual NES(plainKey.toString().dropLast(1) + "Lkotlin/coroutines/Continuation;)")
         (plainDef.synthesis is Scala3DefaultForward).shouldBeFalse()
         (suspendDef.synthesis is Scala3DefaultForward).shouldBeFalse()
     }
@@ -555,12 +555,12 @@ class SuspendMappingTest {
             "edge",
         )
         plainDef.params shouldHaveSize 1
-        plainDef.params.single().type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
+        plainDef.params.single().type shouldEqual Scala3TypeRef.continuation(Scala3TypeRef.INT)
         plainDef.suspendClause?.param.shouldBeNull()
         suspendDef.params.shouldBeEmpty()
-        suspendDef.suspendClause?.param?.type shouldBe Scala3TypeRef.continuation(Scala3TypeRef.INT)
-        plainDef.jvmOverloadKey shouldBe NES("edge(Lkotlin/coroutines/Continuation;)")
-        suspendDef.jvmOverloadKey shouldBe plainDef.jvmOverloadKey
+        suspendDef.suspendClause?.param?.type shouldEqual Scala3TypeRef.continuation(Scala3TypeRef.INT)
+        plainDef.jvmOverloadKey shouldEqual NES("edge(Lkotlin/coroutines/Continuation;)")
+        suspendDef.jvmOverloadKey shouldEqual plainDef.jvmOverloadKey
     }
 
     @Test

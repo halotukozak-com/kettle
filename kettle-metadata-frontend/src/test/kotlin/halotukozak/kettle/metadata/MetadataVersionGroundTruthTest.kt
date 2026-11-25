@@ -3,9 +3,9 @@ package halotukozak.kettle.metadata
 import halotukozak.kettle.util.classBytesFromJar
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import kotlin.metadata.jvm.JvmMetadataVersion
@@ -35,7 +35,7 @@ class MetadataVersionGroundTruthTest {
             "the pinned kotlin-metadata-jvm's reader ceiling moved from [2, 5, 0] to $ceiling — " +
                 "re-measure the kotlinc-version-skew matrix and update the skew policy before bumping",
         ) {
-            ceiling shouldBe listOf(2, 5, 0)
+            ceiling shouldEqual listOf(2, 5, 0)
         }
     }
 
@@ -49,13 +49,13 @@ class MetadataVersionGroundTruthTest {
         val bytes = classBytesFromJar(olderJar, "kettle/sample/Point.class")
         val node = classNodeOf(bytes)
         val mv = node.metadataVersion().shouldNotBeNull()
-        mv.take(2) shouldBe listOf(2, 0)
+        mv.take(2) shouldEqual listOf(2, 0)
 
         val metadata = node.readMetadataLenient()
         val kmClass = withClue("expected KotlinClassMetadata.Class for kettle/sample/Point.class, mv=$mv") {
             metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
         }.kmClass
-        withClue("class name mismatch, mv=$mv, ceiling=$ceiling") { kmClass.name shouldBe "kettle/sample/Point" }
+        withClue("class name mismatch, mv=$mv, ceiling=$ceiling") { kmClass.name shouldEqual "kettle/sample/Point" }
         val ctorParamNames = kmClass.constructors
             .first()
             .valueParameters
@@ -63,7 +63,7 @@ class MetadataVersionGroundTruthTest {
         withClue(
             "expected Point's primary constructor to carry parameter names ['x', 'y'], observed=$ctorParamNames, mv=$mv",
         ) {
-            ctorParamNames shouldBe listOf("x", "y")
+            ctorParamNames shouldEqual listOf("x", "y")
         }
     }
 
@@ -82,7 +82,7 @@ class MetadataVersionGroundTruthTest {
         val pinnedClass = (pinnedNode.readMetadataLenient() as KotlinClassMetadata.Class).kmClass
 
         withClue("class name diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv") {
-            pinnedClass.name shouldBe olderClass.name
+            pinnedClass.name shouldEqual olderClass.name
         }
         withClue(
             "primary-constructor parameter names diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv",
@@ -90,14 +90,14 @@ class MetadataVersionGroundTruthTest {
             pinnedClass.constructors
                 .first()
                 .valueParameters
-                .map { it.name } shouldBe
+                .map { it.name } shouldEqual
                 olderClass.constructors
                     .first()
                     .valueParameters
                     .map { it.name }
         }
         withClue("function names diverged across the skew matrix: older mv=$olderMv, pinned mv=$pinnedMv") {
-            pinnedClass.functions.map { it.name }.sorted() shouldBe olderClass.functions.map { it.name }.sorted()
+            pinnedClass.functions.map { it.name }.sorted() shouldEqual olderClass.functions.map { it.name }.sorted()
         }
     }
 
@@ -107,7 +107,7 @@ class MetadataVersionGroundTruthTest {
         val tooNewMv = [99, 0, 0]
         val patched = patchMetadataVersion(pinnedBytes, tooNewMv)
         val patchedNode = classNodeOf(patched)
-        patchedNode.metadataVersion() shouldBe tooNewMv
+        patchedNode.metadataVersion() shouldEqual tooNewMv
 
         val outcome = runCatching {
             patchedNode.readMetadataLenient()
@@ -120,11 +120,11 @@ class MetadataVersionGroundTruthTest {
                 ) {
                     metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
                 }.kmClass
-                kmClass.name shouldBe "kettle/sample/Point"
+                kmClass.name shouldEqual "kettle/sample/Point"
                 kmClass.constructors
                     .first()
                     .valueParameters
-                    .map { it.name } shouldBe listOf("x", "y")
+                    .map { it.name } shouldEqual listOf("x", "y")
                 Unit
             },
             onFailure = { e ->

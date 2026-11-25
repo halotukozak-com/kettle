@@ -8,7 +8,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -57,7 +57,7 @@ class InnerClassExtractionTest {
         val classes = extract(tmp)
         val inner = classes.first { it.fullName == NES("kettle.sample.Inner") }
         inner.isInner.shouldBeTrue()
-        inner.primaryConstructorParams.map { it.name } shouldBe listOf(NES("outer"), NES("n"))
+        inner.primaryConstructorParams.map { it.name } shouldEqual listOf(NES("outer"), NES("n"))
     }
 
     @Test
@@ -67,8 +67,8 @@ class InnerClassExtractionTest {
         val classes = extract(tmp)
         val inner = classes.first { it.fullName == NES("kettle.sample.Inner") }
         val outerParam = inner.primaryConstructorParams.first()
-        outerParam.name shouldBe NES("outer")
-        outerParam.type.dottedName shouldBe NES("kettle.sample.Outer")
+        outerParam.name shouldEqual NES("outer")
+        outerParam.type.dottedName shouldEqual NES("kettle.sample.Outer")
         outerParam.type.isTypeParameterRef.shouldBeFalse()
     }
 
@@ -79,7 +79,7 @@ class InnerClassExtractionTest {
         val classes = extract(tmp)
         val bare = classes.first { it.fullName == NES("kettle.sample.Bare") }
         bare.isInner.shouldBeTrue()
-        bare.primaryConstructorParams.map { it.name } shouldBe listOf(NES("outer"))
+        bare.primaryConstructorParams.map { it.name } shouldEqual listOf(NES("outer"))
     }
 
     @Test
@@ -91,7 +91,7 @@ class InnerClassExtractionTest {
         sub.isInner.shouldBeTrue()
         // The declared `outer: Int` parameter keeps its own name; the folded-in outer instance is renamed
         // to "outer_" (the first name the collision walk finds free), and it stays FIRST.
-        sub.primaryConstructorParams.map { it.name } shouldBe listOf(NES("outer_"), NES("outer"))
+        sub.primaryConstructorParams.map { it.name } shouldEqual listOf(NES("outer_"), NES("outer"))
     }
 
     @Test
@@ -101,7 +101,7 @@ class InnerClassExtractionTest {
         val classes = extract(tmp)
         val plain = classes.first { it.fullName == NES("kettle.sample.Plain") }
         plain.isInner.shouldBeFalse()
-        plain.primaryConstructorParams.map { it.name } shouldBe listOf(NES("n"))
+        plain.primaryConstructorParams.map { it.name } shouldEqual listOf(NES("n"))
     }
 
     @Test

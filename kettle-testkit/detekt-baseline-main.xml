@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CognitiveComplexMethod:DerivedSurfaceScalac.kt:MemberLister$private fun collect</ID>
+    <ID>CyclomaticComplexMethod:DerivedSurfaceScalac.kt:MemberLister$private fun collect</ID>
+    <ID>UnsafeCallOnNullableType:DerivedSurfaceScalac.kt:DerivedSurfaceScalac$seen.merge(member.id, 1, Int::plus)!!</ID>
+  </CurrentIssues>
+</SmellBaseline>

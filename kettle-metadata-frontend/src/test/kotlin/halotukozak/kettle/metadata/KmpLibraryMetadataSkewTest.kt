@@ -2,10 +2,10 @@ package halotukozak.kettle.metadata
 
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -25,7 +25,11 @@ import kotlin.metadata.jvm.KotlinClassMetadata
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class KmpLibraryMetadataSkewTest {
-    private data class JarSpec(val label: String, val prefix: String, val groupId: String)
+    private data class JarSpec(
+        val label: String,
+        val prefix: String,
+        val groupId: String
+    )
 
     private data class JarSummary(
         val label: String,
@@ -97,7 +101,8 @@ class KmpLibraryMetadataSkewTest {
         var aboveCeiling = 0
         var usableSample: String? = null
         ZipFile(jar).use { zip ->
-            zip.classFiles()
+            zip
+                .classFiles()
                 .filter { !it.name.startsWith("META-INF/") }
                 .forEach { entry ->
                     classCount++
@@ -117,9 +122,11 @@ class KmpLibraryMetadataSkewTest {
                         } else if (usableSample == null && metadata is KotlinClassMetadata.Class) {
                             val kmClass = metadata.kmClass
                             if (kmClass.name.isNotBlank() &&
-                                (kmClass.functions.isNotEmpty() ||
-                                    kmClass.properties.isNotEmpty() ||
-                                    kmClass.constructors.isNotEmpty())
+                                (
+                                    kmClass.functions.isNotEmpty() ||
+                                        kmClass.properties.isNotEmpty() ||
+                                        kmClass.constructors.isNotEmpty()
+                                )
                             ) {
                                 usableSample = node.name
                             }
@@ -162,7 +169,7 @@ class KmpLibraryMetadataSkewTest {
             "measured null-read set for $label (${summary.coordinate}) diverged from the pinned expectation " +
                 "-- re-measure before loosening this assertion",
         ) {
-            summary.lenientNullClasses.sorted() shouldBe expectedNulls.sorted()
+            summary.lenientNullClasses.sorted() shouldEqual expectedNulls.sorted()
         }
     }
 

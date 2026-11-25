@@ -11,8 +11,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
@@ -76,7 +76,10 @@ class KettleKmpGroundTruthTest {
 
     private fun attributionTaskPath(result: BuildResult): String =
         withClue({ "no kettleAttachTasty* task ran -- tasks: ${result.tasks.map { it.path }}\n${result.output}" }) {
-            result.tasks.map { it.path }.firstOrNull { "kettleAttachTasty" in it }.shouldNotBeNull()
+            result.tasks
+                .map { it.path }
+                .firstOrNull { "kettleAttachTasty" in it }
+                .shouldNotBeNull()
         }
 
     @Test
@@ -113,8 +116,8 @@ class KettleKmpGroundTruthTest {
             .classesListing(
                 controlClassesDir(),
             ).filter { it.startsWith("com/example/") }
-        kmpFiles.filter { it.endsWith(".tasty") } shouldBe controlFiles.filter { it.endsWith(".tasty") }
-        kmpFiles.filter { it.endsWith(".class") } shouldBe controlFiles.filter { it.endsWith(".class") }
+        kmpFiles.filter { it.endsWith(".tasty") } shouldEqual controlFiles.filter { it.endsWith(".tasty") }
+        kmpFiles.filter { it.endsWith(".class") } shouldEqual controlFiles.filter { it.endsWith(".class") }
     }
 
     @Test
@@ -140,7 +143,7 @@ class KettleKmpGroundTruthTest {
 
     @Test
     fun `kmp and plain jvm builds report the same kettle diagnostics`() {
-        kettleDiagnostics(kmpResult) shouldBe kettleDiagnostics(controlResult)
+        kettleDiagnostics(kmpResult) shouldEqual kettleDiagnostics(controlResult)
     }
 
     @Test

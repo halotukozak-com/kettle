@@ -5,10 +5,14 @@ import halotukozak.kettle.model.KettlePluginCoordinates
 import halotukozak.kettle.plugin.support.KettleCompilation
 import halotukozak.kettle.plugin.support.shouldCompile
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
+import org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor
+import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
 import org.junit.jupiter.api.Test
+import java.util.ServiceLoader
 
 /**
  * Proves a real kotlinc, driven by kctfork, loads [KettlePluginRegistrar] through service-loader
@@ -17,8 +21,20 @@ import org.junit.jupiter.api.Test
 class PluginRegistrarTest {
     @Test
     fun `plugin id is the single shared constant`() {
-        KettlePluginRegistrar().pluginId shouldBe KettlePluginCoordinates.PLUGIN_ID
-        KettleCommandLineProcessor().pluginId shouldBe KettlePluginCoordinates.PLUGIN_ID
+        KettlePluginRegistrar().pluginId shouldEqual KettlePluginCoordinates.PLUGIN_ID
+        KettleCommandLineProcessor().pluginId shouldEqual KettlePluginCoordinates.PLUGIN_ID
+    }
+
+    @Test
+    fun `service loader instantiates the registrar and the command line processor`() {
+        ServiceLoader
+            .load(CompilerPluginRegistrar::class.java)
+            .map { it::class.java }
+            .shouldContain(KettlePluginRegistrar::class.java)
+        ServiceLoader
+            .load(CommandLineProcessor::class.java)
+            .map { it::class.java }
+            .shouldContain(KettleCommandLineProcessor::class.java)
     }
 
     @Test
@@ -30,13 +46,13 @@ class PluginRegistrarTest {
     fun `command line processor takes exactly one option, outputDir`() {
         val options = KettleCommandLineProcessor().pluginOptions
         options shouldHaveSize 1
-        options.single().optionName shouldBe KettleCommandLineProcessor.OUTPUT_DIR_OPTION
+        options.single().optionName shouldEqual KettleCommandLineProcessor.OUTPUT_DIR_OPTION
     }
 
     @Test
     fun `compiling a valid source succeeds`() {
         val result = KettleCompilation.compile("Foo.kt" to "class Foo")
-        result.result.exitCode shouldBe KotlinCompilation.ExitCode.OK
+        result.result.exitCode shouldEqual KotlinCompilation.ExitCode.OK
     }
 
     @Test
@@ -51,7 +67,7 @@ class PluginRegistrarTest {
     @Test
     fun `a genuine syntax error still fails the compilation`() {
         val result = KettleCompilation.compile("Bad.kt" to "class Bad {")
-        result.result.exitCode shouldNotBe KotlinCompilation.ExitCode.OK
+        result.result.exitCode shouldNotEqual KotlinCompilation.ExitCode.OK
     }
 
     @Test
@@ -64,7 +80,7 @@ class PluginRegistrarTest {
             .getResource("META-INF/services/org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor")
             ?.readText()
             ?.trim()
-        registrarService shouldBe "halotukozak.kettle.plugin.KettlePluginRegistrar"
-        processorService shouldBe "halotukozak.kettle.plugin.KettleCommandLineProcessor"
+        registrarService shouldEqual "halotukozak.kettle.plugin.KettlePluginRegistrar"
+        processorService shouldEqual "halotukozak.kettle.plugin.KettleCommandLineProcessor"
     }
 }

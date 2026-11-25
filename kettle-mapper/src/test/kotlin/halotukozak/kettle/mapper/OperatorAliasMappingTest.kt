@@ -13,8 +13,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -45,11 +45,11 @@ class OperatorAliasMappingTest {
             .unit.classDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("plus", "+")
+        methods.map { it.name.toString() } shouldEqual listOf("plus", "+")
         val alias = methods.single { it.name == NES("+") }
-        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("plus")
-        alias.params.map { it.name.toString() } shouldBe listOf("other")
-        alias.returnType shouldBe methods.single { it.name == NES("plus") }.returnType
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldEqual NES("plus")
+        alias.params.map { it.name.toString() } shouldEqual listOf("other")
+        alias.returnType shouldEqual methods.single { it.name == NES("plus") }.returnType
         alias.hasParamClause.shouldBeTrue()
     }
 
@@ -74,7 +74,7 @@ class OperatorAliasMappingTest {
             .unit.classDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("unaryMinus", "unary_-")
+        methods.map { it.name.toString() } shouldEqual listOf("unaryMinus", "unary_-")
         val alias = methods.single { it.name == NES("unary_-") }
         alias.hasParamClause.shouldBeFalse()
         val primaryMethod = methods.single { it.name == NES("unaryMinus") }
@@ -112,13 +112,13 @@ class OperatorAliasMappingTest {
             .unit.classDef
             .shouldNotBeNull()
             .methods
-            .map { it.name.toString() } shouldBe listOf("get", "apply")
+            .map { it.name.toString() } shouldEqual listOf("get", "apply")
         units
             .getValue(NES("Fn"))
             .unit.classDef
             .shouldNotBeNull()
             .methods
-            .map { it.name.toString() } shouldBe listOf("invoke", "apply")
+            .map { it.name.toString() } shouldEqual listOf("invoke", "apply")
     }
 
     @Test
@@ -139,7 +139,7 @@ class OperatorAliasMappingTest {
             .unit.classDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("get")
+        methods.map { it.name.toString() } shouldEqual listOf("get")
     }
 
     @Test
@@ -167,7 +167,7 @@ class OperatorAliasMappingTest {
         val result = KModule([file]).mapped()
 
         val unsupported = result.unsupported.single()
-        unsupported.construct shouldBe UnsupportedConstruct.MEMBER_NAME_COLLISION
+        unsupported.construct shouldEqual UnsupportedConstruct.MEMBER_NAME_COLLISION
         unsupported.render() shouldContain "apply"
 
         // The module still maps EVERY other declaration -- never aborts -- including both real, plain-named
@@ -179,8 +179,8 @@ class OperatorAliasMappingTest {
             .unit.classDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("get", "apply", "invoke", "plain")
+        methods.map { it.name.toString() } shouldEqual listOf("get", "apply", "invoke", "plain")
         val alias = methods.single { it.name == NES("apply") }
-        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("get")
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldEqual NES("get")
     }
 }

@@ -18,7 +18,7 @@ import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.asExtension
 import halotukozak.kettle.util.dot
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 
 /**
@@ -68,7 +68,8 @@ object KModuleNormalizer {
             // Only the metadata path reads class-file attributes; the IR path never populates this field.
             shape = decl.shape.withoutPermittedSubclasses(),
             superInterfaces = decl.superInterfaces.sortedBy { it.dottedName },
-            functions = decl.functions.map(::normalizeFunction)
+            functions = decl.functions
+                .map(::normalizeFunction)
                 .sortedWith(compareBy({ it.name }, { it.valueParameters.size })),
             properties = decl.properties.map(::normalizeProperty).sortedBy { it.name },
             // `primaryConstructorParams`/`enumEntries` are NOT touched here -- see this object's own KDoc.
@@ -116,8 +117,7 @@ object KModuleNormalizer {
         return e.files.zip(a.files).flatMap { [ef, af] -> describeFile(ef, af) }
     }
 
-    private fun fileLabel(f: KFileDecl) =
-        f.packageName.let { if (it == null) f.fileName else it dot f.fileName }
+    private fun fileLabel(f: KFileDecl) = f.packageName.let { if (it == null) f.fileName else it dot f.fileName }
 
     private fun describeFile(e: KFileDecl, a: KFileDecl): List<String> = buildList {
         val label = fileLabel(e)
@@ -136,8 +136,11 @@ object KModuleNormalizer {
         label: NonEmptyString,
         expected: List<KClassDecl>,
         actual: List<KClassDecl>,
-    ): List<String> = if (expected.size != actual.size) ["$label: ${expected.size} classes vs ${actual.size} classes"]
-    else expected.zip(actual).flatMap { [ec, ac] -> describeClass(label, ec, ac) }
+    ): List<String> = if (expected.size != actual.size) {
+        ["$label: ${expected.size} classes vs ${actual.size} classes"]
+    } else {
+        expected.zip(actual).flatMap { [ec, ac] -> describeClass(label, ec, ac) }
+    }
 
     private fun describeClass(
         label: NonEmptyString,
@@ -160,8 +163,10 @@ object KModuleNormalizer {
         actual: List<KFunctionDecl>,
     ): List<String> = if (expected.size != actual.size) {
         ["$label: ${expected.size} functions vs ${actual.size} functions"]
-    } else expected.zip(actual).flatMap { [ef, af] ->
-        diffFieldLists(label dot ef.name, functionFields(ef), functionFields(af))
+    } else {
+        expected.zip(actual).flatMap { [ef, af] ->
+            diffFieldLists(label dot ef.name, functionFields(ef), functionFields(af))
+        }
     }
 
     private fun describeProperties(
@@ -170,8 +175,10 @@ object KModuleNormalizer {
         actual: List<KPropertyDecl>,
     ): List<String> = if (expected.size != actual.size) {
         ["$label: ${expected.size} properties vs ${actual.size} properties"]
-    } else expected.zip(actual).flatMap { [ep, ap] ->
-        diffFieldLists(label dot ep.name, propertyFields(ep), propertyFields(ap))
+    } else {
+        expected.zip(actual).flatMap { [ep, ap] ->
+            diffFieldLists(label dot ep.name, propertyFields(ep), propertyFields(ap))
+        }
     }
 
     private fun describeTypeAliases(
@@ -180,8 +187,10 @@ object KModuleNormalizer {
         actual: List<KTypeAliasDecl>,
     ): List<String> = if (expected.size != actual.size) {
         ["$label: ${expected.size} typealiases vs ${actual.size} typealiases"]
-    } else expected.zip(actual).flatMap { [et, at] ->
-        diffFieldLists(label dot et.name, typeAliasFields(et), typeAliasFields(at))
+    } else {
+        expected.zip(actual).flatMap { [et, at] ->
+            diffFieldLists(label dot et.name, typeAliasFields(et), typeAliasFields(at))
+        }
     }
 
     private fun diffFieldLists(
@@ -278,7 +287,7 @@ class KModuleNormalizerTest {
     @Test
     fun `normalizing the same KModule twice yields equal results`() {
         val module = moduleOf(point())
-        KModuleNormalizer.normalize(module) shouldBe KModuleNormalizer.normalize(module)
+        KModuleNormalizer.normalize(module) shouldEqual KModuleNormalizer.normalize(module)
     }
 
     @Test
@@ -286,14 +295,14 @@ class KModuleNormalizerTest {
         val greeter = KClassDecl(packageName = NES("kettle.core"), simpleName = NES("Greeter"), shape = KInterface())
         val a = moduleOf(point(), greeter)
         val b = moduleOf(greeter, point().copy(properties = point().properties.reversed()))
-        KModuleNormalizer.normalize(b) shouldBe KModuleNormalizer.normalize(a)
+        KModuleNormalizer.normalize(b) shouldEqual KModuleNormalizer.normalize(a)
     }
 
     @Test
     fun `two KModules differing only in KSourceLocation-line normalize to equal values with no reported divergence`() {
         val a = moduleOf(point(line = 1))
         val b = moduleOf(point(line = 42))
-        KModuleNormalizer.normalize(b) shouldBe KModuleNormalizer.normalize(a)
+        KModuleNormalizer.normalize(b) shouldEqual KModuleNormalizer.normalize(a)
         val diff = KModuleNormalizer.describe(a, b)
         diff.shouldBeEmpty()
     }

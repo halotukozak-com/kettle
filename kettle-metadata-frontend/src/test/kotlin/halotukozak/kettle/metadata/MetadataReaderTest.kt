@@ -1,12 +1,13 @@
 package halotukozak.kettle.metadata
 
 import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.tree.AnnotationNode
@@ -16,8 +17,8 @@ class MetadataReaderTest {
     @Test
     fun `annotation value reads a stored value, and is null when absent or of another type`() {
         val annotation = AnnotationNode("Lx/A;").apply { values = listOf("k", 2, "xs", "text") }
-        annotation.value<Int>("k") shouldBe 2
-        annotation.value<String>("xs") shouldBe "text"
+        annotation.value<Int>("k") shouldEqual 2
+        annotation.value<String>("xs") shouldEqual "text"
         annotation.value<String>("k").shouldBeNull()
         annotation.value<Int>("missing").shouldBeNull()
     }
@@ -25,7 +26,7 @@ class MetadataReaderTest {
     @Test
     fun `reads an ordinary class through the single call site`() {
         val file = MetadataReader.read(coreEntry("kettle/core/Point.class"))
-        file.internalName shouldBe "kettle/core/Point"
+        file.internalName shouldEqual JvmInternalName("kettle/core/Point")
         file.metadata.shouldBeInstanceOf<KotlinClassMetadata.Class>()
     }
 
@@ -54,16 +55,16 @@ class MetadataReaderTest {
     @Test
     fun `MetadataDiagnostics accumulates skips with subject, reason and location, in declaration order`() {
         val diagnostics = MetadataDiagnostics()
-        context(KSourceLocation.UNKNOWN) { diagnostics.skip("kettle/core/A", "first reason") }
-        context(KSourceLocation(NES("Shapes.kt"), 3)) { diagnostics.skip("kettle/core/B", "second reason") }
+        context(KSourceLocation.UNKNOWN) { diagnostics.skip(NES("kettle/core/A"), "first reason") }
+        context(KSourceLocation(NES("Shapes.kt"), 3)) { diagnostics.skip(NES("kettle/core/B"), "second reason") }
 
         val all = diagnostics.all
         all shouldHaveSize 2
-        all[0].subject shouldBe "kettle/core/A"
-        all[0].reason shouldBe "first reason"
-        all[0].location shouldBe KSourceLocation.UNKNOWN
-        all[1].subject shouldBe "kettle/core/B"
-        all[1].reason shouldBe "second reason"
-        all[1].location shouldBe KSourceLocation(NES("Shapes.kt"), 3)
+        all[0].subject shouldEqual NES("kettle/core/A")
+        all[0].reason shouldEqual "first reason"
+        all[0].location shouldEqual KSourceLocation.UNKNOWN
+        all[1].subject shouldEqual NES("kettle/core/B")
+        all[1].reason shouldEqual "second reason"
+        all[1].location shouldEqual KSourceLocation(NES("Shapes.kt"), 3)
     }
 }

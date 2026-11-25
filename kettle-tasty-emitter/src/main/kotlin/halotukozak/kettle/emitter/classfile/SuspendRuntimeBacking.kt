@@ -3,6 +3,8 @@ package halotukozak.kettle.emitter.classfile
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Label
@@ -23,11 +25,11 @@ import org.objectweb.asm.Label
  * forwarder's own generic skip reason.
  */
 internal object SuspendRuntimeBacking {
-    private val COROUTINE_SUSPENDED_OWNER = NES("kotlin/coroutines/intrinsics/IntrinsicsKt")
+    private val COROUTINE_SUSPENDED_OWNER = JvmInternalName("kotlin/coroutines/intrinsics/IntrinsicsKt")
     private val GET_COROUTINE_SUSPENDED = NES("getCOROUTINE_SUSPENDED")
-    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = NES("()Ljava/lang/Object;")
+    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = Descriptor("()Ljava/lang/Object;")
     private val BOX_IMPL = NES("box-impl")
-    private val OBJECT_DESCRIPTOR = NES("Ljava/lang/Object;")
+    private val OBJECT_DESCRIPTOR = Descriptor("Ljava/lang/Object;")
 
     /**
      * Returns the host call's result on the stack from a suspend forwarder whose function returns a value
@@ -69,7 +71,7 @@ internal object SuspendRuntimeBacking {
             Opcode.INVOKESTATIC,
             boxed.boxInternalName,
             BOX_IMPL,
-            NES("(${boxed.rootDescriptor})L${boxed.boxInternalName};"),
+            Descriptor("(${boxed.rootDescriptor})L${boxed.boxInternalName};"),
             false,
         )
         visitInsn(Opcode.ARETURN)

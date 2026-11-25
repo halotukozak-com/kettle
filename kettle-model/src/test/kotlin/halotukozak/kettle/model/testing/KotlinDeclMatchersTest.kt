@@ -4,7 +4,7 @@ import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -16,7 +16,7 @@ class KotlinDeclMatchersTest {
 
     @Test
     fun `shouldHaveDispatchableTwin returns the function when the flag is set`() {
-        twin.shouldHaveDispatchableTwin() shouldBe twin
+        twin.shouldHaveDispatchableTwin() shouldEqual twin
     }
 
     @Test
@@ -29,7 +29,7 @@ class KotlinDeclMatchersTest {
 
     @Test
     fun `shouldNotHaveDispatchableTwin returns the function when the flag is clear`() {
-        staticOnly.shouldNotHaveDispatchableTwin() shouldBe staticOnly
+        staticOnly.shouldNotHaveDispatchableTwin() shouldEqual staticOnly
     }
 
     @Test
@@ -43,7 +43,7 @@ class KotlinDeclMatchersTest {
 
     @Test
     fun `shouldOverridePrimitiveGenericSupertypeMember accepts a flagged type`() {
-        boxed.shouldOverridePrimitiveGenericSupertypeMember() shouldBe boxed
+        boxed.shouldOverridePrimitiveGenericSupertypeMember() shouldEqual boxed
     }
 
     @Test
@@ -66,7 +66,7 @@ class KotlinDeclMatchersTest {
 
     @Test
     fun `shouldNotOverridePrimitiveGenericSupertypeMember accepts an unflagged type`() {
-        KTypeRef.INT.shouldNotOverridePrimitiveGenericSupertypeMember() shouldBe KTypeRef.INT
+        KTypeRef.INT.shouldNotOverridePrimitiveGenericSupertypeMember() shouldEqual KTypeRef.INT
     }
 
     @Test

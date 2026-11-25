@@ -12,11 +12,11 @@ import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -167,8 +167,8 @@ class VersionSkewConsumerProofTest {
             workRoot = tmp.resolve("$label-work"),
             outJar = tmp.resolve("$label-derived.jar"),
         )
-        val moduleDiagnostics = d.frontEndDiagnostics.filter { it.subject == "<module>" }
-        val otherDiagnostics = d.frontEndDiagnostics.filterNot { it.subject == "<module>" }
+        val moduleDiagnostics = d.frontEndDiagnostics.filter { it.subject.toString() == "<module>" }
+        val otherDiagnostics = d.frontEndDiagnostics.filterNot { it.subject.toString() == "<module>" }
 
         // Recorded verbatim for the SUMMARY, per leg.
         println("[VersionSkewConsumerProofTest] $label (mv=$mv) on Scala ${ScalaOracle.scalaVersion}:")
@@ -214,7 +214,7 @@ class VersionSkewConsumerProofTest {
                 )
             }
             withClue("$label consumer must execute to $expectedRun on Scala ${ScalaOracle.scalaVersion}") {
-                value shouldBe expectedRun
+                value shouldEqual expectedRun
             }
             println(
                 "[VersionSkewConsumerProofTest] $label OUTCOME (a) CONSUMED CORRECTLY on Scala ${ScalaOracle.scalaVersion}: $value",
@@ -295,17 +295,17 @@ class VersionSkewConsumerProofTest {
         val kt22Mv = pair2MetadataVersion(kt22Jar)
         val kt21Mv = pair2MetadataVersion(kt21Jar)
         val kt25Mv = pair2MetadataVersion(kt25Jar)
-        kt19Mv shouldBe listOf(1, 9, 0)
-        kt20Mv shouldBe listOf(2, 0, 0)
-        kt24Mv shouldBe listOf(2, 4, 0)
-        kt23Mv shouldBe listOf(2, 3, 0)
-        kt22Mv shouldBe listOf(2, 2, 0)
-        kt21Mv shouldBe listOf(2, 1, 0)
-        withClue("the pinned kotlinc build must carry a major-2 mv, got $kt25Mv") { kt25Mv.first() shouldBe 2 }
-        kt20Mv shouldNotBe kt19Mv
-        kt20Mv shouldNotBe kt25Mv
-        kt21Mv shouldNotBe kt20Mv
-        kt21Mv shouldNotBe kt25Mv
+        kt19Mv shouldEqual listOf(1, 9, 0)
+        kt20Mv shouldEqual listOf(2, 0, 0)
+        kt24Mv shouldEqual listOf(2, 4, 0)
+        kt23Mv shouldEqual listOf(2, 3, 0)
+        kt22Mv shouldEqual listOf(2, 2, 0)
+        kt21Mv shouldEqual listOf(2, 1, 0)
+        withClue("the pinned kotlinc build must carry a major-2 mv, got $kt25Mv") { kt25Mv.first() shouldEqual 2 }
+        kt20Mv shouldNotEqual kt19Mv
+        kt20Mv shouldNotEqual kt25Mv
+        kt21Mv shouldNotEqual kt20Mv
+        kt21Mv shouldNotEqual kt25Mv
         // The synthetic technique remains the permanent, documented fallback in kettle-metadata-frontend:
         //   MetadataVersionGroundTruthTest  (-Xmetadata-version / ASM mv-patch, run via
         //   `./gradlew :kettle-metadata-frontend:test --tests "*MetadataVersionGroundTruthTest*"`).

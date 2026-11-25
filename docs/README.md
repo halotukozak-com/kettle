@@ -26,6 +26,8 @@ people who work on Kettle itself. [`COMPATIBILITY.md`](COMPATIBILITY.md) belongs
   classpath substitution per build tool, scope locks and the version matrix.
 - [`contributing/modules.md`](contributing/modules.md) — every module in the repository, its responsibility and its
   dependency rules.
+- [`contributing/publishing.md`](contributing/publishing.md) — the Maven coordinates of every artifact and plugin, what is
+  not published, and how to check them locally.
 - [`contributing/ci.md`](contributing/ci.md) — what `.github/workflows/ci.yml` runs and when.
 - [`contributing/test-pins.md`](contributing/test-pins.md) — tests that lock behaviour which is not the target, and
   the marker that lists them.

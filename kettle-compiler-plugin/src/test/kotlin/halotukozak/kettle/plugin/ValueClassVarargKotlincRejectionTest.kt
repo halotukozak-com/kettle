@@ -2,7 +2,7 @@ package halotukozak.kettle.plugin
 
 import halotukozak.kettle.plugin.support.KettleCompilation
 import halotukozak.kettle.plugin.support.shouldCompile
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldContainIgnoringCase
 import org.junit.jupiter.api.Test
@@ -19,7 +19,7 @@ class ValueClassVarargKotlincRejectionTest {
         val result = KettleCompilation.compile(
             "VarargVc.kt" to "$valueClass\nfun count(vararg ids: UserId): Int = ids.size\n",
         )
-        result.success shouldBe false
+        result.success shouldEqual false
         result.messages shouldContainIgnoringCase "vararg parameter type"
         result.messages shouldContain "UserId"
     }

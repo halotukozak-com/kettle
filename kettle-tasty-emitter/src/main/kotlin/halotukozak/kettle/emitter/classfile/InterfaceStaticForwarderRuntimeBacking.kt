@@ -5,6 +5,8 @@ import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
@@ -29,12 +31,13 @@ internal object InterfaceStaticForwarderRuntimeBacking {
     ): ByteArray? {
         val reader = ClassReader(rootClassBytes)
         if (!reader.access.isInterface) return null
-        val defaultImplsOwner = NES(spec.rootInternalName.toString() + "\$DefaultImpls")
+        val defaultImplsOwner = spec.rootInternalName.child("DefaultImpls")
         val defaultImplsStatics = defaultImplsClassBytes?.let(::staticMethods).orEmpty()
         val members = forwardableMembers(reader, defaultImplsStatics).ifEmpty { return null }
         return ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
             for ([name, descriptor, viaDefaultImpls] in members) {
-                val staticDescriptor = NES("(L${spec.rootInternalName};" + descriptor.toString().removePrefix("("))
+                val staticDescriptor =
+                    Descriptor("(L${spec.rootInternalName};" + descriptor.toString().removePrefix("("))
                 method(NES("$name$"), staticDescriptor, AccessFlag.PUBLIC or AccessFlag.STATIC) {
                     if (viaDefaultImpls) {
                         emitBody(Opcode.INVOKESTATIC, defaultImplsOwner, name, staticDescriptor, false)
@@ -46,45 +49,47 @@ internal object InterfaceStaticForwarderRuntimeBacking {
         }
     }
 
-    private data class Member(val name: NonEmptyString, val descriptor: NonEmptyString, val viaDefaultImpls: Boolean)
+    private data class StaticMethod(val name: NonEmptyString, val descriptor: Descriptor)
 
-    private fun staticMethods(classBytes: ByteArray): Set<Pair<NonEmptyString, NonEmptyString>> {
-        val statics = mutableSetOf<Pair<NonEmptyString, NonEmptyString>>()
+    private data class Member(
+        val name: NonEmptyString,
+        val descriptor: Descriptor,
+        val viaDefaultImpls: Boolean
+    )
+
+    private fun staticMethods(classBytes: ByteArray): Set<StaticMethod> = buildSet {
         ClassReader(classBytes).visit(
             onField = { _, _, _ -> },
-            onMethod = { access, name, descriptor -> if (access.isStatic) statics += name to descriptor },
+            onMethod = { access, name, descriptor -> if (access.isStatic) add(StaticMethod(name, descriptor)) },
         )
-        return statics
     }
 
-    private fun forwardableMembers(
-        reader: ClassReader,
-        defaultImplsStatics: Set<Pair<NonEmptyString, NonEmptyString>>,
-    ): List<Member> {
-        val members = mutableListOf<Member>()
-        reader.visit(
-            onField = { _, _, _ -> },
-            onMethod = { access, name, descriptor ->
-                val instanceMember = !access.isStatic && !access.isPrivate && !access.isBridgeOrSynthetic &&
-                    !name.startsWith("<")
-                if (instanceMember) {
-                    val staticDescriptor = NES("(L${reader.className};" + descriptor.toString().removePrefix("("))
-                    when {
-                        !access.isAbstract -> members += Member(name, descriptor, viaDefaultImpls = false)
-                        name to staticDescriptor in defaultImplsStatics ->
-                            members += Member(name, descriptor, viaDefaultImpls = true)
+    private fun forwardableMembers(reader: ClassReader, defaultImplsStatics: Set<StaticMethod>,): List<Member> =
+        buildList {
+            reader.visit(
+                onField = { _, _, _ -> },
+                onMethod = { access, name, descriptor ->
+                    val instanceMember = !access.isStatic && !access.isPrivate && !access.isBridgeOrSynthetic &&
+                        !name.startsWith("<")
+                    if (instanceMember) {
+                        val staticDescriptor =
+                            Descriptor("(L${reader.className};" + descriptor.toString().removePrefix("("))
+                        when {
+                            !access.isAbstract -> add(Member(name, descriptor, viaDefaultImpls = false))
+
+                            StaticMethod(name, staticDescriptor) in defaultImplsStatics ->
+                                add(Member(name, descriptor, viaDefaultImpls = true))
+                        }
                     }
-                }
-            },
-        )
-        return members
-    }
+                },
+            )
+        }
 
     private fun MethodVisitor.emitBody(
         opcode: Opcode,
-        owner: NonEmptyString,
+        owner: JvmInternalName,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         isInterface: Boolean,
     ) {
         visitVarInsn(Opcode.ALOAD, 0)

@@ -5,8 +5,8 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.declaresDefaultValue
@@ -42,7 +42,7 @@ class MetadataSurfaceProbeTest {
         // This decides KFunctionDecl.isSynthesizedDataClassMember: on the metadata path it is a pure NAME
         // filter (no IR-style "was this member compiler-synthesized" flag needed or available).
         val expectedSynthesized = setOf("copy", "component1", "component2", "equals", "hashCode", "toString")
-        functionNames.toSet() shouldBe expectedSynthesized
+        functionNames.toSet() shouldEqual expectedSynthesized
     }
 
     @Test
@@ -50,7 +50,7 @@ class MetadataSurfaceProbeTest {
         val pair2 = readClass("kettle/sample/Pair2.class").kmClass
         val ctor = pair2.constructors.single()
         val params = ctor.valueParameters
-        params.map { it.name } shouldBe listOf("a", "b")
+        params.map { it.name } shouldEqual listOf("a", "b")
         params.filter { it.declaresDefaultValue }.shouldBeEmpty()
     }
 
@@ -60,8 +60,8 @@ class MetadataSurfaceProbeTest {
         val describe = probesKt.functions.single { it.name == "describe" }
         val (nameParam, nParam) = describe.valueParameters
 
-        nameParam.name shouldBe "name"
-        nParam.name shouldBe "n"
+        nameParam.name shouldEqual "name"
+        nParam.name shouldEqual "n"
         nameParam.type.isNullable.shouldBeFalse()
         nParam.type.isNullable.shouldBeTrue()
     }
@@ -70,8 +70,8 @@ class MetadataSurfaceProbeTest {
     fun `declaration-site variance is carried verbatim`() {
         val out = readClass("kettle/sample/Out.class").kmClass
         val typeParam = out.typeParameters.single()
-        typeParam.name shouldBe "T"
-        typeParam.variance shouldBe kotlin.metadata.KmVariance.OUT
+        typeParam.name shouldEqual "T"
+        typeParam.variance shouldEqual kotlin.metadata.KmVariance.OUT
     }
 
     @Test
@@ -81,8 +81,8 @@ class MetadataSurfaceProbeTest {
 
         // OBSERVED: Name's underlyingType AND expandedType both classify as kotlin/String — Name is a
         // direct (non-chained) alias, so there is nothing further to expand.
-        alias.underlyingType.classifier shouldBe KmClassifier.Class("kotlin/String")
-        alias.expandedType.classifier shouldBe KmClassifier.Class("kotlin/String")
+        alias.underlyingType.classifier shouldEqual KmClassifier.Class("kotlin/String")
+        alias.expandedType.classifier shouldEqual KmClassifier.Class("kotlin/String")
 
         // OBSERVED: a USE of the alias (describe's first parameter, declared as `name: Name`) reports its
         // classifier as the FULLY EXPANDED kotlin/String — Fir2Ir-style expansion happens in metadata too —
@@ -91,23 +91,23 @@ class MetadataSurfaceProbeTest {
             .single { it.name == "describe" }
             .valueParameters
             .first()
-        nameParam.type.classifier shouldBe KmClassifier.Class("kotlin/String")
+        nameParam.type.classifier shouldEqual KmClassifier.Class("kotlin/String")
         val abbreviated = nameParam.type.abbreviatedType.shouldNotBeNull()
-        abbreviated.classifier shouldBe KmClassifier.TypeAlias("kettle/sample/Name")
+        abbreviated.classifier shouldEqual KmClassifier.TypeAlias("kettle/sample/Name")
     }
 
     @Test
     fun `enum entries are listed and a bodied entry's distinguishability is recorded`() {
         val color = readClass("kettle/sample/Color.class").kmClass
         val entryNames = color.kmEnumEntries.map { it.name }
-        entryNames shouldBe listOf("RED", "GREEN")
+        entryNames shouldEqual listOf("RED", "GREEN")
 
         // OBSERVED: nothing in the @Metadata-level KmClass distinguishes GREEN (which overrides label() in
         // an anonymous body) from RED — KmClass.nestedClasses is EMPTY and KmClass.functions carries only
         // the base declared `label`, never a per-entry override. This pins KEnumEntry.hasBodyOverride as
         // needing the ASM nested-class fallback (KotlinDecls.kt's own documented needs-fallback verdict).
         color.nestedClasses.shouldBeEmpty()
-        color.functions.map { it.name } shouldBe listOf("label")
+        color.functions.map { it.name } shouldEqual listOf("label")
 
         // The ASM fallback: real bytecode's InnerClasses attribute DOES list the bodied entry's anonymous
         // subclass, `Color$GREEN` — this is the mechanical signal to use instead.
@@ -123,9 +123,9 @@ class MetadataSurfaceProbeTest {
         val copy = pair2.functions.single { it.name == "copy" }
 
         component1.signature.shouldNotBeNull()
-        component1.signature.toString() shouldBe "component1()I"
+        component1.signature.toString() shouldEqual "component1()I"
         copy.signature.shouldNotBeNull()
-        copy.signature.toString() shouldBe "copy(ILjava/lang/String;)Lkettle/sample/Pair2;"
+        copy.signature.toString() shouldEqual "copy(ILjava/lang/String;)Lkettle/sample/Pair2;"
 
         val propertyA = pair2.properties.single { it.name == "a" }
         propertyA.fieldSignature.shouldNotBeNull()

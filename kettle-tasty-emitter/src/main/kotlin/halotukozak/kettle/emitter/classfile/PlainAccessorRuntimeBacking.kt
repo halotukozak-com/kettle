@@ -6,6 +6,8 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.model.scala3.startsWithIsPrefix
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
@@ -46,7 +48,7 @@ internal object PlainAccessorRuntimeBacking {
             propertyName.replaceFirstChar { it.uppercaseChar() }
         }
 
-    private val OBJECT_INTERNAL_NAME = NES("java/lang/Object")
+    private val OBJECT_INTERNAL_NAME = JvmInternalName("java/lang/Object")
 
     /** A box class descriptor -> its primitive descriptor and the `<primitive>Value` unboxing method. */
     private val UNBOXED = listOf(
@@ -58,13 +60,19 @@ internal object PlainAccessorRuntimeBacking {
         Triple("Ljava/lang/Long;", "J", "longValue"),
         Triple("Ljava/lang/Float;", "F", "floatValue"),
         Triple("Ljava/lang/Double;", "D", "doubleValue"),
-    ).associate { [box, primitive, method] -> NES(box) to (NES(primitive) to NES(method)) }
+    ).associate { [box, primitive, method] -> Descriptor(box) to (Descriptor(primitive) to NES(method)) }
 
     /** kotlinc erases a `Nothing`-typed property to `java.lang.Void` on the host, where scalac keeps `scala.runtime.Nothing$`. */
-    private fun NonEmptyString.withHostNothing(): NonEmptyString =
-        if (this == NES("Lscala/runtime/Nothing$;")) NES("Ljava/lang/Void;") else this
+    private fun Descriptor.withHostNothing(): Descriptor =
+        if (this == Descriptor("Lscala/runtime/Nothing$;")) Descriptor("Ljava/lang/Void;") else this
 
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
+
+    private fun superclassBytes(classBytes: ByteArray, hostClassBytes: (JvmInternalName) -> ByteArray?): ByteArray? {
+        val superName = ClassReader(classBytes).superName
+        if (superName == OBJECT_INTERNAL_NAME) return null
+        return hostClassBytes(superName)
+    }
 
     /** Final, non-private instance methods declared anywhere up [rootClassBytes]' superclass chain, as far
      *  as [hostClassBytes] can read it. A subclass that re-declares one of these fails to load with
@@ -72,15 +80,11 @@ internal object PlainAccessorRuntimeBacking {
      *  `getSize()`) already dispatch virtually to the subclass's getter, so no accessor is needed there. */
     private fun inheritedFinalMethods(
         rootClassBytes: ByteArray,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): Set<NonEmptyString> {
-        val firstHostBytes = ClassReader(rootClassBytes)
-            .superName
-            .takeIf { it != OBJECT_INTERNAL_NAME }
-            ?.let(hostClassBytes)
-        return generateSequence(firstHostBytes) { bytes ->
-            ClassReader(bytes).superName.takeIf { it != OBJECT_INTERNAL_NAME }?.let(hostClassBytes)
-        }.take(MAX_SUPERCLASS_CHAIN_HOPS)
+        val firstHostBytes = superclassBytes(rootClassBytes, hostClassBytes)
+        return generateSequence(firstHostBytes) { bytes -> superclassBytes(bytes, hostClassBytes) }
+            .take(MAX_SUPERCLASS_CHAIN_HOPS)
             .flatMap { ClassMemberTable.read(it).finalInstanceMethods }
             .toSet()
     }
@@ -90,15 +94,15 @@ internal object PlainAccessorRuntimeBacking {
      *  delegated property, or any other body property whose getter does real work). */
     private sealed interface ResolvedAccessor {
         val name: NonEmptyString
-        val descriptor: NonEmptyString
+        val descriptor: Descriptor
 
-        data class Field(override val name: NonEmptyString, override val descriptor: NonEmptyString) : ResolvedAccessor
+        data class Field(override val name: NonEmptyString, override val descriptor: Descriptor) : ResolvedAccessor
 
         data class Getter(
             override val name: NonEmptyString,
-            override val descriptor: NonEmptyString,
+            override val descriptor: Descriptor,
             val getterMethodName: NonEmptyString,
-            val hostDescriptor: NonEmptyString = descriptor,
+            val hostDescriptor: Descriptor = descriptor,
         ) : ResolvedAccessor
     }
 
@@ -110,16 +114,16 @@ internal object PlainAccessorRuntimeBacking {
      *  setter emitted, never bytecode that lies. */
     private sealed interface ResolvedSetter {
         val name: NonEmptyString
-        val descriptor: NonEmptyString
+        val descriptor: Descriptor
 
-        data class Field(override val name: NonEmptyString, override val descriptor: NonEmptyString) : ResolvedSetter
+        data class Field(override val name: NonEmptyString, override val descriptor: Descriptor) : ResolvedSetter
 
         data class Setter(
             override val name: NonEmptyString,
-            override val descriptor: NonEmptyString,
+            override val descriptor: Descriptor,
             val setterMethodName: NonEmptyString,
             /** The real setter's parameter descriptor: a primitive when [descriptor] is its box class. */
-            val hostParamDescriptor: NonEmptyString = descriptor,
+            val hostParamDescriptor: Descriptor = descriptor,
         ) : ResolvedSetter
     }
 
@@ -138,7 +142,7 @@ internal object PlainAccessorRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.PlainAccessors,
         rootClassBytes: ByteArray,
-        hostClassBytes: (NonEmptyString) -> ByteArray? = { null },
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): BackingResult<ByteArray> {
         val root = spec.rootInternalName
         val table = ClassMemberTable.read(rootClassBytes)
@@ -197,9 +201,7 @@ internal object PlainAccessorRuntimeBacking {
                     }
                 }
 
-                else -> {
-                    ResolvedAccessor.Field(accessor.name, real)
-                }
+                else -> ResolvedAccessor.Field(accessor.name, real)
             }
         }
     }
@@ -218,7 +220,7 @@ internal object PlainAccessorRuntimeBacking {
             ) {
                 null -> {
                     val setterName = kotlinSetterName(accessor.name)
-                    val setterDescriptor = NES("(${accessor.descriptor})V")
+                    val setterDescriptor = Descriptor("(${accessor.descriptor})V")
                     if (table.methods[NES("$setterName$setterDescriptor")] == false) {
                         ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName)
                     } else {
@@ -231,9 +233,7 @@ internal object PlainAccessorRuntimeBacking {
                     }
                 }
 
-                else -> {
-                    ResolvedSetter.Field(accessor.name, real)
-                }
+                else -> ResolvedSetter.Field(accessor.name, real)
             }
         }
     }
@@ -245,7 +245,7 @@ internal object PlainAccessorRuntimeBacking {
         setterName: NonEmptyString,
         table: ClassMemberTable,
     ): ResolvedSetter? {
-        val [primitive, _] = UNBOXED[accessor.descriptor] ?: return null
+        val [primitive] = UNBOXED[accessor.descriptor] ?: return null
         return if (table.methods[NES("$setterName($primitive)V")] == false) {
             ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName, primitive)
         } else {
@@ -253,13 +253,11 @@ internal object PlainAccessorRuntimeBacking {
         }
     }
 
-    private fun ClassFileEditor.Emitter.accessorMethod(root: NonEmptyString, accessor: ResolvedAccessor) {
+    private fun ClassFileEditor.Emitter.accessorMethod(root: JvmInternalName, accessor: ResolvedAccessor) {
         method(accessor.name, accessor.descriptor.asNoArgMethodDescriptor()) {
             visitVarInsn(Opcode.ALOAD, 0)
             when (accessor) {
-                is ResolvedAccessor.Field -> {
-                    visitFieldInsn(Opcode.GETFIELD, root, accessor.name, accessor.descriptor)
-                }
+                is ResolvedAccessor.Field -> visitFieldInsn(Opcode.GETFIELD, root, accessor.name, accessor.descriptor)
 
                 is ResolvedAccessor.Getter -> {
                     visitMethodInsn(
@@ -278,7 +276,7 @@ internal object PlainAccessorRuntimeBacking {
         }
     }
 
-    private fun ClassFileEditor.Emitter.setterMethod(root: NonEmptyString, setter: ResolvedSetter) {
+    private fun ClassFileEditor.Emitter.setterMethod(root: JvmInternalName, setter: ResolvedSetter) {
         // NameTransformer encoding: TASTY's own
         // setter name stays the bare `x_=` (Scala3TreePickler.mutableSetterDefDef's own name,
         // matching real dotc's own TASTY spelling, measured by MutablePropertyGroundTruthTest),
@@ -288,13 +286,11 @@ internal object PlainAccessorRuntimeBacking {
         // The suffix is always exactly "_=" (never a general operator name), so a fixed
         // substitution suffices -- no need for RuntimeBackingSpec's own general per-character
         // scalaJvmName encoder.
-        method(NES($$"$${setter.name}_$eq"), NES("(${setter.descriptor})V")) {
+        method(NES($$"$${setter.name}_$eq"), Descriptor("(${setter.descriptor})V")) {
             visitVarInsn(Opcode.ALOAD, 0)
             visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcode.ILOAD), 1)
             when (setter) {
-                is ResolvedSetter.Field -> {
-                    visitFieldInsn(Opcode.PUTFIELD, root, setter.name, setter.descriptor)
-                }
+                is ResolvedSetter.Field -> visitFieldInsn(Opcode.PUTFIELD, root, setter.name, setter.descriptor)
 
                 is ResolvedSetter.Setter -> {
                     if (setter.hostParamDescriptor != setter.descriptor) {
@@ -303,7 +299,7 @@ internal object PlainAccessorRuntimeBacking {
                             Opcode.INVOKEVIRTUAL,
                             Type.getType(setter.descriptor).internalName,
                             unboxMethod,
-                            NES("()${setter.hostParamDescriptor}"),
+                            Descriptor("()${setter.hostParamDescriptor}"),
                             false,
                         )
                     }
@@ -311,7 +307,7 @@ internal object PlainAccessorRuntimeBacking {
                         Opcode.INVOKEVIRTUAL,
                         root,
                         setter.setterMethodName,
-                        NES("(${setter.hostParamDescriptor})V"),
+                        Descriptor("(${setter.hostParamDescriptor})V"),
                         false,
                     )
                 }

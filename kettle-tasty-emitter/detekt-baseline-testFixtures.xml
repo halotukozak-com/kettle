@@ -1,0 +1,7 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ForbiddenComment:AstDecoder.kt:AstDecoder$* Length-framed tags whose ENTIRE content is exactly two plain `Nat`s — no nested tree at all * (`PARAMtype Length binder_ASTRef paramNum_Nat`, confirmed against `tasty-core_3`'s bundled * `TastyFormat.scala`). Distinct from [PARAM_PAIR_TAGS] (which has a genuine leading tree, then bare * nat pairs): here there is no tree anywhere in the content. Measured first, 08-03, inside a * `TYPELAMBDAtype`'s `APPLIEDtype` argument for a generic super-constructor call * (`case class Left[+A](value: A) extends Either[A, Nothing]`) — the reference to the enclosing * lambda's own bound parameter.</ID>
+  </CurrentIssues>
+</SmellBaseline>

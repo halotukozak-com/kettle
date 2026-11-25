@@ -5,14 +5,17 @@ import halotukozak.kettle.emitter.classfile.allFor
 import halotukozak.kettle.emitter.classfile.parse
 import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 
@@ -25,7 +28,7 @@ class NonIdentifierNameBackingSpecTest {
 
     @Test
     fun `a facade forwarder is named by the encoded name and targets the raw host name`() {
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             pkg,
             NES("Registry"),
             objectDef = Scala3ObjectDef(
@@ -35,7 +38,7 @@ class NonIdentifierNameBackingSpecTest {
                     Scala3DefDef(
                         NES("list all"),
                         Scala3TypeRef.STRING,
-                        jvmOwnerInternalName = NES("kettle/sample/Registry"),
+                        jvmOwnerInternalName = JvmInternalName("kettle/sample/Registry"),
                         jvmOwnerIsStatic = false,
                     ),
                 ],
@@ -49,13 +52,13 @@ class NonIdentifierNameBackingSpecTest {
             .facade
         val forwarder = facade.forwarders.single()
 
-        forwarder.name shouldBe NES($$"list$u0020all")
-        forwarder.hostName shouldBe NES("list all")
+        forwarder.name shouldEqual NES($$"list$u0020all")
+        forwarder.hostName shouldEqual NES("list all")
     }
 
     @Test
     fun `a class member gets an encoded-name alias that forwards to the raw name`() {
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ClassUnit(
             pkg,
             NES("Counter"),
             classDef = Scala3ClassDef(
@@ -73,14 +76,14 @@ class NonIdentifierNameBackingSpecTest {
             .operatorAliases
             .single()
 
-        alias.name shouldBe NES($$"add$u0020one")
-        alias.realMethodName shouldBe NES("add one")
-        alias.descriptor shouldBe NES("()I")
+        alias.name shouldEqual NES($$"add$u0020one")
+        alias.realMethodName shouldEqual NES("add one")
+        alias.descriptor shouldEqual Descriptor("()I")
     }
 
     @Test
     fun `a class member extension alias carries the receiver as its first parameter`() {
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ClassUnit(
             pkg,
             NES("Counter"),
             classDef = Scala3ClassDef(
@@ -104,12 +107,12 @@ class NonIdentifierNameBackingSpecTest {
             .single()
             .operatorAliases
             .single()
-            .descriptor shouldBe NES("(Ljava/lang/String;I)I")
+            .descriptor shouldEqual Descriptor("(Ljava/lang/String;I)I")
     }
 
     @Test
     fun `a value class member compiled under a mangled -impl name gets no encoded-name alias`() {
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ClassUnit(
             pkg,
             NES("Meters"),
             classDef = Scala3ClassDef(
@@ -132,7 +135,7 @@ class NonIdentifierNameBackingSpecTest {
 
     @Test
     fun `a plain identifier member needs no alias`() {
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ClassUnit(
             pkg,
             NES("Counter"),
             classDef = Scala3ClassDef(
@@ -150,14 +153,14 @@ class NonIdentifierNameBackingSpecTest {
     fun `names containing spaces and percent signs survive the sidecar text`() {
         val forwarder = RuntimeBackingSpec.Forwarder(
             name = NES($$"a$u0020b"),
-            descriptor = NES("()I"),
-            hostInternalName = NES("kettle/sample/Registry"),
+            descriptor = Descriptor("()I"),
+            hostInternalName = JvmInternalName("kettle/sample/Registry"),
             hostIsStatic = true,
             hostName = NES("a b%20c"),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/Registry"),
-            moduleInternalName = NES($$"kettle/sample/Registry$"),
+            rootInternalName = JvmInternalName("kettle/sample/Registry"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Registry$"),
             simpleName = NES("Registry"),
             facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [forwarder], defaultForwarders = []),
         )
@@ -168,6 +171,6 @@ class NonIdentifierNameBackingSpecTest {
 
         parsed.facade.forwarders
             .single()
-            .hostName shouldBe NES("a b%20c")
+            .hostName shouldEqual NES("a b%20c")
     }
 }

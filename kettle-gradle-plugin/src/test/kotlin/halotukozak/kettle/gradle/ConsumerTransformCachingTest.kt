@@ -6,8 +6,8 @@ import halotukozak.kettle.gradle.testing.shouldBeUpToDate
 import halotukozak.kettle.gradle.testing.shouldHaveSucceeded
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -72,7 +72,7 @@ class ConsumerTransformCachingTest {
         val second = runner(projectDir, gradleUserHome, "compileScala").build()
         second shouldBeUpToDate ":compileScala"
         withClue("the transform re-ran on an unchanged second build:\n${second.output}") {
-            markerCount(second.output) shouldBe 0
+            markerCount(second.output) shouldEqual 0
         }
     }
 
@@ -90,7 +90,7 @@ class ConsumerTransformCachingTest {
         val second = runner(projectDir, gradleUserHome, "compileScala").build()
         second shouldHaveSucceeded ":compileScala"
         withClue("an unrelated source touch re-ran the transform:\n${second.output}") {
-            markerCount(second.output) shouldBe 0
+            markerCount(second.output) shouldEqual 0
         }
     }
 
@@ -114,7 +114,7 @@ class ConsumerTransformCachingTest {
         FileSystems.newFileSystem(URI.create("jar:" + dest.toUri()), emptyMap<String, Any>()).use { fs ->
             val marker = fs.getPath("/META-INF/kettle-bump-marker.txt")
             Files.createDirectories(marker.parent)
-            Files.writeString(marker, "content-hash bump for DELIVER-02 cache-miss proof\n")
+            Files.writeString(marker, "content-hash bump for the cache-miss proof\n")
         }
         return dest
     }

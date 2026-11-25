@@ -19,20 +19,21 @@ import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.shouldHaveAccessFlag
 import halotukozak.kettle.testkit.shouldNotHaveAccessFlag
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-
 
 /**
  * ASM-level proof for [DefaultForwarderRuntimeBacking.emitBody]: every dropped
@@ -64,18 +65,18 @@ class DefaultForwarderRuntimeBackingTest {
 
         override fun visitFieldInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
         ) {
             insns += "GETFIELD-LIKE $owner.$name"
         }
 
         override fun visitMethodInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             isInterface: Boolean,
         ) {
             insns += "INVOKESTATIC $owner.$name$descriptor"
@@ -122,17 +123,17 @@ class DefaultForwarderRuntimeBackingTest {
     }
 
     @Test
-    fun `a trailing single drop emits byte-identical bytecode to the pre-DEFARG-02 shape`() {
+    fun `a trailing single drop emits byte-identical bytecode to the earlier shape`() {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
-            descriptor = NES("(I)I"),
-            hostInternalName = NES("kettle/sample/F"),
-            defaultMethodDescriptor = NES("(IIILjava/lang/Object;)I"),
+            descriptor = Descriptor("(I)I"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
+            defaultMethodDescriptor = Descriptor("(IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
-            droppedParamDescriptors = [NES("I")],
+            droppedParamDescriptors = [Descriptor("I")],
         )
-        emit(forwarder) shouldBe TRAILING_DROP_INSTRUCTIONS
+        emit(forwarder) shouldEqual TRAILING_DROP_INSTRUCTIONS
     }
 
     @Test
@@ -141,14 +142,14 @@ class DefaultForwarderRuntimeBackingTest {
         // second supplied parameter is read from slot 2, not slot 3.
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
-            descriptor = NES("(II)I"),
-            hostInternalName = NES("kettle/sample/F"),
-            defaultMethodDescriptor = NES("(IIIILjava/lang/Object;)I"),
+            descriptor = Descriptor("(II)I"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
+            defaultMethodDescriptor = Descriptor("(IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
-            droppedParamDescriptors = listOf(NES("I")),
+            droppedParamDescriptors = listOf(Descriptor("I")),
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "ILOAD 1",
                 "ICONST_0",
@@ -166,14 +167,14 @@ class DefaultForwarderRuntimeBackingTest {
         // `f$default` as bare Object, so the new method unboxes its parameter and boxes the raw return.
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
-            descriptor = NES("(Lkotlin/Result;)Lkotlin/Result;"),
-            hostInternalName = NES("kettle/sample/F"),
-            defaultMethodDescriptor = NES("(Ljava/lang/Object;IILjava/lang/Object;)Ljava/lang/Object;"),
+            descriptor = Descriptor("(Lkotlin/Result;)Lkotlin/Result;"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
+            defaultMethodDescriptor = Descriptor("(Ljava/lang/Object;IILjava/lang/Object;)Ljava/lang/Object;"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
-            droppedParamDescriptors = listOf(NES("I")),
+            droppedParamDescriptors = listOf(Descriptor("I")),
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "ALOAD 1",
                 "INVOKESTATIC kotlin/Result.unbox-impl()Ljava/lang/Object;",
@@ -192,14 +193,14 @@ class DefaultForwarderRuntimeBackingTest {
         // not slot 2, because a long occupies two slots. This catches a naive `slot = i + 1` implementation.
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
-            descriptor = NES("(JJ)J"),
-            hostInternalName = NES("kettle/sample/F"),
-            defaultMethodDescriptor = NES("(JJJILjava/lang/Object;)J"),
+            descriptor = Descriptor("(JJ)J"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
+            defaultMethodDescriptor = Descriptor("(JJJILjava/lang/Object;)J"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 2,
-            droppedParamDescriptors = listOf(NES("J")),
+            droppedParamDescriptors = listOf(Descriptor("J")),
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "LLOAD 1",
                 "LCONST_0",
@@ -218,14 +219,14 @@ class DefaultForwarderRuntimeBackingTest {
         // still start at slot 1).
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
-            descriptor = NES("(II)I"),
-            hostInternalName = NES("kettle/sample/Box"),
-            defaultMethodDescriptor = NES("(Lkettle/sample/Box;IIIILjava/lang/Object;)I"),
+            descriptor = Descriptor("(II)I"),
+            hostInternalName = JvmInternalName("kettle/sample/Box"),
+            defaultMethodDescriptor = Descriptor("(Lkettle/sample/Box;IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
             mask = 2,
-            droppedParamDescriptors = [NES("I")],
+            droppedParamDescriptors = [Descriptor("I")],
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "ALOAD 0",
                 "ILOAD 1",
@@ -239,20 +240,20 @@ class DefaultForwarderRuntimeBackingTest {
     }
 
     @Test
-    fun `an extension-function forwarder loads its own receiver from local slot 1, never this or GETSTATIC -- DEFAULTBRIDGE-01`() {
+    fun `an extension-function forwarder loads its own receiver from local slot 1, never this or GETSTATIC`() {
         // fun Box.f(a: Int, b: Int = 1): Int, dropping b (mask=2): the receiver is THIS NEW METHOD's own
         // first declared parameter, loaded via ALOAD from slot 1 -- the supplied param `a` must come from
         // slot 2, not slot 1, the exact off-by-one this test exists to catch.
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
-            descriptor = NES("(Lkettle/sample/Box;I)I"),
-            hostInternalName = NES("kettle/sample/F"),
-            defaultMethodDescriptor = NES("(Lkettle/sample/Box;IIILjava/lang/Object;)I"),
+            descriptor = Descriptor("(Lkettle/sample/Box;I)I"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
+            defaultMethodDescriptor = Descriptor("(Lkettle/sample/Box;IIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 2,
-            droppedParamDescriptors = [NES("I")],
+            droppedParamDescriptors = [Descriptor("I")],
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "ALOAD 1",
                 "ILOAD 2",
@@ -270,14 +271,14 @@ class DefaultForwarderRuntimeBackingTest {
         // dummy for `b`, then `c` from slot 3 -- not appended, not collapsed onto the receiver's slot.
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("f"),
-            descriptor = NES("(Lkettle/sample/Box;II)I"),
-            hostInternalName = NES("kettle/sample/F"),
-            defaultMethodDescriptor = NES("(Lkettle/sample/Box;IIIILjava/lang/Object;)I"),
+            descriptor = Descriptor("(Lkettle/sample/Box;II)I"),
+            hostInternalName = JvmInternalName("kettle/sample/F"),
+            defaultMethodDescriptor = Descriptor("(Lkettle/sample/Box;IIIILjava/lang/Object;)I"),
             receiverSource = DefaultReceiverSource.LOAD_LEADING_PARAM,
             mask = 2,
-            droppedParamDescriptors = [NES("I")],
+            droppedParamDescriptors = [Descriptor("I")],
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf(
                 "ALOAD 1",
                 "ILOAD 2",
@@ -301,24 +302,35 @@ class DefaultForwarderRuntimeBackingTest {
         } else {
             AccessFlag.PUBLIC or AccessFlag.SUPER
         }
-        visit(ClassFileVersion.V1_8, classAccess, NES(internalName), superName = NES("java/lang/Object"))
+        visit(
+            ClassFileVersion.V1_8,
+            classAccess,
+            JvmInternalName(internalName),
+            superName = JvmInternalName("java/lang/Object"),
+        )
         if (!isInterface) {
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
-                visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+                visitMethodInsn(
+                    Opcode.INVOKESPECIAL,
+                    JvmInternalName("java/lang/Object"),
+                    NES("<init>"),
+                    Descriptor("()V"),
+                    false,
+                )
                 visitInsn(Opcode.RETURN)
                 visitMaxs(1, 1)
                 visitEnd()
             }
         }
         val barAccess = if (isInterface) AccessFlag.PUBLIC or AccessFlag.ABSTRACT else AccessFlag.PUBLIC
-        visitMethod(barAccess, NES("bar"), NES("(I)Ljava/lang/String;"))?.visitEnd()
+        visitMethod(barAccess, NES("bar"), Descriptor("(I)Ljava/lang/String;"))?.visitEnd()
         with(
             visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.STATIC,
                 NES("bar\$default"),
-                NES("(L$internalName;IILjava/lang/Object;)Ljava/lang/String;"),
+                Descriptor("(L$internalName;IILjava/lang/Object;)Ljava/lang/String;"),
             ).shouldNotBeNull(),
         ) {
             visitCode()
@@ -344,7 +356,7 @@ class DefaultForwarderRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? = if (name.toString() != inMethod || descriptor.toString() != inDescriptor) {
@@ -353,9 +365,9 @@ class DefaultForwarderRuntimeBackingTest {
                     object : MethodVisitor(APIVersion.ASM9) {
                         override fun visitMethodInsn(
                             opcode: Opcode,
-                            owner: NonEmptyString,
+                            owner: JvmInternalName,
                             name: NonEmptyString,
-                            descriptor: NonEmptyString,
+                            descriptor: Descriptor,
                             isInterface: Boolean,
                         ) {
                             if (opcode == Opcode.INVOKESTATIC && name.toString() == targetName) {
@@ -371,49 +383,49 @@ class DefaultForwarderRuntimeBackingTest {
 
     private fun defaultForwarderSpec(rootInternalName: String): RuntimeBackingSpec.DefaultForward =
         RuntimeBackingSpec.DefaultForward(
-            rootInternalName = NES(rootInternalName),
+            rootInternalName = JvmInternalName(rootInternalName),
             moduleInternalName = null,
             simpleName = NES("Svc"),
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
                     name = NES("bar"),
-                    descriptor = NES("()Ljava/lang/String;"),
-                    hostInternalName = NES(rootInternalName),
-                    defaultMethodDescriptor = NES("(L$rootInternalName;IILjava/lang/Object;)Ljava/lang/String;"),
+                    descriptor = Descriptor("()Ljava/lang/String;"),
+                    hostInternalName = JvmInternalName(rootInternalName),
+                    defaultMethodDescriptor = Descriptor("(L$rootInternalName;IILjava/lang/Object;)Ljava/lang/String;"),
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                     mask = 1,
-                    droppedParamDescriptors = [NES("I")],
+                    droppedParamDescriptors = [Descriptor("I")],
                 ),
             ],
         )
 
     @Test
     fun `a DEFAULT_FORWARD spec applied to an interface root emits a non-abstract method whose INVOKESTATIC is interface-flagged`() {
-        val root = NES("kettle/sample/Svc")
+        val root = JvmInternalName("kettle/sample/Svc")
         val spec = defaultForwarderSpec(root.toString())
         val result =
             DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = true, internalName = root.toString()))
         val backed = result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
-        val bar = facts.methods.single { it.name == "bar" && it.descriptor == "()Ljava/lang/String;" }
+        val bar = facts.methods.single { it.name == NES("bar") && it.descriptor == Descriptor("()Ljava/lang/String;") }
         bar shouldHaveAccessFlag AccessFlag.PUBLIC.underlying
         bar shouldNotHaveAccessFlag AccessFlag.ABSTRACT.underlying
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
-        itf shouldBe true
+        itf shouldEqual true
     }
 
     @Test
     fun `the same DEFAULT_FORWARD spec applied to a CLASS root still emits itf = false -- regression guard`() {
-        val root = NES("kettle/sample/Box")
+        val root = JvmInternalName("kettle/sample/Box")
         val spec = defaultForwarderSpec(root.toString())
         val result =
             DefaultForwarderRuntimeBacking.apply(spec, buildRoot(isInterface = false, internalName = root.toString()))
         val backed = result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val itf = invokestaticItf(backed.value.rootBytes, "bar", "()Ljava/lang/String;", "bar\$default")
-        itf shouldBe false
+        itf shouldEqual false
     }
 
     /** owner+name of the single INVOKESTATIC inside [inMethod], or null when [inMethod] has none. */
@@ -428,7 +440,7 @@ class DefaultForwarderRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? = if (name.toString() != inMethod || descriptor.toString() != inDescriptor) {
@@ -437,9 +449,9 @@ class DefaultForwarderRuntimeBackingTest {
                     object : MethodVisitor(APIVersion.ASM9) {
                         override fun visitMethodInsn(
                             opcode: Opcode,
-                            owner: NonEmptyString,
+                            owner: JvmInternalName,
                             name: NonEmptyString,
-                            descriptor: NonEmptyString,
+                            descriptor: Descriptor,
                             isInterface: Boolean,
                         ) {
                             if (opcode == Opcode.INVOKESTATIC) {
@@ -463,18 +475,27 @@ class DefaultForwarderRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.SUPER,
-            NES(internalName),
-            superName = NES("java/lang/Object"),
+            JvmInternalName(internalName),
+            superName = JvmInternalName("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                JvmInternalName("java/lang/Object"),
+                NES("<init>"),
+                Descriptor("()V"),
+                false,
+            )
             visitInsn(Opcode.RETURN)
             visitMaxs(1, 1)
             visitEnd()
         }
-        with(visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(methodName), NES(descriptor)).shouldNotBeNull()) {
+        with(
+            visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(methodName), Descriptor(descriptor))
+                .shouldNotBeNull(),
+        ) {
             visitCode()
             visitInsn(Opcode.ACONST_NULL)
             visitInsn(Opcode.ARETURN)
@@ -490,7 +511,7 @@ class DefaultForwarderRuntimeBackingTest {
         // The relocated-apply shape: the emitted method must stay named "apply" (the Scala-visible identity
         // the mapper gave it), while its body must INVOKESTATIC the REAL host's "Cfg$default", never an
         // "apply$default" that kotlinc never compiles.
-        val root = NES("kettle/sample/CfgFactoryKt")
+        val root = JvmInternalName("kettle/sample/CfgFactoryKt")
         val spec = RuntimeBackingSpec.DefaultForward(
             rootInternalName = root,
             moduleInternalName = null,
@@ -499,12 +520,13 @@ class DefaultForwarderRuntimeBackingTest {
                 RuntimeBackingSpec.DefaultForwarder(
                     name = NES("apply"),
                     hostName = NES("Cfg"),
-                    descriptor = NES("(I)Lkettle/sample/Cfg;"),
+                    descriptor = Descriptor("(I)Lkettle/sample/Cfg;"),
                     hostInternalName = root,
-                    defaultMethodDescriptor = NES("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
+                    defaultMethodDescriptor =
+                        Descriptor("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
                     receiverSource = DefaultReceiverSource.NONE,
                     mask = 1,
-                    droppedParamDescriptors = [NES("Lkettle/sample/Cfg;")],
+                    droppedParamDescriptors = [Descriptor("Lkettle/sample/Cfg;")],
                 ),
             ],
         )
@@ -517,11 +539,13 @@ class DefaultForwarderRuntimeBackingTest {
         val backed = result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
 
         val facts = ClassFileFacts.read(backed.value.rootBytes)
-        val applyMethod = facts.methods.single { it.name == "apply" && it.descriptor == "(I)Lkettle/sample/Cfg;" }
+        val applyMethod = facts.methods.single {
+            it.name == NES("apply") && it.descriptor == Descriptor("(I)Lkettle/sample/Cfg;")
+        }
         applyMethod shouldHaveAccessFlag AccessFlag.PUBLIC.underlying
 
         val target = singleInvokestaticTarget(backed.value.rootBytes, "apply", "(I)Lkettle/sample/Cfg;")
-        target shouldBe (root.toString() to $$"Cfg$default")
+        target shouldEqual (root.toString() to $$"Cfg$default")
     }
 
     @Test
@@ -529,12 +553,13 @@ class DefaultForwarderRuntimeBackingTest {
         val forwarder = RuntimeBackingSpec.DefaultForwarder(
             name = NES("apply"),
             hostName = NES("Cfg"),
-            descriptor = NES("(I)Lkettle/sample/Cfg;"),
-            hostInternalName = NES("kettle/sample/CfgFactoryKt"),
-            defaultMethodDescriptor = NES("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
+            descriptor = Descriptor("(I)Lkettle/sample/Cfg;"),
+            hostInternalName = JvmInternalName("kettle/sample/CfgFactoryKt"),
+            defaultMethodDescriptor =
+                Descriptor("(Lkettle/sample/Cfg;IILjava/lang/Object;)Lkettle/sample/Cfg;"),
             receiverSource = DefaultReceiverSource.NONE,
             mask = 1,
-            droppedParamDescriptors = [NES("Lkettle/sample/Cfg;")],
+            droppedParamDescriptors = [Descriptor("Lkettle/sample/Cfg;")],
         )
         val correctHostBytes = classWithStaticMethod(
             "kettle/sample/CfgFactoryKt",
@@ -556,14 +581,14 @@ class DefaultForwarderRuntimeBackingTest {
     fun `pass integration -- RuntimeBackingPass dispatches a DEFAULT_FORWARD sidecar to DefaultForwarderRuntimeBacking`(
         @TempDir tempDir: Path,
     ) {
-        val root = NES("kettle/sample/Box")
+        val root = JvmInternalName("kettle/sample/Box")
         val spec = defaultForwarderSpec(root.toString())
         val rootBytes = buildRoot(isInterface = false, internalName = root.toString())
         val classFile = tempDir.resolve("$root.class")
         Files.createDirectories(classFile.parent)
         Files.write(classFile, rootBytes)
 
-        val hostClassBytes = { host: String ->
+        val hostClassBytes = { host: JvmInternalName ->
             tempDir.resolve("$host.class").takeIf(Files::exists)?.let(Files::readAllBytes)
         }
         val expected = DefaultForwarderRuntimeBacking.apply(spec, rootBytes, hostClassBytes)
@@ -575,8 +600,8 @@ class DefaultForwarderRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tempDir)
         sidecar.shouldNotExist()
         report.verified.shouldBeEmpty()
-        report.backed shouldBe listOf(classFile)
-        report.skipped shouldBe expected.value.skipped
-        Files.readAllBytes(classFile) shouldBe expected.value.rootBytes
+        report.backed shouldEqual listOf(classFile)
+        report.skipped shouldEqual expected.value.skipped
+        Files.readAllBytes(classFile).toList() shouldEqual expected.value.rootBytes.toList()
     }
 }

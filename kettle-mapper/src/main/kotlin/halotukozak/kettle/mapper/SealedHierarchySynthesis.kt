@@ -47,10 +47,13 @@ internal object SealedHierarchySynthesis {
         when {
             sub.isObject && '.' in sub.type.simpleName -> {
                 val qualified = Scala3TypeMapping.ownerQualified(sub.type.packageName, sub.type.simpleName)
-                val owner = requireNotNull(qualified.owner) {
-                    "$qualified came from a dotted simpleName (\"${sub.type.simpleName}\") so ownerQualified " +
-                        "must have built an owner"
-                }
+                val owner =
+                    // a dotted simple name always produces a qualified owner
+                    @Suppress("ForbiddenMethodCall")
+                    requireNotNull(qualified.owner) {
+                        "$qualified came from a dotted simpleName (\"${sub.type.simpleName}\") so ownerQualified " +
+                            "must have built an owner"
+                    }
                 Scala3Annotation(argument = TermOwnerArg(owner, qualified.simpleName))
             }
 
@@ -76,11 +79,11 @@ internal object SealedHierarchySynthesis {
      * [childIsEmittable]: a nested (non-`inner`) class child is emittable as a member of its outer's
      * companion (see `Scala3ObjectDef.nestedClasses`), so the real question is not POSITION but
      * WHETHER KETTLE WILL ACTUALLY EMIT this child. Defaults to `{ it.isTopLevel }` so pre-existing call
-     * sites (including this file's own unit tests) are unaffected unless they opt in. `KotlinToScala3Mapper`
-     * passes a real predicate: true for a top-level child, and true for a non-top-level child whose owner
-     * resolves to the class currently being mapped AND which that class's companion actually carries in
-     * its own `nestedClasses` (i.e. the nested child itself mapped cleanly) — false otherwise, including
-     * for a nested OBJECT/ENUM_CLASS child, which stays unsupported.
+     * sites (including this file's own unit tests) are unaffected unless they opt in. The mapper passes a real
+     * predicate: true for a top-level child, and true for a nested child that was actually hosted, either in the
+     * companion of the top-level class being mapped or, for a sealed class that is itself hosted, among the nested
+     * declarations already emitted under the same owner chain -- false otherwise, including for a nested
+     * OBJECT/ENUM_CLASS child that was not hosted.
      *
      * [childMappingFailureReason] extends the same safety rule to an EMITTABLE child that Kettle still
      * cannot map for a reason unrelated to emittability — e.g. an unrepresentable constructor-parameter

@@ -9,11 +9,12 @@ import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -50,10 +51,10 @@ class CompanionNestedTypeMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
         val hosted = objectDef.nestedClasses.single { it.simpleName == NES("Companion\$Row") }
-        JvmErasure.internalNameOf(Scala3TypeRef(null, hosted.simpleName, owner = hosted.owner)) shouldBe
-            NES("kettle/sample/Widget\$Companion\$Row")
+        JvmErasure.internalNameOf(Scala3TypeRef(null, hosted.simpleName, owner = hosted.owner)) shouldEqual
+            JvmInternalName("kettle/sample/Widget\$Companion\$Row")
         val alias = objectDef.typeAliases.single { it.name == NES("Row") }
-        alias.target shouldBe Scala3TypeRef(null, NES("Companion\$Row"), owner = hosted.owner)
+        alias.target shouldEqual Scala3TypeRef(null, NES("Companion\$Row"), owner = hosted.owner)
     }
 
     @Test
@@ -73,9 +74,9 @@ class CompanionNestedTypeMappingTest {
             .shouldNotBeNull()
         objectDef.typeAliases.map { it.name } shouldContain NES("Kind")
         val facade = objectDef.nestedObjects.single { it.simpleName == NES("Kind") }
-        facade.jvmFacadeInternalName shouldBe NES("kettle/sample/Widget\$Companion\$Kind")
-        facade.values.map { it.name } shouldBe listOf(NES("A"), NES("B"))
-        facade.methods.map { it.name } shouldBe listOf(NES("values"), NES("valueOf"))
+        facade.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/sample/Widget\$Companion\$Kind")
+        facade.values.map { it.name } shouldEqual listOf(NES("A"), NES("B"))
+        facade.methods.map { it.name } shouldEqual listOf(NES("values"), NES("valueOf"))
     }
 
     @Test
@@ -94,7 +95,7 @@ class CompanionNestedTypeMappingTest {
             .single()
             .unit.objectDef
             .shouldNotBeNull()
-        objectDef.nestedClasses.map { it.simpleName } shouldBe listOf(NES("Row"))
+        objectDef.nestedClasses.map { it.simpleName } shouldEqual listOf(NES("Row"))
         objectDef.typeAliases.shouldBeEmpty()
     }
 
@@ -112,8 +113,8 @@ class CompanionNestedTypeMappingTest {
             .orEmpty()
             .shouldBeEmpty()
         val refusal = result.unsupported.single()
-        refusal.construct shouldBe UnsupportedConstruct.NESTED_TYPE_REFERENCE
-        refusal.declarationName shouldBe NES("kettle.sample.Outer.Weird name")
+        refusal.construct shouldEqual UnsupportedConstruct.NESTED_TYPE_REFERENCE
+        refusal.declarationName shouldEqual NES("kettle.sample.Outer.Weird name")
         refusal.reason.toString() shouldContain "not a plain identifier"
     }
 
@@ -130,7 +131,7 @@ class CompanionNestedTypeMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .nestedClasses
-            .map { it.simpleName } shouldBe
+            .map { it.simpleName } shouldEqual
             listOf(NES("Inner"))
     }
 }

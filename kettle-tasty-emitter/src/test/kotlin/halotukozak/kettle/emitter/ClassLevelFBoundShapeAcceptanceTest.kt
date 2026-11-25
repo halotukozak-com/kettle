@@ -8,6 +8,7 @@ import halotukozak.kettle.emitter.support.TastyDump
 import halotukozak.kettle.emitter.support.flatTags
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
@@ -17,8 +18,8 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -68,13 +69,13 @@ class ClassLevelFBoundShapeAcceptanceTest {
             "Kettle's Sorter class-level TYPEPARAM 'T' preorder tag sequence must match real dotc's own " +
                 "address-based shape:\n" + render(typeParamT),
         ) {
-            tags shouldBe NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS
+            tags shouldEqual NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS
         }
         withClue(
             "every TYPEREFsymbol inside Kettle's Sorter class-level TYPEPARAM must resolve to the same " +
                 "definition nodes real dotc's own does. Got: $targets\n" + render(typeParamT),
         ) {
-            targets shouldBe NATIVE_SORTER_SYMBOL_REF_TARGETS
+            targets shouldEqual NATIVE_SORTER_SYMBOL_REF_TARGETS
         }
     }
 
@@ -98,13 +99,13 @@ class ClassLevelFBoundShapeAcceptanceTest {
             "Kettle's Builder (CRTP) class-level TYPEPARAM 'T' preorder tag sequence must match real dotc's " +
                 "own address-based shape (fresh, not SHAREDtype-deduped):\n" + render(typeParamT),
         ) {
-            tags shouldBe KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS
+            tags shouldEqual KETTLE_CRTP_CLASS_FBOUND_TYPEPARAM_TAGS
         }
         withClue(
             "every TYPEREFsymbol inside Kettle's Builder class-level TYPEPARAM must resolve to the same " +
                 "definition nodes real dotc's own does. Got: $targets\n" + render(typeParamT),
         ) {
-            targets shouldBe KETTLE_CRTP_SYMBOL_REF_TARGETS
+            targets shouldEqual KETTLE_CRTP_SYMBOL_REF_TARGETS
         }
     }
 
@@ -191,13 +192,13 @@ class ClassLevelFBoundShapeAcceptanceTest {
     companion {
         val PKG = NES("kettle.fbound")
 
-        /** Real scalac's native class-level `TYPEPARAM T` preorder tag sequence for
-         *  `class Sorter[T <: Comparable[T]]`. */
+        // Real scalac's native class-level `TYPEPARAM T` preorder tag sequence for
+        // `class Sorter[T <: Comparable[T]]`.
         // MEASURED (both legs, 2026-09-28)
         val NATIVE_CLASS_FBOUND_TYPEPARAM_TAGS: List<Int> =
             listOf(133, 163, 117, 64, 161, 117, 64, 116, 90, 116, 64, 6, 22)
 
-        /** Definition-node targets inside Sorter's native class-level `TYPEPARAM T`. */
+        // Definition-node targets inside Sorter's native class-level `TYPEPARAM T`.
         // MEASURED (both legs, 2026-09-28)
         val NATIVE_SORTER_SYMBOL_REF_TARGETS: List<String> = listOf("TYPEPARAM T", "TYPEDEF Sorter")
 
@@ -212,7 +213,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
             ),
         )
 
-        val SORTER_UNIT = Scala3SourceUnit(
+        val SORTER_UNIT = Scala3ClassUnit(
             PKG,
             NES("Sorter"),
             classDef = Scala3ClassDef(
@@ -233,7 +234,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
 
         // class Builder<T : Builder<T>>(count: Int) { def total(other: T): Int } -- CRTP: the bound's own
         // HEAD, not just its argument, self-references the enclosing class.
-        val BUILDER_UNIT = Scala3SourceUnit(
+        val BUILDER_UNIT = Scala3ClassUnit(
             PKG,
             NES("Builder"),
             classDef = Scala3ClassDef(
@@ -263,7 +264,7 @@ class ClassLevelFBoundShapeAcceptanceTest {
 
         // class Labeled<T : java.lang.Comparable<String>>(value: T) { def rank(other: T): Int } -- a
         // scoping control: an applied class-level bound that does NOT self-reference T.
-        val LABELED_UNIT = Scala3SourceUnit(
+        val LABELED_UNIT = Scala3ClassUnit(
             PKG,
             NES("Labeled"),
             classDef = Scala3ClassDef(

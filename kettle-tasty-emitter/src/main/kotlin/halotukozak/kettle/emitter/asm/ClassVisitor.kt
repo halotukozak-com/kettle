@@ -1,7 +1,10 @@
 package halotukozak.kettle.emitter.asm
 
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.toDescriptor
 import halotukozak.kettle.util.toNonEmpty
 import org.objectweb.asm.ModuleVisitor
 import org.objectweb.asm.RecordComponentVisitor
@@ -10,25 +13,25 @@ import org.objectweb.asm.ClassVisitor as ASMClassVisitor
 import org.objectweb.asm.FieldVisitor as ASMFieldVisitor
 import org.objectweb.asm.MethodVisitor as ASMMethodVisitor
 
-open class ClassVisitor(open val underlying: ASMClassVisitor) {
+internal open class ClassVisitor(internal open val underlying: ASMClassVisitor) {
     /**
      * The next visitor to chain to (used by default, un-overridden `open fun visitXxx` bodies below) is
      * [underlying] directly, never [Bridge] below -- `underlying` must stay a real ASM target (the next
      * chained visitor's own, or an empty no-op one), or a default body forwarding through [Bridge] would
      * call straight back into this same wrapper and recurse forever.
      */
-    constructor(
+    internal constructor(
         api: APIVersion,
         visitor: ClassVisitor? = null,
     ) : this(object : ASMClassVisitor(api.underlying, visitor?.underlying) {})
 
-    open fun visit(
+    internal open fun visit(
         version: ClassFileVersion,
         access: AccessFlag,
-        name: NonEmptyString,
+        name: JvmInternalName,
         signature: String? = null,
-        superName: NonEmptyString? = null,
-        interfaces: List<NonEmptyString> = emptyList(),
+        superName: JvmInternalName? = null,
+        interfaces: List<JvmInternalName> = emptyList(),
     ) = underlying.visit(
         version.underlying,
         access.underlying,
@@ -38,64 +41,64 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
         interfaces.takeIf { it.isNotEmpty() }?.map { it.toString() }?.toTypedArray(),
     )
 
-    open fun visitModule(
+    internal open fun visitModule(
         name: NonEmptyString,
         access: AccessFlag,
         version: String? = null,
     ): ModuleVisitor = underlying.visitModule(name.toString(), access.underlying, version)
 
-    open fun visitNestHost(nestHost: NonEmptyString) = underlying.visitNestHost(nestHost.toString())
+    internal open fun visitNestHost(nestHost: NonEmptyString) = underlying.visitNestHost(nestHost.toString())
 
-    open fun visitOuterClass(
+    internal open fun visitOuterClass(
         owner: NonEmptyString,
         name: NonEmptyString? = null,
-        descriptor: NonEmptyString? = null,
+        descriptor: Descriptor? = null,
     ) = underlying.visitOuterClass(owner.toString(), name?.toString(), descriptor?.toString())
 
-    open fun visitAnnotation(descriptor: NonEmptyString, visible: Boolean): AnnotationVisitor? =
+    internal open fun visitAnnotation(descriptor: Descriptor, visible: Boolean): AnnotationVisitor? =
         underlying.visitAnnotation(descriptor.toString(), visible)?.toKettle()
 
-    open fun visitTypeAnnotation(
+    internal open fun visitTypeAnnotation(
         typeRef: Int,
         typePath: TypePath?,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         visible: Boolean,
     ): AnnotationVisitor? =
         underlying.visitTypeAnnotation(typeRef, typePath, descriptor.toString(), visible)?.toKettle()
 
-    open fun visitNestMember(nestMember: NonEmptyString) = underlying.visitNestMember(nestMember.toString())
+    internal open fun visitNestMember(nestMember: NonEmptyString) = underlying.visitNestMember(nestMember.toString())
 
-    open fun visitPermittedSubclass(permittedSubclass: NonEmptyString) =
+    internal open fun visitPermittedSubclass(permittedSubclass: NonEmptyString) =
         underlying.visitPermittedSubclass(permittedSubclass.toString())
 
-    open fun visitInnerClass(
+    internal open fun visitInnerClass(
         name: NonEmptyString,
         outerName: NonEmptyString? = null,
         innerName: NonEmptyString? = null,
         access: Int,
     ) = underlying.visitInnerClass(name.toString(), outerName?.toString(), innerName?.toString(), access)
 
-    open fun visitRecordComponent(
+    internal open fun visitRecordComponent(
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         signature: String? = null,
     ): RecordComponentVisitor = underlying.visitRecordComponent(name.toString(), descriptor.toString(), signature)
 
     @IgnorableReturnValue
-    open fun visitField(
+    internal open fun visitField(
         access: AccessFlag,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         signature: String? = null,
         value: Any? = null,
     ): FieldVisitor? = underlying
         .visitField(access.underlying, name.toString(), descriptor.toString(), signature, value)
         ?.toKettle()
 
-    open fun visitMethod(
+    internal open fun visitMethod(
         access: AccessFlag,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         signature: String? = null,
         exceptions: List<NonEmptyString> = emptyList(),
     ): MethodVisitor? = underlying
@@ -107,7 +110,7 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
             exceptions.takeIf { it.isNotEmpty() }?.map { it.toString() }?.toTypedArray(),
         )?.toKettle()
 
-    open fun visitEnd() = underlying.visitEnd()
+    internal open fun visitEnd() = underlying.visitEnd()
 
     /**
      * The raw ASM object ASM's real traversal (`ClassReader.accept`) must call into, so that every
@@ -128,10 +131,10 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
         ) = wrapper.visit(
             ClassFileVersion(version),
             AccessFlag(access),
-            NES(name),
+            JvmInternalName(name),
             signature,
-            superName?.toNonEmpty(),
-            interfaces?.map { NES(it) } ?: emptyList(),
+            superName?.let(::JvmInternalName),
+            interfaces?.map(::JvmInternalName) ?: emptyList(),
         )
 
         override fun visitModule(
@@ -146,17 +149,17 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
             owner: String,
             name: String?,
             descriptor: String?,
-        ) = wrapper.visitOuterClass(NES(owner), name?.toNonEmpty(), descriptor?.toNonEmpty())
+        ) = wrapper.visitOuterClass(NES(owner), name?.toNonEmpty(), descriptor?.toDescriptor())
 
         override fun visitAnnotation(descriptor: String, visible: Boolean) =
-            wrapper.visitAnnotation(NES(descriptor), visible)?.underlying
+            wrapper.visitAnnotation(Descriptor(descriptor), visible)?.underlying
 
         override fun visitTypeAnnotation(
             typeRef: Int,
             typePath: TypePath?,
             descriptor: String,
             visible: Boolean,
-        ) = wrapper.visitTypeAnnotation(typeRef, typePath, NES(descriptor), visible)?.underlying
+        ) = wrapper.visitTypeAnnotation(typeRef, typePath, Descriptor(descriptor), visible)?.underlying
 
         override fun visitNestMember(nestMember: String) = wrapper.visitNestMember(NES(nestMember))
 
@@ -174,7 +177,7 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
             name: String,
             descriptor: String,
             signature: String?,
-        ): RecordComponentVisitor = wrapper.visitRecordComponent(NES(name), NES(descriptor), signature)
+        ): RecordComponentVisitor = wrapper.visitRecordComponent(NES(name), Descriptor(descriptor), signature)
 
         override fun visitField(
             access: Int,
@@ -186,7 +189,7 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
             .visitField(
                 AccessFlag(access),
                 NES(name),
-                NES(descriptor),
+                Descriptor(descriptor),
                 signature,
                 value,
             )?.underlying
@@ -201,7 +204,7 @@ open class ClassVisitor(open val underlying: ASMClassVisitor) {
             .visitMethod(
                 AccessFlag(access),
                 NES(name),
-                NES(descriptor),
+                Descriptor(descriptor),
                 signature,
                 exceptions?.map { NES(it) } ?: emptyList(),
             )?.asInboundVisitor()

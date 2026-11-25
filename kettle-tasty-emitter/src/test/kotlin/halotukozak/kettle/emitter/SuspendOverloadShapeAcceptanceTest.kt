@@ -10,22 +10,24 @@ import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldContainTag
 import halotukozak.kettle.emitter.testing.shouldNotContainTag
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3Trait
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
 import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -80,7 +82,7 @@ class SuspendOverloadShapeAcceptanceTest {
 
             suspendNode shouldContainTag TastyFormat.ORtype()
             plainNode shouldNotContainTag TastyFormat.ORtype()
-            suspendNode.clauseTags() shouldNotBe plainNode.clauseTags()
+            suspendNode.clauseTags() shouldNotEqual plainNode.clauseTags()
         }
     }
 
@@ -90,15 +92,19 @@ class SuspendOverloadShapeAcceptanceTest {
 
         fun hostOf(name: String, suspend: Boolean): String {
             val def = methods.single { it.name == NES(name) && (it.suspendClause != null) == suspend }
-            return VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull().host.toString()
+            return VarargOverloadDisambiguation
+                .descriptorsOf(def)
+                .shouldNotBeNull()
+                .host
+                .toString()
         }
 
-        hostOf("load", false) shouldBe "(I)Ljava/lang/String;"
-        hostOf("load", true) shouldBe "(ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
-        hostOf("edge", false) shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/String;"
-        hostOf("edge", true) shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
-        hostOf("tally", false) shouldBe "(Ljava/util/List;)I"
-        hostOf("tally", true) shouldBe "(Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        hostOf("load", false) shouldEqual "(I)Ljava/lang/String;"
+        hostOf("load", true) shouldEqual "(ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        hostOf("edge", false) shouldEqual "(Lkotlin/coroutines/Continuation;)Ljava/lang/String;"
+        hostOf("edge", true) shouldEqual "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        hostOf("tally", false) shouldEqual "(Ljava/util/List;)I"
+        hostOf("tally", true) shouldEqual "(Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
 
         val keys = methods.map { VarargOverloadDisambiguation.keyOf(it) }
         keys.toSet() shouldHaveSize 6
@@ -106,8 +112,8 @@ class SuspendOverloadShapeAcceptanceTest {
 
         val edgePlainHost = hostOf("edge", false)
         val edgeSuspendHost = hostOf("edge", true)
-        edgeSuspendHost.substringBefore(')') shouldBe edgePlainHost.substringBefore(')')
-        edgePlainHost shouldNotBe edgeSuspendHost
+        edgeSuspendHost.substringBefore(')') shouldEqual edgePlainHost.substringBefore(')')
+        edgePlainHost shouldNotEqual edgeSuspendHost
     }
 
     @Test
@@ -163,7 +169,7 @@ class SuspendOverloadShapeAcceptanceTest {
         )
 
         /** Same hand-emitted stand-in [UnionReturnTypeShapeAcceptanceTest] uses -- see its own KDoc for why. */
-        val COROUTINE_SUSPENDED_UNIT = Scala3SourceUnit(
+        val COROUTINE_SUSPENDED_UNIT = Scala3ClassUnit(
             Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
             Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
             classDef = Scala3ClassDef(
@@ -183,9 +189,9 @@ class SuspendOverloadShapeAcceptanceTest {
         )
 
         fun forwarder(def: Scala3DefDef): Scala3DefDef =
-            def.copy(jvmOwnerInternalName = NES(JVM_OWNER), jvmOwnerIsStatic = true)
+            def.copy(jvmOwnerInternalName = JvmInternalName(JVM_OWNER), jvmOwnerIsStatic = true)
 
-        val PAIR_FACADE_UNIT = Scala3SourceUnit(
+        val PAIR_FACADE_UNIT = Scala3ObjectUnit(
             PKG,
             NES("PairFacade"),
             objectDef = Scala3ObjectDef(

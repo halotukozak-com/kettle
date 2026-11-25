@@ -8,8 +8,8 @@ import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.should
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNot
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -38,9 +38,9 @@ class KModuleLookupMatchersTest {
 
     @Test
     fun `shouldContainClassNamed returns a top-level and a nested class`() {
-        (module shouldContainClassNamed "Circle").simpleName shouldBe NES("Circle")
-        (module shouldContainClassNamed "Outer") shouldBe outer
-        (module shouldContainClassNamed "Inner") shouldBe inner
+        (module shouldContainClassNamed "Circle").simpleName shouldEqual NES("Circle")
+        (module shouldContainClassNamed "Outer") shouldEqual outer
+        (module shouldContainClassNamed "Inner") shouldEqual inner
     }
 
     @Test
@@ -69,9 +69,9 @@ class KModuleLookupMatchersTest {
 
     @Test
     fun `shouldContainFunctionNamed finds top-level, member and nested-member functions`() {
-        (module shouldContainFunctionNamed "topLevel") shouldBe top
-        (module shouldContainFunctionNamed "member").name shouldBe NES("member")
-        (module shouldContainFunctionNamed "deep").name shouldBe NES("deep")
+        (module shouldContainFunctionNamed "topLevel") shouldEqual top
+        (module shouldContainFunctionNamed "member").name shouldEqual NES("member")
+        (module shouldContainFunctionNamed "deep").name shouldEqual NES("deep")
     }
 
     @Test
@@ -87,7 +87,7 @@ class KModuleLookupMatchersTest {
             ],
         )
 
-        (clash shouldContainFunctionNamed "dup") shouldBe top.copy(name = NES("dup"))
+        (clash shouldContainFunctionNamed "dup") shouldEqual top.copy(name = NES("dup"))
     }
 
     @Test

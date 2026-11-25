@@ -10,7 +10,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -27,7 +27,7 @@ import java.util.zip.ZipOutputStream
  * fallback.
  *
  * **This is the only test in the repository that puts a real, Gradle-built, packaged JAR on a real
- * `scalac` classpath.** Every other acceptance test across Phases 2-8 compiles a Scala 3 consumer against
+ * `scalac` classpath.** Every other acceptance test compiles a Scala 3 consumer against
  * a classes DIRECTORY produced in-process by kctfork -- none has ever consumed a real, published JAR built
  * by a real Gradle build. "Add as a dependency" means a jar on a classpath, and only this test exercises
  * that path. Three things only this test can catch, none of which any directory-based test exercises:
@@ -46,17 +46,15 @@ class ScalaConsumerDependencyTest {
     companion {
         private const val CONSUMER_FQN = "kettle.consumer.dep.DepConsumer"
 
-        /**
-         * Exercises, in one consumer, the three TASTY-only shapes plus the plain top-level function's own
-         * facade forwarding:
-         *  - `Point(3, -4)` -- a case-class `apply`.
-         *  - `case Point(x, y) =>` -- a case-class pattern match WITH BINDING, which needs a real
-         *    `unapply` in TASTY. A Scala 3 consumer reading a plain Kotlin jar through Java
-         *    classfile interop could compile a *type test* (`p.isInstanceOf[Point]`) but never this.
-         *  - `p.manhattan()` -- an extension method called with dot-syntax, needing the TASTY `EXTENSION`
-         *    flag; Java interop has no notion of a Kotlin extension function at all.
-         *  - `describe(p)` -- a plain top-level function, needing the `MODULE$` facade forwarder.
-         */
+        // Exercises, in one consumer, the three TASTY-only shapes plus the plain top-level function's own
+        // facade forwarding:
+        // - `Point(3, -4)` -- a case-class `apply`.
+        // - `case Point(x, y) =>` -- a case-class pattern match WITH BINDING, which needs a real
+        // `unapply` in TASTY. A Scala 3 consumer reading a plain Kotlin jar through Java
+        // classfile interop could compile a *type test* (`p.isInstanceOf[Point]`) but never this.
+        // - `p.manhattan()` -- an extension method called with dot-syntax, needing the TASTY `EXTENSION`
+        // flag; Java interop has no notion of a Kotlin extension function at all.
+        // - `describe(p)` -- a plain top-level function, needing the `MODULE$` facade forwarder.
         //language=Scala
         private val CONSUMER_SOURCE = """
             package kettle.consumer.dep
@@ -150,7 +148,7 @@ class ScalaConsumerDependencyTest {
         )
         withClue(
             "a real scalac failed to typecheck a Scala 3 consumer against the real Gradle-built jar -- " +
-                "this is ARROW-01's core clause. The consumer exercises a case-class apply, a case-class " +
+                "this is the core clause. The consumer exercises a case-class apply, a case-class " +
                 "pattern match with binding (unapply), an extension method with dot-syntax, and a " +
                 "top-level function.\n" + compiled.output,
         ) {
@@ -187,7 +185,7 @@ class ScalaConsumerDependencyTest {
                 e,
             )
         }
-        result shouldBe "3/-4|7|point"
+        result shouldEqual "3/-4|7|point"
     }
 
     @Test

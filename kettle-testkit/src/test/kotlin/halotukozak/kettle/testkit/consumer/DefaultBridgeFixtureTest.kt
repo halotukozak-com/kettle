@@ -10,9 +10,9 @@ import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -45,15 +45,14 @@ class DefaultBridgeFixtureTest {
         outJar = tmp.resolve("default-bridge-fixture-derived.jar"),
     )
 
-    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar =
-        deriveWithEvidence(
-            baseName = baseName,
-            record = DefaultBridgeEvidence::record,
-            header = {
-                appendLine("fixture jar: $defaultBridgeFixtureJar")
-                appendLine()
-            },
-        ) { derive(tmp) }
+    private fun deriveRecording(tmp: Path, baseName: String): DerivedJarAssembler.DerivedJar = deriveWithEvidence(
+        baseName = baseName,
+        record = DefaultBridgeEvidence::record,
+        header = {
+            appendLine("fixture jar: $defaultBridgeFixtureJar")
+            appendLine()
+        },
+    ) { derive(tmp) }
 
     @Test
     fun `RED BASELINE - the defaultBridgeFixture's extension-function default overload does not exist yet`(
@@ -152,7 +151,7 @@ class DefaultBridgeFixtureTest {
         // Negative control: must succeed regardless -- describePlain is an ordinary non-extension
         // function, already callable via the unchanged default-argument mechanism.
         plainResult.shouldCompile()
-        plainOutcome?.getOrThrow() shouldBe "a!"
+        plainOutcome?.getOrThrow() shouldEqual "a!"
 
         // Permissive assertion: if the reduced-arity extension call happens to compile and run, it must
         // return the correct value; if it does not compile/execute, that is expected and this assertion is
@@ -161,7 +160,7 @@ class DefaultBridgeFixtureTest {
         // baseline shape -- the hard pin lives in DefaultArgumentMappingTest's mapper-level unit test
         // instead.
         if (reducedResult.success) {
-            reducedOutcome?.getOrThrow() shouldBe "p:z"
+            reducedOutcome?.getOrThrow() shouldEqual "p:z"
         }
     }
 
@@ -241,12 +240,12 @@ class DefaultBridgeFixtureTest {
 
         targetedSkips.shouldBeEmpty()
         result.shouldCompile()
-        executionOutcomes.getValue("reduced").getOrThrow() shouldBe "p:z"
+        executionOutcomes.getValue("reduced").getOrThrow() shouldEqual "p:z"
         withClue(
             "describePlain(\"a\") -- the NEGATIVE CONTROL, proving zero regression to the ordinary " +
                 "non-extension DEFARG mechanism, executed alongside the fix",
         ) {
-            executionOutcomes.getValue("plain").getOrThrow() shouldBe "a!"
+            executionOutcomes.getValue("plain").getOrThrow() shouldEqual "a!"
         }
 
         // Anti-vacuity.

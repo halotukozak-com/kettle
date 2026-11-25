@@ -37,19 +37,41 @@ import kotlin.io.path.readText
  * itself, not a pre-built library jar, is what must be derived.
  */
 enum class PluginDeriveMode {
-    IR_PLUGIN, DERIVED_JAR;
+    IR_PLUGIN,
+    DERIVED_JAR;
 
     companion {
         fun parse(value: String) = when (value) {
             "new-plugin-derive" -> IR_PLUGIN
+
             "new-plugin-derive(derived-jar-mode)" -> DERIVED_JAR
+
             else -> fail(
                 "$value's mode must be 'new-plugin-derive' or 'new-plugin-derive(derived-jar-mode)'",
             )
         }
     }
-
 }
+
+/** Why a `skipKotlinLines` gate exists, spelled in the skip message with the vocabulary of `docs/COMPATIBILITY.md`. */
+enum class PluginDeriveGateKind(val key: String, val wording: String) {
+    /** The construct does not exist on the gated Kotlin line. */
+    NOT_APPLICABLE("not-applicable", "not applicable (construct absent on this line)"),
+
+    /** The construct exists, but Kettle does not reproduce the line's behaviour. */
+    NOT_SUPPORTED("not-supported", "not supported (K1 behavioural)"),
+    ;
+
+    companion {
+        fun parse(key: String): PluginDeriveGateKind? = entries.firstOrNull { it.key == key }
+    }
+}
+
+internal fun gateSkipMessage(
+    kind: PluginDeriveGateKind,
+    gate: String,
+    reason: String?
+): String = "${kind.wording} on $gate: $reason"
 
 enum class PluginDeriveExpect {
     /** Compiles and runs clean; the entry point's return value (via `toString()`) must equal `expected.check`'s content. */
@@ -106,8 +128,12 @@ class PluginDeriveFixtureSpec(
     val invokeClasspath: List<String> = [],
     /** After a successful consumer compile the scalac output must be blank. */
     val expectConsumerOutputBlank: Boolean = false,
+    /** Puts the `consumerClasspath` jars ahead of the real kotlin-stdlib on the scalac compile classpath. */
+    val derivedStdlibFirst: Boolean = false,
     /** Kotlin test lines (`19`..`24`, from `-Dkettle.kotlinLine`) on which the fixture is skipped, each with a ledger-style reason in the description or README. */
     val skipKotlinLines: List<String> = [],
+    /** What a `skipKotlinLines` gate means (`not-applicable` or `not-supported`); required with it, absent otherwise. */
+    val gateKind: PluginDeriveGateKind? = null,
     /** Oldest Scala 3 line (`major.minor`) the fixture applies to; on an older oracle it is not generated, because
      *  scalac itself lacks the behaviour the fixture exercises. */
     val minScalaVersion: String? = null,
@@ -126,12 +152,13 @@ class PluginDeriveFixtureSpec(
             "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
             "kotlincArgs", "jvmTarget", "consumerClasspath", "invokeClasspath", "expectFiles",
-            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "skipKotlinLines", "minScalaVersion", "knownGapReason",
-            "maxScalaVersion", "skipReason",
+            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "derivedStdlibFirst", "skipKotlinLines",
+            "minScalaVersion", "knownGapReason", "knownGapUpstreamReason", "maxScalaVersion", "skipReason", "gateKind",
         ]
 
         private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"
-        internal val CONSUMER_CLASSPATH_TOKENS = ["kettle-runtime", "kettle-runtime-derived-stdlib"]
+        internal val CONSUMER_CLASSPATH_TOKENS =
+            ["kettle-runtime", "kettle-runtime-reflect", "kettle-runtime-derived-stdlib"]
         internal val INVOKE_CLASSPATH_TOKENS = ["kotlin-reflect"]
 
         /** Parses a fixture folder's `setup.properties`. Required keys: `mode`
@@ -141,7 +168,7 @@ class PluginDeriveFixtureSpec(
          *  `compile-error`/`crash`/`compile-success` (which must not have one). Optional: `scalaOptions` (space-separated, defaults to `-Werror`; a
          *  present-but-blank value parses to an empty list), `arrowCore` (`true`/`false`, defaults false).
          *  Also optional: `kotlincArgs` (space-separated; `@context-parameters` expands to the Test task's
-         *  context-parameters flag), `jvmTarget`, `consumerClasspath` (`kettle-runtime`,
+         *  context-parameters flag), `jvmTarget`, `consumerClasspath` (`kettle-runtime`, `kettle-runtime-reflect`,
          *  `kettle-runtime-derived-stdlib`), `invokeClasspath` (`kotlin-reflect`) and `expectConsumerOutputBlank`.
          *  Also required: `description` (free text, one line). Optional emit-time checks: see [EmitChecks]. */
         fun parse(setupFile: Path): PluginDeriveFixtureSpec {
@@ -158,7 +185,10 @@ class PluginDeriveFixtureSpec(
             check(expect != PluginDeriveExpect.COMPILE_SUCCESS || entryPoint == null) {
                 "$setupFile sets entryPoint but expect=compile-success executes nothing"
             }
-            check(expect != PluginDeriveExpect.COMPILE_SUCCESS || !Files.exists(setupFile.resolveSibling("expected.check"))) {
+            check(
+                expect != PluginDeriveExpect.COMPILE_SUCCESS ||
+                    !Files.exists(setupFile.resolveSibling("expected.check")),
+            ) {
                 "$setupFile has an expected.check but expect=compile-success compares nothing"
             }
             val [entryPointFqn, entryPointMethod] = if (entryPoint != null) {
@@ -177,7 +207,11 @@ class PluginDeriveFixtureSpec(
             }
 
             fun tokens(key: String, known: List<String>): List<String> {
-                val values = props.getProperty(key)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: []
+                val values = props
+                    .getProperty(key)
+                    ?.split(',')
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() } ?: []
                 val unknown = values - known.toSet()
                 check(unknown.isEmpty()) { "$setupFile's $key has unknown token(s) $unknown; known: $known" }
                 return values
@@ -202,14 +236,47 @@ class PluginDeriveFixtureSpec(
                 "$setupFile sets expectConsumerOutputBlank, which needs expect=success|compile-success|runtime-error"
             }
 
+            val derivedStdlibFirst = props.getProperty("derivedStdlibFirst")?.trim()?.toBoolean() ?: false
+            check(
+                !derivedStdlibFirst ||
+                    "kettle-runtime-derived-stdlib" in tokens("consumerClasspath", CONSUMER_CLASSPATH_TOKENS),
+            ) {
+                "$setupFile sets derivedStdlibFirst, which needs kettle-runtime-derived-stdlib on consumerClasspath"
+            }
+
             val skipKotlinLines = tokens("skipKotlinLines", KOTLIN_LINE_TOKENS)
-            val minScalaVersion = props.getProperty("minScalaVersion")?.trim()?.ifBlank { null }
-                ?.also { check(ScalaVersions.parse(it).major == 3) { "$setupFile's minScalaVersion must be a Scala 3 line" } }
-            val maxScalaVersion = props.getProperty("maxScalaVersion")?.trim()?.ifBlank { null }
-                ?.also { check(ScalaVersions.parse(it).major == 3) { "$setupFile's maxScalaVersion must be a Scala 3 line" } }
+            val minScalaVersion = props
+                .getProperty("minScalaVersion")
+                ?.trim()
+                ?.ifBlank { null }
+                ?.also {
+                    check(ScalaVersions.parse(it).major == 3) { "$setupFile's minScalaVersion must be a Scala 3 line" }
+                }
+            val maxScalaVersion = props
+                .getProperty("maxScalaVersion")
+                ?.trim()
+                ?.ifBlank { null }
+                ?.also {
+                    check(ScalaVersions.parse(it).major == 3) { "$setupFile's maxScalaVersion must be a Scala 3 line" }
+                }
             val skipReason = props.getProperty("skipReason")?.trim()?.ifBlank { null }
-            check(skipReason != null || (skipKotlinLines.isEmpty() && minScalaVersion == null && maxScalaVersion == null)) {
+            check(
+                skipReason != null || (skipKotlinLines.isEmpty() && minScalaVersion == null && maxScalaVersion == null),
+            ) {
                 "$setupFile sets skipKotlinLines, minScalaVersion or maxScalaVersion without a non-blank skipReason"
+            }
+
+            val gateKindKey = props.getProperty("gateKind")?.trim()?.ifBlank { null }
+            val gateKind = gateKindKey?.let {
+                PluginDeriveGateKind.parse(it)
+                    ?: error(
+                        "$setupFile's gateKind '$it' is unknown; known: ${PluginDeriveGateKind.entries.map { kind ->
+                            kind.key
+                        }}",
+                    )
+            }
+            check((gateKind != null) == skipKotlinLines.isNotEmpty()) {
+                "$setupFile must set gateKind (${PluginDeriveGateKind.entries.map { it.key }}) exactly when it sets skipKotlinLines"
             }
 
             return PluginDeriveFixtureSpec(
@@ -230,7 +297,9 @@ class PluginDeriveFixtureSpec(
                 consumerClasspath = tokens("consumerClasspath", CONSUMER_CLASSPATH_TOKENS),
                 invokeClasspath = tokens("invokeClasspath", INVOKE_CLASSPATH_TOKENS),
                 expectConsumerOutputBlank = expectBlank,
+                derivedStdlibFirst = derivedStdlibFirst,
                 skipKotlinLines = skipKotlinLines,
+                gateKind = gateKind,
                 minScalaVersion = minScalaVersion,
                 knownGapReason = FixtureKnownGap.parse(props, setupFile),
                 maxScalaVersion = maxScalaVersion,
@@ -259,7 +328,11 @@ class EmitObservation(
 )
 
 /** One `expectWarningCount` entry: the number of Kettle warnings containing [text] must lie in [min]..[max]. */
-class WarningCount(val min: Int?, val max: Int?, val text: String) {
+class WarningCount(
+    val min: Int?,
+    val max: Int?,
+    val text: String
+) {
     fun violation(warnings: List<String>): String? {
         val count = warnings.count { text in it }
         val low = min != null && count < min
@@ -281,7 +354,9 @@ class WarningCount(val min: Int?, val max: Int?, val text: String) {
             val min = match.groupValues[1].toIntOrNull()
             val max = match.groupValues[2].toIntOrNull()
             check(min != null || max != null) { "$setupFile's expectWarningCount entry '$entry' has no bound" }
-            check(min == null || max == null || min <= max) { "$setupFile's expectWarningCount entry '$entry' has min > max" }
+            check(min == null || max == null || min <= max) {
+                "$setupFile's expectWarningCount entry '$entry' has min > max"
+            }
             return WarningCount(min, max, match.groupValues[3].trim())
         }
     }
@@ -362,10 +437,13 @@ data class EmitChecks(
                 if (matches.size == 1) {
                     matchedIndices += matches.single()
                 } else {
-                    found += "expected exactly one Kettle warning containing all of $expected; ${matches.size} matched in: $warnings"
+                    found +=
+                        "expected exactly one Kettle warning containing all of $expected; ${matches.size} matched in: $warnings"
                 }
             }
-            if (matchedIndices.size != expectedWarnings.size && found.none { "exactly one Kettle warning containing" in it }) {
+            if (matchedIndices.size != expectedWarnings.size &&
+                found.none { "exactly one Kettle warning containing" in it }
+            ) {
                 found += "two expected-warning entries matched the same Kettle warning: $warnings"
             }
         }
@@ -387,14 +465,19 @@ data class EmitChecks(
 
         /** A line starting with `re:` is a regular expression searched (find semantics) in the warning; any
          *  other line is a plain substring. */
-        private fun lineMatches(line: String, warning: String): Boolean =
-            if (line.startsWith(REGEX_PREFIX)) Regex(line.removePrefix(REGEX_PREFIX)).containsMatchIn(warning) else line in warning
+        private fun lineMatches(line: String, warning: String): Boolean = if (line.startsWith(REGEX_PREFIX)) {
+            Regex(line.removePrefix(REGEX_PREFIX)).containsMatchIn(warning)
+        } else {
+            line in
+                warning
+        }
 
         /** Parses the optional emit keys of [props] (read from [setupFile]) and the sibling `expected.warnings`
          *  file, if present (blank-line separated paragraphs, one per expected warning, one required text per
          *  line). Unknown `emitChecks` tokens fail fast. */
         fun parse(props: Properties, setupFile: Path): EmitChecks {
-            fun list(key: String): List<String> = props.getProperty(key)
+            fun list(key: String): List<String> = props
+                .getProperty(key)
                 ?.split(',')
                 ?.map { it.trim() }
                 ?.filter { it.isNotEmpty() } ?: []
@@ -419,7 +502,9 @@ data class EmitChecks(
             check(expectedWarnings.isEmpty() || "no-kettle-warnings" !in tokens) {
                 "$setupFile combines emitChecks=no-kettle-warnings with an expected.warnings file"
             }
-            expectedWarnings.flatten().filter { it.startsWith(REGEX_PREFIX) }
+            expectedWarnings
+                .flatten()
+                .filter { it.startsWith(REGEX_PREFIX) }
                 .forEach { val _ = Regex(it.removePrefix(REGEX_PREFIX)) }
             return EmitChecks(
                 noKettleWarnings = "no-kettle-warnings" in tokens,
@@ -431,7 +516,8 @@ data class EmitChecks(
                 noDerivedSkips = "no-derived-skips" in tokens,
                 expectFiles = list("expectFiles"),
                 expectNoFiles = list("expectNoFiles"),
-                warningCounts = props.getProperty("expectWarningCount")
+                warningCounts = props
+                    .getProperty("expectWarningCount")
                     ?.split(';')
                     ?.map { it.trim() }
                     ?.filter { it.isNotEmpty() }
@@ -472,8 +558,19 @@ object PluginDeriveFixtureRunner {
                 ),
             )
 
+            "kettle-runtime-reflect" -> listOf(
+                Paths.get(
+                    Class
+                        .forName("halotukozak.kettle.runtime.reflect.KTypeOf\$package")
+                        .protectionDomain.codeSource.location
+                        .toURI(),
+                ),
+            )
+
             "kettle-runtime-derived-stdlib" -> pathsOfProperty("kettle.runtime.derivedStdlibJar")
+
             "kotlin-reflect" -> pathsOfProperty("kettle.kotlinReflect.jar")
+
             else -> error("unknown classpath token '$token'")
         }
     }
@@ -485,7 +582,11 @@ object PluginDeriveFixtureRunner {
         return value.split(java.io.File.pathSeparator).filter { it.isNotBlank() }.map(Paths::get)
     }
 
-    private fun deriveFor(dir: Path, spec: PluginDeriveFixtureSpec, tmp: Path): Derivation {
+    private fun deriveFor(
+        dir: Path,
+        spec: PluginDeriveFixtureSpec,
+        tmp: Path
+    ): Derivation {
         if (spec.arrowCore) {
             val output = ArrowEmittedClasspath.output
             return Derivation(output.classesDir, output.observe())
@@ -565,8 +666,15 @@ object PluginDeriveFixtureRunner {
         log("[${dir.name}] derived classpath entry: $derivedMain")
         val emitViolations = spec.emitChecks.violations(derivation.observation)
         // Every pilot site needs real kotlin-stdlib on the classpath -- dotc forces full completion of a
-        // referenced Kotlin stdlib type even without a direct call.
-        val classpath = [derivedMain, ConsumerJarOracle.kotlinStdlibJar] + consumerJars(spec.consumerClasspath)
+        // referenced Kotlin stdlib type even without a direct call. The real stdlib comes before the consumer jars,
+        // so a real kotlin.* classfile wins over a derived one of the same name; `derivedStdlibFirst` flips that
+        // for a fixture whose consumer reaches the members of a derived stdlib class.
+        val consumer = consumerJars(spec.consumerClasspath)
+        val classpath = if (spec.derivedStdlibFirst) {
+            listOf(derivedMain) + consumer + ConsumerJarOracle.kotlinStdlibJar
+        } else {
+            listOf(derivedMain, ConsumerJarOracle.kotlinStdlibJar) + consumer
+        }
         val invokeClasspath = classpath + consumerJars(spec.invokeClasspath)
         val outDir = tmp.resolve("out")
 
@@ -578,8 +686,13 @@ object PluginDeriveFixtureRunner {
             return fail("emit-time checks failed:\n" + emitViolations.joinToString("\n"))
         }
 
-        fun blankViolation(output: String): String? =
-            if (spec.expectConsumerOutputBlank && output.isNotBlank()) "expected a blank consumer compile output but got:\n$output" else null
+        fun blankViolation(output: String): String? = if (spec.expectConsumerOutputBlank &&
+            output.isNotBlank()
+        ) {
+            "expected a blank consumer compile output but got:\n$output"
+        } else {
+            null
+        }
 
         return when (spec.expect) {
             PluginDeriveExpect.COMPILE_SUCCESS -> {
@@ -685,5 +798,4 @@ object PluginDeriveFixtureRunner {
             }
         }
     }
-
 }

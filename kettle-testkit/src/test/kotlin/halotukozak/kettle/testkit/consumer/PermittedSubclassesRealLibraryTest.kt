@@ -6,10 +6,10 @@ import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import java.io.File
@@ -81,7 +81,7 @@ class PermittedSubclassesRealLibraryTest {
             "expected zero PermittedSubclasses disagreements for ${probe.label}, got: " +
                 mapped.unsupported.filter { it.reason.contains("PermittedSubclasses") },
         ) {
-            disagreements shouldBe 0
+            disagreements shouldEqual 0
         }
 
         val line = "PERMITTED[${probe.label}]: sealed=${sealed.size} withAttribute=${withAttribute.size} " +

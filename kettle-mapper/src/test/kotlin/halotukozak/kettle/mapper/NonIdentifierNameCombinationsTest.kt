@@ -12,8 +12,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -39,7 +39,7 @@ class NonIdentifierNameCombinationsTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.name.toString() shouldBe "join all"
+        method.name.toString() shouldEqual "join all"
         method.params
             .single()
             .isVararg
@@ -80,7 +80,7 @@ class NonIdentifierNameCombinationsTest {
             .methods
             .single()
         method.valueClassMangledHost.shouldBeTrue()
-        method.params.single().type shouldBe Scala3TypeRef.DOUBLE
+        method.params.single().type shouldEqual Scala3TypeRef(PKG, NES("Meters"))
     }
 
     @Test
@@ -114,7 +114,7 @@ class NonIdentifierNameCombinationsTest {
             .methods
             .single()
         method.directBridgeReturn.shouldBeTrue()
-        method.directBridgeParamIndices shouldBe setOf(0)
+        method.directBridgeParamIndices shouldEqual setOf(0)
     }
 
     @Test
@@ -127,7 +127,7 @@ class NonIdentifierNameCombinationsTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .map { it.name.toString() } shouldBe
+            .map { it.name.toString() } shouldEqual
             listOf("plain name")
     }
 }

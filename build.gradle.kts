@@ -1,9 +1,11 @@
 import org.gradle.api.tasks.scala.ScalaCompile
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 plugins {
     // Version comes from settings.gradle.kts's pluginManagement block.
     id("org.jetbrains.kotlin.jvm") apply false
+    alias(libs.plugins.detekt) apply false
 }
 
 fun requireReleaseVersion(version: String) {
@@ -70,6 +72,9 @@ val publishableModules = setOf(
     // resolvable by Maven coordinate, the same way kettle-coroutines-runtime already depends on it as a
     // project dependency inside this build.
     "kettle-runtime",
+    // Opt-in: the KTypeOf macro for consumers that need a kotlin.reflect.KType for a Scala type. Separate from
+    // kettle-runtime so a consumer that only calls derived suspend functions does not take it on.
+    "kettle-runtime-reflect",
 )
 
 // kettle-gradle-plugin also applies java-gradle-plugin, which — once maven-publish is present — generates
@@ -81,11 +86,37 @@ val publishableModules = setOf(
 // line) has been applied — so `hasPlugin` would see it as absent every time.
 val pluginMarkerModules = setOf("kettle-gradle-plugin")
 
+val moduleDescriptions = mapOf(
+    "kettle-model" to "Language-neutral intermediate representation of Kotlin declarations and the Scala 3 tree model used by Kettle.",
+    "kettle-util" to "Shared utility types and early-return helpers used across the Kettle modules.",
+    "kettle-mapper" to "Pure Kotlin-to-Scala-3 semantic translation over the Kettle model.",
+    "kettle-tasty-emitter" to "TASTy writer and JVM class-file runtime backing for Kotlin declarations mapped to Scala 3.",
+    "kettle-compiler-plugin" to "Kotlin compiler plugin that derives Scala 3 TASTy from Kotlin sources during compilation.",
+    "kettle-gradle-plugin" to "Gradle plugins that derive Scala 3 TASTy from Kotlin sources and from compiled Kotlin dependencies.",
+    "kettle-consumer" to "Derives Scala 3 TASTy for already-compiled Kotlin jars on a consumer classpath.",
+    "kettle-metadata-frontend" to "Reconstructs the Kettle model from the Kotlin metadata and bytecode of an already-compiled jar.",
+    "kettle-consumer-support" to "Build-tool-agnostic support library shared by the Kettle consumer-side build plugins.",
+    "kettle-runtime" to "Scala-side runtime bridge for calling Kotlin suspend functions derived by Kettle.",
+    "kettle-runtime-reflect" to "Scala 3 macro that derives a kotlin.reflect.KType for a Scala type, equal to Kotlin's typeOf.",
+)
+
+val pomUrl = "https://github.com/halotukozak-com/kettle"
+val pomScmConnection = "scm:git:https://github.com/halotukozak-com/kettle.git"
+val pomScmDeveloperConnection = "scm:git:ssh://git@github.com/halotukozak-com/kettle.git"
+val licenseName = "Apache-2.0"
+val licenseUrl = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+
 subprojects {
     if (name in publishableModules) {
         // withId, not a bare apply: components["java"] does not exist until the Kotlin JVM plugin has been
         // applied by the subproject's own build file, which happens after this block is evaluated.
         plugins.withId("org.jetbrains.kotlin.jvm") {
+            extensions.configure<KotlinJvmProjectExtension> { explicitApi() }
+            // Apache-2.0 asks that every distributed copy carries the licence text and the NOTICE file.
+            tasks.named<Jar>("jar") {
+                from(rootProject.layout.projectDirectory.file("LICENSE")) { into("META-INF") }
+                from(rootProject.layout.projectDirectory.file("NOTICE")) { into("META-INF") }
+            }
             apply(plugin = "maven-publish")
             extensions.configure<PublishingExtension> {
                 if (name !in pluginMarkerModules) {
@@ -96,6 +127,36 @@ subprojects {
                 repositories.maven {
                     name = "kettleTestRepo"
                     url = kettleTestRepoDir.get().asFile.toURI()
+                }
+                val moduleName = name
+                val moduleDescription = moduleDescriptions.getValue(moduleName)
+                publications.withType<MavenPublication>().configureEach {
+                    val isMarker = name.endsWith("PluginMarkerMaven")
+                    pom {
+                        if (!isMarker) {
+                            this.name = moduleName
+                            description = moduleDescription
+                        }
+                        url = pomUrl
+                        licenses {
+                            license {
+                                name = licenseName
+                                url = licenseUrl
+                            }
+                        }
+                        developers {
+                            developer {
+                                id = "halotukozak"
+                                name = "Bartłomiej Kozak"
+                                url = "https://github.com/halotukozak"
+                            }
+                        }
+                        scm {
+                            url = pomUrl
+                            connection = pomScmConnection
+                            developerConnection = pomScmDeveloperConnection
+                        }
+                    }
                 }
             }
         }
@@ -115,6 +176,60 @@ subprojects {
     }
     tasks.withType<ScalaCompile>().configureEach {
         scalaCompileOptions.additionalParameters = (scalaCompileOptions.additionalParameters ?: emptyList()) + "-Werror"
+    }
+}
+
+// Type-resolved detekt over every module's main, test and testFixtures source sets; the frozen Kotlin-line source sets are not analysed.
+// The analyzer crashes on RuntimeBackingSpecCodecParse.kt (newer Kotlin syntax than the analyzer supports), so it is excluded.
+subprojects {
+    apply(plugin = "dev.detekt")
+    tasks.withType<dev.detekt.gradle.Detekt>().configureEach {
+        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+        exclude("**/RuntimeBackingSpecCodecParse.kt")
+    }
+    tasks.withType<dev.detekt.gradle.DetektCreateBaselineTask>().configureEach {
+        exclude("**/RuntimeBackingSpecCodecParse.kt")
+    }
+    // The plain detekt task has no type resolution and ignores the per-source-set baselines; only the dedicated CI job runs detekt.
+    tasks.matching { it.name == "check" }.configureEach {
+        setDependsOn(dependsOn.filterNot { it is TaskProvider<*> && it.name.startsWith("detekt") })
+    }
+}
+
+// Analyses a file with a known violation and fails unless the expected finding is reported, so a silently dead rule fails CI.
+apply(plugin = "dev.detekt")
+
+val detektRedPathCheck = tasks.register<dev.detekt.gradle.Detekt>("detektRedPathCheck") {
+    val report = layout.buildDirectory.file("reports/detekt-red-path/report.xml")
+    val stdlib = configurations.detachedConfiguration(
+        dependencies.create("org.jetbrains.kotlin:kotlin-stdlib:${findTypedProperty<String>("kettleKotlinVersion")}"),
+    )
+    setSource(file("config/detekt/fixtures"))
+    config.setFrom(file("config/detekt/detekt.yml"))
+    classpath.setFrom(stdlib)
+    ignoreFailures = true
+    allRules = false
+    autoCorrect = false
+    buildUponDefaultConfig = false
+    disableDefaultRuleSets = false
+    multiPlatformEnabled = false
+    noJdk = false
+    debug = false
+    parallel = false
+    detektClasspath.setFrom(configurations.getByName("detekt"))
+    pluginClasspath.setFrom(configurations.getByName("detektPlugins"))
+    failOnSeverity = dev.detekt.gradle.extensions.FailOnSeverity.Error
+    reports.sarif.required = false
+    reports.sarif.outputLocation = layout.buildDirectory.file("reports/detekt-red-path/report.sarif")
+    reports.html.required = false
+    reports.html.outputLocation = layout.buildDirectory.file("reports/detekt-red-path/report.html")
+    reports.markdown.required = false
+    reports.markdown.outputLocation = layout.buildDirectory.file("reports/detekt-red-path/report.md")
+    reports.checkstyle.required = true
+    reports.checkstyle.outputLocation = report
+    doLast {
+        val text = report.get().asFile.takeIf { it.exists() }?.readText().orEmpty()
+        check("UnsafeCallOnNullableType" in text) { "detekt did not report UnsafeCallOnNullableType on the red-path fixture" }
     }
 }
 

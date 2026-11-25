@@ -10,8 +10,8 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -119,8 +119,8 @@ class MonomorphicActualTypeAliasConsumerProofTest {
             "kettle.consumer.monoalias.MonoAliasProbe",
             "run",
         )
-        println("KMP-03-CONSUMER-E2E: $value")
-        value shouldBe "t=42|42|true|false"
+        println("CONSUMER-E2E: $value")
+        value shouldEqual "t=42|42|true|false"
     }
 
     @Test
@@ -136,7 +136,7 @@ class MonomorphicActualTypeAliasConsumerProofTest {
         val newLockType = declaredTypeOf(inspector, $$"kettle.monoalias.ClockJvm$package", "newLock")
         val newClockType = declaredTypeOf(inspector, $$"kettle.monoalias.ClockJvm$package", "newClock")
 
-        println("KMP-03-CONSUMER-DECLARED: newLock=$newLockType newClock=$newClockType")
+        println("CONSUMER-DECLARED: newLock=$newLockType newClock=$newClockType")
 
         newLockType shouldContain "Lock"
         // newClock's declared type is RECORDED, not asserted: Clock expands to FixedClock, a Kotlin-authored

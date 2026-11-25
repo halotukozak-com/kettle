@@ -3,9 +3,8 @@ package halotukozak.kettle.model.intermediate
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.inspectors.forAll
-import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotBeBlank
@@ -24,12 +23,12 @@ import java.nio.file.Path
 class UnsupportedFeatureTest {
     @Test
     fun `KSourceLocation toString includes the line number`() {
-        KSourceLocation(NES("Either.kt"), 488).toString() shouldBe "Either.kt:488"
+        KSourceLocation(NES("Either.kt"), 488).toString() shouldEqual "Either.kt:488"
     }
 
     @Test
     fun `KSourceLocation UNKNOWN renders as just the placeholder file name`() {
-        KSourceLocation.UNKNOWN.toString() shouldBe "<unknown>"
+        KSourceLocation.UNKNOWN.toString() shouldEqual "<unknown>"
     }
 
     @Test
@@ -60,7 +59,7 @@ class UnsupportedFeatureTest {
     @Test
     fun `no two UnsupportedConstruct entries share a reason`() {
         val reasons = UnsupportedConstruct.entries.map { it.reason }
-        reasons.distinct() shouldBe reasons
+        reasons.distinct() shouldEqual reasons
     }
 
     @Test
@@ -68,8 +67,8 @@ class UnsupportedFeatureTest {
         val planningId = Regex("""\b[A-Z]{2,}(-[A-Z]+)*-\d+\b""")
         val phaseNumber = Regex("""\b(Phase|plan)\s+\d+""", RegexOption.IGNORE_CASE)
         UnsupportedConstruct.entries.forAll { construct ->
-            planningId.containsMatchIn(construct.reason) shouldBe false
-            phaseNumber.containsMatchIn(construct.reason) shouldBe false
+            planningId.containsMatchIn(construct.reason) shouldEqual false
+            phaseNumber.containsMatchIn(construct.reason) shouldEqual false
         }
     }
 
@@ -83,14 +82,12 @@ class UnsupportedFeatureTest {
     }
 
     @Test
-    fun `the retired OTHER, NON_IDENTIFIER_NAME and NESTED_CLASS categories are not registered`() {
-        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf
-            listOf("OTHER", "NON_IDENTIFIER_NAME", "NESTED_CLASS")
-    }
-
-    @Test
-    fun `the lifted UNNAMED_PACKAGE category is not registered`() {
-        UnsupportedConstruct.entries.map { it.name } shouldNotContainAnyOf listOf("UNNAMED_PACKAGE")
+    fun `the guide separates the call-site inlining limit from the ClassTag variants`() {
+        val page = Files.readString(Path.of("..", "docs", "guide", "unsupported-constructs.md"))
+        val section = page.substringAfter("### Reified type parameter").substringBefore("## 2. Type-parameter bounds")
+        section shouldContain "using ClassTag"
+        section shouldContain "call-site inlining"
+        section shouldNotContain "single most frequent refusal"
     }
 
     @Test

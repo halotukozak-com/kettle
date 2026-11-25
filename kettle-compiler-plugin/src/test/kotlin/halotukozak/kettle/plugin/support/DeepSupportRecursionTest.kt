@@ -7,7 +7,7 @@ import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.onSmallStack
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 
 private const val STACK_BYTES = 262144L
@@ -55,7 +55,7 @@ class DeepSupportRecursionTest {
                     .single()
                     .classes
                     .single(),
-            ) shouldBe DEPTH
+            ) shouldEqual DEPTH
         }
     }
 
@@ -63,7 +63,7 @@ class DeepSupportRecursionTest {
     fun `classIn finds the deepest class of a nested chain 20000 deep on a 256 KiB stack`() {
         val module = chainModule(DEPTH)
         onSmallStack(STACK_BYTES) {
-            classIn(module, "Leaf").simpleName.toString() shouldBe "Leaf"
+            classIn(module, "Leaf").simpleName.toString() shouldEqual "Leaf"
         }
     }
 }

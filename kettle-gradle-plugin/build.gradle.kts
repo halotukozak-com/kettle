@@ -202,14 +202,20 @@ val kettleTestRepoPublishTasks = listOf(
 
 tasks.test {
     // The `external-launcher` tagged classes shell out to a real sbt, Mill or scala-cli and take about half
-    // an hour in total, so a plain test run leaves them out; -PexternalLaunchers=true runs them, and a
-    // launcher that is missing on the machine then fails those tests loudly.
-    val runExternalLaunchers = findTypedProperty<String>("externalLaunchers") == "true"
+    // an hour in total, so a plain test run leaves them out; -PexternalLaunchers=true runs them with the rest,
+    // -PexternalLaunchers=only runs just them, and a launcher that is missing on the machine then fails those
+    // tests loudly.
+    val externalLaunchers = findTypedProperty<String>("externalLaunchers")
+    val runExternalLaunchers = externalLaunchers == "true" || externalLaunchers == "only"
     val runKotlinNativeProbe = findTypedProperty<String>("kmpNativeProbe") == "true"
     useJUnitPlatform {
         if (!runKotlinNativeProbe) excludeTags("kotlin-native")
         if (!runExternalLaunchers) excludeTags("external-launcher")
+        if (externalLaunchers == "only") includeTags("external-launcher")
     }
+    // Test classes a run leaves out, as a comma-separated list of class name patterns. Only the network-blocked CI run uses
+    // it, for the classes that cannot run without the network (named in docs/contributing/ci.md).
+    findTypedProperty<String>("excludeTests")?.split(",")?.forEach { filter.excludeTestsMatching(it) }
     // A real Gradle build (GradleRunner) AND an in-process scalac both run inside this task now
     // (ScalaConsumerDependencyTest) — matches kettle-compiler-plugin's own maxHeapSize for the same reason.
     maxHeapSize = "4g"
@@ -222,6 +228,11 @@ tasks.test {
             .asFile.absolutePath,
     )
     systemProperty("kettle.version", project.version.toString())
+    // The one Arrow release the second-module build-tool tests resolve, derive and run.
+    systemProperty(
+        "kettle.arrowRelease",
+        findTypedProperty<String>("kettleArrowRelease") ?: error("kettleArrowRelease (gradle.properties) is not set"),
+    )
     systemProperty("kettle.kotlinVersion", kotlinVersion)
     // Kotlin/Native-target KMP probe: the `kotlin-native` tagged tests run only with true (KGP downloads the
     // toolchain); any other value excludes them.
@@ -349,4 +360,21 @@ tasks.test {
         events("passed", "failed", "skipped")
         exceptionFormat = TestExceptionFormat.FULL
     }
+}
+
+// Fingerprinting the inputs downloads every file the test task reads, so a networked step can run this task and the test
+// task can then run with --offline.
+tasks.register("resolveTestInputs") {
+    inputs.files(sourceSets.test.map { it.runtimeClasspath }).withPropertyName("testClasspath")
+    inputs
+        .files(
+            scalaOracle,
+            consumerFixture,
+            kotlinStdlibProbe,
+            arrowStdlibProbe,
+            arrowGlueFixture,
+            zincBumpFixtureV1,
+            zincBumpFixtureV2,
+        ).withPropertyName("probeJars")
+    doLast {}
 }

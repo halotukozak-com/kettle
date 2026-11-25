@@ -3,9 +3,12 @@ package halotukozak.kettle.testkit
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldCompile
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -41,9 +44,9 @@ class ClassFileFactsTest {
         val outDir = compileFixture(tmp)
         val facts = ClassFileFacts.read(outDir.resolve("kettle/factsfixture/Point.class"))
 
-        facts.internalName shouldBe "kettle/factsfixture/Point"
-        facts.superName shouldBe "java/lang/Object"
-        facts.interfaces shouldContain "scala/Product"
+        facts.internalName shouldEqual JvmInternalName("kettle/factsfixture/Point")
+        facts.superName shouldEqual JvmInternalName("java/lang/Object")
+        facts.interfaces shouldContain JvmInternalName("scala/Product")
     }
 
     @Test
@@ -72,13 +75,13 @@ class ClassFileFactsTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileFixture(tmp)
-        val refs = ClassFileFacts.referencesFrom(outDir, "kettle/factsfixture/")
+        val refs = ClassFileFacts.referencesFrom(outDir, NES("kettle/factsfixture/"))
 
         refs shouldContain MemberRef(
             RefKind.METHOD,
-            "kettle/factsfixture/Point$",
-            "apply",
-            "(II)Lkettle/factsfixture/Point;",
+            JvmInternalName("kettle/factsfixture/Point$"),
+            NES("apply"),
+            Descriptor("(II)Lkettle/factsfixture/Point;"),
         )
     }
 
@@ -87,9 +90,11 @@ class ClassFileFactsTest {
         @TempDir tmp: Path,
     ) {
         val outDir = compileFixture(tmp)
-        val refs = ClassFileFacts.referencesFrom(outDir, "kettle/factsfixture/")
+        val refs = ClassFileFacts.referencesFrom(outDir, NES("kettle/factsfixture/"))
 
-        refs.shouldExist { it.kind == RefKind.FIELD && it.ownerInternalName == "kettle/factsfixture/Point$" }
+        refs.shouldExist {
+            it.kind == RefKind.FIELD && it.ownerInternalName == JvmInternalName("kettle/factsfixture/Point$")
+        }
     }
 
     @Test
@@ -97,9 +102,9 @@ class ClassFileFactsTest {
         @TempDir tmp: Path,
     ) {
         val outDir = tempDirWithMirrorConsumer(tmp)
-        val refs = ClassFileFacts.referencesFrom(outDir, "scala/deriving/")
+        val refs = ClassFileFacts.referencesFrom(outDir, NES("scala/deriving/"))
 
-        refs.shouldExist { it.kind == RefKind.INTERFACE_METHOD && it.name == "fromProduct" }
+        refs.shouldExist { it.kind == RefKind.INTERFACE_METHOD && it.name == NES("fromProduct") }
     }
 
     private fun tempDirWithMirrorConsumer(tmp: Path): Path {
@@ -135,7 +140,7 @@ class ClassFileFactsTest {
 
         val all = ClassFileFacts.readAll(outDir)
 
-        all.keys shouldContain "kettle/factsfixture/Point"
-        all.keys shouldContain "kettle/factsfixture/Use$"
+        all.keys shouldContain JvmInternalName("kettle/factsfixture/Point")
+        all.keys shouldContain JvmInternalName("kettle/factsfixture/Use$")
     }
 }

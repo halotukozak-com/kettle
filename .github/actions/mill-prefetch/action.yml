@@ -1,0 +1,41 @@
+name: Mill prefetch
+description: >
+  Downloads the pinned Mill distribution, its launcher script and the Mill toolchain closure (mill-libs and everything the
+  Mill launcher tests resolve) once into a Maven-layout directory, verifies each file against the sha256 committed in
+  .github/tool-pins/mill-dist.tsv and .github/tool-pins/mill.tsv, and exports the directory as KETTLE_MAVEN_SEED_REPO.
+  The directory is the one the sbt-prefetch action fills, so one variable serves both tools. The distribution is an
+  architecture-neutral JVM assembly, so it is fetched through the manifest like every other file; no Mill wrapper is run.
+  The launcher tests read the launcher script from the directory, offer the distribution through MILL_DOWNLOAD_PATH and
+  copy the toolchain into their own coursier cache, so they open no socket to resolve Mill. Any missing file, unreachable
+  URL or checksum mismatch fails the step; nothing is retried.
+
+inputs:
+  version:
+    description: Mill version the launcher tests pin (the same value as MillPluginFixture.MILL_VERSION)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the Mill seed cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/kettle-maven-seed
+        key: mill-seed-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}-${{ hashFiles('.github/tool-pins/mill.tsv', '.github/tool-pins/mill-dist.tsv') }}
+
+    - name: Prefetch and verify the Mill distribution and toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        seed="$RUNNER_TEMP/kettle-maven-seed"
+        mkdir -p "$seed"
+        base="${KETTLE_MAVEN_MIRROR_URL:-https://repo1.maven.org/maven2}"
+        # A file already in the cache is verified, not downloaded again; a corrupt one fails here.
+        for manifest in mill-dist mill; do
+          python3 -I .github/scripts/prefetch_pins.py fetch \
+            --manifest ".github/tool-pins/$manifest.tsv" \
+            --base "${base%/}" \
+            --dest "$seed" \
+            --arch "$RUNNER_ARCH"
+        done
+        echo "KETTLE_MAVEN_SEED_REPO=$seed" >> "$GITHUB_ENV"

@@ -2,6 +2,7 @@
 
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.ZipFile
@@ -20,7 +21,7 @@ import kotlin.metadata.kind
 import kotlin.streams.asSequence
 
 /** Where a `.class` entry physically lives: a jar entry, or a file under an exploded directory root. */
-class ClassLocation(val root: Path, val entryName: NonEmptyString)
+internal class ClassLocation(public val root: Path, public val entryName: NonEmptyString)
 
 /**
  * A classifier resolved off an N-root classpath. `isInterface` (the class-vs-interface question) is
@@ -28,21 +29,23 @@ class ClassLocation(val root: Path, val entryName: NonEmptyString)
  * `ACC_INTERFACE` is the fallback only for a `@Metadata`-less (Java-authored, or metadata-stripped)
  * classifier.
  */
-sealed interface ResolvedClassifier {
-    val internalName: NonEmptyString
-    val isInterface: Boolean
-    val classFile: KotlinClassFile
+internal sealed interface ResolvedClassifier {
+    public val internalName: JvmInternalName
+    public val isInterface: Boolean
+    public val classFile: KotlinClassFile
 
-    class KotlinAuthored(
-        override val internalName: NonEmptyString,
-        val kmClass: KmClass,
+    public class KotlinAuthored(
+        override val internalName: JvmInternalName,
+        internal val kmClass: KmClass,
         override val classFile: KotlinClassFile,
     ) : ResolvedClassifier {
         override val isInterface: Boolean get() = kmClass.kind == ClassKind.INTERFACE
     }
 
-    class JavaOrMetadataless(override val internalName: NonEmptyString, override val classFile: KotlinClassFile) :
-        ResolvedClassifier {
+    public class JavaOrMetadataless(
+        override val internalName: JvmInternalName,
+        override val classFile: KotlinClassFile
+    ) : ResolvedClassifier {
         override val isInterface: Boolean get() = classFile.node.isInterfaceFlag
     }
 }
@@ -58,30 +61,32 @@ sealed interface ResolvedClassifier {
  * `kotlin/Any` is kept resolvable like any other classifier here — the extractor is the one that filters
  * the implicit `kotlin/Any` supertype rather than resolving it, mirroring `IrModuleExtractor`'s own rule.
  */
-class ClasspathIndex private constructor(
-    private val entries: Map<NonEmptyString, ClassLocation>,
-    val roots: List<Path>,
-    val duplicates: List<NonEmptyString>,
+public class ClasspathIndex private constructor(
+    private val entries: Map<JvmInternalName, ClassLocation>,
+    internal val roots: List<Path>,
+    internal val duplicates: List<JvmInternalName>,
+    private val reader: (ClassLocation) -> ByteArray,
 ) {
-    private val cache = ConcurrentHashMap<NonEmptyString, Optional<ResolvedClassifier>>()
+    private val cache = ConcurrentHashMap<JvmInternalName, Optional<ResolvedClassifier>>()
 
     /** Every internal name indexed under [root], sorted and deterministic. */
-    fun internalNames(root: Path): List<NonEmptyString> = entries.filterValues { it.root == root }.keys.sorted()
+    internal fun internalNames(root: Path): List<JvmInternalName> =
+        entries.filterValues { it.root == root }.keys.sorted()
 
     /** Raw `.class` bytes for [internalName], or `null` if it was never indexed. */
-    fun bytesOf(internalName: NonEmptyString): ByteArray? = entries[internalName]?.let(::readBytes)
+    public fun bytesOf(internalName: JvmInternalName): ByteArray? = entries[internalName]?.let(reader)
 
     /** Resolves [internalName] via [MetadataReader], memoized. Never throws — `null` means unresolved. */
-    fun resolve(internalName: NonEmptyString): ResolvedClassifier? = cache
+    internal fun resolve(internalName: JvmInternalName): ResolvedClassifier? = cache
         .computeIfAbsent(internalName) { name ->
             Optional.ofNullable(resolveUncached(name))
         }.orElse(null)
 
     /** Convenience over [resolve] for the common "I just need the `KmClass`" case. */
-    fun kmClassOf(internalName: NonEmptyString): KmClass? =
+    internal fun kmClassOf(internalName: JvmInternalName): KmClass? =
         (resolve(internalName) as? ResolvedClassifier.KotlinAuthored)?.kmClass
 
-    private fun resolveUncached(internalName: NonEmptyString): ResolvedClassifier? = nullable {
+    private fun resolveUncached(internalName: JvmInternalName): ResolvedClassifier? = nullable {
         val bytes = bytesOf(internalName) ?: bootstrapBytesOf(internalName)
         assumeNotNull(bytes)
         val classFile = MetadataReader.read(bytes)
@@ -105,7 +110,7 @@ class ClasspathIndex private constructor(
      * prefixes (e.g. an incomplete third-party classpath) must still diagnose as genuinely unresolved, never
      * silently paper over a real classpath gap.
      */
-    private fun bootstrapBytesOf(internalName: NonEmptyString): ByteArray? = ifOrNull(
+    private fun bootstrapBytesOf(internalName: JvmInternalName): ByteArray? = ifOrNull(
         internalName.startsWith("java/") || internalName.startsWith("javax/"),
     ) {
         ClassLoader
@@ -117,9 +122,12 @@ class ClasspathIndex private constructor(
     companion {
         /** Performs one up-front TOC pass per root. First root wins on a duplicate internal name (classpath
          * first-match semantics); every shadowed root is recorded in [duplicates] for diagnostics. */
-        fun of(roots: List<Path>): ClasspathIndex {
-            val entries = LinkedHashMap<NonEmptyString, ClassLocation>()
-            val duplicates = mutableListOf<NonEmptyString>()
+        public fun of(roots: List<Path>): ClasspathIndex = of(roots, ::readBytes)
+
+        /** [of] with the class-byte reader replaced, so a test can count reads. */
+        internal fun of(roots: List<Path>, reader: (ClassLocation) -> ByteArray): ClasspathIndex {
+            val entries = LinkedHashMap<JvmInternalName, ClassLocation>()
+            val duplicates = mutableListOf<JvmInternalName>()
             for (root in roots) {
                 for ([internalName, entryName] in tocOf(root)) {
                     if (entries.containsKey(internalName)) {
@@ -129,23 +137,25 @@ class ClasspathIndex private constructor(
                     }
                 }
             }
-            return ClasspathIndex(entries, roots, duplicates)
+            return ClasspathIndex(entries, roots, duplicates, reader)
         }
 
-        private fun tocOf(root: Path): List<Pair<NonEmptyString, NonEmptyString>> = if (Files.isDirectory(root)) {
+        private fun tocOf(root: Path): List<TocEntry> = if (Files.isDirectory(root)) {
             Files.walk(root).use { stream ->
-                stream.asSequence()
+                stream
+                    .asSequence()
                     .filter { !Files.isDirectory(it) && it.toString().endsWith(".class") }
                     .map { path -> NES(root.relativize(path).toString().replace(File.separatorChar, '/')) }
-                    .map { entryName -> entryName.removeSuffix(".class") to entryName }
-                    .toList()
+                    .map { entryName ->
+                        TocEntry(JvmInternalName(entryName.removeSuffix(".class").toString()), entryName)
+                    }.toList()
             }
         } else {
             ZipFile(root.toFile()).use { zip ->
                 zip
                     .classFiles()
                     .map { NES(it.name) }
-                    .map { it.removeSuffix(".class") to it }
+                    .map { TocEntry(JvmInternalName(it.removeSuffix(".class").toString()), it) }
                     .toList()
             }
         }
@@ -158,3 +168,5 @@ private fun readBytes(location: ClassLocation): ByteArray = if (Files.isDirector
     ZipFile(location.root.toFile()).getBytes(location.entryName.toString())
         ?: error("no entry '${location.entryName}' in ${location.root}")
 }
+
+private data class TocEntry(val internalName: JvmInternalName, val entryName: NonEmptyString)

@@ -6,8 +6,8 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -31,7 +31,7 @@ class TastyQueryReadBackTest {
     @Test
     fun `resolves the emitted class symbol`() {
         val cls = inspector.topLevelClass(ScalaFixtures.PLACEHOLDER_CLASS)
-        cls.name().toString() shouldBe "Placeholder"
+        cls.name().toString() shouldEqual "Placeholder"
     }
 
     @Test

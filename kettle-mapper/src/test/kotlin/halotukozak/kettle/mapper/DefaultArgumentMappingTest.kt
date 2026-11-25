@@ -8,6 +8,7 @@ import halotukozak.kettle.model.intermediate.KInterface
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
@@ -22,9 +23,9 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -67,7 +68,11 @@ class DefaultArgumentMappingTest {
         return KModule([file]).mapped()
     }
 
-    private fun MappedModule.methods(): List<Scala3DefDef> = units.single().unit.classDef.shouldNotBeNull().methods
+    private fun MappedModule.methods(): List<Scala3DefDef> = units
+        .single()
+        .unit.classDef
+        .shouldNotBeNull()
+        .methods
 
     // The top-level/file-facade sibling of mapHolder/methods above -- mirrors ExtensionMappingTest's own
     // topLevelFunctions helper shape.
@@ -76,9 +81,15 @@ class DefaultArgumentMappingTest {
         return KModule([file]).mapped()
     }
 
+    private fun mapFileTopLevelFunctions(functions: List<KFunctionDecl>): MappedModule {
+        val file = KFileDecl(PKG, NES("Ext.kt"), topLevelFunctions = functions)
+        return KModule([file]).mapped()
+    }
+
     private fun MappedModule.facadeMethods(): List<Scala3DefDef> = units
         .single()
-        .unit.objectDef.shouldNotBeNull()
+        .unit.objectDef
+        .shouldNotBeNull()
         .methods
 
     @Test
@@ -97,8 +108,8 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("sum3") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["a", "b", "c"], ["a", "b"], ["a"]]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [null, 4, 6]
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual [["a", "b", "c"], ["a", "b"], ["a"]]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [null, 4, 6]
     }
 
     @Test
@@ -116,10 +127,10 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("middleDefault") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["a", "b", "c"], ["a", "c"]]
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual [["a", "b", "c"], ["a", "c"]]
         val drop = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "c"] }
-        (drop.synthesis as? Scala3DefaultForward)?.mask shouldBe 2
-        (drop.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe ["b"]
+        (drop.synthesis as? Scala3DefaultForward)?.mask shouldEqual 2
+        (drop.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual ["b"]
     }
 
     @Test
@@ -159,11 +170,11 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("two") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
             [["a", "b", "c", "d"], ["a", "c", "d"], ["a", "b", "d"], ["a", "d"]]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [null, 2, 4, 6]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [null, 2, 4, 6]
         val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "d"] }
-        (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe ["b", "c"]
+        (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual ["b", "c"]
     }
 
     @Test
@@ -188,7 +199,7 @@ class DefaultArgumentMappingTest {
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("three") }
         val allNames = ["a", "b", "c", "d", "e", "f", "g"]
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
             [
                 ["a", "b", "c", "d", "e", "f", "g"],
                 ["a", "c", "d", "e", "f", "g"],
@@ -199,11 +210,11 @@ class DefaultArgumentMappingTest {
                 ["a", "b", "c", "e", "g"],
                 ["a", "c", "e", "g"],
             ]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [null, 2, 8, 32, 10, 34, 40, 42]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [null, 2, 8, 32, 10, 34, 40, 42]
         overloads.filter { it.synthesis is Scala3DefaultForward }.forAll { overload ->
             val keptNames = overload.params.map { it.name.toString() }.toSet()
             val expectedDropped = allNames.filterNot { it in keptNames }
-            (overload.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe
+            (overload.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual
                 expectedDropped
         }
     }
@@ -227,7 +238,7 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("mixed") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
             [
                 ["a", "b", "c", "d", "e"],
                 ["a", "b", "c", "d"],
@@ -236,7 +247,7 @@ class DefaultArgumentMappingTest {
                 ["a", "c", "d"],
                 ["a", "c"],
             ]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [null, 16, 24, 2, 18, 26]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [null, 16, 24, 2, 18, 26]
     }
 
     @Test
@@ -260,16 +271,16 @@ class DefaultArgumentMappingTest {
         result.diagnostics.shouldBeEmpty()
         val overloads = result.facadeMethods().filter { it.name == NES("bridged") }
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "b", "c", "r", "e"] }
-        full.directBridgeParamIndices shouldBe setOf(3)
+        full.directBridgeParamIndices shouldEqual setOf(3)
         overloads.forAll { (val params, val directBridgeParamIndices) ->
-            directBridgeParamIndices.map { params[it].name.toString() } shouldBe ["r"]
+            directBridgeParamIndices.map { params[it].name.toString() } shouldEqual ["r"]
         }
         val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "r", "e"] }
-        dropBoth.directBridgeParamIndices shouldBe setOf(1)
+        dropBoth.directBridgeParamIndices shouldEqual setOf(1)
     }
 
     @Test
-    fun `a new subset overload colliding with a declared overload is refused, every other sibling survives`() {
+    fun `a new subset overload with the call shape of a declared overload is dropped silently, every other sibling survives`() {
         // pick(x, y) is declared first; pick(a, b = true, c = 1.0, d) second. b: Boolean and c: Double are
         // distinct from a: Int and d: String, so only the drop-both-b-and-c sibling erases the same as the
         // declared overload.
@@ -294,12 +305,10 @@ class DefaultArgumentMappingTest {
         )
         val result = mapHolderWithFunctions([declared, withDefaults])
 
-        val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
-        val rendered = refusal.render()
-        rendered shouldContain "kettle.sample.Holder.pick"
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
 
         val overloads = result.methods().filter { it.name == NES("pick") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
             [["x", "y"], ["a", "b", "c", "d"], ["a", "c", "d"], ["a", "b", "d"]]
         overloads.filter { it.params.map { p -> p.name.toString() } == ["a", "d"] }.shouldBeEmpty()
     }
@@ -332,7 +341,7 @@ class DefaultArgumentMappingTest {
         val overloads = result.methods().filter { it.name == NES("wide") }
         overloads shouldHaveSize 8
         overloads.mapNotNull { (it.synthesis as? Scala3DefaultForward)?.mask }.forAll { mask ->
-            Integer.bitCount(mask) shouldBe 1
+            Integer.bitCount(mask) shouldEqual 1
         }
     }
 
@@ -395,13 +404,12 @@ class DefaultArgumentMappingTest {
         rendered shouldContain "Clash.kt:3"
 
         val overloads = result.methods().filter { it.name == NES("clash") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
             [["a", "b", "c", "d"], ["a", "b", "c"], ["a", "c"]]
         val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "c"] }
-        (dropBoth.synthesis as? Scala3DefaultForward)?.mask shouldBe 10
+        (dropBoth.synthesis as? Scala3DefaultForward)?.mask shouldEqual 10
     }
 
-    // KNOWN-GAP: Class-member extension functions get no default-omission overloads; flips when default omission is extended to class-member extension functions
     @Test
     fun `class-member extension functions still get no overload at all`() {
         // Pins the still-excluded sub-case: a class-member extension function (mapHolder's own
@@ -420,7 +428,7 @@ class DefaultArgumentMappingTest {
             ),
         )
         result.diagnostics.shouldBeEmpty()
-        result.methods().count { it.name == NES("ext") } shouldBe 1
+        result.methods().count { it.name == NES("ext") } shouldEqual 1
     }
 
     @Test
@@ -437,14 +445,14 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("bar") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["x"], []]
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual [["x"], []]
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["x"] }
         full.isAbstract.shouldBeTrue()
         (full.synthesis as? Scala3DefaultForward).shouldBeNull()
         val reduced = overloads.single { it.params.isEmpty() }
         reduced.isAbstract.shouldBeFalse()
-        (reduced.synthesis as? Scala3DefaultForward)?.mask shouldBe 1
-        (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe ["x"]
+        (reduced.synthesis as? Scala3DefaultForward)?.mask shouldEqual 1
+        (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual ["x"]
     }
 
     @Test
@@ -461,14 +469,14 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("baz") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["x"], []]
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual [["x"], []]
         val full = overloads.single { it.params.map { p -> p.name.toString() } == ["x"] }
         full.isAbstract.shouldBeTrue()
         (full.synthesis as? Scala3DefaultForward).shouldBeNull()
         val reduced = overloads.single { it.params.isEmpty() }
         reduced.isAbstract.shouldBeFalse()
-        (reduced.synthesis as? Scala3DefaultForward)?.mask shouldBe 1
-        (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe ["x"]
+        (reduced.synthesis as? Scala3DefaultForward)?.mask shouldEqual 1
+        (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual ["x"]
     }
 
     @Test
@@ -485,7 +493,7 @@ class DefaultArgumentMappingTest {
             holderName = "CtxSvc",
         )
         result.diagnostics.shouldBeEmpty()
-        result.methods().count { it.name == NES("ctxDefault") } shouldBe 1
+        result.methods().count { it.name == NES("ctxDefault") } shouldEqual 1
     }
 
     @Test
@@ -506,10 +514,10 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.facadeMethods().filter { it.name == NES("describe") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["prefix", "marker"], ["prefix"]]
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual [["prefix", "marker"], ["prefix"]]
         val reduced = overloads.single { it.params.map { p -> p.name.toString() } == ["prefix"] }
-        (reduced.synthesis as? Scala3DefaultForward)?.mask shouldBe 2
-        (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe ["marker"]
+        (reduced.synthesis as? Scala3DefaultForward)?.mask shouldEqual 2
+        (reduced.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual ["marker"]
     }
 
     @Test
@@ -527,11 +535,12 @@ class DefaultArgumentMappingTest {
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("tag") }
         // Kotlin's trailing-lambda call passes a positional prefix plus the block.
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
             [["classes", "block"], ["classes"], [], ["block"]]
         val blockOnly = overloads.single { it.params.map { p -> p.name.toString() } == ["block"] }
-        (blockOnly.synthesis as? Scala3DefaultForward)?.mask shouldBe 1
-        (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe ["classes"]
+        (blockOnly.synthesis as? Scala3DefaultForward)?.mask shouldEqual 1
+        (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual
+            ["classes"]
     }
 
     @Test
@@ -549,7 +558,7 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("build") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
             [
                 ["prefix", "count", "block"],
                 ["prefix", "count"],
@@ -560,10 +569,11 @@ class DefaultArgumentMappingTest {
             ]
         val prefixBlock = overloads.single { it.params.map { p -> p.name.toString() } == ["prefix", "block"] }
         val blockOnly = overloads.single { it.params.map { p -> p.name.toString() } == ["block"] }
-        (prefixBlock.synthesis as? Scala3DefaultForward)?.mask shouldBe 2
-        (prefixBlock.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe ["count"]
-        (blockOnly.synthesis as? Scala3DefaultForward)?.mask shouldBe 3
-        (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe
+        (prefixBlock.synthesis as? Scala3DefaultForward)?.mask shouldEqual 2
+        (prefixBlock.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual
+            ["count"]
+        (blockOnly.synthesis as? Scala3DefaultForward)?.mask shouldEqual 3
+        (blockOnly.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual
             ["prefix", "count"]
     }
 
@@ -582,10 +592,10 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("f") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
             [["x", "classes", "block"], ["x", "classes"], ["x"], ["x", "block"]]
         val xBlock = overloads.single { it.params.map { p -> p.name.toString() } == ["x", "block"] }
-        (xBlock.synthesis as? Scala3DefaultForward)?.mask shouldBe 2
+        (xBlock.synthesis as? Scala3DefaultForward)?.mask shouldEqual 2
         overloads.filter { it.params.map { p -> p.name.toString() } == ["block"] }.shouldBeEmpty()
     }
 
@@ -606,7 +616,7 @@ class DefaultArgumentMappingTest {
         val overloads = result.facadeMethods().filter { it.name == NES("tag") }
         val blockOnly = overloads.single { it.params.map { p -> p.name.toString() } == ["block"] }
         blockOnly.receiverParam.shouldNotBeNull()
-        (blockOnly.synthesis as? Scala3DefaultForward)?.mask shouldBe 1
+        (blockOnly.synthesis as? Scala3DefaultForward)?.mask shouldEqual 1
     }
 
     @Test
@@ -623,7 +633,7 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("g") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["onError", "block"], ["onError"], []]
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual [["onError", "block"], ["onError"], []]
         // The [block]-only candidate erases the same as the already-present [onError] single-drop sibling.
         result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
     }
@@ -642,7 +652,7 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("h") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["x", "block"], ["x"]]
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual [["x", "block"], ["x"]]
     }
 
     @Test
@@ -660,16 +670,18 @@ class DefaultArgumentMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("k") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldBe [["a", "b", "c"], ["a", "b"], ["a"]]
-        overloads.filter {
-            (it.synthesis as? Scala3DefaultForward)?.mask == 2
-        }.shouldBeEmpty()
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual [["a", "b", "c"], ["a", "b"], ["a"]]
+        overloads
+            .filter {
+                (it.synthesis as? Scala3DefaultForward)?.mask == 2
+            }.shouldBeEmpty()
     }
 
     @Test
     fun `a declared overload wins over a synthesized one with the same erasure regardless of declaration order`() {
         // The suffix sibling run(label) is synthesized from a defaulted trailing parameter and declared
-        // textually before the real run(other), which happens to erase to the identical JVM signature.
+        // textually before the real run(other), which has the identical JVM signature and the same Scala
+        // parameter types: the declared one is the call, so the sibling is dropped without a diagnostic.
         val result = mapHolderWithFunctions(
             [
                 KFunctionDecl(
@@ -694,10 +706,9 @@ class DefaultArgumentMappingTest {
             sameErasure shouldHaveSize 1
         }
         val survivor = sameErasure.single()
-        survivor.params.map { it.name.toString() } shouldBe ["other"]
+        survivor.params.map { it.name.toString() } shouldEqual ["other"]
         (survivor.synthesis as? Scala3DefaultForward).shouldBeNull()
-        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.DEFAULT_ARGUMENT
-        refusal.render() shouldContain "kettle.sample.Holder.run"
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
 
         // Same precedence, trailing-block shape: run2(label = default, block = default) synthesizes a
         // block-only candidate that erases the same as the real run2(block) declared after it.
@@ -725,5 +736,74 @@ class DefaultArgumentMappingTest {
             sameErasure2 shouldHaveSize 1
         }
         (sameErasure2.single().synthesis as? Scala3DefaultForward).shouldBeNull()
+    }
+
+    @Test
+    fun `a facade overload pair where the omitted-parameter call is the declared overload derives without a refusal`() {
+        // race(fa, fb) next to race(ctx = default, fa, fb): two different top-level functions of one file
+        // facade, with differently named type parameters. Omitting ctx is the declared overload's own call.
+        val declared = KFunctionDecl(
+            NES("race"),
+            KTypeRef.STRING,
+            typeParameters = [KTypeParam(NES("A")), KTypeParam(NES("B"))],
+            valueParameters = [
+                KValueParam(NES("fa"), KTypeRef.typeParameter(NES("A"))),
+                KValueParam(NES("fb"), KTypeRef.typeParameter(NES("B"))),
+            ],
+        )
+        val withDefault = KFunctionDecl(
+            NES("race"),
+            KTypeRef.STRING,
+            typeParameters = [KTypeParam(NES("X")), KTypeParam(NES("Y"))],
+            valueParameters = [
+                KValueParam(NES("ctx"), KTypeRef.LONG, hasDefault = true),
+                KValueParam(NES("fa"), KTypeRef.typeParameter(NES("X"))),
+                KValueParam(NES("fb"), KTypeRef.typeParameter(NES("Y"))),
+            ],
+            location = KSourceLocation(NES("Race.kt"), 9),
+        )
+        val sibling = KFunctionDecl(
+            NES("other"),
+            KTypeRef.STRING,
+            valueParameters = [KValueParam(NES("n"), KTypeRef.INT)],
+        )
+        val result = mapFileTopLevelFunctions([declared, withDefault, sibling])
+
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
+        val overloads = result.facadeMethods().filter { it.name == NES("race") }
+        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual [["fa", "fb"], ["ctx", "fa", "fb"]]
+        overloads.forAll { it.synthesis.shouldBeNull() }
+        result.facadeMethods().map { it.name.toString() } shouldEqual ["race", "race", "other"]
+    }
+
+    @Test
+    fun `an erasure-equal declared overload with different Scala parameter types still refuses the synthesized one`() {
+        // pick[T](x: T, n: Int) erases to (Object, int), the same as the call that omits ctx from
+        // pick(ctx = default, x: Any, n: Int), but T and Any are different Scala types.
+        val declared = KFunctionDecl(
+            NES("pick"),
+            KTypeRef.STRING,
+            typeParameters = [KTypeParam(NES("T"))],
+            valueParameters = [
+                KValueParam(NES("x"), KTypeRef.typeParameter(NES("T"))),
+                KValueParam(NES("n"), KTypeRef.INT),
+            ],
+        )
+        val withDefault = KFunctionDecl(
+            NES("pick"),
+            KTypeRef.STRING,
+            valueParameters = [
+                KValueParam(NES("ctx"), KTypeRef.LONG, hasDefault = true),
+                KValueParam(NES("x"), KTypeRef.ANY),
+                KValueParam(NES("n"), KTypeRef.INT),
+            ],
+            location = KSourceLocation(NES("Pick.kt"), 4),
+        )
+        val result = mapFileTopLevelFunctions([declared, withDefault])
+
+        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.DEFAULT_ARGUMENT
+        refusal.render() shouldContain "Ext.pick"
+        result.facadeMethods().map { m -> m.params.map { it.name.toString() } } shouldEqual
+            [["x", "n"], ["ctx", "x", "n"]]
     }
 }

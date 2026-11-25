@@ -16,9 +16,9 @@ import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -48,11 +48,11 @@ class SuspendValueClassReturnMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.returnType shouldBe BOXED_METERS
+        method.returnType shouldEqual BOXED_METERS
         method.suspendClause
             .shouldNotBeNull()
-            .param.type shouldBe Scala3TypeRef.continuation(BOXED_METERS)
-        method.valueClassMangledHost shouldBe false
+            .param.type shouldEqual Scala3TypeRef.continuation(BOXED_METERS)
+        method.valueClassMangledHost shouldEqual false
     }
 
     @Test
@@ -72,8 +72,8 @@ class SuspendValueClassReturnMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.returnType shouldBe BOXED_METERS
-        method.valueClassMangledHost shouldBe true
+        method.returnType shouldEqual BOXED_METERS
+        method.valueClassMangledHost shouldEqual true
     }
 
     @Test
@@ -93,9 +93,9 @@ class SuspendValueClassReturnMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.params.single().type shouldBe Scala3TypeRef.DOUBLE
-        method.returnType shouldBe BOXED_METERS
-        method.valueClassMangledHost shouldBe true
+        method.params.single().type shouldEqual Scala3TypeRef.DOUBLE
+        method.returnType shouldEqual BOXED_METERS
+        method.valueClassMangledHost shouldEqual true
     }
 
     @Test
@@ -110,7 +110,7 @@ class SuspendValueClassReturnMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.returnType shouldBe BOXED_METERS
+        method.returnType shouldEqual BOXED_METERS
     }
 
     @Test
@@ -125,10 +125,10 @@ class SuspendValueClassReturnMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.returnType shouldBe BOXED_USER_ID
+        method.returnType shouldEqual BOXED_USER_ID
         val clause = method.suspendClause.shouldNotBeNull()
-        clause.param.type shouldBe Scala3TypeRef.continuation(BOXED_USER_ID)
-        clause.boxedReturn shouldBe SuspendBoxedReturn(Scala3TypeRef.STRING, nullableReturn = false)
+        clause.param.type shouldEqual Scala3TypeRef.continuation(BOXED_USER_ID)
+        clause.boxedReturn shouldEqual SuspendBoxedReturn(Scala3TypeRef.STRING, nullableReturn = false)
     }
 
     @Test
@@ -147,9 +147,9 @@ class SuspendValueClassReturnMappingTest {
                 .boxedReturn
         }
 
-        boxedReturnOf(USER_ID_REF.copy(isNullable = true)) shouldBe
+        boxedReturnOf(USER_ID_REF.copy(isNullable = true)) shouldEqual
             SuspendBoxedReturn(Scala3TypeRef.STRING, nullableReturn = true)
-        boxedReturnOf(ACCOUNT_ID_REF) shouldBe SuspendBoxedReturn(Scala3TypeRef.STRING, nullableReturn = false)
+        boxedReturnOf(ACCOUNT_ID_REF) shouldEqual SuspendBoxedReturn(Scala3TypeRef.STRING, nullableReturn = false)
         boxedReturnOf(METERS_REF).shouldBeNull()
     }
 
@@ -172,7 +172,7 @@ class SuspendValueClassReturnMappingTest {
                 .shouldNotBeNull()
                 .methods
                 .single()
-                .returnType.simpleName shouldBe shape.simpleName
+                .returnType.simpleName shouldEqual shape.simpleName
         }
     }
 
@@ -193,8 +193,8 @@ class SuspendValueClassReturnMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.returnType shouldBe BOXED_USER_ID
-        method.valueClassMangledHost shouldBe true
+        method.returnType shouldEqual BOXED_USER_ID
+        method.valueClassMangledHost shouldEqual true
     }
 
     @Test
@@ -215,7 +215,7 @@ class SuspendValueClassReturnMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.returnType shouldBe BOXED_METERS
+        method.returnType shouldEqual BOXED_METERS
     }
 
     @Test
@@ -235,11 +235,11 @@ class SuspendValueClassReturnMappingTest {
             .shouldNotBeNull()
             .methods
         methods shouldHaveSize 2
-        methods.forAll { it.returnType shouldBe BOXED_METERS }
+        methods.forAll { it.returnType shouldEqual BOXED_METERS }
     }
 
     @Test
-    fun `a non-suspend function returning a value class still erases to the underlying type`() {
+    fun `a non-suspend function returning a value class keeps the value class type`() {
         val fn = KFunctionDecl(NES("mint"), METERS_REF)
         val result = mapModule(KModule([KFileDecl(PKG, NES("Mint.kt"), topLevelFunctions = [fn])]))
 
@@ -250,6 +250,6 @@ class SuspendValueClassReturnMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-            .returnType shouldBe Scala3TypeRef.DOUBLE
+            .returnType shouldEqual BOXED_METERS
     }
 }

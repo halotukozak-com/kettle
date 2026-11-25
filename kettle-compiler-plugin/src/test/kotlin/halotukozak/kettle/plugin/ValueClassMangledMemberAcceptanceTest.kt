@@ -5,7 +5,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -67,10 +67,10 @@ class ValueClassMangledMemberAcceptanceTest {
         val signatures = methodSignatures(Files.readAllBytes(out.classesDir.resolve("kettle/sample/Ruler.class")))
 
         signatures.shouldExist { it.startsWith("lengthPlusOne-") && it.endsWith("(D)D") }
-        signatures shouldContain "lengthPlusOne(D)D"
+        signatures shouldContain "lengthPlusOne(Lkettle/sample/Meters;)D"
         signatures.filter { it.startsWith("plain-") }.shouldBeEmpty()
         withClue("plain(I)I must stay the single, real, unpatched control method; got: ${signatures.sorted()}") {
-            signatures.count { it == "plain(I)I" } shouldBe 1
+            signatures.count { it == "plain(I)I" } shouldEqual 1
         }
     }
 }

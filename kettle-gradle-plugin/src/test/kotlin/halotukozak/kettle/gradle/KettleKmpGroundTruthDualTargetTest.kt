@@ -16,8 +16,8 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.BuildResult
@@ -228,7 +228,7 @@ class KettleKmpGroundTruthDualTargetTest {
 
         val dir = jsDir.shouldNotBeNull()
         val outsideCount = tastyOutsideJvmDir(dir)
-        outsideCount shouldBe 0
+        outsideCount shouldEqual 0
     }
 
     @Test
@@ -284,7 +284,7 @@ class KettleKmpGroundTruthDualTargetTest {
 
         val dir = linuxX64Dir.shouldNotBeNull()
         val outsideCount = tastyOutsideJvmDir(dir)
-        outsideCount shouldBe 0
+        outsideCount shouldEqual 0
     }
 
     @Test
@@ -331,7 +331,7 @@ class KettleKmpGroundTruthDualTargetTest {
                 singleClassesDir,
             ).filter { it.startsWith("com/example/") }
         withClue("tasty file sets differ.\nvariant: $variantFiles\nsingle: $singleFiles") {
-            variantFiles.filter { it.endsWith(".tasty") } shouldBe singleFiles.filter { it.endsWith(".tasty") }
+            variantFiles.filter { it.endsWith(".tasty") } shouldEqual singleFiles.filter { it.endsWith(".tasty") }
         }
 
         val variantInspector = TastyInspector.open(

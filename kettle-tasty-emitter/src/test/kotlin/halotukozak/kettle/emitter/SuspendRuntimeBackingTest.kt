@@ -19,19 +19,21 @@ import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
 import halotukozak.kettle.testkit.ClassFileFacts
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -80,14 +82,14 @@ class SuspendRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/SuspKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/SuspKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                     NES("answer"),
-                    NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+                    Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -109,16 +111,16 @@ class SuspendRuntimeBackingTest {
             suspendClause = SuspendClause(
                 Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.INT)),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/SuspKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspKt"),
         )
         val objectDef = Scala3ObjectDef(
             packageName = NES("kettle.sample"),
             simpleName = NES($$"Susp$package"),
             isSynthetic = true,
             methods = [def],
-            jvmFacadeInternalName = NES("kettle/sample/SuspKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"Susp$package"),
             objectDef = objectDef,
@@ -137,14 +139,14 @@ class SuspendRuntimeBackingTest {
         val forwarder = (spec.facade.forwarders + spec.facade.suspendForwarders).single {
             it.name == NES("answer")
         }
-        forwarder.descriptor shouldBe NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        forwarder.hostDescriptor shouldBe forwarder.descriptor
+        forwarder.descriptor shouldEqual Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.hostDescriptor shouldEqual forwarder.descriptor
 
         // Assertion 2: ModuleFacadeRuntimeBacking.apply's existing verify-then-emit loop, unmodified, accepts
         // this forwarder against a real (hand-built) host class and emits it with ZERO skips.
         val hostBytes = stubSuspKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/SuspKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
@@ -162,7 +164,7 @@ class SuspendRuntimeBackingTest {
         val returned = moduleClass
             .getMethod("answer", Int::class.javaPrimitiveType, continuationClass)
             .invoke(module, 1, null)
-        returned shouldBe "sentinel"
+        returned shouldEqual "sentinel"
 
         val verifyOutput = StringWriter()
         CheckClassAdapter.verify(
@@ -177,16 +179,16 @@ class SuspendRuntimeBackingTest {
 
     private fun suspendAnswerForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
         name = NES("answer"),
-        descriptor = NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-        hostInternalName = NES("kettle/sample/SuspKt"),
+        descriptor = Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+        hostInternalName = JvmInternalName("kettle/sample/SuspKt"),
         hostIsStatic = true,
     )
 
     @Test
     fun `a suspend forwarder is emitted via the SUSPEND_FORWARD classification, identical body shape to an ordinary forwarder`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Susp$package"),
-            moduleInternalName = NES($$"kettle/sample/Susp$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Susp$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Susp$package$"),
             simpleName = NES("Susp"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -196,7 +198,7 @@ class SuspendRuntimeBackingTest {
         )
         val hostBytes = stubSuspKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/SuspKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
@@ -211,14 +213,14 @@ class SuspendRuntimeBackingTest {
         val returned = moduleClass
             .getMethod("answer", Int::class.javaPrimitiveType, continuationClass)
             .invoke(module, 1, null)
-        returned shouldBe "sentinel"
+        returned shouldEqual "sentinel"
     }
 
     @Test
     fun `a suspend forwarder whose real descriptor does not match the host is SKIPPED with a suspend-specific reason, never crashes, never emitted`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Susp$package"),
-            moduleInternalName = NES($$"kettle/sample/Susp$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Susp$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Susp$package$"),
             simpleName = NES("Susp"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -234,15 +236,15 @@ class SuspendRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/SuspKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/SuspKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             visitEnd()
         }
         val brokenHostBytes = cw.toByteArray()
 
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/SuspKt")) { brokenHostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/SuspKt")) { brokenHostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers shouldHaveSize 1
@@ -250,15 +252,15 @@ class SuspendRuntimeBackingTest {
         reason shouldContain "suspend forwarder"
 
         val facadeClass = ClassFileFacts.read(result.value.moduleBytes)
-        facadeClass.methods.filter { it.name == "answer" }.shouldBeEmpty()
+        facadeClass.methods.filter { it.name == NES("answer") }.shouldBeEmpty()
     }
 
     @Test
     fun `an ordinary (non-suspend) forwarder on the same spec is unaffected by suspendForwarders processing`() {
         val ordinaryForwarder = RuntimeBackingSpec.Forwarder(
             name = NES("greet"),
-            descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
-            hostInternalName = NES("kettle/sample/SuspKt"),
+            descriptor = Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
+            hostInternalName = JvmInternalName("kettle/sample/SuspKt"),
             hostIsStatic = true,
         )
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
@@ -266,14 +268,14 @@ class SuspendRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/SuspKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/SuspKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("greet"),
-                    NES("(Ljava/lang/String;)Ljava/lang/String;"),
+                    Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -286,7 +288,7 @@ class SuspendRuntimeBackingTest {
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("answer"),
-                    NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+                    Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -300,8 +302,8 @@ class SuspendRuntimeBackingTest {
         val hostBytes = cw.toByteArray()
 
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Susp$package"),
-            moduleInternalName = NES($$"kettle/sample/Susp$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Susp$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Susp$package$"),
             simpleName = NES("Susp"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [ordinaryForwarder],
@@ -310,7 +312,7 @@ class SuspendRuntimeBackingTest {
             ),
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/SuspKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/SuspKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
@@ -322,18 +324,18 @@ class SuspendRuntimeBackingTest {
         val moduleClass = loader.loadClass("kettle.sample.Susp\$package\$")
         val module = moduleClass.getField("MODULE\$").get(null)
 
-        moduleClass.getMethod("greet", String::class.java).invoke(module, "hi") shouldBe "hi"
+        moduleClass.getMethod("greet", String::class.java).invoke(module, "hi") shouldEqual "hi"
         val continuationClass = loader.loadClass("kotlin.coroutines.Continuation")
         moduleClass
             .getMethod("answer", Int::class.javaPrimitiveType, continuationClass)
-            .invoke(module, 1, null) shouldBe "sentinel"
+            .invoke(module, 1, null) shouldEqual "sentinel"
     }
 
     @Test
     fun `a SuspendForward spec round-trips through the sidecar format`() {
         val spec = RuntimeBackingSpec.SuspendForward(
-            rootInternalName = NES("kettle/sample/Susp"),
-            moduleInternalName = NES($$"kettle/sample/Susp$"),
+            rootInternalName = JvmInternalName("kettle/sample/Susp"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Susp$"),
             simpleName = NES("Susp"),
         )
         val rendered = RuntimeBackingSpec.render(spec)
@@ -345,15 +347,15 @@ class SuspendRuntimeBackingTest {
     @Test
     fun `spec suspendForwarders round-trips through the sidecar format alongside ordinary forwarders`() {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Susp$package"),
-            moduleInternalName = NES($$"kettle/sample/Susp$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Susp$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Susp$package$"),
             simpleName = NES("Susp"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = NES("greet"),
-                        descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
-                        hostInternalName = NES("kettle/sample/SuspKt"),
+                        descriptor = Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
+                        hostInternalName = JvmInternalName("kettle/sample/SuspKt"),
                         hostIsStatic = true,
                     ),
                 ],
@@ -364,8 +366,8 @@ class SuspendRuntimeBackingTest {
         val parsed = RuntimeBackingSpec
             .parse(RuntimeBackingSpec.render(spec))
             .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
-        parsed.facade.forwarders shouldBe spec.facade.forwarders
-        parsed.facade.suspendForwarders shouldBe spec.facade.suspendForwarders
+        parsed.facade.forwarders shouldEqual spec.facade.forwarders
+        parsed.facade.suspendForwarders shouldEqual spec.facade.suspendForwarders
     }
 
     // ---- Reuse the DIRECT_BOX_BRIDGE box/unbox bridge inside a suspend forwarder's own synchronous
@@ -391,7 +393,7 @@ class SuspendRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? =
@@ -415,9 +417,9 @@ class SuspendRuntimeBackingTest {
 
                             override fun visitMethodInsn(
                                 opcode: Opcode,
-                                owner: NonEmptyString,
+                                owner: JvmInternalName,
                                 name: NonEmptyString,
-                                descriptor: NonEmptyString,
+                                descriptor: Descriptor,
                                 isInterface: Boolean,
                             ) {
                                 val op = when (opcode) {
@@ -438,22 +440,22 @@ class SuspendRuntimeBackingTest {
      *  synchronous fast-path ABI shape (`(<params>Lkotlin/coroutines/Continuation;)Ljava/lang/Object;`) --
      *  ignores its arguments and returns whatever [returned] pushes onto the stack. */
     private fun stubResultHostBytes(
-        internalName: NonEmptyString,
+        internalName: JvmInternalName,
         methodName: NonEmptyString,
-        methodDescriptor: NonEmptyString,
+        methodDescriptor: Descriptor,
         returned: MethodVisitor.() -> Unit,
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-            NES(internalName.toString()),
-            superName = NES("java/lang/Object"),
+            internalName,
+            superName = JvmInternalName("java/lang/Object"),
         )
         with(
             visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                 NES(methodName.toString()),
-                NES(methodDescriptor.toString()),
+                Descriptor(methodDescriptor.toString()),
             ).shouldNotBeNull(),
         ) {
             visitCode()
@@ -473,7 +475,7 @@ class SuspendRuntimeBackingTest {
             returnType = resultOfInt,
             params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             suspendClause = SuspendClause(Scala3Param(NES("c"), Scala3TypeRef.continuation(resultOfInt))),
-            jvmOwnerInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
             directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
@@ -481,9 +483,9 @@ class SuspendRuntimeBackingTest {
             simpleName = NES($$"SuspResult$package"),
             isSynthetic = true,
             methods = [f],
-            jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"SuspResult$package"),
             objectDef = objectDef,
@@ -491,8 +493,8 @@ class SuspendRuntimeBackingTest {
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == NES("resultOkSync") }
-        forwarder.descriptor shouldBe NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        forwarder.hostDescriptor shouldBe forwarder.descriptor
+        forwarder.descriptor shouldEqual Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.hostDescriptor shouldEqual forwarder.descriptor
         forwarder.directBridgeReturn.shouldBeTrue()
         forwarder.directBridgeParamIndices.shouldBeEmpty()
     }
@@ -506,7 +508,7 @@ class SuspendRuntimeBackingTest {
             suspendClause = SuspendClause(
                 Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN)),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
             directBridgeParamIndices = [0],
         )
         val objectDef = Scala3ObjectDef(
@@ -514,9 +516,9 @@ class SuspendRuntimeBackingTest {
             simpleName = NES($$"SuspResult$package"),
             isSynthetic = true,
             methods = [g],
-            jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"SuspResult$package"),
             objectDef = objectDef,
@@ -527,10 +529,12 @@ class SuspendRuntimeBackingTest {
         // A suspend function's own facade/host return position is always the hardcoded Object shape
         // (VarargOverloadDisambiguation.descriptorsOf), regardless of the declared return type -- Boolean
         // never leaks through here even though the bridge only touches the PARAMETER position.
-        forwarder.descriptor shouldBe NES("(Lkotlin/Result;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        forwarder.hostDescriptor shouldBe NES("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.descriptor shouldEqual
+            Descriptor("(Lkotlin/Result;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        forwarder.hostDescriptor shouldEqual
+            Descriptor("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
         forwarder.directBridgeReturn.shouldBeFalse()
-        forwarder.directBridgeParamIndices shouldBe setOf(0)
+        forwarder.directBridgeParamIndices shouldEqual setOf(0)
     }
 
     @Test
@@ -540,7 +544,7 @@ class SuspendRuntimeBackingTest {
             returnType = resultOfInt,
             params = listOf(Scala3Param(NES("x"), Scala3TypeRef.INT)),
             suspendClause = SuspendClause(Scala3Param(NES("c"), Scala3TypeRef.continuation(resultOfInt))),
-            jvmOwnerInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
             directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
@@ -548,9 +552,9 @@ class SuspendRuntimeBackingTest {
             simpleName = NES($$"SuspResult$package"),
             isSynthetic = true,
             methods = listOf(f),
-            jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"SuspResult$package"),
             objectDef = objectDef,
@@ -558,16 +562,21 @@ class SuspendRuntimeBackingTest {
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarder = spec.facade.suspendForwarders.single { it.name == NES("resultOkSync") }
 
-        val hostBytes = stubResultHostBytes(forwarder.hostInternalName, forwarder.hostName, forwarder.hostDescriptor) {
-            visitLdcInsn(42)
-            visitMethodInsn(
-                Opcode.INVOKESTATIC,
-                NES("java/lang/Integer"),
-                NES("valueOf"),
-                NES("(I)Ljava/lang/Integer;"),
-                false,
-            )
-        }
+        val hostBytes =
+            stubResultHostBytes(
+                forwarder.hostInternalName,
+                forwarder.hostName,
+                forwarder.hostDescriptor,
+            ) {
+                visitLdcInsn(42)
+                visitMethodInsn(
+                    Opcode.INVOKESTATIC,
+                    JvmInternalName("java/lang/Integer"),
+                    NES("valueOf"),
+                    Descriptor("(I)Ljava/lang/Integer;"),
+                    false,
+                )
+            }
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes
@@ -577,7 +586,7 @@ class SuspendRuntimeBackingTest {
         result.value.skippedMembers.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.moduleBytes, "resultOkSync", forwarder.descriptor.toString())
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ILOAD} 1",
                 "VAR_${Opcode.ALOAD} 2",
@@ -601,7 +610,7 @@ class SuspendRuntimeBackingTest {
             suspendClause = SuspendClause(
                 Scala3Param(NES("c"), Scala3TypeRef.continuation(Scala3TypeRef.BOOLEAN)),
             ),
-            jvmOwnerInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
             directBridgeParamIndices = [0],
         )
         val objectDef = Scala3ObjectDef(
@@ -609,9 +618,9 @@ class SuspendRuntimeBackingTest {
             simpleName = NES($$"SuspResult$package"),
             isSynthetic = true,
             methods = [g],
-            jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"SuspResult$package"),
             objectDef = objectDef,
@@ -623,9 +632,14 @@ class SuspendRuntimeBackingTest {
         // hardcoded to Object -- VarargOverloadDisambiguation.descriptorsOf), not the declared Boolean --
         // the bridge only touches the PARAMETER position in this test, so the forwarder's own emitted return
         // is a plain, unmodified ARETURN.
-        val hostBytes = stubResultHostBytes(forwarder.hostInternalName, forwarder.hostName, forwarder.hostDescriptor) {
-            visitInsn(Opcode.ACONST_NULL)
-        }
+        val hostBytes =
+            stubResultHostBytes(
+                forwarder.hostInternalName,
+                forwarder.hostName,
+                forwarder.hostDescriptor,
+            ) {
+                visitInsn(Opcode.ACONST_NULL)
+            }
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             ifOrNull(host == forwarder.hostInternalName) {
                 hostBytes
@@ -635,7 +649,7 @@ class SuspendRuntimeBackingTest {
         result.value.skippedMembers.shouldBeEmpty()
 
         val insns = instructionsOf(result.value.moduleBytes, "resultParam", forwarder.descriptor.toString())
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 1",
                 "INVOKEVIRTUAL kotlin/Result.unbox-impl()Ljava/lang/Object;",
@@ -650,8 +664,8 @@ class SuspendRuntimeBackingTest {
         val forwarder = suspendAnswerForwarder()
         val hostBytes = stubSuspKtBytes()
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Susp$package"),
-            moduleInternalName = NES($$"kettle/sample/Susp$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Susp$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Susp$package$"),
             simpleName = NES("Susp"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -667,7 +681,7 @@ class SuspendRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val insns = instructionsOf(result.value.moduleBytes, "answer", forwarder.descriptor.toString())
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ILOAD} 1",
                 "VAR_${Opcode.ALOAD} 2",
@@ -683,7 +697,7 @@ class SuspendRuntimeBackingTest {
             returnType = resultOfInt,
             params = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
             suspendClause = SuspendClause(Scala3Param(NES("c"), Scala3TypeRef.continuation(resultOfInt))),
-            jvmOwnerInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
             directBridgeReturn = true,
         )
         val objectDef = Scala3ObjectDef(
@@ -691,9 +705,9 @@ class SuspendRuntimeBackingTest {
             simpleName = NES($$"SuspResult$package"),
             isSynthetic = true,
             methods = [f],
-            jvmFacadeInternalName = NES("kettle/sample/SuspResultKt"),
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/SuspResultKt"),
         )
-        val unit = Scala3SourceUnit(
+        val unit = Scala3ObjectUnit(
             packageName = NES("kettle.sample"),
             rootName = NES($$"SuspResult$package"),
             objectDef = objectDef,
@@ -704,13 +718,17 @@ class SuspendRuntimeBackingTest {
         // Host branch 1: a genuine synchronous fast-path completion -- returns the raw, unboxed success
         // value (42) exactly like kotlinc's own real constructor-impl-encoded return for a Result success.
         val syncHostBytes =
-            stubResultHostBytes(forwarder.hostInternalName, forwarder.hostName, forwarder.hostDescriptor) {
+            stubResultHostBytes(
+                forwarder.hostInternalName,
+                forwarder.hostName,
+                forwarder.hostDescriptor,
+            ) {
                 visitLdcInsn(42)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("java/lang/Integer"),
+                    JvmInternalName("java/lang/Integer"),
                     NES("valueOf"),
-                    NES("(I)Ljava/lang/Integer;"),
+                    Descriptor("(I)Ljava/lang/Integer;"),
                     false,
                 )
             }
@@ -731,8 +749,8 @@ class SuspendRuntimeBackingTest {
         val boxed = syncModuleClass
             .getMethod("resultOkSync", Int::class.javaPrimitiveType, continuationClass)
             .invoke(syncModule, 1, null)
-        boxed.javaClass.name shouldBe "kotlin.Result"
-        boxed.toString() shouldBe "Success(42)"
+        boxed.javaClass.name shouldEqual "kotlin.Result"
+        boxed.toString() shouldEqual "Success(42)"
 
         val verifyOutput = StringWriter()
         CheckClassAdapter.verify(
@@ -746,12 +764,16 @@ class SuspendRuntimeBackingTest {
         // pass through completely UNCHANGED (never box-impl'd) -- proven by reference identity, not just a
         // value comparison, matching evidence/62.2-01's own measured invokeSuspend shape.
         val suspendedHostBytes =
-            stubResultHostBytes(forwarder.hostInternalName, forwarder.hostName, forwarder.hostDescriptor) {
+            stubResultHostBytes(
+                forwarder.hostInternalName,
+                forwarder.hostName,
+                forwarder.hostDescriptor,
+            ) {
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("kotlin/coroutines/intrinsics/IntrinsicsKt"),
+                    JvmInternalName("kotlin/coroutines/intrinsics/IntrinsicsKt"),
                     NES("getCOROUTINE_SUSPENDED"),
-                    NES("()Ljava/lang/Object;"),
+                    Descriptor("()Ljava/lang/Object;"),
                     false,
                 )
             }

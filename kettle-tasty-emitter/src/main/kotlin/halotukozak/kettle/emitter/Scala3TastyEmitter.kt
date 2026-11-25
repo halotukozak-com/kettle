@@ -14,10 +14,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** A pickled source unit: the complete `.tasty` bytes and the 16 uuid bytes its carrier `.class` must hold. */
-class EmittedSourceUnit(
-    val unit: Scala3SourceUnit,
-    val tastyBytes: ByteArray,
-    val uuid: ByteArray,
+internal class EmittedSourceUnit(
+    internal val unit: Scala3SourceUnit,
+    internal val tastyBytes: ByteArray,
+    internal val uuid: ByteArray,
 )
 
 /**
@@ -32,9 +32,9 @@ class EmittedSourceUnit(
  * file kotlinc is about to emit would be overwritten. Patching is
  * [halotukozak.kettle.emitter.classfile.TastyAttributionPass]'s job, after compilation.
  */
-class Scala3TastyEmitter {
+public class Scala3TastyEmitter {
     /** Pickles [unit] into complete `.tasty` bytes plus the uuid its carrier class file must carry. */
-    fun emit(unit: Scala3SourceUnit): EmittedSourceUnit {
+    internal fun emit(unit: Scala3SourceUnit): EmittedSourceUnit {
         val names = NameTableWriter()
         val asts = Scala3TreePickler(names).pickle(unit)
         // The NameTableWriter-taking assemble/uuidBytes overloads are the ONLY sanctioned emission entry
@@ -63,8 +63,23 @@ class Scala3TastyEmitter {
      * sidecar after compilation, when the real class file exists, and deletes it — it never reaches a jar.
      */
     @IgnorableReturnValue
-    fun writeTo(
+    public fun writeTo(
         unit: Scala3SourceUnit,
+        outDir: Path,
+        createRootClassFile: Boolean,
+    ): List<Path> = writeTo(unit, RuntimeBackingSpec.allFor(unit), outDir, createRootClassFile)
+
+    /**
+     * Same as the three-argument [writeTo], but takes the unit's runtime-backing specs from the caller so a
+     * caller that also needs them (for example to count the sidecars it expects) computes them only once.
+     *
+     * @param specs must be exactly `RuntimeBackingSpec.allFor(unit)` for this same [unit]; one sidecar is
+     *   written per entry.
+     */
+    @IgnorableReturnValue
+    public fun writeTo(
+        unit: Scala3SourceUnit,
+        specs: List<RuntimeBackingSpec>,
         outDir: Path,
         createRootClassFile: Boolean,
     ): List<Path> {
@@ -95,15 +110,12 @@ class Scala3TastyEmitter {
             // `RuntimeBackingSpec` sidecar written below drives `RuntimeBackingPass` ->
             // `ModuleFacadeRuntimeBacking.apply` after kotlinc has run, which overwrites this placeholder with a
             // real `MODULE$` plus forwarder bodies.
-            unit.moduleClassPath?.let { relative ->
-                val moduleName = requireNotNull(unit.objectDef) {
-                    "moduleClassPath is derived from objectDef, so objectDef is non-null whenever moduleClassPath is"
-                }.moduleClassName
-                val path = outDir.resolve(relative)
+            unit.objectDef?.let { objectDef ->
+                val path = tastyPath.resolveSibling("${objectDef.moduleClassName}.class")
                 Files.write(
                     path,
                     KettleClassFileWriter.emptyClass(
-                        KettleClassFileWriter.internalName(unit.packageName, moduleName),
+                        KettleClassFileWriter.internalName(unit.packageName, objectDef.moduleClassName),
                     ),
                 )
                 add(path)
@@ -114,7 +126,7 @@ class Scala3TastyEmitter {
             // specs (e.g. PLAIN_ACCESSORS vs DEFAULT_FORWARD vs MODULE_FACADE) commonly target the same outer
             // class -- naming by rootInternalName alone let `Files.writeString` silently overwrite one spec's
             // sidecar with another's.
-            for (spec in RuntimeBackingSpec.allFor(unit)) {
+            for (spec in specs) {
                 val path = outDir.resolve(
                     "${spec.rootInternalName}.${RuntimeBackingSpec.sidecarKindTag(
                         spec,

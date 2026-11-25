@@ -48,7 +48,7 @@ val nestedClassifierFixtureJar: Path = Path.of(
     },
 )
 
-/** The v0.2 fidelity-reach fixture jar (`kettle.reach.*`), reachable as `-Dkettle.reachFixture.jar`
+/** The fidelity-reach fixture jar (`kettle.reach.*`), reachable as `-Dkettle.reachFixture.jar`
  * (`kettle-metadata-frontend/build.gradle.kts`). Carries `GRepo<T>`/`AppliedIntRepo` -- the real,
  * classpath-resolved generic-interface-override shape this file's own boxing-detection tests need. */
 val reachFixtureJar: Path = Path.of(

@@ -7,6 +7,7 @@ import halotukozak.kettle.metadata.metadataAnnotation
 import halotukozak.kettle.metadata.toKotlinMetadata
 import halotukozak.kettle.metadata.value
 import halotukozak.kettle.testkit.ConsumerJarOracle
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
 import halotukozak.kettle.util.catchToNull
@@ -15,11 +16,11 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeEmpty
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -39,7 +40,8 @@ private fun classNodeWithCodeOf(bytes: ByteArray): ClassNode = ClassNode().also 
 /** Every `.class` entry's raw bytes in [jar], keyed by its ZIP entry name (e.g. `"kotlinx/datetime/LocalDate.class"`). */
 private fun classEntriesOf(jar: Path): List<Pair<String, ByteArray>> = ZipFile(jar.toFile()).use { zip ->
     zip
-        .classFiles().names
+        .classFiles()
+        .names
         .map { name -> name to zip.getBytes(name).shouldNotBeNull() }
         .toList()
 }
@@ -151,7 +153,10 @@ class MultiFileClassGroundTruthTest {
         sb.appendLine("## FACADE -> PARTS (grouped by xs)")
         for ([facadeName, groupParts] in partsByFacade) {
             sb.appendLine("$facadeName:")
-            for ((val internalName, val sourceFile) in groupParts) sb.appendLine("  $internalName | SourceFile=$sourceFile")
+            for ((val internalName, val sourceFile) in groupParts) {
+                sb
+                    .appendLine("  $internalName | SourceFile=$sourceFile")
+            }
         }
 
         val differing = partsByFacade.filterValues { g -> g.map { it.sourceFile }.toSet().size > 1 }
@@ -219,7 +224,7 @@ class MultiFileClassGroundTruthTest {
         }
         val ldtDecoded = ldt.decoded as KotlinClassMetadata.MultiFileClassFacade
         val ldtParts = partsByFacade[ldt.internalName]?.map { it.internalName }?.toSet() ?: emptySet()
-        ldtParts shouldBe ldtDecoded.partClassNames.toSet()
+        ldtParts shouldEqual ldtDecoded.partClassNames.toSet()
         parts.forAll {
             (it.decoded as KotlinClassMetadata.MultiFileClassPart).facadeClassName.shouldNotBeEmpty()
         }
@@ -290,7 +295,8 @@ class MultiFileClassGroundTruthTest {
         val metadataAnn = withClue({ "$facadeEntryName carries no @Metadata" }) {
             skipCodeNode.metadataAnnotation()?.toKotlinMetadata().shouldNotBeNull()
         }
-        val decoded = KotlinClassMetadata.readLenient(metadataAnn)
+        val decoded = KotlinClassMetadata
+            .readLenient(metadataAnn)
             .shouldBeInstanceOf<KotlinClassMetadata.MultiFileClassFacade>()
         val partNames = decoded.partClassNames.toSet()
 
@@ -312,7 +318,9 @@ class MultiFileClassGroundTruthTest {
         val content = sb.toString()
         MultiFileEvidence.record("33-01-facade-forwarding", content)
 
-        withClue("expected at least one facade method to forward via INVOKESTATIC to one of its own d1 parts: $partNames") {
+        withClue(
+            "expected at least one facade method to forward via INVOKESTATIC to one of its own d1 parts: $partNames",
+        ) {
             forwardsToOwnPart.shouldBeTrue()
         }
     }
@@ -397,17 +405,20 @@ class MultiFileClassGroundTruthTest {
             "expected NO separate UtilsA.kt/UtilsB.kt KFileDecls after the merge, found: " +
                 fixture.module.files.map { it.fileName },
         ) {
-            fixture.module.files.filter {
-                it.fileName == NES("UtilsA.kt") ||
-                    it.fileName == NES("UtilsB.kt")
-            }.shouldBeEmpty()
+            fixture.module.files
+                .filter {
+                    it.fileName == NES("UtilsA.kt") ||
+                        it.fileName == NES("UtilsB.kt")
+                }.shouldBeEmpty()
         }
         val mergedUtils = withClue({
             "expected ONE merged Utils.kt KFileDecl, found: ${fixture.module.files.map { it.fileName }}"
         }) {
-            fixture.module.files.singleOrNull { it.fileName == NES("Utils.kt") }.shouldNotBeNull()
+            fixture.module.files
+                .singleOrNull { it.fileName == NES("Utils.kt") }
+                .shouldNotBeNull()
         }
-        mergedUtils.jvmFacadeInternalName shouldBe NES("kettle/core/Utils")
+        mergedUtils.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/core/Utils")
 
         // Every real multi-file-class facade (LocalDateTimeKt, DayOfWeekKt, MonthKt, LocalTimeKt, TimeZoneKt,
         // etc.) merges its parts into ONE KFileDecl, so no jvmFacadeInternalName group has >=2 members.

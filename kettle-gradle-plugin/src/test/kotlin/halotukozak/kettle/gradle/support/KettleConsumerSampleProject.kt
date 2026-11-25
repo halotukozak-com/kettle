@@ -224,6 +224,50 @@ object KettleConsumerSampleProject {
         "1;" +
         "99"
 
+    /** The Arrow release every module of the second-module build-tool tests runs at: the census release. */
+    val arrowCensusRelease: String
+        get() = System.getProperty("kettle.arrowRelease").shouldNotBeNull()
+
+    val ARROW_SECOND_MODULE_ARTIFACTS: List<String> = ["arrow-core", "arrow-fx-coroutines"]
+
+    /** Gradle variant-selects the JVM artifact, so the plain module names are enough. */
+    fun arrowSecondModuleCoordinates(): List<String> =
+        ARROW_SECOND_MODULE_ARTIFACTS.map { "io.arrow-kt:$it:$arrowCensusRelease" }
+
+    /** sbt and Mill have no variant selection, so they name the JVM artifacts directly. */
+    fun arrowSecondModuleJvmCoordinates(): List<String> =
+        ARROW_SECOND_MODULE_ARTIFACTS.map { "io.arrow-kt:$it-jvm:$arrowCensusRelease" }
+
+    const val ARROW_SECOND_MODULE_OBJECT: String = "ArrowSecondModuleConsumer"
+
+    /**
+     * Drives one emitted member of `arrow-core` (`Either.swap` and its `Left`/`Right` patterns) and one of
+     * `arrow-fx-coroutines` (the `ExitCase` subclasses), so the program only compiles when both derived jars,
+     * and the chain between them, are on the classpath.
+     */
+    val ARROW_SECOND_MODULE_SOURCE = """
+        package kettle.consumer.arrow
+
+        import arrow.core.Either
+        import arrow.fx.coroutines.ExitCase
+
+        object $ARROW_SECOND_MODULE_OBJECT {
+          def run(): String = {
+            val swapped: Either[Int, String] = Either.Right[Int](99).swap()
+            val coreResult = swapped match {
+              case Either.Left(v)  => v.toString
+              case Either.Right(_) => "right"
+            }
+            val failed: ExitCase = new ExitCase.Failure(new RuntimeException("boom"))
+            val cancelled: ExitCase = new ExitCase.Cancelled(new java.util.concurrent.CancellationException("c"))
+            val fxResult = List(failed, cancelled).map(_.getClass.getSimpleName).mkString(",")
+            coreResult + ";" + fxResult
+          }
+        }
+    """.trimIndent() + "\n"
+
+    const val ARROW_SECOND_MODULE_EXPECTED_RUN_OUTPUT: String = "99;Failure,Cancelled"
+
     /**
      * A Scala 3 consumer project applying `com.halotukozak.kettle.consumer` +
      * a NORMAL `implementation("io.arrow-kt:arrow-core:2.2.3")` (a real Maven Central dependency, NOT a
@@ -233,6 +277,10 @@ object KettleConsumerSampleProject {
     @IgnorableReturnValue
     fun writeArrow(
         projectDir: Path,
+        arrowCoordinates: List<String> = [ARROW_CORE_COORDINATE],
+        withGlue: Boolean = true,
+        consumerSource: String = arrowTransformConsumerSource,
+        consumerFileName: String = "ArrowTransformConsumer.scala",
         arrowGlueFixtureJar: Path = Path.of(
             withClue(
                 "kettle.arrowGlueFixture.jar is not set -- see tasks.test in kettle-gradle-plugin/build.gradle.kts",
@@ -245,8 +293,14 @@ object KettleConsumerSampleProject {
         scalaVersion: String = System.getProperty("kettle.scalaOracle.version").shouldNotBeNull(),
     ): Path {
         val repoUri = Path.of(testRepo).toUri().toString()
+        val arrowDependencyLines = arrowCoordinates.joinToString("\n                ") { "implementation(\"$it\")" }
+        val glueDependencyLine = if (withGlue) {
+            "\n                implementation(\"$FIXTURE_GROUP:$ARROW_GLUE_NAME:$ARROW_GLUE_VERSION\")"
+        } else {
+            ""
+        }
         val libsDir = Files.createDirectories(projectDir.resolve("libs"))
-        Files.copy(arrowGlueFixtureJar, libsDir.resolve("$ARROW_GLUE_NAME-$ARROW_GLUE_VERSION.jar"))
+        if (withGlue) Files.copy(arrowGlueFixtureJar, libsDir.resolve("$ARROW_GLUE_NAME-$ARROW_GLUE_VERSION.jar"))
 
         writeFile(
             projectDir.resolve("settings.gradle.kts"),
@@ -296,8 +350,7 @@ object KettleConsumerSampleProject {
             }
 
             dependencies {
-                implementation("$ARROW_CORE_COORDINATE")
-                implementation("$FIXTURE_GROUP:$ARROW_GLUE_NAME:$ARROW_GLUE_VERSION")
+                $arrowDependencyLines$glueDependencyLine
                 // Arrow declares kotlin-stdlib as an implementation (runtime-only) dependency, so it is
                 // absent from this consumer's compileClasspath -- but arrow-core's derived TASTY references
                 // kotlin.jvm.functions.FunctionN, which scalac must be able to see as a Java-interop class.
@@ -313,8 +366,8 @@ object KettleConsumerSampleProject {
         )
 
         writeFile(
-            projectDir.resolve("src/main/scala/kettle/consumer/arrow/ArrowTransformConsumer.scala"),
-            arrowTransformConsumerSource,
+            projectDir.resolve("src/main/scala/kettle/consumer/arrow/$consumerFileName"),
+            consumerSource,
         )
         return projectDir
     }

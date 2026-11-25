@@ -6,14 +6,15 @@ import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldContainClassEntry
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -55,7 +56,7 @@ class InnerClassConsumerProofTest {
         // Every front-end diagnostic must be located (never a silent, unlocated gap).
         d.frontEndDiagnostics.forAll { diag ->
             withClue("unlocated front-end diagnostic: $diag") {
-                (diag.location.fileName != NES("<unknown>") || diag.subject == "<module>").shouldBeTrue()
+                (diag.location.fileName != NES("<unknown>") || diag.subject.toString() == "<module>").shouldBeTrue()
             }
         }
     }
@@ -76,7 +77,7 @@ class InnerClassConsumerProofTest {
                 .filter { "Inner" in it.declarationName && "GInner" !in it.declarationName }
                 .map {
                     halotukozak.kettle.metadata.MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )
@@ -87,9 +88,9 @@ class InnerClassConsumerProofTest {
             withClue(
                 "Outer.Inner LOCATED SKIP: every diagnostic must name a real source file: $innerDiags skips=$innerSkips",
             ) {
-                innerDiags.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+                innerDiags.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
             }
-            reachFixtureJar shouldContainClassEntry "kettle/reach/Outer\$Inner"
+            reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/Outer\$Inner")
             println(
                 "[InnerClassConsumerProofTest] Outer.Inner LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}: $innerDiags skips=$innerSkips",
             )
@@ -118,7 +119,7 @@ class InnerClassConsumerProofTest {
         }
         val value = ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.InnerConsumer", "run")
         withClue("expected new Outer.Inner(o, 5).describe() == \"x:5\" on Scala ${ScalaOracle.scalaVersion}") {
-            value shouldBe "x:5"
+            value shouldEqual "x:5"
         }
         println("[InnerClassConsumerProofTest] Outer.Inner SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
     }
@@ -137,7 +138,7 @@ class InnerClassConsumerProofTest {
                 .filter { it.declarationName.toString().endsWith(".Inner") }
                 .map {
                     halotukozak.kettle.metadata.MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )
@@ -163,7 +164,7 @@ class InnerClassConsumerProofTest {
         val res = ConsumerJarOracle.compile(mapOf("TwoOutersConsumer.scala" to src), out, derived)
         res.shouldCompile()
         withClue("each Inner must keep its own distinct outer on Scala ${ScalaOracle.scalaVersion}") {
-            ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.TwoOutersConsumer", "run") shouldBe "a:1|b:2"
+            ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.TwoOutersConsumer", "run") shouldEqual "a:1|b:2"
         }
     }
 
@@ -189,7 +190,7 @@ class InnerClassConsumerProofTest {
                             "GenericOuter" in it.declarationName.toString()
                     }.map {
                         halotukozak.kettle.metadata.MetadataDiagnostic(
-                            it.declarationName.toString(),
+                            it.declarationName,
                             it.reason.toString(),
                             it.location,
                         )
@@ -230,7 +231,7 @@ class InnerClassConsumerProofTest {
             "expected new GenericOuter.View[String](g).label() + \"|\" + .seedValue() == " +
                 "\"view:seed|seed\" on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            value shouldBe "view:seed|seed"
+            value shouldEqual "view:seed|seed"
         }
         println(
             "[InnerClassConsumerProofTest] GenericOuter.View SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value",

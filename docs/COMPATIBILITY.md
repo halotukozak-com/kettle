@@ -9,10 +9,10 @@ which line it is testing against.
 
 | Kotlin line | Kind | Scala 3 versions | Consumer-side (derive from a published jar) | Author-side compiler plugin |
 |---|---|---|---|---|
-| `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven construct categories | tested in this repository via kctfork `0.4.1`: 579 run, 0 failures, 57 not applicable (construct absent on this line), 17 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published, see below |
-| `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 593 run, 0 failures, 57 not applicable (construct absent on this line), 3 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published |
-| `2.1.21` | representative line (2.1.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.7.1`: 598 run, 65 not applicable (construct absent on this line), 3 not supported (K1 behavioural), 0 files not compiled; not yet published |
-| `2.2.21` | representative line (2.2.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.9.0`, with `-Xcontext-parameters` passed: 629 run, 1 not applicable (construct absent on this line), 3 not supported (K1 behavioural), 33 not supported (vendored Arrow's `holdsIn` contract needs a compiler flag the harness does not thread), 0 files not compiled; not yet published |
+| `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven construct categories | tested in this repository via kctfork `0.4.1`: 596 run, 0 failures, 57 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published, see below |
+| `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 593 run, 0 failures, 57 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published |
+| `2.1.21` | representative line (2.1.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.7.1`: 598 run, 65 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 0 files not compiled; not yet published |
+| `2.2.21` | representative line (2.2.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.9.0`, with `-Xcontext-parameters` passed: 629 run, 1 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 33 not supported (vendored Arrow's `holdsIn` contract needs a compiler flag the harness does not thread), 0 files not compiled; not yet published |
 | `2.3.21` | representative line (2.3.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch), with `-Xcontext-parameters` passed: 665 run, 1 not applicable (construct absent on this line), 0 files not compiled; not yet published |
 | `2.4.21` | representative line (2.4.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0` (forced to the exact `2.4.21` patch): 666 run, nothing not applicable, nothing not supported, 0 files not compiled; not yet published |
 | `2.5.0-Beta2` | current line (Kettle's own build version) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0`: full suite (666), nothing not applicable, nothing not supported; published (see the in-process compiler note below) |
@@ -46,13 +46,13 @@ CI runs three Scala 3 legs, generated from `kettleScalaPushLegs` in `gradle.prop
 
 - **`3.3.9`, the TASTy floor leg** (the newest 3.3.x patch; the leg is not pinned to 3.3.8 itself). It is the only
   CI check that Kettle's TASTy 28.3-0 output is accepted by the Scala 3.3 compiler line, the oldest one Kettle
-  targets. It runs the plugin, testkit, runtime and Gradle-plugin suites and the consumer showcase, not the six
-  Kotlin-line jobs.
-- **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs; the Kotlin-line table above is
-  measured on this leg.
-- **`3-next`.** The newest Scala 3 release on Maven Central above the LTS, resolved when the run starts. It is
-  a blocking leg: a failure there fails the run like any other leg. It tracks whatever release is newest, so it is not a
-  pinned support statement.
+  targets. On every push it runs the same jobs as the other legs, including the six Kotlin-line jobs; pull requests
+  skip it.
+- **`3.9.0`, the LTS leg.** The full suite plus the six frozen-Kotlin-line jobs. It is the only leg pull requests
+  run, and the run counts in the Kotlin-line table above are recorded on it.
+- **`3.10.1`, the newest release leg.** The newest Scala 3 release the repository has been checked against,
+  pinned in `kettleScalaPushLegs` so that a new release candidate cannot turn the run red unannounced. It is a
+  blocking leg: a failure there fails the run like any other leg. It is moved forward by editing the pin.
 
 Manually triggered nightly builds (3.3, 3.9, main) make no claim either.
 
@@ -64,11 +64,11 @@ already dropped, the behaviour they exercise; JUnit reports each as skipped with
 |---|---|---|
 | Multi-source extension overloads (3 fixtures, `minScalaVersion=3.4`) | SIP-54 overloads exist from Scala 3.4 and were never backported to 3.3.x | the `3.3.9` floor leg |
 | Multi-file facade statics reachable (1 fixture, `minScalaVersion=3.10`) | Java statics inherited from a superclass resolve from Scala 3.10 | `3.3.9` and `3.9.0` |
-| Multi-file facade statics blocked (1 fixture, `maxScalaVersion=3.9`) | pins the limitation that exists only up to 3.9 | `3-next` once it resolves to 3.10 or newer |
+| Multi-file facade statics blocked (1 fixture, `maxScalaVersion=3.9`) | pins the limitation that exists only up to 3.9 | `3.10.1` |
 
 Nothing else in the Scala legs is gated by version, so the other cases run on all three legs.
 
-Every cell above is a real test run on every CI build, not a claim read off release notes.
+Every cell above is a real test run on every push to `main`, not a claim read off release notes.
 
 ## What "representative line" means
 
@@ -121,15 +121,17 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
   context-parameter derive test is a `CONSTRUCT-ABSENT` ledger entry and its plugin-derive fixture
   `resultvc-result-context-receiver-executes-from-a-real-scala-call` is reported SKIPPED. The remaining Result
   receiver shapes (generic, plain, function-typed, member) run and pass on both lines.
-- Scala 3 versions other than the one in the table above are not tested.
+- Scala 3 versions other than the three legs listed under "Scala 3 legs" (`3.3.9`, `3.9.0`, `3.10.1`) are not tested. The Kotlin-line table above is measured on the `3.9.0` leg only.
 
 ## Real-world validation
 
 Kettle is validated against real Arrow on both delivery paths:
 
-- **Author-side**: a pinned subset of real `arrow-core` source (Arrow 2.2.3), vendored at
-  `kettle-compiler-plugin/src/test/resources/arrow/` with full provenance in that directory's
-  [`ARROW-PIN.md`](../kettle-compiler-plugin/src/test/resources/arrow/ARROW-PIN.md).
+- **Author-side**: a pinned subset of real `arrow-core` source (Arrow 2.2.3, commit `5b3db44`), fetched at
+  test time by `:kettle-compiler-plugin:prepareArrowSources`. The pin is `kettleArrowPin` in `gradle.properties`;
+  the 28 files used are listed in
+  [`arrow-sources.manifest`](../kettle-compiler-plugin/arrow-sources.manifest). The tests fetch Apache-2.0 `arrow-core`
+  sources and nothing is redistributed.
   [`examples/feature-showcase/`](../examples/feature-showcase/README.md) demonstrates every shipped Kotlin construct
   end to end (real kotlinc, real Kettle plugin, real `scalac`, real JVM execution).
 - **Consumer-side**: real `io.arrow-kt:arrow-core:2.2.3` from Maven Central, with no Kettle anywhere in Arrow's own
@@ -146,8 +148,8 @@ per-construct tables are in [`guide/supported.md`](guide/supported.md) and
 [`guide/feature-parity.md`](guide/feature-parity.md).
 
 What it cannot do yet is listed in [`guide/feature-parity.md`](guide/feature-parity.md).
-[`ARROW-COVERAGE-BASELINE.md`](../kettle-compiler-plugin/src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md) is the
-measured, per-construct list for the vendored Arrow subset (a ratcheted regression test, not only documentation).
+[`ARROW-COVERAGE-BASELINE.md`](../kettle-compiler-plugin/src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md) is the
+measured, per-construct list for the pinned Arrow subset (a ratcheted regression test, not only documentation).
 
 Run it yourself:
 
@@ -158,17 +160,18 @@ cd examples/feature-showcase && ./run.sh
 
 ## How CI runs the matrix
 
-CI runs one `build` job per distinct Scala 3 version among `kettleScalaLtsVersion`/`kettleScalaLatestVersion`.
-Each job runs:
+The Scala 3 legs are generated from `kettleScalaPushLegs` in `gradle.properties` (see "Scala 3 legs" above). The
+main jobs per leg are:
 
-```
-./gradlew build :kettle-compiler-plugin:testKt19 :kettle-compiler-plugin:testKt20 :kettle-compiler-plugin:testKt21 :kettle-compiler-plugin:testKt22 :kettle-compiler-plugin:testKt23 :kettle-compiler-plugin:testKt24 --continue -PscalaTestVersion=<version>
-```
+- `build`: compiles everything, including the six older-line test source sets (`testKt19Classes` through
+  `testKt24Classes`).
+- `plugin on Kotlin X`: runs the plugin suite on one older Kotlin line (`testKt19` through `testKt24`).
+- `test-plugin` and `test-rest`: run the current-line plugin suite and the remaining module suites.
 
-`build` covers the consumer-side fixtures and the current-line plugin suite; the six extra tasks cover the
-plugin suite on every older line. So every Kotlin line meets every Scala 3 version without a separate Kotlin
-job axis. Locally, `./gradlew :kettle-compiler-plugin:testAllKotlinLines` runs the default suite and all six
-line suites in one invocation.
+On pushes, schedules and manual runs every job runs on every Scala 3 leg. On pull requests only the primary leg
+runs, so a pull request does not exercise the `3.3.9` floor or `3.10.1` legs; those run once the change is on
+`main`. Locally, `./gradlew :kettle-compiler-plugin:testAllKotlinLines` runs the default suite and all six line
+suites in one invocation.
 
 ## Where the versions come from
 

@@ -17,11 +17,11 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -276,7 +276,9 @@ class KotlinxDatetimeConsumerProofTest {
             ldtDecoded.shouldBeInstanceOf<KotlinClassMetadata.MultiFileClassFacade>()
         }
         val ldtParts = partsByFacade["kotlinx/datetime/LocalDateTimeKt"].orEmpty()
-        withClue("expected LocalDateTimeKt to have >=2 parts; observed=${ldtParts.map { it.internalName }}\n\n$content") {
+        withClue(
+            "expected LocalDateTimeKt to have >=2 parts; observed=${ldtParts.map { it.internalName }}\n\n$content",
+        ) {
             ldtParts.size shouldBeGreaterThanOrEqual 2
         }
         withClue(
@@ -291,10 +293,14 @@ class KotlinxDatetimeConsumerProofTest {
 
         val localDateKt = facts.single { it.internalName == "kotlinx/datetime/LocalDateKt" }
         val localDateJvmKt = facts.single { it.internalName == "kotlinx/datetime/LocalDateJvmKt" }
-        withClue("expected LocalDateKt to decode as an ordinary FileFacade (k=2, Shape B), observed=${localDateKt.decoded}\n\n$content") {
+        withClue(
+            "expected LocalDateKt to decode as an ordinary FileFacade (k=2, Shape B), observed=${localDateKt.decoded}\n\n$content",
+        ) {
             localDateKt.decoded.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
         }
-        withClue("expected LocalDateJvmKt to decode as an ordinary FileFacade (k=2, Shape B), observed=${localDateJvmKt.decoded}\n\n$content") {
+        withClue(
+            "expected LocalDateJvmKt to decode as an ordinary FileFacade (k=2, Shape B), observed=${localDateJvmKt.decoded}\n\n$content",
+        ) {
             localDateJvmKt.decoded.shouldBeInstanceOf<KotlinClassMetadata.FileFacade>()
         }
     }
@@ -380,7 +386,7 @@ class KotlinxDatetimeConsumerProofTest {
             $$"no other UtcOffset$package.UtcOffset overload and no UtcOffsetJvm$package entry may be skipped" +
                 "\n\n$content",
         ) {
-            utcOffsetEntries.filter { $$"UtcOffset$package.UtcOffset:" in it } shouldBe occupiedApplyRefusals
+            utcOffsetEntries.filter { $$"UtcOffset$package.UtcOffset:" in it } shouldEqual occupiedApplyRefusals
         }
     }
 
@@ -476,7 +482,7 @@ class KotlinxDatetimeConsumerProofTest {
                 tmp.resolve("out-dow"),
                 "kettle.consumer.datetime.DayOfWeekConsumer",
                 "run",
-            ) shouldBe "MONDAY"
+            ) shouldEqual "MONDAY"
         }
     }
 
@@ -593,20 +599,22 @@ class KotlinxDatetimeConsumerProofTest {
             "expected real JVM execution of LocalDate(2024,1,1).atStartOfDayIn(TimeZone.of(\"UTC\")) to return " +
                 "2024-01-01T00:00:00Z on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            zonedOutcome?.getOrThrow() shouldBe "2024-01-01T00:00:00Z"
+            zonedOutcome?.getOrThrow() shouldEqual "2024-01-01T00:00:00Z"
         }
         withClue(
             "expected real JVM execution of LocalDateTime(2024,1,1,12,0,0,0).toInstant(TimeZone.of(\"UTC\")) to " +
                 "return 2024-01-01T12:00:00Z on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            instantOutcome?.getOrThrow() shouldBe "2024-01-01T12:00:00Z"
+            instantOutcome?.getOrThrow() shouldEqual "2024-01-01T12:00:00Z"
         }
 
         // Anti-vacuity: the compiled source really references both targets, and no runtime-backing skip
         // mentions the OverloadMarker/youShallNotPass sentinel this method proves is no longer needed.
         src shouldContain "atStartOfDayIn"
         src shouldContain "toInstant"
-        withClue("expected zero runtime-backing skip mentioning OverloadMarker/youShallNotPass; full skipped list: ${d.skipped}") {
+        withClue(
+            "expected zero runtime-backing skip mentioning OverloadMarker/youShallNotPass; full skipped list: ${d.skipped}",
+        ) {
             overloadMarkerSkips.shouldBeEmpty()
         }
     }
@@ -709,7 +717,7 @@ class KotlinxDatetimeConsumerProofTest {
             "expected real JVM execution of Instant.Companion.fromEpochSeconds(1704110400L, 0) to return " +
                 "2024-01-01T12:00:00Z on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            fixedOutcome?.getOrThrow() shouldBe "2024-01-01T12:00:00Z"
+            fixedOutcome?.getOrThrow() shouldEqual "2024-01-01T12:00:00Z"
         }
     }
 
@@ -765,22 +773,16 @@ class KotlinxDatetimeConsumerProofTest {
         val rootCause = runtimeException?.cause
 
         val verdict = when {
-            !result.success -> {
-                "UNREACHABLE AT COMPILE TIME"
-            }
+            !result.success -> "UNREACHABLE AT COMPILE TIME"
 
-            outcome != null && outcome.isSuccess -> {
-                "REACHABLE -- real value returned: ${outcome.getOrNull()}"
-            }
+            outcome != null && outcome.isSuccess -> "REACHABLE -- real value returned: ${outcome.getOrNull()}"
 
             runtimeException != null -> {
                 "UNREACHABLE AT RUNTIME -- ${runtimeException::class.qualifiedName} wrapping " +
                     "${rootCause?.javaClass?.name}: ${rootCause?.message}"
             }
 
-            else -> {
-                "UNEXPECTED STATE"
-            }
+            else -> "UNEXPECTED STATE"
         }
 
         // Record EVERYTHING before any assertion -- a red run must never destroy its own evidence.
@@ -820,13 +822,13 @@ class KotlinxDatetimeConsumerProofTest {
                     "expected the measured reflective-invoke wrapper exception, got " +
                         "${runtimeException::class.qualifiedName}\n\n$content",
                 ) {
-                    runtimeException::class.qualifiedName shouldBe "java.lang.reflect.InvocationTargetException"
+                    runtimeException::class.qualifiedName shouldEqual "java.lang.reflect.InvocationTargetException"
                 }
                 withClue(
                     "expected the measured NoSuchMethodError root cause, got ${rootCause?.javaClass?.name}: " +
                         "${rootCause?.message}\n\n$content",
                 ) {
-                    rootCause?.javaClass?.name shouldBe "java.lang.NoSuchMethodError"
+                    rootCause?.javaClass?.name shouldEqual "java.lang.NoSuchMethodError"
                 }
                 withClue(
                     "expected the measured mangled-name NoSuchMethodError message fragment " +
@@ -840,7 +842,7 @@ class KotlinxDatetimeConsumerProofTest {
 
             else -> {
                 withClue("expected the measured real value if plus/minus turns out reachable\n\n$content") {
-                    outcome?.getOrNull() shouldBe "2024-01-01T12:00:05Z|2024-01-01T11:59:55Z"
+                    outcome?.getOrNull() shouldEqual "2024-01-01T12:00:05Z|2024-01-01T11:59:55Z"
                 }
             }
         }

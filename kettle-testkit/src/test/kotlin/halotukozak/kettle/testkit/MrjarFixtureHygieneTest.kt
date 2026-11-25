@@ -4,9 +4,9 @@ import halotukozak.kettle.testkit.testing.shouldBeFreeOfKettleMarkers
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets
@@ -69,6 +69,6 @@ class MrjarFixtureHygieneTest {
         val versioned = ZipFile(mrjarFixtureJarPath.toFile()).getBytes(versionedEntry).shouldNotBeNull()
         // The fixture-generation task duplicates the same compiled bytes.
         println("[MrjarFixtureHygieneTest] Coupon.class base size=${base.size}, versions/9 size=${versioned.size}")
-        versioned shouldBe base
+        versioned.toList() shouldEqual base.toList()
     }
 }

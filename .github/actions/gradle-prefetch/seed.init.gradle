@@ -1,0 +1,26 @@
+// CI-only: a nested TestKit build resolves every external plugin and library from the prefetched seed directory
+// (KETTLE_MAVEN_SEED_REPO) and from nowhere else. The seed repository is exclusive for every group except the ones
+// the tests publish themselves, so a file the seed lacks fails the build instead of falling through to the plugin
+// portal or the Maven Central mirror. Passed with -I to nested builds only (CiMirror.kt), instead of the mirror script:
+// Gradle rejects the mirror's buildscript repository next to exclusive content. The runner's own builds never see it.
+def seed = System.getenv('KETTLE_MAVEN_SEED_REPO')
+if (seed) {
+    def seedUri = new File(seed).toURI()
+    def external = '(?!(com\\.halotukozak|com\\.example)(\\..*)?$).*'
+    def addSeed = { repositories ->
+        repositories.exclusiveContent {
+            forRepository { repositories.maven { name = 'kettleSeed'; url = seedUri } }
+            filter { includeGroupByRegex(external) }
+        }
+    }
+    beforeSettings { settings ->
+        addSeed(settings.pluginManagement.repositories)
+        addSeed(settings.dependencyResolutionManagement.repositories)
+    }
+    allprojects { project ->
+        // a project that declares repositories ignores the settings-level ones, so it needs the seed itself
+        project.afterEvaluate {
+            if (!project.repositories.isEmpty()) addSeed(project.repositories)
+        }
+    }
+}

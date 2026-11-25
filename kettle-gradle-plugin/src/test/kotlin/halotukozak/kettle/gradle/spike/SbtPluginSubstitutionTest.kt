@@ -8,8 +8,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -46,7 +46,7 @@ class SbtPluginSubstitutionTest {
 
         val projectDir = Files.createDirectories(temp.resolve("project"))
 
-        // The TASTY-only discriminator (measured in v0.3, KettleConsumerSampleProject.transformConsumerSource)
+        // The TASTY-only discriminator (see KettleConsumerSampleProject.transformConsumerSource)
         // plus a `@main`-style entry point that prints a value only reachable by actually running
         // TransformConsumer.run -- rung-3 (real forked JVM) evidence, never .compile().success alone.
         val transformSource = """
@@ -189,7 +189,7 @@ class SbtPluginSubstitutionTest {
             appendLine(compileResult.output)
             appendLine("--- sbt run output ---")
             appendLine(runResult.output)
-            appendLine("SBT-01 both-scope substitution + rung-3 execution: PASS")
+            appendLine("both-scope substitution + rung-3 execution: PASS")
         }
         ExternalLauncher.recordDeliveryEvidence("27-02-sbt01-run-output.txt", runOutputEvidence)
     }
@@ -234,7 +234,7 @@ private fun assertSubstitutedClasspath(
         "[$scopeName] kotlin-stdlib entries must be byte-identical to the probe jar -- " +
             "KotlinJarClassifier.isKotlinRuntimeJar must pass them through unchanged",
     ) {
-        kotlinStdlibEntries.forAll { LocalMavenRepoFixture.sha256(Path.of(it)) shouldBe kotlinStdlibSha256 }
+        kotlinStdlibEntries.forAll { LocalMavenRepoFixture.sha256(Path.of(it)) shouldEqual kotlinStdlibSha256 }
     }
 
     TOOL_LEAK_DENYLIST.forAll { denied ->

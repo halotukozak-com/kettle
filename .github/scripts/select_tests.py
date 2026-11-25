@@ -1,13 +1,21 @@
-"""Decides which CI jobs a pull request needs from the paths it changes; every doubt selects everything."""
+"""Decides which CI jobs a run needs: a pull request from the paths it changes, a push without the groups deferred to the nightly."""
 
 import argparse
 import re
 import subprocess
 import sys
 
-JOBS = ["lint", "build", "test-kt", "test-plugin", "test-rest", "test-gradle-plugin", "showcase"]
+JOBS = ["lint", "build", "test-kt", "test-plugin", "test-rest", "test-gradle-plugin", "showcase", "test-launchers"]
 REPORT_PRODUCERS = ["test-kt", "test-plugin", "test-rest", "test-gradle-plugin"]
+# test-launchers takes about half an hour, so a pull request selects it only through the sbt and Mill plugin rows and EVERYTHING
+# leaves it out. Push, schedule and manual runs add it, so the launcher classes also run on main.
 EVERYTHING = frozenset(REPORT_PRODUCERS + ["showcase"])
+EVERYTHING_ON_MAIN = EVERYTHING | {"test-launchers"}
+# What the launcher job downloads before it starts is an input of that job: a change to it runs the job on a pull request.
+EVERYTHING_AND_LAUNCHERS = EVERYTHING_ON_MAIN
+# A push to main skips these groups; the nightly schedule and manual dispatch still run them.
+PUSH_DEFERRED = ("test-kt", "test-gradle-plugin")
+PUSH_TESTS = EVERYTHING_ON_MAIN - set(PUSH_DEFERRED)
 NOTHING = frozenset()
 
 
@@ -26,19 +34,26 @@ RULES = [
     ("buildSrc/**", EVERYTHING),
     ("kettle-util/src/test/**", jobs("test-rest")),
     ("kettle-util/**", EVERYTHING),
+    (".github/actions/*-prefetch/**", EVERYTHING_AND_LAUNCHERS),
+    (".github/tool-pins/**", EVERYTHING_AND_LAUNCHERS),
+    (".github/scripts/prefetch_pins.py", EVERYTHING_AND_LAUNCHERS),
+    (".github/scripts/test_prefetch_pins.py", EVERYTHING_AND_LAUNCHERS),
+    (".github/scripts/run_without_network.sh", EVERYTHING_AND_LAUNCHERS),
+    (".github/scripts/test_run_without_network.py", EVERYTHING_AND_LAUNCHERS),
     (".github/**", EVERYTHING),
     ("scripts/**", EVERYTHING),
     ("kettle-*/build.gradle.kts", EVERYTHING),
+    # Read by the build: jar packaging (LICENSE, NOTICE), ktlint, scalafmt and detekt (the rest).
+    ("LICENSE*", EVERYTHING),
+    ("NOTICE", EVERYTHING),
+    (".editorconfig", EVERYTHING),
+    (".scalafmt.conf", EVERYTHING),
+    ("config/**", EVERYTHING),
     ("docs/**", NOTHING),
     ("*.md", NOTHING),
     (".planning/**", NOTHING),
     ("renovate.json", NOTHING),
-    (".editorconfig", NOTHING),
-    ("config/**", NOTHING),
-    ("LICENSE*", NOTHING),
-    ("NOTICE", NOTHING),
     (".gitignore", NOTHING),
-    (".scalafmt.conf", NOTHING),
     ("examples/**", jobs("showcase")),
     ("kettle-testkit/src/main/**", jobs(*REPORT_PRODUCERS)),
     ("kettle-testkit/src/testFixtures/**", jobs(*REPORT_PRODUCERS)),
@@ -59,9 +74,10 @@ RULES = [
     ("kettle-compiler-plugin/**", jobs("test-plugin", "test-kt", "test-gradle-plugin", "showcase")),
     ("kettle-gradle-plugin/src/main/**", jobs("test-gradle-plugin", "showcase")),
     ("kettle-gradle-plugin/**", jobs("test-gradle-plugin")),
-    ("kettle-sbt-plugin/**", jobs("test-gradle-plugin")),
-    ("kettle-mill-plugin/**", jobs("test-gradle-plugin")),
+    ("kettle-sbt-plugin/**", jobs("test-gradle-plugin", "test-launchers")),
+    ("kettle-mill-plugin/**", jobs("test-gradle-plugin", "test-launchers")),
     ("kettle-runtime/**", jobs("test-plugin", "test-kt", "test-rest")),
+    ("kettle-runtime-reflect/**", jobs("test-plugin", "test-kt", "test-rest")),
     ("kettle-coroutines-runtime/**", jobs("test-rest")),
 ]
 
@@ -101,30 +117,39 @@ def matching_rule(path):
     return None
 
 
-def to_flags(tests):
+def to_flags(tests, deferred=()):
+    producers = [job for job in REPORT_PRODUCERS if job not in deferred]
     flags = {"lint": True, "build": bool(tests)}
     flags.update({job: job in tests for job in JOBS[2:]})
-    flags["collect-reports"] = all(job in tests for job in REPORT_PRODUCERS)
+    flags["collect-reports"] = all(job in tests for job in producers)
     return flags
 
 
 def explain(event, paths):
+    if event == "push":
+        return to_flags(PUSH_TESTS, PUSH_DEFERRED), f"event push runs everything except {', '.join(PUSH_DEFERRED)}, deferred to the nightly"
     if event != "pull_request":
-        return to_flags(EVERYTHING), f"event {event} runs everything"
+        return to_flags(EVERYTHING_ON_MAIN), f"event {event} runs everything"
     paths = normalise(paths)
     if not paths:
         return to_flags(EVERYTHING), "no changed paths"
     tests = set()
     used = set()
+    everything_reason = None
     for path in paths:
         rule = matching_rule(path)
         if rule is None:
-            return to_flags(EVERYTHING), f"unmapped path {path}"
+            everything_reason = everything_reason or f"unmapped path {path}"
+            tests |= EVERYTHING
+            continue
         glob, selection = rule
         if selection == EVERYTHING:
-            return to_flags(EVERYTHING), f"rule {glob} matches everything for {path}"
+            everything_reason = everything_reason or f"rule {glob} matches everything for {path}"
         tests |= selection
         used.add(glob)
+    if everything_reason:
+        # A path that selects everything must not drop a job another changed path asks for (the launcher job).
+        return to_flags(tests), everything_reason
     return to_flags(tests), f"selected by {len(used)} rules"
 
 
@@ -144,7 +169,7 @@ def changed_paths(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--event", required=True, help="GitHub event name; only pull_request narrows")
+    parser.add_argument("--event", required=True, help="GitHub event name; pull_request narrows by path, push leaves out the deferred groups")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--paths-file", help="file with one changed path per line")
     source.add_argument("--git-range", help="BASE...HEAD range passed to git diff --name-only")

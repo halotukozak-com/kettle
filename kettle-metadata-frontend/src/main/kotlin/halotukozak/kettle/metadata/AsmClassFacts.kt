@@ -1,13 +1,19 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
+import halotukozak.kettle.util.toNonEmptyOrNull
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.signature.SignatureReader
 import org.objectweb.asm.signature.SignatureVisitor
 import org.objectweb.asm.tree.AbstractInsnNode
 import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.FieldInsnNode
 import org.objectweb.asm.tree.InsnNode
 import org.objectweb.asm.tree.IntInsnNode
 import org.objectweb.asm.tree.InvokeDynamicInsnNode
@@ -23,11 +29,11 @@ import org.objectweb.asm.tree.TypeInsnNode
  * see `JvmSignatureFacts.kt`. [permittedSubclassesOf] feeds `KClassDecl.permittedSubclasses`, cross-checked
  * against `@Metadata`'s own sealed-subclass list by the mapper.
  */
-object AsmClassFacts {
+internal object AsmClassFacts {
     /** [outerInternalName] the enclosing class's own JVM internal name; [innerSimpleName] the nested
      * class's simple name (`null` for a local/anonymous entry); [isStatic] whether the nesting is static. */
-    data class Nesting(
-        val outerInternalName: String,
+    internal data class Nesting(
+        val outerInternalName: JvmInternalName,
         val innerSimpleName: String?,
         val isStatic: Boolean,
     )
@@ -35,20 +41,20 @@ object AsmClassFacts {
     /** The `InnerClasses` entry whose `.name` is this class's own internal name — `null` for a top-level
      * class (no matching entry) or a local/anonymous class (a matching entry with a `null` `.outerName`,
      * which this front-end does not model as nesting). */
-    fun nestingOf(node: ClassNode): Nesting? = nullable {
+    internal fun nestingOf(node: ClassNode): Nesting? = nullable {
         val entry = node.innerClasses?.firstOrNull { it.name == node.name }.nn()
         val outerName = entry.outerName.nn()
-        Nesting(outerName, entry.innerName, entry.isStatic)
+        Nesting(JvmInternalName(outerName), entry.innerName, entry.isStatic)
     }
 
     /** Every nested/inner class's own internal name found in this class's `InnerClasses` table — the fallback
      * `KEnumEntry.hasBodyOverride` reads when `@Metadata` cannot distinguish a bodied enum entry. */
-    fun innerClassNamesOf(node: ClassNode): List<String> = node.innerClasses.orEmpty().map { it.name }
+    internal fun innerClassNamesOf(node: ClassNode): List<String> = node.innerClasses.orEmpty().map { it.name }
 
     /** The `PermittedSubclasses` attribute (JEP 409, Java 17+), or an empty list when absent — never throws.
      * Feeds `KClassDecl.permittedSubclasses`, cross-checked against `@Metadata`'s own sealed-subclass list
      * by the mapper. */
-    fun permittedSubclassesOf(node: ClassNode): List<String> = node.permittedSubclasses.orEmpty()
+    internal fun permittedSubclassesOf(node: ClassNode): List<String> = node.permittedSubclasses.orEmpty()
 
     /**
      * Whether the host method [jvmName]`[descriptor]` (or any of its `$default` variants) in the class [bytes]
@@ -56,78 +62,189 @@ object AsmClassFacts {
      * instantiates one of the class's own nested classes counts too: kotlinc regenerates such a class at each
      * inlining and its original may carry markers of its own. Reads the code that [MetadataReader] skips.
      */
-    fun hostHoldsReifiedMarker(
+    internal fun hostHoldsReifiedMarker(
         bytes: ByteArray,
-        jvmName: String,
-        descriptor: String
+        jvmName: NonEmptyString,
+        descriptor: Descriptor,
     ): Boolean? {
         val node = ClassNode().also {
             ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
         }
-        val host = node.methods.firstOrNull { it.name == jvmName && it.desc == descriptor } ?: return null
+        val host =
+            node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
+                ?: return null
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
-        return (listOf(host) + variants).any { it.callsReifiedMarker(node.name) }
+        return (listOf(host) + variants).any { it.callsReifiedMarker(JvmInternalName(node.name)) }
     }
 
     /**
      * Whether every `reifiedOperationMarker` in the host method [jvmName]`[descriptor]` is an is-check, as-cast
-     * or class-literal marker (kinds 3, 1, 4), the host has no `$default` sibling and uses no `invokedynamic`
-     * other than string concatenation; `false` when the method is not in the class.
+     * or class-literal marker (kinds 3, 1, 4) and uses no `invokedynamic` other than string concatenation, in the
+     * host and in every `$default` sibling; `false` when the method is not in the class.
      *
      * A class of the host's own that the host instantiates (a regenerated object or crossinline lambda) must be
-     * readable through [classBytes] and clonable with a type argument held in a field: a suspend lambda, a class
-     * whose superclass is generic in a type variable and a singleton lambda are not, and the same checks apply to
-     * every class such a class instantiates in turn.
+     * readable through [classBytes] and clonable with a type argument held in a field: a class whose superclass is
+     * generic in a type variable, a singleton lambda and a coroutine state machine that is not a plain suspend
+     * lambda are not, and the same checks apply to every class such a class instantiates in turn. A suspend lambda
+     * (`SuspendLambda`) is clonable when it has exactly one constructor and, if it has a `create`, that `create`
+     * instantiates no class of the host's family but the lambda itself.
      */
-    fun reifiedMarkersAreSimple(
+    internal fun reifiedMarkersAreSimple(
         bytes: ByteArray,
-        jvmName: String,
-        descriptor: String,
-        classBytes: (String) -> ByteArray? = { null },
+        jvmName: NonEmptyString,
+        descriptor: Descriptor,
+        classBytes: (JvmInternalName) -> ByteArray? = { null },
     ): Boolean {
         val node = readNode(bytes)
-        val host = node.methods.firstOrNull { it.name == jvmName && it.desc == descriptor } ?: return false
-        val hasDefaultVariant = node.methods.any { it.name == "$jvmName\$default" }
-        return !hasDefaultVariant &&
-            host.instructions.all { insn -> insn.isSimpleForClassVariant(node.name, classBytes) }
+        val host =
+            node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
+                ?: return false
+        val variants = node.methods.filter { it.name == "$jvmName\$default" }
+        return (listOf(host) + variants).all { method ->
+            method.instructions.all { insn ->
+                insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes)
+            }
+        } && host.suspendCallsOnlyInTailPosition()
     }
+
+    /**
+     * The reified type parameters named by a `typeOf` marker (kind 6) of the host method [jvmName]`[descriptor]`, of
+     * its `$default` siblings or of a class of the host's own that they instantiate, transitively and readable through
+     * [classBytes], in first-appearance order; the nullable spelling `T?` names `T`. Empty when the method is not in
+     * the class.
+     */
+    internal fun reifiedTypeOfParameters(
+        bytes: ByteArray,
+        jvmName: NonEmptyString,
+        descriptor: Descriptor,
+        classBytes: (JvmInternalName) -> ByteArray? = { null },
+    ): List<NonEmptyString> {
+        val node = readNode(bytes)
+        val host =
+            node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
+                ?: return emptyList()
+        val variants = node.methods.filter { it.name == "$jvmName\$default" }
+        val owner = JvmInternalName(node.name)
+        val hostMethods = listOf(host) + variants
+        val visited = mutableSetOf<JvmInternalName>()
+        val nestedNames = hostMethods
+            .flatMap { it.instantiatedFamily(owner) }
+            .flatMap { nestedTypeOfNames(JvmInternalName(it), owner, classBytes, visited) }
+        return (typeOfNames(hostMethods) + nestedNames).distinct()
+    }
+
+    private fun typeOfNames(methods: List<MethodNode>): List<NonEmptyString> = methods
+        .flatMap { method -> method.instructions.filterIsInstance<MethodInsnNode>() }
+        .filter { it.isReifiedMarker() && it.markerKind() == TYPE_OF_MARKER_KIND }
+        .mapNotNull { it.markerName()?.removeSuffix("?")?.toNonEmptyOrNull() }
+
+    private fun nestedTypeOfNames(
+        name: JvmInternalName,
+        owner: JvmInternalName,
+        classBytes: (JvmInternalName) -> ByteArray?,
+        visited: MutableSet<JvmInternalName>,
+    ): List<NonEmptyString> {
+        if (!visited.add(name)) return emptyList()
+        val node = classBytes(name)?.let(::readNode) ?: return emptyList()
+        val deeper = node.methods
+            .flatMap { it.instantiatedFamily(owner) }
+            .flatMap { nestedTypeOfNames(JvmInternalName(it), owner, classBytes, visited) }
+        return typeOfNames(node.methods) + deeper
+    }
+
+    /**
+     * A suspend host is rewritable only when it has no state machine: an `inline` suspend function compiles to a
+     * plain body, so a suspend call whose result is used again would carry `COROUTINE_SUSPENDED` into the code
+     * after it. At most one call that takes the trailing `Continuation` is accepted, and it must be followed by
+     * `areturn` (inline markers aside), as in a function that forwards to another suspend function.
+     */
+    private fun MethodNode.suspendCallsOnlyInTailPosition(): Boolean {
+        if (!desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)) return true
+        val calls = instructions.filterIsInstance<MethodInsnNode>().filter { it.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) }
+        return calls.size <= 1 && calls.all { it.nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.ARETURN }
+    }
+
+    private fun MethodInsnNode.nextRealInsnSkippingInlineMarkers(): AbstractInsnNode? {
+        var next = this.next
+        while (next != null) {
+            when {
+                next.opcode < 0 -> next = next.next
+
+                next is MethodInsnNode && next.owner == INLINE_MARKER -> next = next.next
+
+                (next is InsnNode && next.opcode in Opcodes.ICONST_0..Opcodes.ICONST_5) ||
+                    (next is IntInsnNode && next.opcode == Opcodes.BIPUSH) ->
+                    if (next.next.isInlineMarkerCall()) next = next.next else return next
+
+                else -> return next
+            }
+        }
+        return null
+    }
+
+    private fun AbstractInsnNode?.isInlineMarkerCall(): Boolean = this is MethodInsnNode && owner == INLINE_MARKER
 
     private fun readNode(bytes: ByteArray): ClassNode = ClassNode().also {
         ClassReader(bytes).accept(it, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
     }
 
+    /**
+     * Whether this instruction can be replayed into a variant, in the host, its `$default` sibling or a class the
+     * host instantiates.
+     */
     private fun AbstractInsnNode.isSimpleForClassVariant(
-        ownerInternalName: String,
-        classBytes: (String) -> ByteArray?,
+        ownerInternalName: JvmInternalName,
+        classBytes: (JvmInternalName) -> ByteArray?,
     ): Boolean = when (this) {
-        is InvokeDynamicInsnNode -> isStringConcat()
+        is InvokeDynamicInsnNode -> {
+            isStringConcat()
+        }
 
-        is TypeInsnNode -> opcode != Opcodes.NEW || !desc.startsWith("$ownerInternalName\$") ||
-            isCloneableClass(desc, ownerInternalName, classBytes, mutableSetOf())
+        is TypeInsnNode -> {
+            opcode != Opcodes.NEW || !desc.startsWith("$ownerInternalName\$") ||
+                isCloneableClass(JvmInternalName(desc), ownerInternalName, classBytes, mutableSetOf())
+        }
 
-        is MethodInsnNode -> !(owner == INTRINSICS && name == REIFIED_MARKER) || markerKind() in SIMPLE_MARKER_KINDS
+        is MethodInsnNode -> {
+            !isReifiedMarker() || markerKind() in SIMPLE_MARKER_KINDS
+        }
 
-        else -> true
+        is FieldInsnNode -> {
+            opcode != Opcodes.GETSTATIC || name != INSTANCE_FIELD ||
+                !owner.startsWith("$ownerInternalName\$") ||
+                isCloneableClass(
+                    JvmInternalName(owner),
+                    ownerInternalName,
+                    classBytes,
+                    mutableSetOf(),
+                    singleton = true,
+                )
+        }
+
+        else -> {
+            true
+        }
     }
 
     private fun isCloneableClass(
-        name: String,
-        ownerInternalName: String,
-        classBytes: (String) -> ByteArray?,
-        visiting: MutableSet<String>,
+        name: JvmInternalName,
+        ownerInternalName: JvmInternalName,
+        classBytes: (JvmInternalName) -> ByteArray?,
+        visiting: MutableSet<JvmInternalName>,
+        singleton: Boolean = false,
     ): Boolean {
         if (!visiting.add(name)) return true
         val node = classBytes(name)?.let(::readNode) ?: return false
         val initializerNeedsReification = node.methods.any { it.name == "<clinit>" && it.callsNeedClassReification() }
-        return !node.superName.startsWith(SUSPEND_BASE_PREFIX) &&
+        return isPlainOrSuspendLambda(node, ownerInternalName) &&
             !(node.signature?.let(::hasGenericSuperclass) ?: false) &&
-            !initializerNeedsReification &&
+            (singleton || !initializerNeedsReification) &&
             node.methods.all { method ->
                 method.instructions.all { insn ->
                     when {
                         insn is TypeInsnNode && insn.opcode == Opcodes.NEW &&
                             insn.desc.startsWith("$ownerInternalName\$") -> {
-                            isCloneableClass(insn.desc, ownerInternalName, classBytes, visiting)
+                            isCloneableClass(JvmInternalName(insn.desc), ownerInternalName, classBytes, visiting)
                         }
 
                         else -> {
@@ -137,6 +254,27 @@ object AsmClassFacts {
                 }
             }
     }
+
+    private fun isPlainOrSuspendLambda(node: ClassNode, ownerInternalName: JvmInternalName): Boolean = when {
+        !node.superName.startsWith(SUSPEND_BASE_PREFIX) -> {
+            true
+        }
+
+        node.superName != SUSPEND_LAMBDA -> {
+            false
+        }
+
+        else -> {
+            val creates = node.methods.filter { it.name == "create" }
+            val created = creates.flatMap { it.instantiatedFamily(ownerInternalName) }.toSet()
+            node.methods.count { it.name == "<init>" } == 1 && (creates.isEmpty() || created == setOf(node.name))
+        }
+    }
+
+    private fun MethodNode.instantiatedFamily(ownerInternalName: JvmInternalName): List<String> = instructions
+        .filterIsInstance<TypeInsnNode>()
+        .filter { it.opcode == Opcodes.NEW && it.desc.startsWith("$ownerInternalName\$") }
+        .map { it.desc }
 
     private fun MethodNode.callsNeedClassReification(): Boolean = instructions.any {
         it is MethodInsnNode && it.owner == INTRINSICS && it.name == NEED_CLASS_REIFICATION
@@ -169,6 +307,11 @@ object AsmClassFacts {
     private fun InvokeDynamicInsnNode.isStringConcat(): Boolean =
         bsm.owner == STRING_CONCAT_FACTORY && bsmArgs.all { it is String || it is Int }
 
+    private fun MethodInsnNode.isReifiedMarker(): Boolean = owner == INTRINSICS && name == REIFIED_MARKER
+
+    /** The type parameter name the `ldc` before this marker call carries, `null` if computed. */
+    private fun MethodInsnNode.markerName(): String? = (previousRealInsn() as? LdcInsnNode)?.cst as? String
+
     /** The constant kind pushed by the `iconst`/`bipush` before the `ldc` name of this marker call, `null` if computed. */
     private fun MethodInsnNode.markerKind(): Int? {
         val name = previousRealInsn() as? LdcInsnNode ?: return null
@@ -186,7 +329,7 @@ object AsmClassFacts {
         return previous
     }
 
-    private fun MethodNode.callsReifiedMarker(ownerInternalName: String): Boolean = instructions.any { insn ->
+    private fun MethodNode.callsReifiedMarker(ownerInternalName: JvmInternalName): Boolean = instructions.any { insn ->
         when (insn) {
             is MethodInsnNode -> insn.owner == INTRINSICS && insn.name == REIFIED_MARKER
             is TypeInsnNode -> insn.opcode == Opcodes.NEW && insn.desc.startsWith("$ownerInternalName\$")
@@ -197,9 +340,16 @@ object AsmClassFacts {
     private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
     private const val STRING_CONCAT_FACTORY = "java/lang/invoke/StringConcatFactory"
     private const val REIFIED_MARKER = "reifiedOperationMarker"
+    private const val INLINE_MARKER = "kotlin/jvm/internal/InlineMarker"
+    private const val SUSPEND_DESCRIPTOR_TAIL = "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+    private const val INSTANCE_FIELD = "INSTANCE"
     private const val NEED_CLASS_REIFICATION = "needClassReification"
     private const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
+    private const val SUSPEND_LAMBDA = "kotlin/coroutines/jvm/internal/SuspendLambda"
 
-    /** `reifiedOperationMarker` kinds: 1 as-cast, 3 is-check, 4 class literal. */
-    private val SIMPLE_MARKER_KINDS = setOf(1, 3, 4)
+    /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
+    private const val TYPE_OF_MARKER_KIND = 6
+
+    /** `reifiedOperationMarker` kinds: 1 as-cast, 2 safe cast, 3 is-check, 4 class literal, 6 typeOf. */
+    private val SIMPLE_MARKER_KINDS = setOf(1, 2, 3, 4, TYPE_OF_MARKER_KIND)
 }

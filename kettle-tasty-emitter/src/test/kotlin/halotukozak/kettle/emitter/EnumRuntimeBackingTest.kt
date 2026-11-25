@@ -12,12 +12,14 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveInternalName
 import halotukozak.kettle.testkit.shouldHaveMethod
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -33,8 +35,8 @@ import java.lang.reflect.InvocationTargetException
  */
 class EnumRuntimeBackingTest {
     private val colorSpec = RuntimeBackingSpec.EnumClass(
-        rootInternalName = NES("kettle/sample/Color"),
-        moduleInternalName = NES("kettle/sample/Color$"),
+        rootInternalName = JvmInternalName("kettle/sample/Color"),
+        moduleInternalName = JvmInternalName("kettle/sample/Color$"),
         simpleName = NES("Color"),
         entryNames = [NES("RED"), NES("GREEN"), NES("BLUE")],
     )
@@ -58,27 +60,27 @@ class EnumRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER or AccessFlag.ENUM,
-            NES(internalName),
+            JvmInternalName(internalName),
             signature = "Ljava/lang/Enum<L$internalName;>;",
-            superName = NES("java/lang/Enum"),
+            superName = JvmInternalName("java/lang/Enum"),
         )
 
         entryNames.forEach { name ->
             visitField(
                 AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.ENUM,
                 NES(name),
-                NES(descriptor),
+                Descriptor(descriptor),
             )
         }
         visitField(
             AccessFlag.PRIVATE or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.SYNTHETIC,
             NES($$"$VALUES"),
-            NES(arrayDescriptor),
+            Descriptor(arrayDescriptor),
         )
         if (withProperties) {
-            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("weight"), NES("I"))
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("weight"), Descriptor("I"))
             with(
-                visitMethod(AccessFlag.PUBLIC or AccessFlag.FINAL, NES("getLabel"), NES("()Ljava/lang/String;"))
+                visitMethod(AccessFlag.PUBLIC or AccessFlag.FINAL, NES("getLabel"), Descriptor("()Ljava/lang/String;"))
                     .shouldNotBeNull(),
             ) {
                 visitCode()
@@ -91,7 +93,7 @@ class EnumRuntimeBackingTest {
 
         // private <init>(String, int) — the mandatory java.lang.Enum constructor shape.
         with(
-            visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("(Ljava/lang/String;I)V")).shouldNotBeNull(),
+            visitMethod(AccessFlag.PRIVATE, NES("<init>"), Descriptor("(Ljava/lang/String;I)V")).shouldNotBeNull(),
         ) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
@@ -99,9 +101,9 @@ class EnumRuntimeBackingTest {
             visitVarInsn(Opcode.ILOAD, 2)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Enum"),
+                JvmInternalName("java/lang/Enum"),
                 NES("<init>"),
-                NES("(Ljava/lang/String;I)V"),
+                Descriptor("(Ljava/lang/String;I)V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
@@ -109,45 +111,45 @@ class EnumRuntimeBackingTest {
             visitEnd()
         }
 
-        with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
             entryNames.forEachIndexed { index, name ->
-                visitTypeInsn(Opcode.NEW, NES(internalName))
+                visitTypeInsn(Opcode.NEW, JvmInternalName(internalName))
                 visitInsn(Opcode.DUP)
                 visitLdcInsn(name)
                 visitLdcInsn(index)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES(internalName),
+                    JvmInternalName(internalName),
                     NES("<init>"),
-                    NES("(Ljava/lang/String;I)V"),
+                    Descriptor("(Ljava/lang/String;I)V"),
                     false,
                 )
                 visitFieldInsn(
                     Opcode.PUTSTATIC,
-                    NES(internalName),
+                    JvmInternalName(internalName),
                     NES(name),
-                    NES(descriptor),
+                    Descriptor(descriptor),
                 )
             }
             visitLdcInsn(entryNames.size)
-            visitTypeInsn(Opcode.ANEWARRAY, NES(internalName))
+            visitTypeInsn(Opcode.ANEWARRAY, JvmInternalName(internalName))
             entryNames.forEachIndexed { index, name ->
                 visitInsn(Opcode.DUP)
                 visitLdcInsn(index)
                 visitFieldInsn(
                     Opcode.GETSTATIC,
-                    NES(internalName),
+                    JvmInternalName(internalName),
                     NES(name),
-                    NES(descriptor),
+                    Descriptor(descriptor),
                 )
                 visitInsn(Opcode.AASTORE)
             }
             visitFieldInsn(
                 Opcode.PUTSTATIC,
-                NES(internalName),
+                JvmInternalName(internalName),
                 NES($$"$VALUES"),
-                NES(arrayDescriptor),
+                Descriptor(arrayDescriptor),
             )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
@@ -158,24 +160,24 @@ class EnumRuntimeBackingTest {
             visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.STATIC,
                 NES("values"),
-                NES("()$arrayDescriptor"),
+                Descriptor("()$arrayDescriptor"),
             ).shouldNotBeNull(),
         ) {
             visitCode()
             visitFieldInsn(
                 Opcode.GETSTATIC,
-                NES(internalName),
+                JvmInternalName(internalName),
                 NES($$"$VALUES"),
-                NES(arrayDescriptor),
+                Descriptor(arrayDescriptor),
             )
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                NES(arrayDescriptor),
+                JvmInternalName(arrayDescriptor),
                 NES("clone"),
-                NES("()Ljava/lang/Object;"),
+                Descriptor("()Ljava/lang/Object;"),
                 false,
             )
-            visitTypeInsn(Opcode.CHECKCAST, NES(arrayDescriptor))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName(arrayDescriptor))
             visitInsn(Opcode.ARETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -185,7 +187,7 @@ class EnumRuntimeBackingTest {
             visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.STATIC,
                 NES("valueOf"),
-                NES("(Ljava/lang/String;)$descriptor"),
+                Descriptor("(Ljava/lang/String;)$descriptor"),
             ).shouldNotBeNull(),
         ) {
             visitCode()
@@ -196,12 +198,12 @@ class EnumRuntimeBackingTest {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
-                NES("java/lang/Enum"),
+                JvmInternalName("java/lang/Enum"),
                 NES("valueOf"),
-                NES("(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;"),
+                Descriptor("(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;"),
                 false,
             )
-            visitTypeInsn(Opcode.CHECKCAST, NES(internalName))
+            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName(internalName))
             visitInsn(Opcode.ARETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -215,12 +217,12 @@ class EnumRuntimeBackingTest {
 
     @Test
     fun `moduleClass declares MODULE dollar and the enum protocol methods`() {
-        val bytes = EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor))
+        val bytes = EnumRuntimeBacking.moduleClass(colorSpec, Descriptor(colorRootDescriptor))
         val facts = ClassFileFacts.read(bytes)
 
-        facts shouldHaveInternalName "kettle/sample/Color$"
-        facts.interfaces shouldContain $$"scala/deriving/Mirror$Sum"
-        facts.interfaces shouldContain "java/io/Serializable"
+        facts shouldHaveInternalName JvmInternalName("kettle/sample/Color$")
+        facts.interfaces shouldContain JvmInternalName($$"scala/deriving/Mirror$Sum")
+        facts.interfaces shouldContain JvmInternalName("java/io/Serializable")
         facts shouldHaveField ("MODULE$" to "Lkettle/sample/Color$;")
         facts shouldHaveField ("RED" to colorRootDescriptor)
         facts shouldHaveField ("GREEN" to colorRootDescriptor)
@@ -236,7 +238,7 @@ class EnumRuntimeBackingTest {
     fun `Color dollar case fields are reference-equal to kotlinc's own real enum constants`() {
         val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to stubColorBytes(),
-            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor)),
+            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, Descriptor(colorRootDescriptor)),
         )
 
         val colorClass = loader.loadClass("kettle.sample.Color")
@@ -252,7 +254,7 @@ class EnumRuntimeBackingTest {
     fun `values returns the three instances in ordinal order`() {
         val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to stubColorBytes(),
-            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor)),
+            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, Descriptor(colorRootDescriptor)),
         )
 
         val colorClass = loader.loadClass("kettle.sample.Color")
@@ -270,7 +272,7 @@ class EnumRuntimeBackingTest {
     fun `valueOf resolves a known name and throws for an unknown one`() {
         val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to stubColorBytes(),
-            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor)),
+            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, Descriptor(colorRootDescriptor)),
         )
 
         val moduleClass = loader.loadClass("kettle.sample.Color$")
@@ -289,7 +291,7 @@ class EnumRuntimeBackingTest {
     fun `fromOrdinal resolves a known index and throws IndexOutOfBoundsException for an unknown one`() {
         val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to stubColorBytes(),
-            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor)),
+            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, Descriptor(colorRootDescriptor)),
         )
 
         val moduleClass = loader.loadClass("kettle.sample.Color$")
@@ -308,7 +310,7 @@ class EnumRuntimeBackingTest {
     fun `ordinal returns the JVM-native ordinal and the bridge delegates to it`() {
         val loader = scalaRuntimeClassLoaderOf(
             "kettle/sample/Color" to stubColorBytes(),
-            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, NES(colorRootDescriptor)),
+            "kettle/sample/Color$" to EnumRuntimeBacking.moduleClass(colorSpec, Descriptor(colorRootDescriptor)),
         )
 
         val colorClass = loader.loadClass("kettle.sample.Color")
@@ -316,8 +318,8 @@ class EnumRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
         val red = colorClass.getField("RED").get(null)
 
-        moduleClass.getMethod("ordinal", colorClass).invoke(module, red) shouldBe 0
-        moduleClass.getMethod("ordinal", Any::class.java).invoke(module, red) shouldBe 0
+        moduleClass.getMethod("ordinal", colorClass).invoke(module, red) shouldEqual 0
+        moduleClass.getMethod("ordinal", Any::class.java).invoke(module, red) shouldEqual 0
     }
 
     // ---- Task 2: augmenting kotlinc's root class ----
@@ -361,11 +363,11 @@ class EnumRuntimeBackingTest {
         val colorClass = backedFixture().colorClass
         val red = colorClass.getField("RED").get(null)
 
-        colorClass.getMethod("canEqual", Any::class.java).invoke(red, red) shouldBe true
-        colorClass.getMethod("canEqual", Any::class.java).invoke(red, "s") shouldBe false
-        colorClass.getMethod("productArity").invoke(red) shouldBe 0
-        colorClass.getMethod("productPrefix").invoke(red) shouldBe "RED"
-        colorClass.getMethod("ordinal").invoke(red) shouldBe 0
+        colorClass.getMethod("canEqual", Any::class.java).invoke(red, red) shouldEqual true
+        colorClass.getMethod("canEqual", Any::class.java).invoke(red, "s") shouldEqual false
+        colorClass.getMethod("productArity").invoke(red) shouldEqual 0
+        colorClass.getMethod("productPrefix").invoke(red) shouldEqual "RED"
+        colorClass.getMethod("ordinal").invoke(red) shouldEqual 0
 
         val ex = shouldThrow<InvocationTargetException> {
             colorClass.getMethod("productElement", Int::class.javaPrimitiveType).invoke(red, 0)
@@ -381,7 +383,7 @@ class EnumRuntimeBackingTest {
         val second = EnumRuntimeBacking.apply(colorSpec, first.value.rootBytes)
         second.shouldBeInstanceOf<BackingResult.Backed<EnumRuntimeBacking.Applied>>()
 
-        ClassFileFacts.read(second.value.rootBytes).methodSignatures shouldBe
+        ClassFileFacts.read(second.value.rootBytes).methodSignatures shouldEqual
             ClassFileFacts.read(first.value.rootBytes).methodSignatures
     }
 
@@ -396,13 +398,13 @@ class EnumRuntimeBackingTest {
     }
 
     private val propertySpec = RuntimeBackingSpec.EnumClass(
-        rootInternalName = NES("kettle/sample/Color"),
-        moduleInternalName = NES("kettle/sample/Color$"),
+        rootInternalName = JvmInternalName("kettle/sample/Color"),
+        moduleInternalName = JvmInternalName("kettle/sample/Color$"),
         simpleName = NES("Color"),
         entryNames = [NES("RED"), NES("GREEN"), NES("BLUE")],
         accessors = [
-            RuntimeBackingSpec.Accessor(NES("weight"), NES("I")),
-            RuntimeBackingSpec.Accessor(NES("label"), NES("Ljava/lang/String;")),
+            RuntimeBackingSpec.Accessor(NES("weight"), Descriptor("I")),
+            RuntimeBackingSpec.Accessor(NES("label"), Descriptor("Ljava/lang/String;")),
         ],
     )
 
@@ -423,14 +425,14 @@ class EnumRuntimeBackingTest {
         val red = colorClass.getField("RED").get(null)
         colorClass.getDeclaredField("weight").apply { isAccessible = true }.setInt(red, 5)
 
-        colorClass.getMethod("weight").invoke(red) shouldBe 5
-        colorClass.getMethod("label").invoke(red) shouldBe "kotlin-label"
+        colorClass.getMethod("weight").invoke(red) shouldEqual 5
+        colorClass.getMethod("label").invoke(red) shouldEqual "kotlin-label"
     }
 
     @Test
     fun `an enum spec without accessors adds no property methods`() {
         val result = EnumRuntimeBacking.apply(colorSpec, stubColorBytes(withProperties = true))
         result.shouldBeInstanceOf<BackingResult.Backed<EnumRuntimeBacking.Applied>>()
-        ClassFileFacts.read(result.value.rootBytes).methodSignatures.none { it.startsWith("weight(") } shouldBe true
+        ClassFileFacts.read(result.value.rootBytes).methodSignatures.none { it.startsWith("weight(") } shouldEqual true
     }
 }

@@ -12,8 +12,8 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -169,7 +169,7 @@ class ExpectActualDefaultExtractionTest {
         val shapes = [
             "top-level greet.name" to (
                 mpp.function("greet").valueParameters.flags() to plain.function("greet").valueParameters.flags()
-                ),
+            ),
             "class-member Greeter.hello.name" to (
                 mpp
                     .classDecl("Greeter")
@@ -183,27 +183,27 @@ class ExpectActualDefaultExtractionTest {
                         .single { it.name == NES("hello") }
                         .valueParameters
                         .flags()
-                ),
+            ),
             "primary ctor Greeter.prefix" to (
                 mpp.classDecl("Greeter").primaryConstructorParams.flags() to
                     plain.classDecl("Greeter").primaryConstructorParams.flags()
-                ),
+            ),
             "multi-trailing sum3" to (
                 mpp.function("sum3").valueParameters.flags() to plain.function("sum3").valueParameters.flags()
-                ),
+            ),
             "non-trailing middle" to (
                 mpp.function("middle").valueParameters.flags() to plain.function("middle").valueParameters.flags()
-                ),
+            ),
             "default-referencing-expect-val greetFallback" to (
                 mpp.function("greetFallback").valueParameters.flags() to
                     plain.function("greetFallback").valueParameters.flags()
-                ),
+            ),
             "suspend fetch" to (
                 mpp.function("fetch").valueParameters.flags() to plain.function("fetch").valueParameters.flags()
-                ),
+            ),
             "value-class-host scale" to (
                 mpp.function("scale").valueParameters.flags() to plain.function("scale").valueParameters.flags()
-                ),
+            ),
             "secondary ctor Conn" to (
                 mpp
                     .classDecl("Conn")
@@ -217,13 +217,13 @@ class ExpectActualDefaultExtractionTest {
                         .single()
                         .params
                         .flags()
-                ),
+            ),
         ]
 
         println("name | mpp flags | plain flags")
         shapes.forEach { [name, pair] -> println("$name | ${pair.first} | ${pair.second}") }
 
-        shapes.forAll { (_, pair) -> pair.first shouldBe pair.second }
+        shapes.forAll { (_, pair) -> pair.first shouldEqual pair.second }
     }
 
     @Test
@@ -306,7 +306,7 @@ class ExpectActualDefaultExtractionTest {
         val mppConnRefused = mppLines.any { "Conn" in it && connReason in it }
         val plainConnRefused = plainLines.any { "Conn" in it && connReason in it }
         withClue("mpp Kettle lines: $mppLines\nplain Kettle lines: $plainLines") {
-            mppConnRefused shouldBe plainConnRefused
+            mppConnRefused shouldEqual plainConnRefused
         }
         withClue("expected a Kettle refusal for Conn containing '$connReason'; mpp lines: $mppLines") {
             mppConnRefused.shouldBeTrue()
@@ -314,7 +314,7 @@ class ExpectActualDefaultExtractionTest {
 
         // A non-suspend value-class function with a default parameter is lifted, so neither compile refuses it.
         withClue("scale is lifted: expected no Kettle line naming it; mpp: $mppLines\nplain: $plainLines") {
-            (mppLines + plainLines).filter { "scale" in it }.isEmpty().shouldBeTrue()
+            (mppLines + plainLines).none { "scale" in it }.shouldBeTrue()
         }
 
         // The suspend function with a default parameter is lifted, so neither compile refuses it, on every Kotlin line.

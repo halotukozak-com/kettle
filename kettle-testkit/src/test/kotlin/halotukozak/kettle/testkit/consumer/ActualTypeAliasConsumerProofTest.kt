@@ -10,8 +10,8 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -113,8 +113,8 @@ class ActualTypeAliasConsumerProofTest {
             "kettle.consumer.aliasfix.AliasProbe",
             "run",
         )
-        println("KMP-05-E2E: $value")
-        value shouldBe "b|c|false|user-7|2"
+        println("E2E: $value")
+        value shouldEqual "b|c|false|user-7|2"
     }
 
     @Test
@@ -133,7 +133,7 @@ class ActualTypeAliasConsumerProofTest {
         val labelOfType = declaredTypeOf(inspector, $$"kettle.aliasfix.Atomics$package", "labelOf")
         val namesType = declaredTypeOf(inspector, $$"kettle.aliasfix.Atomics$package", "names")
 
-        println("KMP-05-ALIAS-NAME: jvmRef=$jvmRefType newRef=$newRefType newLock=$newLockType")
+        println("ALIAS-NAME: jvmRef=$jvmRefType newRef=$newRefType newLock=$newLockType")
 
         jvmRefType shouldContain "AtomicRef"
         newLockType shouldContain "Lock"

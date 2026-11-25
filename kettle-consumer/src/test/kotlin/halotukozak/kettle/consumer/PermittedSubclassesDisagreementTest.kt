@@ -11,8 +11,8 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -47,10 +47,7 @@ class PermittedSubclassesDisagreementTest {
 
     private val shapeEntry = "kettle/dataenum/Shape.class"
 
-    private fun sha256(path: Path): String =
-        MessageDigest.getInstance("SHA-256").digest(path.readBytes()).joinToString("") {
-            "%02x".format(it)
-        }
+    private fun sha256(path: Path): String = MessageDigest.getInstance("SHA-256").digest(path.readBytes()).toHexString()
 
     /**
      * A fresh COPY of [dataEnumSealedFixtureJar] with [shapeEntry] rewritten by [mutate], every other entry
@@ -109,7 +106,7 @@ class PermittedSubclassesDisagreementTest {
         shapeClassDef.isSealed.shouldBeTrue()
         polygonClassDef.isSealed.shouldBeTrue()
 
-        sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore
+        sha256(dataEnumSealedFixtureJar) shouldEqual originalHashBefore
     }
 
     @Test
@@ -138,7 +135,7 @@ class PermittedSubclassesDisagreementTest {
             .shouldNotBeNull()
         shapeClassDef.isSealed.shouldBeFalse()
 
-        sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore
+        sha256(dataEnumSealedFixtureJar) shouldEqual originalHashBefore
     }
 
     @Test
@@ -165,6 +162,6 @@ class PermittedSubclassesDisagreementTest {
             .shouldNotBeNull()
         shapeClassDef.isSealed.shouldBeFalse()
 
-        sha256(dataEnumSealedFixtureJar) shouldBe originalHashBefore
+        sha256(dataEnumSealedFixtureJar) shouldEqual originalHashBefore
     }
 }

@@ -5,17 +5,18 @@ import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.TastyInspector
 import halotukozak.kettle.testkit.toKotlinList
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -117,10 +118,10 @@ class GenericTypeAliasShapeAcceptanceTest {
 
     @Test
     fun `an alias reference erases through its expansion, never its own name`() {
-        JvmDescriptors.descriptorOf(GENERIC_ALIAS_REF) shouldBe
-            NES("Ljava/util/concurrent/atomic/AtomicReference;")
-        JvmDescriptors.methodDescriptor([Scala3TypeRef.typeParam(NES("T"))], GENERIC_ALIAS_REF) shouldBe
-            NES("(Ljava/lang/Object;)Ljava/util/concurrent/atomic/AtomicReference;")
+        JvmDescriptors.descriptorOf(GENERIC_ALIAS_REF) shouldEqual
+            Descriptor("Ljava/util/concurrent/atomic/AtomicReference;")
+        JvmDescriptors.methodDescriptor([Scala3TypeRef.typeParam(NES("T"))], GENERIC_ALIAS_REF) shouldEqual
+            Descriptor("(Ljava/lang/Object;)Ljava/util/concurrent/atomic/AtomicReference;")
     }
 
     @Test
@@ -132,7 +133,9 @@ class GenericTypeAliasShapeAcceptanceTest {
         val module = inspector.moduleClass($$"kettle.emitted.Use$package")
         inspector.declaredNames(module) shouldContain "newRef"
 
-        val newRef = module.declarations(inspector.context).toKotlinList()
+        val newRef = module
+            .declarations(inspector.context)
+            .toKotlinList()
             .filterIsInstance<Symbols.TermSymbol>()
             .first { it.name().toString() == "newRef" }
         val declaredType = newRef.declaredType().toString()
@@ -165,7 +168,7 @@ class GenericTypeAliasShapeAcceptanceTest {
         /** `type Lock = java.util.concurrent.locks.ReentrantLock`, declared alongside [ATOMIC_REF_ALIAS]. */
         val LOCK_ALIAS = Scala3TypeAlias(NES("Lock"), REENTRANT_LOCK)
 
-        val ATOMICS_UNIT = Scala3SourceUnit(
+        val ATOMICS_UNIT = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES($$"Atomics$package"),
             objectDef = Scala3ObjectDef(
@@ -214,7 +217,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             params = [],
         )
 
-        val USE_UNIT = Scala3SourceUnit(
+        val USE_UNIT = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES($$"Use$package"),
             objectDef = Scala3ObjectDef(
@@ -232,7 +235,7 @@ class GenericTypeAliasShapeAcceptanceTest {
             params = [Scala3Param(NES("initial"), Scala3TypeRef.typeParam(NES("T")))],
         )
 
-        val OTHER_UNIT = Scala3SourceUnit(
+        val OTHER_UNIT = Scala3ObjectUnit(
             packageName = NES("$PKG.other"),
             rootName = NES($$"Other$package"),
             objectDef = Scala3ObjectDef(

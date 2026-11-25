@@ -1,8 +1,11 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
+import halotukozak.kettle.model.intermediate.KPlainClass
+import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
@@ -11,8 +14,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -79,16 +82,16 @@ class ExtensionOperatorAliasMapperTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("plus", "+")
+        methods.map { it.name.toString() } shouldEqual listOf("plus", "+")
 
         val alias = methods.single { it.name == NES("+") }
-        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldBe NES("plus")
-        alias.receiverParam?.name?.toString() shouldBe "self"
-        alias.params.map { it.name.toString() } shouldBe listOf("other")
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldEqual NES("plus")
+        alias.receiverParam?.name?.toString() shouldEqual "self"
+        alias.params.map { it.name.toString() } shouldEqual listOf("other")
         alias.hasParamClause.shouldBeTrue()
 
         val primary = methods.single { it.name == NES("plus") }
-        primary.receiverParam?.name?.toString() shouldBe "self"
+        primary.receiverParam?.name?.toString() shouldEqual "self"
     }
 
     @Test
@@ -114,7 +117,7 @@ class ExtensionOperatorAliasMapperTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("doubled", "plus", "+")
+        methods.map { it.name.toString() } shouldEqual listOf("doubled", "plus", "+")
         val doubledMapped = methods.single { it.name == NES("doubled") }
         (doubledMapped.synthesis is Scala3OperatorAlias).shouldBeFalse()
     }
@@ -139,7 +142,7 @@ class ExtensionOperatorAliasMapperTest {
             .shouldNotBeNull()
             .methods
         withClue("no alias -- the early-return still fires whenever a context parameter is present") {
-            methods.map { it.name.toString() } shouldBe listOf("plus")
+            methods.map { it.name.toString() } shouldEqual listOf("plus")
         }
         (methods.single().synthesis is Scala3OperatorAlias).shouldBeFalse()
     }
@@ -167,6 +170,119 @@ class ExtensionOperatorAliasMapperTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldBe listOf("plus")
+        methods.map { it.name.toString() } shouldEqual listOf("plus")
+    }
+
+    @Test
+    fun `an operator extension over a bridged generic value class gets a symbolic alias that follows its primary`() {
+        val box = KTypeRef(
+            PKG,
+            NES("Box"),
+            isValueClass = true,
+            typeArguments = [KTypeRef.STRING],
+            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
+        )
+        val plus = KFunctionDecl(
+            NES("plus"),
+            box,
+            valueParameters = [KValueParam(NES("other"), box)],
+            extensionReceiver = KValueParam(NES("self"), box),
+            isOperator = true,
+        )
+        val result = KModule([KFileDecl(PKG, NES("Box.kt"), topLevelFunctions = [plus])]).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+        methods.map { it.name.toString() } shouldEqual listOf("plus", "+")
+        val primary = methods.single { it.name == NES("plus") }
+        val alias = methods.single { it.name == NES("+") }
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldEqual NES("plus")
+        alias.valueClassMangledHost.shouldBeTrue()
+        alias.directBridgeReceiver.shouldBeTrue()
+        alias.directBridgeParamIndices shouldEqual primary.directBridgeParamIndices
+        alias.directBridgeReturn.shouldBeTrue()
+        alias.directBridgeUnderlying shouldEqual primary.directBridgeUnderlying
+    }
+
+    @Test
+    fun `an operator member of a plain class taking a bridged generic value class gets a symbolic alias that follows its primary`() {
+        val box = KTypeRef(
+            PKG,
+            NES("Box"),
+            isValueClass = true,
+            typeArguments = [KTypeRef.STRING],
+            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
+        )
+        val ledger = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Ledger"),
+            shape = KPlainClass(),
+            functions = [
+                KFunctionDecl(
+                    NES("plus"),
+                    KTypeRef(PKG, NES("Ledger")),
+                    valueParameters = [KValueParam(NES("t"), box)],
+                    isOperator = true,
+                ),
+            ],
+        )
+        val result = KModule([KFileDecl(PKG, NES("Ledger.kt"), classes = [ledger])]).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+        methods.map { it.name.toString() } shouldEqual listOf("plus", "+")
+        val alias = methods.single { it.name == NES("+") }
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldEqual NES("plus")
+        alias.valueClassMangledHost.shouldBeTrue()
+        alias.directBridgeParamIndices shouldEqual setOf(0)
+    }
+
+    @Test
+    fun `an operator member of a generic value class taking its own class gets a symbolic alias marked as a member bridge`() {
+        val box = KTypeRef(
+            PKG,
+            NES("Box"),
+            isValueClass = true,
+            typeArguments = [KTypeRef.STRING],
+            valueClassUnderlying = KTypeRef.typeParameter(NES("T")),
+        )
+        val boxClass = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Box"),
+            shape = KPlainClass(isValueClass = true),
+            typeParameters = [KTypeParam(NES("T"))],
+            primaryConstructorParams = [KValueParam(NES("v"), KTypeRef.typeParameter(NES("T")))],
+            functions = [
+                KFunctionDecl(
+                    NES("plus"),
+                    box,
+                    valueParameters = [KValueParam(NES("other"), box)],
+                    isOperator = true,
+                    hasDispatchableTwin = false,
+                ),
+            ],
+        )
+        val result = KModule([KFileDecl(PKG, NES("Box.kt"), classes = [boxClass])]).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+        methods.map { it.name.toString() } shouldEqual listOf("plus", "+")
+        val alias = methods.single { it.name == NES("+") }
+        (alias.synthesis as Scala3OperatorAlias).realMethodName shouldEqual NES("plus")
+        alias.valueClassMemberBridge.shouldBeTrue()
+        alias.directBridgeParamIndices shouldEqual setOf(0)
+        alias.directBridgeReturn.shouldBeTrue()
     }
 }

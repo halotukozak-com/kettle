@@ -11,9 +11,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
@@ -40,8 +40,8 @@ class KettleTastyPipelineTest {
     fun `OUTPUT_DIR is a string key and the command line processor exposes exactly one option named outputDir`() {
         val options = KettleCommandLineProcessor().pluginOptions
         options shouldHaveSize 1
-        options.single().optionName shouldBe KettleCommandLineProcessor.OUTPUT_DIR_OPTION
-        KettleCommandLineProcessor.OUTPUT_DIR_OPTION shouldBe "outputDir"
+        options.single().optionName shouldEqual KettleCommandLineProcessor.OUTPUT_DIR_OPTION
+        KettleCommandLineProcessor.OUTPUT_DIR_OPTION shouldEqual "outputDir"
     }
 
     @Test
@@ -49,7 +49,7 @@ class KettleTastyPipelineTest {
         val processor = KettleCommandLineProcessor()
         val configuration = CompilerConfiguration()
         processor.processOption(processor.pluginOptions.single(), "/some/path", configuration)
-        configuration[KettleConfigurationKeys.OUTPUT_DIR] shouldBe "/some/path"
+        configuration[KettleConfigurationKeys.OUTPUT_DIR] shouldEqual "/some/path"
 
         val unknown = object : AbstractCliOption {
             override val optionName = "notARealOption"
@@ -71,12 +71,12 @@ class KettleTastyPipelineTest {
 
         val fallback = CompilerConfiguration()
         fallback.put(JVMConfigurationKeys.OUTPUT_DIRECTORY, java.io.File("/fallback/dir"))
-        KettleTastyPipeline(fallback).resolveOutputDir() shouldBe Path.of("/fallback/dir")
+        KettleTastyPipeline(fallback).resolveOutputDir() shouldEqual Path.of("/fallback/dir")
 
         val both = CompilerConfiguration()
         both.put(JVMConfigurationKeys.OUTPUT_DIRECTORY, java.io.File("/fallback/dir"))
         both.put(KettleConfigurationKeys.OUTPUT_DIR, "/kettle/dir")
-        KettleTastyPipeline(both).resolveOutputDir() shouldBe Path.of("/kettle/dir")
+        KettleTastyPipeline(both).resolveOutputDir() shouldEqual Path.of("/kettle/dir")
     }
 
     @Test
@@ -104,7 +104,7 @@ class KettleTastyPipelineTest {
         report.skippedNoOutputDir.shouldBeTrue()
         report.writtenFiles.shouldBeEmpty()
         messages shouldHaveSize 1
-        messages.single().first shouldBe CompilerMessageSeverity.WARNING
+        messages.single().first shouldEqual CompilerMessageSeverity.WARNING
         messages.single().second shouldStartWith "Kettle:"
     }
 
@@ -238,7 +238,7 @@ class KettleTastyPipelineTest {
         // Single- and multi-upper-bound type parameters are representable (the latter as a Scala 3
         // intersection bound); a REIFIED type parameter is not, so this fixture uses one to hit the
         // genuinely-unsupported path (UnsupportedConstruct.REIFIED_TYPE_PARAMETER).
-        val [result, _] = compileAndList(
+        val [result] = compileAndList(
             tmp,
             "G.kt" to
                 //language=kotlin

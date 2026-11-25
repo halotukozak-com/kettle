@@ -14,9 +14,9 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -75,15 +75,15 @@ class ValueClassMemberBridgeAcceptanceTest {
          *  Task 2 tests check for -- eight arithmetic (shape 1, static-only) plus compareTo (shape 2,
          *  name-mangled dispatchable). */
         val DURATION_BRIDGE_SIGNATURES = [
-            "plus(J)J",
-            "minus(J)J",
-            "times(I)J",
-            "times(D)J",
-            "div(I)J",
-            "div(D)J",
-            "div(J)D",
-            "unaryMinus()J",
-            "compareTo(J)I",
+            "plus(Lkotlin/time/Duration;)Lkotlin/time/Duration;",
+            "minus(Lkotlin/time/Duration;)Lkotlin/time/Duration;",
+            "times(I)Lkotlin/time/Duration;",
+            "times(D)Lkotlin/time/Duration;",
+            "div(I)Lkotlin/time/Duration;",
+            "div(D)Lkotlin/time/Duration;",
+            "div(Lkotlin/time/Duration;)D",
+            "unaryMinus()Lkotlin/time/Duration;",
+            "compareTo(Lkotlin/time/Duration;)I",
         ]
     }
 
@@ -92,8 +92,9 @@ class ValueClassMemberBridgeAcceptanceTest {
 
     /** Reads one entry's method staticness straight out of a real jar, without exploding it -- used to read
      *  both the derived Duration slice jar and the ORIGINAL pinned kotlin-stdlib jar's own Duration.class. */
-    private fun readJarEntryMethodStaticness(jar: Path, entryName: String): Map<String, Boolean> =
-        readMethodStaticness(withClue("$entryName not found in $jar") { ZipFile(jar.toFile()).getBytes(entryName).shouldNotBeNull() })
+    private fun readJarEntryMethodStaticness(jar: Path, entryName: String): Map<String, Boolean> = readMethodStaticness(
+        withClue("$entryName not found in $jar") { ZipFile(jar.toFile()).getBytes(entryName).shouldNotBeNull() },
+    )
 
     /** Copies exactly `kotlin/time/Duration.class` + its `$Companion.class` (bytes unchanged) out of the
      *  real pinned kotlin-stdlib jar into a fresh slice jar -- deriving the WHOLE stdlib jar aborts before
@@ -137,11 +138,12 @@ class ValueClassMemberBridgeAcceptanceTest {
     private fun durationConsumerSource(): String = $$"""
         package kettle.consumer.vc621duration
         import kettle.sample.{fiveSecondsBoxed, threeSeconds, eightSeconds, wholeSeconds}
+        import kotlin.time.Duration
 
         object Consumer {
           def run: String = {
             val d = fiveSecondsBoxed()
-            val three: Long = threeSeconds()
+            val three: Duration = threeSeconds()
             List(
               wholeSeconds(d.plus(three)),
               wholeSeconds(d.minus(three)),
@@ -157,8 +159,8 @@ class ValueClassMemberBridgeAcceptanceTest {
         object CompareConsumer {
           def run: String = {
             val d = fiveSecondsBoxed()
-            val three: Long = threeSeconds()
-            val eight: Long = eightSeconds()
+            val three: Duration = threeSeconds()
+            val eight: Duration = eightSeconds()
             s"${d.compareTo(three)},${d.compareTo(eight)}"
           }
         }
@@ -172,11 +174,11 @@ class ValueClassMemberBridgeAcceptanceTest {
 
         val rootMethods = readMethodStaticness(out.classesDir.resolve("kettle/sample/Distance.class"))
         [
-            "plus(D)D",
-            "between(DD)D",
-            "label()Ljava/lang/String;",
+            "plus(Lkettle/sample/Distance;)Lkettle/sample/Distance;",
+            "between(Lkettle/sample/Distance;Lkettle/sample/Distance;)Lkettle/sample/Distance;",
+            "label()Lkettle/sample/Label;",
             "scaled(I)D",
-            "compareTo(D)I",
+            "compareTo(Lkettle/sample/Distance;)I",
         ].forAll { nameDescriptor ->
             rootMethods shouldContainKey nameDescriptor
             rootMethods.getValue(nameDescriptor).shouldBeFalse()
@@ -234,7 +236,8 @@ class ValueClassMemberBridgeAcceptanceTest {
         }
 
         // Negative control: the ORIGINAL stdlib Duration.class declares none of the nine bridge signatures --
-        // the bridge, not something pre-existing, is what makes each call work.
+        // the bridge, not something pre-existing, is what makes each call work. Every one takes and returns the
+        // real Duration, boxed on the Scala side and unboxed again around the raw-long host.
         val originalMethods = readJarEntryMethodStaticness(kotlinStdlibJar, "kotlin/time/Duration.class")
         originalMethods.keys shouldNotContainAnyOf DURATION_BRIDGE_SIGNATURES
         // Sanity: the shape-2 target really exists -- a real, non-static, name-mangled compareTo(J)I.
@@ -272,11 +275,11 @@ class ValueClassMemberBridgeAcceptanceTest {
         val expected = "8,2,15,2,1,2,-5|" + (5.seconds / 3.seconds).toString()
         val greenClasspath = [consumerOut, helperOut.classesDir, derived.jar, kotlinStdlibJar]
         val result = ScalaOracle.invokeObjectMethod(greenClasspath, "kettle.consumer.vc621duration.Consumer", "run")
-        result shouldBe expected
+        result shouldEqual expected
     }
 
     @Test
-    fun `real Duration compareTo with a raw Long argument fails against the original class and succeeds through the patched bridge`(
+    fun `real Duration compareTo with a Duration argument fails against the original class and succeeds through the patched bridge`(
         @TempDir tmp: Path,
     ) {
         val derived = deriveDurationSlice(tmp)
@@ -295,7 +298,7 @@ class ValueClassMemberBridgeAcceptanceTest {
         compiled.shouldCompile()
 
         // RED: the ORIGINAL stdlib Duration.class wins the run classpath -- the mangled instance
-        // compareTo-<hash>(J)I is real, but nothing named plain `compareTo(J)I` exists on it.
+        // compareTo-<hash>(J)I is real, but nothing named plain `compareTo(Duration)I` exists on it.
         val redClasspath = [consumerOut, helperOut.classesDir, kotlinStdlibJar, derived.jar]
         val failure = shouldThrow<Throwable> {
             ScalaOracle.invokeObjectMethod(redClasspath, "kettle.consumer.vc621duration.CompareConsumer", "run")
@@ -313,6 +316,6 @@ class ValueClassMemberBridgeAcceptanceTest {
             "kettle.consumer.vc621duration.CompareConsumer",
             "run",
         )
-        result shouldBe expected
+        result shouldEqual expected
     }
 }

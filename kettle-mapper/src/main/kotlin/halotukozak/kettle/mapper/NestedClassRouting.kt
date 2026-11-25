@@ -8,16 +8,19 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.JvmErasure
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
-import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3ValDef
-import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
+import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.util.BreakContext
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.asExtension
@@ -68,15 +71,16 @@ internal fun promoteOuterTypeParams(owner: KClassDecl, inner: KClassDecl): KClas
 
     val innerOwnNames = inner.typeParameters.map { it.name }.toSet()
     val usedNames = (innerOwnNames + owner.typeParameters.map { it.name }).map { it.toString() }.toMutableSet()
-    val renames = mutableMapOf<NonEmptyString, NonEmptyString>()
-    for ((name) in owner.typeParameters) {
-        if (name in innerOwnNames) {
-            var candidate = "${name}Outer"
-            while (candidate in usedNames) {
-                candidate += "0"
+    val renames = buildMap {
+        for ((name) in owner.typeParameters) {
+            if (name in innerOwnNames) {
+                var candidate = "${name}Outer"
+                while (candidate in usedNames) {
+                    candidate += "0"
+                }
+                usedNames += candidate
+                put(name, NES(candidate))
             }
-            usedNames += candidate
-            renames[name] = NES(candidate)
         }
     }
 
@@ -122,33 +126,30 @@ internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit>
                 pkg,
                 Scala3TypeRef.inPackage(pkg, simpleName),
             )
-            val unit = Scala3SourceUnit(packageName = pkg, rootName = simpleName, objectDef = objectDef)
+            val unit = Scala3ObjectUnit(packageName = pkg, rootName = simpleName, objectDef = objectDef)
             [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
         }
 
         KDeclKind.CLASS, KDeclKind.INTERFACE -> {
             // A nested (non-`inner`) public class, interface, object or enum class becomes a member of the
-            // OUTER's companion object (Scala3ObjectDef.nestedClasses / nestedObjects), following the
-            // companion-object-member model -- never a class-body-nested Scala3ClassDef. Computed
-            // BEFORE mapClassDef(decl) so a sealed decl's own childIsEmittable predicate (below) can see
-            // which nested children actually mapped.
+            // OUTER's companion object (Scala3ObjectDef.nestedClasses / nestedObjects) -- never a
+            // class-body-nested Scala3ClassDef. Computed BEFORE mapClassDef(decl) so a sealed decl's own
+            // childIsEmittable predicate (below) can see which nested children actually mapped.
             val emittableNested = emittableNestedDecls()
             val mapped = buildCompanionObjectDef(pkg, emittableNested)
-            val unit = Scala3SourceUnit(
-                packageName = pkg,
-                rootName = simpleName,
-                classDef = mapped.classDef,
-                objectDef = mapped.objectDef,
-            )
+            val objectDef = mapped.objectDef
+            val unit = if (objectDef != null) {
+                Scala3ClassAndObjectUnit(pkg, simpleName, mapped.classDef, objectDef)
+            } else {
+                Scala3ClassUnit(pkg, simpleName, mapped.classDef)
+            }
             [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
         }
 
         // A Kotlin enum class maps to a Scala 3 enum root (ENUM/SEALED/ABSTRACT, one @Child
         // per case) plus a companion carrying the case vals and Mirror.Sum scaffolding, synthesized by
         // EnumSynthesis exactly as CaseClassSynthesis does for data classes.
-        KDeclKind.ENUM_CLASS -> {
-            listOfNotNull(this.mapEnumClass(pkg))
-        }
+        KDeclKind.ENUM_CLASS -> listOfNotNull(this.mapEnumClass(pkg))
     }
 }.orEmpty()
 
@@ -165,7 +166,8 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
                 UnsupportedConstruct.NESTED_TYPE_REFERENCE,
                 "nested class",
                 fullName dot bad.simpleName,
-                "its name `${bad.simpleName}` is not a plain identifier, so scalac would flat-encode it to a JVM class " +
+                "its name `${bad.simpleName}` is not a plain identifier, so scalac would flat-encode it to a JVM " +
+                    "class " +
                     "name other than the one kotlinc emitted and no Scala reference could reach the real class",
             )
         }
@@ -178,19 +180,15 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
         // class never reaches `mapper.refuse`.
         .map { if (it.isInner && it.isOuterGeneric) promoteOuterTypeParams(this, it) else it }
         .toList()
-    // An `inner class` is routed through the SAME companion-hosted
-    // nested-class mechanism as a static nested class — with its outer instance
-    // folded into primaryConstructorParams as a leading value parameter by IrModuleExtractor
-    // ("Option B"). That is deliberately NOT Scala's own path-dependent
-    // `outer.Inner` model (Option A needs SELECTtpt, a node this pickler has never written);
-    // it is an honest, documented partial. This branch must be evaluated BEFORE `nestedDecls`
-    // is consumed below, so a refused sub-case never reaches the routing that would emit it —
-    // and it must never alter the non-`inner` path, whose TASTY triple
-    // (TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)) is frozen by
-    // ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS and carries Arrow's Either.Left /
-    // Ior.Both. The extractor cannot mapper.refuse anything itself (the UnsupportedFeature registry is
-    // populated exclusively by `mapper.refuse` here), so it threads flags through instead — the same
-    // pattern mapTypeAlias uses for a generic alias.
+    // An `inner class` is routed through the SAME companion-hosted nested-class mechanism as a static nested
+    // class, with its outer instance folded into primaryConstructorParams as a leading value parameter by
+    // IrModuleExtractor -- not Scala's path-dependent `outer.Inner` model (needs SELECTtpt, which this
+    // pickler never writes). This branch must be evaluated BEFORE `nestedDecls` is consumed below, so a
+    // refused sub-case never reaches the routing that would emit it, and it must never alter the non-`inner`
+    // path, whose TASTY triple (TYPEDEF(Inner), VALDEF(Inner), TYPEDEF(Inner$)) is frozen by
+    // ArrowShapeGroundTruthTest.NESTED_CLASS_TYPEDEF_TAGS. The extractor cannot mapper.refuse anything itself
+    // (the UnsupportedFeature registry is populated exclusively by `mapper.refuse` here), so it threads flags
+    // through instead.
     val refusedInner = nestedDecls
         .filter { it.isInner }
         .mapNotNull { inner -> innerRefusalReason(this, inner)?.let { inner to it } }
@@ -209,18 +207,24 @@ private class HostedClass(val classDef: Scala3ClassDef, val companion: Scala3Obj
 /**
  * Maps a nested class owned by [ownerRef] together with the companion that hosts it: a case class's
  * synthesized companion, and every class and enum declared in its own body (each hosted one level
- * deeper in this class's companion, so `Host.Mid.Leaf` mirrors kotlinc's `Host$Mid$Leaf`).
+ * deeper in this class's companion, so `Host.Mid.Leaf` mirrors kotlinc's `Host$Mid$Leaf`). The nested
+ * declarations are hosted first, so a sealed class whose children are declared inside it sees which of
+ * them were emitted before it decides to be sealed.
  */
 context(mapper: KotlinToScala3Mapper, _: BreakContext)
 private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3TypeRef): HostedClass? {
-    val classDef = mapClassDef(pkg, nested = true)?.copy(owner = ownerRef) ?: return null
     val selfRef = Scala3TypeRef(null, simpleName, owner = ownerRef)
     val emittableNested = emittableNestedDecls()
-    val hostedClasses = emittableNested
-        .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-        .mapNotNull { it.mapHostedClass(pkg, selfRef) }
     val hostedObjects = hostNestedObjects(emittableNested, pkg, selfRef)
     val hostedEnums = hostNestedEnums(emittableNested, pkg, selfRef)
+    val hostedClasses = hostNestedClasses(emittableNested, pkg, selfRef)
+    val classDef = mapClassDef(pkg, mapper::isEmittableChild, owner = ownerRef)
+    if (classDef == null) {
+        // The nested declarations are dropped with their owner, so none of them may be offered as a sealed child.
+        mapper.hostedNestedNames.removeAll { it.toString().startsWith("${selfRef.dottedName}.") }
+        return null
+    }
+    mapper.hostedNestedNames += selfRef.dottedName
     val nestedClasses = hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef }
     val nestedObjects = hostedClasses.mapNotNull { it.companion } + hostedObjects + hostedEnums.map { it.objectDef }
     val baseCompanion = when {
@@ -230,6 +234,33 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
     }
     val companion = baseCompanion?.copy(nestedClasses = nestedClasses, nestedObjects = nestedObjects)
     return HostedClass(classDef, companion)
+}
+
+/**
+ * Hosts the nested classes and interfaces among [emittableNested], each owned by [ownerRef], and returns them in
+ * declaration order. A sealed class is hosted after the siblings it lists as children, whatever order the source
+ * declares them in, so its sealed check sees which of them were emitted. Sealed hierarchies are acyclic, so the
+ * recursion ends.
+ */
+context(_: KotlinToScala3Mapper, _: BreakContext)
+private fun hostNestedClasses(
+    emittableNested: List<KClassDecl>,
+    pkg: NonEmptyString?,
+    ownerRef: Scala3TypeRef,
+): List<HostedClass> {
+    val classes = emittableNested.filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
+    val bySiblingName = classes.associateBy { Scala3TypeRef(null, it.simpleName, owner = ownerRef).dottedName }
+    val hosted = mutableMapOf<NonEmptyString, HostedClass?>()
+
+    fun host(decl: KClassDecl) {
+        if (decl.simpleName in hosted) return
+        for (child in decl.sealedSubclasses) {
+            bySiblingName[child.type.dottedName]?.let(::host)
+        }
+        hosted[decl.simpleName] = decl.mapHostedClass(pkg, ownerRef)
+    }
+    classes.forEach(::host)
+    return classes.mapNotNull { hosted[it.simpleName] }
 }
 
 /**
@@ -243,11 +274,9 @@ private fun KClassDecl.withHostedDeclarations(
     ownerRef: Scala3TypeRef,
 ): Scala3ObjectDef {
     val emittableNested = emittableNestedDecls()
-    val hostedClasses = emittableNested
-        .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-        .mapNotNull { it.mapHostedClass(pkg, ownerRef) }
     val hostedObjects = hostNestedObjects(emittableNested, pkg, ownerRef)
     val hostedEnums = hostNestedEnums(emittableNested, pkg, ownerRef)
+    val hostedClasses = hostNestedClasses(emittableNested, pkg, ownerRef)
     return objectDef.copy(
         nestedClasses = objectDef.nestedClasses + hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef },
         nestedObjects = objectDef.nestedObjects + hostedClasses.mapNotNull { it.companion } + hostedObjects +
@@ -274,7 +303,12 @@ private fun KClassDecl.hostNestedObjects(
         mapObjectDef(pkg, objectDecl.simpleName, objectDecl, isSynthetic = false)
             ?.copy(jvmFacadeInternalName = JvmErasure.internalNameOf(objectRef))
             ?.let { objectDecl.withHostedDeclarations(it, pkg, objectRef) }
-            .also { if (it == null) mapper.refusedNestedTypeNames += fullName dot objectDecl.simpleName }
+            .also {
+                when (it) {
+                    null -> mapper.refusedNestedTypeNames += fullName dot objectDecl.simpleName
+                    else -> mapper.hostedNestedNames += objectRef.dottedName
+                }
+            }
     }
 
 // A nested enum class is an enum root plus its own companion, hosted as a nestedClasses/nestedObjects
@@ -287,7 +321,8 @@ private fun KClassDecl.hostNestedEnums(
 ) = emittableNested
     .filter { it.kind == KDeclKind.ENUM_CLASS }
     .mapNotNull { enumDecl ->
-        enumDecl.mapEnumDecls(pkg, owner = ownerRef)
+        enumDecl
+            .mapEnumDecls(pkg, owner = ownerRef)
             .also { if (it == null) mapper.refusedNestedTypeNames += fullName dot enumDecl.simpleName }
     }
 
@@ -355,7 +390,9 @@ private fun KClassDecl.mapHiddenChild(
     parentRewrite: ParentRewrite?,
 ): HostedHidden? = when (kind) {
     KDeclKind.OBJECT -> mapHiddenSealedObject(pkg, parentRewrite)?.let { HostedHidden([], [it]) }
+
     KDeclKind.ENUM_CLASS -> mapHiddenEnum(pkg, ownerRef)
+
     KDeclKind.CLASS, KDeclKind.INTERFACE -> if (isSealed) {
         mapHiddenSealedNode(pkg, ownerRef, hostPath, parentRewrite)
     } else {
@@ -412,11 +449,9 @@ private fun KClassDecl.hostCompanionNestedDecls(pkg: NonEmptyString?, ownerRef: 
     val companion = companion ?: return CompanionHosted([], [], [])
     val prefix = "${companion.simpleName}$"
     val prefixed = companion.emittableNestedDecls().map { it.copy(simpleName = NES(prefix + it.simpleName)) }
-    val hostedClasses = prefixed
-        .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-        .mapNotNull { it.mapHostedClass(pkg, ownerRef) }
     val hostedEnums = companion.hostNestedEnums(prefixed, pkg, ownerRef)
     val hostedObjects = companion.hostNestedObjects(prefixed, pkg, ownerRef)
+    val hostedClasses = hostNestedClasses(prefixed, pkg, ownerRef)
     val classes = hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef }
     val aliases = classes.map { hosted ->
         Scala3TypeAlias(
@@ -425,8 +460,9 @@ private fun KClassDecl.hostCompanionNestedDecls(pkg: NonEmptyString?, ownerRef: 
         )
     }
     val enumFacades = prefixed
-        .filter { it.kind == KDeclKind.ENUM_CLASS && hostedEnums.any { hosted -> hosted.classDef.simpleName == it.simpleName } }
-        .map { it.enumFacade(pkg, prefix, ownerRef) }
+        .filter {
+            it.kind == KDeclKind.ENUM_CLASS && hostedEnums.any { hosted -> hosted.classDef.simpleName == it.simpleName }
+        }.map { it.enumFacade(pkg, prefix, ownerRef) }
     return CompanionHosted(
         classes,
         hostedClasses.mapNotNull { it.companion } + hostedObjects + hostedEnums.map { it.objectDef } + enumFacades,
@@ -439,7 +475,11 @@ private fun KClassDecl.hostCompanionNestedDecls(pkg: NonEmptyString?, ownerRef: 
  * companion is named `Companion$Kind` like its class, so this facade carries the bare name and forwards `values`,
  * `valueOf` and the entries to the static members of the real enum class.
  */
-private fun KClassDecl.enumFacade(pkg: NonEmptyString?, prefix: String, ownerRef: Scala3TypeRef): Scala3ObjectDef {
+private fun KClassDecl.enumFacade(
+    pkg: NonEmptyString?,
+    prefix: String,
+    ownerRef: Scala3TypeRef
+): Scala3ObjectDef {
     val enumRef = Scala3TypeRef(null, simpleName, owner = ownerRef)
     val enumInternalName = JvmErasure.internalNameOf(enumRef)
     return Scala3ObjectDef(
@@ -482,13 +522,11 @@ private fun KClassDecl.buildCompanionObjectDef(
     emittableNested: List<KClassDecl>,
 ): ClassWithCompanion {
     val ownerRef = Scala3TypeRef.inPackage(pkg, simpleName)
-    val hostedClasses = emittableNested
-        .filter { it.kind == KDeclKind.CLASS || it.kind == KDeclKind.INTERFACE }
-        .mapNotNull { it.mapHostedClass(pkg, ownerRef) }
-    val nestedPlainClasses = hostedClasses.map { it.classDef }
-    val nestedClassCompanions = hostedClasses.mapNotNull { it.companion }
     val nestedObjects = hostNestedObjects(emittableNested, pkg, ownerRef)
     val nestedEnums = hostNestedEnums(emittableNested, pkg, ownerRef)
+    val hostedClasses = hostNestedClasses(emittableNested, pkg, ownerRef)
+    val nestedPlainClasses = hostedClasses.map { it.classDef }
+    val nestedClassCompanions = hostedClasses.mapNotNull { it.companion }
     val hiddenChildren = if (isSealed) hostHiddenChildren(pkg, ownerRef, simpleName, null) else NO_HIDDEN_CHILDREN
     val companionHosted = hostCompanionNestedDecls(pkg, ownerRef)
     val nestedClasses =
@@ -565,9 +603,10 @@ internal fun mapObjectDef(
         val methods = decl.functions
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
-            .flatMap { it.toScala3(decl.fullName, jvmOwnerIsStatic = !it.hasDispatchableTwin) }
+            .flatMap { it.toScala3(decl.fullName, jvmOwnerIsStatic = !it.hasDispatchableTwin, ownerIsObject = true) }
             .toList()
             .resolveOperatorAliasCollisions(decl.fullName)
+            .resolveValueClassOverloadCollisions(decl.fullName)
             .resolveDefaultOverloadCollisions(decl.fullName)
 
         val values = decl.properties
@@ -585,13 +624,12 @@ internal fun mapObjectDef(
             values = values,
             isSynthetic = isSynthetic,
             // Only a PLAIN top-level object's own class carries jvmFacadeInternalName here -- a companion's
-            // real JVM host (e.g. `Widget$Companion`) is a different, unmeasured shape this plan's scope
-            // does not cover; leaving it null means ModuleFacadeRuntimeBacking safely SKIPS a companion
-            // member rather than guessing a host that is not actually correct.
+            // real JVM host (e.g. `Widget$Companion`) is a different, unmeasured shape; leaving it null means
+            // ModuleFacadeRuntimeBacking safely SKIPS a companion member rather than guessing a host.
             jvmFacadeInternalName = when {
                 decl.isCompanion -> null
-                pkg == null -> simpleName
-                else -> NES("${pkg.replace('.', '/')}/$simpleName")
+                pkg == null -> JvmInternalName(simpleName.toString())
+                else -> JvmInternalName("${pkg.replace('.', '/')}/$simpleName")
             },
         )
     }

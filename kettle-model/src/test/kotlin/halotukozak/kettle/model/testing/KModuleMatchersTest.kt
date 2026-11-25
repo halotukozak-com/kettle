@@ -8,7 +8,7 @@ import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -26,8 +26,8 @@ class KModuleMatchersTest {
 
     @Test
     fun `shouldHaveKind returns the declaration when the kind matches`() {
-        (plain shouldHaveKind KDeclKind.CLASS) shouldBe plain
-        (singleton shouldHaveKind KDeclKind.OBJECT) shouldBe singleton
+        (plain shouldHaveKind KDeclKind.CLASS) shouldEqual plain
+        (singleton shouldHaveKind KDeclKind.OBJECT) shouldEqual singleton
     }
 
     @Test
@@ -39,8 +39,8 @@ class KModuleMatchersTest {
 
     @Test
     fun `shouldHaveNoSuperClass returns the declaration when there is no superclass`() {
-        (contract.shouldHaveNoSuperClass()) shouldBe contract
-        (plain.shouldHaveNoSuperClass()) shouldBe plain
+        (contract.shouldHaveNoSuperClass()) shouldEqual contract
+        (plain.shouldHaveNoSuperClass()) shouldEqual plain
     }
 
     @Test

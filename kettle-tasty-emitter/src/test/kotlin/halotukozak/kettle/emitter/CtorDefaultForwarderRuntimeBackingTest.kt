@@ -13,12 +13,14 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingPass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.parse
 import halotukozak.kettle.emitter.classfile.render
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -49,7 +51,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
             insns += opcodeName(opcode.underlying)
         }
 
-        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
             insns += "${opcodeName(opcode.underlying)} $typeName"
         }
 
@@ -59,9 +61,9 @@ class CtorDefaultForwarderRuntimeBackingTest {
 
         override fun visitMethodInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             isInterface: Boolean,
         ) {
             insns += opcodeName(opcode.underlying)
@@ -70,9 +72,9 @@ class CtorDefaultForwarderRuntimeBackingTest {
 
     private fun emit(
         forwarder: RuntimeBackingSpec.CtorDefaultForwarder,
-        rootInternalName: String = "kettle/sample/Sized",
+        rootInternalName: JvmInternalName = JvmInternalName("kettle/sample/Sized"),
     ): List<String> = with(Recorder()) {
-        emitBody(forwarder, NES(rootInternalName))
+        emitBody(forwarder, rootInternalName)
         insns
     }
 
@@ -121,12 +123,12 @@ class CtorDefaultForwarderRuntimeBackingTest {
     fun `a trailing constructor drop delegates with the dummy last`() {
         // class Sized(w: Int, h: Int = 5) dropping h.
         val forwarder = RuntimeBackingSpec.CtorDefaultForwarder(
-            descriptor = NES("(I)V"),
-            defaultCtorDescriptor = NES("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            descriptor = Descriptor("(I)V"),
+            defaultCtorDescriptor = Descriptor("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
             mask = 2,
-            droppedParamDescriptors = [NES("I")],
+            droppedParamDescriptors = [Descriptor("I")],
         )
-        emit(forwarder) shouldBe
+        emit(forwarder) shouldEqual
             listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
     }
 
@@ -135,37 +137,46 @@ class CtorDefaultForwarderRuntimeBackingTest {
         // data class Point(x: Int, y: Int = 2) dropping y: the companion's own slot 0 is skipped, the supplied
         // x is read from slot 1, and the freshly constructed instance is returned.
         val forwarder = RuntimeBackingSpec.CtorDefaultForwarder(
-            descriptor = NES("(I)V"),
-            defaultCtorDescriptor = NES("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            descriptor = Descriptor("(I)V"),
+            defaultCtorDescriptor = Descriptor("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
             mask = 2,
-            droppedParamDescriptors = [NES("I")],
+            droppedParamDescriptors = [Descriptor("I")],
         )
         with(Recorder()) {
-            emitApplyBody(forwarder, NES("kettle/sample/Point"))
+            emitApplyBody(forwarder, JvmInternalName("kettle/sample/Point"))
             insns
-        } shouldBe
-            listOf("NEW kettle/sample/Point", "DUP", "ILOAD 1", "ICONST_0", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "ARETURN")
+        } shouldEqual
+            listOf(
+                "NEW kettle/sample/Point",
+                "DUP",
+                "ILOAD 1",
+                "ICONST_0",
+                "LDC 2",
+                "ACONST_NULL",
+                "INVOKESPECIAL",
+                "ARETURN",
+            )
     }
 
     @Test
     fun `a data-class spec keeps its reduced companion applies through render and parse`() {
         val forwarder = RuntimeBackingSpec.CtorDefaultForwarder(
-            descriptor = NES("(I)V"),
-            defaultCtorDescriptor = NES("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            descriptor = Descriptor("(I)V"),
+            defaultCtorDescriptor = Descriptor("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
             mask = 2,
-            droppedParamDescriptors = [NES("I")],
+            droppedParamDescriptors = [Descriptor("I")],
         )
         val spec = RuntimeBackingSpec.CaseClass(
-            rootInternalName = NES("kettle/sample/Point"),
-            moduleInternalName = NES("kettle/sample/Point\$"),
+            rootInternalName = JvmInternalName("kettle/sample/Point"),
+            moduleInternalName = JvmInternalName("kettle/sample/Point\$"),
             simpleName = NES("Point"),
             accessors = [
-                RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
-                RuntimeBackingSpec.Accessor(NES("y"), NES("I")),
+                RuntimeBackingSpec.Accessor(NES("x"), Descriptor("I")),
+                RuntimeBackingSpec.Accessor(NES("y"), Descriptor("I")),
             ],
             ctorDefaultApplies = [forwarder],
         )
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     @Test
@@ -173,12 +184,12 @@ class CtorDefaultForwarderRuntimeBackingTest {
         // class Middle(a: Int, b: Int = 1, c: Int) dropping b: the dummy sits BETWEEN the two loads, and
         // the second supplied parameter is read from slot 2, not slot 3.
         val forwarder = RuntimeBackingSpec.CtorDefaultForwarder(
-            descriptor = NES("(II)V"),
-            defaultCtorDescriptor = NES("(IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            descriptor = Descriptor("(II)V"),
+            defaultCtorDescriptor = Descriptor("(IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
             mask = 2,
-            droppedParamDescriptors = [NES("I")],
+            droppedParamDescriptors = [Descriptor("I")],
         )
-        emit(forwarder, rootInternalName = "kettle/sample/Middle") shouldBe
+        emit(forwarder, rootInternalName = JvmInternalName("kettle/sample/Middle")) shouldEqual
             listOf("ALOAD 0", "ILOAD 1", "ICONST_0", "ILOAD 2", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
     }
 
@@ -187,22 +198,22 @@ class CtorDefaultForwarderRuntimeBackingTest {
         // class Wide(a: Long, b: Long = 1L, c: Long) dropping b: the second supplied parameter must be at
         // slot 3, not slot 2, because a long occupies two slots.
         val forwarder = RuntimeBackingSpec.CtorDefaultForwarder(
-            descriptor = NES("(JJ)V"),
-            defaultCtorDescriptor = NES("(JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            descriptor = Descriptor("(JJ)V"),
+            defaultCtorDescriptor = Descriptor("(JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
             mask = 2,
-            droppedParamDescriptors = [NES("J")],
+            droppedParamDescriptors = [Descriptor("J")],
         )
-        emit(forwarder, rootInternalName = "kettle/sample/Wide") shouldBe
+        emit(forwarder, rootInternalName = JvmInternalName("kettle/sample/Wide")) shouldEqual
             listOf("ALOAD 0", "LLOAD 1", "LCONST_0", "LLOAD 3", "LDC 2", "ACONST_NULL", "INVOKESPECIAL", "RETURN")
     }
 
     @Test
     fun `verify skips -- never crashes -- when the real marker+mask constructor is absent`() {
         val forwarder = RuntimeBackingSpec.CtorDefaultForwarder(
-            descriptor = NES("(I)V"),
-            defaultCtorDescriptor = NES("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            descriptor = Descriptor("(I)V"),
+            defaultCtorDescriptor = Descriptor("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
             mask = 2,
-            droppedParamDescriptors = [NES("I")],
+            droppedParamDescriptors = [Descriptor("I")],
         )
         val rootBytes = classWithOnlyFullArityInit()
 
@@ -211,7 +222,7 @@ class CtorDefaultForwarderRuntimeBackingTest {
         reason.shouldNotBeNull() shouldContain forwarder.defaultCtorDescriptor.toString()
 
         val spec = RuntimeBackingSpec.CtorDefaultForward(
-            rootInternalName = NES("kettle/sample/Sized"),
+            rootInternalName = JvmInternalName("kettle/sample/Sized"),
             moduleInternalName = null,
             simpleName = NES("Sized"),
             ctorDefaultForwarders = [forwarder],
@@ -225,13 +236,13 @@ class CtorDefaultForwarderRuntimeBackingTest {
         @TempDir tempDir: Path,
     ) {
         val forwarder = RuntimeBackingSpec.CtorDefaultForwarder(
-            descriptor = NES("(I)V"),
-            defaultCtorDescriptor = NES("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+            descriptor = Descriptor("(I)V"),
+            defaultCtorDescriptor = Descriptor("(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V"),
             mask = 2,
-            droppedParamDescriptors = [NES("I")],
+            droppedParamDescriptors = [Descriptor("I")],
         )
         val spec = RuntimeBackingSpec.CtorDefaultForward(
-            rootInternalName = NES("kettle/sample/Sized"),
+            rootInternalName = JvmInternalName("kettle/sample/Sized"),
             moduleInternalName = null,
             simpleName = NES("Sized"),
             ctorDefaultForwarders = [forwarder],
@@ -251,8 +262,8 @@ class CtorDefaultForwarderRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tempDir)
         sidecar.shouldNotExist()
         report.verified.shouldBeEmpty()
-        report.skipped shouldBe listOf(expected.reason)
+        report.skipped shouldEqual listOf(expected.reason)
         report.backed.shouldBeEmpty()
-        Files.readAllBytes(classFile) shouldBe rootBytes
+        Files.readAllBytes(classFile).toList() shouldEqual rootBytes.toList()
     }
 }

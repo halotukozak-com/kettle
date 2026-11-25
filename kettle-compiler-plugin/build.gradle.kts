@@ -108,6 +108,7 @@ fun DependencyHandler.kettlePluginTestDeps(impl: String, runtimeOnly: String) {
     // real FutureContinuation.callSuspend adapter -- the first kettle-compiler-plugin test needing
     // kettle-runtime on a CONSUMER's classpath (never on the derived facade's own compile classpath).
     add(impl, project(":kettle-runtime"))
+    add(impl, project(":kettle-runtime-reflect"))
     // Derives a real kotlin-stdlib class slice through the production metadata-path assembler
     add(impl, project(":kettle-consumer"))
     add(impl, libs.junit.jupiter)
@@ -184,6 +185,33 @@ val nestedClassifierFixtureSrcDir =
 // IR oracle over the same kettle.reach.* .kt files the fixture jar was built from.
 val reachFixtureSrcDir = rootProject.layout.projectDirectory.dir("kettle-testkit/src/reachFixture/kotlin")
 
+// The pinned Arrow sources the Arrow tests compile: a sparse clone of the pinned commit, then a manifest-driven copy
+// into a flat tree. Both outputs live under build/ and are cacheable.
+val (arrowTag, arrowCommit) = parseGitPin(providers.gradleProperty("kettleArrowPin").get())
+val arrowManifestFile = layout.projectDirectory.file("arrow-sources.manifest")
+val fetchArrowSources = tasks.register<FetchGitSources>("fetchArrowSources") {
+    description = "Fetches the pinned Arrow sources (sparse clone at kettleArrowPin)."
+    url.set("https://github.com/arrow-kt/arrow.git")
+    commit.set(arrowCommit)
+    tag.set(arrowTag)
+    val coreModules = listOf("arrow-core", "arrow-atomic", "arrow-exception-utils")
+    sparsePaths.set(
+        coreModules.flatMap { module ->
+            listOf("commonMain", "androidAndJvmMain").map { "arrow-libs/core/$module/src/$it" }
+        },
+    )
+    outputDir.set(layout.buildDirectory.dir("arrow-clone"))
+}
+val prepareArrowSources = tasks.register<MergeGitSources>("prepareArrowSources") {
+    description = "Merges the pinned Arrow clone into the flat tree the Arrow tests compile."
+    checkoutDir.set(fetchArrowSources.flatMap { it.outputDir })
+    checkout.from(fetchArrowSources.flatMap { it.outputDir }.map { it.asFileTree.matching { exclude(".git/**") } })
+    manifest.set(arrowManifestFile)
+    tag.set(arrowTag)
+    commit.set(arrowCommit)
+    outputDir.set(layout.buildDirectory.dir("generated/arrow"))
+}
+
 // Shared by the default `test` task and every per-line `testKt<line>` task: the Scala oracle, fixture
 // source dirs, and derived-stdlib classpath reordering are identical across all legs -- only
 // testClassesDirs/classpath (set by each caller BEFORE invoking this function, since it reorders
@@ -191,6 +219,9 @@ val reachFixtureSrcDir = rootProject.layout.projectDirectory.dir("kettle-testkit
 fun Test.configureKettlePluginTest() {
     useJUnitPlatform()
     maxHeapSize = "4g" // kctfork runs a full kotlinc in-process
+    // Narrows the plugin-derive fixture factory to folders whose name contains this text.
+    val fixtureFilter = findTypedProperty<String>("kettle.fixtureFilter")
+    fixtureFilter?.let { systemProperty("kettle.fixtureFilter", it) }
     // kettle-runtime publishes its Kettle-derived kotlin-stdlib jar as an EXTRA runtimeElements artifact
     // (classifier "derived-stdlib"); kctfork needs the plain jar first, FutureContinuation needs the
     // derived-only synthetic facades still reachable (BISECT probe: reorder, not exclude).
@@ -212,6 +243,10 @@ fun Test.configureKettlePluginTest() {
     inputs.dir(nestedClassifierFixtureSrcDir).withPropertyName("nestedClassifierFixtureSrcDir")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(reachFixtureSrcDir).withPropertyName("reachFixtureSrcDir").withPathSensitivity(PathSensitivity.RELATIVE)
+    dependsOn(prepareArrowSources)
+    inputs.dir(prepareArrowSources.flatMap { it.outputDir }).withPropertyName("arrowSourcesDir")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(arrowManifestFile).withPropertyName("arrowManifest").withPathSensitivity(PathSensitivity.NONE)
     // Captured at configuration time: a CommandLineArgumentProvider is part of the task state the
     // configuration cache serializes, and reading script-level vals from inside it drags the build-script
     // object along. The classpath stays a FileCollection so `.asPath` still resolves at execution time; the
@@ -223,6 +258,9 @@ fun Test.configureKettlePluginTest() {
     val dataEnumSealedFixtureSrcPath = dataEnumSealedFixtureSrcDir.asFile.absolutePath
     val nestedClassifierFixtureSrcPath = nestedClassifierFixtureSrcDir.asFile.absolutePath
     val reachFixtureSrcPath = reachFixtureSrcDir.asFile.absolutePath
+    val arrowSourcesPath = layout.buildDirectory.dir("generated/arrow").get().asFile.absolutePath
+    val arrowManifestPath = arrowManifestFile.asFile.absolutePath
+    val arrowPinValue = "$arrowTag:$arrowCommit"
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -232,6 +270,9 @@ fun Test.configureKettlePluginTest() {
                 "-Dkettle.dataEnumSealedFixture.srcDir=$dataEnumSealedFixtureSrcPath",
                 "-Dkettle.nestedClassifierFixture.srcDir=$nestedClassifierFixtureSrcPath",
                 "-Dkettle.reachFixture.srcDir=$reachFixtureSrcPath",
+                "-Dkettle.arrowSources.dir=$arrowSourcesPath",
+                "-Dkettle.arrowSources.manifest=$arrowManifestPath",
+                "-Dkettle.arrowPin=$arrowPinValue",
                 "-Dkettle.runtime.derivedStdlibJar=${derivedStdlibJarFiles.asPath}",
                 "-Dkettle.kotlinReflect.jar=${kotlinReflectProbeFiles.asPath}",
             )
@@ -253,12 +294,15 @@ tasks.test {
 // Requires kettleKotlinLine<line>Version (gradle.properties), the kctfork-core-kt<line> catalog alias and
 // kotlin-line-exclusions/kt<line>.txt.
 //
-// contextParametersNeedFlag: context parameters are Preview on 2.2.x and 2.3.x (they compile only with
+// contextParametersNeedFlag: context parameters are Preview on 2.1.x to 2.3.x (they compile only with
 // -Xcontext-parameters) and Stable from 2.4.0. A line passing true runs its tests with
 // kettle.kctfork.contextParametersFlag=true, and the context-parameter fixture helpers then add
 // -Xcontext-parameters to their kctfork compiles, so those tests run on that line instead of being
 // ledger-excluded. This module already builds with other preview flags (-Xcollection-literals,
 // -Xreturn-value-checker=full), so the flag is threaded rather than the tests excluded.
+//
+// holdsInContractNeedsFlag: on 2.2.x the contracts DSL gates `holdsIn` (used by the vendored Arrow sources)
+// behind -Xallow-holdsin-contract; KettleCompilation.compileFiles then adds it. 2.3.x accepts it unflagged.
 fun registerKotlinLineTestTask(
     line: String,
     compatSeamDirs: List<String>,
@@ -266,6 +310,7 @@ fun registerKotlinLineTestTask(
     testOptIns: List<String>,
     embeddableCompilerOnlyAtTestRuntime: Boolean = false,
     contextParametersNeedFlag: Boolean = false,
+    holdsInContractNeedsFlag: Boolean = false,
 ) {
     val versionProperty = "kettleKotlinLine${line}Version"
     val lineVersion: String = findTypedProperty<String>(versionProperty)
@@ -363,6 +408,9 @@ fun registerKotlinLineTestTask(
         if (contextParametersNeedFlag) {
             systemProperty("kettle.kctfork.contextParametersFlag", "true")
         }
+        if (holdsInContractNeedsFlag) {
+            systemProperty("kettle.kctfork.holdsInContractFlag", "true")
+        }
         // Captured at configuration time: the provider below is serialized by the configuration cache.
         // The two jars are picked by file-name prefix since the FileCollection's order is not guaranteed.
         val kctforkFixtureFiles = files(kctforkFixture)
@@ -401,6 +449,7 @@ registerKotlinLineTestTask(
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
+    contextParametersNeedFlag = true,
 )
 // 2.2.x has 2.1.x's compat-seam shape (checked against the line-22 compiler jar), but mainKt22 also needs
 // deprecatedForRemovalCompilerApiOptIn: the line-22 jar escalates the old-accessor shape in compatPre22's
@@ -412,6 +461,7 @@ registerKotlinLineTestTask(
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
     contextParametersNeedFlag = true,
+    holdsInContractNeedsFlag = true,
 )
 // 2.3.x needs the override pluginId registrar (CompilerPluginRegistrar.getPluginId is abstract from 2.3.0) but
 // keeps 2.2.x's ungated message collector and pre-unification IR accessors, checked against the line-23 compiler jar.

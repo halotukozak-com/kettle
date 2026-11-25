@@ -33,7 +33,7 @@ private val OPERATOR_CHAR_WORDS: Map<Char, String> = mapOf(
  * Java identifier part is kept. TASTY stores the unencoded name, so a Kotlin member whose own JVM name is
  * the raw `name` is unreachable from Scala until a method under this encoded name forwards to it.
  */
-fun scalaJvmName(name: NonEmptyString): NonEmptyString = NES(
+public fun scalaJvmName(name: NonEmptyString): NonEmptyString = NES(
     buildString {
         for (ch in name) {
             val word = OPERATOR_CHAR_WORDS[ch]

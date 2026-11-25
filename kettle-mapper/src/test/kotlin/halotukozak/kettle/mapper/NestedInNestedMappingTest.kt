@@ -12,8 +12,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -101,7 +101,7 @@ class NestedInNestedMappingTest {
 
         val mid = outer.companionOf().hostedObject("Mid")
 
-        mid.hostedObject("Deep").simpleName shouldBe NES("Deep")
+        mid.hostedObject("Deep").simpleName shouldEqual NES("Deep")
     }
 
     @Test

@@ -33,8 +33,13 @@ class PluginDeriveFixtureFactoryTest {
                 ?.let { Path.of(it.toURI()) }
                 .shouldNotBeNull()
         }
-        val fixtures = discoverFixtureDirs(root)
-        withClue("no fixture folders found under $root") { fixtures.shouldNotBeEmpty() }
+        val allFixtures = discoverFixtureDirs(root)
+        withClue("no fixture folders found under $root") { allFixtures.shouldNotBeEmpty() }
+        val filter = System.getProperty(FIXTURE_FILTER_PROPERTY)
+        val fixtures = allFixtures.filter { matchesFixtureFilter(it.name, filter) }
+        withClue("$FIXTURE_FILTER_PROPERTY='$filter' matched no fixture folder under $root") {
+            fixtures.shouldNotBeEmpty()
+        }
         val kotlinLine = System.getProperty("kettle.kotlinLine")
         return fixtures
             .map { dir -> dir to PluginDeriveFixtureSpec.parse(dir.resolve("setup.properties")) }
@@ -54,15 +59,26 @@ class PluginDeriveFixtureFactoryTest {
 
     /** Why [spec] does not apply to the current Kotlin line / Scala oracle, or null when it does. */
     private fun skipMessage(spec: PluginDeriveFixtureSpec, kotlinLine: String?): String? {
+        val kind: PluginDeriveGateKind
         val gate = when {
-            kotlinLine != null && kotlinLine in spec.skipKotlinLines -> "Kotlin line $kotlinLine"
-            spec.minScalaVersion?.let { !appliesToOracle(it) } == true ->
+            kotlinLine != null && kotlinLine in spec.skipKotlinLines -> {
+                kind = spec.gateKind ?: error("fixture with skipKotlinLines has no gateKind")
+                "Kotlin line $kotlinLine"
+            }
+
+            spec.minScalaVersion?.let { !appliesToOracle(it) } == true -> {
+                kind = PluginDeriveGateKind.NOT_APPLICABLE
                 "Scala ${ScalaOracle.scalaVersion} (needs >= ${spec.minScalaVersion})"
-            spec.maxScalaVersion?.let { exceedsOracle(it) } == true ->
+            }
+
+            spec.maxScalaVersion?.let { exceedsOracle(it) } == true -> {
+                kind = PluginDeriveGateKind.NOT_APPLICABLE
                 "Scala ${ScalaOracle.scalaVersion} (applies up to ${spec.maxScalaVersion})"
+            }
+
             else -> return null
         }
-        return "not applicable on $gate: ${spec.skipReason}"
+        return gateSkipMessage(kind, gate, spec.skipReason)
     }
 
     private fun exceedsOracle(maxScalaVersion: String): Boolean {
@@ -75,3 +91,9 @@ class PluginDeriveFixtureFactoryTest {
         return ScalaVersions.atLeast(ScalaOracle.scalaVersion, major, minor)
     }
 }
+
+/** System property naming a case-sensitive substring that selects fixture folders; unset or blank selects all. */
+const val FIXTURE_FILTER_PROPERTY = "kettle.fixtureFilter"
+
+/** True when [folderName] contains [filter], or when [filter] is null or blank. */
+fun matchesFixtureFilter(folderName: String, filter: String?): Boolean = filter.isNullOrBlank() || filter in folderName

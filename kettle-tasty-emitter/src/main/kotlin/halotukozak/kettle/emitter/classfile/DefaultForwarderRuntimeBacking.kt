@@ -5,7 +5,10 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.reason
@@ -22,6 +25,13 @@ import halotukozak.kettle.util.reason
  * alongside the real method, and the dummy value passed for a dropped (mask-bit-set) parameter is ignored.
  */
 internal object DefaultForwarderRuntimeBacking {
+    private val REIFIED_RECEIVER_SOURCES = setOf(
+        DefaultReceiverSource.NONE,
+        DefaultReceiverSource.LOAD_LEADING_PARAM,
+        DefaultReceiverSource.GETSTATIC_INSTANCE,
+        DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,
+    )
+
     /**
      * Returns [forwarder] with [RuntimeBackingSpec.DefaultForwarder.hostName] replaced by the real
      * `<name>-<hash>` of kotlinc's value-class-mangled `$default`, found in [hostClassBytes] by the shared
@@ -37,7 +47,8 @@ internal object DefaultForwarderRuntimeBacking {
         ) {
             return forwarder
         }
-        val candidates = ClassMemberTable.read(hostClassBytes)
+        val candidates = ClassMemberTable
+            .read(hostClassBytes)
             .mangledCandidates(forwarder.hostName, forwarder.defaultMethodDescriptor, static = true)
             .filter { it.endsWith($$"$default") }
         val resolved = candidates.singleOrNull() ?: return forwarder
@@ -80,6 +91,30 @@ internal object DefaultForwarderRuntimeBacking {
         }
     }
 
+    private const val DEFAULT_TAIL = "ILjava/lang/Object;)"
+    private const val CLASS_TAG_DESCRIPTOR = "Lscala/reflect/ClassTag;"
+    private const val KTYPE_DESCRIPTOR = "Lkotlin/reflect/KType;"
+
+    /**
+     * The descriptor of the rewritten `$default` method a reified [forwarder] calls: the host's, with one `ClassTag` per
+     * reified parameter ahead of the mask, or a `KType` for a parameter of
+     * [RuntimeBackingSpec.DefaultForwarder.reifiedKTypeParams].
+     */
+    fun reifiedBridgeDescriptor(forwarder: RuntimeBackingSpec.DefaultForwarder): Descriptor {
+        val descriptor = forwarder.defaultMethodDescriptor.toString()
+        val tailStart = descriptor.lastIndexOf(DEFAULT_TAIL)
+        require(tailStart >= 0) {
+            "${forwarder.name}: $descriptor does not end in the mask and marker of a \$default bridge"
+        }
+        return Descriptor(
+            descriptor.substring(0, tailStart) +
+                forwarder.reifiedClassParams.joinToString("") {
+                    if (it in forwarder.reifiedKTypeParams) KTYPE_DESCRIPTOR else CLASS_TAG_DESCRIPTOR
+                } +
+                descriptor.substring(tailStart),
+        )
+    }
+
     /**
      * Emits [forwarder]'s whole method body into [this@emitBody]: obtain the `$default` receiver argument (if any, per
      * [RuntimeBackingSpec.DefaultForwarder.receiverSource]), then reconstruct the real `$default` argument
@@ -100,8 +135,17 @@ internal object DefaultForwarderRuntimeBacking {
      * orders differ, and appending dummies at the end would call `$default` with permuted arguments — a
      * silently wrong result whenever the permuted parameters share a JVM type, a `VerifyError` otherwise.
      */
-    fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.DefaultForwarder, hostIsInterface: Boolean = false) {
+    fun MethodVisitor.emitBody(
+        forwarder: RuntimeBackingSpec.DefaultForwarder,
+        hostIsInterface: Boolean = false,
+        reifiedBridgeOwner: JvmInternalName? = null,
+    ) {
         val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
+        val reified = forwarder.reifiedClassParams.isNotEmpty()
+        require(!reified || (reifiedBridgeOwner != null && forwarder.receiverSource in REIFIED_RECEIVER_SOURCES)) {
+            "${forwarder.name}: a reified default forwarder needs the facade that holds the rewritten \$default and a receiver the facade can load"
+        }
+        if (reified) visitVarInsn(Opcode.ALOAD, 0)
 
         when (forwarder.receiverSource) {
             DefaultReceiverSource.NONE -> {}
@@ -123,7 +167,7 @@ internal object DefaultForwarderRuntimeBacking {
                     Opcode.GETSTATIC,
                     forwarder.hostInternalName,
                     JvmNames.INSTANCE,
-                    NES("L${forwarder.hostInternalName};"),
+                    Descriptor("L${forwarder.hostInternalName};"),
                 )
             }
 
@@ -132,7 +176,7 @@ internal object DefaultForwarderRuntimeBacking {
                     forwarder.name,
                     forwarder.companionOuterInternalName,
                     forwarder.companionFieldName,
-                    NES("L${forwarder.hostInternalName};"),
+                    Descriptor("L${forwarder.hostInternalName};"),
                 )
             }
 
@@ -140,7 +184,9 @@ internal object DefaultForwarderRuntimeBacking {
             // parameter lands on an instance method whose slot 0 is `this`) IS the receiver -- never
             // `this`/`GETSTATIC`, the only shapes every other case above reads from.
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
-                visitVarInsn(defaultArgTypes[0].getOpcode(Opcode.ILOAD), 1)
+                val ownReceiver = Type.getArgumentTypes(forwarder.descriptor)[0]
+                visitVarInsn(ownReceiver.getOpcode(Opcode.ILOAD), 1)
+                if (0 in forwarder.valueClassArgIndices) emitUnboxValueClass(ownReceiver, defaultArgTypes[0])
             }
         }
 
@@ -156,43 +202,70 @@ internal object DefaultForwarderRuntimeBacking {
             "${forwarder.name}: mask ${forwarder.mask} sets ${Integer.bitCount(forwarder.mask)} bits but " +
                 "droppedParamDescriptors has ${forwarder.droppedParamDescriptors.size} entries"
         }
-        var slot = 1 +
-            (if (forwarder.receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) defaultArgTypes[0].size else 0)
-        var droppedIndex = 0
-        var suppliedIndex = 0
         val ownArgTypes = Type.getArgumentTypes(forwarder.descriptor)
         val ownOffset = if (forwarder.receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) 1 else 0
+        var slot = 1 + (if (ownOffset == 1) ownArgTypes[0].size else 0)
+        var droppedIndex = 0
+        var suppliedIndex = 0
         repeat(originalParamCount) { i ->
             if (forwarder.mask and (1 shl i) != 0) {
                 pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
                 droppedIndex++
             } else {
-                val argType = defaultArgTypes[receiverCount + i]
-                visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
-                if (ownArgTypes[ownOffset + suppliedIndex].isBoxedResultOver(argType)) {
+                val hostType = defaultArgTypes[receiverCount + i]
+                val ownIndex = ownOffset + suppliedIndex
+                val ownType = ownArgTypes[ownIndex]
+                visitVarInsn(ownType.getOpcode(Opcode.ILOAD), slot)
+                if (ownIndex in forwarder.valueClassArgIndices) {
+                    emitUnboxValueClass(ownType, hostType)
+                } else if (ownType.isBoxedResultOver(hostType)) {
                     with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
                 }
                 suppliedIndex++
-                slot += argType.size
+                slot += ownType.size
             }
         }
         if (forwarder.isSuspend) {
             visitVarInsn(Opcode.ALOAD, slot)
         }
+        repeat(forwarder.reifiedClassParams.size) {
+            visitVarInsn(Opcode.ALOAD, slot)
+            slot += 1
+        }
         visitLdcInsn(forwarder.mask)
         visitInsn(Opcode.ACONST_NULL)
-        visitMethodInsn(
-            Opcode.INVOKESTATIC,
-            forwarder.hostInternalName,
-            NES($$"$${forwarder.hostName}$default"),
-            forwarder.defaultMethodDescriptor,
-            hostIsInterface,
-        )
+        if (reifiedBridgeOwner != null) {
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                reifiedBridgeOwner,
+                NES($$"$${forwarder.hostName}$default"),
+                reifiedBridgeDescriptor(forwarder),
+                false,
+            )
+        } else {
+            visitMethodInsn(
+                Opcode.INVOKESTATIC,
+                forwarder.hostInternalName,
+                NES($$"$${forwarder.hostName}$default"),
+                forwarder.defaultMethodDescriptor,
+                hostIsInterface,
+            )
+        }
         val boxedReturn = forwarder.boxedReturn
+        val hostReturn = Type.getReturnType(forwarder.defaultMethodDescriptor)
         if (boxedReturn != null) {
             emitBoxedValueClassReturn(boxedReturn)
+        } else if (forwarder.valueClassReturn) {
+            val box = Type.getReturnType(forwarder.descriptor).internalName
+            visitMethodInsn(
+                Opcode.INVOKESTATIC,
+                box,
+                JvmNames.BOX_IMPL,
+                Descriptor("(${hostReturn.descriptor})L$box;"),
+                false,
+            )
+            visitInsn(Opcode.ARETURN)
         } else {
-            val hostReturn = Type.getReturnType(forwarder.defaultMethodDescriptor)
             if (Type.getReturnType(forwarder.descriptor).isBoxedResultOver(hostReturn)) {
                 with(DirectBoxBridgeRuntimeBacking) { emitBoxImpl() }
                 visitInsn(Opcode.ARETURN)
@@ -202,9 +275,20 @@ internal object DefaultForwarderRuntimeBacking {
         }
     }
 
+    /** `INVOKEVIRTUAL <own>.unbox-impl` on the loaded value-class box, leaving the [host] underlying value. */
+    private fun MethodVisitor.emitUnboxValueClass(own: Type, host: Type) {
+        visitMethodInsn(
+            Opcode.INVOKEVIRTUAL,
+            own.internalName,
+            JvmNames.UNBOX_IMPL,
+            Descriptor("()${host.descriptor}"),
+            false,
+        )
+    }
+
     /** True when this new method's own type is `kotlin.Result` while the real host takes or returns bare `Object` there. */
     private fun Type.isBoxedResultOver(host: Type): Boolean =
-        descriptor == NES("Lkotlin/Result;") && host.descriptor == NES("Ljava/lang/Object;")
+        descriptor == Descriptor("Lkotlin/Result;") && host.descriptor == Descriptor("Ljava/lang/Object;")
 
     /**
      * [RuntimeBackingSpec.DefaultForward] only: augments [rootClassBytes] (kotlinc's real, already-compiled
@@ -225,7 +309,7 @@ internal object DefaultForwarderRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.DefaultForward,
         rootClassBytes: ByteArray,
-        hostClassBytes: (String) -> ByteArray? = { null },
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): BackingResult<RootBytesWithSkips> {
         val rootIsInterface = ClassReader(rootClassBytes).access.isInterface
         val skipped = mutableListOf<String>()
@@ -235,9 +319,9 @@ internal object DefaultForwarderRuntimeBacking {
             if (rootReason == null) {
                 onRoot to (rootIsInterface && forwarder.hostInternalName == spec.rootInternalName)
             } else {
-                val defaultImplsHost = $$"$${spec.rootInternalName}$DefaultImpls"
+                val defaultImplsHost = spec.rootInternalName.child("DefaultImpls")
                 val defaultImplsBytes = hostClassBytes(defaultImplsHost)
-                val fallback = resolve(forwarder.copy(hostInternalName = NES(defaultImplsHost)), defaultImplsBytes)
+                val fallback = resolve(forwarder.copy(hostInternalName = defaultImplsHost), defaultImplsBytes)
                 val fallbackReason = verify(fallback, defaultImplsBytes)
                 if (fallbackReason == null) {
                     fallback to false

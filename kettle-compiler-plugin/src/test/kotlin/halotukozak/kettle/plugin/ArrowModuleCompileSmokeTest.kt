@@ -2,6 +2,7 @@ package halotukozak.kettle.plugin
 
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.plugin.support.ArrowEmittedClasspath
+import halotukozak.kettle.plugin.support.ArrowSourceFixture
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -12,8 +13,8 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -35,7 +36,7 @@ class ArrowModuleCompileSmokeTest {
         // ArrowEmittedClasspath's KDoc is explicit that such a throw means the vendored fixture or the
         // pipeline regressed, never something an assertion here should paper over.
         val out = ArrowEmittedClasspath.output
-        val vendoredKotlinFileCount = halotukozak.kettle.plugin.support.ArrowSourceFixture
+        val vendoredKotlinFileCount = ArrowSourceFixture
             .sources()
             .size
         val emittedClassFileCount = out.files.count { it.endsWith(".class") }
@@ -111,7 +112,7 @@ class ArrowModuleCompileSmokeTest {
         val raiseWarnings = out.kettleWarnings.filter { ".raise." in it || "/raise/" in it }
         withClue(
             "expected at least one located, categorised warning naming an arrow.core.raise declaration " +
-                "Kettle refused -- the actual mechanism ARROW-02's 'excluding Raise' rests on; found none. " +
+                "Kettle refused -- the actual mechanism the 'excluding Raise' behaviour rests on; found none. " +
                 "warnings were: ${out.kettleWarnings}",
         ) {
             raiseWarnings.shouldNotBeEmpty()
@@ -131,6 +132,12 @@ class ArrowModuleCompileSmokeTest {
     fun `arrow coverage does not regress`() {
         val out = ArrowEmittedClasspath.output
         val baseline = ArrowCoverageBaseline.load()
+        withClue(
+            "the baseline was measured for another Arrow pin; re-measure it and update its 'pin:' line together " +
+                "with kettleArrowPin in gradle.properties",
+        ) {
+            baseline.pin shouldEqual ArrowSourceFixture.arrowPin
+        }
         val emittedTastyCount = out.files.count { it.endsWith(".tasty") }
         withClue(
             "emitted-TASTY count REGRESSED below the baseline. If this drop is intended (e.g. a stricter, " +
@@ -149,16 +156,17 @@ class ArrowModuleCompileSmokeTest {
 
         val knownLabels = UnsupportedConstruct.entries.map { it.label }.toSet()
         knownLabels shouldContainAll baseline.perConstructCounts.keys
-        baseline.perConstructCounts.values.sum() shouldBe baseline.unsupportedCount
+        baseline.perConstructCounts.values.sum() shouldEqual baseline.unsupportedCount
     }
 }
 
 /**
- * Parses `src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md`'s two machine-readable numbers plus its
- * per-construct table. Test-only: this is measurement plumbing for [ArrowModuleCompileSmokeTest], not
+ * Parses `src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md`'s pin line, its two machine-readable
+ * numbers and its per-construct table. Test-only: this is measurement plumbing for [ArrowModuleCompileSmokeTest], not
  * production code.
  */
 private class ArrowCoverageBaseline(
+    val pin: String,
     val emittedTastyCount: Int,
     val unsupportedCount: Int,
     val perConstructCounts: Map<String, Int>,
@@ -166,14 +174,17 @@ private class ArrowCoverageBaseline(
     companion {
         fun load(): ArrowCoverageBaseline {
             val text = withClue(
-                "src/test/resources/arrow/ARROW-COVERAGE-BASELINE.md was not found on the test classpath",
+                "src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md was not found on the test classpath",
             ) {
                 ArrowModuleCompileSmokeTest::class.java
-                    .getResourceAsStream("/arrow/ARROW-COVERAGE-BASELINE.md")
+                    .getResourceAsStream("/arrow-baseline/ARROW-COVERAGE-BASELINE.md")
                     .shouldNotBeNull()
-            }
-                .bufferedReader()
+            }.bufferedReader()
                 .readText()
+
+            val pin = withClue("ARROW-COVERAGE-BASELINE.md is missing 'pin: <tag>:<commit>'") {
+                Regex("^pin:\\s*(\\S+)", RegexOption.MULTILINE).find(text).shouldNotBeNull()
+            }.groupValues[1]
 
             val emittedTastyCount = withClue("ARROW-COVERAGE-BASELINE.md is missing 'emittedTastyCount: <N>'") {
                 Regex("emittedTastyCount:\\s*(\\d+)").find(text).shouldNotBeNull()
@@ -189,7 +200,7 @@ private class ArrowCoverageBaseline(
                 .filter { [label, _] -> label != "UnsupportedConstruct" && !label.startsWith("---") }
                 .toMap()
 
-            return ArrowCoverageBaseline(emittedTastyCount, unsupportedCount, perConstructCounts)
+            return ArrowCoverageBaseline(pin, emittedTastyCount, unsupportedCount, perConstructCounts)
         }
     }
 }

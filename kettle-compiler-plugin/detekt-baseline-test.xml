@@ -1,0 +1,15 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>UnsafeCallOnNullableType:KotlinLine.kt:KotlinCompilerVersion.getVersion()!!</ID>
+    <ID>UnsafeCallOnNullableType:PluginDeriveEmitChecksTest.kt:PluginDeriveEmitChecksTest$shouldThrow&lt;IllegalStateException&gt; { PluginDeriveFixtureSpec.parse( setup(dir, "minScalaVersion=3.4", "skipReason=why", "gateKind=not-applicable"), ) }.message!!</ID>
+    <ID>UnsafeCallOnNullableType:PluginDeriveEmitChecksTest.kt:PluginDeriveEmitChecksTest$shouldThrow&lt;IllegalStateException&gt; { PluginDeriveFixtureSpec.parse(setup(dir, "skipKotlinLines=19", "skipReason=why")) }.message!!</ID>
+    <ID>UnsafeCallOnNullableType:PluginDeriveEmitChecksTest.kt:PluginDeriveEmitChecksTest$shouldThrow&lt;IllegalStateException&gt; { PluginDeriveFixtureSpec.parse(setup(dir, "skipKotlinLines=19", "skipReason=why", "gateKind=bogus")) }.message!!</ID>
+    <ID>UnsafeCallOnNullableType:PluginDeriveEmitChecksTest.kt:PluginDeriveEmitChecksTest$shouldThrow&lt;IllegalStateException&gt; { PluginDeriveFixtureSpec.parse(setup(dir, gate, *kind)) }.message!!</ID>
+    <ID>UnsafeCallOnNullableType:PluginDeriveEmitChecksTest.kt:PluginDeriveEmitChecksTest$shouldThrow&lt;IllegalStateException&gt; { PluginDeriveFixtureSpec.parse(setup(dir, gate, *kind, "skipReason= ")) }.message!!</ID>
+    <ID>UnusedParameter:ExtensionAcceptanceTest.kt:ExtensionAcceptanceTest$@TempDir tmp: Path</ID>
+    <ID>UnusedParameter:InnerClassIrProbeTest.kt:InnerClassIrProbeTest$@TempDir tmp: Path</ID>
+    <ID>UnusedParameter:SuspendOverloadRuntimeRoundTripTest.kt:SuspendOverloadRuntimeRoundTripTest$name: String</ID>
+  </CurrentIssues>
+</SmellBaseline>

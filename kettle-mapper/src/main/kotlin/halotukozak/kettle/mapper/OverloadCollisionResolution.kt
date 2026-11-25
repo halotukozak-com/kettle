@@ -7,9 +7,17 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.model.scala3.scalaJvmName
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
+
+private data class OperatorSignature(
+    val name: NonEmptyString,
+    val receiverType: Scala3TypeRef?,
+    val paramTypes: List<Scala3TypeRef>,
+)
 
 /**
  * Drops a synthesized operator-alias [Scala3DefDef] (`synthesis is Scala3OperatorAlias`, never a
@@ -32,10 +40,10 @@ import halotukozak.kettle.util.dot
 context(mapper: KotlinToScala3Mapper)
 internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> =
     context(KSourceLocation.UNKNOWN) {
-        val seenSignatures = mutableSetOf<Triple<NonEmptyString, Scala3TypeRef?, List<Scala3TypeRef>>>()
+        val seenSignatures = mutableSetOf<OperatorSignature>()
         val realJvmKeys = filter { it.synthesis == null }.mapTo(mutableSetOf()) { it.realJvmOverloadKey }
         mapNotNull { method ->
-            val signature = Triple(method.name, method.receiverParam?.type, method.params.map { it.type })
+            val signature = OperatorSignature(method.name, method.receiverParam?.type, method.params.map { it.type })
             val alias = method.synthesis
             val encodedKey = method.encodedJvmOverloadKey
             when {
@@ -62,47 +70,252 @@ internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: No
     }
 
 /**
- * The mandatory erased-signature collision guard for synthesized default-argument overloads. Two Scala
- * overloads whose JVM-erased
- * parameter lists are identical cannot both exist on one class; emitting both produces ambiguous or
- * outright invalid bytecode. Removes any SYNTHESIZED default overload (`synthesis is Scala3DefaultForward`)
- * whose [halotukozak.kettle.mapper.jvmOverloadKey] duplicates an earlier entry's, and refuses it with a located
- * diagnostic -- skip with warning, never abort. A declared overload always wins over a synthesized
- * one with the same erasure, regardless of declaration order; two declared overloads are both kept,
- * as before.
+ * Resolves a value-class overload pair that Scala cannot tell apart. Kotlin keeps `f(Long)` and
+ * `f(Duration)` apart by mangling the value-class host (`f-<hash>`), but a table-stakes value class is erased
+ * to its underlying type on the Scala side, so both overloads reach scalac with one signature and the facade
+ * can forward only one of them.
  *
- * Deliberately compares JVM ERASURE, not `Scala3TypeRef` structural equality the way
+ * When a primary def whose real host is name-mangled ([Scala3DefDef.valueClassMangledHost]) has the same
+ * [jvmOverloadKey] as an ordinary def of the same owner, the ordinary (typically `Long`) overload is kept and
+ * the mangled primary is dropped together with everything synthesized from it (default-argument overloads and
+ * operator aliases), refused once as [UnsupportedConstruct.MEMBER_NAME_COLLISION]. Deciding at the primary keeps
+ * a defaulted function from producing one refusal per dropped parameter, and keeps the surviving forwarder
+ * pointed at the plain host. Derivation never fails.
+ *
+ * A synthesized def stays attached to the primary it directly follows in the list, which is how
+ * `toScala3` emits a function's family.
+ */
+context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
+internal fun List<Scala3DefDef>.resolveValueClassOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
+    val plainKeys = filter { it.synthesis == null && !it.valueClassMangledHost }
+        .mapTo(mutableSetOf()) { it.jvmOverloadKey }
+    var skippingFamily = false
+    return filter { def ->
+        if (def.synthesis == null) {
+            skippingFamily = def.isValueClassTwinOf(plainKeys)
+            if (skippingFamily) mapper.refuseValueClassCollision(ownerFullName, def)
+        }
+        !skippingFamily
+    }
+}
+
+private fun Scala3DefDef.isValueClassTwinOf(plainKeys: Set<NonEmptyString>): Boolean =
+    valueClassMangledHost && !valueClassMemberBridge && jvmOverloadKey in plainKeys
+
+context(location: KSourceLocation)
+private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmptyString, def: Scala3DefDef) {
+    refuse(
+        UnsupportedConstruct.MEMBER_NAME_COLLISION,
+        "function",
+        ownerFullName dot def.name,
+        "its overload taking a value class erased to the same Scala signature as another overload of the same " +
+            "name (for example a kotlin.time.Duration overload beside a Long one) is skipped together with its " +
+            "default-argument overloads, and the other overload is kept",
+    )
+}
+
+/**
+ * The mandatory erased-signature collision guard for synthesized default-argument overloads. Two Scala
+ * overloads whose JVM-erased parameter lists are identical cannot both exist on one class; emitting both
+ * produces ambiguous or outright invalid bytecode. A SYNTHESIZED default overload
+ * (`synthesis is Scala3DefaultForward`) whose [halotukozak.kettle.mapper.jvmOverloadKey] is already occupied
+ * is left out of the result, with one of three outcomes:
+ *
+ * - kept: its key is free;
+ * - dropped silently: a DECLARED overload occupies the key and has the same Scala call shape
+ *   ([sameScalaCallShape]), so omitting the parameter reaches that declared overload, as it does in Kotlin
+ *   where a candidate that needs no default wins;
+ * - refused with a located diagnostic -- skip with warning, never abort: an earlier synthesized overload
+ *   occupies the key, a declared one does with different Scala parameter types, or the overload is a
+ *   constructor (constructor omissions always refuse).
+ *
+ * A declared overload always wins over a synthesized one with the same erasure, regardless of declaration
+ * order; two declared overloads are both kept.
+ *
+ * The collision itself is decided on JVM ERASURE, not on `Scala3TypeRef` structural equality the way
  * [resolveOperatorAliasCollisions] does: two structurally distinct Scala3TypeRefs can erase
  * identically (a type-parameter reference and `Any`, `Box[String]` and `Box[Int]`), and only the
  * erased form determines whether the JVM accepts both methods.
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
 internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
-    val declaredKeys = filter { it.synthesis !is Scala3DefaultForward }.mapTo(mutableSetOf()) { it.jvmOverloadKey }
+    val candidates = resolveJvmNameOverloadCollisions(ownerFullName)
+    val declaredByKey = candidates.filter { it.synthesis !is Scala3DefaultForward }.groupBy { it.jvmOverloadKey }
 
     val seen = mutableSetOf<NonEmptyString>()
-    val kept = mutableListOf<Scala3DefDef>()
-    for (def in this) {
-        val key = def.jvmOverloadKey
-        when {
-            def.synthesis is Scala3DefaultForward && (key in seen || key in declaredKeys) -> {
-                mapper.refuse(
-                    UnsupportedConstruct.DEFAULT_ARGUMENT,
-                    "function",
-                    ownerFullName dot def.name,
-                    "omitting its defaulted parameter would produce the JVM signature $key, which another " +
-                        "overload of the same name already occupies; that specific overload is skipped and " +
-                        "the parameter must be supplied explicitly",
-                )
-            }
+    return buildList {
+        for (def in candidates) {
+            val key = def.jvmOverloadKey
+            val declared = declaredByKey[key]
+            when {
+                def.synthesis !is Scala3DefaultForward || (declared == null && key !in seen) -> {
+                    seen += key
+                    this += def
+                }
 
-            else -> {
-                seen += key
-                kept += def
+                declared == null || def.name.isConstructor || declared.none { it.sameScalaCallShape(def) } ->
+                    mapper.refuseDefaultCollision(ownerFullName, def, key)
             }
         }
     }
-    return kept
+}
+
+/**
+ * Resolves two declared overloads that Kotlin keeps apart only through `@JvmName` (a `@JvmName("x")` overload
+ * beside a plain one): they reach scalac with one erased signature, and the facade holds one forwarder per
+ * Scala name and erased signature, so a call to either would reach the same host method.
+ *
+ * A primary whose real JVM name was renamed by the author keeps its ordinary-named alias under that real name
+ * ([synthesizeJvmNameAlias]). When its [jvmOverloadKey] and parameter layout ([ParameterLayout]) are already
+ * held by an unrenamed overload or by an earlier renamed one, it is resolved one of two ways:
+ *
+ * - the pair is distinguishable by Scala types (anything but [differsOnlyInFunctionResults]): both overloads keep
+ *   the Kotlin name and the renamed one gets `@targetName(<jvmName>)`, so scalac sees two overloads and a call
+ *   links to the real JVM method. A facade or object forwarder takes the target name as its own JVM name, and a
+ *   class member is called directly under it. Kotlin rejects `@JvmName` on an open, abstract or overriding member, so
+ *   a renamed member is always final and never has to repeat an inherited `@targetName` (E164); an abstract def is
+ *   kept on the path below regardless. Its alias named after the real JVM name is dropped, as it would repeat that
+ *   forwarder, and so is its operator alias, as it would clash with the operator alias of the plain overload.
+ * - otherwise the renamed one is dropped, refused once as [UnsupportedConstruct.MEMBER_NAME_COLLISION]; the
+ *   alias stays and still reaches it. Function-typed parameters differing only in their result (kotlinx-coroutines'
+ *   `debounce((T) -> Long)` beside `@JvmName("debounceDuration") debounce((T) -> Duration)`) make an untyped
+ *   lambda call ambiguous in Scala, so those keep this path.
+ *
+ * A pair with a different layout, such as okio's `String.encodeUtf8()` extension beside the
+ * `@JvmName`-renamed `encodeUtf8(String)`, is two spellings of one call and stays untouched.
+ */
+context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
+private fun List<Scala3DefDef>.resolveJvmNameOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
+    val held = filter { it.synthesis == null && !it.isJvmNameRenamedPrimary }
+        .groupByTo(mutableMapOf<Pair<NonEmptyString, ParameterLayout>, MutableList<Scala3DefDef>>()) {
+            it.jvmOverloadKey to it.parameterLayout
+        }
+    val retargeted = mutableListOf<Scala3DefDef>()
+    val resolved = mapNotNull { def ->
+        if (!def.isJvmNameRenamedPrimary) return@mapNotNull def
+        val peers = held.getOrPut(def.jvmOverloadKey to def.parameterLayout) { mutableListOf() }
+        val collides = peers.isNotEmpty()
+        peers += def
+        when {
+            !collides -> def
+
+            !def.isAbstract && peers.none { it !== def && it.differsOnlyInFunctionResults(def) } -> {
+                retargeted += def
+                def.copy(targetName = def.jvmMethodName)
+            }
+
+            else -> {
+                mapper.refuseJvmNameCollision(ownerFullName, def)
+                null
+            }
+        }
+    }
+    return resolved.filterNot { candidate -> retargeted.any { candidate.isAliasOf(it) } }
+}
+
+/**
+ * True for the same-signature alias synthesized from [primary]: the one named after its real JVM name, which would
+ * repeat the retargeted forwarder, or its operator alias, which would clash with the operator alias of the plain
+ * overload.
+ */
+private fun Scala3DefDef.isAliasOf(primary: Scala3DefDef): Boolean {
+    val sameSignature =
+        receiverParam == primary.receiverParam && contextParams == primary.contextParams && params == primary.params
+    return sameSignature && when (val alias = synthesis) {
+        null -> name == primary.jvmMethodName && jvmMethodName == name
+        is Scala3OperatorAlias -> alias.realMethodName == primary.name
+        else -> false
+    }
+}
+
+private data class ParameterLayout(
+    val hasReceiver: Boolean,
+    val contextCount: Int,
+    val paramCount: Int,
+)
+
+private val Scala3DefDef.parameterLayout: ParameterLayout
+    get() = ParameterLayout(receiverParam != null, contextParams.size, params.size)
+
+private val Scala3DefDef.isJvmNameRenamedPrimary: Boolean
+    get() = synthesis == null && !valueClassMangledHost && !valueClassMemberBridge &&
+        jvmMethodName != null && jvmMethodName != name
+
+context(location: KSourceLocation)
+private fun KotlinToScala3Mapper.refuseJvmNameCollision(ownerFullName: NonEmptyString, def: Scala3DefDef) {
+    refuse(
+        UnsupportedConstruct.MEMBER_NAME_COLLISION,
+        "function",
+        ownerFullName dot def.name,
+        "it is renamed with @JvmName and erases to the same Scala signature as another overload of the same " +
+            "name; the other overload is kept under '${def.name}' and this one stays reachable as " +
+            "'${def.jvmMethodName}'",
+    )
+}
+
+context(location: KSourceLocation)
+private fun KotlinToScala3Mapper.refuseDefaultCollision(
+    ownerFullName: NonEmptyString,
+    def: Scala3DefDef,
+    key: NonEmptyString,
+) {
+    refuse(
+        UnsupportedConstruct.DEFAULT_ARGUMENT,
+        "function",
+        ownerFullName dot def.name,
+        "omitting its defaulted parameter would produce the JVM signature $key, which another " +
+            "overload of the same name already occupies; that specific overload is skipped and " +
+            "the parameter must be supplied explicitly",
+    )
+}
+
+/**
+ * True when a Scala caller cannot tell `this` and [other] apart: the same number of type parameters, the same
+ * suspend-ness, and equal context, receiver and value parameter types once each side's type parameters are
+ * renamed by position.
+ */
+private fun Scala3DefDef.sameScalaCallShape(other: Scala3DefDef): Boolean = typeParams.size == other.typeParams.size &&
+    (suspendClause != null) == (other.suspendClause != null) &&
+    parameterTypesByPosition() == other.parameterTypesByPosition()
+
+/**
+ * True when `this` and [other] are the same call as far as a Scala caller can tell once the result type of
+ * every function-typed value parameter is ignored: such a pair makes an untyped lambda argument ambiguous.
+ */
+private fun Scala3DefDef.differsOnlyInFunctionResults(other: Scala3DefDef): Boolean =
+    typeParams.size == other.typeParams.size &&
+        (suspendClause != null) == (other.suspendClause != null) &&
+        receiverParam?.type == other.receiverParam?.type &&
+        contextParams.map { it.type } == other.contextParams.map { it.type } &&
+        params.size == other.params.size &&
+        params.zip(other.params).all { (a, b) -> a.type.withoutFunctionResult() == b.type.withoutFunctionResult() }
+
+private val FUNCTION_TYPE_PACKAGE: NonEmptyString = NES("kotlin.jvm.functions")
+
+private fun Scala3TypeRef.withoutFunctionResult(): Scala3TypeRef = when {
+    this is Scala3TypeRef.TopLevel && packageName == FUNCTION_TYPE_PACKAGE && typeArguments.isNotEmpty() ->
+        copy(typeArguments = typeArguments.dropLast(1))
+
+    else -> this
+}
+
+private fun Scala3DefDef.parameterTypesByPosition(): List<Scala3TypeRef?> {
+    val names = typeParams.withIndex().associate { (index, param) -> param.name to NES("T$index") }
+    return (listOf(receiverParam) + contextParams + params).map { it?.type?.renamed(names) }
+}
+
+private fun Scala3TypeRef.renamed(names: Map<NonEmptyString, NonEmptyString>): Scala3TypeRef {
+    val args = typeArguments.map { it.renamed(names) }
+    return when (this) {
+        is Scala3TypeRef.TypeParam -> copy(simpleName = names[simpleName] ?: simpleName, typeArguments = args)
+        is Scala3TypeRef.TopLevel -> copy(typeArguments = args)
+        is Scala3TypeRef.Nested -> copy(owner = owner.renamed(names), typeArguments = args)
+        is Scala3TypeRef.Alias -> copy(aliasExpansion = aliasExpansion.renamed(names), typeArguments = args)
+        is Scala3TypeRef.EmptyPackageTopLevel -> copy(typeArguments = args)
+        is Scala3TypeRef.EmptyPackageAlias -> copy(aliasExpansion = aliasExpansion.renamed(names), typeArguments = args)
+        is Scala3TypeRef.UpperBoundedWildcard -> copy(upperBound = upperBound.renamed(names))
+        is Scala3TypeRef.ModuleSingleton -> this
+    }
 }
 
 /**

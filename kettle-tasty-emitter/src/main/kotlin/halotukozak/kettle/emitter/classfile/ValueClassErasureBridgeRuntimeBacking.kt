@@ -22,7 +22,7 @@ import halotukozak.kettle.util.plus
  * never guessed.
  */
 internal object ValueClassErasureBridgeRuntimeBacking {
-    /** [apply]'s payload. `rootBytes` is the augmented root class. */
+    // [apply]'s payload. `rootBytes` is the augmented root class.
 
     /**
      * Resolves [forwarder] against [table]: a non-static scan for its own descriptor, prefixed by
@@ -43,7 +43,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                 BackingResult.Skipped(
                     "kettle: value-class erasure forwarder $loc: expected exactly one non-static method matching " +
                         "'${forwarder.hostName}-*${forwarder.descriptor}', found ${candidates.size}: " +
-                        "${candidates.map { it + forwarder.descriptor }}; skipped",
+                        "${candidates.map { "$it${forwarder.descriptor}" }}; skipped",
                 )
             }
         }
@@ -151,9 +151,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                 }
             }
 
-            is BackingResult.Skipped -> {
-                skipped += widenResult.reason
-            }
+            is BackingResult.Skipped -> skipped += widenResult.reason
         }
         val table = ClassMemberTable.read(bytes)
         val ready = spec.valueClassErasureForwarders
@@ -186,9 +184,7 @@ internal fun <T, R> Sequence<T>.resolveBacked(
     resolve: (T) -> BackingResult<R>,
 ): List<Pair<T, R>> = mapNotNull { item ->
     when (val result = resolve(item)) {
-        is BackingResult.Backed -> {
-            item to result.value
-        }
+        is BackingResult.Backed -> item to result.value
 
         is BackingResult.Skipped -> {
             skipped += result.reason

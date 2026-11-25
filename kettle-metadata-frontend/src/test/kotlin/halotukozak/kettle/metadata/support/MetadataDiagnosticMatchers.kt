@@ -30,7 +30,7 @@ fun haveNoDiagnostics(): Matcher<Iterable<MetadataDiagnostic>> = Matcher { diagn
 /** The diagnostic's subject equals [subject]. */
 fun haveSubject(subject: String): Matcher<MetadataDiagnostic> = Matcher { diagnostic ->
     MatcherResult(
-        diagnostic.subject == subject,
+        diagnostic.subject.toString() == subject,
         { "diagnostic subject should be $subject but was ${diagnostic.subject}" },
         { "diagnostic subject should not be $subject" },
     )

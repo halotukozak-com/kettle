@@ -24,9 +24,9 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Test
@@ -39,12 +39,13 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/**
+/*
  * Real-pipeline inspection of a same-named suspend/non-suspend pair derived through the real
  * kotlinc -> Kettle compiler-plugin pipeline: kotlinc host descriptors, TASTY signed names of the derived
  * facade, front-end agreement, and the consumer call-site bytecode. The real JVM execution of both members
  * of every pair lives in the `suspendoverload-*` plugin-derive fixture folders.
  */
+
 /** One class's shape, as ASM measured it, without visiting any method bodies. */
 class SuspendOverloadClassShape(
     val superName: String?,
@@ -229,14 +230,14 @@ class SuspendOverloadRuntimeRoundTripTest {
         /** Asserts exactly one suspend/one non-suspend [KFunctionDecl] named [name], returns them. */
         fun assertIrPair(decls: List<KFunctionDecl>, name: String) {
             decls shouldHaveSize 2
-            decls.map { it.isSuspend }.toSet() shouldBe setOf(true, false)
+            decls.map { it.isSuspend }.toSet() shouldEqual setOf(true, false)
         }
 
         /** Asserts exactly one suspend/one non-suspend [Scala3DefDef] named [name] survived mapping. */
         fun assertMappedPair(methods: List<Scala3DefDef>, name: String) {
             val matches = methods.filter { it.name == NES(name) }
             matches shouldHaveSize 2
-            matches.count { it.suspendClause != null } shouldBe 1
+            matches.count { it.suspendClause != null } shouldEqual 1
         }
 
         fun topLevelFunctionsNamed(module: KModule, name: String): List<KFunctionDecl> =
@@ -255,17 +256,18 @@ class SuspendOverloadRuntimeRoundTripTest {
             .mapped()
             .units
             .single { it.unit.objectDef != null }
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
 
         fun mappedClassMethods(module: KModule, simpleName: String): List<Scala3DefDef> = module
             .mapped()
             .units
             .single { it.unit.classDef?.simpleName == NES(simpleName) }
-            .unit.classDef.shouldNotBeNull()
+            .unit.classDef
+            .shouldNotBeNull()
             .methods
     }
-
 
     @Test
     fun `kotlinc rejects a suspend and non-suspend pair with identical own params`(
@@ -430,7 +432,8 @@ class SuspendOverloadRuntimeRoundTripTest {
         val loadSites = callSites(loadCompiled.outDir)
         println("Load call sites: $loadSites")
         loadSites shouldHaveEntryEndingWith ".load (I)Ljava/lang/String;"
-        loadSites shouldHaveEntryEndingWith ".load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        loadSites shouldHaveEntryEndingWith
+            ".load (ILjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
 
         //language=Scala
         val svcGetSource = $$"""

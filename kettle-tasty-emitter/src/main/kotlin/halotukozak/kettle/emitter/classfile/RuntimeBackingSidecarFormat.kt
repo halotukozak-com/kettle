@@ -4,9 +4,11 @@ package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.replace
+import halotukozak.kettle.util.toDescriptor
 import halotukozak.kettle.util.toNonEmpty
 
 /**
@@ -31,6 +33,7 @@ internal const val KIND_VALUE_CLASS = "value_class"
 internal const val KIND_DIRECT_BOX_BRIDGE = "direct_box_bridge"
 internal const val KIND_VALUE_CLASS_MEMBER_BRIDGE = "value_class_member_bridge"
 internal const val KIND_VALUE_CLASS_ERASURE_BRIDGE = "value_class_erasure_bridge"
+internal const val KIND_OBJECT_TYPE_OVERLOAD = "object_type_overload"
 internal const val KIND_INTERFACE_STATIC_FORWARDERS = "interface_static_forwarders"
 
 internal val HOST_STATIC = NES("static")
@@ -62,6 +65,10 @@ internal val FORWARDER_DIRECT_BRIDGE = NES("directbridge")
  *  parameter names -- see [Forwarder.reifiedClassParams]. */
 internal val FORWARDER_REIFIED = NES("reified")
 
+/** The optional `forwarder` sidecar token (right after [FORWARDER_REIFIED]'s pair) introducing the comma-joined
+ *  names of the reified parameters whose evidence is a `KType` -- see [Forwarder.reifiedKTypeParams]. */
+internal val FORWARDER_KTYPE = NES("ktype")
+
 /** The optional, always-last `forwarder`/`suspendforwarder`/`valueclasserasureforwarder` sidecar token introducing
  *  a [RuntimeBackingSpec.BoxedReturn] as `boxreturn <boxInternalName> <rootDescriptor> <0|1>`. */
 internal val BOXED_RETURN = NES("boxreturn")
@@ -73,14 +80,26 @@ internal fun boxedReturnSuffix(boxed: RuntimeBackingSpec.BoxedReturn?): String =
     " $BOXED_RETURN ${boxed.boxInternalName} ${boxed.rootDescriptor} ${if (boxed.nullableReturn) 1 else 0}"
 }
 
-/** Splits a trailing [boxedReturnSuffix] off [parts]; the first is the parsed value, the second the remaining parts. */
-internal fun splitBoxedReturn(parts: List<NonEmptyString>): Pair<RuntimeBackingSpec.BoxedReturn?, List<NonEmptyString>> {
+internal fun NonEmptyString.toInternalName(): JvmInternalName = JvmInternalName(toString())
+
+/** [parts] with the optional trailing [boxedReturnSuffix] split off as [boxedReturn]. */
+internal data class SplitBoxedReturn(val boxedReturn: RuntimeBackingSpec.BoxedReturn?, val parts: List<NonEmptyString>)
+
+/** Splits a trailing [boxedReturnSuffix] off [parts]. */
+internal fun splitBoxedReturn(parts: List<NonEmptyString>): SplitBoxedReturn {
     val present = parts.size >= 4 && parts[parts.size - 4] == BOXED_RETURN
     return if (present) {
-        RuntimeBackingSpec.BoxedReturn(parts[parts.size - 3], parts[parts.size - 2], parts.last() == NES("1")) to
-            parts.dropLast(4)
+        SplitBoxedReturn(
+            RuntimeBackingSpec
+                .BoxedReturn(
+                    parts[parts.size - 3].toInternalName(),
+                    parts[parts.size - 2].toDescriptor(),
+                    parts.last() == NES("1"),
+                ),
+            parts.dropLast(4),
+        )
     } else {
-        null to parts
+        SplitBoxedReturn(null, parts)
     }
 }
 
@@ -103,6 +122,10 @@ internal enum class SidecarSuffixTag(val token: NonEmptyString, val arity: Int) 
     MANGLED(NES("mangled"), arity = 0),
     UNDERLYING(NES("underlying"), arity = 1),
     BOXED_RETURN(NES("boxreturn"), arity = 3),
+    REIFIED(NES("reified"), arity = 1),
+    REIFIED_KTYPE(NES("ktype"), arity = 1),
+    VALUE_CLASS_ARGS(NES("vcargs"), arity = 1),
+    VALUE_CLASS_RETURN(NES("vcreturn"), arity = 0),
     ;
 
     companion {
@@ -121,16 +144,14 @@ internal fun parseSidecarSuffixes(
     parts: List<NonEmptyString>,
     from: Int,
     originalLine: String,
-): Map<SidecarSuffixTag, List<NonEmptyString>> {
-    val result = mutableMapOf<SidecarSuffixTag, List<NonEmptyString>>()
+): Map<SidecarSuffixTag, List<NonEmptyString>> = buildMap {
     var i = from
     while (i < parts.size) {
         val tag = SidecarSuffixTag.of(parts[i], originalLine)
         require(i + 1 + tag.arity <= parts.size) { "malformed sidecar line '$originalLine'" }
-        result[tag] = parts.subList(i + 1, i + 1 + tag.arity)
+        put(tag, parts.subList(i + 1, i + 1 + tag.arity))
         i += 1 + tag.arity
     }
-    return result
 }
 
 /**
@@ -143,7 +164,16 @@ internal fun NonEmptyString.escapeSidecarName(): NonEmptyString = replace("%", "
 internal fun NonEmptyString.unescapeSidecarName(): NonEmptyString = replace("%20", " ").replace("%25", "%")
 
 internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
-    val (name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, hostNameResolution) = forwarder
+    val (
+        name,
+        descriptor,
+        hostInternalName,
+        hostIsStatic,
+        hostName,
+        companionOuterInternalName,
+        companionFieldName,
+        hostNameResolution,
+    ) = forwarder
     val companionSuffix = if (companionOuterInternalName != null && companionFieldName != null) {
         " companion $companionOuterInternalName $companionFieldName"
     } else {
@@ -199,6 +229,10 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
         " $FORWARDER_REIFIED ${forwarder.reifiedClassParams.joinToString(",")}"
     } else {
         ""
+    } + if (forwarder.reifiedKTypeParams.isNotEmpty()) {
+        " $FORWARDER_KTYPE ${forwarder.reifiedKTypeParams.joinToString(",")}"
+    } else {
+        ""
     }
     return "$directive ${name.escapeSidecarName()} ${hostName.escapeSidecarName()} $descriptor $hostInternalName " +
         (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + hostDescSuffix +
@@ -210,15 +244,18 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
  *  byte-identical; [originalLine] is only for error messages. */
 internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     val [boxedReturn, allParts] = splitBoxedReturn(body.split(" ").map { it.toNonEmpty() })
-    val hasReified = allParts.size >= 2 && allParts[allParts.size - 2] == FORWARDER_REIFIED
-    val reifiedClassParams = if (hasReified) allParts.last().split(",").map { it.toNonEmpty() } else []
-    val rawParts = if (hasReified) allParts.dropLast(2) else allParts
+    val hasKType = allParts.size >= 2 && allParts[allParts.size - 2] == FORWARDER_KTYPE
+    val reifiedKTypeParams = if (hasKType) allParts.last().split(",").map { it.toNonEmpty() } else []
+    val withoutKType = if (hasKType) allParts.dropLast(2) else allParts
+    val hasReified = withoutKType.size >= 2 && withoutKType[withoutKType.size - 2] == FORWARDER_REIFIED
+    val reifiedClassParams = if (hasReified) withoutKType.last().split(",").map { it.toNonEmpty() } else []
+    val rawParts = if (hasReified) withoutKType.dropLast(2) else withoutKType
     // Strip an optional trailing " directbridge <hostDescriptor> <0|1> <paramIndices>" 4-tuple
     // FIRST (the outermost/rightmost suffix render emits), then an optional trailing " mangled"
     // token, then an optional trailing " vararg <hostDescriptor> <element>" triple, so an existing
     // 5-or-8-part line still parses identically.
     val hasDirectBridge = rawParts.size >= 4 && rawParts[rawParts.size - 4] == FORWARDER_DIRECT_BRIDGE
-    val directBridgeHostDescriptor = ifOrNull(hasDirectBridge) { rawParts[rawParts.size - 3] }
+    val directBridgeHostDescriptor = ifOrNull(hasDirectBridge) { rawParts[rawParts.size - 3].toDescriptor() }
     val directBridgeReturn = hasDirectBridge && rawParts[rawParts.size - 2] == NES("1")
     val directBridgeParamIndices = if (hasDirectBridge) {
         rawParts[rawParts.size - 1].let { text ->
@@ -235,12 +272,12 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     // carrying suffixes). Stripped before the vararg check so an existing vararg-only sidecar line still
     // parses unchanged.
     val hasHostDesc = afterMangled.size >= 2 && afterMangled[afterMangled.size - 2] == FORWARDER_HOST_DESC
-    val hostDescOnly = ifOrNull(hasHostDesc) { afterMangled[afterMangled.size - 1] }
+    val hostDescOnly = ifOrNull(hasHostDesc) { afterMangled[afterMangled.size - 1].toDescriptor() }
     val afterHostDesc = if (hasHostDesc) afterMangled.dropLast(2) else afterMangled
     val hasVararg = afterHostDesc.size >= 3 &&
         afterHostDesc[afterHostDesc.size - 3] == FORWARDER_VARARG
     val parts = if (hasVararg) afterHostDesc.dropLast(3) else afterHostDesc
-    val varargHostDescriptor = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 2] }
+    val varargHostDescriptor = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 2].toDescriptor() }
     val varargElement = ifOrNull(hasVararg) { afterHostDesc[afterHostDesc.size - 1] }
     require(parts.size == 5 || parts.size == 8) { "malformed forwarder line '$originalLine'" }
     val hostIsStatic = when (parts[4]) {
@@ -259,18 +296,19 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     }
     return Forwarder(
         parts[0].unescapeSidecarName(),
-        parts[2],
-        parts[3],
+        parts[2].toDescriptor(),
+        parts[3].toInternalName(),
         hostIsStatic,
         hostName = parts[1].unescapeSidecarName(),
-        companionOuterInternalName = companionOuter,
+        companionOuterInternalName = companionOuter?.toInternalName(),
         companionFieldName = companionField,
         hostNameResolution = if (mangled) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
-        hostDescriptor = directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2],
-        varargElementInternalName = varargElement,
+        hostDescriptor = directBridgeHostDescriptor ?: varargHostDescriptor ?: hostDescOnly ?: parts[2].toDescriptor(),
+        varargElementInternalName = varargElement?.toInternalName(),
         directBridgeReturn = directBridgeReturn,
         directBridgeParamIndices = directBridgeParamIndices,
         reifiedClassParams = reifiedClassParams,
         boxedReturn = boxedReturn,
+        reifiedKTypeParams = reifiedKTypeParams,
     )
 }

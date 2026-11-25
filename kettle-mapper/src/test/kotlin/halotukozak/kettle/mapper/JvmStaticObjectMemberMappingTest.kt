@@ -9,6 +9,7 @@ import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KPropertyDecl
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -30,7 +31,7 @@ class JvmStaticObjectMemberMappingTest {
         val answer = KPropertyDecl(
             name = NES("answer"),
             type = KTypeRef.INT,
-            jvmOwnerInternalName = NES("kettle/jvmstatic/Registry"),
+            jvmOwnerInternalName = JvmInternalName("kettle/jvmstatic/Registry"),
             jvmGetterName = NES("getAnswer"),
             jvmGetterIsStatic = true,
         )
@@ -58,7 +59,7 @@ class JvmStaticObjectMemberMappingTest {
         val plain = KPropertyDecl(
             name = NES("plain"),
             type = KTypeRef.INT,
-            jvmOwnerInternalName = NES("kettle/jvmstatic/Registry"),
+            jvmOwnerInternalName = JvmInternalName("kettle/jvmstatic/Registry"),
             jvmGetterName = NES("getPlain"),
         )
         val registry = KClassDecl(
@@ -85,7 +86,7 @@ class JvmStaticObjectMemberMappingTest {
         val shared = KPropertyDecl(
             name = NES("shared"),
             type = KTypeRef.INT,
-            jvmOwnerInternalName = NES($$"kettle/jvmstatic/Holder$Companion"),
+            jvmOwnerInternalName = JvmInternalName($$"kettle/jvmstatic/Holder$Companion"),
             jvmGetterName = NES("getShared"),
         )
         val companion = KClassDecl(
@@ -123,7 +124,7 @@ class JvmStaticObjectMemberMappingTest {
                 KValueParam(NES("clazz"), KTypeRef.ANY),
                 KValueParam(NES("qualifier"), KTypeRef.ANY.copy(isNullable = true), hasDefault = true),
             ],
-            jvmOwnerInternalName = NES("kettle/jvmstatic/Registry"),
+            jvmOwnerInternalName = JvmInternalName("kettle/jvmstatic/Registry"),
             hasDispatchableTwin = false,
         )
         val registry = KClassDecl(packageName = PKG, simpleName = NES("Registry"), shape = KObject(), functions = [get])

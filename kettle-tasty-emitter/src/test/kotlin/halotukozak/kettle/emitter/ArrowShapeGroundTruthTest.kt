@@ -5,7 +5,7 @@ import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
@@ -84,16 +84,18 @@ class ArrowShapeGroundTruthTest {
         withClue("reference compile failed:\n" + result.output) {
             result.success.shouldBeTrue()
         }
-        val actualLayout = Files.walk(out).use { paths ->
-            paths.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.toList()
-        }.sorted()
+        val actualLayout = Files
+            .walk(out)
+            .use { paths ->
+                paths.filter { Files.isRegularFile(it) }.map { out.relativize(it).toString() }.toList()
+            }.sorted()
 
-        actualLayout shouldBe NESTED_CLASS_TASTY_FILE_LAYOUT.sorted()
+        actualLayout shouldEqual NESTED_CLASS_TASTY_FILE_LAYOUT.sorted()
         withClue(
             "expected exactly one .tasty per TOP-LEVEL declaration (Outer, User) -- nested classes share " +
                 "Outer's, got: $actualLayout",
         ) {
-            actualLayout.count { it.endsWith(".tasty") } shouldBe 2
+            actualLayout.count { it.endsWith(".tasty") } shouldEqual 2
         }
         actualLayout.filter { it.endsWith(".tasty") && (it.contains("Inner") || it.contains("Other")) }.shouldBeEmpty()
     }

@@ -14,10 +14,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -96,8 +96,8 @@ class CompanionFixtureTest {
                 ?: throw AssertionError(
                     "kettle/companion/Signal.class must declare field $name; fields=$signalFields",
                 )
-            field.desc shouldBe "Lkettle/companion/Signal;"
-            (field.access and Opcodes.ACC_STATIC) shouldNotBe 0
+            field.desc shouldEqual "Lkettle/companion/Signal;"
+            (field.access and Opcodes.ACC_STATIC) shouldNotEqual 0
         }
 
         // 2. Signal$Companion.class must declare no getter for either @JvmField-hoisted constant.
@@ -278,9 +278,9 @@ class CompanionFixtureTest {
         getterSkips.shouldBeEmpty()
 
         result.shouldCompile()
-        executionOutcomes.getValue("readyCode").getOrThrow() shouldBe 1
-        executionOutcomes.getValue("doneCode").getOrThrow() shouldBe 2
-        executionOutcomes.getValue("plainCode").getOrThrow() shouldBe 3
+        executionOutcomes.getValue("readyCode").getOrThrow() shouldEqual 1
+        executionOutcomes.getValue("doneCode").getOrThrow() shouldEqual 2
+        executionOutcomes.getValue("plainCode").getOrThrow() shouldEqual 3
 
         // Anti-vacuity.
         src shouldContain "Signal.READY"
@@ -299,9 +299,9 @@ class CompanionFixtureTest {
             ?: throw AssertionError(
                 "kettle/companion/Witness.class must declare field Companion; fields=$witnessFields",
             )
-        companionField.desc shouldBe $$"Lkettle/companion/Witness$Companion;"
+        companionField.desc shouldEqual $$"Lkettle/companion/Witness$Companion;"
         withClue("expected Companion to be ACC_STATIC (access=0x%04x)".format(companionField.access)) {
-            (companionField.access and Opcodes.ACC_STATIC) shouldNotBe 0
+            (companionField.access and Opcodes.ACC_STATIC) shouldNotEqual 0
         }
 
         takeMethods shouldContain $$"take(Lkettle/companion/Witness$Companion;)Ljava/lang/String;"
@@ -370,7 +370,7 @@ class CompanionFixtureTest {
 
         result.shouldCompile()
         withClue("WitnessProbe outcome: $outcome") {
-            outcome?.getOrNull() shouldBe "took:true|took-string:s|witness-tag"
+            outcome?.getOrNull() shouldEqual "took:true|took-string:s|witness-tag"
         }
         src shouldContain "Witness.Companion"
     }
@@ -453,13 +453,13 @@ class CompanionFixtureTest {
         }
 
         result.shouldCompile()
-        executionOutcomes.getValue("viaInvokeSugar").getOrThrow() shouldBe "a"
-        executionOutcomes.getValue("viaRealJvmName").getOrThrow() shouldBe "b"
+        executionOutcomes.getValue("viaInvokeSugar").getOrThrow() shouldEqual "a"
+        executionOutcomes.getValue("viaRealJvmName").getOrThrow() shouldEqual "b"
         withClue(
             "viaPlainFactory is the NEGATIVE CONTROL -- a companion function with no @JvmName divergence " +
                 "must keep resolving under its own unchanged name",
         ) {
-            executionOutcomes.getValue("viaPlainFactory").getOrThrow() shouldBe "c"
+            executionOutcomes.getValue("viaPlainFactory").getOrThrow() shouldEqual "c"
         }
 
         // Anti-vacuity.

@@ -6,12 +6,13 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveMethod
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.urlClassLoaderOf
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -58,8 +59,8 @@ class EnumRuntimeBackingTest {
         root.shouldHaveMethod("productArity", "()I")
         root.shouldHaveMethod("productElement", "(I)Ljava/lang/Object;")
         root.shouldHaveMethod("productPrefix", "()Ljava/lang/String;")
-        root.interfaces shouldContain "scala/Product"
-        root.interfaces shouldContain "scala/reflect/Enum"
+        root.interfaces shouldContain JvmInternalName("scala/Product")
+        root.interfaces shouldContain JvmInternalName("scala/reflect/Enum")
     }
 
     @Test
@@ -98,11 +99,11 @@ class EnumRuntimeBackingTest {
         val red = moduleClass.getMethod("fromOrdinal", Int::class.javaPrimitiveType.shouldNotBeNull()).invoke(module, 0)
         red shouldBeSameInstanceAs nativeRed
 
-        moduleClass.getMethod("ordinal", colorClass).invoke(module, nativeRed) shouldBe 0
+        moduleClass.getMethod("ordinal", colorClass).invoke(module, nativeRed) shouldEqual 0
 
-        colorClass.getMethod("canEqual", Any::class.java).invoke(nativeRed, nativeRed) shouldBe true
-        colorClass.getMethod("productPrefix").invoke(nativeRed) shouldBe "RED"
-        colorClass.getMethod("productArity").invoke(nativeRed) shouldBe 0
+        colorClass.getMethod("canEqual", Any::class.java).invoke(nativeRed, nativeRed) shouldEqual true
+        colorClass.getMethod("productPrefix").invoke(nativeRed) shouldEqual "RED"
+        colorClass.getMethod("productArity").invoke(nativeRed) shouldEqual 0
     }
 
     @Test

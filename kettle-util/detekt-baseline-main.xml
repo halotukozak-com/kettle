@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>UnusedParameter:DeepRecursive.kt:a: A</ID>
+    <ID>UnusedParameter:DeepRecursive.kt:b: B</ID>
+    <ID>UnusedParameter:DeepRecursive.kt:c: C</ID>
+  </CurrentIssues>
+</SmellBaseline>

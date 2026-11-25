@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.plugin.support.KettleEmittedClasspath
 import halotukozak.kettle.plugin.support.KettleEmittedOutput
 import halotukozak.kettle.plugin.support.callSites
+import halotukozak.kettle.plugin.support.jvmDefaultAllIsCompilerDefault
 import halotukozak.kettle.plugin.testing.shouldHaveAllAccessBits
 import halotukozak.kettle.plugin.testing.shouldHaveNoAccessBits
 import halotukozak.kettle.plugin.testing.shouldHaveSingleEntryContaining
@@ -27,13 +28,14 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/**
+/*
  * Ground truth for class/interface-body suspend members: measures kotlinc's own real compiled
  * descriptors and access flags for every fixture shape (concrete class member, abstract interface member,
  * generic interface member, interface default member, open/override pair), then measures what call-site
  * descriptors a real Scala consumer's scalac derives from Kettle's emitted TASTY for the same members, and
  * checks every one resolves on kotlinc's real class hierarchy.
  */
+
 /** One class's shape, as ASM measured it, without visiting any method bodies. */
 class SuspendClassMemberClassShape(
     val superName: String?,
@@ -337,8 +339,13 @@ class SuspendClassMemberRuntimeRoundTripTest {
                 "greetLater (Lkettle/sample/Gate;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             ).shouldNotBeNull()
         }
-        greet shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
-        greetLater shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
+        if (jvmDefaultAllIsCompilerDefault) {
+            greet shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
+            greetLater shouldHaveNoAccessBits Opcodes.ACC_ABSTRACT
+        } else {
+            greet shouldHaveAllAccessBits Opcodes.ACC_ABSTRACT
+            greetLater shouldHaveAllAccessBits Opcodes.ACC_ABSTRACT
+        }
 
         val repo = "kettle/sample/Repo"
         val cachedRepo = "kettle/sample/CachedRepo"
@@ -429,8 +436,10 @@ class SuspendClassMemberRuntimeRoundTripTest {
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
-        val verified = out.attribution.runtimeBacking.verified.toSet()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
+        val verified = out.attribution.runtimeBacking.verified
+            .toSet()
         val expectedKeys = [
             "kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             "kettle/sample/Counter.plus(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",

@@ -17,7 +17,7 @@ spec.loader.exec_module(select_tests)
 GIT = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
 
 TEST_JOBS = ["test-kt", "test-plugin", "test-rest", "test-gradle-plugin"]
-ALL_JOBS = ["lint", "build", "test-kt", "test-plugin", "test-rest", "test-gradle-plugin", "showcase"]
+ALL_JOBS = ["lint", "build", "test-kt", "test-plugin", "test-rest", "test-gradle-plugin", "showcase", "test-launchers"]
 
 
 def pr(*paths):
@@ -29,7 +29,18 @@ def selected(jobs):
 
 
 def everything():
+    return {key: key != "test-launchers" for key in ALL_JOBS + ["collect-reports"]}
+
+
+def everything_with_launchers():
     return {key: True for key in ALL_JOBS + ["collect-reports"]}
+
+
+DEFERRED_ON_PUSH = ["test-kt", "test-gradle-plugin"]
+
+
+def push_flags():
+    return {key: key not in DEFERRED_ON_PUSH for key in ALL_JOBS + ["collect-reports"]}
 
 
 class GlobTest(unittest.TestCase):
@@ -55,10 +66,35 @@ class GlobTest(unittest.TestCase):
 
 
 class EventTest(unittest.TestCase):
-    def test_every_event_but_pull_request_selects_everything(self):
-        for event in ["push", "schedule", "workflow_dispatch", "merge_group", ""]:
+    def test_every_event_but_pull_request_and_push_selects_everything(self):
+        for event in ["schedule", "workflow_dispatch", "merge_group", ""]:
             with self.subTest(event=event):
-                self.assertEqual(select_tests.select(event, ["docs/a.md"]), everything())
+                self.assertEqual(select_tests.select(event, ["docs/a.md"]), everything_with_launchers())
+
+    def test_push_selects_everything_except_the_groups_deferred_to_the_nightly(self):
+        for paths in [["docs/a.md"], ["kettle-gradle-plugin/src/main/G.kt"], ["build.gradle.kts"], []]:
+            with self.subTest(paths=paths):
+                flags = select_tests.select("push", paths)
+                self.assertEqual(flags, push_flags())
+                self.assertFalse(flags["test-kt"])
+                self.assertFalse(flags["test-gradle-plugin"])
+                for job in ["lint", "build", "test-plugin", "test-rest", "showcase", "test-launchers"]:
+                    self.assertTrue(flags[job], job)
+
+    def test_push_collects_reports_from_the_two_producers_that_run(self):
+        self.assertTrue(select_tests.select("push", [])["collect-reports"])
+
+    def test_push_reason_names_the_deferred_groups(self):
+        _, reason = select_tests.explain("push", [])
+        self.assertEqual(reason, "event push runs everything except test-kt, test-gradle-plugin, deferred to the nightly")
+
+    def test_schedule_and_dispatch_still_run_the_deferred_groups(self):
+        for event in ["schedule", "workflow_dispatch"]:
+            with self.subTest(event=event):
+                flags = select_tests.select(event, [])
+                self.assertTrue(flags["test-kt"])
+                self.assertTrue(flags["test-gradle-plugin"])
+                self.assertTrue(flags["collect-reports"])
 
     def test_reason_names_the_event(self):
         _, reason = select_tests.explain("schedule", ["docs/a.md"])
@@ -70,21 +106,22 @@ class RuleTableTest(unittest.TestCase):
         ("kettle-consumer-support/src/main/X.kt", ["test-rest", "test-gradle-plugin", "showcase"]),
         ("kettle-compiler-plugin/src/test/kotlin/T.kt", ["test-plugin", "test-kt"]),
         ("kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/x/expected.check", ["test-plugin", "test-kt"]),
-        ("kettle-compiler-plugin/src/test/resources/arrow/ARROW-PIN.md", ["test-plugin", "test-kt"]),
+        ("kettle-compiler-plugin/src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md", ["test-plugin", "test-kt"]),
         (
             "kettle-compiler-plugin/src/main/kotlin/P.kt",
             ["test-plugin", "test-kt", "test-gradle-plugin", "showcase"],
         ),
         ("kettle-gradle-plugin/src/test/kotlin/T.kt", ["test-gradle-plugin"]),
         ("kettle-gradle-plugin/src/main/kotlin/G.kt", ["test-gradle-plugin", "showcase"]),
-        ("kettle-sbt-plugin/build.sbt", ["test-gradle-plugin"]),
-        ("kettle-mill-plugin/build.mill", ["test-gradle-plugin"]),
+        ("kettle-sbt-plugin/build.sbt", ["test-gradle-plugin", "test-launchers"]),
+        ("kettle-mill-plugin/build.mill", ["test-gradle-plugin", "test-launchers"]),
         ("kettle-testkit/src/test/kotlin/T.kt", ["test-rest"]),
         ("kettle-testkit/src/test/resources/consumerFixtures/x/README.md", ["test-rest"]),
         ("kettle-testkit/src/coreFixture/kotlin/F.kt", TEST_JOBS),
         ("kettle-testkit/src/main/kotlin/M.kt", TEST_JOBS),
         ("kettle-coroutines-runtime/src/main/A.kt", ["test-rest"]),
         ("kettle-runtime/src/main/A.scala", ["test-plugin", "test-kt", "test-rest"]),
+        ("kettle-runtime-reflect/src/main/A.scala", ["test-plugin", "test-kt", "test-rest"]),
         ("kettle-model/README.md", TEST_JOBS + ["showcase"]),
         ("kettle-model/src/test/kotlin/T.kt", ["test-rest"]),
         ("kettle-mapper/src/test/kotlin/T.kt", ["test-rest"]),
@@ -100,19 +137,16 @@ class RuleTableTest(unittest.TestCase):
         ("examples/feature-showcase/README.md", ["showcase"]),
         ("docs/COMPATIBILITY.md", []),
         ("README.md", []),
-        ("NOTICE", []),
         (".gitignore", []),
-        (".scalafmt.conf", []),
         ("renovate.json", []),
         (".planning/x.md", []),
-        ("config/ktlint/baseline.xml", []),
     ]
 
     def test_rows(self):
         for path, expected in self.ROWS:
             with self.subTest(path=path):
                 jobs = pr(path)
-                for job in TEST_JOBS + ["showcase"]:
+                for job in TEST_JOBS + ["showcase", "test-launchers"]:
                     self.assertEqual(jobs[job], job in expected, f"{job} for {path}")
                 self.assertTrue(jobs["lint"])
                 self.assertEqual(jobs["build"], bool(expected))
@@ -123,7 +157,25 @@ class RuleTableTest(unittest.TestCase):
         self.assertFalse(jobs["collect-reports"])
 
     def test_markdown_in_test_resources_is_not_lint_only(self):
-        self.assertTrue(pr("kettle-compiler-plugin/src/test/resources/arrow/ARROW-PIN.md")["build"])
+        self.assertTrue(pr("kettle-compiler-plugin/src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md")["build"])
+
+
+class BuildReadFilesTest(unittest.TestCase):
+    """Files the build reads (jar packaging, ktlint, scalafmt, detekt) must not be classified as irrelevant."""
+
+    def test_files_read_by_the_build_select_everything(self):
+        for path in [
+            "LICENSE",
+            "LICENSE.txt",
+            "NOTICE",
+            ".editorconfig",
+            ".scalafmt.conf",
+            "config/detekt/detekt.yml",
+            "config/detekt/ratchet.json",
+            "config/ktlint/baseline.xml",
+        ]:
+            with self.subTest(path=path):
+                self.assertEqual(pr(path), everything())
 
 
 class SafetyRuleTest(unittest.TestCase):
@@ -188,6 +240,81 @@ class UnionTest(unittest.TestCase):
         )
 
 
+class LauncherJobTest(unittest.TestCase):
+    """The external-launcher tests run on a pull request only when it touches the sbt or Mill plugin."""
+
+    def test_plugin_modules_select_the_launcher_job(self):
+        for path in ["kettle-sbt-plugin/src/main/scala/A.scala", "kettle-mill-plugin/src/Kettle.scala"]:
+            with self.subTest(path=path):
+                self.assertTrue(pr(path)["test-launchers"])
+                self.assertTrue(pr(path)["build"])
+
+    def test_launcher_job_is_selected_by_nothing_else(self):
+        for path in [
+            "kettle-gradle-plugin/src/main/kotlin/G.kt",
+            "kettle-gradle-plugin/src/test/kotlin/T.kt",
+            "kettle-compiler-plugin/src/main/kotlin/P.kt",
+            "kettle-model/src/main/A.kt",
+            "examples/feature-showcase/x",
+            "docs/a.md",
+        ]:
+            with self.subTest(path=path):
+                self.assertFalse(pr(path)["test-launchers"])
+
+    def test_safety_rules_do_not_pull_in_the_launcher_job(self):
+        for path in [".github/workflows/ci.yml", "gradle.properties", "kettle-unknown/x"]:
+            with self.subTest(path=path):
+                self.assertFalse(pr(path)["test-launchers"])
+
+    def test_launcher_job_joins_a_union(self):
+        self.assertEqual(
+            selected(pr("kettle-sbt-plugin/build.sbt", "kettle-coroutines-runtime/x")),
+            ["build", "lint", "test-gradle-plugin", "test-launchers", "test-rest"],
+        )
+
+    def test_launcher_job_does_not_feed_collect_reports(self):
+        self.assertFalse(pr("kettle-sbt-plugin/build.sbt")["collect-reports"])
+
+    def test_other_events_run_the_launcher_job(self):
+        for event in ["push", "schedule", "workflow_dispatch"]:
+            with self.subTest(event=event):
+                self.assertTrue(select_tests.select(event, ["docs/a.md"])["test-launchers"])
+
+    def test_pull_requests_that_select_everything_still_leave_the_launcher_job_out(self):
+        self.assertFalse(pr("build.gradle.kts")["test-launchers"])
+
+
+class PrefetchInputsTest(unittest.TestCase):
+    """What the launcher job downloads is an input of that job, so changing it must run the job on a pull request."""
+
+    PREFETCH_PATHS = [
+        ".github/actions/sbt-prefetch/action.yml",
+        ".github/tool-pins/sbt.tsv",
+        ".github/actions/scala-cli-prefetch/action.yml",
+        ".github/tool-pins/scala-cli.tsv",
+        ".github/scripts/prefetch_pins.py",
+        ".github/scripts/test_prefetch_pins.py",
+        ".github/scripts/run_without_network.sh",
+        ".github/scripts/test_run_without_network.py",
+    ]
+
+    def test_prefetch_paths_select_the_launcher_job_and_everything_else_workflow_changes_select(self):
+        for path in self.PREFETCH_PATHS:
+            with self.subTest(path=path):
+                self.assertEqual(pr(path), everything_with_launchers())
+
+    def test_other_workflow_files_still_leave_the_launcher_job_out(self):
+        self.assertEqual(pr(".github/workflows/lint-only-thing.yml"), everything())
+
+    def test_a_prefetch_path_next_to_a_workflow_change_keeps_the_launcher_job(self):
+        self.assertEqual(pr(".github/workflows/ci.yml", ".github/tool-pins/sbt.tsv"), everything_with_launchers())
+        self.assertEqual(pr(".github/tool-pins/sbt.tsv", ".github/workflows/ci.yml"), everything_with_launchers())
+
+    def test_reason_for_a_prefetch_path_names_the_rule(self):
+        _, reason = select_tests.explain("pull_request", [".github/tool-pins/sbt.tsv"])
+        self.assertEqual(reason, "selected by 1 rules")
+
+
 class DerivedFlagsTest(unittest.TestCase):
     def test_build_follows_test_and_showcase_jobs(self):
         self.assertTrue(pr("examples/x")["build"])
@@ -249,11 +376,13 @@ class CliTest(unittest.TestCase):
         self.assertIn("collect-reports=false", lines)
         self.assertTrue(lines[-1].startswith("reason="))
 
-    def test_non_pull_request_event_selects_everything(self):
+    def test_push_event_defers_two_groups(self):
         code, out, _ = self.run_main("--event", "push", "--paths-file", os.devnull)
         self.assertEqual(code, 0)
         self.assertIn("test-rest=true", out.splitlines())
-        self.assertIn("reason=event push runs everything", out.splitlines())
+        self.assertIn("test-kt=false", out.splitlines())
+        self.assertIn("test-gradle-plugin=false", out.splitlines())
+        self.assertIn("reason=event push runs everything except test-kt, test-gradle-plugin, deferred to the nightly", out.splitlines())
 
     def test_missing_paths_file_fails(self):
         code, _, err = self.run_main("--event", "pull_request", "--paths-file", os.path.join(self.temp_dir(), "none"))

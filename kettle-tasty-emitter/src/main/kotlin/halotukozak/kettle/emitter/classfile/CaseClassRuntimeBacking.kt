@@ -13,6 +13,8 @@ import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsB
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.model.scala3.isConstructor
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
@@ -34,10 +36,10 @@ import org.objectweb.asm.Label
  * `Point$.MODULE$`.
  */
 internal object CaseClassRuntimeBacking {
-    private val PRODUCT_INTERNAL_NAME = NES("scala/Product")
-    private val MIRROR_PRODUCT_INTERNAL_NAME = NES($$"scala/deriving/Mirror$Product")
-    private val SERIALIZABLE_INTERNAL_NAME = NES("java/io/Serializable")
-    private val BOXES_RUNTIME_INTERNAL_NAME = NES("scala/runtime/BoxesRunTime")
+    private val PRODUCT_INTERNAL_NAME = JvmInternalName("scala/Product")
+    private val MIRROR_PRODUCT_INTERNAL_NAME = JvmInternalName($$"scala/deriving/Mirror$Product")
+    private val SERIALIZABLE_INTERNAL_NAME = JvmInternalName("java/io/Serializable")
+    private val BOXES_RUNTIME_INTERNAL_NAME = JvmInternalName("scala/runtime/BoxesRunTime")
 
     /**
      * [apply]'s payload. [rootBytes] is the augmented root class; [moduleBytes] is the freshly built module
@@ -52,43 +54,40 @@ internal object CaseClassRuntimeBacking {
 
     // ---- shared bytecode-shape helpers ----
 
-    /** LDCs a small int constant onto the stack. */
     private fun MethodVisitor.pushInt(value: Int) {
         visitLdcInsn(value)
     }
 
     /** Unboxes a boxed `Object` on the stack to primitive [descriptor], or `CHECKCAST`s for a reference type. */
-    private fun MethodVisitor.unbox(descriptor: NonEmptyString) = when (
+    private fun MethodVisitor.unbox(descriptor: Descriptor) = when (
         val unboxMethod = JvmDescriptors.boxesRunTimeUnboxMethod(descriptor)
     ) {
-        null -> {
-            visitTypeInsn(Opcode.CHECKCAST, Type.getType(descriptor))
-        }
+        null -> visitTypeInsn(Opcode.CHECKCAST, Type.getType(descriptor))
 
         else -> {
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
                 BOXES_RUNTIME_INTERNAL_NAME,
                 unboxMethod,
-                NES("(Ljava/lang/Object;)$descriptor"),
+                Descriptor("(Ljava/lang/Object;)$descriptor"),
                 false,
             )
         }
     }
 
     /** Boxes a primitive on the stack per [descriptor] into its wrapper type; a no-op for reference types. */
-    private fun MethodVisitor.box(descriptor: NonEmptyString) {
+    private fun MethodVisitor.box(descriptor: Descriptor) {
         val boxed = JvmDescriptors.boxedInternalName(descriptor)
         if (boxed != null) {
-            visitMethodInsn(Opcode.INVOKESTATIC, boxed, NES("valueOf"), NES("($descriptor)L$boxed;"), false)
+            visitMethodInsn(Opcode.INVOKESTATIC, boxed, NES("valueOf"), Descriptor("($descriptor)L$boxed;"), false)
         }
     }
 
     /** `NEW root; DUP; <load args>; INVOKESPECIAL root.<init> ctorDescriptor; ARETURN` — shared by `apply`/`copy`. */
     private fun MethodVisitor.constructAndReturn(
-        rootInternalName: NonEmptyString,
-        ctorDescriptor: NonEmptyString,
-        paramDescriptors: List<NonEmptyString>,
+        rootInternalName: JvmInternalName,
+        ctorDescriptor: Descriptor,
+        paramDescriptors: List<Descriptor>,
     ) {
         visitTypeInsn(Opcode.NEW, rootInternalName)
         visitInsn(Opcode.DUP)
@@ -104,8 +103,8 @@ internal object CaseClassRuntimeBacking {
      * occupies two); an omitted parameter reads no slot, only the receiver's own field.
      */
     private fun MethodVisitor.constructFromSuppliedAndFields(
-        rootInternalName: NonEmptyString,
-        ctorDescriptor: NonEmptyString,
+        rootInternalName: JvmInternalName,
+        ctorDescriptor: Descriptor,
         accessors: List<RuntimeBackingSpec.Accessor>,
         suppliedIndices: List<Int>,
     ) {
@@ -126,7 +125,7 @@ internal object CaseClassRuntimeBacking {
         visitInsn(Opcode.ARETURN)
     }
 
-    // ---- Task 1: the Point$ module class ----
+    // ---- the Point$ module class ----
 
     /**
      * Builds the module class (`Point$`) from [spec]: `MODULE$` (from [ClassFileEditor.moduleClass]),
@@ -137,27 +136,28 @@ internal object CaseClassRuntimeBacking {
      * Also emits one forwarder method per [RuntimeBackingSpec.FacadeForwarders.forwarders] entry — a data class's OWN
      * Kotlin companion can declare methods beyond the synthesized `apply`/`unapply` (a custom `origin()`
      * factory), which `KotlinToScala3Mapper.mapDataClassCompanion` merges into this unit's TASTY companion
-     * signature and which needs runtime backing too. [hostClassBytes]
-     * reads the real companion host's `.class` bytes for the same descriptor-safety verification
-     * [ModuleFacadeRuntimeBacking] uses — a forwarder whose host is missing, or does not declare the exact
-     * expected `name+descriptor`/staticness, is SKIPPED (appended to [skippedForwarders]) rather than
-     * emitted as bytecode that lies. Defaults to always-skip (`{ null }`), which only matters once a spec
-     * actually carries forwarders — an empty `spec.forwarders` list emits nothing here regardless.
+     * signature. [hostClassBytes] reads the real companion host's `.class` bytes for the same
+     * descriptor-safety verification [ModuleFacadeRuntimeBacking] uses — a forwarder whose host is missing, or
+     * does not declare the exact expected `name+descriptor`/staticness, is SKIPPED (appended to
+     * [skippedForwarders]) rather than emitted as bytecode that lies. Defaults to always-skip (`{ null }`).
      */
     fun moduleClass(
         spec: RuntimeBackingSpec.CaseClass,
-        ctorDescriptor: NonEmptyString,
-        hostClassBytes: (NonEmptyString) -> ByteArray? = { null },
+        ctorDescriptor: Descriptor,
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
         skippedForwarders: MutableList<String> = [],
         defaultApplies: List<RuntimeBackingSpec.CtorDefaultForwarder> = [],
     ): ByteArray {
         val root = spec.rootInternalName
-        val module = requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
+        val module =
+            // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+            @Suppress("ForbiddenMethodCall")
+            requireNotNull(spec.moduleInternalName) { "$root: a CaseClass spec always has a module" }
         val rootDesc = "L$root;"
 
-        val hostShapes = mutableMapOf<NonEmptyString, ClassMemberTable?>()
+        val hostShapes = mutableMapOf<JvmInternalName, ClassMemberTable?>()
 
-        fun shapeOf(host: NonEmptyString): ClassMemberTable? = hostShapes.getOrPut(host) {
+        fun shapeOf(host: JvmInternalName): ClassMemberTable? = hostShapes.getOrPut(host) {
             hostClassBytes(host)?.let { ClassMemberTable.read(it) }
         }
 
@@ -178,9 +178,9 @@ internal object CaseClassRuntimeBacking {
 
     private fun ClassFileEditor.Emitter.applyUnapplyToStringMethods(
         spec: RuntimeBackingSpec.CaseClass,
-        root: NonEmptyString,
+        root: JvmInternalName,
         rootDesc: String,
-        ctorDescriptor: NonEmptyString,
+        ctorDescriptor: Descriptor,
     ) {
         val paramDescriptors = spec.accessors.map { it.descriptor }
         val applyDescriptor = paramDescriptors.asMethodDescriptor(rootDesc)
@@ -189,12 +189,12 @@ internal object CaseClassRuntimeBacking {
             constructAndReturn(root, ctorDescriptor, paramDescriptors)
         }
 
-        method(NES("unapply"), NES("($rootDesc)$rootDesc")) {
+        method(NES("unapply"), Descriptor("($rootDesc)$rootDesc")) {
             visitVarInsn(Opcode.ALOAD, 1)
             visitInsn(Opcode.ARETURN)
         }
 
-        method(ScalaRuntimeMemberNames.TO_STRING, NES("()Ljava/lang/String;")) {
+        method(ScalaRuntimeMemberNames.TO_STRING, Descriptor("()Ljava/lang/String;")) {
             visitLdcInsn(spec.simpleName)
             visitInsn(Opcode.ARETURN)
         }
@@ -203,7 +203,7 @@ internal object CaseClassRuntimeBacking {
     /** One reduced-arity `apply` per entry of [defaultApplies], each constructing [root] through kotlinc's marker+mask `<init>`. */
     private fun ClassFileEditor.Emitter.reducedApplyMethods(
         defaultApplies: List<RuntimeBackingSpec.CtorDefaultForwarder>,
-        root: NonEmptyString,
+        root: JvmInternalName,
         rootDesc: String,
     ) {
         for (forwarder in defaultApplies) {
@@ -216,11 +216,11 @@ internal object CaseClassRuntimeBacking {
 
     private fun ClassFileEditor.Emitter.fromProductMethod(
         spec: RuntimeBackingSpec.CaseClass,
-        root: NonEmptyString,
+        root: JvmInternalName,
         rootDesc: String,
-        ctorDescriptor: NonEmptyString,
+        ctorDescriptor: Descriptor,
     ) {
-        method(ScalaRuntimeMemberNames.FROM_PRODUCT, NES("(L$PRODUCT_INTERNAL_NAME;)$rootDesc")) {
+        method(ScalaRuntimeMemberNames.FROM_PRODUCT, Descriptor("(L$PRODUCT_INTERNAL_NAME;)$rootDesc")) {
             visitTypeInsn(Opcode.NEW, root)
             visitInsn(Opcode.DUP)
             for ([index, accessor] in spec.accessors.withIndex()) {
@@ -230,7 +230,7 @@ internal object CaseClassRuntimeBacking {
                     Opcode.INVOKEINTERFACE,
                     PRODUCT_INTERNAL_NAME,
                     ScalaRuntimeMemberNames.PRODUCT_ELEMENT,
-                    NES("(I)Ljava/lang/Object;"),
+                    Descriptor("(I)Ljava/lang/Object;"),
                     true,
                 )
                 unbox(accessor.descriptor)
@@ -240,13 +240,13 @@ internal object CaseClassRuntimeBacking {
         }
     }
 
-    private fun ClassFileEditor.Emitter.fromProductBridgeMethod(module: NonEmptyString, rootDesc: String) {
+    private fun ClassFileEditor.Emitter.fromProductBridgeMethod(module: JvmInternalName, rootDesc: String) {
         // The bridge is not optional: summon[Mirror.ProductOf[Point]].fromProduct(...) compiles to
         // invokeinterface scala/deriving/Mirror$Product.fromProduct(Lscala/Product;)Ljava/lang/Object;,
         // which resolves against the erased interface method, not the specialised one.
         method(
             ScalaRuntimeMemberNames.FROM_PRODUCT,
-            NES("(L$PRODUCT_INTERNAL_NAME;)Ljava/lang/Object;"),
+            Descriptor("(L$PRODUCT_INTERNAL_NAME;)Ljava/lang/Object;"),
             access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
         ) {
             visitVarInsn(Opcode.ALOAD, 0)
@@ -255,26 +255,26 @@ internal object CaseClassRuntimeBacking {
                 Opcode.INVOKEVIRTUAL,
                 module,
                 ScalaRuntimeMemberNames.FROM_PRODUCT,
-                NES("(L$PRODUCT_INTERNAL_NAME;)$rootDesc"),
+                Descriptor("(L$PRODUCT_INTERNAL_NAME;)$rootDesc"),
                 false,
             )
             visitInsn(Opcode.ARETURN)
         }
     }
 
-// ---- Task 2: augmenting kotlinc's root class ----
+// ---- augmenting kotlinc's root class ----
 
     /** name -> descriptor for declared fields, plus the set of declared `<init>` descriptors. */
     private data class RootShape(
-        val fieldDescriptors: Map<NonEmptyString, NonEmptyString>,
-        val ctorDescriptors: Set<NonEmptyString>,
+        val fieldDescriptors: Map<NonEmptyString, Descriptor>,
+        val ctorDescriptors: Set<Descriptor>,
     )
 
     /** Reads [rootClassBytes]' declared fields and constructors via the shared `readDeclaredMembers` walker
      *  — the "descriptor safety rule". */
     private fun readRootShape(rootClassBytes: ByteArray): RootShape {
-        val fields = mutableMapOf<NonEmptyString, NonEmptyString>()
-        val ctors = mutableSetOf<NonEmptyString>()
+        val fields = mutableMapOf<NonEmptyString, Descriptor>()
+        val ctors = mutableSetOf<Descriptor>()
 
         ClassReader(rootClassBytes).visit(
             onField = { _, name, descriptor ->
@@ -288,7 +288,7 @@ internal object CaseClassRuntimeBacking {
     }
 
     private fun MethodVisitor.emitProductElementSwitch(
-        root: NonEmptyString,
+        root: JvmInternalName,
         accessors: List<RuntimeBackingSpec.Accessor>,
     ) {
         visitVarInsn(Opcode.ILOAD, 1)
@@ -334,7 +334,7 @@ internal object CaseClassRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.CaseClass,
         rootClassBytes: ByteArray,
-        hostClassBytes: (NonEmptyString) -> ByteArray? = { null },
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): BackingResult<Applied> {
         val shape = readRootShape(rootClassBytes)
         val root = spec.rootInternalName
@@ -369,14 +369,15 @@ internal object CaseClassRuntimeBacking {
         // Each reduced apply targets a marker+mask `<init>` on the root class itself, so it is verified against
         // the real class file like every other forwarder; a failing one is skipped with a reason.
         val verifiedApplies = spec.ctorDefaultApplies.filter { forwarder ->
-            CtorDefaultForwarderRuntimeBacking.verify(forwarder, rootClassBytes)?.also { skippedForwarders += it } == null
+            CtorDefaultForwarderRuntimeBacking.verify(forwarder, rootClassBytes)?.also { skippedForwarders += it } ==
+                null
         }
         val moduleBytes = moduleClass(spec, ctorDescriptor, hostClassBytes, skippedForwarders, verifiedApplies)
         return BackingResult.Backed(Applied(augmentedRoot, moduleBytes, skippedForwarders))
     }
 
     private fun ClassFileEditor.Emitter.emitAccessorMethods(
-        root: NonEmptyString,
+        root: JvmInternalName,
         realAccessors: List<RuntimeBackingSpec.Accessor>,
     ) {
         for ((name, descriptor) in realAccessors) {
@@ -403,8 +404,8 @@ internal object CaseClassRuntimeBacking {
 
     private fun ClassFileEditor.Emitter.emitCopyMethods(
         spec: RuntimeBackingSpec.CaseClass,
-        root: NonEmptyString,
-        ctorDescriptor: NonEmptyString,
+        root: JvmInternalName,
+        ctorDescriptor: Descriptor,
         realAccessors: List<RuntimeBackingSpec.Accessor>,
     ) {
         val rootDesc = "L$root;"
@@ -423,7 +424,7 @@ internal object CaseClassRuntimeBacking {
         // mapper's erasure filter should have prevented it upstream).
         for ((suppliedIndices) in spec.copyOverloads) {
             val supplied = suppliedIndices.joinToString("") { realAccessors[it].descriptor }
-            method(ScalaRuntimeMemberNames.COPY, NES("($supplied)$rootDesc")) {
+            method(ScalaRuntimeMemberNames.COPY, Descriptor("($supplied)$rootDesc")) {
                 constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, suppliedIndices)
             }
         }
@@ -431,54 +432,54 @@ internal object CaseClassRuntimeBacking {
 
     private fun ClassFileEditor.Emitter.emitProductShapeMethods(
         spec: RuntimeBackingSpec.CaseClass,
-        root: NonEmptyString,
+        root: JvmInternalName,
         realAccessors: List<RuntimeBackingSpec.Accessor>,
     ) {
-        method(NES("canEqual"), NES("(Ljava/lang/Object;)Z")) {
+        method(NES("canEqual"), Descriptor("(Ljava/lang/Object;)Z")) {
             visitVarInsn(Opcode.ALOAD, 1)
             visitTypeInsn(Opcode.INSTANCEOF, root)
             visitInsn(Opcode.IRETURN)
         }
 
-        method(NES("productArity"), NES("()I")) {
+        method(NES("productArity"), Descriptor("()I")) {
             pushInt(realAccessors.size)
             visitInsn(Opcode.IRETURN)
         }
 
-        method(NES("productPrefix"), NES("()Ljava/lang/String;")) {
+        method(NES("productPrefix"), Descriptor("()Ljava/lang/String;")) {
             visitLdcInsn(spec.simpleName)
             visitInsn(Opcode.ARETURN)
         }
 
-        method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, NES("(I)Ljava/lang/Object;")) {
+        method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, Descriptor("(I)Ljava/lang/Object;")) {
             emitProductElementSwitch(root, realAccessors)
         }
 
-        method(NES("productElementName"), NES("(I)Ljava/lang/String;")) {
+        method(NES("productElementName"), Descriptor("(I)Ljava/lang/String;")) {
             emitProductElementNameSwitch(realAccessors)
         }
     }
 
     private fun ClassFileEditor.Emitter.emitProductIteratorMethods() {
-        method(NES("productIterator"), NES("()Lscala/collection/Iterator;")) {
+        method(NES("productIterator"), Descriptor("()Lscala/collection/Iterator;")) {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
                 PRODUCT_INTERNAL_NAME,
                 NES("productIterator$"),
-                NES("(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;"),
+                Descriptor("(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;"),
                 true,
             )
             visitInsn(Opcode.ARETURN)
         }
 
-        method(NES("productElementNames"), NES("()Lscala/collection/Iterator;")) {
+        method(NES("productElementNames"), Descriptor("()Lscala/collection/Iterator;")) {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
                 PRODUCT_INTERNAL_NAME,
                 NES("productElementNames$"),
-                NES("(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;"),
+                Descriptor("(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;"),
                 true,
             )
             visitInsn(Opcode.ARETURN)
@@ -488,21 +489,21 @@ internal object CaseClassRuntimeBacking {
 
 /** The shared IOOBE block: `NEW ...; DUP; ILOAD indexSlot; Integer.toString; <init>(String); ATHROW`. */
 internal fun MethodVisitor.throwIndexOutOfBounds(indexSlot: Int) {
-    visitTypeInsn(Opcode.NEW, NES("java/lang/IndexOutOfBoundsException"))
+    visitTypeInsn(Opcode.NEW, JvmInternalName("java/lang/IndexOutOfBoundsException"))
     visitInsn(Opcode.DUP)
     visitVarInsn(Opcode.ILOAD, indexSlot)
     visitMethodInsn(
         Opcode.INVOKESTATIC,
-        NES("java/lang/Integer"),
+        JvmInternalName("java/lang/Integer"),
         NES("toString"),
-        NES("(I)Ljava/lang/String;"),
+        Descriptor("(I)Ljava/lang/String;"),
         false,
     )
     visitMethodInsn(
         Opcode.INVOKESPECIAL,
-        NES("java/lang/IndexOutOfBoundsException"),
+        JvmInternalName("java/lang/IndexOutOfBoundsException"),
         CONSTRUCTOR_NAME,
-        NES("(Ljava/lang/String;)V"),
+        Descriptor("(Ljava/lang/String;)V"),
         false,
     )
     visitInsn(Opcode.ATHROW)

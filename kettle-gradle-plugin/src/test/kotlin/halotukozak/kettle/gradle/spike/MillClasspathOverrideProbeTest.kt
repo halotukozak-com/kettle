@@ -1,6 +1,6 @@
 package halotukozak.kettle.gradle.spike
 
-import halotukozak.kettle.gradle.support.mavenCentralBase
+import halotukozak.kettle.gradle.support.ciMirroredScript
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -10,14 +10,9 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
-import java.time.Duration
 
 /**
  * Decides which Mill line Kettle targets and proves a `runClasspath` override compiles, runs, and returns
@@ -28,7 +23,7 @@ import java.time.Duration
  * 1.0.6 it prints "Mill version 0.12.5 is different than configured for this directory!" and then keeps
  * running 0.12.5 itself, where `mvnDeps`/`mvn"..."` do not exist. The genuine self-bootstrapping launcher
  * is the `mill-dist-<v>-mill.sh` script published to Maven Central (`com.lihaoyi:mill-dist`); this probe
- * downloads it and points `kettle.millLauncher` at it for the run.
+ * installs it and points `kettle.millLauncher` at it for the run.
  */
 @Tag("external-launcher")
 class MillClasspathOverrideProbeTest {
@@ -55,28 +50,22 @@ class MillClasspathOverrideProbeTest {
         }.getOrDefault("Mill Build Tool version 0.12.5 (see 26-01-mill-version.txt)")
 
         try {
-            // --- Decide the line: attempt Mill 1.x FIRST. ---
-            var chosenLine = MillScratchProject.MILL_1X_CANDIDATE
-            var reason: String
-            var fallbackNote = ""
+            val chosenLine = MillScratchProject.MILL_1X_CANDIDATE
+            val bootstrapLauncher = installMill1xLauncher(bootstrapDir, chosenLine)
+            System.setProperty(ExternalLauncher.MILL_LAUNCHER_PROPERTY, bootstrapLauncher.toString())
+            val reason = "STACK/ARCHITECTURE are 1.x-shaped, 1.x is the supported line, and the " +
+                "defaultResolver-free repositoriesTask + Task{}/PathRef(Task.dest) override idiom " +
+                "compiled and ran unmodified from MillScratchProject's 1.x template on a real " +
+                "bootstrapped $chosenLine."
 
-            val bootstrapLauncher = downloadMill1xLauncher(bootstrapDir, MillScratchProject.MILL_1X_CANDIDATE)
-            if (bootstrapLauncher == null) {
-                chosenLine = MillScratchProject.MILL_0_12_INSTALLED
-                fallbackNote =
-                    "FELL BACK to ${MillScratchProject.MILL_0_12_INSTALLED}: the Mill 1.x self-bootstrapping " +
-                    "launcher (com.lihaoyi:mill-dist:${MillScratchProject.MILL_1X_CANDIDATE}, artifact " +
-                    "mill-dist-${MillScratchProject.MILL_1X_CANDIDATE}-mill.sh) could not be downloaded from " +
-                    "Maven Central -- bootstrap offline-blocked."
-                reason = "1.x bootstrap offline-blocked; measured on installed 0.12.5 instead. " +
-                    "0.12->1.x authoring delta transcribed below."
-            } else {
-                System.setProperty(ExternalLauncher.MILL_LAUNCHER_PROPERTY, bootstrapLauncher.toString())
-                reason = "STACK/ARCHITECTURE are 1.x-shaped, 1.x is the supported line, and the " +
-                    "defaultResolver-free repositoriesTask + Task{}/PathRef(Task.dest) override idiom " +
-                    "compiled and ran unmodified from MillScratchProject's 1.x template on a real " +
-                    "bootstrapped ${MillScratchProject.MILL_1X_CANDIDATE}."
-            }
+            // The project, with its `.mill-version`, exists before the first launcher call: a launcher run
+            // without a pinned version would look up and download whatever Mill is newest.
+            MillScratchProject.writeRunClasspathOverride(
+                projectDir = projectDir,
+                millVersion = chosenLine,
+                scalaVersion = SCALA_LTS,
+                repos = [fooRepo],
+            )
 
             // --- Discover the no-daemon flag AGAINST THE CHOSEN LAUNCHER: 0.12.5 exposes --no-server while
             // 1.x exposes --no-daemon, so the flag can only be discovered self-consistently after the
@@ -89,40 +78,12 @@ class MillClasspathOverrideProbeTest {
             }
             val extraFlags = if (noDaemonFlag == "NONE") [] else [noDaemonFlag]
 
-            MillScratchProject.writeRunClasspathOverride(
-                projectDir = projectDir,
-                millVersion = chosenLine,
-                scalaVersion = SCALA_LTS,
-                repos = [fooRepo],
-            )
-
-            var showResult = ExternalLauncher.runMill(
+            val showResult = ExternalLauncher.runMill(
                 projectDir,
                 isolation,
                 ["show", "probe.runClasspath"],
                 extraFlags,
             )
-
-            if (!showResult.succeeded && chosenLine == MillScratchProject.MILL_1X_CANDIDATE) {
-                // Genuine, recorded inability to make 1.x work -> fall back to 0.12.5 with a build.sc.
-                ExternalLauncher.recordEvidence("26-04-mill-1x-attempt-failed.txt", showResult.output)
-                fallbackNote = "FELL BACK to ${MillScratchProject.MILL_0_12_INSTALLED}: the 1.x " +
-                    "`mill show probe.runClasspath` run failed even after the bootstrap succeeded -- verbatim " +
-                    "captured output in 26-04-mill-1x-attempt-failed.txt. First error line: " +
-                    (showResult.output.lines().firstOrNull { it.contains("error", ignoreCase = true) } ?: "(none)")
-                reason = "1.x override run failed post-bootstrap (see 26-04-mill-1x-attempt-failed.txt); " +
-                    "measured on installed 0.12.5 instead. 0.12->1.x authoring delta transcribed below."
-                chosenLine = MillScratchProject.MILL_0_12_INSTALLED
-                System.setProperty(ExternalLauncher.MILL_LAUNCHER_PROPERTY, originalLauncherProperty)
-                MillScratchProject.writeRunClasspathOverride(
-                    projectDir = projectDir,
-                    millVersion = chosenLine,
-                    scalaVersion = SCALA_LTS,
-                    repos = [fooRepo],
-                )
-                showResult =
-                    ExternalLauncher.runMill(projectDir, isolation, ["show", "probe.runClasspath"], extraFlags)
-            }
 
             showResult.requireSuccess("mill show probe.runClasspath")
 
@@ -154,21 +115,8 @@ class MillClasspathOverrideProbeTest {
                     "given a conflicting version\n" +
                     "present as another module's mvnDeps?"
 
-            val deltaSection = if (chosenLine == MillScratchProject.MILL_0_12_INSTALLED) {
-                """
-                    0.12 -> 1.x AUTHORING DELTA:
-                    | Concern                    | Mill 0.12.5                         | Mill 1.x                          |
-                    | dependency literal         | ivy"g:a:v" / ivyDeps                | mvn"g:a:v" / mvnDeps              |
-                    | classpath collection type  | Agg[PathRef] (T[Agg[PathRef]])      | Seq[PathRef]                      |
-                    | task macro                 | T { ... } / T.task / T.dest         | Task { ... } / Task.Anon / Task.dest |
-                    | build file                 | build.sc + import ${'$'}file        | build.mill + package build        |
-                    | extra-dep resolver         | Lib.resolveDependencies / resolveDeps | defaultResolver().classpath(...) |
-                    | subprocess helper          | os.proc(...).call() (os-lib)        | os.proc or mill.util.Jvm.callProcess |
-                    | PathRef contract           | identical -- return type must BE / contain a PathRef into dest or the cache drops the file |
-                """.trimIndent() + "\n"
-            } else {
+            val deltaSection =
                 "0.12 -> 1.x AUTHORING DELTA: N/A -- 1.x chosen; later work authors against the 1.x idiom directly.\n"
-            }
 
             val evidence = buildString {
                 appendLine("installed mill launcher = $installedMillVersionLine")
@@ -178,10 +126,6 @@ class MillClasspathOverrideProbeTest {
                 appendLine("runClasspath override = WORKS")
                 appendLine("PathRef dest segment observed = $destSegment")
                 appendLine()
-                if (fallbackNote.isNotBlank()) {
-                    appendLine(fallbackNote)
-                    appendLine()
-                }
                 appendLine(
                     "bootstrap correction 1: the Homebrew /opt/homebrew/bin/mill (0.12.5) does NOT self-bootstrap",
                 )
@@ -191,7 +135,7 @@ class MillClasspathOverrideProbeTest {
                     "self-bootstrapping launcher used here is com.lihaoyi:mill-dist:${MillScratchProject.MILL_1X_CANDIDATE}",
                 )
                 appendLine(
-                    "(artifact mill-dist-${MillScratchProject.MILL_1X_CANDIDATE}-mill.sh), fetched from Maven Central by the probe.",
+                    "(artifact mill-dist-${MillScratchProject.MILL_1X_CANDIDATE}-mill.sh), taken from the prefetched seed or the Maven Central mirror.",
                 )
                 appendLine(
                     "bootstrap correction 2: .mill-version is pinned to '${MillScratchProject.MILL_1X_CANDIDATE}-jvm', not bare",
@@ -236,28 +180,15 @@ class MillClasspathOverrideProbeTest {
 private const val SCALA_LTS = "3.3.8"
 
 /**
- * Downloads the genuine self-bootstrapping Mill launcher script (`mill-dist-<version>-mill.sh` on Maven
- * Central) to [bootstrapDir]/mill, marks it executable, and returns it -- or `null` if the download fails
- * (a genuine, recorded "1.x bootstrap offline-blocked" condition).
+ * Installs the genuine self-bootstrapping Mill launcher script (`mill-dist-<version>-mill.sh`, from the prefetched
+ * seed or the Maven Central mirror, see [MillPluginFixture.millDistScript]) as [bootstrapDir]/mill, marks it
+ * executable, and returns it. A script that cannot be had fails the test; nothing falls back to another Mill.
  */
-private fun downloadMill1xLauncher(bootstrapDir: Path, version: String): Path? {
-    val url = "$mavenCentralBase/com/lihaoyi/mill-dist/$version/mill-dist-$version-mill.sh"
-    return try {
-        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build()
-        val request = HttpRequest
-            .newBuilder(URI.create(url))
-            .timeout(Duration.ofMinutes(2))
-            .GET()
-            .build()
-        val response = client.send(request, HttpResponse.BodyHandlers.ofByteArray())
-        if (response.statusCode() != 200 || response.body().isEmpty()) return null
-        val launcher = bootstrapDir.resolve("mill")
-        Files.write(launcher, response.body())
-        Files.setPosixFilePermissions(launcher, PosixFilePermissions.fromString("rwxr-xr-x"))
-        launcher
-    } catch (e: Exception) {
-        null
-    }
+private fun installMill1xLauncher(bootstrapDir: Path, version: String): Path {
+    val launcher = bootstrapDir.resolve("mill")
+    Files.writeString(launcher, ciMirroredScript(MillPluginFixture.millDistScript(version)))
+    Files.setPosixFilePermissions(launcher, PosixFilePermissions.fromString("rwxr-xr-x"))
+    return launcher
 }
 
 /**

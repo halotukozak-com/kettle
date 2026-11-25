@@ -1,18 +1,23 @@
 package halotukozak.kettle.testkit.testing
 
 import halotukozak.kettle.testkit.MemberRef
+import halotukozak.kettle.util.JvmInternalName
 import io.kotest.matchers.Matcher
 import io.kotest.matchers.MatcherResult
 import io.kotest.matchers.should
 
 /** At least one reference targets exactly `owner.name` with the given descriptor. */
 fun referenceMember(
-    ownerInternalName: String,
+    ownerInternalName: JvmInternalName,
     name: String,
     descriptor: String
 ): Matcher<Collection<MemberRef>> = Matcher { refs ->
     MatcherResult(
-        refs.any { it.ownerInternalName == ownerInternalName && it.name == name && it.descriptor == descriptor },
+        refs.any {
+            it.ownerInternalName == ownerInternalName &&
+                it.name.toString() == name &&
+                it.descriptor.toString() == descriptor
+        },
         {
             "references should include $ownerInternalName.$name$descriptor but none of the " +
                 "${refs.size} references does: $refs"
@@ -22,7 +27,7 @@ fun referenceMember(
 }
 
 /** No reference is owned by [ownerInternalName]. */
-fun referenceNoMemberOf(ownerInternalName: String): Matcher<Collection<MemberRef>> = Matcher { refs ->
+fun referenceNoMemberOf(ownerInternalName: JvmInternalName): Matcher<Collection<MemberRef>> = Matcher { refs ->
     val hits = refs.filter { it.ownerInternalName == ownerInternalName }
     MatcherResult(
         hits.isEmpty(),
@@ -34,12 +39,12 @@ fun referenceNoMemberOf(ownerInternalName: String): Matcher<Collection<MemberRef
 /** Asserts a reference targets exactly `owner.name` with [descriptor]. */
 @IgnorableReturnValue
 fun <C : Collection<MemberRef>> C.shouldReferenceMember(
-    ownerInternalName: String,
+    ownerInternalName: JvmInternalName,
     name: String,
     descriptor: String,
 ): C = apply { this should referenceMember(ownerInternalName, name, descriptor) }
 
 /** Asserts no reference is owned by [ownerInternalName]. */
 @IgnorableReturnValue
-infix fun <C : Collection<MemberRef>> C.shouldNotReferenceOwner(ownerInternalName: String): C =
+infix fun <C : Collection<MemberRef>> C.shouldNotReferenceOwner(ownerInternalName: JvmInternalName): C =
     apply { this should referenceNoMemberOf(ownerInternalName) }

@@ -1,9 +1,7 @@
 .gradle/
 build/
-*/build/
 .idea/
 *.iml
-local.properties
 .DS_Store
 .kotlin/
 .scala-build/
@@ -47,3 +45,5 @@ site/node_modules/
 site/dist/
 site/.astro/
 site/src/content/docs/
+
+.gate-worktrees/

@@ -49,7 +49,6 @@ class JvmStaticObjectMemberAcceptanceTest {
                 }
             }
             """
-
     }
 
     private fun deriveRegistryJar(tmp: Path): DerivedJarAssembler.DerivedJar {
@@ -116,8 +115,7 @@ class JvmStaticObjectMemberAcceptanceTest {
         return insns
     }
 
-    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray =
-        jar shouldContainEntry entryName
+    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray = jar shouldContainEntry entryName
 
     @Test
     fun `the derived module class's answer forwarder is INVOKESTATIC, never GETSTATIC INSTANCE`(

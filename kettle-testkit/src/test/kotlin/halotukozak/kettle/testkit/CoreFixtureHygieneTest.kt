@@ -7,10 +7,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
@@ -84,13 +84,13 @@ class CoreFixtureHygieneTest {
                 zip.getBytes("kettle/core/Greeter.class").shouldNotBeNull()
             }
             val greeterAccess = ClassReader(greeterBytes).access
-            (greeterAccess and Opcodes.ACC_INTERFACE) shouldNotBe 0
+            (greeterAccess and Opcodes.ACC_INTERFACE) shouldNotEqual 0
 
             val implBytes = withClue("EnglishGreeter.class not found in jar") {
                 zip.getBytes("kettle/core/EnglishGreeter.class").shouldNotBeNull()
             }
             val implAccess = ClassReader(implBytes).access
-            (implAccess and Opcodes.ACC_INTERFACE) shouldBe 0
+            (implAccess and Opcodes.ACC_INTERFACE) shouldEqual 0
         }
     }
 }

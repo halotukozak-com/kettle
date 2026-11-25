@@ -3,13 +3,15 @@ package halotukozak.kettle.model.scala3
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.scala3.JvmErasure.descriptor
 import halotukozak.kettle.model.scala3.JvmErasure.internalNameOf
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 
@@ -23,15 +25,15 @@ class EmptyPackageTypeRefTest {
         ref.isInEmptyPackage.shouldBeTrue()
         ref.isTypeParameterRef.shouldBeFalse()
         ref.packageName.shouldBeNull()
-        ref.dottedName shouldBe plain
+        ref.dottedName shouldEqual plain
     }
 
     @Test
     fun `a Kotlin empty-package reference differs from a named-package one and from a type parameter`() {
         val empty = KTypeRef(packageName = null, simpleName = plain, inEmptyPackage = true)
 
-        empty shouldNotBe KTypeRef(packageName = NES("p"), simpleName = plain)
-        empty shouldNotBe KTypeRef.typeParameter(plain)
+        empty shouldNotEqual KTypeRef(packageName = NES("p"), simpleName = plain)
+        empty shouldNotEqual KTypeRef.typeParameter(plain)
         KTypeRef(packageName = NES("p"), simpleName = plain).isInEmptyPackage.shouldBeFalse()
     }
 
@@ -52,17 +54,17 @@ class EmptyPackageTypeRefTest {
 
         ref.shouldBeInstanceOf<Scala3TypeRef.EmptyPackageTopLevel>()
         ref.packageName.shouldBeNull()
-        ref.dottedName shouldBe plain
-        ref.descriptor() shouldBe NES("LPlain;")
-        internalNameOf(ref) shouldBe plain
+        ref.dottedName shouldEqual plain
+        ref.descriptor() shouldEqual Descriptor("LPlain;")
+        internalNameOf(ref) shouldEqual JvmInternalName(plain.toString())
     }
 
     @Test
     fun `an applied empty-package reference erases to its head descriptor`() {
         val ref = Scala3TypeRef(null, plain, typeArguments = [Scala3TypeRef.INT], inEmptyPackage = true)
 
-        ref.descriptor() shouldBe NES("LPlain;")
-        ref.toString() shouldBe "Plain[scala.Int]"
+        ref.descriptor() shouldEqual Descriptor("LPlain;")
+        ref.toString() shouldEqual "Plain[scala.Int]"
     }
 
     @Test
@@ -71,15 +73,15 @@ class EmptyPackageTypeRefTest {
         val ref = Scala3TypeRef(null, NES("Names"), aliasExpansion = expansion, inEmptyPackage = true)
 
         ref.shouldBeInstanceOf<Scala3TypeRef.EmptyPackageAlias>()
-        ref.descriptor() shouldBe NES("Ljava/util/List;")
-        internalNameOf(ref) shouldBe NES("java/util/List")
+        ref.descriptor() shouldEqual Descriptor("Ljava/util/List;")
+        internalNameOf(ref) shouldEqual JvmInternalName("java/util/List")
     }
 
     @Test
     fun `inPackage picks the empty-package case for a null package and the named case otherwise`() {
         Scala3TypeRef.inPackage(null, plain).shouldBeInstanceOf<Scala3TypeRef.EmptyPackageTopLevel>()
-        Scala3TypeRef.inPackage(NES("p"), plain) shouldBe Scala3TypeRef(NES("p"), plain)
-        Scala3TypeRef.inPackage(null, plain) shouldNotBe Scala3TypeRef(NES("p"), plain)
+        Scala3TypeRef.inPackage(NES("p"), plain) shouldEqual Scala3TypeRef(NES("p"), plain)
+        Scala3TypeRef.inPackage(null, plain) shouldNotEqual Scala3TypeRef(NES("p"), plain)
     }
 
     @Test
@@ -96,7 +98,7 @@ class EmptyPackageTypeRefTest {
         val owner = Scala3TypeRef(null, plain, inEmptyPackage = true)
         val nested = Scala3TypeRef(null, NES("Inner"), owner = owner)
 
-        nested.dottedName shouldBe NES("Plain.Inner")
-        internalNameOf(nested) shouldBe NES($$"Plain$Inner")
+        nested.dottedName shouldEqual NES("Plain.Inner")
+        internalNameOf(nested) shouldEqual JvmInternalName($$"Plain$Inner")
     }
 }

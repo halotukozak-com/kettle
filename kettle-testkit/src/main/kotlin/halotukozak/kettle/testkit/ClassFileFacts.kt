@@ -1,5 +1,9 @@
 package halotukozak.kettle.testkit
 
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -14,31 +18,31 @@ enum class RefKind { METHOD, INTERFACE_METHOD, FIELD }
 /** One member a class file REFERENCES (constant-pool Methodref/InterfaceMethodref/Fieldref reached by code). */
 data class MemberRef(
     val kind: RefKind,
-    val ownerInternalName: String,
-    val name: String,
-    val descriptor: String,
+    val ownerInternalName: JvmInternalName,
+    val name: NonEmptyString,
+    val descriptor: Descriptor,
 )
 
 /** One member a class file DECLARES. [access] is the raw JVM access_flags value. */
 class DeclaredMember(
-    val name: String,
-    val descriptor: String,
+    val name: NonEmptyString,
+    val descriptor: Descriptor,
     val access: Int,
 )
 
 data class ClassFacts(
-    val internalName: String,
-    val superName: String?,
-    val interfaces: List<String>,
+    val internalName: JvmInternalName,
+    val superName: JvmInternalName?,
+    val interfaces: List<JvmInternalName>,
     val access: Int,
     val methods: List<DeclaredMember>,
     val fields: List<DeclaredMember>,
 ) {
-    fun hasMethod(name: String, descriptor: String): Boolean = methods.any {
+    fun hasMethod(name: NonEmptyString, descriptor: Descriptor): Boolean = methods.any {
         it.name == name && it.descriptor == descriptor
     }
 
-    fun hasField(name: String, descriptor: String): Boolean = fields.any {
+    fun hasField(name: NonEmptyString, descriptor: Descriptor): Boolean = fields.any {
         it.name == name && it.descriptor == descriptor
     }
 
@@ -59,8 +63,8 @@ object ClassFileFacts {
     fun read(classBytes: ByteArray): ClassFacts {
         val reader = ClassReader(classBytes)
         var internalName = ""
-        var superName: String? = null
-        var interfaces: List<String> = []
+        var superName: JvmInternalName? = null
+        var interfaces: List<JvmInternalName> = []
         var classAccess = 0
         val methods = mutableListOf<DeclaredMember>()
         val fields = mutableListOf<DeclaredMember>()
@@ -76,8 +80,8 @@ object ClassFileFacts {
             ) {
                 internalName = name
                 classAccess = access
-                superName = superClassName
-                interfaces = interfaceNames?.toList().orEmpty()
+                superName = superClassName?.let(::JvmInternalName)
+                interfaces = interfaceNames?.map(::JvmInternalName).orEmpty()
             }
 
             override fun visitMethod(
@@ -87,7 +91,7 @@ object ClassFileFacts {
                 signature: String?,
                 exceptions: Array<out String>?,
             ): MethodVisitor? {
-                methods += DeclaredMember(name, descriptor, access)
+                methods += DeclaredMember(NES(name), Descriptor(descriptor), access)
                 return null
             }
 
@@ -98,14 +102,14 @@ object ClassFileFacts {
                 signature: String?,
                 value: Any?,
             ): FieldVisitor? {
-                fields += DeclaredMember(name, descriptor, access)
+                fields += DeclaredMember(NES(name), Descriptor(descriptor), access)
                 return null
             }
         }
         reader.accept(visitor, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
 
         return ClassFacts(
-            internalName = internalName,
+            internalName = JvmInternalName(internalName),
             superName = superName,
             interfaces = interfaces,
             access = classAccess,
@@ -115,14 +119,14 @@ object ClassFileFacts {
     }
 
     /** internalName -> facts for every `.class` under [rootDir], recursively. */
-    fun readAll(rootDir: Path): Map<String, ClassFacts> =
+    fun readAll(rootDir: Path): Map<JvmInternalName, ClassFacts> =
         classFilesUnder(rootDir).map { read(it) }.associateBy { it.internalName }
 
     /**
      * Every member reference made by any `.class` under [rootDir] whose owner internal name starts with
      * [ownerPrefix]. Owners are internal names, so [ownerPrefix] is slash-separated, e.g. `kettle/sample/`.
      */
-    fun referencesFrom(rootDir: Path, ownerPrefix: String): Set<MemberRef> = buildSet {
+    fun referencesFrom(rootDir: Path, ownerPrefix: CharSequence): Set<MemberRef> = buildSet {
         for (file in classFilesUnder(rootDir)) {
             val bytes = Files.readAllBytes(file)
             val reader = ClassReader(bytes)
@@ -133,7 +137,7 @@ object ClassFileFacts {
                     descriptor: String,
                     signature: String?,
                     exceptions: Array<out String>?,
-                ): MethodVisitor = MemberRefMethodVisitor(ownerPrefix, this@buildSet)
+                ): MethodVisitor = MemberRefMethodVisitor(ownerPrefix.toString(), this@buildSet)
             }
             reader.accept(visitor, ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
         }
@@ -154,7 +158,7 @@ object ClassFileFacts {
         ) {
             if (owner.startsWith(ownerPrefix)) {
                 val kind = if (isInterface) RefKind.INTERFACE_METHOD else RefKind.METHOD
-                sink += MemberRef(kind, owner, insnName, insnDescriptor)
+                sink += MemberRef(kind, JvmInternalName(owner), NES(insnName), Descriptor(insnDescriptor))
             }
         }
 
@@ -165,7 +169,7 @@ object ClassFileFacts {
             insnDescriptor: String,
         ) {
             if (owner.startsWith(ownerPrefix)) {
-                sink += MemberRef(RefKind.FIELD, owner, insnName, insnDescriptor)
+                sink += MemberRef(RefKind.FIELD, JvmInternalName(owner), NES(insnName), Descriptor(insnDescriptor))
             }
         }
     }

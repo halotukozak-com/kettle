@@ -10,18 +10,18 @@ internal class Break : CancellationException() {
     override fun fillInStackTrace(): Throwable? = null
 }
 
-class BreakContext
+public class BreakContext
 
 @OptIn(ExperimentalContracts::class)
 context(_: BreakContext)
-fun assume(pred: Boolean) {
+public fun assume(pred: Boolean) {
     contract { returns() implies (pred) }
     if (!pred) abort()
 }
 
 @OptIn(ExperimentalContracts::class)
 context(_: BreakContext)
-fun <T : Any> T?.nn(): T {
+public fun <T : Any> T?.nn(): T {
     contract { returns() implies (this@nn != null) }
     assume(this != null)
     return this
@@ -31,16 +31,16 @@ fun <T : Any> T?.nn(): T {
 @IgnorableReturnValue
 @OptIn(ExperimentalContracts::class)
 context(_: BreakContext)
-fun <T : Any> assumeNotNull(e: T?): T {
+public fun <T : Any> assumeNotNull(e: T?): T {
     contract { returns() implies (e != null) }
     return e.nn()
 }
 
 context(_: BreakContext)
-fun abort(): Nothing = throw Break()
+public fun abort(): Nothing = throw Break()
 
 @OptIn(ExperimentalContracts::class)
-inline fun <T> nullable(op: context(BreakContext) () -> T): T? {
+public inline fun <T> nullable(op: context(BreakContext) () -> T): T? {
     contract { callsInPlace(op, InvocationKind.AT_MOST_ONCE) }
     return context(BreakContext()) {
         try {
@@ -52,10 +52,10 @@ inline fun <T> nullable(op: context(BreakContext) () -> T): T? {
 }
 
 context(_: BreakContext)
-fun <R, T : R> Result<T>.getOrAbort(): R = getOrElse { abort() }
+internal fun <R, T : R> Result<T>.getOrAbort(): R = getOrElse { abort() }
 
 @OptIn(ExperimentalContracts::class)
-inline fun breakable(op: context(BreakContext) () -> Unit) {
+public inline fun breakable(op: context(BreakContext) () -> Unit) {
     contract { callsInPlace(op, InvocationKind.AT_MOST_ONCE) }
     context(BreakContext()) {
         try {
@@ -65,13 +65,14 @@ inline fun breakable(op: context(BreakContext) () -> Unit) {
     }
 }
 
-inline fun <T, R : Any> Iterable<T>.mapNullable(transform: context(BreakContext) (T) -> R?): List<R> = mapNotNull {
-    nullable { transform(it) }
-}
+public inline fun <T, R : Any> Iterable<T>.mapNullable(transform: context(BreakContext) (T) -> R?): List<R> =
+    mapNotNull {
+        nullable { transform(it) }
+    }
 
 /** [nullable], but for a Boolean-producing [op] that should read as `false` rather than `null` on abort. */
 @OptIn(ExperimentalContracts::class)
-inline fun holds(op: context(BreakContext) () -> Boolean): Boolean {
+public inline fun holds(op: context(BreakContext) () -> Boolean): Boolean {
     contract { callsInPlace(op, InvocationKind.AT_MOST_ONCE) }
     return nullable(op) ?: false
 }

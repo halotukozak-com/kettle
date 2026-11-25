@@ -21,7 +21,7 @@ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
  * `DataClassIrOriginTest` to inspect real `IrDeclarationOrigin`/`IrEnumEntry` shapes directly. Defaults to
  * a no-op so no production behaviour changes and no existing call site breaks.
  */
-class KettleIrGenerationExtension(
+internal class KettleIrGenerationExtension(
     private val configuration: CompilerConfiguration,
     private val onModuleExtracted: (KModule) -> Unit = {},
     private val onIrModule: (IrModuleFragment) -> Unit = {},

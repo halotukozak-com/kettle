@@ -14,8 +14,8 @@ import java.nio.file.Files
  * deterministic and every consumer treats the output as read-only.
  *
  * If [output]'s underlying `KettleEmittedClasspath.fromFiles` call ever throws (its own `check(result.success)`
- * guard firing), the vendored subset under `src/test/resources/arrow/` is incomplete or the pipeline
- * regressed — the fix belongs in the vendored tree / `ARROW-PIN.md`, or in production code, never in an
+ * guard firing), the pinned Arrow subset (`arrow-sources.manifest`) is incomplete or the pipeline
+ * regressed — the fix belongs in the manifest, or in production code, never in an
  * assertion that papers over this property throwing.
  */
 object ArrowEmittedClasspath {

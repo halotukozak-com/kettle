@@ -1,5 +1,6 @@
 package halotukozak.kettle.gradle.spike
 
+import halotukozak.kettle.gradle.support.ciMirroredScript
 import halotukozak.kettle.gradle.testing.shouldNotLeakToolEntry
 import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
@@ -8,9 +9,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotStartWith
 import org.junit.jupiter.api.Tag
@@ -107,6 +108,7 @@ class ScalaCliExportMillTest {
         // Edit 1 -- the Mill version pin (the exact `-jvm` suffix MillPluginFixture.writeConsumer uses).
         Files.writeString(exportDir.resolve(".mill-version"), "1.0.6-jvm\n")
         val exportedMill = exportDir.resolve("mill")
+        Files.writeString(exportedMill, ciMirroredScript(Files.readString(exportedMill)))
         if (!Files.isExecutable(exportedMill)) {
             Files.setPosixFilePermissions(exportedMill, PosixFilePermissions.fromString("rwxr-xr-x"))
         }
@@ -217,7 +219,7 @@ class ScalaCliExportMillTest {
             "kotlin-stdlib entries must be byte-identical to the probe jar -- " +
                 "KotlinJarClassifier.isKotlinRuntimeJar must pass them through unchanged",
         ) {
-            kotlinStdlibEntries.forAll { LocalMavenRepoFixture.sha256(Path.of(it)) shouldBe kotlinStdlibSha256 }
+            kotlinStdlibEntries.forAll { LocalMavenRepoFixture.sha256(Path.of(it)) shouldEqual kotlinStdlibSha256 }
         }
         TOOL_LEAK_DENYLIST.forAll { denied ->
             runCp.filter { denied in it }.shouldNotLeakToolEntry(denied, "project.runClasspath")
@@ -288,7 +290,7 @@ class ScalaCliExportMillTest {
                 appendLine("--- mill project.run output ---")
                 appendLine(runResult.output)
                 appendLine(
-                    "SCALACLI-01 Mill redirect (real scala-cli export --mill -> kettle-mill-plugin applied -> " +
+                    "Mill redirect (real scala-cli export --mill -> kettle-mill-plugin applied -> " +
                         "real JVM run): PASS",
                 )
             },

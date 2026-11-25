@@ -4,10 +4,12 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -20,7 +22,7 @@ import org.junit.jupiter.api.Test
  */
 class VarargOverloadDisambiguationSuspendTest {
     private fun ownerStatic(def: Scala3DefDef) = def.copy(
-        jvmOwnerInternalName = NES("kettle/sample/SuspendKt"),
+        jvmOwnerInternalName = JvmInternalName("kettle/sample/SuspendKt"),
         jvmOwnerIsStatic = true,
     )
 
@@ -37,8 +39,8 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
-        descriptors.host shouldBe NES("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        descriptors.host shouldBe descriptors.facade
+        descriptors.host shouldEqual Descriptor("(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        descriptors.host shouldEqual descriptors.facade
         descriptors.varargElementInternalName.shouldBeNull()
     }
 
@@ -55,8 +57,8 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
-        descriptors.host shouldBe NES("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        descriptors.host shouldBe descriptors.facade
+        descriptors.host shouldEqual Descriptor("(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        descriptors.host shouldEqual descriptors.facade
     }
 
     @Test
@@ -76,11 +78,11 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
-        descriptors.host shouldBe
-            NES(
+        descriptors.host shouldEqual
+            Descriptor(
                 "(Lkettle/sample/Logger;Lkettle/sample/Box;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
             )
-        descriptors.host shouldBe descriptors.facade
+        descriptors.host shouldEqual descriptors.facade
     }
 
     @Test
@@ -93,7 +95,7 @@ class VarargOverloadDisambiguationSuspendTest {
             ),
         )
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def).shouldNotBeNull()
-        descriptors.host shouldBe NES("(I)I")
-        descriptors.host shouldBe descriptors.facade
+        descriptors.host shouldEqual Descriptor("(I)I")
+        descriptors.host shouldEqual descriptors.facade
     }
 }

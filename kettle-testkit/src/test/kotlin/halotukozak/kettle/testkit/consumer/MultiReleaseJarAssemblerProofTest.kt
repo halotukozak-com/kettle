@@ -11,8 +11,8 @@ import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -32,8 +32,7 @@ import java.nio.file.Path
  *    and `META-INF/versions/9/kettle/mrjar/Coupon.class` carry a TASTY attribute with the IDENTICAL 16-byte
  *    UUID, and the manifest still carries `Multi-Release: true`.
  *
- * Lives in `kettle-testkit/src/test` (package `halotukozak.kettle.testkit.consumer`), like every other Phase
- * 20/21/22 rung-3 proof -- `ConsumerJarOracle` + the `-PscalaTestVersion` Scala-matrix wiring live only
+ * Lives in `kettle-testkit/src/test` (package `halotukozak.kettle.testkit.consumer`), like every other rung-3 proof -- `ConsumerJarOracle` + the `-PscalaTestVersion` Scala-matrix wiring live only
  * here, and `kettle-consumer` must not depend on `kettle-testkit`.
  */
 class MultiReleaseJarAssemblerProofTest {
@@ -111,7 +110,7 @@ class MultiReleaseJarAssemblerProofTest {
             )
         }
         withClue("expected Coupon(\"SAVE10\").codeLength() == 6 on Scala ${ScalaOracle.scalaVersion}") {
-            value shouldBe 6
+            value shouldEqual 6
         }
     }
 

@@ -20,14 +20,16 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotBeBlank
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -67,7 +69,7 @@ class ValueClassRuntimeBackingSpecTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? =
@@ -83,9 +85,9 @@ class ValueClassRuntimeBackingSpecTest {
 
                             override fun visitMethodInsn(
                                 opcode: Opcode,
-                                owner: NonEmptyString,
+                                owner: JvmInternalName,
                                 name: NonEmptyString,
-                                descriptor: NonEmptyString,
+                                descriptor: Descriptor,
                                 isInterface: Boolean,
                             ) {
                                 val op = if (opcode == Opcode.INVOKESTATIC) "INVOKESTATIC" else "OP_$opcode"
@@ -103,7 +105,7 @@ class ValueClassRuntimeBackingSpecTest {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         spec.shouldHaveRootAndModule("kettle/sample/Meters", "kettle/sample/Meters\$")
-        spec.accessors shouldBe listOf(RuntimeBackingSpec.Accessor(NES("v"), NES("D")))
+        spec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("v"), Descriptor("D")))
     }
 
     @Test
@@ -119,8 +121,12 @@ class ValueClassRuntimeBackingSpecTest {
 
     @Test
     fun `a non-public-constructor value class gets no VALUE_CLASS spec at all`() {
-        val unit = mapMeters(KVisibility.INTERNAL)
-        RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().firstOrNull().shouldBeNull()
+        val unit = mapMeters(KVisibility.PRIVATE)
+        RuntimeBackingSpec
+            .allFor(unit)
+            .filterIsInstance<RuntimeBackingSpec.ValueClass>()
+            .firstOrNull()
+            .shouldBeNull()
     }
 
     @Test
@@ -130,13 +136,14 @@ class ValueClassRuntimeBackingSpecTest {
 
         // The base companion module -- MODULE_FACADE would already have written this before this kind's
         // own sidecar runs; built fresh here with zero members to isolate what THIS augmentation adds.
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
+        val baseModuleBytes = ClassFileEditor
+            .moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
 
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         result.shouldBeInstanceOf<BackingResult.Backed<ValueClassRuntimeBacking.Applied>>()
 
         val insns = instructionsOf(result.value.moduleBytes, "apply", "(D)Lkettle/sample/Meters;")
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcodes.DLOAD} 1",
                 "INVOKESTATIC kettle/sample/Meters.box-impl(D)Lkettle/sample/Meters;",
@@ -166,11 +173,12 @@ class ValueClassRuntimeBackingSpecTest {
                 mapNestedOuter(),
             ).filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .single()
-        spec.accessors shouldBe listOf(RuntimeBackingSpec.Accessor(NES("i"), NES("I")))
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
+        spec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("i"), Descriptor("I")))
+        val baseModuleBytes = ClassFileEditor
+            .moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
         val result = ValueClassRuntimeBacking.apply(spec, baseModuleBytes)
         result.shouldBeInstanceOf<BackingResult.Backed<ValueClassRuntimeBacking.Applied>>()
-        instructionsOf(result.value.moduleBytes, "apply", "(I)Lkettle/sample/Outer;") shouldBe
+        instructionsOf(result.value.moduleBytes, "apply", "(I)Lkettle/sample/Outer;") shouldEqual
             listOf(
                 "VAR_${Opcodes.ILOAD} 1",
                 "INVOKESTATIC kettle/sample/Outer.box-impl(I)Lkettle/sample/Outer;",
@@ -183,7 +191,8 @@ class ValueClassRuntimeBackingSpecTest {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         val bogus = spec.copy(accessors = [])
-        val baseModuleBytes = ClassFileEditor.moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
+        val baseModuleBytes = ClassFileEditor
+            .moduleClass(spec.moduleInternalName.shouldNotBeNull(), []) {}
 
         val result = ValueClassRuntimeBacking.apply(bogus, baseModuleBytes)
         result.shouldBeInstanceOf<BackingResult.Skipped>()
@@ -197,7 +206,7 @@ class ValueClassRuntimeBackingSpecTest {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
         withClue("this pin assumes a distinct root and module internal name") {
-            spec.rootInternalName shouldNotBe spec.moduleInternalName
+            spec.rootInternalName shouldNotEqual spec.moduleInternalName
         }
         val moduleInternalName = spec.moduleInternalName.shouldNotBeNull()
         val moduleBytes = ClassFileEditor.moduleClass(moduleInternalName, []) {}
@@ -220,9 +229,9 @@ class ValueClassRuntimeBackingSpecTest {
         val report = RuntimeBackingPass.run(tempDir)
         sidecar.shouldBeConsumedByPass()
         report.verified.shouldBeEmpty()
-        report.backed shouldBe listOf(moduleClassFile)
+        report.backed shouldEqual listOf(moduleClassFile)
         report.skipped.shouldBeEmpty()
-        Files.readAllBytes(moduleClassFile) shouldBe expected.value.moduleBytes
+        Files.readAllBytes(moduleClassFile).toList() shouldEqual expected.value.moduleBytes.toList()
     }
 
     companion {

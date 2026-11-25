@@ -55,10 +55,12 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
     - `skipReason` (required whenever `skipKotlinLines`, `minScalaVersion` or `maxScalaVersion` is set, otherwise
       unused) -- the real, evidence-backed reason the fixture does not apply on the gated leg. A gated fixture is
       not dropped: it is still listed and JUnit reports it as SKIPPED with the message
-      `not applicable on <Kotlin line | Scala version>: <skipReason>`. Parsing fails if the reason is blank.
-      The message wording is uniform, but the gates differ: a Scala-version gate and a `skipKotlinLines` gate that
-      mirrors a `CONSTRUCT-ABSENT` ledger entry are genuinely not applicable; a `skipKotlinLines` gate that mirrors a
-      `K1-BEHAVIOURAL` entry is a not-supported case (see `docs/COMPATIBILITY.md`).
+      `<kind> on <Kotlin line | Scala version>: <skipReason>`. Parsing fails if the reason is blank.
+    - `gateKind` (`not-applicable` or `not-supported`; required exactly when `skipKotlinLines` is set, rejected
+      otherwise) -- which of the two cases `docs/COMPATIBILITY.md` separates the Kotlin-line gate is. The skip
+      message reads `not applicable (construct absent on this line)` for a gate that mirrors a `CONSTRUCT-ABSENT`
+      ledger entry, and `not supported (K1 behavioural)` for one that mirrors a `K1-BEHAVIOURAL` entry. A
+      Scala-version gate is always reported as not applicable.
     - `arrowCore` (optional, `true`/`false`, defaults `false`) -- when `true`, the folder's `.kt`-source glob
       is skipped entirely and the classpath comes from `ArrowEmittedClasspath.output.classesDir` (the
       JVM-lifetime-cached real vendored-arrow derivation) instead of deriving fresh. Compiling real
@@ -88,11 +90,15 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
           feature is stable). `jvmTarget` -- `-jvm-target` for the same compilation (for example `1.8`, `17`).
           Both need `mode=new-plugin-derive`, no `arrowCore`, and exactly one `.kt` file.
         - `consumerClasspath` -- comma-separated tokens added to the scalac compile classpath and the invoke
-          classpath: `kettle-runtime`, `kettle-runtime-derived-stdlib` (needs the `kettle.runtime.derivedStdlibJar`
+          classpath: `kettle-runtime`, `kettle-runtime-reflect`, `kettle-runtime-derived-stdlib` (needs the `kettle.runtime.derivedStdlibJar`
           system property, which the Test task sets). For consumers that call the Kettle runtime.
         - `invokeClasspath` -- comma-separated tokens added to the invoke classpath only: `kotlin-reflect`
           (the `kettle.kotlinReflect.jar` system property). For consumers that reach kotlin-reflect reflectively
           at run time.
+        - `derivedStdlibFirst` -- `true` puts the `consumerClasspath` jars ahead of the real kotlin-stdlib on the
+          scalac compile classpath (needs `kettle-runtime-derived-stdlib`). By default the real stdlib wins, so scalac
+          reads a class like `kotlin.time.Duration` from its mangled classfile and sees none of its members; set it
+          when the consumer calls members of a derived stdlib class.
         - `expectConsumerOutputBlank` -- `true` requires the scalac output of a successful compile to be blank
           (`expect` is `success`, `compile-success` or `runtime-error`). Pair it with `scalaOptions=` or an
           explicit warning flag; it is the shape of an original that asserted no scalac diagnostics at all.

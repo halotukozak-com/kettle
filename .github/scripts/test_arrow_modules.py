@@ -169,9 +169,9 @@ class ClassifyTest(unittest.TestCase):
     def test_version_catalog_is_excluded(self):
         self.assertEqual(self.entries["arrow-version-catalog"].status, "excluded:catalog")
 
-    def test_compiler_plugins_are_excluded(self):
-        self.assertEqual(self.entries["arrow-optics-ksp-plugin"].status, "excluded:ksp-plugin")
-        self.assertEqual(self.entries["arrow-optics-compiler-plugin"].status, "excluded:compiler-plugin")
+    def test_compiler_plugins_are_informational(self):
+        self.assertEqual(self.entries["arrow-optics-ksp-plugin"].status, "informational:ksp-plugin")
+        self.assertEqual(self.entries["arrow-optics-compiler-plugin"].status, "informational:compiler-plugin")
 
     def test_manual_exclusion_survives_regeneration(self):
         entry = arrow_modules.classify("arrow-optics-compose", "jar", True)

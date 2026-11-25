@@ -10,12 +10,14 @@ import halotukozak.kettle.model.intermediate.KPropertyDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeAliasDecl
 import halotukozak.kettle.model.intermediate.KVisibility
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.replace
 import halotukozak.kettle.util.substring
 import halotukozak.kettle.util.substringAfterLast
+import halotukozak.kettle.util.toNonEmpty
 import halotukozak.kettle.util.toNonEmptyOrNull
 import java.nio.file.Path
 import kotlin.metadata.ClassName
@@ -25,10 +27,12 @@ import kotlin.metadata.jvm.JvmMetadataVersion
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.visibility
 
+private typealias ParsedClasses = List<Pair<JvmInternalName, KotlinClassFile>>
+
 /** The front-end's public extraction result: the [KModule] plus every located refusal collected along the
  * way -- the module is always usable even when [diagnostics] is non-empty ("skip with warning, never
  * abort"). */
-class MetadataExtractionResult(val module: KModule, val diagnostics: List<MetadataDiagnostic>)
+public class MetadataExtractionResult(public val module: KModule, public val diagnostics: List<MetadataDiagnostic>)
 
 /**
  * The `@Metadata` + ASM sibling of `IrModuleExtractor` (kettle-compiler-plugin). Mirrors that file's shape
@@ -42,14 +46,17 @@ class MetadataExtractionResult(val module: KModule, val diagnostics: List<Metada
  * this call over `target` plus every transitive classpath root -- this class never builds a second one; (3)
  * map each bucket; (4) merge same-file groups and apply [KFileDecl]'s own contract.
  */
-class MetadataModuleExtractor(private val index: ClasspathIndex) {
+public class MetadataModuleExtractor(private val index: ClasspathIndex) {
     /** [target] is one root already present in [index]: a jar, or an exploded directory of `.class` files. */
-    fun extract(target: Path): MetadataExtractionResult = context(KSourceLocation.UNKNOWN) {
+    internal fun extract(target: Path): MetadataExtractionResult = context(KSourceLocation.UNKNOWN) {
         val diagnostics = MetadataDiagnostics()
         // A pre-pass over `target`'s own entries, BEFORE the main pass below, registering every
         // public, emittable local `typealias` this jar declares -- the jar-locality scoping precondition
         // `MetadataTypeMapper.abbreviationOf` needs to know about BEFORE it maps a single use site.
-        val localAliases = localAliasesOf(target)
+        val parsed = index.internalNames(target).mapNotNull { internalName ->
+            index.bytesOf(internalName)?.let { internalName to MetadataReader.read(it) }
+        }
+        val localAliases = localAliasesOf(parsed)
         val types = MetadataTypeMapperImpl(index, diagnostics, localAliases)
         val members = MetadataMemberExtractor(types, diagnostics)
         val classExtractor = MetadataClassExtractor(index, types, members, diagnostics)
@@ -60,25 +67,74 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         // class, never an abort. Global to this call, like `groups`/`groupFor` below.
         var tooNewMvWarned = false
 
-        val groups = LinkedHashMap<Pair<NonEmptyString?, NonEmptyString?>, FileGroup>()
+        val groups = LinkedHashMap<FileGroupKey, FileGroup>()
 
         fun groupFor(packageName: NonEmptyString?, fileName: NonEmptyString): FileGroup =
-            groups.getOrPut(packageName to fileName) { FileGroup(packageName, fileName) }
+            groups.getOrPut(FileGroupKey(packageName, fileName)) { FileGroup(packageName, fileName) }
+
+        fun extractMultiFilePart(
+            internalName: JvmInternalName,
+            fileName: NonEmptyString,
+            metadata: KotlinClassMetadata.MultiFileClassPart,
+        ) = context(KSourceLocation(fileName, 0), TypeParameterScope.EMPTY) {
+            val facadeInternalName = metadata.facadeClassName
+                .takeIf { it.isNotBlank() }
+                ?.let(::JvmInternalName)
+            // Real Kotlin merges every `@file:JvmMultifileClass` part sharing one `@file:JvmName`
+            // facade into ONE logical file at compile time; the parts' own `SourceFile`s
+            // deliberately DIFFER (one per multiplatform source set, e.g. `LocalDateTime.kt` vs
+            // `LocalDateTimeJvm.kt`), so keying on `SourceFile` split one Kotlin facade into two
+            // Scala `$package` objects, and dotc reported `Toplevel definition X is defined in
+            // ... and also in ...` whenever both halves declared the same simple name (measured
+            // verbatim against real `kotlinx-datetime-jvm:0.8.0`).
+            // The key is `@Metadata`'s own `xs` field
+            // (`KotlinClassMetadata.MultiFileClassPart.facadeClassName`), which this branch ALREADY
+            // read and simply never used as the grouping key -- the authoritative signal. A
+            // `<Facade>__<Part>` classfile-name heuristic or a `"Kt"`-suffix strip would be wrong: an
+            // explicit `@file:JvmName` can rename either half arbitrarily (`kettle/core/Utils` is this
+            // repo's own example).
+            // The merge is UNCONDITIONAL rather than collision-triggered: real Kotlin always merges
+            // same-facade parts; this repo's own `Utils` pair has disjoint names and must still merge.
+            // The resulting `KFileDecl.fileName` is a synthetic string, and that is safe: the ONLY
+            // consumer of its shape is `KFileDecl.facadeBaseName`, which uppercases the stem to
+            // name the emitted `<Base>$package` module; nothing parses it structurally.
+            // Per-member `KSourceLocation` still uses each part's OWN `fileName`: grouping changed,
+            // diagnostic location quality did not.
+            // The empty-`facadeInternalName` fallback keeps today's `SourceFile` behaviour for
+            // malformed/obfuscated metadata rather than collapsing into one bogus group; no new
+            // diagnostic type is introduced.
+            // The `FileFacade` branch below is deliberately NOT changed: `LocalDate`'s two ordinary
+            // `k=2` facades are a different, already-working mechanism.
+            val groupKey = multiFileClassPartGroupKey(facadeInternalName, fileName)
+            val group = groupFor(packageNameOf(internalName), groupKey)
+            group.facadeInternalName = facadeInternalName
+            group.functions += metadata.kmPackage.functions.mapNotNull {
+                members.extractFunction(
+                    it,
+                    // the facade name is always read from a multi-file class part before this call
+                    @Suppress("ForbiddenMethodCall") requireNotNull(facadeInternalName),
+                    owner = OwnerFacts.NONE,
+                    hostBytes = { index.bytesOf(internalName) },
+                    classBytes = index::bytesOf,
+                )
+            }
+            val extractedProperties = metadata.kmPackage.properties.map {
+                val facade =
+                    // the facade name is always read from a multi-file class part before this call
+                    @Suppress("ForbiddenMethodCall")
+                    requireNotNull(facadeInternalName)
+                members.extractProperty(it, facade, owner = OwnerFacts.NONE)
+            }
+            group.properties += extractedProperties.flatMap { it.properties }
+            group.functions += extractedProperties.flatMap { it.functions }
+            group.typeAliases += types.publicTypeAliases(metadata.kmPackage.typeAliases)
+        }
 
         // Step 1: enumerate + bucket. Every entry under `target` (never a classpath-only root) is read
-        // EXACTLY ONCE through MetadataReader.read -- the SAME read gives both the ClassNode (AsmClassFacts
-        // facts below) and the KotlinClassMetadata (the bucketing `when`), satisfying step 4's "same pass
-        // over the same already-open bytes" requirement. Recursion over `remaining` (tail call per entry)
-        // stands in for the earlier imperative `for` + `continue` loop -- each guard below recurses straight
-        // to the next entry instead of `continue`ing past the rest of the body.
-        tailrec fun processEntries(remaining: List<NonEmptyString>) {
-            if (remaining.isEmpty()) return
-            val internalName = remaining.first()
-            val rest = remaining.drop(1)
-
-            val bytes = index.bytesOf(internalName) ?: return processEntries(rest)
-            val classFile = MetadataReader.read(bytes)
-
+        // EXACTLY ONCE through MetadataReader.read (`parsed` above, shared with the alias pre-pass) -- the
+        // SAME read gives both the ClassNode (AsmClassFacts facts below) and the KotlinClassMetadata (the
+        // bucketing `when`). Each guard below returns from this entry's handler to move on to the next.
+        fun processEntry(internalName: JvmInternalName, classFile: KotlinClassFile) {
             // Too-new `mv` -> exactly one module-level diagnostic, then fall through to the
             // normal dispatch UNCHANGED (never skip the class for this reason alone -- the lenient read
             // already produced a usable model). `JvmMetadataVersion` is `Comparable`, so no int-array
@@ -86,7 +142,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
             val version = classFile.metadata?.version
             if (version != null && version > JvmMetadataVersion.LATEST_STABLE_SUPPORTED && !tooNewMvWarned) {
                 diagnostics.skip(
-                    "<module>",
+                    NES("<module>"),
                     "compiled with a Kotlin metadata version ($version) newer than Kettle's pinned reader " +
                         "(${JvmMetadataVersion.LATEST_STABLE_SUPPORTED}); some declarations may be incomplete",
                 )
@@ -101,7 +157,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // A NESTED class (including a companion, e.g. Widget$Companion) is reached exclusively
                     // through its owner's `nestedClasses` recursion (MetadataClassExtractor) -- skip it here
                     // so it is never ALSO surfaced as a spurious top-level file member.
-                    if (AsmClassFacts.nestingOf(classFile.node) != null) return processEntries(rest)
+                    if (AsmClassFacts.nestingOf(classFile.node) != null) return
                     // Forced by real Arrow's inline `Sequence.kt` zip/etc. helpers: a LOCAL class or
                     // anonymous object (`KmClass.name` starting with '.' -- `ClassName.isLocalClassName()`,
                     // kotlin-metadata-jvm's own documented convention "used by the Kotlin compiler to
@@ -112,14 +168,14 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // SyntheticClass already is below, never fed to `splitClassName` (which would otherwise
                     // treat the leading '.' as a real path segment and mis-derive a malformed,
                     // `.`-prefixed package name).
-                    if (metadata.kmClass.name.isLocalClassName()) return processEntries(rest)
-                    val decl = classExtractor.extractClass(classFile, metadata.kmClass) ?: return processEntries(rest)
+                    if (metadata.kmClass.name.isLocalClassName()) return
+                    val decl = classExtractor.extractClass(classFile, metadata.kmClass) ?: return
                     val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
                         diagnostics.skip(
-                            internalName.toString(),
+                            internalName.toNonEmptyString(),
                             "no SourceFile attribute -- cannot group into a KFileDecl",
                         )
-                        return processEntries(rest)
+                        return
                     }
                     groupFor(decl.packageName, fileName).classes += decl
                 }
@@ -127,10 +183,10 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 is KotlinClassMetadata.FileFacade -> {
                     val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
                         diagnostics.skip(
-                            internalName.toString(),
+                            internalName.toNonEmptyString(),
                             "no SourceFile attribute -- cannot group into a KFileDecl",
                         )
-                        return processEntries(rest)
+                        return
                     }
                     context(KSourceLocation(fileName, 0), TypeParameterScope.EMPTY) {
                         val group = groupFor(packageNameOf(internalName), fileName)
@@ -143,12 +199,14 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                                 internalName,
                                 owner = OwnerFacts.NONE,
                                 hostBytes = { index.bytesOf(internalName) },
-                                classBytes = { name -> index.bytesOf(NES(name)) },
+                                classBytes = index::bytesOf,
                             )
                         }
-                        group.properties += metadata.kmPackage.properties.mapNotNull {
+                        val extractedProperties = metadata.kmPackage.properties.map {
                             members.extractProperty(it, internalName, owner = OwnerFacts.NONE)
                         }
+                        group.properties += extractedProperties.flatMap { it.properties }
+                        group.functions += extractedProperties.flatMap { it.functions }
                         group.typeAliases += types.publicTypeAliases(metadata.kmPackage.typeAliases)
                     }
                 }
@@ -156,55 +214,12 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 is KotlinClassMetadata.MultiFileClassPart -> {
                     val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
                         diagnostics.skip(
-                            internalName.toString(),
+                            internalName.toNonEmptyString(),
                             "no SourceFile attribute -- cannot group into a KFileDecl",
                         )
-                        return processEntries(rest)
+                        return
                     }
-                    context(KSourceLocation(fileName, 0), TypeParameterScope.EMPTY) {
-                        val facadeInternalName = metadata.facadeClassName.toNonEmptyOrNull()
-                        // Real Kotlin merges every `@file:JvmMultifileClass` part sharing one `@file:JvmName`
-                        // facade into ONE logical file at compile time; the parts' own `SourceFile`s
-                        // deliberately DIFFER (one per multiplatform source set, e.g. `LocalDateTime.kt` vs
-                        // `LocalDateTimeJvm.kt`), so keying on `SourceFile` split one Kotlin facade into two
-                        // Scala `$package` objects, and dotc reported `Toplevel definition X is defined in
-                        // ... and also in ...` whenever both halves declared the same simple name (measured
-                        // verbatim against real `kotlinx-datetime-jvm:0.8.0`).
-                        // The key is `@Metadata`'s own `xs` field
-                        // (`KotlinClassMetadata.MultiFileClassPart.facadeClassName`), which this branch ALREADY
-                        // read and simply never used as the grouping key -- the authoritative signal. A
-                        // `<Facade>__<Part>` classfile-name heuristic or a `"Kt"`-suffix strip would be wrong: an
-                        // explicit `@file:JvmName` can rename either half arbitrarily (`kettle/core/Utils` is this
-                        // repo's own example).
-                        // The merge is UNCONDITIONAL rather than collision-triggered: real Kotlin always merges
-                        // same-facade parts; this repo's own `Utils` pair has disjoint names and must still merge.
-                        // The resulting `KFileDecl.fileName` is a synthetic string, and that is safe: the ONLY
-                        // consumer of its shape is `KFileDecl.facadeBaseName`, which uppercases the stem to
-                        // name the emitted `<Base>$package` module; nothing parses it structurally.
-                        // Per-member `KSourceLocation` still uses each part's OWN `fileName`: grouping changed,
-                        // diagnostic location quality did not.
-                        // The empty-`facadeInternalName` fallback keeps today's `SourceFile` behaviour for
-                        // malformed/obfuscated metadata rather than collapsing into one bogus group; no new
-                        // diagnostic type is introduced.
-                        // The `FileFacade` branch above is deliberately NOT changed: `LocalDate`'s two ordinary
-                        // `k=2` facades are a different, already-working mechanism.
-                        val groupKey = multiFileClassPartGroupKey(facadeInternalName, fileName)
-                        val group = groupFor(packageNameOf(internalName), groupKey)
-                        group.facadeInternalName = facadeInternalName
-                        group.functions += metadata.kmPackage.functions.mapNotNull {
-                            members.extractFunction(
-                                it,
-                                requireNotNull(facadeInternalName),
-                                owner = OwnerFacts.NONE,
-                                hostBytes = { index.bytesOf(internalName) },
-                                classBytes = { name -> index.bytesOf(NES(name)) },
-                            )
-                        }
-                        group.properties += metadata.kmPackage.properties.mapNotNull {
-                            members.extractProperty(it, requireNotNull(facadeInternalName), owner = OwnerFacts.NONE)
-                        }
-                        group.typeAliases += types.publicTypeAliases(metadata.kmPackage.typeAliases)
-                    }
+                    extractMultiFilePart(internalName, fileName, metadata)
                 }
 
                 is KotlinClassMetadata.MultiFileClassFacade -> {
@@ -217,22 +232,23 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // Lambdas, $DefaultImpls, etc. -- not a declaration, skipped silently.
                 }
 
-                is KotlinClassMetadata.Unknown -> {
-                    diagnostics.skip(internalName.toString(), "unrecognized @kotlin.Metadata kind (Blocker B clause 4)")
-                }
+                is KotlinClassMetadata.Unknown ->
+                    diagnostics
+                        .skip(
+                            internalName.toNonEmptyString(),
+                            "unrecognized @kotlin.Metadata kind (Blocker B clause 4)",
+                        )
 
                 null -> {
                     // No jar-level Java-vs-stripped heuristic is attempted here -- that is a separate job.
                     diagnostics.skip(
-                        internalName.toString(),
+                        internalName.toNonEmptyString(),
                         "no @kotlin.Metadata -- stripped, obfuscated or not Kotlin",
                     )
                 }
             }
-
-            processEntries(rest)
         }
-        processEntries(index.internalNames(target))
+        for ([internalName, classFile] in parsed) processEntry(internalName, classFile)
 
         // Step 4: merge + KFileDecl's own contract (jvmFacadeInternalName = null when the file declares no
         // top-level function/property) + deterministic ordering.
@@ -255,25 +271,23 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
         return MetadataExtractionResult(KModule(files = files), diagnostics.all)
     }
 
-    private fun packageNameOf(internalName: NonEmptyString?): NonEmptyString? = internalName?.let {
-        val slash = internalName.lastIndexOf('/')
-        return ifOrNull(slash >= 0) {
-            it.substring(0, slash).replace('/', '.')
-        }
-    }
+    private fun packageNameOf(internalName: JvmInternalName?): NonEmptyString? = internalName
+        ?.packagePath
+        ?.takeIf { it.isNotEmpty() }
+        ?.replace('/', '.')
+        ?.toNonEmpty()
 
     /** The multi-file-facade merge key for a `MultiFileClassPart`'s own shared facade -- `@Metadata`'s own
      * `facadeClassName`, reduced to its simple name + `".kt"` (falling back to this part's own `SourceFile`
      * when [facadeInternalName] is empty/malformed). Shared by the main extraction pass above and
      * [localAliasesOf] below so this synthetic-name derivation lives in exactly one place. */
     private fun multiFileClassPartGroupKey(
-        facadeInternalName: NonEmptyString?,
+        facadeInternalName: JvmInternalName?,
         fallbackFileName: NonEmptyString,
-    ): NonEmptyString =
-        if (facadeInternalName == null) fallbackFileName else facadeInternalName.substringAfterLast('/') + ".kt"
+    ): NonEmptyString = if (facadeInternalName == null) fallbackFileName else NES(facadeInternalName.simpleName + ".kt")
 
     /**
-     * The jar-locality pre-pass: every PUBLIC, emittable top-level `typealias` [target] itself declares,
+     * The jar-locality pre-pass: every PUBLIC, emittable top-level `typealias` the already parsed target classes [parsed] declare,
      * keyed by its own metadata [ClassName] (e.g. `"kettle/aliasfix/AtomicRef"`, slash-package + bare name --
      * the same spelling [kotlin.metadata.KmClassifier.TypeAlias.name] carries), mapped to the facade base
      * name ([KFileDecl.facadeBaseName]) the alias will land under. "Emittable" here means either the alias is
@@ -285,21 +299,24 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
      * [MetadataTypeMapperImpl.expandsToPlatformClass] without leaking a diagnostic from this pre-pass -- the real
      * mapper built afterwards re-derives every per-class diagnostic on its own, real pass.
      */
-    private fun localAliasesOf(target: Path): Map<ClassName, NonEmptyString> = buildMap {
+    private fun localAliasesOf(parsed: ParsedClasses): Map<ClassName, NonEmptyString> = buildMap {
         val throwaway = MetadataTypeMapperImpl(index, MetadataDiagnostics())
 
         fun registerAliasesOf(
-            internalName: NonEmptyString?,
+            internalName: JvmInternalName?,
             fileName: NonEmptyString?,
             groupKey: NonEmptyString,
             aliases: List<KmTypeAlias>,
         ) {
             if (fileName != null && aliases.isNotEmpty()) {
                 val facadeBaseName = KFileDecl(packageNameOf(internalName), groupKey).facadeBaseName
-                val packageSlash = internalName?.toString()?.substringBeforeLast('/', "").orEmpty()
+                val packageSlash = internalName?.packagePath.orEmpty()
                 for (alias in aliases) {
                     val emittable = alias.visibility == kotlin.metadata.Visibility.PUBLIC &&
-                        (alias.typeParameters.isEmpty() || with(throwaway) { alias.expandedType.expandsToPlatformClass() })
+                        (
+                            alias.typeParameters.isEmpty() ||
+                                with(throwaway) { alias.expandedType.expandsToPlatformClass() }
+                        )
                     if (emittable) {
                         val key = if (packageSlash.isEmpty()) alias.name else "$packageSlash/${alias.name}"
                         this[key] = facadeBaseName
@@ -308,12 +325,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
             }
         }
 
-        val classes = index
-            .internalNames(target)
-            .asSequence()
-            .mapNotNull { internalName -> index.bytesOf(internalName)?.let { internalName to it } }
-        for ([internalName, bytes] in classes) {
-            val classFile = MetadataReader.read(bytes)
+        for ([internalName, classFile] in parsed) {
             val fileName = classFile.node.sourceFile?.toNonEmptyOrNull()
             if (fileName != null) {
                 when (val metadata = classFile.metadata) {
@@ -322,7 +334,7 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
 
                     is KotlinClassMetadata.MultiFileClassPart -> {
                         val groupKey = multiFileClassPartGroupKey(
-                            metadata.facadeClassName.toNonEmptyOrNull(),
+                            metadata.facadeClassName.takeIf { it.isNotBlank() }?.let(::JvmInternalName),
                             fileName,
                         )
                         registerAliasesOf(internalName, fileName, groupKey, metadata.kmPackage.typeAliases)
@@ -340,17 +352,19 @@ class MetadataModuleExtractor(private val index: ClasspathIndex) {
      * top-level classes compiled from the same `.kt` file); `k=5` multi-file-class parts key on their SHARED
      * `facadeClassName`'s simple name + `".kt"`, so every part of one `@file:JvmMultifileClass` facade lands
      * in the SAME group regardless of each part's own, differing `SourceFile`. */
+    private data class FileGroupKey(val packageName: NonEmptyString?, val fileName: NonEmptyString)
+
     private class FileGroup(val packageName: NonEmptyString?, val fileName: NonEmptyString) {
         val classes = mutableListOf<KClassDecl>()
         val functions = mutableListOf<KFunctionDecl>()
         val properties = mutableListOf<KPropertyDecl>()
         val typeAliases = mutableListOf<KTypeAliasDecl>()
-        var facadeInternalName: NonEmptyString? = null
+        var facadeInternalName: JvmInternalName? = null
     }
 
     companion {
         /** Convenience: index [target] plus [classpath] (transitive resolve-only roots), then extract. */
-        fun extractFrom(target: Path, classpath: List<Path> = []): MetadataExtractionResult {
+        public fun extractFrom(target: Path, classpath: List<Path> = []): MetadataExtractionResult {
             val index = ClasspathIndex.of(listOf(target) + classpath)
             return MetadataModuleExtractor(index).extract(target)
         }

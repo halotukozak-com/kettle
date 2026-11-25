@@ -1,5 +1,7 @@
 package halotukozak.kettle.emitter.asm
 
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Attribute
@@ -8,48 +10,48 @@ import org.objectweb.asm.Label
 import org.objectweb.asm.TypePath
 import org.objectweb.asm.MethodVisitor as ASMMethodVisitor
 
-open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
+internal open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
     /**
      * The next visitor to chain to (used by default, un-overridden `open fun visitXxx` bodies below) is
      * [underlying] directly, never [Bridge] below -- `underlying` must stay a real ASM target (the next
      * chained visitor's own, or an empty no-op one), or a default body forwarding through [Bridge] would
      * call straight back into this same wrapper and recurse forever.
      */
-    constructor(
+    internal constructor(
         api: APIVersion,
         visitor: MethodVisitor? = null,
     ) : this(visitor?.underlying ?: object : ASMMethodVisitor(api.underlying) {})
 
-    open fun visitParameter(name: NonEmptyString, access: AccessFlag) =
+    internal open fun visitParameter(name: NonEmptyString, access: AccessFlag) =
         underlying.visitParameter(name.toString(), access.underlying)
 
-    open fun visitAnnotationDefault(): AnnotationVisitor? = underlying.visitAnnotationDefault()?.toKettle()
+    internal open fun visitAnnotationDefault(): AnnotationVisitor? = underlying.visitAnnotationDefault()?.toKettle()
 
-    open fun visitAnnotation(descriptor: NonEmptyString, visible: Boolean): AnnotationVisitor? =
+    internal open fun visitAnnotation(descriptor: Descriptor, visible: Boolean): AnnotationVisitor? =
         underlying.visitAnnotation(descriptor.toString(), visible)?.toKettle()
 
-    open fun visitTypeAnnotation(
+    internal open fun visitTypeAnnotation(
         typeRef: Int,
         typePath: TypePath,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         visible: Boolean,
     ): AnnotationVisitor? =
         underlying.visitTypeAnnotation(typeRef, typePath, descriptor.toString(), visible)?.toKettle()
 
-    open fun visitAnnotableParameterCount(parameterCount: Int, visible: Boolean) =
+    internal open fun visitAnnotableParameterCount(parameterCount: Int, visible: Boolean) =
         underlying.visitAnnotableParameterCount(parameterCount, visible)
 
-    open fun visitParameterAnnotation(
+    internal open fun visitParameterAnnotation(
         parameter: Int,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         visible: Boolean,
     ): AnnotationVisitor? = underlying.visitParameterAnnotation(parameter, descriptor.toString(), visible)?.toKettle()
 
-    open fun visitAttribute(attribute: Attribute) = underlying.visitAttribute(attribute)
+    internal open fun visitAttribute(attribute: Attribute) = underlying.visitAttribute(attribute)
 
-    open fun visitCode() = underlying.visitCode()
+    internal open fun visitCode() = underlying.visitCode()
 
-    open fun visitFrame(
+    internal open fun visitFrame(
         type: FrameType,
         numLocal: Int,
         local: Array<Any?>?,
@@ -57,29 +59,29 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
         stack: Array<Any?>?,
     ) = underlying.visitFrame(type.underlying, numLocal, local, numStack, stack)
 
-    open fun visitInsn(opcode: Opcode) = underlying.visitInsn(opcode.underlying)
+    internal open fun visitInsn(opcode: Opcode) = underlying.visitInsn(opcode.underlying)
 
-    open fun visitIntInsn(opcode: Opcode, operand: Int) = underlying.visitIntInsn(opcode.underlying, operand)
+    internal open fun visitIntInsn(opcode: Opcode, operand: Int) = underlying.visitIntInsn(opcode.underlying, operand)
 
-    open fun visitVarInsn(opcode: Opcode, varIndex: Int) = underlying.visitVarInsn(opcode.underlying, varIndex)
+    internal open fun visitVarInsn(opcode: Opcode, varIndex: Int) = underlying.visitVarInsn(opcode.underlying, varIndex)
 
-    open fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) =
+    internal open fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) =
         underlying.visitTypeInsn(opcode.underlying, typeName.toString())
 
-    fun visitTypeInsn(opcode: Opcode, type: Type) = visitTypeInsn(opcode, type.internalName)
+    internal fun visitTypeInsn(opcode: Opcode, type: Type) = visitTypeInsn(opcode, type.internalName)
 
-    open fun visitFieldInsn(
+    internal open fun visitFieldInsn(
         opcode: Opcode,
-        owner: NonEmptyString,
+        owner: JvmInternalName,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
     ) = underlying.visitFieldInsn(opcode.underlying, owner.toString(), name.toString(), descriptor.toString())
 
-    open fun visitMethodInsn(
+    internal open fun visitMethodInsn(
         opcode: Opcode,
-        owner: NonEmptyString,
+        owner: JvmInternalName,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         isInterface: Boolean,
     ) = underlying.visitMethodInsn(
         opcode.underlying,
@@ -89,9 +91,9 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
         isInterface,
     )
 
-    open fun visitInvokeDynamicInsn(
+    internal open fun visitInvokeDynamicInsn(
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         bootstrapMethodHandle: Handle?,
         vararg bootstrapMethodArguments: Any?,
     ) = underlying.visitInvokeDynamicInsn(
@@ -101,75 +103,76 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
         *bootstrapMethodArguments,
     )
 
-    open fun visitJumpInsn(opcode: Opcode, label: Label): Unit = underlying.visitJumpInsn(opcode.underlying, label)
+    internal open fun visitJumpInsn(opcode: Opcode, label: Label): Unit =
+        underlying.visitJumpInsn(opcode.underlying, label)
 
-    open fun visitLabel(label: Label): Unit = underlying.visitLabel(label)
+    internal open fun visitLabel(label: Label): Unit = underlying.visitLabel(label)
 
-    open fun visitLdcInsn(value: Any?): Unit = underlying.visitLdcInsn(value)
+    internal open fun visitLdcInsn(value: Any?): Unit = underlying.visitLdcInsn(value)
 
-    fun visitLdcInsn(value: Int) = visitLdcInsn(value as Any)
+    internal fun visitLdcInsn(value: Int) = visitLdcInsn(value as Any)
 
-    fun visitLdcInsn(name: NonEmptyString) = visitLdcInsn(name.toString() as Any)
+    internal fun visitLdcInsn(name: NonEmptyString) = visitLdcInsn(name.toString() as Any)
 
-    fun visitLdcInsn(type: Type) = visitLdcInsn(type.underlying as Any)
+    internal fun visitLdcInsn(type: Type) = visitLdcInsn(type.underlying as Any)
 
-    open fun visitIincInsn(varIndex: Int, increment: Int): Unit = underlying.visitIincInsn(varIndex, increment)
+    internal open fun visitIincInsn(varIndex: Int, increment: Int): Unit = underlying.visitIincInsn(varIndex, increment)
 
-    open fun visitTableSwitchInsn(
+    internal open fun visitTableSwitchInsn(
         min: Int,
         max: Int,
         dflt: Label,
         vararg labels: Label,
     ): Unit = underlying.visitTableSwitchInsn(min, max, dflt, *labels)
 
-    open fun visitLookupSwitchInsn(
+    internal open fun visitLookupSwitchInsn(
         dflt: Label,
         keys: IntArray?,
         labels: Array<Label>?,
     ): Unit = underlying.visitLookupSwitchInsn(dflt, keys, labels)
 
-    open fun visitMultiANewArrayInsn(descriptor: NonEmptyString, numDimensions: Int): Unit =
+    internal open fun visitMultiANewArrayInsn(descriptor: Descriptor, numDimensions: Int): Unit =
         underlying.visitMultiANewArrayInsn(descriptor.toString(), numDimensions)
 
-    open fun visitInsnAnnotation(
+    internal open fun visitInsnAnnotation(
         typeRef: Int,
         typePath: TypePath?,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         visible: Boolean,
     ): AnnotationVisitor? =
         underlying.visitInsnAnnotation(typeRef, typePath, descriptor.toString(), visible)?.toKettle()
 
-    open fun visitTryCatchBlock(
+    internal open fun visitTryCatchBlock(
         start: Label,
         end: Label,
         handler: Label,
         type: Type,
     ) = underlying.visitTryCatchBlock(start, end, handler, type.internalName.toString())
 
-    open fun visitTryCatchAnnotation(
+    internal open fun visitTryCatchAnnotation(
         typeRef: Int,
         typePath: TypePath?,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         visible: Boolean,
     ): AnnotationVisitor? =
         underlying.visitTryCatchAnnotation(typeRef, typePath, descriptor.toString(), visible)?.toKettle()
 
-    open fun visitLocalVariable(
+    internal open fun visitLocalVariable(
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         signature: String?,
         start: Label,
         end: Label,
         index: Int,
     ) = underlying.visitLocalVariable(name.toString(), descriptor.toString(), signature, start, end, index)
 
-    open fun visitLocalVariableAnnotation(
+    internal open fun visitLocalVariableAnnotation(
         typeRef: Int,
         typePath: TypePath?,
         start: Array<Label>?,
         end: Array<Label>?,
         index: IntArray?,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         visible: Boolean,
     ): AnnotationVisitor? = underlying
         .visitLocalVariableAnnotation(
@@ -182,11 +185,11 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             visible,
         )?.toKettle()
 
-    open fun visitLineNumber(line: Int, start: Label) = underlying.visitLineNumber(line, start)
+    internal open fun visitLineNumber(line: Int, start: Label) = underlying.visitLineNumber(line, start)
 
-    open fun visitMaxs(maxStack: Int, maxLocals: Int) = underlying.visitMaxs(maxStack, maxLocals)
+    internal open fun visitMaxs(maxStack: Int, maxLocals: Int) = underlying.visitMaxs(maxStack, maxLocals)
 
-    open fun visitEnd() = underlying.visitEnd()
+    internal open fun visitEnd() = underlying.visitEnd()
 
     /**
      * The raw ASM object ASM's real traversal must call into, so that every Kotlin-level `override fun
@@ -201,14 +204,14 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
         override fun visitAnnotationDefault() = wrapper.visitAnnotationDefault()?.underlying
 
         override fun visitAnnotation(descriptor: String, visible: Boolean) =
-            wrapper.visitAnnotation(NES(descriptor), visible)?.underlying
+            wrapper.visitAnnotation(Descriptor(descriptor), visible)?.underlying
 
         override fun visitTypeAnnotation(
             typeRef: Int,
             typePath: TypePath?,
             descriptor: String,
             visible: Boolean,
-        ) = typePath?.let { wrapper.visitTypeAnnotation(typeRef, it, NES(descriptor), visible)?.underlying }
+        ) = typePath?.let { wrapper.visitTypeAnnotation(typeRef, it, Descriptor(descriptor), visible)?.underlying }
 
         override fun visitAnnotableParameterCount(parameterCount: Int, visible: Boolean) =
             wrapper.visitAnnotableParameterCount(parameterCount, visible)
@@ -217,7 +220,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             parameter: Int,
             descriptor: String,
             visible: Boolean,
-        ) = wrapper.visitParameterAnnotation(parameter, NES(descriptor), visible)?.underlying
+        ) = wrapper.visitParameterAnnotation(parameter, Descriptor(descriptor), visible)?.underlying
 
         override fun visitAttribute(attribute: Attribute) = wrapper.visitAttribute(attribute)
 
@@ -237,7 +240,8 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
 
         override fun visitVarInsn(opcode: Int, varIndex: Int) = wrapper.visitVarInsn(Opcode(opcode), varIndex)
 
-        override fun visitTypeInsn(opcode: Int, type: String) = wrapper.visitTypeInsn(Opcode(opcode), NES(type))
+        override fun visitTypeInsn(opcode: Int, type: String) =
+            wrapper.visitTypeInsn(Opcode(opcode), JvmInternalName(type))
 
         override fun visitFieldInsn(
             opcode: Int,
@@ -246,9 +250,9 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             descriptor: String,
         ) = wrapper.visitFieldInsn(
             Opcode(opcode),
-            NES(owner),
+            JvmInternalName(owner),
             NES(name),
-            NES(descriptor),
+            Descriptor(descriptor),
         )
 
         override fun visitMethodInsn(
@@ -259,9 +263,9 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             isInterface: Boolean,
         ) = wrapper.visitMethodInsn(
             Opcode(opcode),
-            NES(owner),
+            JvmInternalName(owner),
             NES(name),
-            NES(descriptor),
+            Descriptor(descriptor),
             isInterface,
         )
 
@@ -272,7 +276,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             vararg bootstrapMethodArguments: Any?,
         ) = wrapper.visitInvokeDynamicInsn(
             NES(name),
-            NES(descriptor),
+            Descriptor(descriptor),
             bootstrapMethodHandle,
             *bootstrapMethodArguments,
         )
@@ -299,14 +303,14 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
         ) = wrapper.visitLookupSwitchInsn(dflt, keys, labels)
 
         override fun visitMultiANewArrayInsn(descriptor: String, numDimensions: Int) =
-            wrapper.visitMultiANewArrayInsn(NES(descriptor), numDimensions)
+            wrapper.visitMultiANewArrayInsn(Descriptor(descriptor), numDimensions)
 
         override fun visitInsnAnnotation(
             typeRef: Int,
             typePath: TypePath?,
             descriptor: String,
             visible: Boolean,
-        ) = typePath?.let { wrapper.visitInsnAnnotation(typeRef, it, NES(descriptor), visible)?.underlying }
+        ) = typePath?.let { wrapper.visitInsnAnnotation(typeRef, it, Descriptor(descriptor), visible)?.underlying }
 
         override fun visitTryCatchBlock(
             start: Label,
@@ -317,7 +321,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             start,
             end,
             handler,
-            Type.getObjectType(NES(type ?: "java/lang/Throwable")),
+            Type.getObjectType(JvmInternalName(type ?: "java/lang/Throwable")),
         )
 
         override fun visitTryCatchAnnotation(
@@ -330,7 +334,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
                 .visitTryCatchAnnotation(
                     typeRef,
                     it,
-                    NES(descriptor),
+                    Descriptor(descriptor),
                     visible,
                 )?.underlying
         }
@@ -342,7 +346,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
             start: Label,
             end: Label,
             index: Int,
-        ) = wrapper.visitLocalVariable(NES(name), NES(descriptor), signature, start, end, index)
+        ) = wrapper.visitLocalVariable(NES(name), Descriptor(descriptor), signature, start, end, index)
 
         override fun visitLocalVariableAnnotation(
             typeRef: Int,
@@ -360,7 +364,7 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
                     start,
                     end,
                     index,
-                    NES(descriptor),
+                    Descriptor(descriptor),
                     visible,
                 )?.underlying
         }
@@ -373,4 +377,4 @@ open class MethodVisitor(internal val underlying: ASMMethodVisitor) {
     }
 }
 
-fun ASMMethodVisitor.toKettle(): MethodVisitor = MethodVisitor(this)
+internal fun ASMMethodVisitor.toKettle(): MethodVisitor = MethodVisitor(this)

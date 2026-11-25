@@ -18,8 +18,8 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -60,8 +60,8 @@ class SealedMappingTest {
             .shouldNotBeNull()
         classDef.isTrait.shouldBeTrue()
         classDef.isSealed.shouldBeTrue()
-        classDef.traitParents shouldBe listOf(Scala3TypeRef.OBJECT)
-        classDef.annotations shouldBe
+        classDef.traitParents shouldEqual listOf(Scala3TypeRef.OBJECT)
+        classDef.annotations shouldEqual
             listOf(
                 Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Circle")))),
                 Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Square")))),
@@ -92,10 +92,10 @@ class SealedMappingTest {
             .unit.classDef
             .shouldNotBeNull()
         classDef.isTrait.shouldBeFalse()
-        classDef.classParent shouldBe Scala3TypeRef.OBJECT
+        classDef.classParent shouldEqual Scala3TypeRef.OBJECT
         classDef.isSealed.shouldBeTrue()
         classDef.isAbstract.shouldBeTrue()
-        classDef.annotations shouldBe listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Num")))))
+        classDef.annotations shouldEqual listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Num")))))
     }
 
     @Test
@@ -122,7 +122,7 @@ class SealedMappingTest {
             .unit.classDef
             .shouldNotBeNull()
         val annotation = classDef.annotations.single()
-        annotation.argument shouldBe TermPackageArg(PKG, NES("Loading"))
+        annotation.argument shouldEqual TermPackageArg(PKG, NES("Loading"))
     }
 
     @Test
@@ -161,9 +161,9 @@ class SealedMappingTest {
             .unit.classDef
             .shouldNotBeNull()
         rootDef.isSealed.shouldBeTrue()
-        rootDef.annotations shouldBe listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Nested")))))
+        rootDef.annotations shouldEqual listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Nested")))))
         nestedDef.isSealed.shouldBeTrue()
-        nestedDef.annotations shouldBe listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Leaf")))))
+        nestedDef.annotations shouldEqual listOf(Scala3Annotation(argument = TypeArg(Scala3TypeRef(PKG, NES("Leaf")))))
     }
 
     @Test
@@ -320,8 +320,8 @@ class SealedMappingTest {
         val mapped = fileWith(PKG, resultIface, loading).mapped()
         mapped.diagnostics.shouldBeEmpty()
         val loadingUnit = mapped.units.first { it.unit.rootName == NES("Loading") }.unit
-        loadingUnit.objectDef.shouldNotBeNull().classParent shouldBe Scala3TypeRef.OBJECT
-        loadingUnit.objectDef.shouldNotBeNull().traitParents shouldBe listOf(Scala3TypeRef(PKG, NES("Result")))
+        loadingUnit.objectDef.shouldNotBeNull().classParent shouldEqual Scala3TypeRef.OBJECT
+        loadingUnit.objectDef.shouldNotBeNull().traitParents shouldEqual listOf(Scala3TypeRef(PKG, NES("Result")))
     }
 
     @Test
@@ -336,7 +336,7 @@ class SealedMappingTest {
         val mapped = fileWith(PKG, expr, zero).mapped()
         mapped.diagnostics.shouldBeEmpty()
         val zeroUnit = mapped.units.first { it.unit.rootName == NES("Zero") }.unit
-        zeroUnit.objectDef.shouldNotBeNull().classParent shouldBe Scala3TypeRef(PKG, NES("Expr"))
+        zeroUnit.objectDef.shouldNotBeNull().classParent shouldEqual Scala3TypeRef(PKG, NES("Expr"))
         zeroUnit.objectDef
             .shouldNotBeNull()
             .traitParents
@@ -347,7 +347,7 @@ class SealedMappingTest {
     fun `a plain object with no supertypes still maps classParent to java lang Object`() {
         val solo = KClassDecl(packageName = PKG, simpleName = NES("Solo"), shape = KObject())
         val unit = mapOne(PKG, solo)
-        unit.objectDef.shouldNotBeNull().classParent shouldBe Scala3TypeRef.OBJECT
+        unit.objectDef.shouldNotBeNull().classParent shouldEqual Scala3TypeRef.OBJECT
     }
 
     @Test
@@ -364,8 +364,8 @@ class SealedMappingTest {
         val mapped = fileWith(PKG, foo).mapped()
         mapped.diagnostics.shouldBeEmpty()
         val fooUnit = mapped.units.single().unit
-        fooUnit.classDef.shouldNotBeNull().classParent shouldBe Scala3TypeRef(PKG, NES("SomeBase"))
-        fooUnit.objectDef.shouldNotBeNull().classParent shouldBe Scala3TypeRef.OBJECT
+        fooUnit.classDef.shouldNotBeNull().classParent shouldEqual Scala3TypeRef(PKG, NES("SomeBase"))
+        fooUnit.objectDef.shouldNotBeNull().classParent shouldEqual Scala3TypeRef.OBJECT
     }
 
     @Test

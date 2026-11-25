@@ -2,13 +2,14 @@ package halotukozak.kettle.metadata
 
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KTypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 
@@ -33,7 +34,7 @@ class CollectionSupertypeClassifierExtractionTest {
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
-        val resolved = index.resolve(NES(internalName)) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(JvmInternalName(internalName)) as ResolvedClassifier.KotlinAuthored
         val decl = extractor.extractClass(resolved.classFile, resolved.kmClass).shouldNotBeNull()
         return decl to diagnostics
     }
@@ -42,7 +43,7 @@ class CollectionSupertypeClassifierExtractionTest {
     fun `BareListSupertype's List supertype is admitted as a superInterface with zero unresolved-classifier diagnostic`() {
         val (decl, diagnostics) = extract("kettle/collectionsupertype/BareListSupertype")
 
-        decl.superInterfaces shouldBe
+        decl.superInterfaces shouldEqual
             listOf(
                 KTypeRef(
                     packageName = NES("kotlin.collections"),
@@ -58,7 +59,7 @@ class CollectionSupertypeClassifierExtractionTest {
     fun `BareSetSupertype's Set supertype is admitted as a superInterface with zero unresolved-classifier diagnostic`() {
         val (decl, diagnostics) = extract("kettle/collectionsupertype/BareSetSupertype")
 
-        decl.superInterfaces shouldBe
+        decl.superInterfaces shouldEqual
             listOf(
                 KTypeRef(
                     packageName = NES("kotlin.collections"),
@@ -77,5 +78,24 @@ class CollectionSupertypeClassifierExtractionTest {
         val sizeProperties = decl.properties.filter { it.name.toString() == "size" }
         sizeProperties shouldHaveSize 1
         sizeProperties.single().isOverride.shouldBeTrue()
+    }
+
+    @Test
+    fun `ThrowableSubclass keeps kotlin Throwable as its superclass with zero unresolved-classifier diagnostic`() {
+        val (decl, diagnostics) = extract("kettle/collectionsupertype/ThrowableSubclass")
+
+        decl.superClass.shouldNotBeNull().let {
+            it.packageName shouldEqual NES("kotlin")
+            it.simpleName shouldEqual NES("Throwable")
+        }
+        diagnostics.all.filter { it.reason == "unresolved supertype classifier on the classpath" }.shouldBeEmpty()
+    }
+
+    @Test
+    fun `FunctionSubclass keeps kotlin Function1 as a superInterface with zero unresolved-classifier diagnostic`() {
+        val (decl, diagnostics) = extract("kettle/collectionsupertype/FunctionSubclass")
+
+        decl.superInterfaces.map { it.simpleName } shouldEqual listOf(NES("Function1"))
+        diagnostics.all.filter { it.reason == "unresolved supertype classifier on the classpath" }.shouldBeEmpty()
     }
 }

@@ -22,7 +22,7 @@ import java.util.Properties
  * schema/artifactTypes, but nothing ever requests it on a configuration, so the transform never runs for
  * such a project.
  */
-class KettleConsumerGradlePlugin : Plugin<Project> {
+internal class KettleConsumerGradlePlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val kettleDerived = Attribute.of(KETTLE_DERIVED_ATTRIBUTE_NAME, Boolean::class.javaObjectType)
         val toolClasspath = project.configurations.detachedConfiguration(
@@ -108,7 +108,7 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
         /** Shared, literal string: the nested test fixtures' generated build scripts reference this
          *  SAME name textually to build an equal `Attribute.of(...)` for the substitution negative
          *  control -- Gradle compares attributes by name+type, not object identity. */
-        const val KETTLE_DERIVED_ATTRIBUTE_NAME: String = "halotukozak.kettle.derived"
+        public const val KETTLE_DERIVED_ATTRIBUTE_NAME: String = "halotukozak.kettle.derived"
 
         // Deliberately NOT KettleGradlePlugin.KETTLE_VERSION: KettleGradlePlugin implements
         // KotlinCompilerPluginSupportPlugin (kotlin-gradle-plugin-api, compileOnly on this module), so
@@ -131,14 +131,14 @@ class KettleConsumerGradlePlugin : Plugin<Project> {
             properties
         }
 
-        val KETTLE_VERSION: String by lazy {
+        public val KETTLE_VERSION: String by lazy {
             versionProperties.getProperty("version")
                 ?: error("Kettle: $VERSION_RESOURCE has no 'version' key")
         }
 
         /** The Kotlin version this plugin was built with — used only to pin the always-on
          *  kotlin-stdlib classifier-resolution root for [KettleDerivedJarTransform]. */
-        val KETTLE_KOTLIN_VERSION: String by lazy {
+        public val KETTLE_KOTLIN_VERSION: String by lazy {
             versionProperties.getProperty("kotlinVersion")
                 ?: error("Kettle: $VERSION_RESOURCE has no 'kotlinVersion' key")
         }

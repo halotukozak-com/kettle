@@ -1,4 +1,4 @@
-# VERSCFG-01/VERSCFG-02: the Kotlin and Scala 3 test-matrix versions deliberately do NOT live here -- they are
+# The Kotlin and Scala 3 test-matrix versions deliberately do NOT live here -- they are
 # Gradle properties in gradle.properties, because a version catalog is unreachable from settings scope (where
 # the Kotlin Gradle Plugin's version must be declared) and because a catalog alias bakes its version in at
 # TOML-parse time and cannot be overridden with -P. `tastyCore` is Kettle's OWN production dependency and is
@@ -9,7 +9,7 @@
 # the oracle runs must never silently change what Kettle itself compiles against. Bump this only as a
 # deliberate production-dependency decision, never as a side effect of a CI/test change.
 #
-# Phase 35 (2026-09-12) tastyCore NO-BUMP DECISION: kettleScalaLatestVersion moved to 3.9.0 while tastyCore
+# tastyCore NO-BUMP DECISION: kettleScalaLatestVersion moved to 3.9.0 while tastyCore
 # stays 3.8.4 -- the coincidence of the two sharing a value has ENDED, which is exactly what this
 # independent tastyCore pin was for. tastyCore's own upstream artifact (org.scala-lang:tasty-core_3)
 # tastyCore version 3.9.0 DOES exist on Maven Central (verified against repo1.maven.org/maven2/org/
@@ -20,7 +20,7 @@
 # PRIMITIVES, whose values and meanings tastyCore's own TASTY compatibility contract holds stable across
 # minor versions. Scala 3.9.0 (tastyCore unchanged) stamps 28.9-0; nothing Kettle writes needs a tastyCore
 # tag introduced after 28.3. Bumping tastyCore purely for currency would violate this pin's own policy
-# above ("never as a side effect of a CI/test change"). Full evidence: 35-01-tasty-core-decision.txt.
+# above ("never as a side effect of a CI/test change").
 tastyCore = "3.8.4"
 # kettle-tasty-emitter reads stdlib symbols through tasty-query, so it must understand the TASTy of every
 # Scala leg in the test matrix (1.10.0 reads the 3.10 line; 1.9.0 failed there).
@@ -46,8 +46,9 @@ kotlinMetadataJvm = "2.5.0-Beta2"
 # derives against). Bumped to 1.11.0 to match kettle-testkit's own independently-pinned
 # kotlinxCoroutinesCoreProbe (confirmed as this catalog accessor's single consumer).
 kotlinxCoroutinesCore = "1.11.0"
-# Pinned ktlint CLI (the `all` jar, resolved by buildSrc KettleKtlint.kt, not through a library alias).
-ktlint = "1.8.0"
+# Pinned ktlint CLI, a pre-release (2.0 parses the newest Kotlin syntax). Resolved from the GitHub release asset by
+# buildSrc KettleKtlint.kt, not through a library alias.
+ktlint = "2.0.0-ALPHA-4"
 
 [libraries]
 tasty-core = { module = "org.scala-lang:tasty-core_3", version.ref = "tastyCore" }
@@ -69,3 +70,6 @@ asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlinMetadataJvm" }
 asm-tree = { module = "org.ow2.asm:asm-tree", version.ref = "asm" }
 asm-util = { module = "org.ow2.asm:asm-util", version.ref = "asm" }
+
+[plugins]
+detekt = { id = "dev.detekt", version = "2.0.0-alpha.6" }

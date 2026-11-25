@@ -4,18 +4,18 @@ import halotukozak.kettle.metadata.MetadataDiagnostic
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
 class MetadataDiagnosticMatchersTest {
     private val location = KSourceLocation(NES("Shapes.kt"), 3)
-    private val first = MetadataDiagnostic("kettle/core/A", "first reason", location)
-    private val second = MetadataDiagnostic("kettle/core/B", "second reason", location)
+    private val first = MetadataDiagnostic(NES("kettle/core/A"), "first reason", location)
+    private val second = MetadataDiagnostic(NES("kettle/core/B"), "second reason", location)
 
     @Test
     fun `shouldHaveSingleDiagnostic returns the only diagnostic`() {
-        (listOf(first).shouldHaveSingleDiagnostic()) shouldBe first
+        (listOf(first).shouldHaveSingleDiagnostic()) shouldEqual first
     }
 
     @Test
@@ -50,7 +50,7 @@ class MetadataDiagnosticMatchersTest {
 
     @Test
     fun `shouldHaveSubject returns the diagnostic when the subject matches`() {
-        (first shouldHaveSubject "kettle/core/A") shouldBe first
+        (first shouldHaveSubject "kettle/core/A") shouldEqual first
     }
 
     @Test
@@ -62,7 +62,7 @@ class MetadataDiagnosticMatchersTest {
 
     @Test
     fun `shouldHaveReasonContaining returns the diagnostic when the reason contains the fragment`() {
-        (first shouldHaveReasonContaining "first") shouldBe first
+        (first shouldHaveReasonContaining "first") shouldEqual first
     }
 
     @Test

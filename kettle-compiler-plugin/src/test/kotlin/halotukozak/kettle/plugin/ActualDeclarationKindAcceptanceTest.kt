@@ -3,7 +3,7 @@ package halotukozak.kettle.plugin
 import halotukozak.kettle.plugin.support.KettleEmittedClasspath
 import halotukozak.kettle.plugin.support.KettleEmittedOutput
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -86,7 +86,8 @@ class ActualDeclarationKindAcceptanceTest {
 
         val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
         out.kettleWarnings.shouldBeEmpty()
-        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
         return out
     }
 
@@ -107,7 +108,7 @@ class ActualDeclarationKindAcceptanceTest {
         val plain = plainControl(tmp.resolve("plain"))
         val kmpTasty = kmp.files.filter { it.endsWith(".tasty") }
         val plainTasty = plain.files.filter { it.endsWith(".tasty") }
-        println("KMP-02-PARITY-TASTY: kmp=$kmpTasty plain=$plainTasty")
-        kmpTasty shouldBe plainTasty
+        println("PARITY-TASTY: kmp=$kmpTasty plain=$plainTasty")
+        kmpTasty shouldEqual plainTasty
     }
 }

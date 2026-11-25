@@ -10,9 +10,9 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldBeAFile
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
@@ -29,7 +29,7 @@ import java.util.zip.ZipOutputStream
  * `org.jetbrains:annotations` jar through UNCHANGED even though every one of them carries `@Metadata` and
  * `kotlin-stdlib` is an MRJAR -- this MUST land before the Arrow end-to-end run, which
  * would otherwise choke sending the whole real stdlib to `ConsumerMain`. `kotlinx-coroutines` was ALSO once
- * denylisted here (pre-v0.8, before suspend fun/coroutines had any representable Scala 3 shape); it is now
+ * denylisted here (before suspend fun/coroutines had any representable Scala 3 shape); it is now
  * fully derivable and was removed from the denylist (see `KotlinJarClassifier`'s own history).
  *
  * Two layers of proof:
@@ -93,7 +93,7 @@ class StdlibPassThroughTest {
                             "Implementation-Title: kotlin-stdlib\r\n" +
                             "Kotlin-Runtime-Component: Main\r\n" +
                             "Kotlin-Version: 2.4\r\n"
-                        ).toByteArray(Charsets.UTF_8),
+                    ).toByteArray(Charsets.UTF_8),
                 )
                 zip.closeEntry()
             }
@@ -239,7 +239,7 @@ class StdlibPassThroughTest {
             "the transform-output kotlin-stdlib jar on the resolved runtimeClasspath must be byte-identical " +
                 "(SHA-256) to the original -- outputs.file(input), never javaexec'd",
         ) {
-            sha256(resolvedStdlibJar) shouldBe sha256(realKotlinStdlibJar)
+            sha256(resolvedStdlibJar) shouldEqual sha256(realKotlinStdlibJar)
         }
     }
 }

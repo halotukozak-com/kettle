@@ -12,9 +12,9 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -108,8 +108,8 @@ class A1FixtureProofTest {
         ) {
             badRefusals.shouldBeEmpty()
         }
-        d.mapperUnsupported.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
-        d.frontEndDiagnostics.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+        d.mapperUnsupported.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
+        d.frontEndDiagnostics.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
     }
 
     // The Handshake/MediaType mechanism (selfAwareCtorParamTpt's applied branch).
@@ -160,7 +160,7 @@ class A1FixtureProofTest {
             tmp.resolve("out-concrete"),
             "kettle.consumer.a1.ConcreteConsumer",
             "run",
-        ) shouldBe 3
+        ) shouldEqual 3
     }
 
     // The Wildcard mechanism (identTpt, applied trait-parent position), verified at compile level. JVM

@@ -9,9 +9,9 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.maps.shouldNotContainKey
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -259,7 +259,7 @@ class FacadeJvmGroundTruthTest {
 
         val partClassKeys = members.keys.filter { it.startsWith(MULTIFILE_PART_CLASS_NAME_PREFIX) }
         partClassKeys.shouldNotBeEmpty()
-        withClue("measured: $members") { partClassKeys.toSet() shouldBe MULTIFILE_PART_CLASS_NAMES.toSet() }
+        withClue("measured: $members") { partClassKeys.toSet() shouldEqual MULTIFILE_PART_CLASS_NAMES.toSet() }
     }
 
     @Test

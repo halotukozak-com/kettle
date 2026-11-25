@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * **What this proves:** real `arrow.core.Ior` sealed-hierarchy support beyond `Either`'s two branches: a
- * genuine THREE-case hierarchy (`kettle-compiler-plugin/src/test/resources/arrow/arrow/core/Ior.kt` lines
- * ~308/314/320) whose `Both` branch carries TWO fields (`leftValue`, `rightValue`). Like `Either`, `Ior.Left`/
+ * genuine THREE-case hierarchy (upstream `arrow-libs/core/arrow-core/src/commonMain/kotlin/arrow/core/Ior.kt` at the pinned commit, lines
+ * 308/314/320) whose `Both` branch carries TWO fields (`leftValue`, `rightValue`). Like `Either`, `Ior.Left`/
  * `Ior.Right`/`Ior.Both` are nested inside `Ior`'s own class body and run at the FULL companion-object-member
  * scope — no reduced-scope fallback needed.
  *

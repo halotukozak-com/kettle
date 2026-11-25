@@ -43,9 +43,10 @@ val area = shape match
 |---|---|---|
 | `class`/`interface` + inheritance | ✅ | real inheritance edges |
 | Generics, `in`/`out` variance | ✅ | → Scala `-`/`+` |
+| `Array<T>` of a type parameter | ✅ | → `Array[T & AnyRef]` when `T` has no class bound, the way Scala reads a Java `T[]`; it links against kotlinc's `Object[]` in parameter, return, receiver and constructor positions, takes any `Array[String]` and returns a usable array |
 | Top-level functions/properties | ✅ | no synthetic wrapper class |
 | `object` / companion `object` | ✅ | real `MODULE$` singleton |
-| `data class` | ✅ | → case class: `copy`/`equals`/`unapply` |
+| `data class` | ✅ | → case class: `copy`/`equals`/`hashCode`/`unapply`; an inner data class is rejected by kotlinc (measured on 2.0.21) |
 | `enum class` | ✅ | → Scala 3 `enum` |
 | `sealed class`/`sealed interface` | ✅ | → `sealed trait`, compiler-checked exhaustiveness |
 | Extension functions | ✅ | dot-syntax |
@@ -58,13 +59,15 @@ val area = shape match
 |---|---|---|
 | Default & named parameters | ✅ | both directions; any omittable subset of non-trailing defaults, optionally with a trailing suffix |
 | Operator overloading | ✅ | `+`, `-`, `*`, `apply`, `update`, ... |
+| Operator on a member extension (`operator fun Recv.get(i)` inside a class or interface, also `suspend`) | ✅ | `recv(i)`, `a + b` after importing the owner; a member extension operator on a `suspend` function-typed receiver gets no operator alias, only the dot-syntax method |
 | Nullable types (`T?`) | ✅ | plain `T`, or boxed `java.lang` wrapper for a primitive |
 | Delegated properties | ✅ | |
 | Mutable `var` properties | ✅ | real write-side backing |
 | Companion factory (`operator fun invoke`) | ✅ | → Scala `apply` |
 | `internal` visibility | ✅ | filtered out of the emitted TASTy entirely |
 | `@JvmInline value class` | ✅ | direct, generic, nullable and `Any` positions; any representable underlying type; Scala-side construction via the companion `apply`, nested chains included; class properties, primary-constructor parameters and class member parameters |
-| Unsigned primitives (`UInt`, ...) | ✅ | raw round-trip value |
+| Reified type parameters (`inline fun <reified T>`) | ⚠️ | an unused parameter derives as an ordinary generic function; a body that only needs the class (`is`, `as`, `as?`, `T::class.java`) derives a variant taking `using ClassTag[T]`, default parameters included; `typeOf`, member functions and `vararg` parameters stay refused, see [`unsupported-constructs.md`](unsupported-constructs.md#reified-type-parameter) |
+| Unsigned primitives (`UInt`, ...) | ✅ | keep their own Scala type at direct non-null positions; not constructible from Scala |
 | Function literal with receiver | ✅ | functional use; DSL *feel* doesn't carry over |
 | Callable/property references as values | ✅ | → `FunctionN` lambda |
 | Functional interfaces (SAM) | ✅ | Scala 3's own SAM conversion |
@@ -81,7 +84,7 @@ val area = shape match
 |---|---|---|
 | `context(name: Type)` | ✅ | → Scala `using` clause |
 | Context parameter + extension receiver together | ✅ | |
-| `data class` `Mirror.Product` | ✅ | zero extra code — Scala 3's own typer does it |
+| `data class` `Mirror.Product` | ✅ | zero extra code — Scala 3's own typer synthesizes it from the case class |
 | Sealed-hierarchy `Mirror.Sum` | ✅ | flat and nested hierarchies |
 | `enum class` Mirror scaffolding | ⚠️ | `values`/`valueOf`/`fromOrdinal` ship; full `Mirror.Sum` not claimed |
 | Arrow's `Raise` DSL (`either`/`ensure`/`raise`/`recover`) | ✅ | built on the context-parameter/extension mechanisms above; real published Arrow |
@@ -91,7 +94,7 @@ val area = shape match
 | Capability | | Notes |
 |---|---|---|
 | Derivation from a plain published jar | ✅ | zero kotlinc dependency |
-| Metadata version-skew tolerance | ✅ | spans two kotlinc majors (1.9.25, 2.4.0) |
+| Metadata version-skew tolerance | ✅ | jars built by kotlinc 1.9.x, 2.0.x, 2.1.x, 2.4.x and the current 2.5 line are consumed |
 | Automatic jar substitution at build time | ✅ | Gradle artifact transform / sbt classpath override |
 
 ## Kotlin Multiplatform — JVM `actual` target only
@@ -111,7 +114,8 @@ to derive from.
 | Dotted common source-file names (`X.common.kt`) | ✅ | |
 | Real published multiplatform jars | ✅ | `kotlinx-atomicfu`, `kotlinx-serialization-core`, `ktor-client-core` |
 | Two files/facades declaring the same top-level FUNCTION name | ⚠️ | co-located into one package object; real Scala calls through the merged facade are proven for `kotlinx-datetime`'s `UtcOffset` (`kotlinx-datetime-utcoffset-factory-arities`) and `ktor-client-core`'s `HttpClient(engineFactory) { ... }`, while its two `HttpClientConfig<*>`-block overloads hit the invariant star-projection limit, not the merge; a top-level property and a same-named function across files are merged too, except a zero-argument function overload of the property's name, which is skipped and reported |
-| Extension property with a receiver type | ❌ | refused by the metadata front-end |
+| Extension property with a receiver type (top-level, or a member extension of a class or interface) | ✅ | Scala spelling: an `extension` getter `def value` and, for a `var`, a setter `def value_=`, so `atomic.value` and `atomic.value = 7` work; proven on the published `arrow-atomic` (`AtomicReference<T>.value`, receiver spelled as the expanded `AtomicReference[T]`, not the `Atomic` alias) and `arrow-fx-stm` (the member extension `STM.value`) jars, plus generic, nullable, bounded and primitive receivers on fixtures; a JVM-renamed accessor (`@JvmName`) is derived from a jar but skipped in compiler-plugin (IR) mode |
+| Extension property that declares context parameters | ❌ | skipped with the diagnostic `contextual property (has context parameters) is not representable here`; the Scala caller sees `value tagged is not a member of Int` |
 | Secondary `actual constructor` behind an `internal` primary | ❌ | only the primary constructor is exposed |
 
 ## Real-world engine fixes
@@ -133,6 +137,7 @@ Things that used to crash against real third-party jars — fixed, proven agains
 | Bounded method type params in facade forwarders | ✅ | |
 | `@JvmField`-hoisted companion constants/factories | ✅ | |
 | Generic-array `vararg` | ✅ | real `T*` syntax |
+| `vararg` whose element is an array (`Array<T>`, `Array<String>`, `IntArray`) | ✅ | real `T*` syntax on top-level and object members; class members keep the host `Array` parameter |
 | `object X : SomeGenericSuperclass(...)` | ✅ | |
 
 ## Real libraries, running for real
@@ -170,6 +175,28 @@ import halotukozak.kettle.runtime.suspend
 val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
 ```
 
+## Runtime helpers
+
+| Helper | Artifact | What it does |
+|---|---|---|
+| `KTypeOf[T]` | `kettle-runtime-reflect` | Derives a `kotlin.reflect.KType` for a Scala type, equal (`==` and `hashCode`) to what kotlinc's `typeOf<T>()` returns. It is a `KType`: summon it with `summon[KTypeOf[T]]` or take it as a `using` parameter. |
+| `KClassOf[T]` | `kettle-runtime-reflect` | Gives the `kotlin.reflect.KClass` of a Scala type, equal (`==` and `hashCode`) to what kotlinc's `T::class` returns. It is the classifier of the `KTypeOf[T]`, so no extra macro runs. It is a `KClass`: `summon[KClassOf[T]]` or a `using` parameter. `T::class.java` is `kotlin.jvm.JvmClassMappingKt.getJavaClass(summon[KClassOf[T]])`. |
+
+Limits of `KTypeOf`:
+
+- Nullable types (`T?`) need `-Yexplicit-nulls` in the consumer. Without the flag `X | Null` collapses to `X` before the macro runs, so the result is the non-null `KType`.
+- `java.util.List`, `Collection`, `Set` and `Map` give the read-only Kotlin view (`List<T>`, not `MutableList<T>`). Mutable views are not derived yet.
+- Type arguments are invariant unless a Scala wildcard bound says otherwise; `?` is a star projection.
+- A Scala-only type (`scala.Option`, `scala.collection.immutable.List`, tuples, `Unit`), an intersection type, a union that is not `X | Null`, a bounded wildcard with both bounds, and an abstract type parameter without its own `KTypeOf` given are compile errors that name the type.
+- Each call site costs roughly 1 s of compile time per 100 expansions.
+
+Limits of `KClassOf`:
+
+- It takes the limits of `KTypeOf`: the same types are accepted and the same ones are refused, and a type parameter needs a `KTypeOf` given of its own.
+- Type arguments and nullability are dropped, as in Kotlin: `List<User>` and `List<User>?` both give `java.util.List`.
+- `Int` gives the primitive `int` through `getJavaClass`, as `Int::class.java` does; `java.lang.Integer` gives an equal `KClass`.
+- The `KClass` comes from kotlin-stdlib only, so members that need kotlin-reflect (`members`, `primaryConstructor`) are not available unless kotlin-reflect is on the classpath.
+
 ## Not supported — permanent boundary
 
 "Not supported" here means the construct exists and Kettle does not handle it. Cases that do not exist on a given
@@ -177,7 +204,6 @@ Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.m
 
 | Construct | Why |
 |---|---|
-| Reified generics (`inline fun <reified T>`) | inlining-only, no bytecode shape to target |
 | Compiler contracts (`contract { ... }`) | source-only hint, zero runtime trace |
 | `@DslMarker` scope isolation | no implicit-receiver-scoped lambda in Scala |
 | `expect` declarations, JS/Native-aware facades | only the compiled JVM `actual` is ever read |
@@ -228,7 +254,7 @@ Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.m
   direction (a real Kotlin function returning a singleton case, matched from Scala) is proven to work.
 - **For-comprehension over a Kettle-emitted `Either`/`Option` via a bare unqualified extension-name import**
   (`import arrow.core.flatMap`) hits a cross-file same-name-extension ambiguity (real Arrow declares
-  `flatMap`/`map` as top-level extensions across multiple files) on the `3.3.8` LTS floor — not because the
+  `flatMap`/`map` as top-level extensions across multiple files) on the `3.3.9` floor leg — not because the
   underlying `.map`/`.flatMap` members are unrepresentable (calling them as genuine instance members, e.g.
   `Either.mapLeft`, works fine), only the bare-extension-import form is affected.
 - **`http4k-format-jackson`'s non-inline JSON path.** Fixed — a Kotlin companion referenced by its own name

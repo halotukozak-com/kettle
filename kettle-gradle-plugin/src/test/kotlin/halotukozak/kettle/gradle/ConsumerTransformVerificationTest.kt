@@ -3,7 +3,7 @@ package halotukozak.kettle.gradle
 import halotukozak.kettle.gradle.support.KettleConsumerSampleProject
 import halotukozak.kettle.gradle.support.ciMirrorArgs
 import halotukozak.kettle.gradle.testing.shouldHaveSucceeded
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
@@ -46,7 +46,7 @@ class ConsumerTransformVerificationTest {
         val sha256 = MessageDigest
             .getInstance("SHA-256")
             .digest(Files.readAllBytes(originalFixtureJar))
-            .joinToString("") { "%02x".format(it) }
+            .toHexString()
 
         // verify-metadata=true / verify-signatures=false, a single <trust> rule for every group EXCEPT
         // com.example (the fixture's group — and, crucially, the derived jar's group too), and exactly ONE

@@ -28,16 +28,26 @@ kettleRepoDir :=
 
 sbtPlugin := true
 name := "kettle-sbt-plugin"
+description := "Kettle Kotlin-jar substitution for sbt"
+homepage := Some(url("https://github.com/halotukozak-com/kettle"))
+scmInfo := Some(
+  ScmInfo(
+    url("https://github.com/halotukozak-com/kettle"),
+    "scm:git:https://github.com/halotukozak-com/kettle.git",
+  ),
+)
+developers := List(Developer("halotukozak", "Bartłomiej Kozak", "", url("https://github.com/halotukozak")))
+licenses := Seq("Apache-2.0" -> url("https://www.apache.org/licenses/LICENSE-2.0.txt"))
 publishMavenStyle := true
 
-// mavenCentral MUST be kept alongside the local repo -- 26-01 measured the Gradle analogue of dropping
+// mavenCentral MUST be kept alongside the local repo -- the Gradle analogue was measured of dropping
 // the default chain (a project-level repositories{} block silently ignoring settings-level repos).
 resolvers += "kettle-test-repo".at(kettleRepoDir.value.toURI.toString)
 publishTo := Some("kettle-test-repo".at(kettleRepoDir.value.toURI.toString))
 
 // kettle-consumer-support IS a genuine compile dependency: KotlinJarClassifier/DerivedJarCache are
 // called IN-PROCESS from the classpath-override task. Its
-// only transitive is kotlin-stdlib, which is NOT on SBT-03's denylist.
+// only transitive is kotlin-stdlib, which is NOT on the plugin's classpath denylist.
 //
 // com.halotukozak:kettle-consumer is deliberately ABSENT here. It is carried purely as a ModuleID VALUE
 // inside a Setting (see KettlePlugin.scala) and resolved lazily by the CONSUMER's own update task into

@@ -1,14 +1,18 @@
 package halotukozak.kettle.consumer.support
 
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Real-filesystem round-trip coverage of [DerivedJarCache]. Every test runs against a genuine JUnit
@@ -34,8 +38,8 @@ class DerivedJarCacheTest {
         val found = cache.lookup(hash, kettleVersion, scalaVersion)
 
         val hit = found.shouldNotBeNull()
-        hit.absolutePath shouldBe stored.absolutePath
-        hit.readBytes() shouldBe bytes
+        hit.absolutePath shouldEqual stored.absolutePath
+        hit.readBytes().toList() shouldEqual bytes.toList()
     }
 
     // --- 2: miss before any store -------------------------------------------------------------------
@@ -96,17 +100,64 @@ class DerivedJarCacheTest {
 
         val found = cache.lookup(hash, kettleVersion, scalaVersion)
         val hit = found.shouldNotBeNull()
-        hit.readBytes() shouldBe second
+        hit.readBytes().toList() shouldEqual second.toList()
 
         val jarCount = Files.list(cacheRoot.toPath()).use { stream ->
             stream.filter { it.fileName.toString().endsWith(".jar") }.count()
         }
-        jarCount shouldBe 1L
+        jarCount shouldEqual 1L
 
         val tmpCount = Files.list(cacheRoot.toPath()).use { stream ->
             stream.filter { it.fileName.toString().endsWith(".tmp") }.count()
         }
-        tmpCount shouldBe 0L
+        tmpCount shouldEqual 0L
+    }
+
+    // --- 6b: concurrent same-key stores on a cold cache ----------------------------------------
+
+    @Test
+    fun `concurrent stores of one key never expose a partial jar and leave no temp files`(
+        @TempDir cacheRoot: File,
+    ) {
+        val cache = DerivedJarCache(cacheRoot)
+        val payload = ByteArray(2_000_000) { (it % 251).toByte() }
+        val writers = 8
+        val readers = 4
+        val start = CountDownLatch(1)
+        val writersDone = AtomicBoolean(false)
+        val pool = Executors.newFixedThreadPool(writers + readers)
+        try {
+            val storeFutures = List(writers) {
+                pool.submit {
+                    start.await()
+                    cache.store(hash, kettleVersion, scalaVersion, payload)
+                }
+            }
+            val partialReads = List(readers) {
+                pool.submit<Int> {
+                    start.await()
+                    var partial = 0
+                    while (!writersDone.get()) {
+                        val seen = cache.lookup(hash, kettleVersion, scalaVersion)
+                        if (seen != null && !seen.readBytes().contentEquals(payload)) partial++
+                    }
+                    partial
+                }
+            }
+            start.countDown()
+            storeFutures.forEach { it.get(60, TimeUnit.SECONDS) }
+            writersDone.set(true)
+            partialReads.sumOf { it.get(60, TimeUnit.SECONDS) } shouldEqual 0
+        } finally {
+            pool.shutdownNow()
+        }
+
+        val finalHit = cache.lookup(hash, kettleVersion, scalaVersion).shouldNotBeNull()
+        finalHit.readBytes().toList() shouldEqual payload.toList()
+        val leftovers = Files.list(cacheRoot.toPath()).use { stream ->
+            stream.filter { it.fileName.toString().startsWith(".kettle-derived-") }.count()
+        }
+        leftovers shouldEqual 0L
     }
 
     // --- 7: contentHash is a stable 64-char lowercase hex ------------------------------------
@@ -120,9 +171,22 @@ class DerivedJarCacheTest {
         val flipped = File(cacheRoot, "c.jar").apply { writeBytes("identical payloae".toByteArray()) }
 
         val hashA = DerivedJarCache.contentHash(a)
-        DerivedJarCache.contentHash(b) shouldBe hashA
+        DerivedJarCache.contentHash(b) shouldEqual hashA
         hashA shouldMatch Regex("[0-9a-f]{64}")
-        DerivedJarCache.contentHash(flipped) shouldNotBe hashA
+        DerivedJarCache.contentHash(flipped) shouldNotEqual hashA
+    }
+
+    @Test
+    fun `contentHash matches known SHA-256 vectors for empty, all-byte-values and multi-buffer input`(
+        @TempDir cacheRoot: File,
+    ) {
+        fun hashOf(bytes: ByteArray) = DerivedJarCache.contentHash(File(cacheRoot, "x.jar").apply { writeBytes(bytes) })
+
+        hashOf(ByteArray(0)) shouldEqual "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        hashOf(ByteArray(256) { it.toByte() }) shouldEqual
+            "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+        hashOf(ByteArray(20_000) { (it % 251).toByte() }) shouldEqual
+            "93a6015a3874a774dd59fdd5db19414b301525381eb5ddcc265cdcc68bb9d350"
     }
 
     // --- 8: default cache root is not a build-tool location -----------------------------------
@@ -130,6 +194,6 @@ class DerivedJarCacheTest {
     @Test
     fun `defaultCacheRoot is under user home and not a Gradle location`() {
         val root = DerivedJarCache.defaultCacheRoot()
-        root.absolutePath shouldBe File(System.getProperty("user.home"), ".kettle/consumer-cache").absolutePath
+        root.absolutePath shouldEqual File(System.getProperty("user.home"), ".kettle/consumer-cache").absolutePath
     }
 }

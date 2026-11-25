@@ -6,10 +6,10 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -33,45 +33,64 @@ class Scala3TreeTest {
 
     @Test
     fun `tastyPath classPath and moduleClassPath for a companion pair`() {
-        val unit = Scala3SourceUnit(pkg, NES("Pair"), classDef("Pair"), objectDef("Pair"))
-        unit.tastyPath shouldBe "kettle/emitted/Pair.tasty"
-        unit.classPath shouldBe "kettle/emitted/Pair.class"
-        unit.moduleClassPath shouldBe "kettle/emitted/Pair$.class"
+        val unit = Scala3ClassAndObjectUnit(pkg, NES("Pair"), classDef("Pair"), objectDef("Pair"))
+        unit.tastyPath shouldEqual "kettle/emitted/Pair.tasty"
+        unit.classPath shouldEqual "kettle/emitted/Pair.class"
+        unit.moduleClassPath shouldEqual "kettle/emitted/Pair$.class"
     }
 
     @Test
     fun `moduleClassPath is null without an objectDef and non-null with one`() {
-        val classOnly = Scala3SourceUnit(pkg, NES("Solo"), classDef("Solo"), null)
+        val classOnly = Scala3ClassUnit(pkg, NES("Solo"), classDef("Solo"))
         classOnly.moduleClassPath.shouldBeNull()
 
-        val withObject = Scala3SourceUnit(pkg, NES("Solo2"), classDef("Solo2"), objectDef("Solo2"))
+        val withObject = Scala3ClassAndObjectUnit(pkg, NES("Solo2"), classDef("Solo2"), objectDef("Solo2"))
         withObject.moduleClassPath.shouldNotBeNull()
-    }
-
-    @Test
-    fun `unit with neither classDef nor objectDef is rejected`() {
-        shouldThrow<IllegalArgumentException> {
-            Scala3SourceUnit(pkg, NES("Empty"), null, null)
-        }
     }
 
     @Test
     fun `unit whose classDef rootName disagrees is rejected`() {
         shouldThrow<IllegalArgumentException> {
-            Scala3SourceUnit(pkg, NES("Foo"), classDef("Bar"), null)
+            Scala3ClassUnit(pkg, NES("Foo"), classDef("Bar"))
         }
     }
 
     @Test
     fun `unit whose objectDef package disagrees is rejected`() {
         shouldThrow<IllegalArgumentException> {
-            Scala3SourceUnit(
+            Scala3ObjectUnit(
                 pkg,
                 NES("Foo"),
-                null,
                 objectDef("Foo").copy(packageName = NES("other.pkg")),
             )
         }
+    }
+
+    @Test
+    fun `each variant rejects a part whose name or package disagrees with the unit`() {
+        shouldThrow<IllegalArgumentException> { Scala3ClassUnit(pkg, NES("Foo"), classDef("Bar")) }
+        shouldThrow<IllegalArgumentException> {
+            Scala3ObjectUnit(pkg, NES("Foo"), objectDef("Foo").copy(packageName = NES("other.pkg")))
+        }
+        shouldThrow<IllegalArgumentException> {
+            Scala3ClassAndObjectUnit(pkg, NES("Foo"), classDef("Foo"), objectDef("Bar"))
+        }
+        shouldThrow<IllegalArgumentException> {
+            Scala3ClassAndObjectUnit(
+                pkg,
+                NES("Foo"),
+                classDef("Foo").copy(packageName = NES("other.pkg")),
+                objectDef("Foo"),
+            )
+        }
+    }
+
+    @Test
+    fun `a variant exposes its owned part without an unwrap`() {
+        val root: Scala3ClassDef = Scala3ClassUnit(pkg, NES("Foo"), classDef("Foo")).classDef
+        val facade: Scala3ObjectDef = Scala3ObjectUnit(pkg, NES("Foo"), objectDef("Foo")).objectDef
+        root.simpleName shouldEqual NES("Foo")
+        facade.simpleName shouldEqual NES("Foo")
     }
 
     // --- Scala3TypeParam defaults ---
@@ -79,9 +98,9 @@ class Scala3TreeTest {
     @Test
     fun `Scala3TypeParam defaults to Nothing-Any bounds`() {
         val param = Scala3TypeParam(NES("T"))
-        param.lowerBound shouldBe Scala3TypeRef.NOTHING
-        param.upperBound shouldBe Scala3TypeRef.ANY
-        param.variance shouldBe Scala3Variance.INVARIANT
+        param.lowerBound shouldEqual Scala3TypeRef.NOTHING
+        param.upperBound shouldEqual Scala3TypeRef.ANY
+        param.variance shouldEqual Scala3Variance.INVARIANT
     }
 
     // --- Scala3ClassDef trait/class invariant ---
@@ -138,7 +157,7 @@ class Scala3TreeTest {
             owner = Scala3TypeRef(pkg, NES("Shape")),
             isPrivate = true,
         )
-        hidden.isPrivate shouldBe true
+        hidden.isPrivate shouldEqual true
     }
 
     @Test
@@ -157,12 +176,12 @@ class Scala3TreeTest {
 
     @Test
     fun `dottedName for a packaged ref is java-lang-Object`() {
-        Scala3TypeRef.OBJECT.dottedName shouldBe NES("java.lang.Object")
+        Scala3TypeRef.OBJECT.dottedName shouldEqual NES("java.lang.Object")
     }
 
     @Test
     fun `dottedName for a type-parameter ref is the bare name`() {
-        Scala3TypeRef.typeParam(NES("T")).dottedName shouldBe NES("T")
+        Scala3TypeRef.typeParam(NES("T")).dottedName shouldEqual NES("T")
     }
 
     // --- Scala3DefDef parameter clause distinction ---
@@ -193,45 +212,53 @@ class Scala3TreeTest {
         }
     }
 
+    @Test
+    fun `a def is unqualified by default and carries a package qualifier when given one`() {
+        val plain = Scala3DefDef(name = NES("apply"), returnType = Scala3TypeRef.OBJECT)
+        plain.privateWithin.shouldBeNull()
+        val qualified = plain.copy(privateWithin = NES("kettle.sample"))
+        qualified.privateWithin shouldEqual NES("kettle.sample")
+    }
+
     // --- Scala3ObjectDef module names ---
 
     @Test
     fun `moduleClassName has a dollar suffix over the simple name`() {
         val obj = objectDef("Solo")
-        obj.moduleClassName shouldBe NES("Solo$")
+        obj.moduleClassName shouldEqual NES("Solo$")
     }
 
     // --- file layout, one test per row ---
 
     @Test
     fun `layout row - class Foo yields Foo tasty and Foo class only`() {
-        val unit = Scala3SourceUnit(pkg, NES("Foo"), classDef("Foo"), null)
-        unit.tastyPath shouldBe "kettle/emitted/Foo.tasty"
-        unit.classPath shouldBe "kettle/emitted/Foo.class"
+        val unit = Scala3ClassUnit(pkg, NES("Foo"), classDef("Foo"))
+        unit.tastyPath shouldEqual "kettle/emitted/Foo.tasty"
+        unit.classPath shouldEqual "kettle/emitted/Foo.class"
         unit.moduleClassPath.shouldBeNull()
     }
 
     @Test
     fun `layout row - object Foo yields Foo tasty plus Foo class and Foo dollar class`() {
-        val unit = Scala3SourceUnit(pkg, NES("Foo"), null, objectDef("Foo"))
-        unit.tastyPath shouldBe "kettle/emitted/Foo.tasty"
-        unit.moduleClassPath shouldBe "kettle/emitted/Foo$.class"
+        val unit = Scala3ObjectUnit(pkg, NES("Foo"), objectDef("Foo"))
+        unit.tastyPath shouldEqual "kettle/emitted/Foo.tasty"
+        unit.moduleClassPath shouldEqual "kettle/emitted/Foo$.class"
     }
 
     @Test
     fun `layout row - class Foo plus object Foo share one tasty file`() {
-        val unit = Scala3SourceUnit(pkg, NES("Foo"), classDef("Foo"), objectDef("Foo"))
-        unit.tastyPath shouldBe "kettle/emitted/Foo.tasty"
-        unit.classPath shouldBe "kettle/emitted/Foo.class"
-        unit.moduleClassPath shouldBe "kettle/emitted/Foo$.class"
+        val unit = Scala3ClassAndObjectUnit(pkg, NES("Foo"), classDef("Foo"), objectDef("Foo"))
+        unit.tastyPath shouldEqual "kettle/emitted/Foo.tasty"
+        unit.classPath shouldEqual "kettle/emitted/Foo.class"
+        unit.moduleClassPath shouldEqual "kettle/emitted/Foo$.class"
     }
 
     @Test
     fun `layout row - top-level defs in Tops-kt yield Tops dollar package tasty`() {
         val facade = Scala3ObjectDef(packageName = pkg, simpleName = NES($$"Tops$package"), isSynthetic = true)
-        val unit = Scala3SourceUnit(pkg, NES($$"Tops$package"), null, facade)
-        unit.tastyPath shouldBe $$"kettle/emitted/Tops$package.tasty"
-        unit.moduleClassPath shouldBe $$"kettle/emitted/Tops$package$.class"
+        val unit = Scala3ObjectUnit(pkg, NES($$"Tops$package"), facade)
+        unit.tastyPath shouldEqual $$"kettle/emitted/Tops$package.tasty"
+        unit.moduleClassPath shouldEqual $$"kettle/emitted/Tops$package$.class"
     }
 
     // --- nested/applied Scala3TypeRef ---
@@ -241,7 +268,7 @@ class Scala3TreeTest {
     @Test
     fun `owner-qualified ref has a dotted name through the owner chain and is nested`() {
         val ref = Scala3TypeRef(packageName = null, simpleName = NES("Product"), owner = Scala3TypeRef.MIRROR)
-        ref.dottedName shouldBe NES("scala.deriving.Mirror.Product")
+        ref.dottedName shouldEqual NES("scala.deriving.Mirror.Product")
         ref.isNested.shouldBeTrue()
     }
 
@@ -249,7 +276,7 @@ class Scala3TreeTest {
     fun `applied ref renders type arguments and isApplied is true`() {
         val ref = Scala3TypeRef(NES("scala"), NES("Array"), typeArguments = [colorRef])
         ref.isApplied.shouldBeTrue()
-        ref.toString() shouldBe "scala.Array[kettle.sample.Color]"
+        ref.toString() shouldEqual "scala.Array[kettle.sample.Color]"
     }
 
     @Test
@@ -264,12 +291,12 @@ class Scala3TreeTest {
     @Test
     fun `repeated builds scala repeated of the given element`() {
         val element = Scala3TypeRef.STRING
-        Scala3TypeRef.repeated(element) shouldBe Scala3TypeRef(NES("scala"), NES("<repeated>"), [element])
+        Scala3TypeRef.repeated(element) shouldEqual Scala3TypeRef(NES("scala"), NES("<repeated>"), [element])
     }
 
     @Test
     fun `SCALA_IMMUTABLE_SEQ is scala collection immutable Seq`() {
-        Scala3TypeRef.SCALA_IMMUTABLE_SEQ shouldBe Scala3TypeRef(NES("scala.collection.immutable"), NES("Seq"))
+        Scala3TypeRef.SCALA_IMMUTABLE_SEQ shouldEqual Scala3TypeRef(NES("scala.collection.immutable"), NES("Seq"))
     }
 
     @Test
@@ -295,7 +322,7 @@ class Scala3TreeTest {
             kind = Scala3CaseClass(caseAccessors = [Scala3ValDef(NES("x"), Scala3TypeRef.INT)]),
             ctorParams = [Scala3Param(NES("x"), Scala3TypeRef.INT)],
         )
-        cls.arity shouldBe 1
+        cls.arity shouldEqual 1
     }
 
     @Test
@@ -329,7 +356,7 @@ class Scala3TreeTest {
         root.isEnum.shouldBeTrue()
         root.isSealed.shouldBeTrue()
         root.isAbstract.shouldBeTrue()
-        root.classParent shouldBe Scala3TypeRef.REFLECT_ENUM
+        root.classParent shouldEqual Scala3TypeRef.REFLECT_ENUM
     }
 
     // --- Scala3ObjectDef enum-case companion ---
@@ -403,7 +430,7 @@ class Scala3TreeTest {
             isSealed = true,
             annotations = [annotation],
         )
-        root.annotations shouldBe listOf(annotation)
+        root.annotations shouldEqual listOf(annotation)
     }
 
     // --- sealed @Child argument shapes ---
@@ -413,19 +440,19 @@ class Scala3TreeTest {
     @Test
     fun `an annotation with a class-shaped type argument constructs`() {
         val annotation = Scala3Annotation(argument = TypeArg(circleRef))
-        annotation.argument shouldBe TypeArg(circleRef)
+        annotation.argument shouldEqual TypeArg(circleRef)
     }
 
     @Test
     fun `an annotation with a top-level term argument constructs`() {
         val annotation = Scala3Annotation(argument = TermPackageArg(NES("kettle.emitted"), NES("Loading")))
-        annotation.argument shouldBe TermPackageArg(NES("kettle.emitted"), NES("Loading"))
+        annotation.argument shouldEqual TermPackageArg(NES("kettle.emitted"), NES("Loading"))
     }
 
     @Test
     fun `an annotation with a companion-owned term argument still constructs unchanged`() {
         val annotation = Scala3Annotation(argument = TermOwnerArg(colorRef, NES("RED")))
-        annotation.argument shouldBe TermOwnerArg(colorRef, NES("RED"))
+        annotation.argument shouldEqual TermOwnerArg(colorRef, NES("RED"))
     }
 
     @Test
@@ -472,15 +499,15 @@ class Scala3TreeTest {
     }
 
     @Test
-    fun `a receiverParam with hasParamClause false is rejected -- extension functions are always fully parenthesized`() {
-        shouldThrow<IllegalArgumentException> {
-            Scala3DefDef(
-                name = NES("bad"),
-                returnType = Scala3TypeRef.INT,
-                receiverParam = Scala3Param(NES("self"), colorRef),
-                hasParamClause = false,
-            )
-        }
+    fun `a receiverParam with hasParamClause false is the extension property getter shape`() {
+        val getter = Scala3DefDef(
+            name = NES("size"),
+            returnType = Scala3TypeRef.INT,
+            receiverParam = Scala3Param(NES("self"), colorRef),
+            hasParamClause = false,
+        )
+
+        getter.params.isEmpty() shouldEqual true
     }
 
     @Test
@@ -582,7 +609,7 @@ class Scala3TreeTest {
         val ownerRef = Scala3TypeRef(pkg, NES("Either"))
         val obj = objectDef("Either").copy(nestedClasses = [nestedClassDef("Left", ownerRef)])
         obj.nestedClasses shouldHaveSize 1
-        obj.nestedClasses.single().simpleName shouldBe NES("Left")
+        obj.nestedClasses.single().simpleName shouldEqual NES("Left")
     }
 
     @Test
@@ -705,7 +732,7 @@ class Scala3TreeTest {
         val defDef = Scala3DefDef(name = NES("f"), returnType = Scala3TypeRef.OBJECT)
         val abstractCopy = defDef.copy(isAbstract = true)
         abstractCopy.isAbstract.shouldBeTrue()
-        defDef shouldNotBe abstractCopy
+        defDef shouldNotEqual abstractCopy
     }
 
     @Test
@@ -719,7 +746,7 @@ class Scala3TreeTest {
         val valDef = Scala3ValDef(NES("x"), Scala3TypeRef.INT)
         val abstractCopy = valDef.copy(isAbstract = true)
         abstractCopy.isAbstract.shouldBeTrue()
-        valDef shouldNotBe abstractCopy
+        valDef shouldNotEqual abstractCopy
     }
 
     // --- Scala3TypeRef invariants and shapes ---
@@ -729,7 +756,7 @@ class Scala3TreeTest {
         val e = shouldThrow<IllegalArgumentException> {
             Scala3TypeRef(null, NES("Foo"))
         }
-        e.message shouldBe
+        e.message shouldEqual
             "a named top-level type needs a package, and a type-parameter ref or an owner-qualified type must " +
             "have none; got packageName='null', isTypeParamRef=false, owner=null"
     }
@@ -739,7 +766,7 @@ class Scala3TreeTest {
         val e = shouldThrow<IllegalArgumentException> {
             Scala3TypeRef(NES("p.q"), NES("T"), isTypeParamRef = true)
         }
-        e.message shouldBe
+        e.message shouldEqual
             "a named top-level type needs a package, and a type-parameter ref or an owner-qualified type must " +
             "have none; got packageName='p.q', isTypeParamRef=true, owner=null"
     }
@@ -749,7 +776,7 @@ class Scala3TreeTest {
         val e = shouldThrow<IllegalArgumentException> {
             Scala3TypeRef(NES("p.q"), NES("Inner"), owner = colorRef)
         }
-        e.message shouldBe
+        e.message shouldEqual
             "a named top-level type needs a package, and a type-parameter ref or an owner-qualified type must " +
             "have none; got packageName='p.q', isTypeParamRef=false, owner=kettle.sample.Color"
     }
@@ -759,7 +786,7 @@ class Scala3TreeTest {
         val e = shouldThrow<IllegalArgumentException> {
             Scala3TypeRef(null, NES("T"), isTypeParamRef = true, aliasExpansion = Scala3TypeRef.STRING)
         }
-        e.message shouldBe "an alias reference cannot be a type-parameter ref or owner-qualified; got T"
+        e.message shouldEqual "an alias reference cannot be a type-parameter ref or owner-qualified; got T"
     }
 
     @Test
@@ -767,7 +794,7 @@ class Scala3TreeTest {
         val e = shouldThrow<IllegalArgumentException> {
             Scala3TypeRef(null, NES("A"), owner = colorRef, aliasExpansion = Scala3TypeRef.STRING)
         }
-        e.message shouldBe "an alias reference cannot be a type-parameter ref or owner-qualified; got A"
+        e.message shouldEqual "an alias reference cannot be a type-parameter ref or owner-qualified; got A"
     }
 
     @Test
@@ -775,29 +802,29 @@ class Scala3TreeTest {
         val e = shouldThrow<IllegalArgumentException> {
             Scala3TypeRef(NES("p.q"), NES("A"), aliasModule = $$"A$package")
         }
-        e.message shouldBe "aliasModule requires a non-null aliasExpansion; got A"
+        e.message shouldEqual "aliasModule requires a non-null aliasExpansion; got A"
     }
 
     @Test
     fun `top-level applied ref shape`() {
         val ref = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [Scala3TypeRef.STRING])
-        ref.toString() shouldBe "java.util.List[java.lang.String]"
-        ref.dottedName shouldBe NES("java.util.List")
+        ref.toString() shouldEqual "java.util.List[java.lang.String]"
+        ref.dottedName shouldEqual NES("java.util.List")
         ref.isNested.shouldBeFalse()
         ref.isApplied.shouldBeTrue()
         ref.isScalaArray.shouldBeFalse()
         ref.owner.shouldBeNull()
         ref.aliasExpansion.shouldBeNull()
         ref.aliasModule.shouldBeNull()
-        ref.packageName shouldBe NES("java.util")
+        ref.packageName shouldEqual NES("java.util")
         ref.isTypeParamRef.shouldBeFalse()
     }
 
     @Test
     fun `type-param ref shape`() {
         val ref = Scala3TypeRef.typeParam(NES("T"))
-        ref.toString() shouldBe "T"
-        ref.dottedName shouldBe NES("T")
+        ref.toString() shouldEqual "T"
+        ref.dottedName shouldEqual NES("T")
         ref.isNested.shouldBeFalse()
         ref.isApplied.shouldBeFalse()
         ref.isScalaArray.shouldBeFalse()
@@ -813,12 +840,12 @@ class Scala3TreeTest {
         val root = Scala3TypeRef(NES("a.b"), NES("Root"))
         val mid = Scala3TypeRef(null, NES("Mid"), owner = root)
         val leaf = Scala3TypeRef(null, NES("Leaf"), owner = mid)
-        leaf.toString() shouldBe "a.b.Root.Mid.Leaf"
-        leaf.dottedName shouldBe NES("a.b.Root.Mid.Leaf")
+        leaf.toString() shouldEqual "a.b.Root.Mid.Leaf"
+        leaf.dottedName shouldEqual NES("a.b.Root.Mid.Leaf")
         leaf.isNested.shouldBeTrue()
         leaf.isApplied.shouldBeFalse()
         leaf.isScalaArray.shouldBeFalse()
-        leaf.owner shouldBe mid
+        leaf.owner shouldEqual mid
         leaf.aliasExpansion.shouldBeNull()
         leaf.aliasModule.shouldBeNull()
         leaf.packageName.shouldBeNull()
@@ -833,30 +860,30 @@ class Scala3TreeTest {
             aliasExpansion = Scala3TypeRef.STRING,
             aliasModule = $$"Str$package",
         )
-        ref.toString() shouldBe "p.q.Str"
-        ref.dottedName shouldBe NES("p.q.Str")
+        ref.toString() shouldEqual "p.q.Str"
+        ref.dottedName shouldEqual NES("p.q.Str")
         ref.isNested.shouldBeFalse()
         ref.isApplied.shouldBeFalse()
         ref.isScalaArray.shouldBeFalse()
         ref.owner.shouldBeNull()
-        ref.aliasExpansion shouldBe Scala3TypeRef.STRING
-        ref.aliasModule shouldBe $$"Str$package"
-        ref.packageName shouldBe NES("p.q")
+        ref.aliasExpansion shouldEqual Scala3TypeRef.STRING
+        ref.aliasModule shouldEqual $$"Str$package"
+        ref.packageName shouldEqual NES("p.q")
         ref.isTypeParamRef.shouldBeFalse()
     }
 
     @Test
     fun `alias ref shape across packages has no module`() {
         val ref = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
-        ref.toString() shouldBe "p.q.Str"
-        ref.dottedName shouldBe NES("p.q.Str")
+        ref.toString() shouldEqual "p.q.Str"
+        ref.dottedName shouldEqual NES("p.q.Str")
         ref.isNested.shouldBeFalse()
         ref.isApplied.shouldBeFalse()
         ref.isScalaArray.shouldBeFalse()
         ref.owner.shouldBeNull()
-        ref.aliasExpansion shouldBe Scala3TypeRef.STRING
+        ref.aliasExpansion shouldEqual Scala3TypeRef.STRING
         ref.aliasModule.shouldBeNull()
-        ref.packageName shouldBe NES("p.q")
+        ref.packageName shouldEqual NES("p.q")
         ref.isTypeParamRef.shouldBeFalse()
     }
 
@@ -872,27 +899,27 @@ class Scala3TreeTest {
 
         val topLevelA = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [Scala3TypeRef.STRING])
         val topLevelB = Scala3TypeRef(NES("java.util"), NES("List"), typeArguments = [Scala3TypeRef.STRING])
-        topLevelB shouldBe topLevelA
-        topLevelB.hashCode() shouldBe topLevelA.hashCode()
+        topLevelB shouldEqual topLevelA
+        topLevelB.hashCode() shouldEqual topLevelA.hashCode()
 
         val typeParamA = Scala3TypeRef.typeParam(NES("T"))
         val typeParamB = Scala3TypeRef.typeParam(NES("T"))
-        typeParamB shouldBe typeParamA
-        typeParamB.hashCode() shouldBe typeParamA.hashCode()
+        typeParamB shouldEqual typeParamA
+        typeParamB.hashCode() shouldEqual typeParamA.hashCode()
 
         val nestedA = Scala3TypeRef(null, NES("Mid"), owner = root)
         val nestedB = Scala3TypeRef(null, NES("Mid"), owner = Scala3TypeRef(NES("a.b"), NES("Root")))
-        nestedB shouldBe nestedA
-        nestedB.hashCode() shouldBe nestedA.hashCode()
+        nestedB shouldEqual nestedA
+        nestedB.hashCode() shouldEqual nestedA.hashCode()
 
         val aliasA = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
         val aliasB = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
-        aliasB shouldBe aliasA
-        aliasB.hashCode() shouldBe aliasA.hashCode()
+        aliasB shouldEqual aliasA
+        aliasB.hashCode() shouldEqual aliasA.hashCode()
 
         val topLevel = Scala3TypeRef(NES("p.q"), NES("A"))
         val alias = Scala3TypeRef(NES("p.q"), NES("A"), aliasExpansion = Scala3TypeRef.STRING)
-        topLevel shouldNotBe alias
+        topLevel shouldNotEqual alias
     }
 
     // --- Scala3TypeRef sealed hierarchy: the flat factory dispatches to the matching variant ---
@@ -901,14 +928,14 @@ class Scala3TreeTest {
     fun `the flat factory returns TopLevel for a package-rooted ref`() {
         val ref = Scala3TypeRef(NES("p.q"), NES("A"))
         ref.shouldBeInstanceOf<Scala3TypeRef.TopLevel>()
-        ref shouldBe Scala3TypeRef.TopLevel(NES("p.q"), NES("A"))
+        ref shouldEqual Scala3TypeRef.TopLevel(NES("p.q"), NES("A"))
     }
 
     @Test
     fun `the flat factory returns TypeParam for a type-parameter ref`() {
         val ref = Scala3TypeRef(packageName = null, simpleName = NES("T"), isTypeParamRef = true)
         ref.shouldBeInstanceOf<Scala3TypeRef.TypeParam>()
-        Scala3TypeRef.TypeParam(NES("T")) shouldBe Scala3TypeRef.typeParam(NES("T"))
+        Scala3TypeRef.TypeParam(NES("T")) shouldEqual Scala3TypeRef.typeParam(NES("T"))
     }
 
     @Test
@@ -928,35 +955,35 @@ class Scala3TreeTest {
             aliasModule = $$"Str$package",
         )
         ref.shouldBeInstanceOf<Scala3TypeRef.Alias>()
-        ref.aliasExpansion shouldBe Scala3TypeRef.STRING
-        ref.aliasModule shouldBe $$"Str$package"
+        ref.aliasExpansion shouldEqual Scala3TypeRef.STRING
+        ref.aliasModule shouldEqual $$"Str$package"
     }
 
     @Test
     fun `withTypeArguments keeps the variant and replaces the arguments`() {
         val topLevel = Scala3TypeRef(NES("java.util"), NES("List")).withTypeArguments([Scala3TypeRef.STRING])
         topLevel.shouldBeInstanceOf<Scala3TypeRef.TopLevel>()
-        topLevel.typeArguments shouldBe [Scala3TypeRef.STRING]
+        topLevel.typeArguments shouldEqual [Scala3TypeRef.STRING]
 
         val typeParam = Scala3TypeRef.typeParam(NES("T")).withTypeArguments([Scala3TypeRef.ANY])
         typeParam.shouldBeInstanceOf<Scala3TypeRef.TypeParam>()
-        typeParam.typeArguments shouldBe [Scala3TypeRef.ANY]
+        typeParam.typeArguments shouldEqual [Scala3TypeRef.ANY]
 
         val owner = Scala3TypeRef(NES("a.b"), NES("Root"))
         val nested = Scala3TypeRef(packageName = null, simpleName = NES("Mid"), owner = owner)
             .withTypeArguments([Scala3TypeRef.INT])
         nested.shouldBeInstanceOf<Scala3TypeRef.Nested>()
-        nested.typeArguments shouldBe [Scala3TypeRef.INT]
+        nested.typeArguments shouldEqual [Scala3TypeRef.INT]
 
         val alias = Scala3TypeRef(NES("p.q"), NES("Str"), aliasExpansion = Scala3TypeRef.STRING)
             .withTypeArguments([Scala3TypeRef.BOOLEAN])
         alias.shouldBeInstanceOf<Scala3TypeRef.Alias>()
-        alias.typeArguments shouldBe [Scala3TypeRef.BOOLEAN]
+        alias.typeArguments shouldEqual [Scala3TypeRef.BOOLEAN]
     }
 
     @Test
     fun `every variant prints dottedName and its type arguments`() {
         val ref = Scala3TypeRef.TopLevel(NES("java.util"), NES("List"), [Scala3TypeRef.STRING])
-        ref.toString() shouldBe "java.util.List[java.lang.String]"
+        ref.toString() shouldEqual "java.util.List[java.lang.String]"
     }
 }

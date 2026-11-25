@@ -11,8 +11,8 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -32,9 +32,9 @@ class AppliedGenericMappingTest {
     fun `an applied type maps with its arguments intact`() {
         val ref = KTypeRef(PKG, NES("Box"), typeArguments = [KTypeRef.STRING])
         val result = ref.toScala3()
-        result.packageName shouldBe PKG
-        result.simpleName shouldBe NES("Box")
-        result.typeArguments shouldBe [Scala3TypeRef.STRING]
+        result.packageName shouldEqual PKG
+        result.simpleName shouldEqual NES("Box")
+        result.typeArguments shouldEqual [Scala3TypeRef.STRING]
     }
 
     @Test
@@ -46,7 +46,7 @@ class AppliedGenericMappingTest {
             .single()
             .typeArguments
             .single()
-            .dottedName shouldBe NES("scala.Int")
+            .dottedName shouldEqual NES("scala.Int")
     }
 
     @Test
@@ -54,7 +54,7 @@ class AppliedGenericMappingTest {
         val listOfInt = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.INT])
         val result = listOfInt.toScala3()
         result.isApplied.shouldBeTrue()
-        result.typeArguments shouldBe [Scala3TypeRef.INT]
+        result.typeArguments shouldEqual [Scala3TypeRef.INT]
     }
 
     @Test
@@ -78,7 +78,7 @@ class AppliedGenericMappingTest {
         method.params[0]
             .type.isApplied
             .shouldBeTrue()
-        method.params[0].type.typeArguments shouldBe [Scala3TypeRef.STRING]
+        method.params[0].type.typeArguments shouldEqual [Scala3TypeRef.STRING]
     }
 
     @Test
@@ -98,6 +98,6 @@ class AppliedGenericMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("identity") }
-        method.typeParams.map { it.name } shouldBe [NES("A")]
+        method.typeParams.map { it.name } shouldEqual [NES("A")]
     }
 }

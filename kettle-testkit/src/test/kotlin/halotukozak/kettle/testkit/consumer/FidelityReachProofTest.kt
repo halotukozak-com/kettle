@@ -7,15 +7,16 @@ import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldContainClassEntry
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -90,7 +91,7 @@ class FidelityReachProofTest {
             }
             val value = ConsumerJarOracle.run(derived, out, objectFqn, "run")
             withClue("$label expected $expected on Scala ${ScalaOracle.scalaVersion}") {
-                value shouldBe expected
+                value shouldEqual expected
             }
             println("[FidelityReachProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
         } else {
@@ -108,7 +109,7 @@ class FidelityReachProofTest {
             withClue(
                 "$label LOCATED SKIP: Java-interop fallback requires the plain jar still carries $fallbackClassInternalName.class",
             ) {
-                reachFixtureJar shouldContainClassEntry fallbackClassInternalName
+                reachFixtureJar shouldContainClassEntry JvmInternalName(fallbackClassInternalName)
             }
             val renderedUnsupported = unsupported.map { it.render() }
             println(
@@ -131,7 +132,7 @@ class FidelityReachProofTest {
         // Every front-end diagnostic must be located (never a silent, unlocated gap).
         d.frontEndDiagnostics.forAll { diag ->
             withClue("unlocated front-end diagnostic: $diag") {
-                (diag.location.fileName != NES("<unknown>") || diag.subject == "<module>").shouldBeTrue()
+                (diag.location.fileName != NES("<unknown>") || diag.subject.toString() == "<module>").shouldBeTrue()
             }
         }
     }
@@ -290,7 +291,7 @@ class FidelityReachProofTest {
         }
         val value = ConsumerJarOracle.run(derived, out, "kettle.consumer.reach.DelegConsumer", "run")
         withClue("expected new CachingRepo(InMemory).get(\"hello\") == 5 on Scala ${ScalaOracle.scalaVersion}") {
-            value shouldBe 5
+            value shouldEqual 5
         }
         println(
             "[FidelityReachProofTest] CachingRepo (interface delegation) SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value",
@@ -321,17 +322,17 @@ class FidelityReachProofTest {
                 .filter { "IntRepo" in it.declarationName || "GRepo" in it.declarationName }
                 .map {
                     MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )
                 }
         if (located.isNotEmpty()) {
-            located.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+            located.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
             println(
                 "[FidelityReachProofTest] IntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
-            reachFixtureJar shouldContainClassEntry "kettle/reach/IntRepo"
+            reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/IntRepo")
             return
         }
         // No derive-time diagnostic on the metadata path: prove the consumer compile now SUCCEEDS -- the
@@ -359,7 +360,7 @@ class FidelityReachProofTest {
         println(
             "[FidelityReachProofTest] IntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161) on Scala ${ScalaOracle.scalaVersion}",
         )
-        reachFixtureJar shouldContainClassEntry "kettle/reach/IntRepo"
+        reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/IntRepo")
         // Real JVM execution, RECORDED not hard-asserted (mirrors ValueClassConsumerProofTest's AppliedIntRepo
         // treatment): expected value 7 (new IntRepo(new G).of()), but a generic-bridge boxing mismatch is a
         // real, live risk for this exact applied-parent-plus-delegation shape.
@@ -461,7 +462,7 @@ class FidelityReachProofTest {
     ) {
         // Kettle's shipped constructor default-omission set (see ConstructorDefaultAcceptanceTest): a real
         // reduced-arity `<init>` overload per trailing-suffix drop,
-        // reached through `new` (the companion-`apply` mirror of these overloads is a documented v0.2 gap --
+        // reached through `new` (the companion-`apply` mirror of these overloads is a documented gap --
         // `Prefs(fontSize = 20)` stays a located REFUSED case, asserted separately below). `new Prefs()`,
         // `new Prefs("light")`, `new Prefs("light", 20)` are each in scope; every omitted field takes its
         // Kotlin default.
@@ -498,7 +499,6 @@ class FidelityReachProofTest {
      * wrong answer; the plain jar still carries `Prefs` for Java-interop.
      */
 
-    // KNOWN-GAP: Prefs(fontSize = 20) fails to compile (omitting a leading and a trailing default at once is not derived); flips when arbitrary-subset default omission is derived
     @Test
     fun `companion-apply plus arbitrary-subset default omission is REFUSED, not fixed -- Prefs apply fontSize`(
         @TempDir tmp: Path,
@@ -515,11 +515,11 @@ class FidelityReachProofTest {
         val res = ConsumerJarOracle.compile(mapOf("PrefsApplyConsumer.scala" to src), out, DerivedJarResult(d.jar))
         withClue(
             "expected the companion-apply arbitrary-subset form Prefs(fontSize = 20) to FAIL to compile " +
-                "(documented v0.2 gap) on Scala ${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
+                "(documented gap) on Scala ${ScalaOracle.scalaVersion}, but it succeeded:\n${res.output}",
         ) {
             res.success.shouldBeFalse()
         }
-        reachFixtureJar shouldContainClassEntry "kettle/reach/Prefs"
+        reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/Prefs")
         println(
             "[FidelityReachProofTest] Prefs(fontSize = 20) REFUSED (consumer compile fails loudly) on Scala ${ScalaOracle.scalaVersion}",
         )
@@ -615,14 +615,13 @@ class FidelityReachProofTest {
 
     /*
      * A NESTED class with defaulted constructor parameters (`DefaultsOuter.Nested(v: Int = 5, w: Int = 7)`).
-     * This is a v0.2 boundary: the shared mapper deliberately synthesizes NO reduced-arity `<init>` overload
+     * This is a known boundary: the shared mapper deliberately synthesizes NO reduced-arity `<init>` overload
      * inside a nested class's template (measured scalac patternMatcher crash risk) and emits no diagnostic
      * either. The refusal is therefore proven the same way this class proves the
      * generic-supertype-delegation gap (`IntRepo`): a full-arity call executes, an omitting call FAILS to
      * compile loudly, and the plain jar still carries the class for Java-interop. NOT fixed here.
      */
 
-    // KNOWN-GAP: Omitting defaulted arg on nested-class ctor fails to compile; flips when nested-class constructors get reduced-arity overloads
     @Test
     fun `a nested-class default-argument case is REFUSED, not fixed -- DefaultsOuter Nested`(
         @TempDir tmp: Path,
@@ -644,7 +643,7 @@ class FidelityReachProofTest {
         val fullOut = tmp.resolve("nested-full-out")
         val fullRes = ConsumerJarOracle.compile(mapOf("NestedFullConsumer.scala" to fullSrc), fullOut, derived)
         fullRes.shouldCompile()
-        ConsumerJarOracle.run(derived, fullOut, "kettle.consumer.reach.NestedFullConsumer", "run") shouldBe
+        ConsumerJarOracle.run(derived, fullOut, "kettle.consumer.reach.NestedFullConsumer", "run") shouldEqual
             "kettle.reach.DefaultsOuter\$Nested"
 
         // Omitting the defaulted `w` is REFUSED -- no reduced-arity overload was synthesized for the nested class.
@@ -659,11 +658,11 @@ class FidelityReachProofTest {
         val omitRes = ConsumerJarOracle.compile(mapOf("NestedOmitConsumer.scala" to omitSrc), omitOut, derived)
         withClue(
             "expected new DefaultsOuter.Nested(5) (omitting the defaulted w) to FAIL to compile on Scala " +
-                "${ScalaOracle.scalaVersion} -- nested-class default args are the v0.2 boundary, but it succeeded:\n${omitRes.output}",
+                "${ScalaOracle.scalaVersion} -- nested-class default args are a known boundary, but it succeeded:\n${omitRes.output}",
         ) {
             omitRes.success.shouldBeFalse()
         }
-        reachFixtureJar shouldContainClassEntry "kettle/reach/DefaultsOuter\$Nested"
+        reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/DefaultsOuter\$Nested")
         println(
             "[FidelityReachProofTest] DefaultsOuter.Nested REFUSED (full-arity ships, omitting call fails loudly) " +
                 "on Scala ${ScalaOracle.scalaVersion}",

@@ -1,0 +1,569 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+@file:JvmName("RuntimeBackingSpecBuildersKt")
+@file:JvmMultifileClass
+
+package halotukozak.kettle.emitter.classfile
+
+import halotukozak.kettle.emitter.VarargOverloadDisambiguation
+import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.BoxedReturn
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CtorDefaultForwarder
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DefaultForwarder
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridge
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.OperatorAlias
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridge
+import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
+import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3DefaultForward
+import halotukozak.kettle.model.scala3.Scala3OperatorAlias
+import halotukozak.kettle.model.scala3.Scala3Param
+import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.model.scala3.kotlinGetterName
+import halotukozak.kettle.model.scala3.scalaJvmName
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.assume
+import halotukozak.kettle.util.catchToNull
+import halotukozak.kettle.util.nn
+import halotukozak.kettle.util.nullable
+import halotukozak.kettle.util.plus
+import halotukozak.kettle.util.replaceFirstChar
+import halotukozak.kettle.util.toDescriptor
+
+/** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (javap-measured). */
+private val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = Descriptor("Lkotlin/jvm/internal/DefaultConstructorMarker;")
+
+/**
+ * Builds one [DefaultForwarder] for [def] (a default-argument overload (a trailing run, or one
+ * non-trailing drop) -- `def.synthesis` must be a [Scala3DefaultForward]; returns null otherwise, or when a
+ * type is not descriptor-representable) that lands on [host], its own `<name>$default` real host.
+ * The `$default` descriptor lists every original parameter in declaration order, interleaving
+ * dropped ones at their [Scala3DefaultForward.mask] positions -- the same walk
+ * [DefaultForwarderRuntimeBacking.emitBody] uses. [receiverSource] decides how the SEPARATE
+ * `$default` receiver argument (if the original function is an instance member) is obtained; when
+ * it needs one, [host] IS that receiver's static JVM type. Mirrors [facadeForwarders]'s own
+ * never-throw contract: a computation failure drops just this one forwarder.
+ */
+internal fun buildDefaultForwarder(
+    def: Scala3DefDef,
+    host: JvmInternalName,
+    receiverSource: DefaultReceiverSource,
+    companionOuterInternalName: JvmInternalName? = null,
+    companionFieldName: NonEmptyString? = null,
+    valueClassUnderlying: Scala3Param? = null,
+): DefaultForwarder? = nullable {
+    val forward = (def.synthesis as? Scala3DefaultForward).nn()
+    // kotlinc erases a bounded type parameter to its bound, so the real `$default` host's
+    // slots carry the bound, not Object -- an unbounded one still erases to Object.
+    val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+    val facadeBounds = def.typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
+    // A suspend function's compiled ABI appends the Continuation after the real parameters and
+    // returns Object, both in the new method itself and in the `$default` it forwards to.
+    val continuationType = def.suspendClause?.param?.type
+    val returnType = if (continuationType != null) Scala3TypeRef.OBJECT else def.returnType
+    val objectDescriptor = "Ljava/lang/Object;"
+
+    // A bridged position of the `$default` host takes the value class's underlying type, or bare Object for
+    // kotlin.Result; keys are the original parameter indices, BRIDGE_RECEIVER or BRIDGE_RETURN.
+    fun underlyingDescriptor(key: Int): String? =
+        def.directBridgeUnderlying[key]?.let { JvmDescriptors.descriptorOf(it, typeParamBounds).toString() }
+    catchToNull {
+        val descriptor = JvmDescriptors.methodDescriptor(
+            listOfNotNull(def.receiverParam?.type) + def.params.map { it.type } + listOfNotNull(continuationType) +
+                def.reifiedTagParams.map { it.type },
+            returnType,
+            facadeBounds,
+        )
+        val unboxedReceiverDescriptor = underlyingDescriptor(Scala3DefDef.BRIDGE_RECEIVER)
+            ?.takeIf { receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM && def.directBridgeReceiver }
+        val receiverDescriptor = when (receiverSource) {
+            DefaultReceiverSource.NONE -> {
+                ""
+            }
+
+            DefaultReceiverSource.LOAD_LEADING_PARAM -> {
+                unboxedReceiverDescriptor ?: JvmDescriptors.descriptorOf(
+                    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                    @Suppress("ForbiddenMethodCall") requireNotNull(def.receiverParam) {
+                        "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
+                    }.type,
+                    typeParamBounds,
+                )
+            }
+
+            else -> {
+                valueClassUnderlying?.let { JvmDescriptors.descriptorOf(it.type, typeParamBounds) } ?: "L$host;"
+            }
+        }
+        val totalCount = def.params.size + forward.droppedParams.size
+        require(
+            Integer.bitCount(forward.mask) == forward.droppedParams.size && forward.mask ushr totalCount == 0,
+        ) {
+            "${def.name}: mask ${forward.mask} does not describe ${forward.droppedParams.size} dropped of $totalCount params"
+        }
+        var suppliedIdx = 0
+        var droppedIdx = 0
+        val ownOffset = if (receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) 1 else 0
+        val valueClassArgIndices = mutableSetOf<Int>()
+        if (unboxedReceiverDescriptor != null) valueClassArgIndices += 0
+        val droppedHostDescriptors = mutableListOf<Descriptor>()
+        val fullParamDescriptors = (0 until totalCount).joinToString("") { i ->
+            if (forward.mask and (1 shl i) != 0) {
+                val type = forward.droppedParams[droppedIdx++].type
+                val hostDescriptor = if (i in forward.droppedDirectResultIndices) {
+                    underlyingDescriptor(i) ?: objectDescriptor
+                } else {
+                    JvmDescriptors.descriptorOf(type, typeParamBounds).toString()
+                }
+                droppedHostDescriptors += hostDescriptor.toDescriptor()
+                hostDescriptor
+            } else {
+                val index = suppliedIdx++
+                if (index in def.directBridgeParamIndices) {
+                    underlyingDescriptor(i)?.also { valueClassArgIndices += ownOffset + index } ?: objectDescriptor
+                } else {
+                    JvmDescriptors.descriptorOf(def.params[index].type, typeParamBounds)
+                }
+            }
+        }
+        val continuationDescriptor = continuationType?.let { JvmDescriptors.descriptorOf(it, typeParamBounds) } ?: ""
+        val bridgedReturn = continuationType == null && def.directBridgeReturn
+        val underlyingReturn = underlyingDescriptor(Scala3DefDef.BRIDGE_RETURN)?.takeIf { bridgedReturn }
+        val defaultMethodDescriptor = "($receiverDescriptor$fullParamDescriptors$continuationDescriptor" +
+            "ILjava/lang/Object;)" +
+            (
+                if (bridgedReturn) {
+                    underlyingReturn ?: objectDescriptor
+                } else {
+                    JvmDescriptors.descriptorOf(returnType, typeParamBounds)
+                }
+            )
+        DefaultForwarder(
+            name = scalaJvmName(def.name),
+            descriptor = descriptor,
+            hostInternalName = host,
+            defaultMethodDescriptor = defaultMethodDescriptor.toDescriptor(),
+            receiverSource = receiverSource,
+            mask = forward.mask,
+            droppedParamDescriptors = droppedHostDescriptors,
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldName,
+            hostName = if (def.valueClassMangledHost) def.hostSourceName ?: def.name else def.jvmMethodName ?: def.name,
+            isSuspend = continuationType != null,
+            hostNameResolution = if (def.valueClassMangledHost || valueClassUnderlying != null) {
+                HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
+            } else {
+                HostNameResolution.EXACT
+            },
+            underlyingFieldName = valueClassUnderlying?.name,
+            boxedReturn = def.boxedReturn(),
+            reifiedClassParams = def.reifiedClassParams,
+            reifiedKTypeParams = def.reifiedKTypeParams,
+            valueClassArgIndices = valueClassArgIndices,
+            valueClassReturn = underlyingReturn != null,
+        )
+    }
+}
+
+/** The Kotlin method name an operator alias forwards to, or null for every other def. */
+internal val Scala3DefDef.aliasedMethodName: NonEmptyString? get() = (synthesis as? Scala3OperatorAlias)?.realMethodName
+
+/**
+ * True for an operator alias of a method whose host is name-mangled or whose positions are bridged. Such an alias
+ * keeps its primary's markers and is backed by the same kind of entry as the primary (a direct box bridge or a
+ * value-class member bridge), never by a plain [OperatorAlias] or an ordinary forwarder, whose descriptor and host
+ * name the real class does not declare.
+ */
+internal val Scala3DefDef.isBackedLikePrimary: Boolean
+    get() = synthesis is Scala3OperatorAlias &&
+        (valueClassMangledHost || valueClassMemberBridge || hasDirectBridge)
+
+/**
+ * Builds one [OperatorAlias] for [def] (a synthesized operator-alias forwarder -- `def.synthesis`
+ * must be a [Scala3OperatorAlias] -- or a member whose name is not a plain identifier, see
+ * [encodedNameForwardDescriptor]; returns null otherwise, or when a type is not descriptor-representable) that
+ * lands on [host], the real class declaring the alias's plain-named method. [def]'s own
+ * `name`/`params`/`returnType` are IDENTICAL to that real method's (see [Scala3OperatorAlias]'s
+ * own KDoc), so unlike [buildDefaultForwarder] this new method's descriptor is the SAME as the real
+ * method's -- the receiver of a member-extension operator and the trailing `Continuation` of a suspend one
+ * included, no mask/marker suffix. Mirrors [facadeForwarders]'s own
+ * never-throw contract: a computation failure drops just this one alias.
+ */
+internal fun buildOperatorAlias(
+    def: Scala3DefDef,
+    host: JvmInternalName,
+    receiverSource: DefaultReceiverSource,
+    companionOuterInternalName: JvmInternalName? = null,
+    companionFieldName: NonEmptyString? = null,
+): OperatorAlias? = nullable {
+    assume(!def.isBackedLikePrimary)
+    val operatorRealName = def.aliasedMethodName
+    val encodedMemberDescriptor = ifOrNull(operatorRealName == null) { encodedNameForwardDescriptor(def) }
+    assume(operatorRealName != null || encodedMemberDescriptor != null)
+    val descriptor = encodedMemberDescriptor ?: catchToNull { operatorAliasDescriptor(def) }.nn()
+    return catchToNull {
+        OperatorAlias(
+            name = scalaJvmName(def.name),
+            descriptor = descriptor,
+            hostInternalName = host,
+            // Target the real @JvmName-compiled method name, falling back to the
+            // Kotlin operator name (realName) for every non-diverging alias.
+            realMethodName = def.jvmMethodName ?: operatorRealName ?: def.name,
+            receiverSource = receiverSource,
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldName,
+        )
+    }
+}
+
+/**
+ * The descriptor of [def]'s real operator method. A member-extension operator or a suspend one is compiled by
+ * kotlinc with the receiver as a leading parameter and a trailing `Continuation`, so the descriptor then comes
+ * from [VarargOverloadDisambiguation.descriptorsOf]; every other operator is described by its own parameters.
+ */
+private fun operatorAliasDescriptor(def: Scala3DefDef): Descriptor? = nullable {
+    if (def.receiverParam != null || def.suspendClause != null) {
+        VarargOverloadDisambiguation.descriptorsOf(def).nn().host
+    } else {
+        JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
+    }
+}
+
+/**
+ * The descriptor shared by [def] and its real host method when [def] is an unsynthesized, directly
+ * forwardable member whose name is not a plain identifier -- scalac compiles a call to it under the
+ * encoded name [scalaJvmName], which the real class does not declare, so a forwarder under that name is
+ * added. Null for every other def, for a shape whose facade and host descriptors differ or whose host
+ * name is mangled, and for a name kotlinc itself mangled with the value-class `-impl` suffix: that name
+ * belongs to a static helper with a different descriptor, not to a user-declared member.
+ */
+private fun encodedNameForwardDescriptor(def: Scala3DefDef): Descriptor? = nullable {
+    assume(def.synthesis == null && def.name != CONSTRUCTOR_NAME && scalaJvmName(def.name) != def.name)
+    assume(!def.valueClassMangledHost && !def.valueClassMemberBridge)
+    assume(def.jvmMethodName?.endsWith("-impl") != true)
+    assume(!def.directBridgeReturn && def.directBridgeParamIndices.isEmpty() && !def.directBridgeReceiver)
+    val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
+    assume(descriptors.facade == descriptors.host)
+    descriptors.facade
+}
+
+/**
+ * Builds the [RuntimeBackingSpec.ObjectTypeOverload] for [def], an ordinary member of a class or interface whose
+ * Scala-visible descriptor names the module class of a Kotlin object (`LX$;`) where the real host member names the
+ * object's own class (`LX;`). Null for every other def: a synthesized one, a constructor, a suspend, vararg,
+ * reified, value-class or direct-box shape (each has its own backing and its own descriptor rules), and a def whose
+ * two descriptors agree. Never throws: a type that has no descriptor drops just this one entry.
+ */
+internal fun buildObjectTypeOverload(def: Scala3DefDef): RuntimeBackingSpec.ObjectTypeOverload? = nullable {
+    assume(def.synthesis == null && def.name != CONSTRUCTOR_NAME && def.suspendClause == null)
+    assume(!def.valueClassMangledHost && !def.valueClassMemberBridge)
+    assume(def.reifiedClassParams.isEmpty() && def.reifiedTagParams.isEmpty())
+    assume(!def.directBridgeReturn && def.directBridgeParamIndices.isEmpty() && !def.directBridgeReceiver)
+    val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
+    assume(descriptors.varargElementInternalName == null)
+    assume(ObjectTypeOverloadRuntimeBacking.objectPositions(descriptors.facade, descriptors.host).isNotEmpty())
+    RuntimeBackingSpec.ObjectTypeOverload(
+        name = scalaJvmName(def.name),
+        descriptor = descriptors.facade,
+        hostName = def.jvmMethodName ?: def.name,
+        hostDescriptor = descriptors.host,
+    )
+}
+
+/**
+ * Builds one [ValueClassMemberBridge] for [def] (`def.valueClassMemberBridge`; returns null when
+ * unmarked, or when a type is not descriptor-representable). [underlyingFieldName] is the value
+ * class's own single constructor parameter's name, read by [ValueClassMemberBridgeRuntimeBacking]
+ * only for the shape-1 (static-twin) fallback. Mirrors [buildDirectBoxBridge]'s own never-throw
+ * contract: a computation failure drops just this one bridge.
+ *
+ * `hostName` is ALWAYS [def]'s own plain, unmangled Kotlin source name (for an operator alias, the real operator
+ * method's name, since [def]'s own name is the symbolic one) -- deliberately NEVER
+ * `def.jvmMethodName` (unlike every other builder in this file, which needs the real, already-known
+ * exact host name for a direct-match forwarder). [ValueClassMemberBridge.hostName]'s own contract is
+ * "name PREFIX of the real target (`<hostName>-impl` or `<hostName>-<hash>`)" --
+ * [ValueClassMemberBridgeRuntimeBacking.resolve] discovers the real mangled suffix itself via an ASM
+ * prefix scan. On the metadata front-end path, `def.jvmMethodName` already carries the FULL real
+ * mangled name (metadata's own `KmFunction.signature.name`, e.g. `"plus-LRDsOJo"` for real
+ * `kotlin.time.Duration.plus`) -- passing that straight through as `hostName` would make the scan
+ * look for a second, nonexistent `"plus-LRDsOJo-"` prefix and skip every real Duration bridge
+ * (measured against the real derived-stdlib slice over the real `kotlin.time.Duration` class).
+ */
+internal fun buildValueClassMemberBridge(
+    def: Scala3DefDef,
+    host: JvmInternalName,
+    underlyingFieldName: NonEmptyString,
+): ValueClassMemberBridge? = if (!def.valueClassMemberBridge || (def.synthesis != null && !def.isBackedLikePrimary)) {
+    null
+} else {
+    catchToNull {
+        val leadingCount = def.contextParams.size + (if (def.receiverParam != null) 1 else 0)
+        val receiverIndex = def.contextParams.size
+        val bridgedParams = def.directBridgeParamIndices.map { it + leadingCount } +
+            listOfNotNull(receiverIndex.takeIf { def.directBridgeReceiver })
+        VarargOverloadDisambiguation.descriptorsOf(def)?.let { descriptors ->
+            ValueClassMemberBridge(
+                name = scalaJvmName(def.name),
+                descriptor = descriptors.facade,
+                hostInternalName = host,
+                hostName = def.aliasedMethodName ?: def.name,
+                underlyingFieldName = underlyingFieldName,
+                returnBridged = def.directBridgeReturn,
+                paramBridgedIndices = bridgedParams.toSet(),
+                hostDescriptor = ifOrNull(def.bridgesGenericValueClass()) {
+                    genericHostDescriptor(def, descriptors.facade, bridgedParams.toSet(), leadingCount)
+                },
+            )
+        }
+    }
+}
+
+/**
+ * The descriptor kotlinc compiled [def]'s member to, minus the receiver: [facade] with the erased underlying type
+ * at every bridged position, `Object` where the underlying type is not known.
+ */
+private fun genericHostDescriptor(
+    def: Scala3DefDef,
+    facade: Descriptor,
+    bridgedIndices: Set<Int>,
+    leadingCount: Int,
+): Descriptor {
+    val type = Type.getMethodType(facade)
+
+    fun underlyingAt(key: Int) =
+        def.directBridgeUnderlying[key]?.let(JvmDescriptors::descriptorOf) ?: "Ljava/lang/Object;"
+
+    val params = type.argumentTypes.mapIndexed { index, argType ->
+        if (index in bridgedIndices) underlyingAt(index - leadingCount) else argType.descriptor
+    }
+    val returnDescriptor = if (def.directBridgeReturn) {
+        underlyingAt(Scala3DefDef.BRIDGE_RETURN)
+    } else {
+        type.returnType.descriptor
+    }
+    return Descriptor("(${params.joinToString("")})$returnDescriptor")
+}
+
+/**
+ * [buildValueClassMemberBridge]'s property-getter sibling: a zero-arg bridge for [value]
+ * (`value.valueClassMemberBridge`; returns null when unmarked, or when the type is not
+ * descriptor-representable) -- same two-shape resolution
+ * ([ValueClassMemberBridgeRuntimeBacking.resolve] doesn't distinguish a property getter from a
+ * zero-arg method; both are just a zero-arg [ValueClassMemberBridge.descriptor]). [resolve] matches
+ * `"<hostName>-<hash>"` by PREFIX, so `hostName` must be the real getter's UNMANGLED base name --
+ * `kotlinGetterName(value.name)` ("absoluteValue" -> "getAbsoluteValue"), never [value]'s own
+ * [Scala3ValDef.jvmGetterName] (already the FULL real name INCLUDING the mangle hash, e.g.
+ * `getAbsoluteValue-UwyO8pc` for real `kotlin.time.Duration` -- using it here would have `resolve`
+ * search for a second, nonexistent hash suffix appended after the first).
+ */
+internal fun buildValueClassMemberBridge(
+    value: Scala3ValDef,
+    host: JvmInternalName,
+    underlyingFieldName: NonEmptyString,
+): ValueClassMemberBridge? = ifOrNull(value.valueClassMemberBridge) {
+    catchToNull {
+        ValueClassMemberBridge(
+            name = value.name,
+            descriptor = JvmDescriptors.methodDescriptor([], value.type),
+            hostInternalName = host,
+            hostName = kotlinGetterName(value.name),
+            underlyingFieldName = underlyingFieldName,
+        )
+    }
+}
+
+/**
+ * Builds the bridge for a read-only property of a generic value class ([value]`.directBridgeGetter`; null when
+ * unmarked or not descriptor-representable): a getter named like the property that returns the box class, calling
+ * the real getter -- `getName` or `getName-<hash>`, returning the erased underlying type -- and boxing its result.
+ */
+internal fun buildGetterBridge(
+    value: Scala3ValDef,
+    host: JvmInternalName,
+    receiverSource: DefaultReceiverSource,
+    companionOuterInternalName: JvmInternalName? = null,
+    companionFieldName: NonEmptyString? = null,
+): DirectBoxBridge? = ifOrNull(value.directBridgeGetter) {
+    catchToNull {
+        DirectBoxBridge(
+            name = value.name,
+            descriptor = JvmDescriptors.methodDescriptor([], value.type),
+            hostInternalName = host,
+            hostName = value.jvmGetterName ?: kotlinGetterName(value.name),
+            hostDescriptor = Descriptor("()Ljava/lang/Object;"),
+            returnBridged = true,
+            receiverSource = receiverSource,
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldName,
+        )
+    }
+}
+
+/**
+ * Builds one [DirectBoxBridge] for [def] (`def.directBridgeReturn` and/or
+ * `def.directBridgeParamIndices` and/or `def.directBridgeReceiver` set; returns null when none of
+ * the three markers is set, or when a type is not descriptor-representable) that lands on [host].
+ * [def]'s own `descriptor` is the TASTY-declared shape, built over the FULL
+ * context+receiver+params+trailing parameter list -- the same order
+ * `VarargOverloadDisambiguation.descriptorsOf` builds a real host descriptor in -- with real
+ * `kotlin.Result[T]` at every bridged position; `hostDescriptor` substitutes `Ljava/lang/Object;` at
+ * exactly those same positions, matching kotlinc's own real, measured direct-position ABI. Omits
+ * `typeParamBounds` exactly like the pre-existing return/param computation did -- a bounded method
+ * type parameter at a bridged position is a recorded, pre-existing residual, not fixed here. Mirrors
+ * [facadeForwarders]'s own never-throw contract: a computation failure drops just this one bridge.
+ */
+internal fun buildDirectBoxBridge(
+    def: Scala3DefDef,
+    host: JvmInternalName,
+    receiverSource: DefaultReceiverSource,
+    companionOuterInternalName: JvmInternalName? = null,
+    companionFieldName: NonEmptyString? = null,
+): DirectBoxBridge? = nullable {
+    assume(def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver)
+    catchToNull {
+        val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
+        val all = leading + def.params.map { it.type } + listOfNotNull(def.suspendClause?.param?.type)
+        val bridged = (if (def.directBridgeReceiver) setOf(def.contextParams.size) else emptySet()) +
+            def.directBridgeParamIndices.map { it + leading.size }
+        val varargDescriptors = VarargOverloadDisambiguation
+            .descriptorsOf(def)
+            ?.takeIf { it.varargElementInternalName != null }
+        // A suspend def returns `T | CoroutineSuspended`, which erases to Object, and so does its real host.
+        val returnType = if (def.suspendClause != null) Scala3TypeRef.OBJECT else def.returnType
+        val descriptor = varargDescriptors?.facade ?: JvmDescriptors.methodDescriptor(all, returnType)
+        val receiverOffset = def.contextParams.size
+        val hostParamDescriptors = all.mapIndexed { index, type ->
+            if (index in bridged) {
+                val key = if (def.directBridgeReceiver && index == receiverOffset) {
+                    Scala3DefDef.BRIDGE_RECEIVER
+                } else {
+                    index - leading.size
+                }
+                def.directBridgeUnderlying[key]?.let(JvmDescriptors::descriptorOf) ?: "Ljava/lang/Object;"
+            } else {
+                JvmDescriptors.descriptorOf(type)
+            }
+        }
+        val hostReturnDescriptor = if (def.directBridgeReturn) {
+            def.directBridgeUnderlying[Scala3DefDef.BRIDGE_RETURN]?.let(JvmDescriptors::descriptorOf)
+                ?: "Ljava/lang/Object;"
+        } else {
+            JvmDescriptors.descriptorOf(returnType)
+        }
+        val hostDescriptor = "(${hostParamDescriptors.joinToString("")})$hostReturnDescriptor"
+        DirectBoxBridge(
+            name = scalaJvmName(def.name),
+            descriptor = descriptor,
+            hostInternalName = host,
+            // An operator alias is named by its symbolic Scala name, so its host is the real operator method's name.
+            hostName = if (def.valueClassMangledHost && def.bridgesGenericValueClass()) {
+                def.jvmMethodName ?: def.hostSourceName ?: def.aliasedMethodName ?: def.name
+            } else {
+                def.jvmMethodName ?: def.aliasedMethodName ?: def.name
+            },
+            hostDescriptor = hostDescriptor.toDescriptor(),
+            returnBridged = def.directBridgeReturn,
+            paramBridgedIndices = bridged,
+            receiverSource = receiverSource,
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldName,
+            varargElementInternalName = varargDescriptors?.varargElementInternalName,
+            returnNullable = def.directBridgeReturnNullable,
+        )
+    }
+}
+
+private fun Scala3TypeRef.isKotlinResult(): Boolean = packageName == NES("kotlin") && simpleName == NES("Result")
+
+/**
+ * True when a bridged position of this def is a generic value class rather than `kotlin.Result`: the real host
+ * is then `hostName` or `hostName-<hash>` and its bridged positions erase to the underlying type, so it is
+ * resolved against the real class instead of matched by the exact computed key.
+ */
+internal fun Scala3DefDef.bridgesGenericValueClass(): Boolean {
+    val bridged = listOfNotNull(
+        returnType.takeIf { directBridgeReturn },
+        receiverParam?.type?.takeIf { directBridgeReceiver },
+    ) + directBridgeParamIndices.map { params[it].type }
+    return bridged.any { !it.isKotlinResult() }
+}
+
+/**
+ * The box step of a suspend [def] returning a value class over a reference type, or null for every other
+ * def. The value class is [def]'s own return type; `box-impl` takes the root underlying type.
+ */
+internal fun Scala3DefDef.boxedReturn(): BoxedReturn? = suspendClause?.boxedReturn?.let { boxed ->
+    BoxedReturn(
+        JvmDescriptors.internalNameOf(returnType),
+        JvmDescriptors.descriptorOf(boxed.rootUnderlying),
+        boxed.nullableReturn,
+    )
+}
+
+/**
+ * Builds one [Forwarder] for [def] (a class/interface-body suspend member, `def.suspendClause != null`) that
+ * verifies straight against [host], its own real root class -- no receiver indirection, no mask:
+ * unlike [buildDefaultForwarder]/[buildOperatorAlias] this never lands a NEW method anywhere, it only
+ * checks kotlinc's real compiled descriptor (see [SuspendRuntimeBacking]). Returns null when [def]'s
+ * descriptor is not computable, mirroring every other builder in this file's never-throw contract.
+ */
+internal fun classMemberSuspendForwarder(def: Scala3DefDef, host: JvmInternalName): Forwarder? = nullable {
+    val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
+    Forwarder(
+        name = def.name,
+        descriptor = descriptors.facade,
+        hostDescriptor = descriptors.host,
+        varargElementInternalName = descriptors.varargElementInternalName,
+        hostInternalName = host,
+        hostIsStatic = false,
+        hostName = def.jvmMethodName ?: def.name,
+        hostNameResolution =
+            if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
+    )
+}
+
+/**
+ * Builds one [CtorDefaultForwarder] for [def] (a synthesized reduced-arity constructor overload --
+ * `def.name == CONSTRUCTOR_NAME` and `def.synthesis` must be a [Scala3DefaultForward]; returns null
+ * otherwise, or when a type is not descriptor-representable). The constructor the overload forwards to
+ * (the primary or a secondary one) is reconstructed by merging `def.params` with the dropped parameters
+ * at the mask positions, so the marker+mask descriptor always names the real, defaulted constructor.
+ * Mirrors [buildDefaultForwarder]/[buildOperatorAlias]'s own never-throw contract: a computation
+ * failure drops just this one forwarder.
+ */
+internal fun buildCtorDefaultForwarder(def: Scala3DefDef): CtorDefaultForwarder? = nullable {
+    val forward = (def.synthesis as? Scala3DefaultForward).nn()
+    buildCtorDefaultForwarder(def.params, forward)
+}
+
+/** [buildCtorDefaultForwarder] for a reduced-arity parameter list [params] and the [forward] that dropped the rest. */
+internal fun buildCtorDefaultForwarder(
+    params: List<Scala3Param>,
+    forward: Scala3DefaultForward
+): CtorDefaultForwarder? = catchToNull {
+    val descriptor = JvmDescriptors.methodDescriptor(params.map { it.type }, Scala3TypeRef.UNIT)
+    val kept = params.iterator()
+    val dropped = forward.droppedParams.iterator()
+    val fullParamDescriptors = (0 until params.size + forward.droppedParams.size).joinToString("") { i ->
+        JvmDescriptors.descriptorOf((if (forward.mask and (1 shl i) != 0) dropped.next() else kept.next()).type)
+    }
+    val defaultCtorDescriptor = "($fullParamDescriptors" + "I$DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)V"
+    CtorDefaultForwarder(
+        descriptor = descriptor,
+        defaultCtorDescriptor = defaultCtorDescriptor.toDescriptor(),
+        mask = forward.mask,
+        droppedParamDescriptors = forward.droppedParams.map {
+            JvmDescriptors.descriptorOf(it.type)
+        },
+    )
+}
+
+/** Kotlin's own JavaBean-style setter-method convention for a property named [propertyName]. */
+internal fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString =
+    NES("set") + propertyName.replaceFirstChar { it.uppercaseChar() }

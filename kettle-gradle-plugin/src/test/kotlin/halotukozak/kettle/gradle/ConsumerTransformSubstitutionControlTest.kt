@@ -4,7 +4,7 @@ import halotukozak.kettle.gradle.support.KettleConsumerSampleProject
 import halotukozak.kettle.gradle.support.ciMirrorArgs
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldNotEndWith
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
@@ -54,7 +54,7 @@ class ConsumerTransformSubstitutionControlTest {
         ) {
             fixtureJar shouldNotEndWith "-kettle-derived.jar"
         }
-        fixtureJar shouldBe
+        fixtureJar shouldEqual
             "${KettleConsumerSampleProject.FIXTURE_NAME}-${KettleConsumerSampleProject.FIXTURE_VERSION}.jar"
     }
 }

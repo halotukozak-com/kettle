@@ -18,6 +18,8 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.RefKind
 import halotukozak.kettle.testkit.shouldHaveSuperName
 import halotukozak.kettle.testkit.shouldNotHaveAccessFlag
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.urlClassLoaderOf
@@ -29,8 +31,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -78,47 +80,47 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/TopsKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/TopsKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                     NES("greet"),
-                    NES("(Ljava/lang/String;)Ljava/lang/String;"),
+                    Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
-                visitTypeInsn(Opcode.NEW, NES("java/lang/StringBuilder"))
+                visitTypeInsn(Opcode.NEW, JvmInternalName("java/lang/StringBuilder"))
                 visitInsn(Opcode.DUP)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/StringBuilder"),
+                    JvmInternalName("java/lang/StringBuilder"),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitLdcInsn("hi ")
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    NES("java/lang/StringBuilder"),
+                    JvmInternalName("java/lang/StringBuilder"),
                     NES("append"),
-                    NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+                    Descriptor("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
                     false,
                 )
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    NES("java/lang/StringBuilder"),
+                    JvmInternalName("java/lang/StringBuilder"),
                     NES("append"),
-                    NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+                    Descriptor("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
                     false,
                 )
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    NES("java/lang/StringBuilder"),
+                    JvmInternalName("java/lang/StringBuilder"),
                     NES("toString"),
-                    NES("()Ljava/lang/String;"),
+                    Descriptor("()Ljava/lang/String;"),
                     false,
                 )
                 visitInsn(Opcode.ARETURN)
@@ -138,14 +140,14 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/TopsKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/TopsKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("greet"),
-                    NES("(I)Ljava/lang/String;"),
+                    Descriptor("(I)Ljava/lang/String;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -166,23 +168,23 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES(internalName),
-                superName = NES("java/lang/Object"),
+                JvmInternalName(internalName),
+                superName = JvmInternalName("java/lang/Object"),
             )
             visitField(
                 AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                 NES("INSTANCE"),
-                NES(descriptor),
+                Descriptor(descriptor),
             )
 
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Object"),
+                    JvmInternalName("java/lang/Object"),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitInsn(Opcode.RETURN)
@@ -190,7 +192,7 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
 
-            with(visitMethod(AccessFlag.PUBLIC, NES("hi"), NES("()Ljava/lang/String;")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("hi"), Descriptor("()Ljava/lang/String;")).shouldNotBeNull()) {
                 visitCode()
                 visitLdcInsn("hi")
                 visitInsn(Opcode.ARETURN)
@@ -198,22 +200,22 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
 
-            with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), Descriptor("()V")).shouldNotBeNull()) {
                 visitCode()
-                visitTypeInsn(Opcode.NEW, NES(internalName))
+                visitTypeInsn(Opcode.NEW, JvmInternalName(internalName))
                 visitInsn(Opcode.DUP)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES(internalName),
+                    JvmInternalName(internalName),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitFieldInsn(
                     Opcode.PUTSTATIC,
-                    NES(internalName),
+                    JvmInternalName(internalName),
                     NES("INSTANCE"),
-                    NES(descriptor),
+                    Descriptor(descriptor),
                 )
                 visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
@@ -231,14 +233,14 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/MathHost"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/MathHost"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("sum"),
-                    NES("(JD)Ljava/lang/String;"),
+                    Descriptor("(JD)Ljava/lang/String;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -248,9 +250,9 @@ class ModuleFacadeRuntimeBackingTest {
                 visitInsn(Opcode.DADD)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("java/lang/Double"),
+                    JvmInternalName("java/lang/Double"),
                     NES("toString"),
-                    NES("(D)Ljava/lang/String;"),
+                    Descriptor("(D)Ljava/lang/String;"),
                     false,
                 )
                 visitInsn(Opcode.ARETURN)
@@ -266,8 +268,8 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Empty$package"),
-            moduleInternalName = NES($$"kettle/sample/Empty$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Empty$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Empty$package$"),
             simpleName = NES("Empty"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -292,15 +294,15 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Tops$package"),
-            moduleInternalName = NES($$"kettle/sample/Tops$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Tops$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Tops$package$"),
             simpleName = NES("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = NES("greet"),
-                        descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
-                        hostInternalName = NES("kettle/sample/TopsKt"),
+                        descriptor = Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
+                        hostInternalName = JvmInternalName("kettle/sample/TopsKt"),
                         hostIsStatic = true,
                     ),
                 ],
@@ -309,7 +311,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubTopsKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/TopsKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/TopsKt")) {
                 hostBytes
             }
         }
@@ -323,7 +325,82 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("greet", String::class.java).invoke(module, "world")
-        returned shouldBe "hi world"
+        returned shouldEqual "hi world"
+    }
+
+    /** A multifile-facade part holding `public static String greet(String)`, and an empty facade extending it. */
+    private fun stubMultifilePartAndFacade(): Pair<ByteArray, ByteArray> {
+        val part = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+            visit(
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.SUPER,
+                JvmInternalName("kettle/sample/TopsKt___Part"),
+                superName = JvmInternalName("java/lang/Object"),
+            )
+            with(
+                visitMethod(
+                    AccessFlag.PUBLIC or AccessFlag.STATIC,
+                    NES("greet"),
+                    Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
+                ).shouldNotBeNull(),
+            ) {
+                visitCode()
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitInsn(Opcode.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+            toByteArray()
+        }
+        val facade = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+            visit(
+                ClassFileVersion.V1_8,
+                AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
+                JvmInternalName("kettle/sample/TopsKt"),
+                superName = JvmInternalName("kettle/sample/TopsKt___Part"),
+            )
+            visitEnd()
+            toByteArray()
+        }
+        return part to facade
+    }
+
+    @Test
+    fun `a static forwarder reaches a method the facade host inherits from a multifile part`(
+        @TempDir tmp: Path,
+    ) {
+        val spec = RuntimeBackingSpec.ModuleFacade(
+            rootInternalName = JvmInternalName($$"kettle/sample/Tops$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Tops$package$"),
+            simpleName = NES("Tops"),
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = [
+                    RuntimeBackingSpec.Forwarder(
+                        name = NES("greet"),
+                        descriptor = Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
+                        hostInternalName = JvmInternalName("kettle/sample/TopsKt"),
+                        hostIsStatic = true,
+                    ),
+                ],
+                defaultForwarders = [],
+            ),
+        )
+        val [partBytes, facadeBytes] = stubMultifilePartAndFacade()
+        val classes = mapOf(
+            JvmInternalName("kettle/sample/TopsKt___Part") to partBytes,
+            JvmInternalName("kettle/sample/TopsKt") to facadeBytes,
+        )
+        val result = ModuleFacadeRuntimeBacking.apply(spec) { host -> classes[host] }
+        result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
+        result.value.skippedMembers.shouldBeEmpty()
+
+        for ((name, bytes) in classes) write(tmp, name.toString(), bytes)
+        write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
+        val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Tops$package$")
+        val module = moduleClass.getField("MODULE$").get(null)
+
+        moduleClass.getMethod("greet", String::class.java).invoke(module, "world") shouldEqual "world"
     }
 
     @Test
@@ -331,15 +408,15 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/Solo"),
-            moduleInternalName = NES("kettle/sample/Solo$"),
+            rootInternalName = JvmInternalName("kettle/sample/Solo"),
+            moduleInternalName = JvmInternalName("kettle/sample/Solo$"),
             simpleName = NES("Solo"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = NES("hi"),
-                        descriptor = NES("()Ljava/lang/String;"),
-                        hostInternalName = NES("kettle/sample/Solo"),
+                        descriptor = Descriptor("()Ljava/lang/String;"),
+                        hostInternalName = JvmInternalName("kettle/sample/Solo"),
                         hostIsStatic = false,
                     ),
                 ],
@@ -348,7 +425,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubSoloBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/Solo")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/Solo")) {
                 hostBytes
             }
         }
@@ -362,7 +439,7 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("hi").invoke(module)
-        returned shouldBe "hi"
+        returned shouldEqual "hi"
     }
 
     @Test
@@ -370,15 +447,15 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Math$package"),
-            moduleInternalName = NES($$"kettle/sample/Math$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Math$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Math$package$"),
             simpleName = NES("Math"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = NES("sum"),
-                        descriptor = NES("(JD)Ljava/lang/String;"),
-                        hostInternalName = NES("kettle/sample/MathHost"),
+                        descriptor = Descriptor("(JD)Ljava/lang/String;"),
+                        hostInternalName = JvmInternalName("kettle/sample/MathHost"),
                         hostIsStatic = true,
                     ),
                 ],
@@ -387,7 +464,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubMathHostBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/MathHost")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/MathHost")) {
                 hostBytes
             }
         }
@@ -405,7 +482,7 @@ class ModuleFacadeRuntimeBackingTest {
             .invoke(module, 7L, 2.5)
         // A naive slot++ (instead of slot += Type.size) would read the double's low half where the long's
         // second slot sits, producing garbage instead of 9.5.
-        returned shouldBe "9.5"
+        returned shouldEqual "9.5"
     }
 
     @Test
@@ -413,15 +490,15 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Tops$package"),
-            moduleInternalName = NES($$"kettle/sample/Tops$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Tops$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Tops$package$"),
             simpleName = NES("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = NES("greet"),
-                        descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
-                        hostInternalName = NES("kettle/sample/TopsKt"),
+                        descriptor = Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
+                        hostInternalName = JvmInternalName("kettle/sample/TopsKt"),
                         hostIsStatic = true,
                     ),
                 ],
@@ -448,15 +525,15 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Tops$package"),
-            moduleInternalName = NES($$"kettle/sample/Tops$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Tops$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Tops$package$"),
             simpleName = NES("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = NES("greet"),
-                        descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
-                        hostInternalName = NES("kettle/sample/TopsKt"),
+                        descriptor = Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
+                        hostInternalName = JvmInternalName("kettle/sample/TopsKt"),
                         hostIsStatic = true,
                     ),
                 ],
@@ -465,7 +542,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubTopsKtWrongDescriptorBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/TopsKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/TopsKt")) {
                 hostBytes
             }
         }
@@ -495,23 +572,23 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES(outerInternalName),
-                superName = NES("java/lang/Object"),
+                JvmInternalName(outerInternalName),
+                superName = JvmInternalName("java/lang/Object"),
             )
             visitField(
                 AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                 NES("Companion"),
-                NES(companionDescriptor),
+                Descriptor(companionDescriptor),
             )
 
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Object"),
+                    JvmInternalName("java/lang/Object"),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitInsn(Opcode.RETURN)
@@ -519,22 +596,22 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
 
-            with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), Descriptor("()V")).shouldNotBeNull()) {
                 visitCode()
-                visitTypeInsn(Opcode.NEW, NES(companionInternalName))
+                visitTypeInsn(Opcode.NEW, JvmInternalName(companionInternalName))
                 visitInsn(Opcode.DUP)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES(companionInternalName),
+                    JvmInternalName(companionInternalName),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitFieldInsn(
                     Opcode.PUTSTATIC,
-                    NES(outerInternalName),
+                    JvmInternalName(outerInternalName),
                     NES("Companion"),
-                    NES(companionDescriptor),
+                    Descriptor(companionDescriptor),
                 )
                 visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
@@ -553,18 +630,18 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES(internalName),
-                superName = NES("java/lang/Object"),
+                JvmInternalName(internalName),
+                superName = JvmInternalName("java/lang/Object"),
             )
 
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Object"),
+                    JvmInternalName("java/lang/Object"),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitInsn(Opcode.RETURN)
@@ -572,7 +649,7 @@ class ModuleFacadeRuntimeBackingTest {
                 visitEnd()
             }
 
-            with(visitMethod(AccessFlag.PUBLIC, NES("origin"), NES("()Ljava/lang/String;")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("origin"), Descriptor("()Ljava/lang/String;")).shouldNotBeNull()) {
                 visitCode()
                 visitLdcInsn("origin")
                 visitInsn(Opcode.ARETURN)
@@ -597,17 +674,17 @@ class ModuleFacadeRuntimeBackingTest {
         val outerInternalName = "kettle/sample/Point"
         val companionInternalName = $$"kettle/sample/Point$Companion"
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES(outerInternalName),
-            moduleInternalName = NES($$"kettle/sample/Point$"),
+            rootInternalName = JvmInternalName(outerInternalName),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Point$"),
             simpleName = NES("Point"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = NES("origin"),
-                        descriptor = NES("()Ljava/lang/String;"),
-                        hostInternalName = NES(companionInternalName),
+                        descriptor = Descriptor("()Ljava/lang/String;"),
+                        hostInternalName = JvmInternalName(companionInternalName),
                         hostIsStatic = false,
-                        companionOuterInternalName = NES(outerInternalName),
+                        companionOuterInternalName = JvmInternalName(outerInternalName),
                         companionFieldName = NES("Companion"),
                     ),
                 ],
@@ -618,8 +695,8 @@ class ModuleFacadeRuntimeBackingTest {
         val companionBytes = stubPointCompanionBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
             when (host) {
-                NES(outerInternalName) -> outerBytes
-                NES(companionInternalName) -> companionBytes
+                JvmInternalName(outerInternalName) -> outerBytes
+                JvmInternalName(companionInternalName) -> companionBytes
                 else -> null
             }
         }
@@ -634,16 +711,16 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("origin").invoke(module)
-        returned shouldBe "origin"
+        returned shouldEqual "origin"
     }
 
     @Test
-    fun `FIDELITY-13 -- the facade recognizes any instance of its real host class as equal`(
+    fun `the facade recognizes any instance of its real host class as equal`(
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/Solo"),
-            moduleInternalName = NES("kettle/sample/Solo$"),
+            rootInternalName = JvmInternalName("kettle/sample/Solo"),
+            moduleInternalName = JvmInternalName("kettle/sample/Solo$"),
             simpleName = NES("Solo"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -652,7 +729,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubSoloBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/Solo")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/Solo")) {
                 hostBytes
             }
         }
@@ -687,15 +764,15 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/MetersKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/MetersKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             for (name in ["stretch-$mangledSuffix", "plain"]) {
                 with(
                     visitMethod(
                         AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                         NES(name),
-                        NES("(D)D"),
+                        Descriptor("(D)D"),
                     ).shouldNotBeNull(),
                 ) {
                     visitCode()
@@ -712,15 +789,15 @@ class ModuleFacadeRuntimeBackingTest {
         }
 
     private fun mangledStretchSpec() = RuntimeBackingSpec.ModuleFacade(
-        rootInternalName = NES($$"kettle/sample/Meters$package"),
-        moduleInternalName = NES($$"kettle/sample/Meters$package$"),
+        rootInternalName = JvmInternalName($$"kettle/sample/Meters$package"),
+        moduleInternalName = JvmInternalName($$"kettle/sample/Meters$package$"),
         simpleName = NES("Meters"),
         facade = RuntimeBackingSpec.FacadeForwarders(
             forwarders = [
                 RuntimeBackingSpec.Forwarder(
                     name = NES("stretch"),
-                    descriptor = NES("(D)D"),
-                    hostInternalName = NES("kettle/sample/MetersKt"),
+                    descriptor = Descriptor("(D)D"),
+                    hostInternalName = JvmInternalName("kettle/sample/MetersKt"),
                     hostIsStatic = true,
                     hostNameResolution = RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED,
                 ),
@@ -730,13 +807,13 @@ class ModuleFacadeRuntimeBackingTest {
     )
 
     @Test
-    fun `VALCLASS-01 -- a value-class-mangled forwarder resolves the real hashed name and really calls it`(
+    fun `a value-class-mangled forwarder resolves the real hashed name and really calls it`(
         @TempDir tmp: Path,
     ) {
         val spec = mangledStretchSpec()
         val hostBytes = stubMetersKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/MetersKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/MetersKt")) {
                 hostBytes
             }
         }
@@ -750,11 +827,11 @@ class ModuleFacadeRuntimeBackingTest {
         val module = moduleClass.getField("MODULE$").get(null)
 
         val returned = moduleClass.getMethod("stretch", Double::class.javaPrimitiveType).invoke(module, 3.0)
-        returned shouldBe 6.0
+        returned shouldEqual 6.0
     }
 
     @Test
-    fun `VALCLASS-01 -- zero matching mangled candidates is skipped with a located reason, never emitted`(
+    fun `zero matching mangled candidates is skipped with a located reason, never emitted`(
         @TempDir tmp: Path,
     ) {
         val spec = mangledStretchSpec()
@@ -764,12 +841,13 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/MetersKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/MetersKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             for (name in ["plain", "stretchX-y"]) {
                 with(
-                    visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(name), NES("(D)D")).shouldNotBeNull(),
+                    visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(name), Descriptor("(D)D"))
+                        .shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.DLOAD, 0)
@@ -782,7 +860,7 @@ class ModuleFacadeRuntimeBackingTest {
         }
         val hostBytes = cw.toByteArray()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/MetersKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/MetersKt")) {
                 hostBytes
             }
         }
@@ -800,7 +878,7 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     @Test
-    fun `VALCLASS-01 -- more than one matching mangled candidate is skipped with a located reason, never emitted`(
+    fun `more than one matching mangled candidate is skipped with a located reason, never emitted`(
         @TempDir tmp: Path,
     ) {
         val spec = mangledStretchSpec()
@@ -809,12 +887,13 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/MetersKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/MetersKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             for (name in ["stretch-abc123", "stretch-def456"]) {
                 with(
-                    visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(name), NES("(D)D")).shouldNotBeNull(),
+                    visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, NES(name), Descriptor("(D)D"))
+                        .shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.DLOAD, 0)
@@ -827,7 +906,7 @@ class ModuleFacadeRuntimeBackingTest {
         }
         val hostBytes = cw.toByteArray()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/MetersKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/MetersKt")) {
                 hostBytes
             }
         }
@@ -843,20 +922,20 @@ class ModuleFacadeRuntimeBackingTest {
     }
 
     @Test
-    fun `VALCLASS-01 -- an EXACT forwarder against the same host is byte-identical to the pre-change output`(
+    fun `an EXACT forwarder against the same host is byte-identical to the pre-change output`(
         @TempDir tmp: Path,
     ) {
         // The EXACT path must be entirely unchanged: a plain `fun` forwarder still resolves by exact name.
         val exactSpec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Tops$package"),
-            moduleInternalName = NES($$"kettle/sample/Tops$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Tops$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Tops$package$"),
             simpleName = NES("Tops"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [
                     RuntimeBackingSpec.Forwarder(
                         name = NES("greet"),
-                        descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
-                        hostInternalName = NES("kettle/sample/TopsKt"),
+                        descriptor = Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
+                        hostInternalName = JvmInternalName("kettle/sample/TopsKt"),
                         hostIsStatic = true,
                     ),
                 ],
@@ -865,7 +944,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubTopsKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(exactSpec) { host ->
-            ifOrNull(host == NES("kettle/sample/TopsKt")) {
+            ifOrNull(host == JvmInternalName("kettle/sample/TopsKt")) {
                 hostBytes
             }
         }
@@ -875,16 +954,16 @@ class ModuleFacadeRuntimeBackingTest {
         write(tmp, exactSpec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.Tops$package$")
         val module = moduleClass.getField("MODULE$").get(null)
-        moduleClass.getMethod("greet", String::class.java).invoke(module, "world") shouldBe "hi world"
+        moduleClass.getMethod("greet", String::class.java).invoke(module, "world") shouldEqual "hi world"
     }
 
     @Test
-    fun `FIDELITY-13 -- a $package facade with no real host class gets no equals override`(
+    fun `a $package facade with no real host class gets no equals override`(
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Empty$package"),
-            moduleInternalName = NES($$"kettle/sample/Empty$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Empty$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Empty$package$"),
             simpleName = NES("Empty"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
@@ -918,15 +997,15 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/VarargKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/VarargKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             for (methodName in ["echo", "countArray"]) {
                 with(
                     visitMethod(
                         AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.VARARGS,
                         NES(methodName),
-                        NES("([Ljava/lang/String;)I"),
+                        Descriptor("([Ljava/lang/String;)I"),
                     ).shouldNotBeNull(),
                 ) {
                     visitCode()
@@ -943,17 +1022,17 @@ class ModuleFacadeRuntimeBackingTest {
 
     private fun varargEchoForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
         name = NES("echo"),
-        descriptor = NES("(Lscala/collection/immutable/Seq;)I"),
-        hostInternalName = NES("kettle/sample/VarargKt"),
+        descriptor = Descriptor("(Lscala/collection/immutable/Seq;)I"),
+        hostInternalName = JvmInternalName("kettle/sample/VarargKt"),
         hostIsStatic = true,
-        hostDescriptor = NES("([Ljava/lang/String;)I"),
-        varargElementInternalName = NES("java/lang/String"),
+        hostDescriptor = Descriptor("([Ljava/lang/String;)I"),
+        varargElementInternalName = JvmInternalName("java/lang/String"),
     )
 
     private fun countArrayForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
         name = NES("countArray"),
-        descriptor = NES("([Ljava/lang/String;)I"),
-        hostInternalName = NES("kettle/sample/VarargKt"),
+        descriptor = Descriptor("([Ljava/lang/String;)I"),
+        hostInternalName = JvmInternalName("kettle/sample/VarargKt"),
         hostIsStatic = true,
     )
 
@@ -962,8 +1041,8 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Vararg$package"),
-            moduleInternalName = NES($$"kettle/sample/Vararg$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Vararg$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Vararg$package$"),
             simpleName = NES("Vararg"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [varargEchoForwarder(), countArrayForwarder()],
@@ -972,33 +1051,33 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubVarargKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/VarargKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/VarargKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
-        val echo = facts.methods.single { it.name == "echo" }
-        echo.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        val echo = facts.methods.single { it.name == NES("echo") }
+        echo.descriptor shouldEqual Descriptor("(Lscala/collection/immutable/Seq;)I")
         echo shouldNotHaveAccessFlag AccessFlag.VARARGS.underlying
 
-        val countArray = facts.methods.single { it.name == "countArray" }
-        countArray.descriptor shouldBe "([Ljava/lang/String;)I"
+        val countArray = facts.methods.single { it.name == NES("countArray") }
+        countArray.descriptor shouldEqual Descriptor("([Ljava/lang/String;)I")
         countArray shouldNotHaveAccessFlag AccessFlag.VARARGS.underlying
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
         refs.shouldExist {
             it.kind == RefKind.METHOD &&
-                it.ownerInternalName == "kettle/sample/VarargKt" &&
-                it.name == "echo" &&
-                it.descriptor == "([Ljava/lang/String;)I"
+                it.ownerInternalName == JvmInternalName("kettle/sample/VarargKt") &&
+                it.name == NES("echo") &&
+                it.descriptor == Descriptor("([Ljava/lang/String;)I")
         }
         refs.shouldExist {
             it.kind == RefKind.INTERFACE_METHOD &&
-                it.ownerInternalName == "scala/collection/immutable/Seq" &&
-                it.name == "copyToArray" &&
-                it.descriptor == "(Ljava/lang/Object;)I"
+                it.ownerInternalName == JvmInternalName("scala/collection/immutable/Seq") &&
+                it.name == NES("copyToArray") &&
+                it.descriptor == Descriptor("(Ljava/lang/Object;)I")
         }
 
         val verifyOutput = StringWriter()
@@ -1015,8 +1094,8 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Vararg$package"),
-            moduleInternalName = NES($$"kettle/sample/Vararg$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Vararg$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Vararg$package$"),
             simpleName = NES("Vararg"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [varargEchoForwarder()],
@@ -1027,7 +1106,7 @@ class ModuleFacadeRuntimeBackingTest {
         // moved to hostDescriptor, never the facade's own Seq-shaped descriptor.
         val hostBytes = stubTopsKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/VarargKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/VarargKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         val reason = withClue("skips were: ${result.value.skippedMembers}") {
@@ -1044,14 +1123,14 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/PrimitivesKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/PrimitivesKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.VARARGS,
                     NES("total"),
-                    NES("($arrayDescriptor)I"),
+                    Descriptor("($arrayDescriptor)I"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -1069,18 +1148,18 @@ class ModuleFacadeRuntimeBackingTest {
     fun `a primitive-element vararg forwarder builds the host primitive array with NEWARRAY and verifies for every primitive`() {
         for (arrayDescriptor in ["[Z", "[B", "[C", "[S", "[I", "[J", "[F", "[D"]) {
             val spec = RuntimeBackingSpec.ModuleFacade(
-                rootInternalName = NES($$"kettle/sample/Primitives$package"),
-                moduleInternalName = NES($$"kettle/sample/Primitives$package$"),
+                rootInternalName = JvmInternalName($$"kettle/sample/Primitives$package"),
+                moduleInternalName = JvmInternalName($$"kettle/sample/Primitives$package$"),
                 simpleName = NES("Primitives"),
                 facade = RuntimeBackingSpec.FacadeForwarders(
                     forwarders = [
                         RuntimeBackingSpec.Forwarder(
                             name = NES("total"),
-                            descriptor = NES("(Lscala/collection/immutable/Seq;)I"),
-                            hostInternalName = NES("kettle/sample/PrimitivesKt"),
+                            descriptor = Descriptor("(Lscala/collection/immutable/Seq;)I"),
+                            hostInternalName = JvmInternalName("kettle/sample/PrimitivesKt"),
                             hostIsStatic = true,
-                            hostDescriptor = NES("($arrayDescriptor)I"),
-                            varargElementInternalName = NES(arrayDescriptor),
+                            hostDescriptor = Descriptor("($arrayDescriptor)I"),
+                            varargElementInternalName = JvmInternalName(arrayDescriptor),
                         ),
                     ],
                     defaultForwarders = [],
@@ -1088,7 +1167,7 @@ class ModuleFacadeRuntimeBackingTest {
             )
             val hostBytes = stubPrimitiveVarargHostBytes(arrayDescriptor)
             val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-                ifOrNull(host == NES("kettle/sample/PrimitivesKt")) { hostBytes }
+                ifOrNull(host == JvmInternalName("kettle/sample/PrimitivesKt")) { hostBytes }
             }
             result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
             withClue(arrayDescriptor) {
@@ -1125,6 +1204,70 @@ class ModuleFacadeRuntimeBackingTest {
         }
     }
 
+    @Test
+    fun `a vararg of arrays forwarder builds the outer host array with ANEWARRAY of its component and verifies`() {
+        val components = mapOf(
+            "[[I" to "[I",
+            "[[Ljava/lang/String;" to "[Ljava/lang/String;",
+            "[[[J" to "[[J",
+        )
+        for ((arrayDescriptor, component) in components) {
+            val spec = RuntimeBackingSpec.ModuleFacade(
+                rootInternalName = JvmInternalName($$"kettle/sample/Primitives$package"),
+                moduleInternalName = JvmInternalName($$"kettle/sample/Primitives$package$"),
+                simpleName = NES("Primitives"),
+                facade = RuntimeBackingSpec.FacadeForwarders(
+                    forwarders = [
+                        RuntimeBackingSpec.Forwarder(
+                            name = NES("total"),
+                            descriptor = Descriptor("(Lscala/collection/immutable/Seq;)I"),
+                            hostInternalName = JvmInternalName("kettle/sample/PrimitivesKt"),
+                            hostIsStatic = true,
+                            hostDescriptor = Descriptor("($arrayDescriptor)I"),
+                            varargElementInternalName = JvmInternalName(arrayDescriptor),
+                        ),
+                    ],
+                    defaultForwarders = [],
+                ),
+            )
+            val hostBytes = stubPrimitiveVarargHostBytes(arrayDescriptor)
+            val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
+                ifOrNull(host == JvmInternalName("kettle/sample/PrimitivesKt")) { hostBytes }
+            }
+            result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
+            withClue(arrayDescriptor) {
+                result.value.skippedMembers.shouldBeEmpty()
+                val newArrayTypes = mutableListOf<String>()
+                val reader = org.objectweb.asm.ClassReader(result.value.moduleBytes)
+                reader.accept(
+                    object : org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                        override fun visitMethod(
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            exceptions: Array<out String>?,
+                        ) = object : org.objectweb.asm.MethodVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                            override fun visitIntInsn(opcode: Int, operand: Int) {
+                                if (opcode == org.objectweb.asm.Opcodes.NEWARRAY) newArrayTypes += "NEWARRAY"
+                            }
+
+                            override fun visitTypeInsn(opcode: Int, type: String) {
+                                if (opcode == org.objectweb.asm.Opcodes.ANEWARRAY) newArrayTypes += type
+                            }
+                        }
+                    },
+                    0,
+                )
+                newArrayTypes shouldEqual listOf(component)
+
+                val verifyOutput = StringWriter()
+                CheckClassAdapter.verify(reader, false, PrintWriter(verifyOutput))
+                verifyOutput.toString().shouldBeBlank()
+            }
+        }
+    }
+
     // ---- a disambiguated colliding vararg pair is emitted under two distinct facade names ----
 
     /**
@@ -1137,15 +1280,15 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/MergeKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/MergeKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             for (descriptor in ["([Ljava/lang/String;)I", "([Lkotlin/Pair;)I"]) {
                 with(
                     visitMethod(
                         AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL or AccessFlag.VARARGS,
                         NES("merge"),
-                        NES(descriptor),
+                        Descriptor(descriptor),
                     ).shouldNotBeNull(),
                 ) {
                     visitCode()
@@ -1162,22 +1305,22 @@ class ModuleFacadeRuntimeBackingTest {
 
     private fun mergeStringForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
         name = NES($$"merge$vararg$String"),
-        descriptor = NES("(Lscala/collection/immutable/Seq;)I"),
-        hostInternalName = NES("kettle/sample/MergeKt"),
+        descriptor = Descriptor("(Lscala/collection/immutable/Seq;)I"),
+        hostInternalName = JvmInternalName("kettle/sample/MergeKt"),
         hostIsStatic = true,
         hostName = NES("merge"),
-        hostDescriptor = NES("([Ljava/lang/String;)I"),
-        varargElementInternalName = NES("java/lang/String"),
+        hostDescriptor = Descriptor("([Ljava/lang/String;)I"),
+        varargElementInternalName = JvmInternalName("java/lang/String"),
     )
 
     private fun mergePairForwarder(): RuntimeBackingSpec.Forwarder = RuntimeBackingSpec.Forwarder(
         name = NES($$"merge$vararg$Pair"),
-        descriptor = NES("(Lscala/collection/immutable/Seq;)I"),
-        hostInternalName = NES("kettle/sample/MergeKt"),
+        descriptor = Descriptor("(Lscala/collection/immutable/Seq;)I"),
+        hostInternalName = JvmInternalName("kettle/sample/MergeKt"),
         hostIsStatic = true,
         hostName = NES("merge"),
-        hostDescriptor = NES("([Lkotlin/Pair;)I"),
-        varargElementInternalName = NES("kotlin/Pair"),
+        hostDescriptor = Descriptor("([Lkotlin/Pair;)I"),
+        varargElementInternalName = JvmInternalName("kotlin/Pair"),
     )
 
     @Test
@@ -1185,8 +1328,8 @@ class ModuleFacadeRuntimeBackingTest {
         @TempDir tmp: Path,
     ) {
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/Merge$package"),
-            moduleInternalName = NES($$"kettle/sample/Merge$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/Merge$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Merge$package$"),
             simpleName = NES("Merge"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [mergeStringForwarder(), mergePairForwarder()],
@@ -1195,37 +1338,37 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val hostBytes = stubMergeKtBytes()
         val result = ModuleFacadeRuntimeBacking.apply(spec) { host ->
-            ifOrNull(host == NES("kettle/sample/MergeKt")) { hostBytes }
+            ifOrNull(host == JvmInternalName("kettle/sample/MergeKt")) { hostBytes }
         }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
         val facts = ClassFileFacts.read(result.value.moduleBytes)
-        facts.methods.filter { it.name == "merge" }.shouldBeEmpty()
-        val mergeString = facts.methods.single { it.name == $$"merge$vararg$String" }
-        mergeString.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
-        val mergePair = facts.methods.single { it.name == $$"merge$vararg$Pair" }
-        mergePair.descriptor shouldBe "(Lscala/collection/immutable/Seq;)I"
+        facts.methods.filter { it.name == NES("merge") }.shouldBeEmpty()
+        val mergeString = facts.methods.single { it.name == NES($$"merge$vararg$String") }
+        mergeString.descriptor shouldEqual Descriptor("(Lscala/collection/immutable/Seq;)I")
+        val mergePair = facts.methods.single { it.name == NES($$"merge$vararg$Pair") }
+        mergePair.descriptor shouldEqual Descriptor("(Lscala/collection/immutable/Seq;)I")
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val refs = ClassFileFacts.referencesFrom(tmp, "")
         refs.shouldExist {
             it.kind == RefKind.METHOD &&
-                it.ownerInternalName == "kettle/sample/MergeKt" &&
-                it.name == "merge" &&
-                it.descriptor == "([Ljava/lang/String;)I"
+                it.ownerInternalName == JvmInternalName("kettle/sample/MergeKt") &&
+                it.name == NES("merge") &&
+                it.descriptor == Descriptor("([Ljava/lang/String;)I")
         }
         refs.shouldExist {
             it.kind == RefKind.METHOD &&
-                it.ownerInternalName == "kettle/sample/MergeKt" &&
-                it.name == "merge" &&
-                it.descriptor == "([Lkotlin/Pair;)I"
+                it.ownerInternalName == JvmInternalName("kettle/sample/MergeKt") &&
+                it.name == NES("merge") &&
+                it.descriptor == Descriptor("([Lkotlin/Pair;)I")
         }
         refs.shouldExist {
             it.kind == RefKind.INTERFACE_METHOD &&
-                it.ownerInternalName == "scala/collection/immutable/Seq" &&
-                it.name == "copyToArray" &&
-                it.descriptor == "(Ljava/lang/Object;)I"
+                it.ownerInternalName == JvmInternalName("scala/collection/immutable/Seq") &&
+                it.name == NES("copyToArray") &&
+                it.descriptor == Descriptor("(Ljava/lang/Object;)I")
         }
 
         val verifyOutput = StringWriter()
@@ -1255,17 +1398,17 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC,
-            NES("kettle/sample/Meta"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/Meta"),
+            superName = JvmInternalName("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
@@ -1281,24 +1424,24 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC,
-            NES("kettle/sample/Fn"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/Fn"),
+            superName = JvmInternalName("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
-        with(visitMethod(AccessFlag.PUBLIC, NES("tag"), NES("()Ljava/lang/String;")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("tag"), Descriptor("()Ljava/lang/String;")).shouldNotBeNull()) {
             visitCode()
             visitLdcInsn("fn-tag")
             visitInsn(Opcode.ARETURN)
@@ -1316,51 +1459,51 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC,
-            NES("kettle/sample/SpecRoot"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/SpecRoot"),
+            superName = JvmInternalName("java/lang/Object"),
         )
         visitField(
             AccessFlag.PRIVATE or AccessFlag.FINAL,
             NES("location"),
-            NES("Ljava/lang/String;"),
+            Descriptor("Ljava/lang/String;"),
         )
         visitField(
             AccessFlag.PRIVATE or AccessFlag.FINAL,
             NES("meta"),
-            NES("Lkettle/sample/Meta;"),
+            Descriptor("Lkettle/sample/Meta;"),
         )
 
         with(
             visitMethod(
                 AccessFlag.PUBLIC,
                 NES("<init>"),
-                NES("(Ljava/lang/String;Lkettle/sample/Meta;)V"),
+                Descriptor("(Ljava/lang/String;Lkettle/sample/Meta;)V"),
             ).shouldNotBeNull(),
         ) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitVarInsn(Opcode.ALOAD, 0)
             visitVarInsn(Opcode.ALOAD, 1)
             visitFieldInsn(
                 Opcode.PUTFIELD,
-                NES("kettle/sample/SpecRoot"),
+                JvmInternalName("kettle/sample/SpecRoot"),
                 NES("location"),
-                NES("Ljava/lang/String;"),
+                Descriptor("Ljava/lang/String;"),
             )
             visitVarInsn(Opcode.ALOAD, 0)
             visitVarInsn(Opcode.ALOAD, 2)
             visitFieldInsn(
                 Opcode.PUTFIELD,
-                NES("kettle/sample/SpecRoot"),
+                JvmInternalName("kettle/sample/SpecRoot"),
                 NES("meta"),
-                NES("Lkettle/sample/Meta;"),
+                Descriptor("Lkettle/sample/Meta;"),
             )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
@@ -1371,16 +1514,16 @@ class ModuleFacadeRuntimeBackingTest {
             visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("getLocation"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
             ).shouldNotBeNull(),
         ) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitFieldInsn(
                 Opcode.GETFIELD,
-                NES("kettle/sample/SpecRoot"),
+                JvmInternalName("kettle/sample/SpecRoot"),
                 NES("location"),
-                NES("Ljava/lang/String;"),
+                Descriptor("Ljava/lang/String;"),
             )
             visitInsn(Opcode.ARETURN)
             visitMaxs(0, 0)
@@ -1391,16 +1534,16 @@ class ModuleFacadeRuntimeBackingTest {
             visitMethod(
                 AccessFlag.PROTECTED or AccessFlag.FINAL,
                 NES("getParamMeta"),
-                NES("()Lkettle/sample/Meta;"),
+                Descriptor("()Lkettle/sample/Meta;"),
             ).shouldNotBeNull(),
         ) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitFieldInsn(
                 Opcode.GETFIELD,
-                NES("kettle/sample/SpecRoot"),
+                JvmInternalName("kettle/sample/SpecRoot"),
                 NES("meta"),
-                NES("Lkettle/sample/Meta;"),
+                Descriptor("Lkettle/sample/Meta;"),
             )
             visitInsn(Opcode.ARETURN)
             visitMaxs(0, 0)
@@ -1425,20 +1568,20 @@ class ModuleFacadeRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC,
-                NES("kettle/sample/SpecBase"),
-                superName = NES("kettle/sample/SpecRoot"),
+                JvmInternalName("kettle/sample/SpecBase"),
+                superName = JvmInternalName("kettle/sample/SpecRoot"),
             )
             visitField(
                 AccessFlag.PRIVATE or AccessFlag.FINAL,
                 NES("fn"),
-                NES("Lkettle/sample/Fn;"),
+                Descriptor("Lkettle/sample/Fn;"),
             )
 
             with(
                 visitMethod(
                     AccessFlag.PUBLIC,
                     NES("<init>"),
-                    NES("(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"),
+                    Descriptor("(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -1447,18 +1590,18 @@ class ModuleFacadeRuntimeBackingTest {
                 visitVarInsn(Opcode.ALOAD, 2)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("kettle/sample/SpecRoot"),
+                    JvmInternalName("kettle/sample/SpecRoot"),
                     NES("<init>"),
-                    NES("(Ljava/lang/String;Lkettle/sample/Meta;)V"),
+                    Descriptor("(Ljava/lang/String;Lkettle/sample/Meta;)V"),
                     false,
                 )
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitVarInsn(Opcode.ALOAD, 3)
                 visitFieldInsn(
                     Opcode.PUTFIELD,
-                    NES("kettle/sample/SpecBase"),
+                    JvmInternalName("kettle/sample/SpecBase"),
                     NES("fn"),
-                    NES("Lkettle/sample/Fn;"),
+                    Descriptor("Lkettle/sample/Fn;"),
                 )
                 visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
@@ -1470,7 +1613,7 @@ class ModuleFacadeRuntimeBackingTest {
                     visitMethod(
                         AccessFlag.PUBLIC,
                         NES("<init>"),
-                        NES("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"),
+                        Descriptor("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"),
                     ).shouldNotBeNull(),
                 ) {
                     visitCode()
@@ -1481,7 +1624,7 @@ class ModuleFacadeRuntimeBackingTest {
                 }
             }
             if (extraCtor == ExtraCtor.PLAIN) {
-                with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+                with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
                     visitCode()
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitInsn(Opcode.RETURN)
@@ -1499,7 +1642,7 @@ class ModuleFacadeRuntimeBackingTest {
                     visitMethod(
                         AccessFlag.PUBLIC,
                         NES("<init>"),
-                        NES(
+                        Descriptor(
                             "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;ILkotlin/jvm/internal/DefaultConstructorMarker;)V",
                         ),
                     ).shouldNotBeNull(),
@@ -1510,9 +1653,9 @@ class ModuleFacadeRuntimeBackingTest {
                     visitInsn(Opcode.ACONST_NULL)
                     visitMethodInsn(
                         Opcode.INVOKESPECIAL,
-                        NES("kettle/sample/SpecRoot"),
+                        JvmInternalName("kettle/sample/SpecRoot"),
                         NES("<init>"),
-                        NES("(Ljava/lang/String;Lkettle/sample/Meta;)V"),
+                        Descriptor("(Ljava/lang/String;Lkettle/sample/Meta;)V"),
                         false,
                     )
                     visitInsn(Opcode.RETURN)
@@ -1530,7 +1673,7 @@ class ModuleFacadeRuntimeBackingTest {
                     visitMethod(
                         AccessFlag.PUBLIC,
                         NES("<init>"),
-                        NES("(Ljava/lang/String;Lkettle/sample/Meta;)V"),
+                        Descriptor("(Ljava/lang/String;Lkettle/sample/Meta;)V"),
                     ).shouldNotBeNull(),
                 ) {
                     visitCode()
@@ -1542,9 +1685,9 @@ class ModuleFacadeRuntimeBackingTest {
                     visitInsn(Opcode.ACONST_NULL)
                     visitMethodInsn(
                         Opcode.INVOKESPECIAL,
-                        NES("kettle/sample/SpecBase"),
+                        JvmInternalName("kettle/sample/SpecBase"),
                         NES("<init>"),
-                        NES(
+                        Descriptor(
                             "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;ILkotlin/jvm/internal/DefaultConstructorMarker;)V",
                         ),
                         false,
@@ -1560,16 +1703,16 @@ class ModuleFacadeRuntimeBackingTest {
                     visitMethod(
                         AccessFlag.PUBLIC or AccessFlag.STATIC,
                         NES($$"access$getFn$p"),
-                        NES("(Lkettle/sample/SpecBase;)Lkettle/sample/Fn;"),
+                        Descriptor("(Lkettle/sample/SpecBase;)Lkettle/sample/Fn;"),
                     ).shouldNotBeNull(),
                 ) {
                     visitCode()
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitFieldInsn(
                         Opcode.GETFIELD,
-                        NES("kettle/sample/SpecBase"),
+                        JvmInternalName("kettle/sample/SpecBase"),
                         NES("fn"),
-                        NES("Lkettle/sample/Fn;"),
+                        Descriptor("Lkettle/sample/Fn;"),
                     )
                     visitInsn(Opcode.ARETURN)
                     visitMaxs(0, 0)
@@ -1581,68 +1724,68 @@ class ModuleFacadeRuntimeBackingTest {
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.FINAL,
                     NES("describe"),
-                    NES("()Ljava/lang/String;"),
+                    Descriptor("()Ljava/lang/String;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
-                visitTypeInsn(Opcode.NEW, NES("java/lang/StringBuilder"))
+                visitTypeInsn(Opcode.NEW, JvmInternalName("java/lang/StringBuilder"))
                 visitInsn(Opcode.DUP)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/StringBuilder"),
+                    JvmInternalName("java/lang/StringBuilder"),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    NES("kettle/sample/SpecRoot"),
+                    JvmInternalName("kettle/sample/SpecRoot"),
                     NES("getLocation"),
-                    NES("()Ljava/lang/String;"),
+                    Descriptor("()Ljava/lang/String;"),
                     false,
                 )
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    NES("java/lang/StringBuilder"),
+                    JvmInternalName("java/lang/StringBuilder"),
                     NES("append"),
-                    NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+                    Descriptor("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
                     false,
                 )
                 visitLdcInsn("/")
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    NES("java/lang/StringBuilder"),
+                    JvmInternalName("java/lang/StringBuilder"),
                     NES("append"),
-                    NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+                    Descriptor("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
                     false,
                 )
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitFieldInsn(
                     Opcode.GETFIELD,
-                    NES("kettle/sample/SpecBase"),
+                    JvmInternalName("kettle/sample/SpecBase"),
                     NES("fn"),
-                    NES("Lkettle/sample/Fn;"),
+                    Descriptor("Lkettle/sample/Fn;"),
                 )
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    NES("kettle/sample/Fn"),
+                    JvmInternalName("kettle/sample/Fn"),
                     NES("tag"),
-                    NES("()Ljava/lang/String;"),
+                    Descriptor("()Ljava/lang/String;"),
                     false,
                 )
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    NES("java/lang/StringBuilder"),
+                    JvmInternalName("java/lang/StringBuilder"),
                     NES("append"),
-                    NES("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
+                    Descriptor("(Ljava/lang/String;)Ljava/lang/StringBuilder;"),
                     false,
                 )
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    NES("java/lang/StringBuilder"),
+                    JvmInternalName("java/lang/StringBuilder"),
                     NES("toString"),
-                    NES("()Ljava/lang/String;"),
+                    Descriptor("()Ljava/lang/String;"),
                     false,
                 )
                 visitInsn(Opcode.ARETURN)
@@ -1660,42 +1803,42 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            NES("kettle/sample/Q"),
-            superName = NES("kettle/sample/SpecBase"),
+            JvmInternalName("kettle/sample/Q"),
+            superName = JvmInternalName("kettle/sample/SpecBase"),
         )
         visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
             NES("INSTANCE"),
-            NES("Lkettle/sample/Q;"),
+            Descriptor("Lkettle/sample/Q;"),
         )
 
-        with(visitMethod(AccessFlag.PRIVATE, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PRIVATE, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitLdcInsn("query")
-            visitTypeInsn(Opcode.NEW, NES("kettle/sample/Meta"))
+            visitTypeInsn(Opcode.NEW, JvmInternalName("kettle/sample/Meta"))
             visitInsn(Opcode.DUP)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("kettle/sample/Meta"),
+                JvmInternalName("kettle/sample/Meta"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
-            visitTypeInsn(Opcode.NEW, NES("kettle/sample/Fn"))
+            visitTypeInsn(Opcode.NEW, JvmInternalName("kettle/sample/Fn"))
             visitInsn(Opcode.DUP)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("kettle/sample/Fn"),
+                JvmInternalName("kettle/sample/Fn"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("kettle/sample/SpecBase"),
+                JvmInternalName("kettle/sample/SpecBase"),
                 NES("<init>"),
-                NES("(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"),
+                Descriptor("(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
@@ -1703,22 +1846,22 @@ class ModuleFacadeRuntimeBackingTest {
             visitEnd()
         }
 
-        with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.STATIC, NES("<clinit>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
-            visitTypeInsn(Opcode.NEW, NES("kettle/sample/Q"))
+            visitTypeInsn(Opcode.NEW, JvmInternalName("kettle/sample/Q"))
             visitInsn(Opcode.DUP)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("kettle/sample/Q"),
+                JvmInternalName("kettle/sample/Q"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitFieldInsn(
                 Opcode.PUTSTATIC,
-                NES("kettle/sample/Q"),
+                JvmInternalName("kettle/sample/Q"),
                 NES("INSTANCE"),
-                NES("Lkettle/sample/Q;"),
+                Descriptor("Lkettle/sample/Q;"),
             )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
@@ -1745,10 +1888,10 @@ class ModuleFacadeRuntimeBackingTest {
     )
 
     private fun specQSpec() = RuntimeBackingSpec.ModuleFacade(
-        rootInternalName = NES("kettle/sample/Q"),
-        moduleInternalName = NES("kettle/sample/Q$"),
+        rootInternalName = JvmInternalName("kettle/sample/Q"),
+        moduleInternalName = JvmInternalName("kettle/sample/Q$"),
         simpleName = NES("Q"),
-        parentInternalName = NES("kettle/sample/SpecBase"),
+        parentInternalName = JvmInternalName("kettle/sample/SpecBase"),
         facade = RuntimeBackingSpec.FacadeForwarders(
             forwarders = [],
             defaultForwarders = [],
@@ -1766,7 +1909,7 @@ class ModuleFacadeRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
@@ -1774,9 +1917,9 @@ class ModuleFacadeRuntimeBackingTest {
                     return object : MethodVisitor(APIVersion.ASM9) {
                         override fun visitMethodInsn(
                             opcode: Opcode,
-                            owner: NonEmptyString,
+                            owner: JvmInternalName,
                             name: NonEmptyString,
-                            descriptor: NonEmptyString,
+                            descriptor: Descriptor,
                             isInterface: Boolean,
                         ) {
                             if (opcode == Opcode.INVOKESPECIAL && name.toString() == "<init>") {
@@ -1800,7 +1943,7 @@ class ModuleFacadeRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
@@ -1808,9 +1951,9 @@ class ModuleFacadeRuntimeBackingTest {
                     return object : MethodVisitor(APIVersion.ASM9) {
                         override fun visitMethodInsn(
                             opcode: Opcode,
-                            owner: NonEmptyString,
+                            owner: JvmInternalName,
                             name: NonEmptyString,
-                            descriptor: NonEmptyString,
+                            descriptor: Descriptor,
                             isInterface: Boolean,
                         ) {
                             insns += "$owner.$name"
@@ -1832,7 +1975,7 @@ class ModuleFacadeRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
-        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName JvmInternalName("kettle/sample/SpecBase")
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
@@ -1863,10 +2006,10 @@ class ModuleFacadeRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
-        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName JvmInternalName("kettle/sample/SpecBase")
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        owner shouldBe "kettle/sample/SpecBase"
-        descriptor shouldBe "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
+        owner shouldEqual "kettle/sample/SpecBase"
+        descriptor shouldEqual "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
@@ -1897,10 +2040,10 @@ class ModuleFacadeRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
-        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName JvmInternalName("kettle/sample/SpecBase")
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        owner shouldBe "kettle/sample/SpecBase"
-        descriptor shouldBe "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
+        owner shouldEqual "kettle/sample/SpecBase"
+        descriptor shouldEqual "(Ljava/lang/String;Lkettle/sample/Meta;Lkettle/sample/Fn;)V"
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
@@ -1921,8 +2064,8 @@ class ModuleFacadeRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        owner shouldBe "kettle/sample/SpecBase"
-        descriptor shouldBe "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
+        owner shouldEqual "kettle/sample/SpecBase"
+        descriptor shouldEqual "(Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
     }
 
     @Test
@@ -1932,8 +2075,8 @@ class ModuleFacadeRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
 
         val (owner, descriptor) = superInitCallOf(result.value.moduleBytes)
-        owner shouldBe "kettle/sample/SpecBase"
-        descriptor shouldBe "()V"
+        owner shouldEqual "kettle/sample/SpecBase"
+        descriptor shouldEqual "()V"
     }
 
     /** `kettle/sample/AmbigParent` -- ONE accessible arguments-taking ctor, `(Ljava/lang/String;)V`. */
@@ -1941,17 +2084,17 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC,
-            NES("kettle/sample/AmbigParent"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/AmbigParent"),
+            superName = JvmInternalName("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("(Ljava/lang/String;)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
@@ -1969,20 +2112,20 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            NES("kettle/sample/AmbigHost"),
-            superName = NES("kettle/sample/AmbigParent"),
+            JvmInternalName("kettle/sample/AmbigHost"),
+            superName = JvmInternalName("kettle/sample/AmbigParent"),
         )
         visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
             NES("INSTANCE"),
-            NES("Lkettle/sample/AmbigHost;"),
+            Descriptor("Lkettle/sample/AmbigHost;"),
         )
         for (name in ["getA", "getB"]) {
             with(
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.FINAL,
                     NES(name),
-                    NES("()Ljava/lang/String;"),
+                    Descriptor("()Ljava/lang/String;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -2005,10 +2148,10 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/AmbigHost" to ambigHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/AmbigHost"),
-            moduleInternalName = NES("kettle/sample/AmbigHost$"),
+            rootInternalName = JvmInternalName("kettle/sample/AmbigHost"),
+            moduleInternalName = JvmInternalName("kettle/sample/AmbigHost$"),
             simpleName = NES("AmbigHost"),
-            parentInternalName = NES("kettle/sample/AmbigParent"),
+            parentInternalName = JvmInternalName("kettle/sample/AmbigParent"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -2016,7 +2159,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
-        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName JvmInternalName("java/lang/Object")
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.AmbigHost$")
@@ -2029,19 +2172,19 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC,
-            NES("kettle/sample/LonelyParent"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/LonelyParent"),
+            superName = JvmInternalName("java/lang/Object"),
         )
         with(
-            visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Lkettle/sample/Unmatched;)V")).shouldNotBeNull(),
+            visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("(Lkettle/sample/Unmatched;)V")).shouldNotBeNull(),
         ) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
@@ -2059,19 +2202,19 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            NES("kettle/sample/LonelyHost"),
-            superName = NES("kettle/sample/LonelyParent"),
+            JvmInternalName("kettle/sample/LonelyHost"),
+            superName = JvmInternalName("kettle/sample/LonelyParent"),
         )
         visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
             NES("INSTANCE"),
-            NES("Lkettle/sample/LonelyHost;"),
+            Descriptor("Lkettle/sample/LonelyHost;"),
         )
         with(
             visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("getLocation"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
             ).shouldNotBeNull(),
         ) {
             visitCode()
@@ -2093,10 +2236,10 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/LonelyHost" to lonelyHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/LonelyHost"),
-            moduleInternalName = NES("kettle/sample/LonelyHost$"),
+            rootInternalName = JvmInternalName("kettle/sample/LonelyHost"),
+            moduleInternalName = JvmInternalName("kettle/sample/LonelyHost$"),
             simpleName = NES("LonelyHost"),
-            parentInternalName = NES("kettle/sample/LonelyParent"),
+            parentInternalName = JvmInternalName("kettle/sample/LonelyParent"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -2104,7 +2247,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
-        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName JvmInternalName("java/lang/Object")
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.LonelyHost$")
@@ -2118,17 +2261,17 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.ABSTRACT,
-            NES("kettle/sample/AbstractParent"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/AbstractParent"),
+            superName = JvmInternalName("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("(Ljava/lang/String;)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
@@ -2144,19 +2287,19 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            NES("kettle/sample/AbstractHost"),
-            superName = NES("kettle/sample/AbstractParent"),
+            JvmInternalName("kettle/sample/AbstractHost"),
+            superName = JvmInternalName("kettle/sample/AbstractParent"),
         )
         visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
             NES("INSTANCE"),
-            NES("Lkettle/sample/AbstractHost;"),
+            Descriptor("Lkettle/sample/AbstractHost;"),
         )
         with(
             visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("getLocation"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
             ).shouldNotBeNull(),
         ) {
             visitCode()
@@ -2178,10 +2321,10 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/AbstractHost" to abstractHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/AbstractHost"),
-            moduleInternalName = NES("kettle/sample/AbstractHost$"),
+            rootInternalName = JvmInternalName("kettle/sample/AbstractHost"),
+            moduleInternalName = JvmInternalName("kettle/sample/AbstractHost$"),
             simpleName = NES("AbstractHost"),
-            parentInternalName = NES("kettle/sample/AbstractParent"),
+            parentInternalName = JvmInternalName("kettle/sample/AbstractParent"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -2189,7 +2332,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
-        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName JvmInternalName("java/lang/Object")
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.AbstractHost$")
@@ -2203,17 +2346,17 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC,
-            NES("kettle/sample/SoloParent"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/SoloParent"),
+            superName = JvmInternalName("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("(Ljava/lang/String;)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
@@ -2230,10 +2373,10 @@ class ModuleFacadeRuntimeBackingTest {
     ) {
         val fixtures = mapOf("kettle/sample/SoloParent" to soloParentBytes())
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES($$"kettle/sample/NoSingleton$package"),
-            moduleInternalName = NES($$"kettle/sample/NoSingleton$package$"),
+            rootInternalName = JvmInternalName($$"kettle/sample/NoSingleton$package"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/NoSingleton$package$"),
             simpleName = NES("NoSingleton"),
-            parentInternalName = NES("kettle/sample/SoloParent"),
+            parentInternalName = JvmInternalName("kettle/sample/SoloParent"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -2241,7 +2384,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
-        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName JvmInternalName("java/lang/Object")
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass($$"kettle.sample.NoSingleton$package$")
@@ -2254,17 +2397,17 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC,
-            NES("kettle/sample/MultiCtorParent"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/MultiCtorParent"),
+            superName = JvmInternalName("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/lang/String;)V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("(Ljava/lang/String;)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
@@ -2272,14 +2415,14 @@ class ModuleFacadeRuntimeBackingTest {
             visitEnd()
         }
 
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(I)V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("(I)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
@@ -2298,19 +2441,19 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            NES("kettle/sample/MultiCtorHost"),
-            superName = NES("kettle/sample/MultiCtorParent"),
+            JvmInternalName("kettle/sample/MultiCtorHost"),
+            superName = JvmInternalName("kettle/sample/MultiCtorParent"),
         )
         visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
             NES("INSTANCE"),
-            NES("Lkettle/sample/MultiCtorHost;"),
+            Descriptor("Lkettle/sample/MultiCtorHost;"),
         )
         with(
             visitMethod(
                 AccessFlag.PUBLIC or AccessFlag.FINAL,
                 NES("getLocation"),
-                NES("()Ljava/lang/String;"),
+                Descriptor("()Ljava/lang/String;"),
             ).shouldNotBeNull(),
         ) {
             visitCode()
@@ -2332,10 +2475,10 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/MultiCtorHost" to multiCtorHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/MultiCtorHost"),
-            moduleInternalName = NES("kettle/sample/MultiCtorHost$"),
+            rootInternalName = JvmInternalName("kettle/sample/MultiCtorHost"),
+            moduleInternalName = JvmInternalName("kettle/sample/MultiCtorHost$"),
             simpleName = NES("MultiCtorHost"),
-            parentInternalName = NES("kettle/sample/MultiCtorParent"),
+            parentInternalName = JvmInternalName("kettle/sample/MultiCtorParent"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -2343,7 +2486,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
-        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName JvmInternalName("java/lang/Object")
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.MultiCtorHost$")
@@ -2365,7 +2508,7 @@ class ModuleFacadeRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
 
-        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "kettle/sample/SpecBase"
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName JvmInternalName("kettle/sample/SpecBase")
 
         fixtures.forEach { (name, bytes) -> write(tmp, name, bytes) }
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
@@ -2402,19 +2545,19 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC,
-            NES("kettle/sample/TwinParent"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/TwinParent"),
+            superName = JvmInternalName("java/lang/Object"),
         )
-        visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("a"), NES("Ljava/util/List;"))
-        visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("b"), NES("Ljava/util/List;"))
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(Ljava/util/List;)V")).shouldNotBeNull()) {
+        visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("a"), Descriptor("Ljava/util/List;"))
+        visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("b"), Descriptor("Ljava/util/List;"))
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("(Ljava/util/List;)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
@@ -2430,13 +2573,13 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            NES("kettle/sample/TwinHost"),
-            superName = NES("kettle/sample/TwinParent"),
+            JvmInternalName("kettle/sample/TwinHost"),
+            superName = JvmInternalName("kettle/sample/TwinParent"),
         )
         visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
             NES("INSTANCE"),
-            NES("Lkettle/sample/TwinHost;"),
+            Descriptor("Lkettle/sample/TwinHost;"),
         )
         visitEnd()
         toByteArray()
@@ -2451,10 +2594,10 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/TwinHost" to twinHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/TwinHost"),
-            moduleInternalName = NES("kettle/sample/TwinHost$"),
+            rootInternalName = JvmInternalName("kettle/sample/TwinHost"),
+            moduleInternalName = JvmInternalName("kettle/sample/TwinHost$"),
             simpleName = NES("TwinHost"),
-            parentInternalName = NES("kettle/sample/TwinParent"),
+            parentInternalName = JvmInternalName("kettle/sample/TwinParent"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -2462,7 +2605,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
-        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName JvmInternalName("java/lang/Object")
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.TwinHost$")
@@ -2476,18 +2619,18 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC,
-            NES("kettle/sample/PrimParent"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/PrimParent"),
+            superName = JvmInternalName("java/lang/Object"),
         )
-        visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("n"), NES("I"))
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("(I)V")).shouldNotBeNull()) {
+        visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("n"), Descriptor("I"))
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("(I)V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
@@ -2503,13 +2646,13 @@ class ModuleFacadeRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL,
-            NES("kettle/sample/PrimHost"),
-            superName = NES("kettle/sample/PrimParent"),
+            JvmInternalName("kettle/sample/PrimHost"),
+            superName = JvmInternalName("kettle/sample/PrimParent"),
         )
         visitField(
             AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
             NES("INSTANCE"),
-            NES("Lkettle/sample/PrimHost;"),
+            Descriptor("Lkettle/sample/PrimHost;"),
         )
         visitEnd()
         toByteArray()
@@ -2524,10 +2667,10 @@ class ModuleFacadeRuntimeBackingTest {
             "kettle/sample/PrimHost" to primHostBytes(),
         )
         val spec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/PrimHost"),
-            moduleInternalName = NES("kettle/sample/PrimHost$"),
+            rootInternalName = JvmInternalName("kettle/sample/PrimHost"),
+            moduleInternalName = JvmInternalName("kettle/sample/PrimHost$"),
             simpleName = NES("PrimHost"),
-            parentInternalName = NES("kettle/sample/PrimParent"),
+            parentInternalName = JvmInternalName("kettle/sample/PrimParent"),
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -2535,7 +2678,7 @@ class ModuleFacadeRuntimeBackingTest {
         )
         val result = ModuleFacadeRuntimeBacking.apply(spec) { fixtures[it.toString()] }
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
-        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName "java/lang/Object"
+        ClassFileFacts.read(result.value.moduleBytes) shouldHaveSuperName JvmInternalName("java/lang/Object")
 
         write(tmp, spec.moduleInternalName.shouldNotBeNull().toString(), result.value.moduleBytes)
         val moduleClass = classpathLoader(tmp).loadClass("kettle.sample.PrimHost$")

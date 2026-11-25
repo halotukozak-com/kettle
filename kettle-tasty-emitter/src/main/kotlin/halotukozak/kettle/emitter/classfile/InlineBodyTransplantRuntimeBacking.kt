@@ -8,6 +8,8 @@ import halotukozak.kettle.emitter.asm.FrameType
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume
@@ -39,8 +41,8 @@ internal object InlineBodyTransplantRuntimeBacking {
     private fun findPrivateInstanceMethod(
         classBytes: ByteArray,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
+        descriptor: Descriptor,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): CapturingMethodVisitor? {
         var captured: CapturingMethodVisitor? = null
         val wantedName = name
@@ -50,7 +52,7 @@ internal object InlineBodyTransplantRuntimeBacking {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? = nullable {
@@ -70,10 +72,10 @@ internal object InlineBodyTransplantRuntimeBacking {
      *  with [descriptor]. Reads fresh every call -- transplant targets are rare, a dedicated cache would be
      *  premature. */
     internal fun isPublicMember(
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
-        owner: NonEmptyString,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        owner: JvmInternalName,
         name: NonEmptyString,
-        descriptor: NonEmptyString,
+        descriptor: Descriptor,
         isField: Boolean,
     ): Boolean {
         val bytes = hostClassBytes(owner) ?: return false
@@ -102,7 +104,7 @@ internal object InlineBodyTransplantRuntimeBacking {
      * accepted instruction as a replay closure in [ops], or setting [rejected] the first time an instruction
      * falls outside the safety whitelist the object KDoc describes.
      */
-    private class CapturingMethodVisitor(private val hostClassBytes: (NonEmptyString) -> ByteArray?) :
+    private class CapturingMethodVisitor(private val hostClassBytes: (JvmInternalName) -> ByteArray?) :
         MethodVisitor(APIVersion.ASM9) {
         val ops = mutableListOf<(MethodVisitor) -> Unit>()
         var rejected: String? = null
@@ -166,7 +168,7 @@ internal object InlineBodyTransplantRuntimeBacking {
 
         override fun visitLdcInsn(value: Any?) = track { it.visitLdcInsn(value) }
 
-        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) = if (opcode == Opcode.NEW) {
+        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) = if (opcode == Opcode.NEW) {
             reject("allocates a new $typeName -- object-construction transplant is out of this mechanism's scope")
         } else {
             track { it.visitTypeInsn(opcode, typeName) }
@@ -174,41 +176,45 @@ internal object InlineBodyTransplantRuntimeBacking {
 
         override fun visitFieldInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
         ) = when {
-            opcode != Opcode.GETSTATIC && opcode != Opcode.PUTSTATIC -> {
-                reject("accesses instance field $owner.$name -- no safe receiver to read/write it on")
-            }
+            opcode != Opcode.GETSTATIC && opcode != Opcode.PUTSTATIC -> reject(
+                "accesses instance field $owner.$name -- no safe receiver to read/write it on",
+            )
 
-            !isPublicMember(hostClassBytes, owner, name, descriptor, isField = true) -> {
-                reject("reads/writes non-public field $owner.$name:$descriptor")
-            }
+            !isPublicMember(
+                hostClassBytes,
+                owner,
+                name,
+                descriptor,
+                isField = true,
+            ) -> reject("reads/writes non-public field $owner.$name:$descriptor")
 
-            else -> {
-                track { it.visitFieldInsn(opcode, owner, name, descriptor) }
-            }
+            else -> track { it.visitFieldInsn(opcode, owner, name, descriptor) }
         }
 
         override fun visitMethodInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             isInterface: Boolean,
         ) = when {
-            opcode == Opcode.INVOKESPECIAL -> {
-                reject("invokespecial $owner.$name$descriptor -- constructor/private/super calls are out of scope")
-            }
+            opcode == Opcode.INVOKESPECIAL -> reject(
+                "invokespecial $owner.$name$descriptor -- constructor/private/super calls are out of scope",
+            )
 
-            !isPublicMember(hostClassBytes, owner, name, descriptor, isField = false) -> {
-                reject("calls non-public target $owner.$name$descriptor")
-            }
+            !isPublicMember(
+                hostClassBytes,
+                owner,
+                name,
+                descriptor,
+                isField = false,
+            ) -> reject("calls non-public target $owner.$name$descriptor")
 
-            else -> {
-                track { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
-            }
+            else -> track { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
         }
 
         override fun visitJumpInsn(opcode: Opcode, label: Label) = track { it.visitJumpInsn(opcode, label) }
@@ -233,12 +239,12 @@ internal object InlineBodyTransplantRuntimeBacking {
 
         override fun visitInvokeDynamicInsn(
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             bootstrapMethodHandle: Handle?,
             vararg bootstrapMethodArguments: Any?,
         ) = reject("invokedynamic $name$descriptor -- not supported by this transplant mechanism")
 
-        override fun visitMultiANewArrayInsn(descriptor: NonEmptyString, numDimensions: Int) =
+        override fun visitMultiANewArrayInsn(descriptor: Descriptor, numDimensions: Int) =
             reject("multianewarray $descriptor -- not supported by this transplant mechanism")
 
         override fun visitTableSwitchInsn(
@@ -270,7 +276,7 @@ internal object InlineBodyTransplantRuntimeBacking {
 
         override fun visitLocalVariable(
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             signature: String?,
             start: Label,
             end: Label,
@@ -301,10 +307,10 @@ internal object InlineBodyTransplantRuntimeBacking {
      * the facade class, so a rejection never leaves behind a half-emitted method.
      */
     fun capture(
-        hostInternalName: NonEmptyString,
+        hostInternalName: JvmInternalName,
         hostName: NonEmptyString,
-        hostDescriptor: NonEmptyString,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
+        hostDescriptor: Descriptor,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): CaptureResult = CaptureResult.Skip(
         reason {
             val bytes = hostClassBytes(hostInternalName) ?: abort {

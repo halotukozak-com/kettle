@@ -4,7 +4,7 @@ import halotukozak.kettle.plugin.support.KettleEmittedClasspath
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -55,7 +55,7 @@ class ActualTypeAliasAcceptanceTest {
         val [common, jvm] = writeKmpFixture(tmp)
         val out = KettleEmittedClasspath.fromFiles(tmp, [common, jvm])
 
-        println("KMP-03-PLUGIN-TASTY: " + out.files.filter { it.endsWith(".tasty") })
+        println("PLUGIN-TASTY: " + out.files.filter { it.endsWith(".tasty") })
         out.files shouldContain "kettle/monoalias/FixedClock.class"
         out.files shouldNotContain "kettle/monoalias/Clock.class"
         out.files shouldNotContain "kettle/monoalias/Lock.class"
@@ -87,7 +87,7 @@ class ActualTypeAliasAcceptanceTest {
 
         val kmpTasty = kmp.files.filter { it.endsWith(".tasty") }.sorted()
         val plainTasty = plain.files.filter { it.endsWith(".tasty") }.sorted()
-        println("KMP-03-PLUGIN-PARITY: kmp=$kmpTasty plain=$plainTasty")
-        kmpTasty shouldBe plainTasty
+        println("PLUGIN-PARITY: kmp=$kmpTasty plain=$plainTasty")
+        kmpTasty shouldEqual plainTasty
     }
 }

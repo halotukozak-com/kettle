@@ -13,6 +13,7 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
@@ -22,9 +23,9 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -67,7 +68,7 @@ class CrossFileToplevelMergeTest {
         pkg,
         NES("$base.kt"),
         topLevelFunctions = functions,
-        jvmFacadeInternalName = NES("${pkg.toString().replace('.', '/')}/${base}Kt"),
+        jvmFacadeInternalName = JvmInternalName("${pkg.toString().replace('.', '/')}/${base}Kt"),
     )
 
     private fun propertyFile(
@@ -79,7 +80,7 @@ class CrossFileToplevelMergeTest {
         NES("$base.kt"),
         topLevelFunctions = functions,
         topLevelProperties = properties,
-        jvmFacadeInternalName = NES("kettle/sample/${base}Kt"),
+        jvmFacadeInternalName = JvmInternalName("kettle/sample/${base}Kt"),
     )
 
     private fun companionClass(ownerName: String, companionName: String): KClassDecl {
@@ -132,15 +133,16 @@ class CrossFileToplevelMergeTest {
                 ?.any { m -> m.name == NES("body") } == true
         }
         bodyUnits shouldHaveSize 1
-        bodyUnits.single().unit.rootName shouldBe NES($$"Generic$package")
+        bodyUnits.single().unit.rootName shouldEqual NES($$"Generic$package")
 
         val bodyOverloads = bodyUnits
             .single()
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
             .methods
             .filter { it.name == NES("body") }
         bodyOverloads shouldHaveSize 2
-        bodyOverloads.map { it.receiverParam?.type }.toSet() shouldBe
+        bodyOverloads.map { it.receiverParam?.type }.toSet() shouldEqual
             setOf(Scala3TypeRef(PKG, NES("Consumer")), Scala3TypeRef(PKG, NES("Html")))
     }
 
@@ -173,7 +175,8 @@ class CrossFileToplevelMergeTest {
         result.unsupported.shouldBeEmpty()
 
         val hostUnit = result.units.single { it.unit.rootName == NES($$"Generic$package") }
-        val overloads = hostUnit.unit.objectDef.shouldNotBeNull()
+        val overloads = hostUnit.unit.objectDef
+            .shouldNotBeNull()
             .methods
             .filter { it.name == NES("body") }
         val htmlOverload = overloads.single { it.receiverParam?.type == Scala3TypeRef(PKG, NES("Html")) }
@@ -181,8 +184,8 @@ class CrossFileToplevelMergeTest {
             it.receiverParam?.type == Scala3TypeRef(PKG, NES("Consumer"))
         }
 
-        htmlOverload.jvmOwnerInternalName shouldBe NES("kettle/sample/SpecificKt")
-        consumerOverload.jvmOwnerInternalName shouldBe NES("kettle/sample/GenericKt")
+        htmlOverload.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/SpecificKt")
+        consumerOverload.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/GenericKt")
         htmlOverload.jvmOwnerIsStatic.shouldBeTrue()
         consumerOverload.jvmOwnerIsStatic.shouldBeTrue()
     }
@@ -216,12 +219,14 @@ class CrossFileToplevelMergeTest {
         result.unsupported.shouldBeEmpty()
 
         val specificUnit = result.units.single { it.unit.rootName == NES($$"Specific$package") }
-        specificUnit.unit.objectDef.shouldNotBeNull()
+        specificUnit.unit.objectDef
+            .shouldNotBeNull()
             .methods
-            .map { it.name.toString() } shouldBe listOf("specificOnly")
+            .map { it.name.toString() } shouldEqual listOf("specificOnly")
 
         val genericUnit = result.units.single { it.unit.rootName == NES($$"Generic$package") }
-        genericUnit.unit.objectDef.shouldNotBeNull()
+        genericUnit.unit.objectDef
+            .shouldNotBeNull()
             .methods
             .shouldExist { it.name == NES("genericOnly") }
     }
@@ -247,9 +252,10 @@ class CrossFileToplevelMergeTest {
 
         result.units.filter { it.unit.rootName == NES($$"Specific$package") }.shouldBeEmpty()
         val hostUnit = result.units.single { it.unit.rootName == NES($$"Generic$package") }
-        hostUnit.unit.objectDef.shouldNotBeNull()
+        hostUnit.unit.objectDef
+            .shouldNotBeNull()
             .methods
-            .count { it.name == NES("body") } shouldBe 2
+            .count { it.name == NES("body") } shouldEqual 2
     }
 
     @Test
@@ -265,13 +271,15 @@ class CrossFileToplevelMergeTest {
         result.unsupported.shouldBeEmpty()
 
         val genericUnit = result.units.single { it.unit.rootName == NES($$"Generic$package") }
-        genericUnit.unit.objectDef.shouldNotBeNull()
+        genericUnit.unit.objectDef
+            .shouldNotBeNull()
             .methods
-            .count { it.name == NES("body") } shouldBe 1
+            .count { it.name == NES("body") } shouldEqual 1
         val otherUnit = result.units.single { it.unit.rootName == NES($$"Specific$package") }
-        otherUnit.unit.objectDef.shouldNotBeNull()
+        otherUnit.unit.objectDef
+            .shouldNotBeNull()
             .methods
-            .count { it.name == NES("body") } shouldBe 1
+            .count { it.name == NES("body") } shouldEqual 1
     }
 
     @Test
@@ -291,7 +299,8 @@ class CrossFileToplevelMergeTest {
         result.unsupported.shouldBeEmpty()
 
         val hostUnit = result.units.single { it.unit.rootName == NES($$"Generic$package") }
-        val overloads = hostUnit.unit.objectDef.shouldNotBeNull()
+        val overloads = hostUnit.unit.objectDef
+            .shouldNotBeNull()
             .methods
             .filter { it.name == NES("div") }
         overloads shouldHaveSize 4
@@ -304,7 +313,7 @@ class CrossFileToplevelMergeTest {
         }
 
         val htmlOverloads = overloads.filter { it.receiverParam?.type == Scala3TypeRef(PKG, NES("Html")) }
-        htmlOverloads.forAll { it.jvmOwnerInternalName shouldBe NES("kettle/sample/SpecificKt") }
+        htmlOverloads.forAll { it.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/SpecificKt") }
     }
 
     @Test
@@ -316,10 +325,13 @@ class CrossFileToplevelMergeTest {
 
         result.unsupported.shouldBeEmpty()
         val hostUnit = result.units.single { it.unit.rootName == NES($$"Generic$package") }
-        val overloads = hostUnit.unit.objectDef.shouldNotBeNull().methods.filter { it.name == NES("dup") }
+        val overloads = hostUnit.unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("dup") }
         overloads shouldHaveSize 2
-        overloads.map { it.jvmOwnerInternalName }.toSet() shouldBe
-            setOf(NES("kettle/sample/GenericKt"), NES("kettle/sample/SpecificKt"))
+        overloads.map { it.jvmOwnerInternalName }.toSet() shouldEqual
+            setOf(JvmInternalName("kettle/sample/GenericKt"), JvmInternalName("kettle/sample/SpecificKt"))
     }
 
     @Test
@@ -333,9 +345,11 @@ class CrossFileToplevelMergeTest {
 
         val host = result.units
             .single { it.unit.rootName == NES($$"Generic$package") }
-            .unit.objectDef.shouldNotBeNull()
-        host.values.map { it.name.toString() } shouldBe listOf("tag")
-        host.methods.single { it.name == NES("tag") }.jvmOwnerInternalName shouldBe NES("kettle/sample/SpecificKt")
+            .unit.objectDef
+            .shouldNotBeNull()
+        host.values.map { it.name.toString() } shouldEqual listOf("tag")
+        host.methods.single { it.name == NES("tag") }.jvmOwnerInternalName shouldEqual
+            JvmInternalName("kettle/sample/SpecificKt")
     }
 
     @Test
@@ -349,9 +363,12 @@ class CrossFileToplevelMergeTest {
 
         val host = result.units
             .single { it.unit.rootName == NES($$"Alpha$package") }
-            .unit.objectDef.shouldNotBeNull()
-        host.values.single { it.name == NES("tag") }.jvmOwnerInternalName shouldBe NES("kettle/sample/BetaKt")
-        host.methods.single { it.name == NES("tag") }.jvmOwnerInternalName shouldBe NES("kettle/sample/AlphaKt")
+            .unit.objectDef
+            .shouldNotBeNull()
+        host.values.single { it.name == NES("tag") }.jvmOwnerInternalName shouldEqual
+            JvmInternalName("kettle/sample/BetaKt")
+        host.methods.single { it.name == NES("tag") }.jvmOwnerInternalName shouldEqual
+            JvmInternalName("kettle/sample/AlphaKt")
     }
 
     @Test
@@ -364,10 +381,11 @@ class CrossFileToplevelMergeTest {
 
         val host = result.units
             .single { it.unit.rootName == NES($$"Alpha$package") }
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
         val countValue = host.values.single { it.name == NES("count") }
         countValue.isMutable.shouldBeTrue()
-        countValue.jvmOwnerInternalName shouldBe NES("kettle/sample/BetaKt")
+        countValue.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/sample/BetaKt")
         host.methods shouldDeclareMethodNamed NES("count")
     }
 
@@ -383,11 +401,11 @@ class CrossFileToplevelMergeTest {
             withClue(functionBase) {
                 result.unsupported.shouldBeEmpty()
                 val facades = result.units.mapNotNull { it.unit.objectDef }
-                facades.flatMap { it.methods }.count { it.name == NES("tag") } shouldBe 1
+                facades.sumOf { facade -> facade.methods.count { it.name == NES("tag") } } shouldEqual 1
                 facades
                     .flatMap { it.values }
                     .single { it.name == NES("tag") }
-                    .targetName shouldBe NES("getTag")
+                    .targetName shouldEqual NES("getTag")
             }
         }
     }
@@ -405,9 +423,10 @@ class CrossFileToplevelMergeTest {
         result.unsupported.shouldBeEmpty()
         val host = result.units
             .single { it.unit.rootName == NES($$"Generic$package") }
-            .unit.objectDef.shouldNotBeNull()
-        host.values.map { it.name.toString() } shouldBe listOf("tag")
-        host.values.single().targetName shouldBe NES("getTag")
+            .unit.objectDef
+            .shouldNotBeNull()
+        host.values.map { it.name.toString() } shouldEqual listOf("tag")
+        host.values.single().targetName shouldEqual NES("getTag")
         host.methods.filter { it.name == NES("tag") } shouldHaveSize 2
     }
 
@@ -419,10 +438,11 @@ class CrossFileToplevelMergeTest {
         result.unsupported.shouldBeEmpty()
 
         val unit = result.units.single { it.unit.rootName == NES($$"Solo$package") }
-        unit.unit.objectDef.shouldNotBeNull()
+        unit.unit.objectDef
+            .shouldNotBeNull()
             .methods
             .map { it.name.toString() }
-            .toSet() shouldBe setOf("alpha", "beta")
+            .toSet() shouldEqual setOf("alpha", "beta")
     }
 
     @Test
@@ -442,11 +462,12 @@ class CrossFileToplevelMergeTest {
 
         val cfgObjectDef = result.units
             .single { it.unit.fullName == NES("$PKG.Cfg") }
-            .unit.objectDef.shouldNotBeNull()
+            .unit.objectDef
+            .shouldNotBeNull()
         val applies = cfgObjectDef.methods.filter { it.name == NES("apply") }
         applies shouldHaveSize 2
-        applies.map { it.jvmOwnerInternalName }.toSet() shouldBe
-            setOf(NES("kettle/sample/CfgAKt"), NES("kettle/sample/CfgBKt"))
+        applies.map { it.jvmOwnerInternalName }.toSet() shouldEqual
+            setOf(JvmInternalName("kettle/sample/CfgAKt"), JvmInternalName("kettle/sample/CfgBKt"))
 
         result.units.filter { it.unit.rootName == NES($$"CfgA$package") }.shouldBeEmpty()
         result.units.filter { it.unit.rootName == NES($$"CfgB$package") }.shouldBeEmpty()
@@ -462,17 +483,18 @@ class CrossFileToplevelMergeTest {
         ).mapped()
 
         val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-        collision.declarationKind shouldBe NES("property")
-        collision.declarationName shouldBe NES($$"$$PKG.Beta$package.tag")
-        collision.location.fileName shouldBe NES("Beta.kt")
+        collision.declarationKind shouldEqual NES("property")
+        collision.declarationName shouldEqual NES($$"$$PKG.Beta$package.tag")
+        collision.location.fileName shouldEqual NES("Beta.kt")
         collision.reason.toString() shouldContain
             "is declared as a top-level property in more than one file of package $PKG"
 
         listOf("Alpha", "Beta").forAll { base ->
             val facade = result.units
                 .single { it.unit.rootName == NES($$"$$base$package") }
-                .unit.objectDef.shouldNotBeNull()
-            facade.values.map { it.name.toString() } shouldBe listOf("tag")
+                .unit.objectDef
+                .shouldNotBeNull()
+            facade.values.map { it.name.toString() } shouldEqual listOf("tag")
         }
     }
 
@@ -495,17 +517,18 @@ class CrossFileToplevelMergeTest {
             collisions shouldHaveSize 2
         }
         collisions.filterNot { it.declarationKind == NES("property") }.shouldBeEmpty()
-        collisions.map { it.declarationName }.toSet() shouldBe
+        collisions.map { it.declarationName }.toSet() shouldEqual
             setOf(NES($$"$$PKG.Beta$package.tag"), NES($$"$$PKG.Gamma$package.tag"))
-        collisions.map { it.location.fileName }.toSet() shouldBe setOf(NES("Beta.kt"), NES("Gamma.kt"))
+        collisions.map { it.location.fileName }.toSet() shouldEqual setOf(NES("Beta.kt"), NES("Gamma.kt"))
 
         fun facade(base: String) = result.units
             .single { it.unit.rootName == NES($$"$$base$package") }
-            .unit.objectDef.shouldNotBeNull()
-        facade("Gamma").methods.count { it.name == NES("tag") } shouldBe 1
+            .unit.objectDef
+            .shouldNotBeNull()
+        facade("Gamma").methods.count { it.name == NES("tag") } shouldEqual 1
         facade("Alpha").methods.filter { it.name == NES("tag") }.shouldBeEmpty()
         listOf("Alpha", "Beta").forAll { base ->
-            facade(base).values.map { it.name.toString() } shouldBe listOf("tag")
+            facade(base).values.map { it.name.toString() } shouldEqual listOf("tag")
         }
     }
 
@@ -521,10 +544,10 @@ class CrossFileToplevelMergeTest {
 
         result.unsupported.shouldBeEmpty()
         val facades = result.units.mapNotNull { it.unit.objectDef }
-        facades.flatMap { it.methods }.count { it.name == NES("tag") } shouldBe 1
+        facades.sumOf { facade -> facade.methods.count { it.name == NES("tag") } } shouldEqual 1
         val property = facades.flatMap { it.values }.single { it.name == NES("tag") }
-        property.targetName shouldBe NES("getTag")
-        property.jvmFieldName shouldBe NES("tag")
+        property.targetName shouldEqual NES("getTag")
+        property.jvmFieldName shouldEqual NES("tag")
         property.jvmGetterName.shouldBeNull()
     }
 }

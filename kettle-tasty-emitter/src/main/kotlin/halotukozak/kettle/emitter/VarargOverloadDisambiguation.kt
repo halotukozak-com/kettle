@@ -3,10 +3,13 @@
 package halotukozak.kettle.emitter
 
 import halotukozak.kettle.emitter.classfile.JvmDescriptors
+import halotukozak.kettle.emitter.classfile.isNestedArrayDescriptor
 import halotukozak.kettle.emitter.classfile.isObjectArrayDescriptor
 import halotukozak.kettle.emitter.classfile.isPrimitiveArrayDescriptor
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.catchToNull
@@ -21,16 +24,19 @@ import halotukozak.kettle.util.substringAfterLast
  * consumers always agree with no threading and no ordering requirement between them.
  */
 internal object VarargOverloadDisambiguation {
+    private data class DescribedDef(val def: Scala3DefDef, val descriptors: ForwarderDescriptors)
+
     /** The facade's own scalac-erased descriptor (Seq-shaped when `def`'s last parameter is a vararg)
      *  alongside the real kotlinc host's descriptor (array-shaped for that same vararg) -- the two also
      *  diverge on a `Nothing` component (facade keeps `scala.runtime.Nothing$`, host erases to
      *  `java.lang.Void`), and are identical for every other ordinary, non-vararg, Nothing-free def. */
     data class ForwarderDescriptors(
-        val facade: NonEmptyString,
-        val host: NonEmptyString,
-        /** The element's internal name for a reference array, or the whole array descriptor (`[B`) for a
-         *  primitive array; null when the last parameter is not a repeated one. */
-        val varargElementInternalName: NonEmptyString?,
+        val facade: Descriptor,
+        val host: Descriptor,
+        /** The element's internal name for a reference array, or the whole array descriptor (`[B`, `[[I`,
+         *  `[[Ljava/lang/String;`) when the elements are primitives or arrays; null when the last parameter
+         *  is not a repeated one. */
+        val varargElementInternalName: JvmInternalName?,
     )
 
     /**
@@ -43,8 +49,9 @@ internal object VarargOverloadDisambiguation {
      * FACADE must declare the Seq shape while the REAL kotlinc host keeps its array shape; the vararg's own
      * array descriptor and element name stay scalac-mode (Kotlin forbids `Array<Nothing>`, so no Nothing
      * vararg element can ever reach this branch). Returns null when the vararg's own array descriptor is
-     * neither a reference array (`^\[L.+;$`, rebuilt with `ANEWARRAY`) nor a one-dimensional primitive
-     * array (`[B`, rebuilt with `NEWARRAY`) -- no forwarder can be emitted for it at all. `typeParamBounds` is computed internally, so no caller has to supply it.
+     * neither a reference array (`^\[L.+;$`, rebuilt with `ANEWARRAY`), a one-dimensional primitive
+     * array (`[B`, rebuilt with `NEWARRAY`) nor an array of arrays (`[[I`, rebuilt with `ANEWARRAY [I`) --
+     * no forwarder can be emitted for it at all. `typeParamBounds` is computed internally, so no caller has to supply it.
      *
      * A type parameter carrying a [halotukozak.kettle.model.scala3.Scala3TypeParam.scalaErasure] erases to it in the
      * FACADE descriptor and to its first bound in the HOST descriptor.
@@ -71,23 +78,33 @@ internal object VarargOverloadDisambiguation {
             typeParamBounds,
             kotlincHost = true,
         )
-        val facadeOwn = JvmDescriptors.methodDescriptor(leading + own + trailing + tags, effectiveReturn, facadeBounds)
+        val facadeOwn = JvmDescriptors.methodDescriptor(
+            leading + own + trailing + tags,
+            effectiveReturn,
+            facadeBounds,
+            moduleSingletons = true,
+        )
         val varargParam = def.params.lastOrNull()?.takeIf { it.isVararg }
             ?: return ForwarderDescriptors(facadeOwn, host, null)
 
         val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
-        return ifOrNull(arrayDescriptor.isObjectArrayDescriptor || arrayDescriptor.isPrimitiveArrayDescriptor) {
+        return ifOrNull(
+            arrayDescriptor.isObjectArrayDescriptor ||
+                arrayDescriptor.isPrimitiveArrayDescriptor ||
+                arrayDescriptor.isNestedArrayDescriptor,
+        ) {
             val facade = JvmDescriptors.methodDescriptor(
                 leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing + tags,
                 effectiveReturn,
                 facadeBounds,
+                moduleSingletons = true,
             )
-            val element = if (arrayDescriptor.isPrimitiveArrayDescriptor) {
-                arrayDescriptor
-            } else {
+            val element = if (arrayDescriptor.isObjectArrayDescriptor) {
                 arrayDescriptor.removePrefix("[L").removeSuffix(";")
+            } else {
+                arrayDescriptor
             }
-            ForwarderDescriptors(facade, host, element)
+            ForwarderDescriptors(facade, host, JvmInternalName(element.toString()))
         }
     }
 
@@ -113,28 +130,27 @@ internal object VarargOverloadDisambiguation {
         // consumer already tolerates it (RuntimeBackingSpec's own per-forwarder runCatching contract) --
         // never propagate the exception into a caller that computes this for a WHOLE object's members.
         val withDescriptors = methods.mapNotNull { def ->
-            catchToNull { descriptorsOf(def) }?.let { def to it }
+            catchToNull { descriptorsOf(def) }?.let { DescribedDef(def, it) }
         }
         val existingNames = methods.map { it.name.toString() }.toSet()
-        val result = mutableMapOf<String, String>()
         val sameFacadeSignature = withDescriptors
             .groupBy { [def, d] -> def.name to d.facade }
             .values
             .filter { it.size > 1 }
-        for (group in sameFacadeSignature) {
-            result += if (group.any { it.second.varargElementInternalName != null }) {
-                varargNames(group, existingNames)
-            } else {
-                ownerNames(group, existingNames)
+        return buildMap {
+            for (group in sameFacadeSignature) {
+                putAll(
+                    if (group.any { it.descriptors.varargElementInternalName != null }) {
+                        varargNames(group, existingNames)
+                    } else {
+                        ownerNames(group, existingNames)
+                    },
+                )
             }
         }
-        return result
     }
 
-    private fun varargNames(
-        group: List<Pair<Scala3DefDef, ForwarderDescriptors>>,
-        existingNames: Set<String>,
-    ): Map<String, String> {
+    private fun varargNames(group: List<DescribedDef>, existingNames: Set<String>,): Map<String, String> {
         val varargs = group.mapNotNull { [def, d] -> d.varargElementInternalName?.let { def to it } }
         val proposed = varargs.associate { [def, elementName] ->
             keyOf(def) to $$"$${def.name}$vararg$$${simpleElementName(elementName)}"
@@ -152,10 +168,7 @@ internal object VarargOverloadDisambiguation {
      * its forwarder still targets that facade's own method. Declines when an owner is unknown or repeats,
      * or when a proposed name is already taken.
      */
-    private fun ownerNames(
-        group: List<Pair<Scala3DefDef, ForwarderDescriptors>>,
-        existingNames: Set<String>,
-    ): Map<String, String> {
+    private fun ownerNames(group: List<DescribedDef>, existingNames: Set<String>,): Map<String, String> {
         val owners = group.map { [def, _] -> def.jvmOwnerInternalName }
         val known = owners.filterNotNull()
         if (known.size != owners.size || known.toSet().size != known.size) return emptyMap()
@@ -168,14 +181,29 @@ internal object VarargOverloadDisambiguation {
     }
 
     private val PRIMITIVE_ELEMENT_NAMES = mapOf(
-        'Z' to "Boolean", 'B' to "Byte", 'C' to "Char", 'S' to "Short",
-        'I' to "Int", 'J' to "Long", 'F' to "Float", 'D' to "Double",
+        'Z' to "Boolean",
+        'B' to "Byte",
+        'C' to "Char",
+        'S' to "Short",
+        'I' to "Int",
+        'J' to "Long",
+        'F' to "Float",
+        'D' to "Double",
     )
 
-    private fun simpleElementName(internalName: NonEmptyString): NonEmptyString =
-        if (internalName.isPrimitiveArrayDescriptor) {
-            NES(PRIMITIVE_ELEMENT_NAMES.getValue(internalName[1]))
+    /** `java/lang/String` -> `String`, `[I` -> `Int`, `[[I` -> `IntArray`, `[[Ljava/lang/String;` -> `StringArray`. */
+    private fun simpleElementName(internalName: JvmInternalName): String {
+        val name = internalName.toString()
+        if (!name.startsWith('[')) return simpleClassName(name)
+        val base = name.trimStart('[')
+        val baseName = if (base.length == 1) {
+            PRIMITIVE_ELEMENT_NAMES.getValue(base[0])
         } else {
-            internalName.substringAfterLast('/').substringAfterLast('$')
+            simpleClassName(base.removePrefix("L").removeSuffix(";"))
         }
+        return baseName + "Array".repeat(name.length - base.length - 1)
+    }
+
+    private fun simpleClassName(internalName: String): String =
+        internalName.substringAfterLast('/').substringAfterLast('$')
 }

@@ -12,8 +12,8 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -117,17 +117,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             d.skipped
                 .filter { declarationNameOf(it) == $$"$$packagePath/$$facade$package$.$$member" }
                 .shouldBeEmpty()
-            d.frontEndDiagnostics.filter { it.subject == member }.shouldBeEmpty()
-        }
-
-        // The reified no-arg overloads sharing the KClass-taking overload's report name are refused as the
-        // expected, permanent reified boundary -- asserted present, not absent.
-        ["Matchers.shouldBeInstanceOf", "Matchers.shouldBeTypeOf"].forAll { name ->
-            withClue("expected a REIFIED_TYPE_PARAMETER refusal named '$name': $mapperUnsupportedText") {
-                d.mapperUnsupported.shouldExist {
-                    it.declarationName.toString() == name && it.construct == UnsupportedConstruct.REIFIED_TYPE_PARAMETER
-                }
-            }
+            d.frontEndDiagnostics.filter { it.subject.toString() == member }.shouldBeEmpty()
         }
     }
 
@@ -172,10 +162,10 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-1: $value")
         val parts = (value as String).split("|")
-        parts[0] shouldBe "alpha"
-        parts[1] shouldBe "alpha"
-        parts[2] shouldBe ""
-        parts[3] shouldBe "   "
+        parts[0] shouldEqual "alpha"
+        parts[1] shouldEqual "alpha"
+        parts[2] shouldEqual ""
+        parts[3] shouldEqual "   "
     }
 
     @Test
@@ -220,7 +210,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-2: $value")
-        value shouldBe "1,2,3"
+        value shouldEqual "1,2,3"
     }
 
     @Test
@@ -262,7 +252,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-3: $value")
-        value shouldBe "alpha"
+        value shouldEqual "alpha"
     }
 
     @Test
@@ -294,7 +284,7 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             ].forAll { name ->
                 variants.filter { it.endsWith(".$name") }.shouldHaveSize(1)
             }
-            variants shouldHaveSize 43
+            variants shouldHaveSize 51
         }
     }
 
@@ -350,8 +340,8 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-SUBTYPE: $value")
         val [passing, failing, failure] = value.toString().split("|")
-        passing shouldBe "true"
-        failing shouldBe "false"
+        passing shouldEqual "true"
+        failing shouldEqual "false"
         failure shouldContain "Number"
     }
 
@@ -448,21 +438,16 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
         )
         println("KOTEST-ASSERTIONS-CORE-E2E-THROW: $value")
         val [caught, none, other] = value.toString().split("|")
-        caught shouldBe "boom"
+        caught shouldEqual "boom"
         none shouldContain "IllegalStateException"
         other shouldContain "IllegalArgumentException"
     }
 
-    // KNOWN-GAP: Reified shouldBeInstanceOf is absent; asserts compile failure; flips when reified inline functions are supported
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the reified no-arg shouldBeInstanceOf spelling confirms the expected permanent reified boundary, not a defect`(
+    fun `the reified shouldBeInstanceOf takes a ClassTag and runs with and without a block`(
         @TempDir tmp: Path,
     ) {
-        // Confirming an expected boundary, never a "make it pass" call site: the no-arg spelling is
-        // `inline fun <reified T : Any> Any?.shouldBeInstanceOf(...)` per the official Kotest source at the
-        // pinned v6.2.6 tag, so Kettle's own mapper refuses it before it ever reaches TASTY -- the derived
-        // surface exposes only the KClass-taking overloads, confirmed working in the method above.
         val d = derive(tmp)
 
         //language=Scala
@@ -470,26 +455,103 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             package kettle.consumer.kotest
             import io.kotest.matchers.types.*
 
-            object BoundaryProbe {
+            object InstanceProbe {
               def run: String = {
                 val any: AnyRef = "alpha"
-                any.shouldBeInstanceOf[String]()
+                val plain = shouldBeInstanceOf[String](any)()
+                var seen = "none"
+                shouldBeInstanceOf[String](any)(new kotlin.jvm.functions.Function1[String, Unit] {
+                  def invoke(s: String): Unit = seen = s
+                })
+                val failure =
+                  try {
+                    shouldBeInstanceOf[Integer](any)()
+                    "no failure"
+                  } catch {
+                    case e: AssertionError => e.getMessage
+                  }
+                plain + "|" + seen + "|" + failure
               }
             }
         """.trimIndent()
-        val outDir = tmp.resolve("out-boundary")
+        val outDir = tmp.resolve("out-instance")
         val result = ConsumerJarOracle.compileAgainst(
-            mapOf("BoundaryProbe.scala" to src),
+            mapOf("InstanceProbe.scala" to src),
+            outDir,
+            listOf(d.jar) + siblings,
+        )
+        println("[KotestAssertionsCoreRealLibraryConsumerProofTest] InstanceProbe compiler output:\n${result.output}")
+        result.shouldCompile()
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotest.InstanceProbe",
+            "run",
+        )
+        println("KOTEST-ASSERTIONS-CORE-E2E-INSTANCE: $value")
+        val [plain, seen, failure] = value.toString().split("|")
+        plain shouldEqual "alpha"
+        seen shouldEqual "alpha"
+        failure shouldContain "is of type kotlin.String"
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the derived shouldBeAnnotatedWith runs with the default block taken and with a block supplied`(
+        @TempDir tmp: Path,
+    ) {
+        val d = derive(tmp)
+
+        //language=Scala
+        val src = """
+            package kettle.consumer.kotest
+            import io.kotest.matchers.reflection.*
+
+            @java.lang.Deprecated
+            class Annotated
+            class Bare
+
+            object DefaultBlockProbe {
+              private def kClass(cls: Class[?]) = kotlin.jvm.JvmClassMappingKt.getKotlinClass(cls)
+
+              def run: String = {
+                shouldBeAnnotatedWith[java.lang.Deprecated](kClass(classOf[Annotated]))()
+                var seen = "none"
+                shouldBeAnnotatedWith[java.lang.Deprecated](kClass(classOf[Annotated]))(
+                  (a: java.lang.Deprecated) => { seen = a.annotationType.getSimpleName }
+                )
+                val failure =
+                  try {
+                    shouldBeAnnotatedWith[java.lang.Deprecated](kClass(classOf[Bare]))()
+                    "no failure"
+                  } catch {
+                    case e: AssertionError => e.getMessage
+                  }
+                seen + "|" + failure
+              }
+            }
+        """.trimIndent()
+        val outDir = tmp.resolve("out-default-block")
+        val result = ConsumerJarOracle.compileAgainst(
+            mapOf("DefaultBlockProbe.scala" to src),
             outDir,
             listOf(d.jar) + siblings,
         )
         println(
-            "[KotestAssertionsCoreRealLibraryConsumerProofTest] BoundaryProbe compiler output:\n${result.output}",
+            "[KotestAssertionsCoreRealLibraryConsumerProofTest] DefaultBlockProbe compiler output:\n${result.output}",
         )
-        // Refused before TASTY, so the only visible overloads all take a KClass argument.
-        result.shouldNotCompile()
-        result.output shouldContain "value shouldBeInstanceOf is not a member of AnyRef"
-        result.output shouldContain
-            "<overloaded io.kotest.matchers.types.shouldBeInstanceOf> does not take parameters"
+        result.shouldCompile()
+
+        val value = ConsumerJarOracle.run(
+            DerivedJarResult(d.jar, d.skipped, extraRuntimeJars = siblings),
+            outDir,
+            "kettle.consumer.kotest.DefaultBlockProbe",
+            "run",
+        )
+        println("KOTEST-ASSERTIONS-CORE-E2E-DEFAULT-BLOCK: $value")
+        val [seen, failure] = value.toString().split("|")
+        seen shouldEqual "Deprecated"
+        failure shouldContain "Bare"
     }
 }

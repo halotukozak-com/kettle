@@ -14,8 +14,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -184,14 +184,14 @@ class InterfaceDelegationProbeTest {
     fun `kotlinc emits real forwarder methods and a delegate field on the delegating class`(
         @TempDir tmp: Path,
     ) {
-        val [classes, _] = compileFixtures(tmp)
+        val [classes] = compileFixtures(tmp)
         val store = classes.getValue("kettle/sample/Store")
 
-        store.methods.map { it.nameDescriptor }.sorted() shouldBe STORE_FORWARDER_MEMBERS
+        store.methods.map { it.nameDescriptor }.sorted() shouldEqual STORE_FORWARDER_MEMBERS
 
         val delegateField = store.fields.single { "delegate" in it.name }
         withClue("delegate field name drifted; measured fields: " + store.fields.map { it.name }) {
-            delegateField.name shouldBe DELEGATE_FIELD_NAME
+            delegateField.name shouldEqual DELEGATE_FIELD_NAME
         }
 
         val forwarders = store.methods.filter { it.name in ["find", "getCount", "getCursor", "setCursor"] }
@@ -202,20 +202,22 @@ class InterfaceDelegationProbeTest {
         val anyBridge = forwarders.any { it.access and Opcodes.ACC_BRIDGE != 0 }
         val allBridge = forwarders.all { it.access and Opcodes.ACC_BRIDGE != 0 }
         withClue("forwarders disagree on ACC_SYNTHETIC — the single boolean is ambiguous") {
-            allSynthetic shouldBe anySynthetic
+            allSynthetic shouldEqual anySynthetic
         }
-        withClue("forwarders disagree on ACC_BRIDGE — the single boolean is ambiguous") { allBridge shouldBe anyBridge }
+        withClue("forwarders disagree on ACC_BRIDGE — the single boolean is ambiguous") {
+            allBridge shouldEqual anyBridge
+        }
         withClue(
             "forwarder ACC_SYNTHETIC finding drifted; per-forwarder access: " +
                 forwarders.joinToString { "${it.name}=0x${Integer.toHexString(it.access)}" },
         ) {
-            allSynthetic shouldBe FORWARDERS_ARE_ACC_SYNTHETIC
+            allSynthetic shouldEqual FORWARDERS_ARE_ACC_SYNTHETIC
         }
         withClue(
             "forwarder ACC_BRIDGE finding drifted; per-forwarder access: " +
                 forwarders.joinToString { "${it.name}=0x${Integer.toHexString(it.access)}" },
         ) {
-            allBridge shouldBe FORWARDERS_ARE_ACC_BRIDGE
+            allBridge shouldEqual FORWARDERS_ARE_ACC_BRIDGE
         }
     }
 
@@ -256,7 +258,8 @@ class InterfaceDelegationProbeTest {
         }
 
         out.kettleWarnings.shouldBeEmpty()
-        out.attribution.runtimeBacking.skipped.shouldBeEmpty()
+        out.attribution.runtimeBacking.skipped
+            .shouldBeEmpty()
     }
 
     @Test
@@ -266,7 +269,11 @@ class InterfaceDelegationProbeTest {
         val [classes, modules] = compileFixtures(tmp)
 
         val gstore = classes.getValue("kettle/sample/GStore")
-        gstore.methods.filter { it.name == "pick" }.map { it.nameDescriptor }.sorted() shouldBe GSTORE_PICK_DESCRIPTORS
+        gstore.methods
+            .filter { it.name == "pick" }
+            .map { it.nameDescriptor }
+            .sorted() shouldEqual
+            GSTORE_PICK_DESCRIPTORS
 
         val extractedGStore = allClasses(modules).first { it.fullName == NES("kettle.sample.GStore") }
         val pick = extractedGStore.functions.first { it.name == NES("pick") }
@@ -274,7 +281,7 @@ class InterfaceDelegationProbeTest {
         withClue(
             "isTypeParameterRef=${pick.returnType.isTypeParameterRef}",
         ) {
-            rendered shouldBe GSTORE_PICK_EXTRACTED_RETURN_TYPE
+            rendered shouldEqual GSTORE_PICK_EXTRACTED_RETURN_TYPE
         }
     }
 

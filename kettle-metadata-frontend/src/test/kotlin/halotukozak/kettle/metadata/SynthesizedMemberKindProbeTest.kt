@@ -1,8 +1,8 @@
 package halotukozak.kettle.metadata
 
 import io.kotest.assertions.withClue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClass
 import kotlin.metadata.MemberKind
@@ -42,7 +42,7 @@ class SynthesizedMemberKindProbeTest {
         val functionKinds = money.functions.map { it.name to it.kind }.sortedBy { it.first }
         // MEASURED (this test, real kotlinc 2.4.0): all six synthesized data-class members appear in
         // KmClass.functions, every one of them SYNTHESIZED.
-        functionKinds shouldBe
+        functionKinds shouldEqual
             listOf(
                 "component1" to MemberKind.SYNTHESIZED,
                 "component2" to MemberKind.SYNTHESIZED,
@@ -61,7 +61,7 @@ class SynthesizedMemberKindProbeTest {
         val functionKinds = ratio.functions.map { it.name to it.kind }.sortedBy { it.first }
         // MEASURED: the decisive comparison against Money — copy/componentN/equals/hashCode stay
         // SYNTHESIZED (Kotlin still generates them), but the user-written toString reads DECLARATION.
-        functionKinds shouldBe
+        functionKinds shouldEqual
             listOf(
                 "component1" to MemberKind.SYNTHESIZED,
                 "component2" to MemberKind.SYNTHESIZED,
@@ -85,8 +85,8 @@ class SynthesizedMemberKindProbeTest {
         // DECLARATION (a kind-only filter must never eat a real member). This means
         // MetadataMemberExtractor needs NO enum-specific synthesized-member filter: there is nothing
         // synthesized to filter out on the metadata surface for an enum's own KmClass.
-        functionKinds shouldBe listOf("label" to MemberKind.DECLARATION)
-        propertyNames shouldBe emptyList<String>()
+        functionKinds shouldEqual listOf("label" to MemberKind.DECLARATION)
+        propertyNames shouldEqual emptyList<String>()
     }
 
     @Test
@@ -99,8 +99,8 @@ class SynthesizedMemberKindProbeTest {
         // MEASURED: confirms Palette's finding on a minimal enum with zero declared members — values/
         // valueOf/entries never surface in KmClass at all, so KClassDecl.functions/.properties for an
         // enum with no declared member is correctly EMPTY, not merely correctly filtered.
-        functionKinds shouldBe emptyList<Pair<String, MemberKind>>()
-        propertyNames shouldBe emptyList<String>()
+        functionKinds shouldEqual emptyList<Pair<String, MemberKind>>()
+        propertyNames shouldEqual emptyList<String>()
     }
 
     @Test
@@ -111,7 +111,7 @@ class SynthesizedMemberKindProbeTest {
         val functionKinds = circle.functions.map { it.name to it.kind }.sortedBy { it.first }
         // MEASURED: identical shape to Money's — being a sealed subclass does not change the synthesized
         // data-class member kinds.
-        functionKinds shouldBe
+        functionKinds shouldEqual
             listOf(
                 "component1" to MemberKind.SYNTHESIZED,
                 "copy" to MemberKind.SYNTHESIZED,

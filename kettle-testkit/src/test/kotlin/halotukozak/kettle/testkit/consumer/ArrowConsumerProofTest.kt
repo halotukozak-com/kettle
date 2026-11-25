@@ -8,15 +8,19 @@ import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.testing.shouldAllResolveToPackageFacade
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.classBytesFromJar
+import halotukozak.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -24,7 +28,6 @@ import java.io.File
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Modifier
 import java.lang.reflect.Proxy
-import java.net.URLClassLoader
 import java.nio.file.Path
 import java.util.jar.JarFile
 
@@ -60,7 +63,7 @@ private val REQUIRED_SURFACE_FILES: Set<String> = ["Either.kt", "Option.kt", "Io
  * (`ComparisonKt.sort(Ljava/lang/Comparable;[Ljava/lang/Object;)`); absent from both the pre-fix list's
  * other entries and the full post-fix list.
  */
-private val COMPARISON_SORT_VARARG_SKIP_MARKER: String =
+private const val COMPARISON_SORT_VARARG_SKIP_MARKER: String =
     "ComparisonKt.sort(Ljava/lang/Comparable;[Ljava/lang/Object;)"
 
 /**
@@ -70,7 +73,7 @@ private val COMPARISON_SORT_VARARG_SKIP_MARKER: String =
  * `java.lang.Void` there) matched. Measured verbatim against the real `arrow-core-jvm:2.2.3` jar before the
  * fix; absent from the post-fix list.
  */
-private val RAISE_GET_VALUE_NOTHING_SKIP_MARKER: String =
+private const val RAISE_GET_VALUE_NOTHING_SKIP_MARKER: String =
     $$"RaiseKt.getValue(Larrow/core/raise/RaiseAccumulate$Value;Lscala/runtime/Nothing$;"
 
 /**
@@ -79,7 +82,7 @@ private val RAISE_GET_VALUE_NOTHING_SKIP_MARKER: String =
  * real host member (which declares `java.lang.Void` there) matched. Measured verbatim against the real
  * `arrow-core-jvm:2.2.3` jar before the fix; absent from the post-fix list.
  */
-private val RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER: String =
+private const val RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER: String =
     "RaiseContextualKt.raise(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;"
 
 private val REQUIRED_SURFACE_SKIP_MARKERS: List<String> = [
@@ -384,10 +387,8 @@ class ArrowConsumerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        val loader = URLClassLoader(
-            ([d.jar] + arrowSiblingJars + ScalaOracle.classpathEntries + kettleRuntimeJar)
-                .map { it.toUri().toURL() }
-                .toTypedArray(),
+        val loader = urlClassLoaderOf(
+            [d.jar] + arrowSiblingJars + ScalaOracle.classpathEntries + kettleRuntimeJar,
             ClassLoader.getPlatformClassLoader(),
         )
         val owner = loader.loadClass($$"arrow.core.raise.RaiseKt$package$")
@@ -412,8 +413,8 @@ class ArrowConsumerProofTest {
         }
 
         val tag = tagOf(IllegalStateException::class.java)
-        catchMethod.invoke(receiver, action(null), handler, tag) shouldBe "fine"
-        catchMethod.invoke(receiver, action(IllegalStateException("boom")), handler, tag) shouldBe "handled: boom"
+        catchMethod.invoke(receiver, action(null), handler, tag) shouldEqual "fine"
+        catchMethod.invoke(receiver, action(IllegalStateException("boom")), handler, tag) shouldEqual "handled: boom"
         shouldThrow<InvocationTargetException> {
             catchMethod.invoke(receiver, action(IllegalArgumentException("nope")), handler, tag)
         }.targetException.shouldBeInstanceOf<IllegalArgumentException>()
@@ -459,18 +460,18 @@ class ArrowConsumerProofTest {
             "expected the real context raise to throw IllegalStateException(\"raised: boom\") on Scala " +
                 ScalaOracle.scalaVersion,
         ) {
-            value shouldBe "raised: boom"
+            value shouldEqual "raised: boom"
         }
 
         // The compiled call resolves to the package-facade raise, never to the Raise interface's own
         // abstract member (the out-of-scope interface-member gap).
-        val raiseRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-raise"), "arrow/core/raise/").filter {
-            it.name == "raise"
+        val raiseRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-raise"), NES("arrow/core/raise/")).filter {
+            it.name == NES("raise")
         }
         println("[ArrowConsumerProofTest] raise() references from the compiled consumer: $raiseRefs")
         raiseRefs.shouldExist {
-            it.ownerInternalName == $$"arrow/core/raise/context/RaiseContextualKt$package$" &&
-                it.descriptor == "(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;"
+            it.ownerInternalName == JvmInternalName($$"arrow/core/raise/context/RaiseContextualKt$package$") &&
+                it.descriptor == Descriptor("(Larrow/core/raise/Raise;Ljava/lang/Object;)Lscala/runtime/Nothing$;")
         }
     }
 
@@ -523,15 +524,15 @@ class ArrowConsumerProofTest {
             "expected positive(5)/positive(-5)/positive(13) to produce Right/Left/Left on Scala " +
                 ScalaOracle.scalaVersion,
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
-        val eitherRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-either"), "arrow/core/raise/").filter {
-            it.name == "either" || it.name == "ensure" || it.name == "raise"
+        val eitherRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-either"), NES("arrow/core/raise/")).filter {
+            it.name == NES("either") || it.name == NES("ensure") || it.name == NES("raise")
         }
         println("[ArrowConsumerProofTest] either/ensure/raise references from the compiled consumer: $eitherRefs")
         withClue("the compiled consumer must reference either, ensure AND raise") {
-            eitherRefs.map { it.name } shouldContainAll listOf("either", "ensure", "raise")
+            eitherRefs.map { it.name } shouldContainAll listOf(NES("either"), NES("ensure"), NES("raise"))
         }
         eitherRefs.shouldAllResolveToPackageFacade()
     }
@@ -584,11 +585,11 @@ class ArrowConsumerProofTest {
             "expected the raised error's length to recover to 4 and the untouched block to return 7 on " +
                 "Scala ${ScalaOracle.scalaVersion}",
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
-        val recoverRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-recover"), "arrow/core/raise/").filter {
-            it.name == "recover" || it.name == "ensure"
+        val recoverRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-recover"), NES("arrow/core/raise/")).filter {
+            it.name == NES("recover") || it.name == NES("ensure")
         }
         println("[ArrowConsumerProofTest] recover/ensure references from the compiled consumer: $recoverRefs")
         recoverRefs.shouldNotBeEmpty()
@@ -643,11 +644,11 @@ class ArrowConsumerProofTest {
                 "kotlin.Result, and a thrown exception inside the block to surface as Failure, on Scala " +
                 ScalaOracle.scalaVersion,
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
-        val resultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-result"), "arrow/core/raise/").filter {
-            it.name == "result"
+        val resultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-result"), NES("arrow/core/raise/")).filter {
+            it.name == NES("result")
         }
         println("[ArrowConsumerProofTest] result references from the compiled consumer: $resultRefs")
         resultRefs.shouldNotBeEmpty()
@@ -728,11 +729,11 @@ class ArrowConsumerProofTest {
             "expected toResult() to wrap 5 as Success(5) and toResult(recover) to apply the recover lambda " +
                 "to the raised error's length (3) on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
-        val toResultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-toresult"), "arrow/core/raise/").filter {
-            it.name == "toResult" || it.name == "eagerEffect"
+        val toResultRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-toresult"), NES("arrow/core/raise/")).filter {
+            it.name == NES("toResult") || it.name == NES("eagerEffect")
         }
         println("[ArrowConsumerProofTest] toResult/eagerEffect references from the compiled consumer: $toResultRefs")
         toResultRefs.shouldNotBeEmpty()
@@ -800,16 +801,16 @@ class ArrowConsumerProofTest {
             "expected the context bind to add 20's unwrapped value (20) plus 1 and rewrap to Success(21) " +
                 "on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
-        val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-bind"), "arrow/core/raise/").filter {
-            it.name == "bind"
+        val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-bind"), NES("arrow/core/raise/")).filter {
+            it.name == NES("bind")
         }
         println("[ArrowConsumerProofTest] bind references from the compiled consumer: $bindRefs")
         bindRefs.shouldExist {
-            it.ownerInternalName == $$"arrow/core/raise/context/RaiseContextualKt$package$" &&
-                it.descriptor == "(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;"
+            it.ownerInternalName == JvmInternalName($$"arrow/core/raise/context/RaiseContextualKt$package$") &&
+                it.descriptor == Descriptor("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;")
         }
     }
 
@@ -858,16 +859,16 @@ class ArrowConsumerProofTest {
             "expected the ResultRaise member bind to add 20's unwrapped value (20) plus 2 and rewrap to " +
                 "Success(22) on Scala ${ScalaOracle.scalaVersion}",
         ) {
-            value shouldBe expected
+            value shouldEqual expected
         }
 
-        val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-member-bind"), "arrow/core/raise/").filter {
-            it.name == "bind"
+        val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-member-bind"), NES("arrow/core/raise/")).filter {
+            it.name == NES("bind")
         }
         println("[ArrowConsumerProofTest] member bind references from the compiled consumer: $bindRefs")
         bindRefs.shouldExist {
-            it.ownerInternalName == "arrow/core/raise/ResultRaise" &&
-                it.descriptor == "(Lkotlin/Result;)Ljava/lang/Object;"
+            it.ownerInternalName == JvmInternalName("arrow/core/raise/ResultRaise") &&
+                it.descriptor == Descriptor("(Lkotlin/Result;)Ljava/lang/Object;")
         }
 
         val resultRaiseFacts = ClassFileFacts.read(
@@ -893,10 +894,8 @@ class ArrowConsumerProofTest {
             workRoot = tmp,
             outJar = tmp.resolve("derived.jar"),
         )
-        val loader = URLClassLoader(
-            ([d.jar] + arrowSiblingJars + ScalaOracle.classpathEntries + kettleRuntimeJar)
-                .map { it.toUri().toURL() }
-                .toTypedArray(),
+        val loader = urlClassLoaderOf(
+            [d.jar] + arrowSiblingJars + ScalaOracle.classpathEntries + kettleRuntimeJar,
             ClassLoader.getPlatformClassLoader(),
         )
         val classTagClass = loader.loadClass("scala.reflect.ClassTag")
@@ -961,6 +960,6 @@ class ArrowConsumerProofTest {
         withClue("ClassTag variants that call an unrewritten reified body: $throwing") {
             throwing.shouldBeEmpty()
         }
-        variants.count { (_, method) -> method.name == "filterIsInstance" } shouldBe 2
+        variants.count { (_, method) -> method.name == "filterIsInstance" } shouldEqual 2
     }
 }

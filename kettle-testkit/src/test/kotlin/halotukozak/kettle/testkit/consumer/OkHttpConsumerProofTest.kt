@@ -7,9 +7,9 @@ import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -94,7 +94,7 @@ class OkHttpConsumerProofTest {
                 "Derived .tasty key set size = ${entries.size}; okhttp3/ entries present: " +
                 "${entries.keys.filter { it.startsWith("okhttp3/") }.sorted()}",
         ) {
-            present.toSet() shouldBe abstractTerminatedEntries.toSet()
+            present.toSet() shouldEqual abstractTerminatedEntries.toSet()
         }
     }
 

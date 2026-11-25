@@ -9,6 +9,7 @@ import halotukozak.kettle.plugin.support.KettleCompilation
 import halotukozak.kettle.plugin.support.KettleCompilationResult
 import halotukozak.kettle.plugin.support.contextParametersFlagArgs
 import halotukozak.kettle.plugin.support.shouldCompile
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -19,9 +20,9 @@ import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.collections.shouldNotContainAnyOf
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Test
 
@@ -68,13 +69,13 @@ class IrModuleExtractorTest {
             class Foo
         """.trimIndent()
         val file = extract("Foo.kt", fooSource)
-        file.packageName shouldBe NES("a.b")
-        file.fileName shouldBe NES("Foo.kt")
+        file.packageName shouldEqual NES("a.b")
+        file.fileName shouldEqual NES("Foo.kt")
         val foo = file.classes.single()
-        foo.simpleName shouldBe NES("Foo")
-        foo.kind shouldBe KDeclKind.CLASS
+        foo.simpleName shouldEqual NES("Foo")
+        foo.kind shouldEqual KDeclKind.CLASS
         // Measured: a class with NO declared supertype gets an explicit `kotlin.Any` in IR.
-        foo.superClass?.dottedName shouldBe NES("kotlin.Any")
+        foo.superClass?.dottedName shouldEqual NES("kotlin.Any")
     }
 
     @Test
@@ -89,11 +90,11 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val bar = file.classes.single { it.simpleName == NES("Bar") }
-        bar.kind shouldBe KDeclKind.INTERFACE
+        bar.kind shouldEqual KDeclKind.INTERFACE
         bar.superClass.shouldBeNull()
 
         val baz = file.classes.single { it.simpleName == NES("Baz") }
-        baz.superInterfaces.map { it.simpleName } shouldBe listOf(NES("Bar"))
+        baz.superInterfaces.map { it.simpleName } shouldEqual listOf(NES("Bar"))
         // Measured: a class with an interface-only supertype list has no explicit `kotlin.Any` entry in
         // IR at all (it is implied transitively through Bar) — superClass is null, not a phantom Any.
         // A class declaring NO supertype at all (see the `class Foo` case above) is the one that gets an
@@ -115,8 +116,8 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val sub = file.classes.single { it.simpleName == NES("Sub") }
-        sub.superClass?.simpleName shouldBe NES("Base")
-        sub.superInterfaces.map { it.simpleName } shouldBe listOf(NES("M1"))
+        sub.superClass?.simpleName shouldEqual NES("Base")
+        sub.superInterfaces.map { it.simpleName } shouldEqual listOf(NES("M1"))
     }
 
     @Test
@@ -134,17 +135,17 @@ class IrModuleExtractorTest {
             .single { it.simpleName == NES("Box") }
             .typeParameters
             .single()
-            .variance shouldBe KVariance.OUT
+            .variance shouldEqual KVariance.OUT
         file.classes
             .single { it.simpleName == NES("Sink") }
             .typeParameters
             .single()
-            .variance shouldBe KVariance.IN
+            .variance shouldEqual KVariance.IN
         file.classes
             .single { it.simpleName == NES("Inv") }
             .typeParameters
             .single()
-            .variance shouldBe
+            .variance shouldEqual
             KVariance.INVARIANT
     }
 
@@ -163,35 +164,46 @@ class IrModuleExtractorTest {
     fun `a star projection against an unbounded covariant parameter keeps its slot as kotlin Any on the IR path`() {
         val ref = starProbeParamType("crate")
 
-        ref.simpleName shouldBe NES("Crate")
-        ref.typeArguments shouldBe listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")))
+        ref.simpleName shouldEqual NES("Crate")
+        ref.typeArguments shouldEqual listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any")))
     }
 
     @Test
     fun `a star projection against a contravariant parameter keeps its slot as kotlin Nothing on the IR path`() {
         val ref = starProbeParamType("sink")
 
-        ref.simpleName shouldBe NES("Sink")
-        ref.typeArguments shouldBe listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Nothing")))
+        ref.simpleName shouldEqual NES("Sink")
+        ref.typeArguments shouldEqual listOf(KTypeRef(packageName = NES("kotlin"), simpleName = NES("Nothing")))
     }
 
-    // KNOWN-GAP: Invariant star projection dropped on IR path; flips when invariant star projection gets a safe representation
     @Test
-    fun `a star projection against an invariant parameter is still dropped, no single type is sound for it on the IR path`() {
+    fun `a star projection against an invariant parameter keeps its slot as a wildcard on the IR path`() {
         val ref = starProbeParamType("shelf")
 
-        ref.typeArguments.shouldBeEmpty()
+        ref.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION)
     }
 
-    // KNOWN-GAP: Bounded covariant star projection dropped; flips when invariant star projection gets a safe representation
     @Test
-    fun `a star projection against an explicitly bounded covariant parameter is still dropped on the IR path`() {
+    fun `a star projection against an explicitly bounded covariant parameter keeps its slot as a wildcard on the IR path`() {
         val ref = starProbeParamType("labelled")
 
-        ref.typeArguments.shouldBeEmpty()
+        ref.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION)
     }
 
-    // KNOWN-GAP: Stdlib star projection dropped; flips when invariant star projection gets a safe representation
+    @Test
+    fun `a star projection against a java class keeps its slot as a wildcard on the IR path`() {
+        val file = extract("JavaStar.kt", "class JavaStar { fun call(c: java.util.concurrent.Callable<*>): Int = 1 }")
+        val ref = file.classes
+            .single { it.simpleName == NES("JavaStar") }
+            .functions
+            .single { it.name == NES("call") }
+            .valueParameters
+            .single()
+            .type
+
+        ref.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION)
+    }
+
     @Test
     fun `a star projection on a kotlin stdlib type is still dropped on the IR path`() {
         val ref = starProbeParamType("list")
@@ -203,7 +215,7 @@ class IrModuleExtractorTest {
     fun `a plain object is OBJECT and not a companion`() {
         val file = extract("Solo.kt", "object Solo")
         val solo = file.classes.single()
-        solo.kind shouldBe KDeclKind.OBJECT
+        solo.kind shouldEqual KDeclKind.OBJECT
         solo.isCompanion.shouldBeFalse()
     }
 
@@ -220,13 +232,13 @@ class IrModuleExtractorTest {
         )
         val host = file.classes.single { it.simpleName == NES("Host") }
         val companion = host.companion.shouldNotBeNull()
-        companion.kind shouldBe KDeclKind.OBJECT
+        companion.kind shouldEqual KDeclKind.OBJECT
         companion.isCompanion.shouldBeTrue()
         host.nested shouldContain companion
     }
 
     @Test
-    fun `FIDELITY-09 -- a companion's own function records the real dollar-joined internal name, not the outer's`() {
+    fun `a companion's own function records the real dollar-joined internal name, not the outer's`() {
         // Before this fix, `classInternalName` was computed as if EVERY extracted class were top-level --
         // a companion's own function recorded jvmOwnerInternalName="kettle/sample/Companion" (missing the
         // `Point$` prefix kotlinc's real nested-class naming needs), a real, reproduced NoSuchMethodError
@@ -247,7 +259,7 @@ class IrModuleExtractorTest {
         val point = file.classes.single { it.simpleName == NES("Point") }
         val companion = point.companion.shouldNotBeNull()
         val origin = companion.functions.single { it.name == NES("origin") }
-        origin.jvmOwnerInternalName shouldBe NES($$"kettle/sample/Point$Companion")
+        origin.jvmOwnerInternalName shouldEqual JvmInternalName($$"kettle/sample/Point$Companion")
     }
 
     @Test
@@ -260,8 +272,8 @@ class IrModuleExtractorTest {
             val topVal: Int = 2
             """.trimIndent(),
         )
-        file.topLevelFunctions.map { it.name } shouldBe listOf(NES("topFun"))
-        file.topLevelProperties.map { it.name } shouldBe listOf(NES("topVal"))
+        file.topLevelFunctions.map { it.name } shouldEqual listOf(NES("topFun"))
+        file.topLevelProperties.map { it.name } shouldEqual listOf(NES("topVal"))
         file.hasTopLevelDeclarations.shouldBeTrue()
         file.classes.filter { it.simpleName.toString().endsWith("Kt") }.shouldBeEmpty()
     }
@@ -284,12 +296,12 @@ class IrModuleExtractorTest {
             .single()
             .functions
             .single { it.name == NES("member") }
-        member.valueParameters.map { it.name } shouldBe listOf(NES("a"), NES("b"))
+        member.valueParameters.map { it.name } shouldEqual listOf(NES("a"), NES("b"))
 
         val ext = file.topLevelFunctions.single { it.name == NES("ext") }
         ext.valueParameters.shouldBeEmpty()
         ext.isExtension.shouldBeTrue()
-        ext.extensionReceiver?.type?.dottedName shouldBe NES("kotlin.Int")
+        ext.extensionReceiver?.type?.dottedName shouldEqual NES("kotlin.Int")
     }
 
     @Test
@@ -333,7 +345,7 @@ class IrModuleExtractorTest {
         )
         file.classes.filter { it.simpleName == NES("Inner") }.shouldBeEmpty()
         val outer = file.classes.single { it.simpleName == NES("Outer") }
-        outer.nested.map { it.simpleName } shouldBe listOf(NES("Inner"))
+        outer.nested.map { it.simpleName } shouldEqual listOf(NES("Inner"))
         outer.nested
             .single()
             .isCompanion
@@ -350,10 +362,10 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val wrapper = file.classes.single()
-        wrapper.typeParameters.single().name shouldBe NES("T")
+        wrapper.typeParameters.single().name shouldEqual NES("T")
         val valueProp = wrapper.properties.single { it.name == NES("value") }
         valueProp.type.isTypeParameterRef.shouldBeTrue()
-        valueProp.type.simpleName shouldBe NES("T")
+        valueProp.type.simpleName shouldEqual NES("T")
     }
 
     @Test
@@ -361,7 +373,7 @@ class IrModuleExtractorTest {
         val file = extract("Point.kt", "package kettle.sample\ndata class Point(val x: Int, val y: Int)")
         val point = file.classes.single()
         point.isData.shouldBeTrue()
-        point.primaryConstructorParams.map { it.name to it.type.dottedName } shouldBe
+        point.primaryConstructorParams.map { it.name to it.type.dottedName } shouldEqual
             listOf(NES("x") to NES("kotlin.Int"), NES("y") to NES("kotlin.Int"))
     }
 
@@ -392,19 +404,19 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    fun `a non-data class still has its primary-constructor params extracted, needed by Phase 5's sealed subtypes`() {
+    fun `a non-data class still has its primary-constructor params extracted, needed by sealed subtypes`() {
         val file = extract("Plain.kt", "package kettle.sample\nclass Plain(val x: Int)")
         val plain = file.classes.single()
         plain.isData.shouldBeFalse()
-        plain.primaryConstructorParams.map { it.name to it.type.dottedName } shouldBe [NES("x") to NES("kotlin.Int")]
+        plain.primaryConstructorParams.map { it.name to it.type.dottedName } shouldEqual [NES("x") to NES("kotlin.Int")]
     }
 
     @Test
     fun `a plain enum class extracts ENUM_CLASS with ordinal-ordered entries and no body overrides, and does not throw`() {
         val file = extract("Color.kt", "package kettle.sample\nenum class Color { RED, GREEN, BLUE }")
         val color = file.classes.single()
-        color.kind shouldBe KDeclKind.ENUM_CLASS
-        color.enumEntries.map { it.name } shouldBe listOf(NES("RED"), NES("GREEN"), NES("BLUE"))
+        color.kind shouldEqual KDeclKind.ENUM_CLASS
+        color.enumEntries.map { it.name } shouldEqual listOf(NES("RED"), NES("GREEN"), NES("BLUE"))
         color.enumEntries.forAll { it.hasBodyOverride.shouldBeFalse() }
     }
 
@@ -420,7 +432,7 @@ class IrModuleExtractorTest {
         )
         val color = file.classes.single()
         color.enumEntries shouldHaveSize 2
-        color.primaryConstructorParams.map { it.name to it.type.dottedName } shouldBe
+        color.primaryConstructorParams.map { it.name to it.type.dottedName } shouldEqual
             listOf(NES("rgb") to NES("kotlin.Int"))
         color.properties.shouldExist { it.name == NES("rgb") }
     }
@@ -440,7 +452,7 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val state = file.classes.single()
-        state.enumEntries.map { it.name } shouldBe listOf(NES("WAITING"), NES("TALKING"))
+        state.enumEntries.map { it.name } shouldEqual listOf(NES("WAITING"), NES("TALKING"))
         state.enumEntries.forAll { it.hasBodyOverride.shouldBeTrue() }
         state.nested.shouldBeEmpty()
     }
@@ -466,7 +478,7 @@ class IrModuleExtractorTest {
     }
 
     @Test
-    fun `an annotation class is still out of Phase 4 scope, but is now SKIPPED rather than aborting the whole file`() {
+    fun `an annotation class is still out of scope, but is now SKIPPED rather than aborting the whole file`() {
         // Real Arrow source (`arrow.core.PotentiallyUnsafeNonEmptyOperation`, reached transitively from
         // Either/Ior's own NonEmptyList-returning members) is the first fixture that ever exercised this
         // construct. A hard throw here aborted extraction of every OTHER declaration in the SAME file too —
@@ -500,7 +512,7 @@ class IrModuleExtractorTest {
         result.shouldCompile()
         val shape = allClasses(result).single { it.simpleName == NES("Shape") }
         shape.isSealed.shouldBeTrue()
-        shape.sealedSubclasses.map { it.type.dottedName }.toSet() shouldBe
+        shape.sealedSubclasses.map { it.type.dottedName }.toSet() shouldEqual
             setOf(NES("kettle.sample.Circle"), NES("kettle.sample.Square"))
     }
 
@@ -514,7 +526,7 @@ class IrModuleExtractorTest {
         result.shouldCompile()
         val shape = allClasses(result).single { it.simpleName == NES("Shape") }
         shape.isSealed.shouldBeTrue()
-        shape.sealedSubclasses.map { it.type.dottedName }.toSet() shouldBe
+        shape.sealedSubclasses.map { it.type.dottedName }.toSet() shouldEqual
             setOf(NES("kettle.sample.Circle"), NES("kettle.sample.Square"))
     }
 
@@ -528,7 +540,7 @@ class IrModuleExtractorTest {
         val expr = allClasses(result).single { it.simpleName == NES("Expr") }
         expr.isSealed.shouldBeTrue()
         expr.isAbstract.shouldBeTrue()
-        expr.sealedSubclasses.map { it.type.dottedName }.toSet() shouldBe setOf(NES("kettle.sample.Lit"))
+        expr.sealedSubclasses.map { it.type.dottedName }.toSet() shouldEqual setOf(NES("kettle.sample.Lit"))
     }
 
     @Test
@@ -543,9 +555,10 @@ class IrModuleExtractorTest {
         val classes = allClasses(result)
         val nested = classes.single { it.simpleName == NES("Nested") }
         val nestedChild = classes.single { it.simpleName == NES("NestedChild") }
-        nested.sealedSubclasses.map { it.type.dottedName }.toSet() shouldBe
+        nested.sealedSubclasses.map { it.type.dottedName }.toSet() shouldEqual
             setOf(NES("kettle.sample.NestedChild"), NES("kettle.sample.OtherChild"))
-        nestedChild.sealedSubclasses.map { it.type.dottedName }.toSet() shouldBe setOf(NES("kettle.sample.NestedLeaf"))
+        nestedChild.sealedSubclasses.map { it.type.dottedName }.toSet() shouldEqual
+            setOf(NES("kettle.sample.NestedLeaf"))
         nested.sealedSubclasses.filter { it.type.dottedName == NES("kettle.sample.NestedLeaf") }.shouldBeEmpty()
     }
 
@@ -619,7 +632,7 @@ class IrModuleExtractorTest {
         val file = extract("Ext2.kt", extensionFixture)
         val double = file.topLevelFunctions.single { it.name == NES("double") }
         double.extensionReceiver.shouldNotBeNull()
-        double.extensionReceiver?.type?.dottedName shouldBe NES("kettle.sample.Box")
+        double.extensionReceiver?.type?.dottedName shouldEqual NES("kettle.sample.Box")
         double.valueParameters.shouldBeEmpty()
         double.isExtension.shouldBeTrue()
     }
@@ -629,8 +642,8 @@ class IrModuleExtractorTest {
         val file = extract("Ext2.kt", extensionFixture)
         val plus = file.topLevelFunctions.single { it.name == NES("plus") }
         plus.extensionReceiver.shouldNotBeNull()
-        plus.extensionReceiver?.type?.dottedName shouldBe NES("kettle.sample.Box")
-        plus.valueParameters.map { it.name } shouldBe listOf(NES("n"))
+        plus.extensionReceiver?.type?.dottedName shouldEqual NES("kettle.sample.Box")
+        plus.valueParameters.map { it.name } shouldEqual listOf(NES("n"))
     }
 
     @Test
@@ -658,7 +671,7 @@ class IrModuleExtractorTest {
         val shadow = file.topLevelFunctions.single { it.name == NES("shadow") }
         val receiverName = shadow.extensionReceiver.shouldNotBeNull().name
         shadow.valueParameters.filter { it.name == receiverName }.shouldBeEmpty()
-        shadow.valueParameters.map { it.name } shouldBe listOf(NES("self"))
+        shadow.valueParameters.map { it.name } shouldEqual listOf(NES("self"))
     }
 
     @Test
@@ -669,7 +682,7 @@ class IrModuleExtractorTest {
             .functions
             .single { it.name == NES("tripled") }
         tripled.extensionReceiver.shouldNotBeNull()
-        tripled.extensionReceiver?.type?.dottedName shouldBe NES("kettle.sample.Box")
+        tripled.extensionReceiver?.type?.dottedName shouldEqual NES("kettle.sample.Box")
     }
 
     @Test
@@ -680,7 +693,7 @@ class IrModuleExtractorTest {
             .functions
             .single { it.name == NES("described") }
         described.extensionReceiver.shouldNotBeNull()
-        described.extensionReceiver?.type?.dottedName shouldBe NES("kettle.sample.Box")
+        described.extensionReceiver?.type?.dottedName shouldEqual NES("kettle.sample.Box")
     }
 
     // --- Context parameters ---
@@ -717,11 +730,11 @@ class IrModuleExtractorTest {
     fun `a real Kotlin context parameter extracts into contextParameters with the real IR name, in scope`() {
         val file = extract("Context1.kt", contextSource, contextParametersFlagArgs())
         val greet = file.topLevelFunctions.single { it.name == NES("greet") }
-        greet.contextParameters.map { it.name } shouldBe listOf(NES("logger"))
+        greet.contextParameters.map { it.name } shouldEqual listOf(NES("logger"))
         greet.contextParameters
             .single()
-            .type.dottedName shouldBe NES("kettle.sample.Logger")
-        greet.valueParameters.map { it.name } shouldBe listOf(NES("name"))
+            .type.dottedName shouldEqual NES("kettle.sample.Logger")
+        greet.valueParameters.map { it.name } shouldEqual listOf(NES("name"))
         greet.extensionReceiver.shouldBeNull()
     }
 
@@ -729,16 +742,16 @@ class IrModuleExtractorTest {
     fun `two context parameters extract in Kotlin source order`() {
         val file = extract("Context2.kt", contextSource, contextParametersFlagArgs())
         val greetTwo = file.topLevelFunctions.single { it.name == NES("greetTwo") }
-        greetTwo.contextParameters.map { it.name } shouldBe listOf(NES("logger"), NES("extra"))
+        greetTwo.contextParameters.map { it.name } shouldEqual listOf(NES("logger"), NES("extra"))
     }
 
     @Test
     fun `a context parameter and an extension receiver both extract, without misclassification`() {
         val file = extract("Context3.kt", contextSource, contextParametersFlagArgs())
         val described = file.topLevelFunctions.single { it.name == NES("described") }
-        described.contextParameters.map { it.name } shouldBe listOf(NES("logger"))
+        described.contextParameters.map { it.name } shouldEqual listOf(NES("logger"))
         described.extensionReceiver.shouldNotBeNull()
-        described.extensionReceiver?.type?.dottedName shouldBe NES("kettle.sample.Box")
+        described.extensionReceiver?.type?.dottedName shouldEqual NES("kettle.sample.Box")
         described.valueParameters.shouldBeEmpty()
     }
 
@@ -746,7 +759,7 @@ class IrModuleExtractorTest {
     fun `a context parameter with no own value parameters still extracts with hasParameterClause true`() {
         val file = extract("Context4.kt", contextSource, contextParametersFlagArgs())
         val noOwnParams = file.topLevelFunctions.single { it.name == NES("noOwnParams") }
-        noOwnParams.contextParameters.map { it.name } shouldBe listOf(NES("logger"))
+        noOwnParams.contextParameters.map { it.name } shouldEqual listOf(NES("logger"))
         noOwnParams.valueParameters.shouldBeEmpty()
         noOwnParams.hasParameterClause.shouldBeTrue()
     }
@@ -756,7 +769,7 @@ class IrModuleExtractorTest {
         val file = extract("Context5.kt", contextSource, contextParametersFlagArgs())
         val plain = file.topLevelFunctions.single { it.name == NES("plain") }
         plain.contextParameters.shouldBeEmpty()
-        plain.valueParameters.map { it.name } shouldBe listOf(NES("logger"), NES("name"))
+        plain.valueParameters.map { it.name } shouldEqual listOf(NES("logger"), NES("name"))
     }
 
     @Test
@@ -789,9 +802,9 @@ class IrModuleExtractorTest {
             fun greet(name: String): String = "hi $name"
             """.trimIndent(),
         )
-        file.jvmFacadeInternalName shouldBe NES(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME)
-        file.topLevelFunctions.single { it.name == NES("greet") }.jvmOwnerInternalName shouldBe
-            NES(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME)
+        file.jvmFacadeInternalName shouldEqual JvmInternalName(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME)
+        file.topLevelFunctions.single { it.name == NES("greet") }.jvmOwnerInternalName shouldEqual
+            JvmInternalName(FacadeJvmGroundTruthTest.PLAIN_FACADE_CLASS_NAME)
     }
 
     @Test
@@ -809,7 +822,7 @@ class IrModuleExtractorTest {
             fun greet(name: String): String = "hi $name"
             """.trimIndent(),
         )
-        file.jvmFacadeInternalName shouldBe NES(FacadeJvmGroundTruthTest.JVMNAME_FACADE_CLASS_NAME)
+        file.jvmFacadeInternalName shouldEqual JvmInternalName(FacadeJvmGroundTruthTest.JVMNAME_FACADE_CLASS_NAME)
     }
 
     @Test
@@ -846,10 +859,11 @@ class IrModuleExtractorTest {
         val files = result.extractedModules.single().files
         val alphaFile = files.single { it.fileName == NES("EitherA.kt") }
         val betaFile = files.single { it.fileName == NES("EitherB.kt") }
-        alphaFile.jvmFacadeInternalName shouldBe NES(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
-        betaFile.jvmFacadeInternalName shouldBe NES(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
-        alphaFile.topLevelFunctions.single { it.name == NES("alpha") }.jvmOwnerInternalName shouldBe
-            NES(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
+        alphaFile.jvmFacadeInternalName shouldEqual
+            JvmInternalName(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
+        betaFile.jvmFacadeInternalName shouldEqual JvmInternalName(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
+        alphaFile.topLevelFunctions.single { it.name == NES("alpha") }.jvmOwnerInternalName shouldEqual
+            JvmInternalName(FacadeJvmGroundTruthTest.MULTIFILE_FACADE_CLASS_NAME)
     }
 
     @Test
@@ -872,7 +886,8 @@ class IrModuleExtractorTest {
             """.trimIndent(),
         )
         val solo = file.classes.single { it.simpleName == NES("Solo") }
-        solo.functions.single { it.name == NES("hi") }.jvmOwnerInternalName shouldBe NES("kettle/sample/Solo")
+        solo.functions.single { it.name == NES("hi") }.jvmOwnerInternalName shouldEqual
+            JvmInternalName("kettle/sample/Solo")
     }
 
     @Test
@@ -889,11 +904,43 @@ class IrModuleExtractorTest {
         )
         val fn = file.topLevelFunctions.single()
         fn.isExtension.shouldBeTrue()
-        fn.extensionReceiver?.type?.dottedName shouldBe NES("kettle.sample.Box")
+        fn.extensionReceiver?.type?.dottedName shouldEqual NES("kettle.sample.Box")
         fn.extensionReceiver
             .shouldNotBeNull()
             .name
             .toString() shouldMatch legalIdentifier
+    }
+
+    @Test
+    fun `a reference to a Kotlin object is flagged as an object, a companion, a class and an interface are not`() {
+        val file = extract(
+            "Probe.kt",
+            //language=kotlin
+            """
+            package objprobe
+            object Registry
+            class Outer { object Inner; companion object Companion }
+            class Plain
+            interface Greeter
+            fun Registry.describe(): String = "x"
+            fun use(r: Registry, i: Outer.Inner, c: Outer.Companion, p: Plain, g: Greeter): String = "x"
+            """.trimIndent(),
+        )
+        val use = file.topLevelFunctions.single { it.name == NES("use") }
+        val (registry, inner, companion, plain, greeter) = use.valueParameters.map { it.type }
+
+        registry.isObject.shouldBeTrue()
+        inner.isObject.shouldBeTrue()
+        companion.isObject.shouldBeFalse()
+        plain.isObject.shouldBeFalse()
+        greeter.isObject.shouldBeFalse()
+        file.topLevelFunctions
+            .single { it.name == NES("describe") }
+            .extensionReceiver
+            .shouldNotBeNull()
+            .type
+            .isObject
+            .shouldBeTrue()
     }
 
     @Test
@@ -914,9 +961,9 @@ class IrModuleExtractorTest {
         val echo = decl.functions.single { it.name == NES("echo") }
 
         file.packageName.shouldBeNull()
-        decl.superClass shouldBe base
-        decl.primaryConstructorParams.single().type shouldBe base
-        echo.valueParameters.single().type shouldBe plain
-        echo.returnType shouldBe plain
+        decl.superClass shouldEqual base
+        decl.primaryConstructorParams.single().type shouldEqual base
+        echo.valueParameters.single().type shouldEqual plain
+        echo.returnType shouldEqual plain
     }
 }

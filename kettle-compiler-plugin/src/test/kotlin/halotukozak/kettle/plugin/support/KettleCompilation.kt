@@ -93,9 +93,15 @@ object KettleCompilation {
         val commonSources = files - platformSources.toSet()
         val extraArgs = buildList {
             add("-Xreturn-value-checker=check")
+            addAll(holdsInContractFlagArgs())
             if (platformSources.isNotEmpty()) {
                 add("-Xmulti-platform")
-                add("-Xcommon-sources=" + commonSources.joinToString(",") { sourcesDir.resolve(base.relativize(it).toString()).absolutePath })
+                add(
+                    "-Xcommon-sources=" +
+                        commonSources.joinToString(",") {
+                            sourcesDir.resolve(base.relativize(it).toString()).absolutePath
+                        },
+                )
             }
         }
         return run(
@@ -108,12 +114,11 @@ object KettleCompilation {
     }
 
     /** The deepest directory that contains every one of [files]. */
-    private fun commonDirectory(files: List<Path>): Path =
-        files.map { it.parent }.reduce { a, b ->
-            var common = a
-            while (!b.startsWith(common)) common = common.parent
-            common
-        }
+    private fun commonDirectory(files: List<Path>): Path = files.map { it.parent }.reduce { a, b ->
+        var common = a
+        while (!b.startsWith(common)) common = common.parent
+        common
+    }
 
     /** Matches a top-level `actual class`/`fun`/`object`/`interface`/`val`/`var`/`typealias` declaration. */
     private val ACTUAL_DECLARATION = Regex(
@@ -193,3 +198,10 @@ internal fun KotlinCompilation.applyStdlibClasspathOverride() {
  */
 internal fun contextParametersFlagArgs(): List<String> =
     if (System.getProperty("kettle.kctfork.contextParametersFlag") == "true") ["-Xcontext-parameters"] else []
+
+/**
+ * `-Xallow-holdsin-contract` when this line's Test task opts into the flag (the line whose contracts DSL gates
+ * `holdsIn` behind it, which the vendored Arrow sources use), otherwise no arguments.
+ */
+internal fun holdsInContractFlagArgs(): List<String> =
+    if (System.getProperty("kettle.kctfork.holdsInContractFlag") == "true") ["-Xallow-holdsin-contract"] else []

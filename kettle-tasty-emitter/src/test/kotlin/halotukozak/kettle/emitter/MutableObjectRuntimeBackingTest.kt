@@ -6,8 +6,8 @@ import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.testkit.ConsumerJarOracle
 import halotukozak.kettle.testkit.DerivedJarResult
 import io.kotest.assertions.withClue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -90,7 +90,7 @@ class MutableObjectRuntimeBackingTest {
             "run",
         )
         println("MUTABLE-OBJECT-READ-BASELINE: $value")
-        value shouldBe "0|0|1"
+        value shouldEqual "0|0|1"
     }
 
     @Test
@@ -121,7 +121,7 @@ class MutableObjectRuntimeBackingTest {
             "5",
         )
         println("MUTABLE-OBJECT-WRITE-REAL-VALUE-X: $value")
-        value shouldBe "5"
+        value shouldEqual "5"
     }
 
     @Test
@@ -152,7 +152,7 @@ class MutableObjectRuntimeBackingTest {
             "5",
         )
         println("MUTABLE-OBJECT-WRITE-REAL-VALUE-MIXED: $value")
-        value shouldBe "5"
+        value shouldEqual "5"
     }
 
     @Test

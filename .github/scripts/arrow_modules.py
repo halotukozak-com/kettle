@@ -104,9 +104,9 @@ def classify(artifact, packaging, multiplatform):
     if artifact in MANUAL_EXCLUSIONS:
         return Entry(artifact, "kmp" if multiplatform else "jvm-only", f"excluded:{MANUAL_EXCLUSIONS[artifact]}")
     if artifact.endswith("-ksp-plugin"):
-        return Entry(artifact, "jvm-only", "excluded:ksp-plugin")
+        return Entry(artifact, "jvm-only", "informational:ksp-plugin")
     if artifact.endswith("-compiler-plugin"):
-        return Entry(artifact, "jvm-only", "excluded:compiler-plugin")
+        return Entry(artifact, "jvm-only", "informational:compiler-plugin")
     if multiplatform:
         return Entry(artifact, "kmp", "candidate")
     if packaging == "toml":

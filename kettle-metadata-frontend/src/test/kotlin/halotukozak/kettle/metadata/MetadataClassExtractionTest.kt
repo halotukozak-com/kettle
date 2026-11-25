@@ -8,12 +8,13 @@ import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVariance
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Opcodes
@@ -45,7 +46,7 @@ class MetadataClassExtractionTest {
     private val extractor = MetadataClassExtractor(index, types, members, diagnostics)
 
     private fun classFileOf(internalName: String): Pair<KotlinClassFile, kotlin.metadata.KmClass> {
-        val resolved = index.resolve(NES(internalName)) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(JvmInternalName(internalName)) as ResolvedClassifier.KotlinAuthored
         return resolved.classFile to resolved.kmClass
     }
 
@@ -55,17 +56,17 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass).shouldNotBeNull()
 
-        decl.packageName shouldBe NES("kettle.core")
-        decl.simpleName.toString() shouldBe "Point"
-        decl.kind shouldBe KDeclKind.CLASS
-        decl.primaryConstructorParams shouldBe
+        decl.packageName shouldEqual NES("kettle.core")
+        decl.simpleName.toString() shouldEqual "Point"
+        decl.kind shouldEqual KDeclKind.CLASS
+        decl.primaryConstructorParams shouldEqual
             listOf(
                 KValueParam(NES("x"), KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))),
                 KValueParam(NES("y"), KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))),
             )
-        decl.properties.map { it.name.toString() }.toSet() shouldBe setOf("x", "y")
-        decl.functions.map { it.name.toString() }.toSet() shouldBe setOf("sum")
-        decl.superClass shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any"))
+        decl.properties.map { it.name.toString() }.toSet() shouldEqual setOf("x", "y")
+        decl.functions.map { it.name.toString() }.toSet() shouldEqual setOf("sum")
+        decl.superClass shouldEqual KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any"))
         decl.superInterfaces.shouldBeEmpty()
     }
 
@@ -75,10 +76,10 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass).shouldNotBeNull()
 
-        decl.kind shouldBe KDeclKind.INTERFACE
+        decl.kind shouldEqual KDeclKind.INTERFACE
         decl.superClass.shouldBeNull()
         decl.isAbstract.shouldBeTrue()
-        decl.functions.map { it.name.toString() }.toSet() shouldBe setOf("greet")
+        decl.functions.map { it.name.toString() }.toSet() shouldEqual setOf("greet")
     }
 
     @Test
@@ -87,7 +88,7 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass).shouldNotBeNull()
 
-        decl.superInterfaces shouldBe
+        decl.superInterfaces shouldEqual
             listOf(KTypeRef(packageName = NES("kettle.core"), simpleName = NES("Greeter"), isInterface = true))
         decl.superClass.shouldBeNull()
     }
@@ -104,10 +105,10 @@ class MetadataClassExtractionTest {
         // IrModuleExtractor's own `irClass.name.asString()` convention -- confirmed by the differential
         // test, which caught the pre-fix dot-qualified "Widget.Companion" value as a genuine divergence
         // from the IR oracle.
-        companion.simpleName.toString() shouldBe "Companion"
-        companion.kind shouldBe KDeclKind.OBJECT
+        companion.simpleName.toString() shouldEqual "Companion"
+        companion.kind shouldEqual KDeclKind.OBJECT
         val create = companion.functions.single { it.name == NES("create") }
-        create.jvmOwnerInternalName shouldBe NES($$"kettle/core/Widget$Companion")
+        create.jvmOwnerInternalName shouldEqual JvmInternalName($$"kettle/core/Widget$Companion")
     }
 
     @Test
@@ -116,9 +117,9 @@ class MetadataClassExtractionTest {
 
         val decl = extractor.extractClass(classFile, kmClass).shouldNotBeNull()
 
-        decl.kind shouldBe KDeclKind.OBJECT
-        decl.properties.map { it.name.toString() }.toSet() shouldBe setOf("size")
-        decl.functions.map { it.name.toString() }.toSet() shouldBe setOf("greet")
+        decl.kind shouldEqual KDeclKind.OBJECT
+        decl.properties.map { it.name.toString() }.toSet() shouldEqual setOf("size")
+        decl.functions.map { it.name.toString() }.toSet() shouldEqual setOf("greet")
     }
 
     @Test
@@ -133,9 +134,9 @@ class MetadataClassExtractionTest {
         // test caught the pre-fix EMPTY `upperBounds` as a genuine divergence from the IR oracle
         // (`IrTypeParameter.superTypes` always carries this bound explicitly).
         val implicitAny = [KTypeRef(packageName = NES("kotlin"), simpleName = NES("Any"), isNullable = true)]
-        crateDecl.typeParameters shouldBe
+        crateDecl.typeParameters shouldEqual
             listOf(KTypeParam(NES("T"), variance = KVariance.OUT, upperBounds = implicitAny))
-        sinkDecl.typeParameters shouldBe
+        sinkDecl.typeParameters shouldEqual
             listOf(KTypeParam(NES("T"), variance = KVariance.IN, upperBounds = implicitAny))
     }
 
@@ -154,13 +155,14 @@ class MetadataClassExtractionTest {
         val isolatedMembers = MetadataMemberExtractor(isolatedTypes, isolatedDiagnostics)
         val isolatedExtractor =
             MetadataClassExtractor(isolatedIndex, isolatedTypes, isolatedMembers, isolatedDiagnostics)
-        val resolved = isolatedIndex.resolve(NES("kettle/core/EnglishGreeter")) as ResolvedClassifier.KotlinAuthored
+        val resolved =
+            isolatedIndex.resolve(JvmInternalName("kettle/core/EnglishGreeter")) as ResolvedClassifier.KotlinAuthored
 
         val decl = isolatedExtractor.extractClass(resolved.classFile, resolved.kmClass)
 
         decl.shouldNotBeNull().superInterfaces.shouldBeEmpty()
-        val greeterDiagnostics = isolatedDiagnostics.all.filter { it.subject == "kettle/core/Greeter" }
-        greeterDiagnostics.shouldHaveSingleDiagnostic().location.fileName shouldBe NES("Shapes.kt")
+        val greeterDiagnostics = isolatedDiagnostics.all.filter { it.subject == NES("kettle/core/Greeter") }
+        greeterDiagnostics.shouldHaveSingleDiagnostic().location.fileName shouldEqual NES("Shapes.kt")
     }
 
     /** Models `class Widget(val x: Int) { constructor(s: String, flag: Boolean = false) : this(0); constructor() : this(0) }`. */
@@ -200,7 +202,7 @@ class MetadataClassExtractionTest {
             superName = "java/lang/Object"
             access = Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER
         }
-        return KotlinClassFile("kettle/sample/Widget", node, null) to kmClass
+        return KotlinClassFile(JvmInternalName("kettle/sample/Widget"), node, null) to kmClass
     }
 
     @Test
@@ -214,8 +216,8 @@ class MetadataClassExtractionTest {
         val stringRef = KTypeRef(packageName = NES("kotlin"), simpleName = NES("String"))
         val booleanRef = KTypeRef(packageName = NES("kotlin"), simpleName = NES("Boolean"))
 
-        decl.primaryConstructorParams shouldBe listOf(KValueParam(NES("x"), intRef))
-        decl.secondaryConstructors shouldBe
+        decl.primaryConstructorParams shouldEqual listOf(KValueParam(NES("x"), intRef))
+        decl.secondaryConstructors shouldEqual
             listOf(
                 KSecondaryConstructor(
                     params = listOf(
@@ -224,7 +226,7 @@ class MetadataClassExtractionTest {
                     ),
                     location = location,
                 ),
-                KSecondaryConstructor(params = listOf(), location = location),
+                KSecondaryConstructor(params = emptyList(), location = location),
             )
     }
 }

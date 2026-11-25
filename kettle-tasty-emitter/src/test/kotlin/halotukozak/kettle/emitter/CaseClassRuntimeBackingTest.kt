@@ -10,13 +10,15 @@ import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.shouldHaveField
 import halotukozak.kettle.testkit.shouldHaveInternalName
 import halotukozak.kettle.testkit.shouldHaveMethod
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.fail
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -36,16 +38,16 @@ import java.lang.reflect.Proxy
  */
 class CaseClassRuntimeBackingTest {
     private val pointSpec = RuntimeBackingSpec.CaseClass(
-        rootInternalName = NES("kettle/sample/Point"),
-        moduleInternalName = NES("kettle/sample/Point$"),
+        rootInternalName = JvmInternalName("kettle/sample/Point"),
+        moduleInternalName = JvmInternalName("kettle/sample/Point$"),
         simpleName = NES("Point"),
         accessors = [
-            RuntimeBackingSpec.Accessor(NES("x"), NES("I")),
-            RuntimeBackingSpec.Accessor(NES("y"), NES("I")),
+            RuntimeBackingSpec.Accessor(NES("x"), Descriptor("I")),
+            RuntimeBackingSpec.Accessor(NES("y"), Descriptor("I")),
         ],
     )
 
-    private val pointCtorDescriptor = NES("(II)V")
+    private val pointCtorDescriptor = Descriptor("(II)V")
 
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
     private fun stubPointBytes(): ByteArray =
@@ -124,12 +126,12 @@ class CaseClassRuntimeBackingTest {
 
     /** A second fixture with a reference-typed accessor, to cover the CHECKCAST bullet. */
     private val namedSpec = RuntimeBackingSpec.CaseClass(
-        rootInternalName = NES("kettle/sample/Named"),
-        moduleInternalName = NES("kettle/sample/Named$"),
+        rootInternalName = JvmInternalName("kettle/sample/Named"),
+        moduleInternalName = JvmInternalName("kettle/sample/Named$"),
         simpleName = NES("Named"),
-        accessors = [RuntimeBackingSpec.Accessor(NES("name"), NES("Ljava/lang/String;"))],
+        accessors = [RuntimeBackingSpec.Accessor(NES("name"), Descriptor("Ljava/lang/String;"))],
     )
-    private val namedCtorDescriptor = NES("(Ljava/lang/String;)V")
+    private val namedCtorDescriptor = Descriptor("(Ljava/lang/String;)V")
 
     private fun stubNamedBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
@@ -194,9 +196,9 @@ class CaseClassRuntimeBackingTest {
         val bytes = CaseClassRuntimeBacking.moduleClass(pointSpec, pointCtorDescriptor)
         val facts = ClassFileFacts.read(bytes)
 
-        facts shouldHaveInternalName "kettle/sample/Point$"
-        facts.interfaces shouldContain $$"scala/deriving/Mirror$Product"
-        facts.interfaces shouldContain "java/io/Serializable"
+        facts shouldHaveInternalName JvmInternalName("kettle/sample/Point$")
+        facts.interfaces shouldContain JvmInternalName($$"scala/deriving/Mirror$Product")
+        facts.interfaces shouldContain JvmInternalName("java/io/Serializable")
         facts shouldHaveField ("MODULE$" to "Lkettle/sample/Point$;")
         facts shouldHaveMethod ("apply" to "(II)Lkettle/sample/Point;")
         facts shouldHaveMethod ("unapply" to "(Lkettle/sample/Point;)Lkettle/sample/Point;")
@@ -209,8 +211,8 @@ class CaseClassRuntimeBackingTest {
     fun `moduleClass emits a companion field-backed handle forwarder with no skips`() {
         val fieldForwarder = RuntimeBackingSpec.FieldForwarder(
             name = NES("Companion"),
-            descriptor = NES($$"()Lkettle/sample/Point$Companion;"),
-            fieldOwnerInternalName = NES("kettle/sample/Point"),
+            descriptor = Descriptor($$"()Lkettle/sample/Point$Companion;"),
+            fieldOwnerInternalName = JvmInternalName("kettle/sample/Point"),
             fieldName = NES("Companion"),
         )
         val spec = pointSpec.copy(
@@ -225,7 +227,7 @@ class CaseClassRuntimeBackingTest {
             spec,
             pointCtorDescriptor,
             hostClassBytes = { host ->
-                ifOrNull(host == NES("kettle/sample/Point")) {
+                ifOrNull(host == JvmInternalName("kettle/sample/Point")) {
                     stubPointWithCompanionFieldBytes()
                 }
             },
@@ -250,8 +252,8 @@ class CaseClassRuntimeBackingTest {
             .invoke(module, 1, 2)
 
         val pointClass = loader.loadClass("kettle.sample.Point")
-        pointClass.getMethod("getX").invoke(instance) shouldBe 1
-        pointClass.getMethod("getY").invoke(instance) shouldBe 2
+        pointClass.getMethod("getX").invoke(instance) shouldEqual 1
+        pointClass.getMethod("getY").invoke(instance) shouldEqual 2
     }
 
     @Test
@@ -285,7 +287,7 @@ class CaseClassRuntimeBackingTest {
         val moduleClass = loader.loadClass("kettle.sample.Point$")
         val module = moduleClass.getField("MODULE$").get(null)
 
-        moduleClass.getMethod("toString").invoke(module) shouldBe "Point"
+        moduleClass.getMethod("toString").invoke(module) shouldEqual "Point"
     }
 
     @Test
@@ -303,8 +305,8 @@ class CaseClassRuntimeBackingTest {
         val instance = moduleClass.getMethod("fromProduct", productClass).invoke(module, proxy)
 
         val pointClass = loader.loadClass("kettle.sample.Point")
-        pointClass.getMethod("getX").invoke(instance) shouldBe 7
-        pointClass.getMethod("getY").invoke(instance) shouldBe 8
+        pointClass.getMethod("getX").invoke(instance) shouldEqual 7
+        pointClass.getMethod("getY").invoke(instance) shouldEqual 8
     }
 
     @Test
@@ -322,13 +324,16 @@ class CaseClassRuntimeBackingTest {
         val instance = moduleClass.getMethod("fromProduct", productClass).invoke(module, proxy)
 
         val namedClass = loader.loadClass("kettle.sample.Named")
-        namedClass.getMethod("getName").invoke(instance) shouldBe "hi"
+        namedClass.getMethod("getName").invoke(instance) shouldEqual "hi"
     }
 
     // ---- Task 2: augmenting kotlinc's root class ----
 
-
-    data class BackedFixture(val loader: ClassLoader, val pointClass: Class<*>, val moduleClass: Class<*>)
+    data class BackedFixture(
+        val loader: ClassLoader,
+        val pointClass: Class<*>,
+        val moduleClass: Class<*>
+    )
 
     private fun backedFixture(): BackedFixture {
         val result = CaseClassRuntimeBacking.apply(pointSpec, stubPointBytes())
@@ -375,23 +380,23 @@ class CaseClassRuntimeBackingTest {
                 Int::class.javaPrimitiveType,
             ).newInstance(1, 2)
 
-        pointClass.getMethod("x").invoke(instance) shouldBe 1
-        pointClass.getMethod("_2").invoke(instance) shouldBe 2
+        pointClass.getMethod("x").invoke(instance) shouldEqual 1
+        pointClass.getMethod("_2").invoke(instance) shouldEqual 2
         val copy = pointClass
             .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
             .invoke(instance, 3, 4)
-        pointClass.getMethod("x").invoke(copy) shouldBe 3
-        pointClass.getMethod("y").invoke(copy) shouldBe 4
-        pointClass.getMethod("canEqual", Any::class.java).invoke(instance, instance) shouldBe true
-        pointClass.getMethod("canEqual", Any::class.java).invoke(instance, "s") shouldBe false
-        pointClass.getMethod("productArity").invoke(instance) shouldBe 2
-        pointClass.getMethod("productElement", Int::class.javaPrimitiveType).invoke(instance, 0) shouldBe 1
-        pointClass.getMethod("productElementName", Int::class.javaPrimitiveType).invoke(instance, 1) shouldBe "y"
-        pointClass.getMethod("productPrefix").invoke(instance) shouldBe "Point"
+        pointClass.getMethod("x").invoke(copy) shouldEqual 3
+        pointClass.getMethod("y").invoke(copy) shouldEqual 4
+        pointClass.getMethod("canEqual", Any::class.java).invoke(instance, instance) shouldEqual true
+        pointClass.getMethod("canEqual", Any::class.java).invoke(instance, "s") shouldEqual false
+        pointClass.getMethod("productArity").invoke(instance) shouldEqual 2
+        pointClass.getMethod("productElement", Int::class.javaPrimitiveType).invoke(instance, 0) shouldEqual 1
+        pointClass.getMethod("productElementName", Int::class.javaPrimitiveType).invoke(instance, 1) shouldEqual "y"
+        pointClass.getMethod("productPrefix").invoke(instance) shouldEqual "Point"
     }
 
     @Test
-    fun `DEFARG-01 -- reduced-arity copy overloads exist and source omitted fields via GETFIELD`() {
+    fun `reduced-arity copy overloads exist and source omitted fields via GETFIELD`() {
         // Point(x, y) with the default-argument overload set that survives the erasure filter for two Int fields:
         // drop-y (suppliedIndices [0]) and the zero-arg copy (suppliedIndices []).
         val spec = pointSpec.copy(
@@ -415,20 +420,20 @@ class CaseClassRuntimeBackingTest {
 
         // copy(Int): supplies x, omits y -- y must come from the receiver's CURRENT field, not a dummy.
         val dropY = pointClass.getMethod("copy", Int::class.javaPrimitiveType).invoke(instance, 10)
-        pointClass.getMethod("x").invoke(dropY) shouldBe 10
-        pointClass.getMethod("y").invoke(dropY) shouldBe 4
+        pointClass.getMethod("x").invoke(dropY) shouldEqual 10
+        pointClass.getMethod("y").invoke(dropY) shouldEqual 4
 
         // copy(): supplies nothing -- both fields come from the receiver.
         val zeroArg = pointClass.getMethod("copy").invoke(instance)
-        pointClass.getMethod("x").invoke(zeroArg) shouldBe 3
-        pointClass.getMethod("y").invoke(zeroArg) shouldBe 4
+        pointClass.getMethod("x").invoke(zeroArg) shouldEqual 3
+        pointClass.getMethod("y").invoke(zeroArg) shouldEqual 4
 
         // the full-arity copy is unchanged and still present.
         val full = pointClass
             .getMethod("copy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
             .invoke(instance, 7, 8)
-        pointClass.getMethod("x").invoke(full) shouldBe 7
-        pointClass.getMethod("y").invoke(full) shouldBe 8
+        pointClass.getMethod("x").invoke(full) shouldEqual 7
+        pointClass.getMethod("y").invoke(full) shouldEqual 8
     }
 
     @Test
@@ -477,7 +482,7 @@ class CaseClassRuntimeBackingTest {
         while (hasNext.invoke(iterator) as Boolean) {
             values += next.invoke(iterator)
         }
-        values shouldBe listOf(1, 2)
+        values shouldEqual listOf<Any?>(1, 2)
     }
 
     @Test
@@ -488,7 +493,7 @@ class CaseClassRuntimeBackingTest {
         val second = CaseClassRuntimeBacking.apply(pointSpec, first.value.rootBytes)
         second.shouldBeInstanceOf<BackingResult.Backed<CaseClassRuntimeBacking.Applied>>()
 
-        ClassFileFacts.read(second.value.rootBytes).methodSignatures shouldBe
+        ClassFileFacts.read(second.value.rootBytes).methodSignatures shouldEqual
             ClassFileFacts.read(first.value.rootBytes).methodSignatures
     }
 

@@ -2,9 +2,9 @@ package halotukozak.kettle.testkit
 
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldExist
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -20,7 +20,7 @@ import java.security.MessageDigest
 class ConsumerJarOracleKotlinStdlibJarTest {
     private fun sha256(path: Path): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))
-        return digest.joinToString("") { "%02x".format(it) }
+        return digest.toHexString()
     }
 
     private fun classpathEntries(): List<Path> = System
@@ -60,10 +60,10 @@ class ConsumerJarOracleKotlinStdlibJarTest {
 
         resolved.fileName.toString() shouldMatch realStdlibShape
         withClue("expected ${resolved.fileName} to match the real stdlib jar ${reference.fileName} by sha256") {
-            resolvedHash shouldBe referenceHash
+            resolvedHash shouldEqual referenceHash
         }
         withClue("expected ${resolved.fileName} to differ from kotlin-stdlib-derived.jar by sha256") {
-            resolvedHash shouldNotBe derivedHash
+            resolvedHash shouldNotEqual derivedHash
         }
     }
 }

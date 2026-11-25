@@ -13,8 +13,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -74,7 +74,7 @@ class ObjectNestedDeclarationsMappingTest {
     fun `a static class inside an object is hosted under the object owner`() {
         val holder = obj("Holder", plain("Row")).mappedObject()
 
-        holder.nestedClasses.single().owner shouldBe Scala3TypeRef.inPackage(PKG, NES("Holder"))
+        holder.nestedClasses.single().owner shouldEqual Scala3TypeRef.inPackage(PKG, NES("Holder"))
     }
 
     @Test

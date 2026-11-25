@@ -1,0 +1,337 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+@file:JvmName("FunctionMappingKt")
+@file:JvmMultifileClass
+
+package halotukozak.kettle.mapper
+
+import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
+import halotukozak.kettle.model.intermediate.KFunctionDecl
+import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.model.intermediate.KTypeRef
+import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3Param
+import halotukozak.kettle.model.scala3.Scala3TypeParam
+import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.SuspendBoxedReturn
+import halotukozak.kettle.model.scala3.SuspendClause
+import halotukozak.kettle.util.BreakContext
+import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.nullable
+
+internal class ErasedPrimarySignature(
+    val erasedReturn: Scala3TypeRef?,
+    val contextParams: List<Scala3Param>,
+    val receiverParam: Scala3Param?,
+    val valueClassInSignature: Boolean,
+    val realHostNameMangled: Boolean,
+    val params: List<Scala3Param>,
+)
+
+/** Maps the return type, context parameters, receiver and value parameters, erasing direct value-class positions. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+internal fun KFunctionDecl.erasePrimarySignature(
+    fullName: NonEmptyString,
+    seqForwarded: Boolean,
+    jvmOwnerIsStatic: Boolean,
+    ownerIsValueClass: Boolean,
+    reifiedClassParams: List<NonEmptyString>,
+): ErasedPrimarySignature {
+    // A table-stakes `@JvmInline value class` at a DIRECT non-nullable return
+    // position erases to its underlying primitive/String; every other value-class shape (generic,
+    // nullable, non-primitive underlying, nested) falls through to the unchanged unrepresentableReason
+    // refusal.
+    val returnUnderlying = erasedReturnUnderlying(ownerIsValueClass)
+
+    // A suspend function delivers its result boxed through the Continuation, so a value-class return keeps
+    // its boxed class instead of the erased underlying type.
+    val erasedReturn = returnUnderlying.takeUnless { isSuspend }
+
+    if (erasedReturn == null) {
+        mapper.refuseAndAbortIfUnrepresentable(
+            returnType,
+            "function",
+            fullName,
+            genericValueClassBridged = representsGenericValueClassReturn(returnType, ownerIsValueClass),
+        )
+    }
+
+    // Kotlin context parameters become a leading Scala 3 `using` clause. Each is
+    // gated by the same representability machinery every other parameter gets -- an unrepresentable
+    // context type refuses the whole function with a diagnostic rather than emitting a broken clause.
+    // Measurement found EXTENSION_WITH_USING_IS_REPRODUCIBLE == true: the context+extension-receiver
+    // combination needs no refusal here -- real scalac's own using-clause TASTY shape for it is exactly
+    // what Kettle's existing receiverClause/splitClause/clause pickler machinery already produces once
+    // a leading context clause is prepended.
+    val contextParams = contextParameters.map { (name, type) ->
+        mapper.refuseAndAbortIfUnrepresentable(type, "contextual function", fullName)
+        Scala3Param(name, type.toScala3())
+    }
+
+    // Same direct-position erase as a value parameter -- a receiver is an ordinary leading
+    // parameter at the real compiled ABI, so a table-stakes value class receiver (Meters, no
+    // own type params, no interface) must erase here too, not fall through to class-derivation
+    // representability: erasing is the already-proven, forwarder-backed path; boxing a value
+    // class into a position kotlinc itself never boxes would typecheck from Scala and throw at
+    // runtime, exactly the hazard this whole mechanism exists to avoid.
+    val erasedReceiver = extensionReceiver?.let { erasedUnderlying(it.type, ownerIsValueClass) }
+    val receiverParam: Scala3Param? = extensionReceiver?.let { receiver ->
+        if (erasedReceiver == null) {
+            // Same machinery as every other type reference: a generic (applied) receiver type
+            // such as `Either<A, B>` is rejected here, not specially handled — this is a
+            // pre-existing limit, not specific to extension functions.
+            val receiverInfo = Scala3TypeMapping.unrepresentableInfo(
+                receiver.type,
+                genericValueClassBridged = representsGenericValueClass(receiver.type, ownerIsValueClass),
+            )
+            if (receiverInfo != null) {
+                mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
+            }
+        }
+        Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
+    }
+
+    var valueClassInSignature = returnUnderlying != null || erasedReceiver != null
+    val bridgedGenericReceiver = extensionReceiver?.type?.let { bridgesPosition(it, ownerIsValueClass) } == true
+    // MEASURED: the real compiled host name is mangled only by a PARAMETER-position erasure --
+    // a return-only erasure (`fun mint(raw: Long): UserId`) compiles to a plain, unmangled name.
+    // Tracked separately from `valueClassInSignature` (which stays return-inclusive, driving the
+    // unrelated suspend/default-argument refusals below) to pick the correct host-name lookup.
+    // A suspend member returning a value class is mangled even though its parameters are not: only a
+    // top-level (static facade) suspend function keeps the plain name.
+    val nullableValueClassReceiver = extensionReceiver?.type?.isBoxedGenericValueClass == true
+    // A non-static member returning a nullable generic value class is mangled too; the static facade keeps the plain name.
+    val nullableValueClassReturn = returnType.isBoxedGenericValueClass && !jvmOwnerIsStatic
+    var realHostNameMangled = erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
+        nullableValueClassReturn || (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
+    val params = valueParameters.mapIndexed { index, vp ->
+        // Same direct-position erase as the return type above.
+        val erased = erasedParameterUnderlying(vp, ownerIsValueClass)
+        if (erased == null) {
+            mapper
+                .refuseAndAbortIfUnrepresentable(
+                    vp.type,
+                    "function",
+                    fullName,
+                    genericValueClassBridged = representsGenericValueClass(vp.type, ownerIsValueClass),
+                )
+        } else {
+            valueClassInSignature = true
+            realHostNameMangled = true
+        }
+        if (bridgesParameter(vp, ownerIsValueClass)) {
+            realHostNameMangled = true
+        }
+        // A NULLABLE value-class parameter is boxed, not erased -- but real kotlinc still
+        // name-mangles it exactly like a direct-position one (measured: `show-YmLhRnQ`). Only a
+        // RETURN position skips the mangle (return type never participates in JVM overload
+        // resolution), so this check is parameter-scoped, mirroring the erase check above.
+        if (erased == null && vp.type.isValueClass && vp.type.isNullable) {
+            valueClassInSignature = true
+            realHostNameMangled = true
+        }
+
+        // A value-class-erased repeated parameter is unmeasured and outside this phase's locked
+        // scope -- mapper.refuse rather than pickle a shape nothing has proven.
+        if (erased != null && vp.isVararg) mapper.refuseErasedVararg(fullName, vp.name)
+
+        // Abstract member, direct Result param: no DirectBoxBridge to hide behind, so pickle
+        // the real raw-erased Object type directly instead of Result[T].
+        val mapped = erased ?: if (isAbstract && vp.type.isDirectResult) {
+            Scala3TypeRef.OBJECT
+        } else {
+            vp.type.toScala3()
+        }
+        // Scala allows a repeated parameter only last, and its Seq erasure differs from the host array, which a
+        // Scala implementor of an abstract member would miss; every other vararg keeps the host array type. A
+        // vararg is repeated only where a forwarder rebuilds the host array from the Seq.
+        val repeated = vp.isVararg && index == valueParameters.lastIndex && !isAbstract && seqForwarded
+        Scala3Param(vp.name, mapped, isVararg = repeated)
+    }
+
+    return ErasedPrimarySignature(
+        erasedReturn = erasedReturn,
+        contextParams = contextParams,
+        receiverParam = receiverParam,
+        valueClassInSignature = valueClassInSignature,
+        realHostNameMangled = realHostNameMangled,
+        params = params,
+    )
+}
+
+context(_: BreakContext, _: KSourceLocation)
+private fun KotlinToScala3Mapper.refuseErasedVararg(fullName: NonEmptyString, paramName: NonEmptyString): Nothing =
+    refuseAndAbort(
+        UnsupportedConstruct.VALUE_CLASS,
+        "function",
+        fullName,
+        "its vararg parameter '$paramName' erases to a @JvmInline value class underlying " +
+            "type; a value-class-erased repeated parameter is not yet representable",
+    )
+
+/**
+ * The reified type parameters that get a trailing `using` evidence parameter: non-empty exactly when the host body's
+ * markers are all simple (see [KFunctionDecl.reifiedMarkersAreSimple]) and the function is a plain top-level
+ * function, a `@JvmStatic` member, or a non-suspend member of an object or companion (final by construction, so the
+ * facade forwarder replays the host body against the object's instance) whose compiled signature the forwarder can
+ * extend. A member of an ordinary class stays refused: it may be overridden. A context parameter is a leading
+ * parameter of the host descriptor and stays a leading `using` clause ahead of the evidence. Everything that would
+ * change the host descriptor (vararg, suspend, value classes) stays refused, and so does a suspend
+ * host that asks for `typeOf`. A defaulted parameter is accepted: its `$default` sibling is rewritten the same way.
+ * The evidence is a `ClassTag`, except for the parameters [reifiedKTypeVariantParams] names.
+ */
+internal fun KFunctionDecl.reifiedClassVariantParams(
+    jvmOwnerIsStatic: Boolean,
+    ownerIsValueClass: Boolean,
+    ownerIsObject: Boolean = false,
+): List<NonEmptyString> {
+    val hostIsReachable = jvmOwnerIsStatic || (ownerIsObject && !isSuspend)
+    val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
+        !ownerIsValueClass && !isAbstract &&
+        valueParameters.none { it.isVararg } && (reifiedKTypeParameterNames.isEmpty() || !isSuspend)
+    return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
+}
+
+/** The parameters of [reifiedClassParams] whose evidence is a `KTypeOf` because the host body asks for `typeOf`. */
+internal fun KFunctionDecl.reifiedKTypeVariantParams(reifiedClassParams: List<NonEmptyString>): List<NonEmptyString> =
+    reifiedClassParams.filter { it in reifiedKTypeParameterNames }
+
+internal class DirectResultBridges(
+    val directBridgeReturn: Boolean,
+    val directBridgeParamIndices: Set<Int>,
+    val directBridgeReceiver: Boolean,
+    val directBridgeUnderlying: Map<Int, Scala3TypeRef>,
+    val directBridgeReturnNullable: Boolean,
+)
+
+internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean): DirectResultBridges {
+    fun KTypeRef.isBridged() = bridgesPosition(this, ownerIsValueClass)
+    // A DIRECT, non-nullable kotlin.Result<T> reference -- the position real kotlinc compiles
+    // to a bare java.lang.Object, never box-impl'd. Computed from the ORIGINAL KTypeRef (still
+    // nullability-aware), before .toScala3() drops it -- a nullable or generic-argument-nested
+    // Result position (kotlinc already boxes those itself) deliberately stays unmarked. Result
+    // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
+    // always null for it), so no interaction with the value-class erase path exists here.
+    // Scoped to concrete members only -- an abstract member has no forwarder to bridge.
+    val directBridgeReturn = !isAbstract &&
+        (
+            returnType.isDirectResult ||
+                bridgesReturn(returnType, ownerIsValueClass) ||
+                returnType.isNullableBridgedGenericValueClass
+        )
+    val directBridgeReturnNullable = directBridgeReturn && returnType.isNullableBridgedGenericValueClass
+    val directBridgeParamIndices = if (isAbstract) {
+        []
+    } else {
+        valueParameters
+            .asSequence()
+            .withIndex()
+            .filter { [_, vp] -> vp.type.isDirectResult || bridgesParameter(vp, ownerIsValueClass) }
+            .map { it.index }
+            .toSet()
+    }
+    // The receiver is the same direct position, checked against the ORIGINAL extensionReceiver's
+    // KTypeRef for the identical reason: a nullable or generic-argument-nested receiver is already
+    // boxed by kotlinc itself. Scoped to concrete members only, same as the return/param siblings
+    // above -- an abstract member has no forwarder to bridge.
+    val receiverType = extensionReceiver?.type
+    val directBridgeReceiver = !isAbstract &&
+        (receiverType?.isDirectResult == true || receiverType?.isBridged() == true)
+    val underlying = buildMap {
+        if (directBridgeReturnNullable || (directBridgeReturn && bridgesReturn(returnType, ownerIsValueClass))) {
+            returnType.bridgedUnderlying?.let { put(Scala3DefDef.BRIDGE_RETURN, it) }
+        }
+        receiverType
+            ?.takeIf { directBridgeReceiver && it.isBridged() }
+            ?.bridgedUnderlying
+            ?.let { put(Scala3DefDef.BRIDGE_RECEIVER, it) }
+        for (index in directBridgeParamIndices) {
+            val param = valueParameters[index]
+            if (bridgesParameter(param, ownerIsValueClass)) param.type.bridgedUnderlying?.let { put(index, it) }
+        }
+    }
+    return DirectResultBridges(
+        directBridgeReturn,
+        directBridgeParamIndices,
+        directBridgeReceiver,
+        underlying,
+        directBridgeReturnNullable,
+    )
+}
+
+/**
+ * The box marker of a suspend function returning a value class over a reference type, else null. Over a
+ * primitive root kotlinc always delivers the box, so nothing needs boxing there.
+ */
+private fun KFunctionDecl.suspendBoxedReturn(): SuspendBoxedReturn? {
+    val rootUnderlying = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
+    return ifOrNull(isSuspend && rootUnderlying != null && !Scala3TypeMapping.valueClassHasPrimitiveRoot(returnType)) {
+        SuspendBoxedReturn(rootUnderlying, returnType.isNullable)
+    }
+}
+
+/** Builds the full-arity DefDef every synthesized overload and alias is copied from. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+internal fun KFunctionDecl.buildPrimaryDefDef(
+    fullName: NonEmptyString,
+    jvmOwnerIsStatic: Boolean,
+    ownerIsValueClass: Boolean,
+    mappedTypeParams: List<Scala3TypeParam>,
+    signature: ErasedPrimarySignature,
+    bridges: DirectResultBridges,
+    reifiedClassParams: List<NonEmptyString>,
+    reifiedKTypeParams: List<NonEmptyString>,
+): Scala3DefDef {
+    // The pickler-side machinery builds a trailing `using Continuation[T]` clause for this --
+    // T is the function's own real (possibly value-class-erased) return type, never the
+    // pickler's own `T | CoroutineSuspended` wrap (that stays Scala3TreePickler's job). `$completion`
+    // is a fixed, Kettle-synthesized identifier that can never collide with a Kotlin-sourced name
+    // (Kotlin identifiers cannot start with `$` followed by a reserved word this way in source, and
+    // this is never a real Kotlin-sourced parameter name).
+    val trailingUsingParam = ifOrNull(isSuspend) {
+        Scala3Param(NES($$"$completion"), Scala3TypeRef.continuation(returnType.toScala3()))
+    }
+
+    val bridgesGenericValueClass = genericValueClassBridgeable(ownerIsValueClass) &&
+        (
+            valueParameters.any { bridgesParameter(it, ownerIsValueClass) } ||
+                listOfNotNull(returnType, extensionReceiver?.type).any { bridgesPosition(it, ownerIsValueClass) }
+        )
+    // An override of an interface member keeps its real instance twin, but that twin returns the interface type,
+    // so a member bridging a generic value class still needs its own box-typed method patched in.
+    val valueClassMemberBridge = ownerIsValueClass &&
+        (!hasDispatchableTwin || signature.realHostNameMangled || bridgesGenericValueClass)
+
+    return Scala3DefDef(
+        name = name,
+        returnType = signature.erasedReturn
+            ?: (
+                if (isAbstract && returnType.isDirectResult) {
+                    Scala3TypeRef.OBJECT
+                } else {
+                    returnType.toScala3()
+                }
+            ),
+        typeParams = mappedTypeParams,
+        receiverParam = signature.receiverParam,
+        contextParams = signature.contextParams,
+        params = signature.params,
+        hasParamClause = hasParameterClause,
+        jvmOwnerInternalName = jvmOwnerInternalName,
+        jvmOwnerIsStatic = jvmOwnerIsStatic,
+        valueClassMangledHost = signature.realHostNameMangled,
+        isAbstract = isAbstract,
+        jvmMethodName = jvmMethodName,
+        targetName = ifOrNull(isPropertyAccessor && !jvmOwnerIsStatic) { jvmMethodName },
+        suspendClause = trailingUsingParam?.let { SuspendClause(it, suspendBoxedReturn()) },
+        directBridgeReturn = bridges.directBridgeReturn,
+        directBridgeReturnNullable = bridges.directBridgeReturnNullable,
+        directBridgeParamIndices = bridges.directBridgeParamIndices,
+        directBridgeReceiver = bridges.directBridgeReceiver,
+        directBridgeUnderlying = bridges.directBridgeUnderlying,
+        valueClassMemberBridge = valueClassMemberBridge,
+        reifiedClassParams = reifiedClassParams,
+        reifiedKTypeParams = reifiedKTypeParams,
+    )
+}

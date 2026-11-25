@@ -7,15 +7,16 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.testing.shouldNotOverridePrimitiveGenericSupertypeMember
 import halotukozak.kettle.model.testing.shouldOverridePrimitiveGenericSupertypeMember
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import kotlin.metadata.KmClassifier
@@ -61,33 +62,33 @@ class MetadataMemberExtractionTest {
 
     @Test
     fun `Point sum extracts with an empty parameter list, kotlin Int return, PUBLIC, not abstract`() {
-        val point = index.kmClassOf(NES("kettle/core/Point")).shouldNotBeNull()
+        val point = index.kmClassOf(JvmInternalName("kettle/core/Point")).shouldNotBeNull()
         val sum = point.functions.single { it.name == "sum" }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(sum, NES("kettle/core/Point")).shouldNotBeNull()
+            extractor.extractFunction(sum, JvmInternalName("kettle/core/Point")).shouldNotBeNull()
         }
 
-        decl.name shouldBe NES("sum")
-        decl.returnType shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))
+        decl.name shouldEqual NES("sum")
+        decl.returnType shouldEqual KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))
         decl.valueParameters.shouldBeEmpty()
-        decl.jvmOwnerInternalName shouldBe NES("kettle/core/Point")
-        decl.visibility shouldBe KVisibility.PUBLIC
+        decl.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/core/Point")
+        decl.visibility shouldEqual KVisibility.PUBLIC
         decl.isAbstract.shouldBeFalse()
     }
 
     @Test
     fun `Greeter greet is abstract, EnglishGreeter greet is not`() {
-        val greeter = index.kmClassOf(NES("kettle/core/Greeter")).shouldNotBeNull()
-        val englishGreeter = index.kmClassOf(NES("kettle/core/EnglishGreeter")).shouldNotBeNull()
+        val greeter = index.kmClassOf(JvmInternalName("kettle/core/Greeter")).shouldNotBeNull()
+        val englishGreeter = index.kmClassOf(JvmInternalName("kettle/core/EnglishGreeter")).shouldNotBeNull()
         val greeterGreet = greeter.functions.single { it.name == "greet" }
         val englishGreet = englishGreeter.functions.single { it.name == "greet" }
 
         val greeterDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(greeterGreet, NES("kettle/core/Greeter")).shouldNotBeNull()
+            extractor.extractFunction(greeterGreet, JvmInternalName("kettle/core/Greeter")).shouldNotBeNull()
         }
         val englishDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(englishGreet, NES("kettle/core/EnglishGreeter")).shouldNotBeNull()
+            extractor.extractFunction(englishGreet, JvmInternalName("kettle/core/EnglishGreeter")).shouldNotBeNull()
         }
 
         greeterDecl.isAbstract.shouldBeTrue()
@@ -96,45 +97,45 @@ class MetadataMemberExtractionTest {
 
     @Test
     fun `Sink accept has one value parameter named value typed as the class-level type parameter T`() {
-        val sink = index.kmClassOf(NES("kettle/core/Sink")).shouldNotBeNull()
+        val sink = index.kmClassOf(JvmInternalName("kettle/core/Sink")).shouldNotBeNull()
         val classScope = TypeParameterScope.EMPTY.push(sink.typeParameters)
         val accept = sink.functions.single { it.name == "accept" }
 
         val decl = context(KSourceLocation.UNKNOWN, classScope) {
-            extractor.extractFunction(accept, NES("kettle/core/Sink")).shouldNotBeNull()
+            extractor.extractFunction(accept, JvmInternalName("kettle/core/Sink")).shouldNotBeNull()
         }
 
         decl.valueParameters shouldHaveSize 1
-        decl.valueParameters.single().name shouldBe NES("value")
-        decl.valueParameters.single().type shouldBe KTypeRef.typeParameter(NES("T"))
+        decl.valueParameters.single().name shouldEqual NES("value")
+        decl.valueParameters.single().type shouldEqual KTypeRef.typeParameter(NES("T"))
     }
 
     @Test
     fun `Point x extracts as an immutable kotlin Int property, Registry size confirms isVar false too`() {
-        val point = index.kmClassOf(NES("kettle/core/Point")).shouldNotBeNull()
+        val point = index.kmClassOf(JvmInternalName("kettle/core/Point")).shouldNotBeNull()
         val x = point.properties.single { it.name == "x" }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(x, NES("kettle/core/Point")).shouldNotBeNull()
+            extractor.extractProperty(x, JvmInternalName("kettle/core/Point")).properties.single()
         }
 
-        decl.name shouldBe NES("x")
-        decl.type shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))
+        decl.name shouldEqual NES("x")
+        decl.type shouldEqual KTypeRef(packageName = NES("kotlin"), simpleName = NES("Int"))
         decl.isMutable.shouldBeFalse()
-        decl.jvmOwnerInternalName shouldBe NES("kettle/core/Point")
+        decl.jvmOwnerInternalName shouldEqual JvmInternalName("kettle/core/Point")
 
         // Registry.size is also a `val` (KmProperty.isVar == false) — the mutable (`var`) case is not in
         // this fixture set; it is covered by the differential test's IR-oracle comparison instead.
-        val registry = index.kmClassOf(NES("kettle/core/Registry")).shouldNotBeNull()
+        val registry = index.kmClassOf(JvmInternalName("kettle/core/Registry")).shouldNotBeNull()
         val size = registry.properties.single { it.name == "size" }
         val sizeDecl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            extractor.extractProperty(size, NES("kettle/core/Registry")).shouldNotBeNull()
+            extractor.extractProperty(size, JvmInternalName("kettle/core/Registry")).properties.single()
         }
         sizeDecl.isMutable.shouldBeFalse()
     }
 
     @Test
-    fun `an extension property and a contextual property are both skipped with a recorded diagnostic`() {
+    fun `an extension property without a getter signature and a contextual property are both skipped with a recorded diagnostic`() {
         val localDiagnostics = MetadataDiagnostics()
         val localTypes = MetadataTypeMapperImpl(index, localDiagnostics)
         val localExtractor = MetadataMemberExtractor(localTypes, localDiagnostics)
@@ -150,8 +151,8 @@ class MetadataMemberExtractionTest {
         }
 
         context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            localExtractor.extractProperty(extensionProperty, NES("owner")).shouldBeNull()
-            localExtractor.extractProperty(contextualProperty, NES("owner")).shouldBeNull()
+            localExtractor.extractProperty(extensionProperty, JvmInternalName("owner")).properties.shouldBeEmpty()
+            localExtractor.extractProperty(contextualProperty, JvmInternalName("owner")).properties.shouldBeEmpty()
         }
         localDiagnostics.all shouldHaveSize 2
     }
@@ -161,15 +162,15 @@ class MetadataMemberExtractionTest {
         val node = MetadataReader.classNodeOf(coreEntry("kettle/core/Point.class"))
         val fileName = node.sourceFile
         val location = KSourceLocation(NES(fileName), 0)
-        val point = index.kmClassOf(NES("kettle/core/Point")).shouldNotBeNull()
+        val point = index.kmClassOf(JvmInternalName("kettle/core/Point")).shouldNotBeNull()
         val sum = point.functions.single { it.name == "sum" }
 
         val decl = context(location, TypeParameterScope.EMPTY) {
-            extractor.extractFunction(sum, NES("kettle/core/Point"))
+            extractor.extractFunction(sum, JvmInternalName("kettle/core/Point"))
         }.shouldNotBeNull()
 
-        decl.location.fileName shouldBe NES("Shapes.kt")
-        decl.location.line shouldBe 0
+        decl.location.fileName shouldEqual NES("Shapes.kt")
+        decl.location.line shouldEqual 0
     }
 
     @Test
@@ -187,7 +188,7 @@ class MetadataMemberExtractionTest {
             types.run { param.toKotlin() }
         }
 
-        mapped.varargElementType shouldBe KTypeRef(packageName = NES("kotlin"), simpleName = NES("String"))
+        mapped.varargElementType shouldEqual KTypeRef(packageName = NES("kotlin"), simpleName = NES("String"))
     }
 
     @Test
@@ -204,17 +205,17 @@ class MetadataMemberExtractionTest {
     @Test
     fun `a real DELEGATION forwarder function is kept as a declared member, with no box flag on an unboxed descriptor`() {
         val h = ReachHarness()
-        val cachingRepo = h.index.kmClassOf(NES("kettle/reach/CachingRepo")).shouldNotBeNull()
+        val cachingRepo = h.index.kmClassOf(JvmInternalName("kettle/reach/CachingRepo")).shouldNotBeNull()
         val get = cachingRepo.functions.single { it.name == "get" }
         withClue("fixture premise: kettle/reach/CachingRepo.get must be a real kotlinc DELEGATION forwarder") {
-            get.kind shouldBe MemberKind.DELEGATION
+            get.kind shouldEqual MemberKind.DELEGATION
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractFunction(get, NES("kettle/reach/CachingRepo"))
+            h.extractor.extractFunction(get, JvmInternalName("kettle/reach/CachingRepo"))
         }
 
-        decl?.name shouldBe NES("get")
+        decl?.name shouldEqual NES("get")
         h.diagnostics.all.shouldBeEmpty()
         decl.shouldNotBeNull().returnType.shouldNotOverridePrimitiveGenericSupertypeMember()
     }
@@ -222,15 +223,15 @@ class MetadataMemberExtractionTest {
     @Test
     fun `a real DELEGATION function with a boxed descriptor return is flagged on its own box`() {
         val h = ReachHarness()
-        val intRepo = h.index.kmClassOf(NES("kettle/reach/IntRepo")).shouldNotBeNull()
+        val intRepo = h.index.kmClassOf(JvmInternalName("kettle/reach/IntRepo")).shouldNotBeNull()
         val of = intRepo.functions.single { it.name == "of" }
-        of.kind shouldBe MemberKind.DELEGATION
+        of.kind shouldEqual MemberKind.DELEGATION
         withClue("fixture premise: kettle/reach/IntRepo.of must compile with a boxed Integer return") {
-            of.signature?.descriptor shouldBe "()Ljava/lang/Integer;"
+            of.signature?.descriptor shouldEqual "()Ljava/lang/Integer;"
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractFunction(of, NES("kettle/reach/IntRepo"))
+            h.extractor.extractFunction(of, JvmInternalName("kettle/reach/IntRepo"))
         }
 
         decl?.returnType.shouldOverridePrimitiveGenericSupertypeMember()
@@ -249,13 +250,16 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(uses, NES("kettle/deleg/LoudGreeter"))
+            h.extractor
+                .extractProperty(uses, JvmInternalName("kettle/deleg/LoudGreeter"))
+                .properties
+                .singleOrNull()
         }
 
-        decl?.name shouldBe NES("uses")
-        decl?.isOverride shouldBe true
-        decl?.isMutable shouldBe true
-        decl?.jvmGetterName shouldBe NES("getUses")
+        decl?.name shouldEqual NES("uses")
+        decl?.isOverride shouldEqual true
+        decl?.isMutable shouldEqual true
+        decl?.jvmGetterName shouldEqual NES("getUses")
         decl.shouldNotBeNull().type.shouldNotOverridePrimitiveGenericSupertypeMember()
     }
 
@@ -270,11 +274,14 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(v, NES("kettle/deleg/IntBox"))
+            h.extractor
+                .extractProperty(v, JvmInternalName("kettle/deleg/IntBox"))
+                .properties
+                .singleOrNull()
         }
 
-        decl?.name shouldBe NES("v")
-        decl?.isOverride shouldBe true
+        decl?.name shouldEqual NES("v")
+        decl?.isOverride shouldEqual true
         decl?.type.shouldOverridePrimitiveGenericSupertypeMember()
     }
 
@@ -288,10 +295,10 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractFunction(f, NES("kettle/deleg/Whatever"))
+            h.extractor.extractFunction(f, JvmInternalName("kettle/deleg/Whatever"))
         }
 
-        decl?.name shouldBe NES("f")
+        decl?.name shouldEqual NES("f")
         decl.shouldNotBeNull().returnType.shouldNotOverridePrimitiveGenericSupertypeMember()
     }
 
@@ -306,7 +313,10 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractProperty(w, NES("kettle/deleg/Whatever"))
+            h.extractor
+                .extractProperty(w, JvmInternalName("kettle/deleg/Whatever"))
+                .properties
+                .singleOrNull()
         }
 
         decl.shouldNotBeNull().type.shouldNotOverridePrimitiveGenericSupertypeMember()
@@ -322,7 +332,7 @@ class MetadataMemberExtractionTest {
         }
 
         val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
-            h.extractor.extractFunction(g, NES("kettle/deleg/Whatever"))
+            h.extractor.extractFunction(g, JvmInternalName("kettle/deleg/Whatever"))
         }
 
         decl.shouldBeNull()

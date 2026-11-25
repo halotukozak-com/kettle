@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter
 import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
@@ -131,6 +132,6 @@ class InnerClassShapeAcceptanceTest {
             nestedClasses = [INNER_CLASS],
         )
 
-        val OUTER_UNIT = Scala3SourceUnit(PKG, NES("Outer"), classDef = OUTER_CLASS, objectDef = OUTER_OBJECT)
+        val OUTER_UNIT = Scala3ClassAndObjectUnit(PKG, NES("Outer"), classDef = OUTER_CLASS, objectDef = OUTER_OBJECT)
     }
 }

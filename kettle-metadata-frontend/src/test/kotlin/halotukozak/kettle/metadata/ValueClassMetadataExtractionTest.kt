@@ -3,11 +3,12 @@ package halotukozak.kettle.metadata
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.testing.shouldHaveDispatchableTwin
 import halotukozak.kettle.model.testing.shouldNotHaveDispatchableTwin
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 /**
@@ -24,13 +25,13 @@ class ValueClassMetadataExtractionTest {
 
     @Test
     fun `real kotlin time Duration is extracted as a genuine value-class KClassDecl`() {
-        val resolved = index.resolve(NES("kotlin/time/Duration")) as ResolvedClassifier.KotlinAuthored
+        val resolved = index.resolve(JvmInternalName("kotlin/time/Duration")) as ResolvedClassifier.KotlinAuthored
 
         val decl = withClue("Duration must no longer be dropped at extraction") {
             extractor.extractClass(resolved.classFile, resolved.kmClass).shouldNotBeNull()
         }
         decl.isValueClass.shouldBeTrue()
-        decl.primaryConstructorVisibility shouldBe KVisibility.INTERNAL
+        decl.primaryConstructorVisibility shouldEqual KVisibility.INTERNAL
 
         val compareTo = decl.functions.single { it.name == NES("compareTo") }
         compareTo.shouldHaveDispatchableTwin()

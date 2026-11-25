@@ -7,12 +7,12 @@ import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3EnumRoot
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -20,6 +20,7 @@ import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
 import halotukozak.kettle.model.scala3.Scala3Variance
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
@@ -61,7 +62,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
             values = values + Scala3ValDef(
                 name,
                 handle,
-                jvmOwnerInternalName = NES($$"$$ownerPath$$$name"),
+                jvmOwnerInternalName = JvmInternalName($$"$$ownerPath$$$name"),
                 jvmGetterName = null,
                 jvmFieldName = name,
             ),
@@ -76,7 +77,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
 context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullable {
     val enumDecls = mapEnumDecls(pkg, owner = null).nn()
-    val unit = Scala3SourceUnit(
+    val unit = Scala3ClassAndObjectUnit(
         packageName = pkg,
         rootName = simpleName,
         classDef = enumDecls.classDef,
@@ -118,6 +119,7 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
             .flatMap { it.toScala3(fullName, jvmOwnerIsStatic = false, seqForwarded = false) }
             .toList()
             .resolveOperatorAliasCollisions(fullName)
+            .resolveValueClassOverloadCollisions(fullName)
             .resolveDefaultOverloadCollisions(fullName)
 
         val values = properties
@@ -164,8 +166,13 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
             ?.flatMap { it.toScala3(companion.fullName, jvmOwnerIsStatic = false, seqForwarded = false) }
             ?.toList()
             ?.resolveOperatorAliasCollisions(companion.fullName)
-            ?.let { context(companion.location) { it.resolveDefaultOverloadCollisions(companion.fullName) } }
-            .orEmpty() + EnumSynthesis.companionMembers(selfType)
+            ?.let {
+                context(companion.location) {
+                    it
+                        .resolveValueClassOverloadCollisions(companion.fullName)
+                        .resolveDefaultOverloadCollisions(companion.fullName)
+                }
+            }.orEmpty() + EnumSynthesis.companionMembers(selfType)
 
         val objectDef = Scala3ObjectDef(
             packageName = pkg,
@@ -247,11 +254,14 @@ internal fun mapDataClassCompanion(
  * JVM-private; the real static `box-impl` allocator is what `apply` forwards to, patched in by
  * `kettle-tasty-emitter`'s `ValueClassRuntimeBacking` at emission time).
  *
- * Present only when [decl]'s primary constructor is public -- real, measured bytecode shows `box-impl`
- * stays public even for a `private`-constructor value class, so Kettle's own IR/metadata-level
- * visibility signal is the ONLY thing that can enforce this boundary. When not public, no `apply` is
- * synthesized and a located diagnostic is recorded, but the class itself still derives and ships --
- * only its construction path is refused.
+ * Present when [decl]'s primary constructor is public, or `internal` in a named package -- real, measured
+ * bytecode shows `box-impl` stays public even for a `private`-constructor value class, so Kettle's own
+ * IR/metadata-level visibility signal is the ONLY thing that can enforce this boundary. An `internal`
+ * constructor yields a `private[<package>] apply`: Scala has no module-level visibility, so the package is
+ * the nearest boundary (a Scala caller in another package of the same Kotlin module is rejected, a caller in
+ * a sub-package of the declaring package is accepted). For any other visibility no `apply` is synthesized and
+ * a located diagnostic is recorded, but the class itself still derives and ships -- only its construction
+ * path is refused.
  *
  * Merges into an existing Kotlin companion's own mapped members exactly like
  * [mapDataClassCompanion]'s own `apply`/`unapply` synthesis: a user's own `apply` with the same erased
@@ -274,17 +284,18 @@ internal fun mapValueClassCompanion(
         )
         // kotlinc's box-impl takes the nested chain's root type, not the declared value-class param type.
         val underlying = classDef.ctorParams.singleOrNull()?.let { param ->
-            decl.primaryConstructorParams
+            val rootType = decl.primaryConstructorParams
                 .singleOrNull()
                 ?.type
                 ?.takeIf { it.isValueClass }
                 ?.let(Scala3TypeMapping::tableStakesValueClassUnderlying)
-                ?.let { root -> param.copy(type = root) }
-                ?: param
+            if (rootType == null) param else param.copy(type = rootType)
         }
         val synthesized = if (underlying == null) {
             []
-        } else if (decl.primaryConstructorVisibility == KVisibility.PUBLIC) {
+        } else if (decl.primaryConstructorVisibility == KVisibility.PUBLIC ||
+            (decl.primaryConstructorVisibility == KVisibility.INTERNAL && pkg != null)
+        ) {
             [
                 Scala3DefDef(
                     name = ScalaRuntimeMemberNames.APPLY,
@@ -292,6 +303,7 @@ internal fun mapValueClassCompanion(
                     typeParams = classDef.typeParams,
                     params = [Scala3Param(underlying.name, underlying.type)],
                     synthesis = Scala3ValueClassConstructor,
+                    privateWithin = pkg.takeIf { decl.primaryConstructorVisibility == KVisibility.INTERNAL },
                 ),
             ]
         } else {
@@ -333,9 +345,12 @@ internal fun mapValueClassCompanion(
  * surface is skipped entirely rather than guessed at.
  */
 internal fun Scala3ClassDef.nestedCaseCompanion(pkg: NonEmptyString?): Scala3ObjectDef {
-    val owner = requireNotNull(owner) {
-        "$simpleName has no owner; Task 1's invariant was violated"
-    }
+    val owner =
+        // a nested case companion is only synthesized for a class that has an owner
+        @Suppress("ForbiddenMethodCall")
+        requireNotNull(owner) {
+            "$simpleName has no owner; Task 1's invariant was violated"
+        }
     val selfType = Scala3TypeRef(
         null,
         simpleName,

@@ -12,8 +12,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -114,7 +114,7 @@ class TooNewMetadataVersionAssemblyTest {
     ) {
         val derived = assemble(tooNewCopy(tmp.resolve("too-new.jar")), tmp)
 
-        val tooNewDiagnostics = derived.frontEndDiagnostics.filter { it.subject == moduleSubject }
+        val tooNewDiagnostics = derived.frontEndDiagnostics.filter { it.subject.toString() == moduleSubject }
         tooNewDiagnostics shouldHaveSize 1
         tooNewDiagnostics.single().reason shouldContain "99.0.0"
         withClue(
@@ -135,7 +135,7 @@ class TooNewMetadataVersionAssemblyTest {
         // The <module> mv warning is advisory: it is EXPECTED to be present here and must never block
         // assembly or execution. skipped is still empty, so the rung-3 bar applies unchanged.
         d.frontEndDiagnostics shouldExist {
-            it.subject == moduleSubject
+            it.subject.toString() == moduleSubject
         }
         val derived = DerivedJarResult(d.jar, d.skipped)
 
@@ -164,7 +164,7 @@ class TooNewMetadataVersionAssemblyTest {
                 e,
             )
         }
-        withClue("expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion}") { value shouldBe 8 }
+        withClue("expected 5 + \"EUR\".length == 8 on Scala ${ScalaOracle.scalaVersion}") { value shouldEqual 8 }
         println(
             "[TooNewMetadataVersionAssemblyTest] Scala ${ScalaOracle.scalaVersion} -- Test 2 executed value: $value",
         )
@@ -176,7 +176,7 @@ class TooNewMetadataVersionAssemblyTest {
     ) {
         val derived = assemble(dataEnumSealedFixtureJar, tmp)
 
-        derived.frontEndDiagnostics.filter { it.subject == moduleSubject }.shouldBeEmpty()
+        derived.frontEndDiagnostics.filter { it.subject.toString() == moduleSubject }.shouldBeEmpty()
         // Known baseline (DataEnumSealedProofTest): the clean data/enum/sealed fixture yields zero
         // front-end diagnostics of any kind.
         derived.frontEndDiagnostics.shouldBeEmpty()

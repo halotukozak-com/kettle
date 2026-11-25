@@ -35,7 +35,9 @@ Each subfolder here is one test, discovered and run by `ConsumerFixtureFactoryTe
     - `extraJarProperties` (optional, comma-separated system property names, e.g.
       `kettle.koinModuleFixture.jar`) -- extra, already-Gradle-resolved jars appended to both the compile
       classpath and the runtime classpath, for a consumer that needs a classpath-only sibling beyond the
-      derived library itself (a plain-kotlinc glue fixture jar, for example).
+      derived library itself (a plain-kotlinc glue fixture jar, for example). The reserved name
+      `kettle.runtime.files` resolves to `kettle-runtime`, `kettle-runtime-reflect` and its derived `kotlin-stdlib-derived.jar`, the
+      classpath a real Scala consumer of Kettle output has.
     - `includeKotlinStdlib` (optional, `true`/`false`, defaults `false`) -- set `true` when `library` resolves
       via a singular `.jar` property (a synthetic "frozen evidence" fixture jar), since unlike a real library's
       `.files` list it never transitively bundles kotlin-stdlib on its own, and the original test explicitly

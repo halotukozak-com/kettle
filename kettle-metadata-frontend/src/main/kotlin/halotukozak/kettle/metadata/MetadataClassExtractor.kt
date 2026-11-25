@@ -17,6 +17,8 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.util.DeepRecursiveFunction3
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.OUTER_BASE_NAME
@@ -26,6 +28,7 @@ import halotukozak.kettle.util.invoke
 import halotukozak.kettle.util.replace
 import halotukozak.kettle.util.substring
 import halotukozak.kettle.util.substringAfterLast
+import halotukozak.kettle.util.toNonEmpty
 import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.ClassKind
 import kotlin.metadata.ClassName
@@ -45,7 +48,7 @@ import kotlin.metadata.visibility
 /** Kotlin's 8 JVM-primitive-backed builtins, in metadata's slash-joined `ClassName` form, each mapped to the
  *  descriptor of its own JVM box -- what kotlinc compiles a member returning it as when that member overrides
  *  a generic `T` return. */
-internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, NonEmptyString> = mapOf(
+internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, Descriptor> = mapOf(
     "kotlin/Int" to "Ljava/lang/Integer;",
     "kotlin/Long" to "Ljava/lang/Long;",
     "kotlin/Short" to "Ljava/lang/Short;",
@@ -54,7 +57,7 @@ internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, NonEmptyString> = mapOf(
     "kotlin/Char" to "Ljava/lang/Character;",
     "kotlin/Float" to "Ljava/lang/Float;",
     "kotlin/Double" to "Ljava/lang/Double;",
-).mapValues { NES(it.value) }
+).mapValues { Descriptor(it.value) }
 
 /** The same set as [PRIMITIVE_BOX_DESCRIPTORS]'s keys -- the same 8 names `IrModuleExtractor`'s sibling
  *  detection and `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` key on. */
@@ -80,23 +83,19 @@ private val COLLECTION_SUPERTYPE_CLASSIFIERS: Set<ClassName> =
  * (`"kettle/core/Widget.Companion"`), while every physical `.class` entry / [ClasspathIndex] TOC key is
  * `$`-joined (`"kettle/core/Widget$Companion"`). [ClasspathIndex.resolve] is always keyed by the `$`-joined
  * ASM form, so any classifier name this file needs to actually resolve (as opposed to merely name/display)
- * goes through [toAsmInternalName] first -- a lossless normalization for any `ClassName` (the package
- * segment is always slash-separated and never itself contains a literal `.`, so a top-level name has no dot
- * to translate). The one place that does not need the translation is nested-class recursion itself:
+ * goes through [toAsmInternalName] first. Nested-class recursion needs no translation:
  * `KmClass.nestedClasses` already gives plain relative simple names (`"Companion"`, never
  * `"Widget.Companion"`), so joining one onto this class's own already-`$`-joined `classFile.internalName`
- * needs no normalization at all. [MetadataTypeMapperImpl.classifierRef] applies the identical
- * [toAsmInternalName] normalization at its own resolve call site, so a nested-class-shaped
- * supertype/sealed-subclass reference resolves correctly there too.
+ * is correct as is.
  */
-class MetadataClassExtractor(
+internal class MetadataClassExtractor(
     private val index: ClasspathIndex,
     types: MetadataTypeMapper,
     private val members: MetadataMemberExtractor,
     private val diagnostics: MetadataDiagnostics,
 ) : MetadataTypeMapper by types {
     /** How a class is nested in its owner: the owner's JVM internal name and the type-parameter scope it opens. */
-    private class OwnerContext(val ownerInternalName: NonEmptyString?, val outerScope: TypeParameterScope)
+    private class OwnerContext(val ownerInternalName: JvmInternalName?, val outerScope: TypeParameterScope)
 
     /** One resolved candidate off `kmClass.supertypes`, prior to the `kotlin.Any` drop rule. */
     private data class SupertypeCandidate(
@@ -105,10 +104,10 @@ class MetadataClassExtractor(
         val isAny: Boolean,
     )
 
-    fun extractClass(
+    internal fun extractClass(
         classFile: KotlinClassFile,
         kmClass: KmClass,
-        ownerInternalName: NonEmptyString? = null,
+        ownerInternalName: JvmInternalName? = null,
         outerScope: TypeParameterScope = TypeParameterScope.EMPTY,
     ): KClassDecl? = extractClassFunction(classFile, kmClass, OwnerContext(ownerInternalName, outerScope))
 
@@ -119,10 +118,9 @@ class MetadataClassExtractor(
             context(locationOf(classFile.node)) {
                 // Out-of-scope guard first, same semantics as IrModuleExtractor.extractClass: a single unsupported
                 // declaration is skipped, never aborts the whole module's extraction. The skip is located at the
-                // declaration's own SourceFile, never silent/unlocated. A `value class` is no longer excluded
-                // here -- see isValueClass below.
+                // declaration's own SourceFile, never silent/unlocated.
                 if (kmClass.kind == ClassKind.ANNOTATION_CLASS || kmClass.kind == ClassKind.ENUM_ENTRY) {
-                    diagnostics.skip(kmClass.name, "out of scope: ANNOTATION_CLASS/ENUM_ENTRY")
+                    diagnostics.skip(NES(kmClass.name), "out of scope: ANNOTATION_CLASS/ENUM_ENTRY")
                 }
                 // A declaration carries its bare simple name; type references keep the dot-qualified one.
                 val [packageName, qualifiedSimpleName] = splitClassName(kmClass.name)
@@ -140,34 +138,34 @@ class MetadataClassExtractor(
                         // Defensive backstop only -- the guard above already returns null for every ClassKind
                         // this branch could otherwise reach (ANNOTATION_CLASS/ENUM_ENTRY).
                         else -> return@DeepRecursiveFunction diagnostics.skip(
-                        kmClass.name,
-                        "unhandled ClassKind ${kmClass.kind}",
-                    )
+                            NES(kmClass.name),
+                            "unhandled ClassKind ${kmClass.kind}",
+                        )
                     }
 
                     val candidates = kmClass.supertypes.mapNotNull { supertype ->
                         when (val name = (supertype.classifier as? KmClassifier.Class)?.name) {
                             null -> {
                                 diagnostics.skip(
-                                    "supertype of ${kmClass.name}",
+                                    NES("supertype of ${kmClass.name}"),
                                     "classifier is not a resolvable Class reference (${supertype.classifier})",
                                 )
                             }
 
                             // kotlin/Any is recognized by NAME alone -- it need not be indexed/resolvable at all for
                             // the implicit-superclass rule below to fire correctly (unlike every OTHER supertype).
-                            KOTLIN_ANY_CLASS_NAME -> {
-                                SupertypeCandidate(supertype, isInterface = false, isAny = true)
-                            }
+                            KOTLIN_ANY_CLASS_NAME -> SupertypeCandidate(supertype, isInterface = false, isAny = true)
 
                             // Every `enum class` really does extend `kotlin.Enum<T>` at the metadata level, but
                             // `kotlin/Enum` -- like every other Kotlin compiler built-in -- has no physical `.class`
                             // file in `kotlin-stdlib`. Recognized by name alone here too, exactly like `kotlin/Any`
                             // above, so it is a real (non-Any) class-kind candidate rather than a spurious
                             // "unresolved supertype" diagnostic on every single enum this front-end extracts.
-                            "kotlin/Enum" -> {
-                                SupertypeCandidate(supertype, isInterface = false, isAny = false)
-                            }
+                            "kotlin/Enum" -> SupertypeCandidate(supertype, isInterface = false, isAny = false)
+
+                            // kotlin/Throwable is a compiler built-in with no `.class` file either; the mapper
+                            // renders it as java.lang.Throwable.
+                            "kotlin/Throwable" -> SupertypeCandidate(supertype, isInterface = false, isAny = false)
 
                             in COLLECTION_SUPERTYPE_CLASSIFIERS -> {
                                 // Same treatment as kotlin/Any and kotlin/Enum above: recognized by name alone, never
@@ -177,14 +175,21 @@ class MetadataClassExtractor(
                             }
 
                             else -> {
+                                // kotlin/Function0..N: same no-`.class` shape; the mapper renders them as the real
+                                // kotlin.jvm.functions.FunctionN interfaces.
+                                if (KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(name)) {
+                                    return@mapNotNull SupertypeCandidate(supertype, isInterface = true, isAny = false)
+                                }
                                 when (val resolved = index.resolve(name.toAsmInternalName())) {
-                                    null -> {
-                                        diagnostics.skip(name, "unresolved supertype classifier on the classpath")
-                                    }
+                                    null ->
+                                        diagnostics
+                                            .skip(NES(name), "unresolved supertype classifier on the classpath")
 
-                                    else -> {
-                                        SupertypeCandidate(supertype, isInterface = resolved.isInterface, isAny = false)
-                                    }
+                                    else -> SupertypeCandidate(
+                                        supertype,
+                                        isInterface = resolved.isInterface,
+                                        isAny = false,
+                                    )
                                 }
                             }
                         }
@@ -209,9 +214,10 @@ class MetadataClassExtractor(
                         .asSequence()
                         .filter { !it.isAny && it.isInterface }
                         .flatMap { candidate ->
-                            val name = (candidate.type.classifier
-                                as? KmClassifier.Class)
-                                ?.name
+                            val name = (
+                                candidate.type.classifier
+                                    as? KmClassifier.Class
+                            )?.name
                             val interfaceKm = name?.let { index.kmClassOf(it.toAsmInternalName()) }
                             interfaceKm?.primitiveBoundOverridePositions(candidate.type).orEmpty()
                         }.toSet()
@@ -243,10 +249,9 @@ class MetadataClassExtractor(
                     // This class's own JVM internal name -- always read directly off classFile (its own self-reported
                     // ASM name), never re-derived from ownerInternalName/pkg/simpleName by hand (unlike
                     // IrModuleExtractor, which must build it because IR has no ASM node at all yet).
-                    val classInternalName = NES(classFile.internalName)
+                    val classInternalName = classFile.internalName
 
-                    // The owning-class facts MetadataMemberExtractor's synthesized-member filter needs -- carried
-                    // directly off this class's own already-computed isData/kind, never re-derived.
+                    // The owning-class facts MetadataMemberExtractor's synthesized-member filter needs.
                     val ownerFacts = OwnerFacts(isData = kmClass.isData, kind = kind)
                     val inheritedProperties by lazy { InheritedPropertyNames.of(kmClass, index) }
 
@@ -268,7 +273,7 @@ class MetadataClassExtractor(
                         kmClass.kmEnumEntries.map { entry ->
                             KEnumEntry(
                                 name = NES(entry.name),
-                                hasBodyOverride = $$"$$classInternalName$$${entry.name}" in innerNames,
+                                hasBodyOverride = classInternalName.child(entry.name).toString() in innerNames,
                             )
                         }
                     } else {
@@ -276,15 +281,14 @@ class MetadataClassExtractor(
                     }
 
                     val nested = kmClass.nestedClasses.mapNotNull { nestedSimpleName ->
-                        // nestedClasses gives a plain relative simple name (e.g. "Companion"), never a dot-nested
-                        // ClassName -- joining it onto this class's own already-$-joined internalName needs no
-                        // toAsmInternalName() translation at all (see this file's own class KDoc).
-                        val nestedInternalName = $$"$$classInternalName$$$nestedSimpleName"
-                        val resolved = index.resolve(NES(nestedInternalName))
+                        // nestedClasses gives a plain relative simple name, so no toAsmInternalName() is needed
+                        // (see this file's own class KDoc).
+                        val nestedInternalName = classInternalName.child(nestedSimpleName)
+                        val resolved = index.resolve(nestedInternalName)
                         val nestedKmClass = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
                         if (resolved == null || nestedKmClass == null) {
                             diagnostics.skip(
-                                nestedInternalName,
+                                nestedInternalName.toNonEmptyString(),
                                 "unresolved nested class on the classpath",
                             )
                         } else {
@@ -320,6 +324,18 @@ class MetadataClassExtractor(
 
                         KDeclKind.ENUM_CLASS -> KEnumClass(entries = enumEntries)
                     }
+                    val declaredFunctions = kmClass.functions.mapNotNull { fn ->
+                        members.extractFunction(
+                            fn,
+                            classInternalName,
+                            owner = ownerFacts,
+                            hostBytes = { index.bytesOf(classInternalName) },
+                            classBytes = index::bytesOf,
+                        )
+                    }
+                    val extractedProperties = kmClass.properties.map { property ->
+                        members.extractProperty(property, classInternalName, owner = ownerFacts)
+                    }
                     return@DeepRecursiveFunction KClassDecl(
                         packageName = packageName,
                         simpleName = simpleName,
@@ -327,13 +343,8 @@ class MetadataClassExtractor(
                         typeParameters = kmClass.typeParameters.map { it.toKotlin() },
                         superClass = superClass,
                         superInterfaces = superInterfaces,
-                        functions = kmClass.functions
+                        functions = (declaredFunctions + extractedProperties.flatMap { it.functions })
                             .asSequence()
-                            .mapNotNull { fn ->
-                                members.extractFunction(fn, classInternalName, owner = ownerFacts) {
-                                    index.bytesOf(classInternalName)
-                                }
-                            }
                             .map { decl ->
                                 val position = decl.name.toString() to decl.valueParameters.size
                                 if (position in primitiveBoundOverridePositions) {
@@ -361,26 +372,24 @@ class MetadataClassExtractor(
                                 // has jvmMethodName pointing at its UNRELATED static "-impl" companion function
                                 // (measured: equals's jvmMethodName is "equals-impl", a static method, even though
                                 // the real instance "equals" exists under the bare declared name) and only
-                                // resolves under decl.name. Checking decl.name first (cheap, correct for the
-                                // overwhelming majority of cases) and falling back to jvmMethodName covers both
-                                // shapes without needing to tell them apart.
+                                // resolves under decl.name.
                                 if (kmClass.isValue || kind == KDeclKind.OBJECT) {
                                     val realName = decl.jvmMethodName
                                     decl.copy(
                                         hasDispatchableTwin =
-                                            classFile.hasRealDispatchableTwin(decl.name.toString()) ||
-                                                (realName != null &&
-                                                    classFile.hasRealDispatchableTwin(realName.toString())),
+                                            classFile.hasRealDispatchableTwin(decl.name) ||
+                                                (
+                                                    realName != null &&
+                                                        classFile.hasRealDispatchableTwin(realName)
+                                                ),
                                     )
                                 } else {
                                     decl
                                 }
                             }.toList(),
-                        properties = kmClass.properties
+                        properties = extractedProperties
                             .asSequence()
-                            .mapNotNull { property ->
-                                members.extractProperty(property, classInternalName, owner = ownerFacts)
-                            }
+                            .flatMap { it.properties }
                             .map { decl ->
                                 // Only a value class's own property can compile its getter static-only -- every
                                 // other property keeps the default `true` unconditionally, mirroring the sibling
@@ -391,7 +400,7 @@ class MetadataClassExtractor(
                                 if (kmClass.isValue) {
                                     decl.copy(
                                         hasDispatchableTwin = classFile.hasRealDispatchableTwin(
-                                            decl.jvmGetterName?.toString() ?: decl.name.toString(),
+                                            decl.jvmGetterName ?: decl.name,
                                         ),
                                     )
                                 } else {
@@ -441,7 +450,7 @@ class MetadataClassExtractor(
     private fun extractPrimaryConstructorParams(
         primaryCtor: KmConstructor?,
         isInner: Boolean,
-        ownerInternalName: NonEmptyString?,
+        ownerInternalName: JvmInternalName?,
     ): List<KValueParam> {
         val declaredCtorParams = primaryCtor?.valueParameters.orEmpty().map { it.toKotlin() }
         // Only the single-level case is supported; a generic outer's type parameters are promoted by the mapper.
@@ -467,7 +476,7 @@ class MetadataClassExtractor(
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun ClassName.toKSealedSubclass(): KSealedSubclass {
         val resolved = index.resolve(toAsmInternalName()) ?: diagnostics.skip(
-            this@toKSealedSubclass,
+            NES(this@toKSealedSubclass),
             "unresolved sealed subclass on the classpath",
         )
         val kmSub = (resolved as? ResolvedClassifier.KotlinAuthored)?.kmClass
@@ -485,20 +494,21 @@ class MetadataClassExtractor(
      * `IrModuleExtractor`'s sibling detection reads `overriddenSymbols` directly; metadata carries no such
      * link, so this reconstructs the same fact from the resolved interface's own declared signature.
      *
-     * `internal`, not `private` -- exposed so the signature-matching logic itself can be proven directly
-     * against hand-built `KmClass`/`KmType` inputs, independent of a real classfile round-trip.
+     * `internal` so the signature-matching logic can be tested directly against hand-built
+     * `KmClass`/`KmType` inputs.
      */
     internal fun KmClass.primitiveBoundOverridePositions(appliedType: KmType): Set<Pair<String, Int>> {
         val primitiveBoundParamIds = typeParameters
             .asSequence()
             .withIndex()
             .mapNotNull { [index, typeParam] ->
-                val argName = (appliedType.arguments
-                    .getOrNull(index)
-                    ?.type
-                    ?.classifier
-                    as? KmClassifier.Class)
-                    ?.name
+                val argName = (
+                    appliedType.arguments
+                        .getOrNull(index)
+                        ?.type
+                        ?.classifier
+                        as? KmClassifier.Class
+                )?.name
                 typeParam.id.takeIf { argName != null && argName in PRIMITIVE_BACKED_CLASS_NAMES }
             }.toSet()
         return functions
@@ -515,11 +525,12 @@ class MetadataClassExtractor(
      * owning-chain `$` to `.` to match [KTypeRef]'s own dot-nested simpleName convention. The only caller is
      * the synthesized inner-class outer-instance parameter's type -- metadata carries no `KmType` at all for
      * that captured instance. */
-    private fun outerTypeRefOf(ownerInternalName: NonEmptyString): KTypeRef {
-        val slash = ownerInternalName.lastIndexOf('/')
-        val packageName = ifOrNull(slash >= 0) { ownerInternalName.substring(0, slash).replace('/', '.') }
-        val simpleName =
-            (if (slash < 0) ownerInternalName else ownerInternalName.substring(slash + 1)).replace('$', '.')
+    private fun outerTypeRefOf(ownerInternalName: JvmInternalName): KTypeRef {
+        val packageName = ownerInternalName.packagePath
+            .takeIf { it.isNotEmpty() }
+            ?.replace('/', '.')
+            ?.toNonEmpty()
+        val simpleName = ownerInternalName.simpleName.replace('$', '.').toNonEmpty()
         return KTypeRef(packageName = packageName, simpleName = simpleName, inEmptyPackage = packageName == null)
     }
 
@@ -536,9 +547,9 @@ class MetadataClassExtractor(
      * exactly [declaredName] or kotlinc's own `"$declaredName-<hash>"` mangle -- a value-class member's
      * genuine instance-dispatchable twin, as opposed to a static-only compiled shape.
      */
-    private fun KotlinClassFile.hasRealDispatchableTwin(declaredName: String): Boolean =
+    private fun KotlinClassFile.hasRealDispatchableTwin(declaredName: NonEmptyString): Boolean =
         node.methods.orEmpty().any { method ->
-            (method.name == declaredName || method.name.startsWith("$declaredName-")) && !method.isStatic
+            (method.name == declaredName.toString() || method.name.startsWith("$declaredName-")) && !method.isStatic
         }
 
     /**
@@ -563,7 +574,6 @@ class MetadataClassExtractor(
  * (and every `.class` TOC key) is always keyed by the `$`-joined ASM form, so every classifier-name lookup
  * this file performs against the resolver goes through this normalization first.
  *
- * `internal` (package-visible), not `private`, so [MetadataTypeMapperImpl.classifierRef] can apply the
- * identical normalization at its own resolve call site.
+ * `internal` so [MetadataTypeMapperImpl.classifierRef] can apply the identical normalization.
  */
-internal fun ClassName.toAsmInternalName(): NonEmptyString = NES(replace('.', '$'))
+internal fun ClassName.toAsmInternalName(): JvmInternalName = JvmInternalName(replace('.', '$'))

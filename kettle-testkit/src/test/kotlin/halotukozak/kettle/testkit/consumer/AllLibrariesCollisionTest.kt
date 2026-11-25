@@ -6,8 +6,8 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -341,7 +341,7 @@ class AllLibrariesCollisionTest {
             "run",
         )
         println("ALL-LIBRARIES-COMBINED-E2E: $value")
-        value shouldBe
+        value shouldEqual
             "users.id" + "|" + "[1,2,3]" + "|" + "5" + "|" +
             "[1, 2, 3]" + "|" + "[1, 2, 3, 4]" + "|" +
             "kettle.allwave.named" + "|" + "true" + "|" + "true" + "|" +

@@ -29,7 +29,7 @@ import halotukozak.kettle.util.nullable
  * nullability changes the real compiled JVM descriptor (`Int?` boxes to `java.lang.Integer`), so discarding
  * it would pickle a signature the real compiled method does not have.
  */
-object Scala3TypeMapping {
+internal object Scala3TypeMapping {
     /**
      * Kotlin builtins that must NOT map identity. `kotlin.Any -> java.lang.Object` because every measured
      * Scala 3 class parent is `java.lang.Object`; `kotlin.String -> java.lang.String` because Scala's
@@ -179,6 +179,21 @@ object Scala3TypeMapping {
     /** The real, `.class`-backed package [isKotlinFunctionType] renames a Kotlin function type reference into. */
     private val KOTLIN_REAL_FUNCTION_PACKAGE: NonEmptyString = NES("kotlin.jvm.functions")
 
+    /** The highest arity kotlin-stdlib ships a numbered `kotlin.jvm.functions.FunctionN` class for. */
+    private const val MAX_NUMBERED_FUNCTION_ARITY: Int = 22
+
+    /** The single vararg interface kotlin-stdlib uses for every function type above [MAX_NUMBERED_FUNCTION_ARITY]. */
+    private val KOTLIN_VARARG_FUNCTION_NAME: NonEmptyString = NES("FunctionN")
+
+    /**
+     * True for a function type that has no numbered class: `Function23` and above. kotlinc lowers those to the
+     * vararg `FunctionN<R>`, which has the result as its only type parameter.
+     */
+    private fun KTypeRef.isFunctionAboveNumberedRange(): Boolean {
+        val arity = simpleName.toString().removePrefix("Function").toIntOrNull()
+        return arity == null || arity > MAX_NUMBERED_FUNCTION_ARITY
+    }
+
     /** Matches `kotlin.reflect.KFunctionN`: `KFunction0`, `KFunction1`, ... `KFunction22`. */
     private val KOTLIN_REFLECT_FUNCTION_TYPE_NAME: Regex = Regex("^KFunction[0-9]+$")
 
@@ -218,7 +233,7 @@ object Scala3TypeMapping {
         }
     }
 
-    data class UnrepresentableInfo(val construct: UnsupportedConstruct, val reason: String)
+    internal data class UnrepresentableInfo(val construct: UnsupportedConstruct, val reason: String)
 
     /**
      * Why `ref` cannot be represented, and the [UnsupportedConstruct] category it is refused under, or null
@@ -233,46 +248,56 @@ object Scala3TypeMapping {
      * An ORDINARY dotted nested-class reference (`Either.Left`) is representable too — see
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
-    fun unrepresentableInfo(ref: KTypeRef): UnrepresentableInfo? =
-        unrepresentableInfoOf(Position(ref, direct = true))
+    internal fun unrepresentableInfo(ref: KTypeRef, genericValueClassBridged: Boolean = false): UnrepresentableInfo? =
+        unrepresentableInfoOf(Position(ref, direct = true, genericValueClassBridged))
 
     // `Position.direct` is true for the reference a declaration site itself carries and false for any type
-    // argument nested inside it.
-    private data class Position(val ref: KTypeRef, val direct: Boolean)
+    // argument nested inside it. `genericValueClassBridged` is true only for a site whose generic value class is
+    // bridged at runtime (a function parameter, return or receiver, or a read-only property).
+    private data class Position(
+        val ref: KTypeRef,
+        val direct: Boolean,
+        val genericValueClassBridged: Boolean
+    )
 
-    private val unrepresentableInfoOf = DeepRecursiveFunction<Position, UnrepresentableInfo?> { (ref, direct) ->
-        when {
-            // A generic value class (other than kotlin.Result) in a direct declaration position erases to its
-            // own unboxed underlying under a mangled host name; only the boxed type-argument position is
-            // representable.
-            direct && ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME &&
-                ref.typeArguments.isNotEmpty() ->
-                UnrepresentableInfo(
-                    UnsupportedConstruct.VALUE_CLASS,
-                    "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
-                        "direct parameter, return, receiver and property positions are not yet representable " +
-                        "(only construction, member access and use as a type argument are)",
-                )
+    private val unrepresentableInfoOf =
+        DeepRecursiveFunction<Position, UnrepresentableInfo?> { (ref, direct, bridged) ->
+            when {
+                // A generic value class (other than kotlin.Result) in a direct declaration position erases to its
+                // own unboxed underlying under a mangled host name; unless the site bridges it, only the boxed
+                // type-argument position is representable.
+                direct && !bridged && ref.isValueClass && ref.dottedName != KOTLIN_RESULT_DOTTED_NAME &&
+                    ref.typeArguments.isNotEmpty() ->
+                    UnrepresentableInfo(
+                        UnsupportedConstruct.VALUE_CLASS,
+                        "${ref.dottedName} is a @JvmInline value class declaring its own type parameter(s); its " +
+                            "direct parameter, return, receiver and property positions are not yet representable " +
+                            "(only construction, member access and use as a type argument are)",
+                    )
 
-            '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
-                UnrepresentableInfo(
-                    UnsupportedConstruct.NESTED_TYPE_REFERENCE,
-                    "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable",
-                )
+                '.' in ref.simpleName && !isPlainDotChain(ref.simpleName) ->
+                    UnrepresentableInfo(
+                        UnsupportedConstruct.NESTED_TYPE_REFERENCE,
+                        "nested-class reference ${ref.dottedName} has a non-identifier path segment and is not representable",
+                    )
 
-            // A type argument is itself a type reference and is subject to every rule above. Checked after
-            // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
-            // alias to a generic value class) are checked last.
-            else -> ref.typeArguments.firstNotNullOfOrNull { callRecursive(Position(it, direct = false)) }
-                ?: ref.abbreviation
-                    ?.typeArguments
-                    ?.firstNotNullOfOrNull { callRecursive(Position(it, direct = false)) }
+                // A type argument is itself a type reference and is subject to every rule above. Checked after
+                // every rule above so an existing reason always wins: an abbreviation's own type arguments (e.g. an
+                // alias to a generic value class) are checked last.
+                else -> ref.typeArguments.firstNotNullOfOrNull {
+                    callRecursive(Position(it, direct = false, genericValueClassBridged = false))
+                }
+                    ?: ref.abbreviation
+                        ?.typeArguments
+                        ?.firstNotNullOfOrNull {
+                            callRecursive(Position(it, direct = false, genericValueClassBridged = false))
+                        }
+            }
         }
-    }
 
-    fun unrepresentableReason(ref: KTypeRef): String? = unrepresentableInfo(ref)?.reason
+    internal fun unrepresentableReason(ref: KTypeRef): String? = unrepresentableInfo(ref)?.reason
 
-    fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? = unrepresentableInfo(ref)?.construct
+    internal fun unrepresentableConstruct(ref: KTypeRef): UnsupportedConstruct? = unrepresentableInfo(ref)?.construct
 
     /**
      * The mapped root [Scala3TypeRef] when [ref] is a table-stakes `@JvmInline value class` usable at a
@@ -290,7 +315,7 @@ object Scala3TypeMapping {
      * `List<Meters>` or a primitive-underlying `Meters?` falls through to class-derivation representability
      * instead.
      */
-    fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? = nullable {
+    internal fun tableStakesValueClassUnderlying(ref: KTypeRef): Scala3TypeRef? = nullable {
         // kotlin.Result stays refused unconditionally (see unrepresentableReason's own KDoc) -- its
         // underlying (Any?) would otherwise pass the general representability check below and erase
         // silently, bypassing its dedicated, explicitly-named diagnostic.
@@ -327,7 +352,7 @@ object Scala3TypeMapping {
      * returning such a value class always delivers the box; over a reference type the immediate result is
      * the bare underlying value while a resumed result is the box.
      */
-    fun valueClassHasPrimitiveRoot(ref: KTypeRef): Boolean {
+    internal fun valueClassHasPrimitiveRoot(ref: KTypeRef): Boolean {
         val root = generateSequence(ref) { it.valueClassUnderlying }.last()
         return root.dottedName in NULLABLE_PRIMITIVE_BOXES
     }
@@ -343,9 +368,10 @@ object Scala3TypeMapping {
      * (`kotlin.collections.Map.Entry`, ...) are themselves nested classifiers, so a dotted name CAN be a
      * [BUILTINS] key. Anything dotted that misses the table still falls through to [ownerQualified] below.
      */
-    fun KTypeRef.toScala3(): Scala3TypeRef {
-        // Checked once for the whole tree: the check itself recurses into every type argument.
-        val reason = unrepresentableReason(this)
+    public fun KTypeRef.toScala3(): Scala3TypeRef {
+        // Checked once for the whole tree: the check itself recurses into every type argument. A generic value
+        // class at the root is accepted here because the sites that bridge it run their own refusal first.
+        val reason = unrepresentableInfo(this, genericValueClassBridged = true)?.reason
         require(reason == null) { reason.orEmpty() }
         return toScala3(this)
     }
@@ -394,7 +420,20 @@ object Scala3TypeMapping {
 
             builtin != null -> builtin.withTypeArguments(mappedArguments)
 
+            // A use of a Kotlin object as a type is the singleton type `X.type`. The branches above already took
+            // `Unit` and `Nothing` (both Kotlin objects) through the builtin table, so they never reach here; a
+            // nullable object keeps the ordinary reference, since `X.type` has no null value to carry.
+            ref.isObject && !ref.isNullable ->
+                Scala3TypeRef.ModuleSingleton(ownerQualified(ref.packageName, ref.simpleName))
+
             '.' in ref.simpleName -> ownerQualified(ref.packageName, ref.simpleName, mappedArguments)
+
+            // Above the numbered range only the result type argument survives, as for KFunction below.
+            ref.isKotlinFunctionType && ref.isFunctionAboveNumberedRange() -> Scala3TypeRef(
+                packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
+                simpleName = KOTLIN_VARARG_FUNCTION_NAME,
+                typeArguments = [mappedArguments.last()],
+            )
 
             // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
             ref.isKotlinFunctionType -> Scala3TypeRef(

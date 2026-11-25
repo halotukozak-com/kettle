@@ -3,8 +3,10 @@ package halotukozak.kettle.emitter
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3Trait
@@ -173,7 +175,7 @@ class ContextClauseShapeAcceptanceTest {
             // Mandatory: 03-08 measured a trait needs java.lang.Object explicit in its own parents.
             traitParents = [Scala3TypeRef.OBJECT],
         )
-        val LOGGER_UNIT = Scala3SourceUnit(PKG, NES("Logger"), classDef = LOGGER_CLASS)
+        val LOGGER_UNIT = Scala3ClassUnit(PKG, NES("Logger"), classDef = LOGGER_CLASS)
 
         // ---- Ctx: the contextual methods this plan proves resolve via given/using -----------------
 
@@ -202,6 +204,6 @@ class ContextClauseShapeAcceptanceTest {
                 ),
             ],
         )
-        val CTX_UNIT = Scala3SourceUnit(PKG, NES("Ctx"), objectDef = CTX_OBJECT)
+        val CTX_UNIT = Scala3ObjectUnit(PKG, NES("Ctx"), objectDef = CTX_OBJECT)
     }
 }

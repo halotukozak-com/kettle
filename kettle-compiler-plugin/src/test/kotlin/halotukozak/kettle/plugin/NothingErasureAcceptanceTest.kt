@@ -6,13 +6,15 @@ import halotukozak.kettle.plugin.support.compilePlainFixtureJar
 import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.shouldHaveMethod
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.ZipFile
 import halotukozak.kettle.util.shouldContainEntry
 import halotukozak.kettle.util.urlClassLoaderOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -72,13 +74,9 @@ class NothingErasureAcceptanceTest {
         zip.names
     }
 
-    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray =
-        jar shouldContainEntry entryName
+    private fun readJarEntryBytes(jar: Path, entryName: String): ByteArray = jar shouldContainEntry entryName
 
-    data class NothingErasureFixture(
-        val plainJar: Path,
-        val derived: DerivedJarAssembler.DerivedJar,
-    )
+    data class NothingErasureFixture(val plainJar: Path, val derived: DerivedJarAssembler.DerivedJar,)
 
     /** Derives [fileName]/[fixture] through the real metadata (derived-jar) path and asserts every
      *  skip/diagnostic channel is empty BEFORE returning -- the evidence must be recorded even on a red run,
@@ -122,18 +120,19 @@ class NothingErasureAcceptanceTest {
         )
         compiled.shouldCompile()
 
-        val consumerRefs = ClassFileFacts.referencesFrom(consumerOut, "kettle/nothing/")
-        val boomRef = consumerRefs.singleOrNull { it.name == "boom" }
+        val consumerRefs = ClassFileFacts.referencesFrom(consumerOut, NES("kettle/nothing/"))
+        val boomRef = consumerRefs.singleOrNull { it.name == NES("boom") }
         withClue("boom reference was: $boomRef; all refs were: $consumerRefs") {
-            boomRef?.descriptor shouldBe "(Ljava/lang/String;)Lscala/runtime/Nothing$;"
+            boomRef?.descriptor shouldEqual Descriptor("(Ljava/lang/String;)Lscala/runtime/Nothing$;")
         }
 
         val facadeEntry = withClue({
             "no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}"
         }) {
-            jarEntryNames(derived.jar).singleOrNull {
-                it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
-            }.shouldNotBeNull()
+            jarEntryNames(derived.jar)
+                .singleOrNull {
+                    it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
+                }.shouldNotBeNull()
         }
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
         facadeFacts.shouldHaveMethod("boom", "(Ljava/lang/String;)Lscala/runtime/Nothing$;")
@@ -156,9 +155,10 @@ class NothingErasureAcceptanceTest {
         val facadeEntry = withClue({
             "no package-facade class found in ${derived.jar}; entries were: ${jarEntryNames(derived.jar)}"
         }) {
-            jarEntryNames(derived.jar).singleOrNull {
-                it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
-            }.shouldNotBeNull()
+            jarEntryNames(derived.jar)
+                .singleOrNull {
+                    it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
+                }.shouldNotBeNull()
         }
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
         facadeFacts.shouldHaveMethod("pick", "(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;")
@@ -182,10 +182,10 @@ class NothingErasureAcceptanceTest {
             val nothingClass = loader.loadClass("scala.runtime.Nothing$")
 
             val pickMethod = moduleClass.getMethod("pick", Any::class.java, nothingClass)
-            pickMethod.invoke(module, "v", null) shouldBe "v"
+            pickMethod.invoke(module, "v", null) shouldEqual "v"
 
             val pickIntMethod = moduleClass.getMethod("pickInt", Int::class.javaPrimitiveType, nothingClass)
-            pickIntMethod.invoke(module, 7, null) shouldBe 7
+            pickIntMethod.invoke(module, 7, null) shouldEqual 7
         } finally {
             loader.close()
         }

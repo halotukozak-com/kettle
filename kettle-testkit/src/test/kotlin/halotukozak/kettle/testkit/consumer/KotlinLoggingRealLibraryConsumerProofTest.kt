@@ -8,8 +8,8 @@ import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -112,12 +112,12 @@ class KotlinLoggingRealLibraryConsumerProofTest {
                     ).equals(term, ignoreCase = false)
                 }.shouldBeEmpty()
             // frontEndDiagnostics entries are matched by their OWN `subject` field, excluding the
-            // out-of-scope SLF4J/Logback bridge classes (per the milestone's locked Scope Decision): those
+            // out-of-scope SLF4J/Logback bridge classes: those
             // bridge classes' own members can share a bare name with KLogger's accessors (e.g.
             // `Slf4jMarker.getName`), so the location field tells them apart.
             d.frontEndDiagnostics
                 .filter { diag ->
-                    diag.subject == term &&
+                    diag.subject.toString() == term &&
                         "Slf4j" !in diag.location.toString() &&
                         "Logback" !in diag.location.toString() &&
                         "Jul" !in diag.location.toString()
@@ -186,7 +186,7 @@ class KotlinLoggingRealLibraryConsumerProofTest {
                 "KLoggerFactory is assigned instead), and the read-back value must be reference-identical " +
                 "to the real custom factory object assigned",
         ) {
-            value shouldBe "false|true"
+            value shouldEqual "false|true"
         }
     }
 }

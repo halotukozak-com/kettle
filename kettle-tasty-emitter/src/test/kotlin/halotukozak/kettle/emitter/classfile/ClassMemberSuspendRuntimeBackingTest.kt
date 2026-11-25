@@ -2,18 +2,19 @@ package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.emitter.support.shouldHaveRootAndModule
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3Trait
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.SuspendClause
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -102,7 +103,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = [answerDef(), plainDef],
         )
-        val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Counter"), classDef)
 
         val specs = RuntimeBackingSpec.allFor(unit)
         val spec = specs
@@ -111,13 +112,13 @@ class ClassMemberSuspendRuntimeBackingTest {
             .shouldHaveRootAndModule("kettle/sample/Counter", null)
 
         val forwarder = spec.suspendForwarders.single()
-        forwarder.name.toString() shouldBe "answer"
-        forwarder.hostName.toString() shouldBe "answer"
-        forwarder.descriptor.toString() shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
-        forwarder.hostDescriptor shouldBe forwarder.descriptor
-        forwarder.hostInternalName.toString() shouldBe "kettle/sample/Counter"
+        forwarder.name.toString() shouldEqual "answer"
+        forwarder.hostName.toString() shouldEqual "answer"
+        forwarder.descriptor.toString() shouldEqual "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        forwarder.hostDescriptor shouldEqual forwarder.descriptor
+        forwarder.hostInternalName.toString() shouldEqual "kettle/sample/Counter"
         forwarder.hostIsStatic.shouldBeFalse()
-        forwarder.hostNameResolution shouldBe RuntimeBackingSpec.HostNameResolution.EXACT
+        forwarder.hostNameResolution shouldEqual RuntimeBackingSpec.HostNameResolution.EXACT
     }
 
     @Test
@@ -146,18 +147,18 @@ class ClassMemberSuspendRuntimeBackingTest {
             kind = Scala3Trait,
             methods = listOf(countDef, greetDef),
         )
-        val unit = Scala3SourceUnit(pkg, NES("UserDao"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("UserDao"), classDef)
 
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
-        spec.suspendForwarders.map { it.name.toString() } shouldBe listOf("count", "greet")
+        spec.suspendForwarders.map { it.name.toString() } shouldEqual listOf("count", "greet")
         spec.suspendForwarders
             .single { it.name == NES("count") }
             .descriptor
-            .toString() shouldBe "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+            .toString() shouldEqual "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
         spec.suspendForwarders
             .single { it.name == NES("greet") }
             .descriptor
-            .toString() shouldBe "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+            .toString() shouldEqual "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
     }
 
     @Test
@@ -169,7 +170,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(plainDef),
         )
-        val unit = Scala3SourceUnit(pkg, NES("Widget"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Widget"), classDef)
 
         RuntimeBackingSpec.allFor(unit).filter { it is RuntimeBackingSpec.SuspendForward }.shouldBeEmpty()
     }
@@ -184,7 +185,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(answerDef()),
         )
-        val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val classBytes = counterBytes()
@@ -195,9 +196,9 @@ class ClassMemberSuspendRuntimeBackingTest {
 
         report.skipped.shouldBeEmpty()
         report.backed.shouldBeEmpty()
-        report.verified shouldBe
+        report.verified shouldEqual
             listOf("kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        Files.readAllBytes(classFile) shouldBe classBytes
+        Files.readAllBytes(classFile).toList() shouldEqual classBytes.toList()
         sidecar.shouldNotExist()
     }
 
@@ -211,7 +212,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(answerDef()),
         )
-        val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
@@ -245,7 +246,7 @@ class ClassMemberSuspendRuntimeBackingTest {
         reason shouldContain "suspend forwarder"
         reason shouldContain "kettle/sample/Counter.answer(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
         report.verified.shouldBeEmpty()
-        Files.readAllBytes(classFile) shouldBe classBytes
+        Files.readAllBytes(classFile).toList() shouldEqual classBytes.toList()
     }
 
     @Test
@@ -258,7 +259,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(answerDef()),
         )
-        val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
@@ -318,7 +319,7 @@ class ClassMemberSuspendRuntimeBackingTest {
             kind = Scala3Trait,
             methods = listOf(countDef),
         )
-        val unit = Scala3SourceUnit(pkg, NES("UserDao"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("UserDao"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.SuspendForward>().single()
 
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)
@@ -343,12 +344,12 @@ class ClassMemberSuspendRuntimeBackingTest {
         val classBytes = cw.toByteArray()
 
         writeClass(tmp, "kettle/sample/UserDao", classBytes)
-        writeSidecar(tmp, spec.copy(rootInternalName = NES("kettle/sample/UserDao")))
+        writeSidecar(tmp, spec.copy(rootInternalName = JvmInternalName("kettle/sample/UserDao")))
 
         val report = RuntimeBackingPass.run(tmp)
 
         report.skipped.shouldBeEmpty()
-        report.verified shouldBe
+        report.verified shouldEqual
             listOf("kettle/sample/UserDao.count(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;")
     }
 
@@ -360,10 +361,10 @@ class ClassMemberSuspendRuntimeBackingTest {
             classParent = Scala3TypeRef.OBJECT,
             methods = listOf(answerDef()),
         )
-        val unit = Scala3SourceUnit(pkg, NES("Counter"), classDef)
+        val unit = Scala3ClassUnit(pkg, NES("Counter"), classDef)
         val spec = RuntimeBackingSpec.allFor(unit).single()
 
         val parsed = RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec))
-        parsed shouldBe spec
+        parsed shouldEqual spec
     }
 }

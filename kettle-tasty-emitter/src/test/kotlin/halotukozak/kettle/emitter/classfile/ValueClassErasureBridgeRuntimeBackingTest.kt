@@ -20,24 +20,28 @@ import halotukozak.kettle.emitter.support.shouldHaveRootAndModule
 import halotukozak.kettle.emitter.testing.shouldBeConsumedByPass
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3PlainClass
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassRoot
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.toDescriptor
 import halotukozak.kettle.util.toNonEmpty
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.maps.shouldContainKey
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -70,7 +74,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 ),
             ],
         )
-        return Scala3SourceUnit(PKG, NES("Ruler"), classDef)
+        return Scala3ClassUnit(PKG, NES("Ruler"), classDef)
     }
 
     @Test
@@ -82,12 +86,12 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             ).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
             .single()
         spec.shouldHaveRootAndModule("kettle/sample/Ruler", null)
-        spec.valueClassErasureForwarders shouldBe
+        spec.valueClassErasureForwarders shouldEqual
             listOf(
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     NES("lengthPlusOne"),
-                    NES("(D)D"),
-                    NES("kettle/sample/Ruler"),
+                    Descriptor("(D)D"),
+                    JvmInternalName("kettle/sample/Ruler"),
                     NES("lengthPlusOne"),
                 ),
             )
@@ -116,25 +120,25 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_ERASURE_BRIDGE spec round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassErasureBridge(
-            rootInternalName = NES("kettle/sample/Ruler"),
+            rootInternalName = JvmInternalName("kettle/sample/Ruler"),
             moduleInternalName = null,
             simpleName = NES("Ruler"),
             valueClassErasureForwarders = [
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     NES("lengthPlusOne"),
-                    NES("(D)D"),
-                    NES("kettle/sample/Ruler"),
+                    Descriptor("(D)D"),
+                    JvmInternalName("kettle/sample/Ruler"),
                     NES("lengthPlusOne"),
                 ),
                 RuntimeBackingSpec.ValueClassErasureForwarder(
                     NES("scaled"),
-                    NES("(DI)D"),
-                    NES("kettle/sample/Ruler"),
+                    Descriptor("(DI)D"),
+                    JvmInternalName("kettle/sample/Ruler"),
                     NES("scaled"),
                 ),
             ],
         )
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     // ---- ValueClassErasureBridgeRuntimeBacking: synthetic real class files, real ASM resolution ----
@@ -143,7 +147,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         name: String,
         descriptor: String,
         hostName: String = name,
-    ) = RuntimeBackingSpec.ValueClassErasureForwarder(NES(name), NES(descriptor), ROOT, NES(hostName))
+    ) = RuntimeBackingSpec
+        .ValueClassErasureForwarder(NES(name), Descriptor(descriptor), ROOT, NES(hostName))
 
     private fun specFor(vararg forwarders: RuntimeBackingSpec.ValueClassErasureForwarder) =
         RuntimeBackingSpec.ValueClassErasureBridge(
@@ -163,9 +168,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
     )
 
     private fun MethodVisitor.stubReturn(returnType: Type) = when (returnType.sort) {
-        Type.Sort.VOID -> {
-            visitInsn(Opcode.RETURN)
-        }
+        Type.Sort.VOID -> visitInsn(Opcode.RETURN)
 
         Type.Sort.OBJECT, Type.Sort.ARRAY -> {
             visitInsn(Opcode.ACONST_NULL)
@@ -198,7 +201,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
      *  own return type) -- just enough for [ClassMemberTable.read]/this file's own backing resolution to
      *  see the real declared shape a synthetic root would carry. */
     private fun buildRootBytes(
-        internalName: NonEmptyString,
+        internalName: JvmInternalName,
         fields: List<String> = [],
         methods: List<StubMethod> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
@@ -207,7 +210,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
             internalName,
             null,
-            NES("java/lang/Object"),
+            JvmInternalName("java/lang/Object"),
         )
 
         with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR).shouldNotBeNull()) {
@@ -215,7 +218,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 CONSTRUCTOR_NAME,
                 JvmNames.NO_ARG_VOID_DESCRIPTOR,
                 false,
@@ -226,14 +229,14 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         }
 
         for (field in fields) {
-            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES(field), NES("D"), null, null)
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES(field), Descriptor("D"), null, null)
         }
 
         for (m in methods) {
             val access = m.access ?: (AccessFlag.PUBLIC or (if (m.isStatic) AccessFlag.STATIC else AccessFlag(0)))
-            val mv = visitMethod(access, NES(m.name), NES(m.descriptor)).shouldNotBeNull()
+            val mv = visitMethod(access, NES(m.name), Descriptor(m.descriptor)).shouldNotBeNull()
             mv.visitCode()
-            mv.stubReturn(Type.getReturnType(NES(m.descriptor)))
+            mv.stubReturn(Type.getReturnType(Descriptor(m.descriptor)))
             with(mv) {
                 visitMaxs(0, 0)
                 visitEnd()
@@ -256,7 +259,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
@@ -274,7 +277,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, methods = [StubMethod("lengthPlusOne-WBzxQrk", "(D)D")])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("lengthPlusOne", "(D)D")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D") shouldBe
+        instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
@@ -290,7 +293,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, methods = [StubMethod("scaled-Qq1", "(DI)D")])
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("scaled", "(DI)D")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "scaled", "(DI)D") shouldBe
+        instructionsOf(result.value.rootBytes, "scaled", "(DI)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
@@ -327,7 +330,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val originalPlain = instructionsOf(root, "plain", "(I)I")
         val result = ValueClassErasureBridgeRuntimeBacking.apply(specFor(forwarder("lengthPlusOne", "(D)D")), root)
         withClue("plain is not in the spec at all") { result.shouldBeInstanceOf<BackingResult.Skipped>() }
-        instructionsOf(root, "plain", "(I)I") shouldBe originalPlain
+        instructionsOf(root, "plain", "(I)I") shouldEqual originalPlain
     }
 
     @Test
@@ -349,7 +352,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
-        instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D") shouldBe originalLengthPlusOne
+        instructionsOf(result.value.rootBytes, "lengthPlusOne", "(D)D") shouldEqual originalLengthPlusOne
     }
 
     // ---- PlainAccessorRuntimeBacking: kotlinc's mangled getter/setter fallback (Task 3) ----
@@ -358,7 +361,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         rootInternalName = ROOT,
         moduleInternalName = null,
         simpleName = NES("Lazy"),
-        accessors = [RuntimeBackingSpec.Accessor(NES(name), NES(descriptor))],
+        accessors = [RuntimeBackingSpec.Accessor(NES(name), Descriptor(descriptor))],
     )
 
     @Test
@@ -366,7 +369,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val root = buildRootBytes(ROOT, methods = listOf(StubMethod("getLm-OiqZhf4", "()D")))
         val result = PlainAccessorRuntimeBacking.apply(accessorSpec("lm", "D"), root)
         result.shouldBeInstanceOf<BackingResult.Backed<ByteArray>>()
-        instructionsOf(result.value, "lm", "()D") shouldBe
+        instructionsOf(result.value, "lm", "()D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "INVOKEVIRTUAL $ROOT.getLm-OiqZhf4()D",
@@ -392,7 +395,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         )
         val result = PlainAccessorRuntimeBacking.apply(accessorSpec("lm", "D"), root)
         result.shouldBeInstanceOf<BackingResult.Backed<ByteArray>>()
-        instructionsOf(result.value, "lm", "()D") shouldBe
+        instructionsOf(result.value, "lm", "()D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "INVOKEVIRTUAL $ROOT.getLm()D",
@@ -400,19 +403,23 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             )
     }
 
-    private fun checkcastsOf(classBytes: ByteArray, methodName: String, methodDescriptor: String): List<String> {
+    private fun checkcastsOf(
+        classBytes: ByteArray,
+        methodName: String,
+        methodDescriptor: String
+    ): List<String> {
         val casts = mutableListOf<String>()
         ClassReader(classBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? = if (name.toString() == methodName && descriptor.toString() == methodDescriptor) {
                     object : MethodVisitor(APIVersion.ASM9) {
-                        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+                        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
                             if (opcode == Opcode.CHECKCAST) casts += typeName.toString()
                         }
                     }
@@ -430,13 +437,13 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val result = PlainAccessorRuntimeBacking.apply(accessorSpec("value", "Lscala/runtime/Nothing$;"), root)
         result.shouldBeInstanceOf<BackingResult.Backed<ByteArray>>()
         val facade = "()Lscala/runtime/Nothing$;"
-        instructionsOf(result.value, "value", facade) shouldBe
+        instructionsOf(result.value, "value", facade) shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "INVOKEVIRTUAL $ROOT.getValue()Ljava/lang/Void;",
                 "INSN_${Opcode.ARETURN}",
             )
-        checkcastsOf(result.value, "value", facade) shouldBe listOf("scala/runtime/Nothing$")
+        checkcastsOf(result.value, "value", facade) shouldEqual listOf("scala/runtime/Nothing$")
     }
 
     // ---- allFor: erasedCtorDescriptor ----
@@ -455,7 +462,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             isAbstract = isAbstract,
             isSealed = isSealed,
         )
-        return Scala3SourceUnit(PKG, NES("Box"), classDef)
+        return Scala3ClassUnit(PKG, NES("Box"), classDef)
     }
 
     @Test
@@ -466,7 +473,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
                 unit,
             ).filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
             .single()
-        spec.erasedCtorDescriptor?.toString() shouldBe "(D)V"
+        spec.erasedCtorDescriptor?.toString() shouldEqual "(D)V"
         spec.valueClassErasureForwarders.shouldBeEmpty()
     }
 
@@ -508,9 +515,9 @@ class ValueClassErasureBridgeRuntimeBackingTest {
             rootInternalName = ROOT,
             moduleInternalName = null,
             simpleName = NES("Box"),
-            erasedCtorDescriptor = NES("(D)V"),
+            erasedCtorDescriptor = Descriptor("(D)V"),
         )
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     // ---- ClassFileEditor.widenToPublic ----
@@ -530,8 +537,8 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val widenedCtorAccess = accessFlagsOf(widened, "<init>", "(D)V").shouldNotBeNull()
         widenedCtorAccess.isPublic.shouldBeTrue()
         widenedCtorAccess.isPrivate.shouldBeFalse()
-        accessFlagsOf(widened, "<init>", "(D$MARKER_DESC)V") shouldBe (AccessFlag.PUBLIC or AccessFlag.SYNTHETIC)
-        instructionsOf(widened, "other", "(I)I") shouldBe originalOther
+        accessFlagsOf(widened, "<init>", "(D$MARKER_DESC)V") shouldEqual (AccessFlag.PUBLIC or AccessFlag.SYNTHETIC)
+        instructionsOf(widened, "other", "(I)I") shouldEqual originalOther
     }
 
     @Test
@@ -551,7 +558,7 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         moduleInternalName = null,
         simpleName = NES("Box"),
         valueClassErasureForwarders = forwarders.toList(),
-        erasedCtorDescriptor = erasedCtorDescriptor?.toNonEmpty(),
+        erasedCtorDescriptor = erasedCtorDescriptor?.toDescriptor(),
     )
 
     @Test
@@ -644,14 +651,14 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         val report = RuntimeBackingPass.run(tempDir)
         sidecar.shouldBeConsumedByPass()
         report.verified.shouldBeEmpty()
-        report.backed shouldBe listOf(classFile)
-        report.skipped shouldBe expected.value.skipped
-        Files.readAllBytes(classFile) shouldBe expected.value.rootBytes
+        report.backed shouldEqual listOf(classFile)
+        report.skipped shouldEqual expected.value.skipped
+        Files.readAllBytes(classFile).toList() shouldEqual expected.value.rootBytes.toList()
     }
 
     companion {
         private val PKG = NES("kettle.sample")
-        private val ROOT = NES("kettle/sample/Ruler")
+        private val ROOT = JvmInternalName("kettle/sample/Ruler")
         private const val MARKER_DESC = "Lkotlin/jvm/internal/DefaultConstructorMarker;"
     }
 }

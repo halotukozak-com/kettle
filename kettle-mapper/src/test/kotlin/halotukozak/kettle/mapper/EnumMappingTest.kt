@@ -22,8 +22,8 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -55,7 +55,7 @@ class EnumMappingTest {
         classDef.isSealed.shouldBeTrue()
         classDef.isAbstract.shouldBeTrue()
         classDef.isCase.shouldBeFalse()
-        classDef.traitParents shouldBe listOf(Scala3TypeRef.REFLECT_ENUM)
+        classDef.traitParents shouldEqual listOf(Scala3TypeRef.REFLECT_ENUM)
     }
 
     @Test
@@ -63,14 +63,14 @@ class EnumMappingTest {
         val unit = mapOne(PKG, colorDecl())
         val annotations = unit.classDef.shouldNotBeNull().annotations
         annotations shouldHaveSize 3
-        annotations.forAll { it.type shouldBe Scala3TypeRef.CHILD_ANNOTATION }
-        annotations.map { (it.argument as TermOwnerArg).name } shouldBe listOf(NES("RED"), NES("GREEN"), NES("BLUE"))
+        annotations.forAll { it.type shouldEqual Scala3TypeRef.CHILD_ANNOTATION }
+        annotations.map { (it.argument as TermOwnerArg).name } shouldEqual listOf(NES("RED"), NES("GREEN"), NES("BLUE"))
     }
 
     @Test
     fun `enum companion enumCases match entries with 0-based ordinals`() {
         val unit = mapOne(PKG, colorDecl())
-        unit.objectDef.shouldNotBeNull().enumCases shouldBe
+        unit.objectDef.shouldNotBeNull().enumCases shouldEqual
             listOf(
                 Scala3EnumCase(NES("RED"), 0, colorRef),
                 Scala3EnumCase(NES("GREEN"), 1, colorRef),
@@ -88,10 +88,10 @@ class EnumMappingTest {
         methods.keys.shouldContainAll(NES("values"), NES("valueOf"), NES("fromOrdinal"), NES("ordinal"))
         val values = methods.getValue(NES("values"))
         values.hasParamClause.shouldBeFalse()
-        values.returnType shouldBe Scala3TypeRef.array(colorRef)
+        values.returnType shouldEqual Scala3TypeRef.array(colorRef)
         val fromOrdinal = methods.getValue(NES("fromOrdinal"))
         fromOrdinal.params shouldHaveSize 1
-        fromOrdinal.params.single().type shouldBe Scala3TypeRef.INT
+        fromOrdinal.params.single().type shouldEqual Scala3TypeRef.INT
     }
 
     @Test
@@ -112,7 +112,7 @@ class EnumMappingTest {
             ),
         )
         val classDef = unit.classDef.shouldNotBeNull()
-        classDef.ctorParams.map { it.name.toString() } shouldBe listOf("rgb")
+        classDef.ctorParams.map { it.name.toString() } shouldEqual listOf("rgb")
         classDef.values.shouldExist { it.name == NES("rgb") }
         classDef.caseAccessors.shouldBeEmpty()
     }
@@ -137,7 +137,7 @@ class EnumMappingTest {
             ),
         )
         val values = unit.classDef.shouldNotBeNull().values
-        values.map { it.name.toString() } shouldBe listOf("rgb", "tag")
+        values.map { it.name.toString() } shouldEqual listOf("rgb", "tag")
         values.single { it.name == NES("tag") }.isMutable.shouldBeTrue()
     }
 

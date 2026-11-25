@@ -21,15 +21,17 @@ import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.testing.shouldHaveBackedCount
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3CaseClass
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.shouldNotHaveMethod
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.urlClassLoaderOf
@@ -39,9 +41,9 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldNotExist
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -75,25 +77,25 @@ class RuntimeBackingPassTest {
         ],
     )
     private val caseObjectDef = Scala3ObjectDef(packageName = pkg, simpleName = NES("Point"))
-    private val caseUnit = Scala3SourceUnit(pkg, NES("Point"), caseClassDef, caseObjectDef)
+    internal val caseUnit = Scala3ClassAndObjectUnit(pkg, NES("Point"), caseClassDef, caseObjectDef)
 
     /** kotlinc-shaped stub `Point`: private final int x, y; public <init>(II)V; public getX()I/getY()I. */
-    private fun stubPointBytes(): ByteArray =
+    internal fun stubPointBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.SUPER,
-                NES("kettle/sample/Point"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/Point"),
+                superName = JvmInternalName("java/lang/Object"),
             )
-            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("x"), NES("I"))
-            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("y"), NES("I"))
-            with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, NES("(II)V")).shouldNotBeNull()) {
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("x"), Descriptor("I"))
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("y"), Descriptor("I"))
+            with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, Descriptor("(II)V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Object"),
+                    JvmInternalName("java/lang/Object"),
                     CONSTRUCTOR_NAME,
                     JvmNames.NO_ARG_VOID_DESCRIPTOR,
                     false,
@@ -102,17 +104,17 @@ class RuntimeBackingPassTest {
                 visitVarInsn(Opcode.ILOAD, 1)
                 visitFieldInsn(
                     Opcode.PUTFIELD,
-                    NES("kettle/sample/Point"),
+                    JvmInternalName("kettle/sample/Point"),
                     NES("x"),
-                    NES("I"),
+                    Descriptor("I"),
                 )
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitVarInsn(Opcode.ILOAD, 2)
                 visitFieldInsn(
                     Opcode.PUTFIELD,
-                    NES("kettle/sample/Point"),
+                    JvmInternalName("kettle/sample/Point"),
                     NES("y"),
-                    NES("I"),
+                    Descriptor("I"),
                 )
                 visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
@@ -163,29 +165,29 @@ class RuntimeBackingPassTest {
         val second = TastyAttributionPass.run(tmp)
 
         second.runtimeBacking shouldHaveBackedCount 0
-        Files.readAllBytes(tmp.resolve("kettle/sample/Point.class")) shouldBe rootAfterFirst
-        Files.readAllBytes(tmp.resolve($$"kettle/sample/Point$.class")) shouldBe moduleAfterFirst
+        Files.readAllBytes(tmp.resolve("kettle/sample/Point.class")).toList() shouldEqual rootAfterFirst.toList()
+        Files.readAllBytes(tmp.resolve($$"kettle/sample/Point$.class")).toList() shouldEqual moduleAfterFirst.toList()
     }
 
-    private val colorSpec = RuntimeBackingSpec.EnumClass(
-        rootInternalName = NES("kettle/sample/Color"),
-        moduleInternalName = NES($$"kettle/sample/Color$"),
+    internal val colorSpec = RuntimeBackingSpec.EnumClass(
+        rootInternalName = JvmInternalName("kettle/sample/Color"),
+        moduleInternalName = JvmInternalName($$"kettle/sample/Color$"),
         simpleName = NES("Color"),
         entryNames = [NES("RED"), NES("GREEN"), NES("BLUE")],
     )
 
     /** A kotlinc-shaped stub `Color`: a real `java.lang.Enum<Color>` subclass with RED/GREEN/BLUE constants. */
-    private fun stubColorBytes(): ByteArray {
-        val internalName = NES("kettle/sample/Color")
-        val descriptor = NES("L$internalName;")
-        val arrayDescriptor = NES("[$descriptor")
+    internal fun stubColorBytes(): ByteArray {
+        val internalName = JvmInternalName("kettle/sample/Color")
+        val descriptor = Descriptor("L$internalName;")
+        val arrayDescriptor = Descriptor("[$descriptor")
         return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER or AccessFlag.ENUM,
                 internalName,
                 signature = "Ljava/lang/Enum<L$internalName;>;",
-                superName = NES("java/lang/Enum"),
+                superName = JvmInternalName("java/lang/Enum"),
             )
             val entryNames = [NES("RED"), NES("GREEN"), NES("BLUE")]
             entryNames.forEach { name ->
@@ -201,16 +203,19 @@ class RuntimeBackingPassTest {
                 arrayDescriptor,
             )
 
-            with(visitMethod(AccessFlag.PRIVATE, CONSTRUCTOR_NAME, NES("(Ljava/lang/String;I)V")).shouldNotBeNull()) {
+            with(
+                visitMethod(AccessFlag.PRIVATE, CONSTRUCTOR_NAME, Descriptor("(Ljava/lang/String;I)V"))
+                    .shouldNotBeNull(),
+            ) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitVarInsn(Opcode.ALOAD, 1)
                 visitVarInsn(Opcode.ILOAD, 2)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Enum"),
+                    JvmInternalName("java/lang/Enum"),
                     CONSTRUCTOR_NAME,
-                    NES("(Ljava/lang/String;I)V"),
+                    Descriptor("(Ljava/lang/String;I)V"),
                     false,
                 )
                 visitInsn(Opcode.RETURN)
@@ -229,7 +234,7 @@ class RuntimeBackingPassTest {
                         Opcode.INVOKESPECIAL,
                         internalName,
                         CONSTRUCTOR_NAME,
-                        NES("(Ljava/lang/String;I)V"),
+                        Descriptor("(Ljava/lang/String;I)V"),
                         false,
                     )
                     visitFieldInsn(Opcode.PUTSTATIC, internalName, name, descriptor)
@@ -252,19 +257,19 @@ class RuntimeBackingPassTest {
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("values"),
-                    NES("()$arrayDescriptor"),
+                    Descriptor("()$arrayDescriptor"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
                 visitFieldInsn(Opcode.GETSTATIC, internalName, NES($$"$VALUES"), arrayDescriptor)
                 visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    arrayDescriptor,
+                    JvmInternalName(arrayDescriptor.toString()),
                     NES("clone"),
-                    NES("()Ljava/lang/Object;"),
+                    Descriptor("()Ljava/lang/Object;"),
                     false,
                 )
-                visitTypeInsn(Opcode.CHECKCAST, arrayDescriptor)
+                visitTypeInsn(Opcode.CHECKCAST, JvmInternalName(arrayDescriptor.toString()))
                 visitInsn(Opcode.ARETURN)
                 visitMaxs(0, 0)
                 visitEnd()
@@ -274,7 +279,7 @@ class RuntimeBackingPassTest {
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC,
                     NES("valueOf"),
-                    NES("(Ljava/lang/String;)$descriptor"),
+                    Descriptor("(Ljava/lang/String;)$descriptor"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -285,9 +290,9 @@ class RuntimeBackingPassTest {
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("java/lang/Enum"),
+                    JvmInternalName("java/lang/Enum"),
                     NES("valueOf"),
-                    NES("(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;"),
+                    Descriptor("(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;"),
                     false,
                 )
                 visitTypeInsn(Opcode.CHECKCAST, internalName)
@@ -345,16 +350,16 @@ class RuntimeBackingPassTest {
 
     // ---- 08-05: MODULE_FACADE sidecars ----
 
-    private val facadeSpec = RuntimeBackingSpec.ModuleFacade(
-        rootInternalName = NES($$"kettle/sample/Tops$package"),
-        moduleInternalName = NES($$"kettle/sample/Tops$package$"),
+    internal val facadeSpec = RuntimeBackingSpec.ModuleFacade(
+        rootInternalName = JvmInternalName($$"kettle/sample/Tops$package"),
+        moduleInternalName = JvmInternalName($$"kettle/sample/Tops$package$"),
         simpleName = NES("Tops"),
         facade = RuntimeBackingSpec.FacadeForwarders(
             forwarders = [
                 RuntimeBackingSpec.Forwarder(
                     name = NES("greet"),
-                    descriptor = NES("(Ljava/lang/String;)Ljava/lang/String;"),
-                    hostInternalName = NES("kettle/sample/TopsKt"),
+                    descriptor = Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
+                    hostInternalName = JvmInternalName("kettle/sample/TopsKt"),
                     hostIsStatic = true,
                 ),
             ],
@@ -363,19 +368,19 @@ class RuntimeBackingPassTest {
     )
 
     /** kotlinc-shaped stub `TopsKt`: `public static String greet(String)`. */
-    private fun stubTopsKtBytes(): ByteArray =
+    internal fun stubTopsKtBytes(): ByteArray =
         with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/TopsKt"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/TopsKt"),
+                superName = JvmInternalName("java/lang/Object"),
             )
             with(
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                     NES("greet"),
-                    NES("(Ljava/lang/String;)Ljava/lang/String;"),
+                    Descriptor("(Ljava/lang/String;)Ljava/lang/String;"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -404,7 +409,7 @@ class RuntimeBackingPassTest {
         sidecarPath.shouldNotExist()
 
         val moduleFacts = ClassFileFacts.read(tmp.resolve($$"kettle/sample/Tops$package$.class"))
-        moduleFacts.fields.shouldExist { it.name == $$"MODULE$" }
+        moduleFacts.fields.shouldExist { it.name == NES($$"MODULE$") }
         moduleFacts shouldHaveMethod ("greet" to "(Ljava/lang/String;)Ljava/lang/String;")
     }
 
@@ -428,41 +433,41 @@ class RuntimeBackingPassTest {
     // ---- 08-07: two sidecars for one Scala3TastyEmitter.writeTo call (a unit plus its nested case class) ----
 
     private val nestedLeftSpec = RuntimeBackingSpec.CaseClass(
-        rootInternalName = NES($$"kettle/sample/Either$Left"),
-        moduleInternalName = NES($$"kettle/sample/Either$Left$"),
+        rootInternalName = JvmInternalName($$"kettle/sample/Either$Left"),
+        moduleInternalName = JvmInternalName($$"kettle/sample/Either$Left$"),
         simpleName = NES("Left"),
-        accessors = [RuntimeBackingSpec.Accessor(NES("value"), NES("I"))],
+        accessors = [RuntimeBackingSpec.Accessor(NES("value"), Descriptor("I"))],
     )
     private val nestedRightSpec = nestedLeftSpec.copy(
-        rootInternalName = NES($$"kettle/sample/Either$Right"),
-        moduleInternalName = NES($$"kettle/sample/Either$Right$"),
+        rootInternalName = JvmInternalName($$"kettle/sample/Either$Right"),
+        moduleInternalName = JvmInternalName($$"kettle/sample/Either$Right$"),
         simpleName = NES("Right"),
     )
 
     /** kotlinc-shaped stub for a nested case class: one private final int field, one `(I)V` constructor. */
     private fun stubNestedCaseBytes(internalNameString: String): ByteArray {
-        val internalName = NES(internalNameString)
+        val internalName = JvmInternalName(internalNameString)
         return with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.SUPER,
                 internalName,
-                superName = NES("java/lang/Object"),
+                superName = JvmInternalName("java/lang/Object"),
             )
-            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("value"), NES("I"))
-            with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, NES("(I)V")).shouldNotBeNull()) {
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("value"), Descriptor("I"))
+            with(visitMethod(AccessFlag.PUBLIC, CONSTRUCTOR_NAME, Descriptor("(I)V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Object"),
+                    JvmInternalName("java/lang/Object"),
                     CONSTRUCTOR_NAME,
                     JvmNames.NO_ARG_VOID_DESCRIPTOR,
                     false,
                 )
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitVarInsn(Opcode.ILOAD, 1)
-                visitFieldInsn(Opcode.PUTFIELD, internalName, NES("value"), NES("I"))
+                visitFieldInsn(Opcode.PUTFIELD, internalName, NES("value"), Descriptor("I"))
                 visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
@@ -508,12 +513,12 @@ class RuntimeBackingPassTest {
     }
 
     /** kotlinc-shaped JVM 17 `sealed interface`: an interface carrying [permitted] as its `PermittedSubclasses`. */
-    private fun sealedInterfaceBytes(internalName: String, permitted: List<String>): ByteArray = with(ClassWriter(0)) {
+    internal fun sealedInterfaceBytes(internalName: String, permitted: List<String>): ByteArray = with(ClassWriter(0)) {
         visit(
             ClassFileVersion.V17,
             AccessFlag.PUBLIC or AccessFlag.INTERFACE or AccessFlag.ABSTRACT,
-            NES(internalName),
-            superName = NES("java/lang/Object"),
+            JvmInternalName(internalName),
+            superName = JvmInternalName("java/lang/Object"),
         )
         permitted.forEach { visitPermittedSubclass(NES(it)) }
         visitEnd()
@@ -539,10 +544,10 @@ class RuntimeBackingPassTest {
     ) {
         Files.createDirectories(tmp.resolve("kettle/sample"))
         val dotSpec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = NES("kettle/sample/Dot"),
-            moduleInternalName = NES($$"kettle/sample/Dot$"),
+            rootInternalName = JvmInternalName("kettle/sample/Dot"),
+            moduleInternalName = JvmInternalName($$"kettle/sample/Dot$"),
             simpleName = NES("Dot"),
-            interfaceInternalNames = [NES("kettle/sample/Shape")],
+            interfaceInternalNames = [JvmInternalName("kettle/sample/Shape")],
             facade = RuntimeBackingSpec.FacadeForwarders(
                 forwarders = [],
                 defaultForwarders = [],
@@ -558,7 +563,7 @@ class RuntimeBackingPassTest {
         val report = RuntimeBackingPass.run(tmp)
 
         report.skipped.shouldBeEmpty()
-        permittedSubclassesOf(shapeClassFile) shouldBe
+        permittedSubclassesOf(shapeClassFile) shouldEqual
             listOf("kettle/sample/Dot", "kettle/sample/Line", $$"kettle/sample/Dot$")
         report.backed shouldContain shapeClassFile
 
@@ -572,7 +577,7 @@ class RuntimeBackingPassTest {
     // ---- superclass chain already declares ACC_FINAL, or the JVM refuses to link it at all. ----
 
     /** One field declaration for [buildClass]. */
-    private data class FieldSpec(
+    internal data class FieldSpec(
         val access: AccessFlag,
         val name: String,
         val descriptor: String
@@ -581,7 +586,7 @@ class RuntimeBackingPassTest {
     /** One method declaration for [buildClass]: a null [body] declares the method ABSTRACT (no Code
      *  attribute at all); otherwise [body] emits instructions onto the bound [halotukozak.kettle.emitter.asm.MethodVisitor]
      *  receiver between a `visitCode()`/`visitMaxs(0, 0)` pair. */
-    private data class MethodSpec(
+    internal data class MethodSpec(
         val access: AccessFlag,
         val name: String,
         val descriptor: String,
@@ -590,21 +595,21 @@ class RuntimeBackingPassTest {
 
     /** Builds a minimal class from [internalName]/[superName]/[access] plus [fields] and [methods], in the
      *  same `COMPUTE_FRAMES`/`COMPUTE_MAXS`/`ClassFileVersion.V1_8` style as [stubPointBytes]. */
-    private fun buildClass(
+    internal fun buildClass(
         internalName: String,
         superName: String,
         access: AccessFlag = AccessFlag.PUBLIC or AccessFlag.SUPER,
         fields: List<FieldSpec> = [],
         methods: List<MethodSpec> = [],
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-        visit(ClassFileVersion.V1_8, access, NES(internalName), superName = NES(superName))
-        for (field in fields) visitField(field.access, NES(field.name), NES(field.descriptor))
+        visit(ClassFileVersion.V1_8, access, JvmInternalName(internalName), superName = JvmInternalName(superName))
+        for (field in fields) visitField(field.access, NES(field.name), Descriptor(field.descriptor))
         for (methodSpec in methods) {
             with(
                 visitMethod(
                     methodSpec.access,
                     NES(methodSpec.name),
-                    NES(methodSpec.descriptor),
+                    Descriptor(methodSpec.descriptor),
                 ).shouldNotBeNull(),
             ) {
                 if (methodSpec.body == null) {
@@ -627,7 +632,7 @@ class RuntimeBackingPassTest {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES(superInternalName),
+                JvmInternalName(superInternalName),
                 CONSTRUCTOR_NAME,
                 JvmNames.NO_ARG_VOID_DESCRIPTOR,
                 false,
@@ -638,19 +643,19 @@ class RuntimeBackingPassTest {
     /** `<init>(I)V` calling [superInternalName]'s own no-arg `<init>()V`, then storing the single `int`
      *  argument into [internalName]'s own `size:I` field — the shape kotlinc compiles for a constructor
      *  `val size: Int` property. */
-    private fun intFieldCtorCalling(internalName: String, superInternalName: String): MethodSpec =
+    internal fun intFieldCtorCalling(internalName: String, superInternalName: String): MethodSpec =
         MethodSpec(AccessFlag.PUBLIC, "<init>", "(I)V") {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES(superInternalName),
+                JvmInternalName(superInternalName),
                 CONSTRUCTOR_NAME,
                 JvmNames.NO_ARG_VOID_DESCRIPTOR,
                 false,
             )
             visitVarInsn(Opcode.ALOAD, 0)
             visitVarInsn(Opcode.ILOAD, 1)
-            visitFieldInsn(Opcode.PUTFIELD, NES(internalName), NES("size"), NES("I"))
+            visitFieldInsn(Opcode.PUTFIELD, JvmInternalName(internalName), NES("size"), Descriptor("I"))
             visitInsn(Opcode.RETURN)
         }
 
@@ -658,10 +663,10 @@ class RuntimeBackingPassTest {
      *  kotlinc-compiled `val size: Int` property gets, which [PlainAccessorRuntimeBacking] then wraps with
      *  a bare `size()I` Scala-callable accessor, UNLESS an ancestor already bridges that exact name and
      *  descriptor as `final` -- the collision this whole test group pins. */
-    private fun getSizeReturningField(internalName: String): MethodSpec =
+    internal fun getSizeReturningField(internalName: String): MethodSpec =
         MethodSpec(AccessFlag.PUBLIC, "getSize", "()I") {
             visitVarInsn(Opcode.ALOAD, 0)
-            visitFieldInsn(Opcode.GETFIELD, NES(internalName), NES("size"), NES("I"))
+            visitFieldInsn(Opcode.GETFIELD, JvmInternalName(internalName), NES("size"), Descriptor("I"))
             visitInsn(Opcode.IRETURN)
         }
 
@@ -683,9 +688,9 @@ class RuntimeBackingPassTest {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                NES(declaringInternalName),
+                JvmInternalName(declaringInternalName),
                 NES("getSize"),
-                NES("()I"),
+                Descriptor("()I"),
                 false,
             )
             visitInsn(Opcode.IRETURN)
@@ -720,10 +725,10 @@ class RuntimeBackingPassTest {
     }
 
     private fun leafAccessorSpec(isMutable: Boolean = false) = RuntimeBackingSpec.PlainAccessors(
-        rootInternalName = NES("kettle/sample/Leaf"),
+        rootInternalName = JvmInternalName("kettle/sample/Leaf"),
         moduleInternalName = null,
         simpleName = NES("Leaf"),
-        accessors = [RuntimeBackingSpec.Accessor(NES("size"), NES("I"), isMutable = isMutable)],
+        accessors = [RuntimeBackingSpec.Accessor(NES("size"), Descriptor("I"), isMutable = isMutable)],
     )
 
     @Test
@@ -763,7 +768,7 @@ class RuntimeBackingPassTest {
 
         report.skipped.shouldBeEmpty()
         ClassFileFacts.read(tmp.resolve("kettle/sample/Leaf.class")).shouldNotHaveMethod("size", "()I")
-        loadLeafAndInvokeSize(tmp, 7) shouldBe 7
+        loadLeafAndInvokeSize(tmp, 7) shouldEqual 7
     }
 
     @Test
@@ -813,7 +818,7 @@ class RuntimeBackingPassTest {
 
         report.skipped.shouldBeEmpty()
         ClassFileFacts.read(tmp.resolve("kettle/sample/Leaf.class")).shouldNotHaveMethod("size", "()I")
-        loadLeafAndInvokeSize(tmp, 7) shouldBe 7
+        loadLeafAndInvokeSize(tmp, 7) shouldEqual 7
     }
 
     @Test
@@ -930,7 +935,7 @@ class RuntimeBackingPassTest {
                         visitVarInsn(Opcode.ALOAD, 0)
                         visitMethodInsn(
                             Opcode.INVOKESPECIAL,
-                            NES("kettle/sample/Base"),
+                            JvmInternalName("kettle/sample/Base"),
                             CONSTRUCTOR_NAME,
                             JvmNames.NO_ARG_VOID_DESCRIPTOR,
                             false,
@@ -939,17 +944,17 @@ class RuntimeBackingPassTest {
                         visitVarInsn(Opcode.ILOAD, 1)
                         visitFieldInsn(
                             Opcode.PUTFIELD,
-                            NES("kettle/sample/Leaf"),
+                            JvmInternalName("kettle/sample/Leaf"),
                             NES("size"),
-                            NES("I"),
+                            Descriptor("I"),
                         )
                         visitVarInsn(Opcode.ALOAD, 0)
                         visitVarInsn(Opcode.ALOAD, 2)
                         visitFieldInsn(
                             Opcode.PUTFIELD,
-                            NES("kettle/sample/Leaf"),
+                            JvmInternalName("kettle/sample/Leaf"),
                             NES("label"),
-                            NES("Ljava/lang/String;"),
+                            Descriptor("Ljava/lang/String;"),
                         )
                         visitInsn(Opcode.RETURN)
                     },
@@ -958,9 +963,9 @@ class RuntimeBackingPassTest {
                         visitVarInsn(Opcode.ALOAD, 0)
                         visitFieldInsn(
                             Opcode.GETFIELD,
-                            NES("kettle/sample/Leaf"),
+                            JvmInternalName("kettle/sample/Leaf"),
                             NES("label"),
-                            NES("Ljava/lang/String;"),
+                            Descriptor("Ljava/lang/String;"),
                         )
                         visitInsn(Opcode.ARETURN)
                     },
@@ -970,12 +975,12 @@ class RuntimeBackingPassTest {
         writeSidecar(
             tmp,
             RuntimeBackingSpec.PlainAccessors(
-                rootInternalName = NES("kettle/sample/Leaf"),
+                rootInternalName = JvmInternalName("kettle/sample/Leaf"),
                 moduleInternalName = null,
                 simpleName = NES("Leaf"),
                 accessors = [
-                    RuntimeBackingSpec.Accessor(NES("size"), NES("I")),
-                    RuntimeBackingSpec.Accessor(NES("label"), NES("Ljava/lang/String;")),
+                    RuntimeBackingSpec.Accessor(NES("size"), Descriptor("I")),
+                    RuntimeBackingSpec.Accessor(NES("label"), Descriptor("Ljava/lang/String;")),
                 ],
             ),
         )
@@ -1078,12 +1083,17 @@ class RuntimeBackingPassTest {
                     noArgCtorCalling("java/lang/Object"),
                     MethodSpec(AccessFlag.PUBLIC, "getValue", "()Ljava/lang/Integer;") {
                         visitVarInsn(Opcode.ALOAD, 0)
-                        visitFieldInsn(Opcode.GETFIELD, NES("kettle/sample/IntCell"), NES("stored"), NES("I"))
+                        visitFieldInsn(
+                            Opcode.GETFIELD,
+                            JvmInternalName("kettle/sample/IntCell"),
+                            NES("stored"),
+                            Descriptor("I"),
+                        )
                         visitMethodInsn(
                             Opcode.INVOKESTATIC,
-                            NES("java/lang/Integer"),
+                            JvmInternalName("java/lang/Integer"),
                             NES("valueOf"),
-                            NES("(I)Ljava/lang/Integer;"),
+                            Descriptor("(I)Ljava/lang/Integer;"),
                             false,
                         )
                         visitInsn(Opcode.ARETURN)
@@ -1091,7 +1101,12 @@ class RuntimeBackingPassTest {
                     MethodSpec(AccessFlag.PUBLIC, "setValue", "(I)V") {
                         visitVarInsn(Opcode.ALOAD, 0)
                         visitVarInsn(Opcode.ILOAD, 1)
-                        visitFieldInsn(Opcode.PUTFIELD, NES("kettle/sample/IntCell"), NES("stored"), NES("I"))
+                        visitFieldInsn(
+                            Opcode.PUTFIELD,
+                            JvmInternalName("kettle/sample/IntCell"),
+                            NES("stored"),
+                            Descriptor("I"),
+                        )
                         visitInsn(Opcode.RETURN)
                     },
                 ],
@@ -1100,10 +1115,13 @@ class RuntimeBackingPassTest {
         writeSidecar(
             tmp,
             RuntimeBackingSpec.PlainAccessors(
-                rootInternalName = NES("kettle/sample/IntCell"),
+                rootInternalName = JvmInternalName("kettle/sample/IntCell"),
                 moduleInternalName = null,
                 simpleName = NES("IntCell"),
-                accessors = [RuntimeBackingSpec.Accessor(NES("value"), NES("Ljava/lang/Integer;"), isMutable = true)],
+                accessors = [
+                    RuntimeBackingSpec
+                        .Accessor(NES("value"), Descriptor("Ljava/lang/Integer;"), isMutable = true),
+                ],
             ),
         )
 
@@ -1117,11 +1135,11 @@ class RuntimeBackingPassTest {
             val cell = Class.forName("kettle.sample.IntCell", true, loader)
             val instance = cell.getConstructor().newInstance()
             cell.getMethod($$"value_$eq", Class.forName("java.lang.Integer")).invoke(instance, 9)
-            cell.getMethod("getValue").invoke(instance) shouldBe 9
+            cell.getMethod("getValue").invoke(instance) shouldEqual 9
         }
     }
 
-    private fun greeterInterfaceBytes(): ByteArray = buildClass(
+    internal fun greeterInterfaceBytes(): ByteArray = buildClass(
         "kettle/sample/Greeter",
         "java/lang/Object",
         access = AccessFlag.PUBLIC or AccessFlag.INTERFACE or AccessFlag.ABSTRACT,
@@ -1134,8 +1152,8 @@ class RuntimeBackingPassTest {
         ],
     )
 
-    private fun interfaceStaticForwardersSpec() = RuntimeBackingSpec.InterfaceStaticForwarders(
-        rootInternalName = NES("kettle/sample/Greeter"),
+    internal fun interfaceStaticForwardersSpec() = RuntimeBackingSpec.InterfaceStaticForwarders(
+        rootInternalName = JvmInternalName("kettle/sample/Greeter"),
         moduleInternalName = null,
         simpleName = NES("Greeter"),
     )
@@ -1159,7 +1177,7 @@ class RuntimeBackingPassTest {
                 .newProxyInstance(loader, arrayOf(greeter)) { _, _, _ -> null }
             greeter
                 .getMethod($$"hello$", greeter, Int::class.javaPrimitiveType, Long::class.javaPrimitiveType)
-                .invoke(null, proxy, 1, 2L) shouldBe "hi"
+                .invoke(null, proxy, 1, 2L) shouldEqual "hi"
         }
     }
 
@@ -1168,18 +1186,20 @@ class RuntimeBackingPassTest {
         @TempDir tmp: Path,
     ) {
         val defaultForwardSpec = RuntimeBackingSpec.DefaultForward(
-            rootInternalName = NES("kettle/sample/Greeter"),
+            rootInternalName = JvmInternalName("kettle/sample/Greeter"),
             moduleInternalName = null,
             simpleName = NES("Greeter"),
             defaultForwarders = [
                 RuntimeBackingSpec.DefaultForwarder(
                     name = NES("hello"),
-                    descriptor = NES("()Ljava/lang/String;"),
-                    hostInternalName = NES("kettle/sample/Greeter"),
-                    defaultMethodDescriptor = NES("(Lkettle/sample/Greeter;IJILjava/lang/Object;)Ljava/lang/String;"),
+                    descriptor = Descriptor("()Ljava/lang/String;"),
+                    hostInternalName = JvmInternalName("kettle/sample/Greeter"),
+                    defaultMethodDescriptor = Descriptor(
+                        "(Lkettle/sample/Greeter;IJILjava/lang/Object;)Ljava/lang/String;",
+                    ),
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                     mask = 3,
-                    droppedParamDescriptors = [NES("I"), NES("J")],
+                    droppedParamDescriptors = [Descriptor("I"), Descriptor("J")],
                 ),
             ],
         )
@@ -1268,13 +1288,13 @@ class RuntimeBackingPassTest {
             val greeter = Class.forName("kettle.sample.Greeter", true, loader)
             val proxy = java.lang.reflect.Proxy
                 .newProxyInstance(loader, arrayOf(greeter)) { _, _, _ -> null }
-            greeter.getMethod($$"hello$", greeter).invoke(null, proxy) shouldBe "hi"
+            greeter.getMethod($$"hello$", greeter).invoke(null, proxy) shouldEqual "hi"
         }
     }
 
     @Test
     fun `an interface static forwarders sidecar round-trips`() {
         val spec = interfaceStaticForwardersSpec()
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 }

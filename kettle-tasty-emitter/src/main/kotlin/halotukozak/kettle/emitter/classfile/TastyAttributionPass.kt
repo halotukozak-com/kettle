@@ -1,8 +1,7 @@
 package halotukozak.kettle.emitter.classfile
 
 import dotty.tools.tasty.TastyReader
-import halotukozak.kettle.util.NonEmptyString
-import halotukozak.kettle.util.toNonEmpty
+import halotukozak.kettle.util.JvmInternalName
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
@@ -30,9 +29,9 @@ import kotlin.streams.asSequence
  * un-attribute every augmented class — the `.tasty` would then be invisible to scalac, as measured above,
  * even though the class file itself looked correctly augmented.
  */
-object TastyAttributionPass {
+public object TastyAttributionPass {
     /** What the pass did. Reported by the compiler plugin / Gradle task so the work is visible. */
-    data class Report(
+    public data class Report(
         val patched: List<Path> = [],
         val created: List<Path> = [],
         val alreadyAttributed: List<Path> = [],
@@ -55,7 +54,7 @@ object TastyAttributionPass {
      * nat major, nat minor, nat experimental, nat toolingLength, then toolingLength raw bytes, then the
      * uuid. Parsed rather than computed from a fixed offset because the tooling string's length is variable.
      */
-    fun uuidOf(tastyBytes: ByteArray): ByteArray {
+    public fun uuidOf(tastyBytes: ByteArray): ByteArray {
         val reader = TastyReader(tastyBytes)
         repeat(4) { reader.readByte() } // magic
         reader.readNat() // major
@@ -71,7 +70,7 @@ object TastyAttributionPass {
      * reads classes outside [rootDir] (the derivation classpath) for the reified rewriter's access checks.
      */
     @IgnorableReturnValue
-    fun run(rootDir: Path, externalClassBytes: (NonEmptyString) -> ByteArray? = { null }): Report {
+    public fun run(rootDir: Path, externalClassBytes: (JvmInternalName) -> ByteArray? = { null }): Report {
         if (!Files.isDirectory(rootDir)) return Report()
         val backing = RuntimeBackingPass.run(rootDir, externalClassBytes)
         val patched = mutableListOf<Path>()
@@ -100,7 +99,7 @@ object TastyAttributionPass {
                                 .toString()
                                 .removeSuffix(".class")
                                 .replace(java.io.File.separatorChar, '/')
-                                .toNonEmpty()
+                                .let(::JvmInternalName)
                             val bytes = KettleClassFileWriter.emptyClass(internalName)
                             Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
                             created.add(classFile)

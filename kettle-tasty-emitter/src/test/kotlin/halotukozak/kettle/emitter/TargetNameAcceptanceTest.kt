@@ -4,12 +4,13 @@ import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
-import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.testkit.RefKind
 import halotukozak.kettle.testkit.ScalaOracle
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldExist
@@ -58,23 +59,23 @@ class TargetNameAcceptanceTest {
         )
         ok.shouldCompile()
 
-        val refs = ClassFileFacts.referencesFrom(ok.outDir, "kettle/emitted/")
+        val refs = ClassFileFacts.referencesFrom(ok.outDir, NES("kettle/emitted/"))
         val seqDescriptor = "(Lscala/collection/immutable/Seq;)I"
         refs.shouldExist {
-            it.kind == RefKind.METHOD && it.name == $$"merge$vararg$String" &&
-                it.descriptor == seqDescriptor
+            it.kind == RefKind.METHOD && it.name == NES($$"merge$vararg$String") &&
+                it.descriptor == Descriptor(seqDescriptor)
         }
         refs.shouldExist {
-            it.kind == RefKind.METHOD && it.name == $$"merge$vararg$Integer" &&
-                it.descriptor == seqDescriptor
+            it.kind == RefKind.METHOD && it.name == NES($$"merge$vararg$Integer") &&
+                it.descriptor == Descriptor(seqDescriptor)
         }
-        refs.filter { it.name == "merge" }.shouldBeEmpty()
+        refs.filter { it.name == NES("merge") }.shouldBeEmpty()
     }
 
     companion {
         val PKG = NES("kettle.emitted")
 
-        val MERGE = Scala3SourceUnit(
+        val MERGE = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES($$"Merge$package"),
             objectDef = Scala3ObjectDef(

@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3Trait
@@ -28,11 +29,10 @@ import java.nio.file.Path
  * proves each flag was written correctly AND interpreted correctly by a real compiler.
  */
 class ClassShapeAcceptanceTest {
-    private fun dependencyWith(tmp: Path, vararg units: Scala3SourceUnit): Path =
-        EmittedDependency.write(
-            units.toList(),
-            tmp.resolve("dep-${units.joinToString("-") { it.rootName.toString() }}"),
-        )
+    private fun dependencyWith(tmp: Path, vararg units: Scala3SourceUnit): Path = EmittedDependency.write(
+        units.toList(),
+        tmp.resolve("dep-${units.joinToString("-") { it.rootName.toString() }}"),
+    )
 
     // ---- inheritance hierarchy ------------------------------------------------------------
 
@@ -181,13 +181,13 @@ class ClassShapeAcceptanceTest {
     companion {
         private val PKG = NES("kettle.emitted")
 
-        private val SHAPE = Scala3SourceUnit(
+        private val SHAPE = Scala3ClassUnit(
             packageName = PKG,
             rootName = NES("Shape"),
             classDef = Scala3ClassDef(PKG, NES("Shape"), kind = Scala3Trait, traitParents = [Scala3TypeRef.OBJECT]),
         )
 
-        private val CIRCLE = Scala3SourceUnit(
+        private val CIRCLE = Scala3ClassUnit(
             packageName = PKG,
             rootName = NES("Circle"),
             classDef = Scala3ClassDef(
@@ -198,7 +198,7 @@ class ClassShapeAcceptanceTest {
             ),
         )
 
-        private fun box(name: String, variance: Scala3Variance) = Scala3SourceUnit(
+        private fun box(name: String, variance: Scala3Variance) = Scala3ClassUnit(
             packageName = PKG,
             rootName = NES(name),
             classDef = Scala3ClassDef(

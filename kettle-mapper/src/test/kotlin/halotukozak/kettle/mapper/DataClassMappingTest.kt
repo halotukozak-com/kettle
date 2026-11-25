@@ -20,9 +20,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -48,19 +48,19 @@ class DataClassMappingTest {
         val unit = mapOne(PKG, pointDecl())
         val classDef = unit.classDef.shouldNotBeNull()
         classDef.isCase.shouldBeTrue()
-        classDef.ctorParams shouldBe
+        classDef.ctorParams shouldEqual
             listOf(
                 Scala3Param(NES("x"), Scala3TypeRef.INT),
                 Scala3Param(NES("y"), Scala3TypeRef.INT),
             )
-        classDef.caseAccessors.map { it.name to it.type } shouldBe
+        classDef.caseAccessors.map { it.name to it.type } shouldEqual
             listOf(NES("x") to Scala3TypeRef.INT, NES("y") to Scala3TypeRef.INT)
-        classDef.traitParents[0] shouldBe Scala3TypeRef.PRODUCT
-        classDef.traitParents[1] shouldBe Scala3TypeRef.SERIALIZABLE
+        classDef.traitParents[0] shouldEqual Scala3TypeRef.PRODUCT
+        classDef.traitParents[1] shouldEqual Scala3TypeRef.SERIALIZABLE
     }
 
     @Test
-    fun `data class method list is the ten synthesized case-class members plus the DEFARG-01 copy overloads`() {
+    fun `data class method list is the ten synthesized case-class members plus the reduced-arity copy overloads`() {
         val unit = mapOne(PKG, pointDecl())
         // Point(x: Int, y: Int): the copy-overload candidates are the trailing drops [0] and [], then the
         // single non-final drop [1] -- whose erased key copy(I) duplicates [0]'s and is SILENTLY DROPPED
@@ -69,7 +69,7 @@ class DataClassMappingTest {
         unit.classDef
             .shouldNotBeNull()
             .methods
-            .map { it.name.toString() } shouldBe
+            .map { it.name.toString() } shouldEqual
             listOf(
                 "copy",
                 "copy",
@@ -94,23 +94,23 @@ class DataClassMappingTest {
         // `associateBy { it.name }` would silently keep only the LAST `copy`; assert every `copy` overload
         // explicitly instead.
         val copies = methods.filter { it.name == NES("copy") }
-        copies.map { c -> c.params.map { it.name.toString() } } shouldBe
+        copies.map { c -> c.params.map { it.name.toString() } } shouldEqual
             listOf(
                 ["x", "y"],
                 ["x"],
                 [],
             )
-        copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices } shouldBe
+        copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices } shouldEqual
             listOf(null, [0], emptyList<Int>())
         val byName = methods.associateBy { it.name }
-        byName.getValue(NES("_1")).returnType shouldBe Scala3TypeRef.INT
+        byName.getValue(NES("_1")).returnType shouldEqual Scala3TypeRef.INT
         byName.getValue(NES("_1")).hasParamClause.shouldBeFalse()
-        byName.getValue(NES("productElement")).returnType shouldBe Scala3TypeRef.ANY
+        byName.getValue(NES("productElement")).returnType shouldEqual Scala3TypeRef.ANY
         byName
             .getValue(NES("equals"))
             .params
             .single()
-            .type shouldBe Scala3TypeRef.ANY
+            .type shouldEqual Scala3TypeRef.ANY
     }
 
     @Test
@@ -132,9 +132,9 @@ class DataClassMappingTest {
             .shouldNotBeNull()
             .methods
             .filter { it.name == NES("copy") }
-        copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices } shouldBe
+        copies.map { (it.synthesis as? Scala3CopyOverload)?.suppliedIndices } shouldEqual
             listOf(null, [0], emptyList<Int>(), [1])
-        copies.map { c -> c.params.map { it.name.toString() } } shouldBe
+        copies.map { c -> c.params.map { it.name.toString() } } shouldEqual
             listOf(
                 ["name", "age"],
                 ["name"],
@@ -152,8 +152,8 @@ class DataClassMappingTest {
         names shouldContain NES("unapply")
         val unapply = objectDef.methods.single { it.name == NES("unapply") }
         unapply.params shouldHaveSize 1
-        unapply.params.single().type shouldBe Scala3TypeRef(PKG, NES("Point"))
-        unapply.returnType shouldBe Scala3TypeRef(PKG, NES("Point"))
+        unapply.params.single().type shouldEqual Scala3TypeRef(PKG, NES("Point"))
+        unapply.returnType shouldEqual Scala3TypeRef(PKG, NES("Point"))
     }
 
     @Test
@@ -161,7 +161,7 @@ class DataClassMappingTest {
         val superRef = KTypeRef(PKG, NES("Base"))
         val unit = mapOne(PKG, pointDecl(superClass = superRef))
         val classDef = unit.classDef.shouldNotBeNull()
-        classDef.classParent shouldBe Scala3TypeRef(PKG, NES("Base"))
+        classDef.classParent shouldEqual Scala3TypeRef(PKG, NES("Base"))
         classDef.traitParents shouldContain Scala3TypeRef.PRODUCT
         classDef.traitParents shouldContain Scala3TypeRef.SERIALIZABLE
     }
@@ -223,7 +223,7 @@ class DataClassMappingTest {
             .methods
             .filter { it.name == NES("apply") }
         applies shouldHaveSize 2
-        applies.map { it.params.size }.toSet() shouldBe setOf(0, 2)
+        applies.map { it.params.size }.toSet() shouldEqual setOf(0, 2)
     }
 
     @Test
@@ -245,11 +245,11 @@ class DataClassMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .count { it.name == NES("apply") } shouldBe 1
+            .count { it.name == NES("apply") } shouldEqual 1
         val collision = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
-        collision.declarationKind shouldBe NES("data class")
-        collision.declarationName shouldBe NES("kettle.sample.Point")
-        collision.reason shouldBe
+        collision.declarationKind shouldEqual NES("data class")
+        collision.declarationName shouldEqual NES("kettle.sample.Point")
+        collision.reason shouldEqual
             NES(
                 "its companion already declares 'apply' with the same erased signature; " +
                     "Kettle's synthesized case-class apply was not emitted",
@@ -293,8 +293,8 @@ class DataClassMappingTest {
         val objectDef = unit.objectDef.shouldNotBeNull()
         val pointRef = Scala3TypeRef(PKG, NES("Point"))
         val fromProduct = objectDef.methods.single { it.name == NES("fromProduct") }
-        fromProduct.returnType shouldBe pointRef
-        fromProduct.params shouldBe listOf(Scala3Param(NES($$"x$0"), Scala3TypeRef.PRODUCT))
+        fromProduct.returnType shouldEqual pointRef
+        fromProduct.params shouldEqual listOf(Scala3Param(NES($$"x$0"), Scala3TypeRef.PRODUCT))
     }
 
     @Test

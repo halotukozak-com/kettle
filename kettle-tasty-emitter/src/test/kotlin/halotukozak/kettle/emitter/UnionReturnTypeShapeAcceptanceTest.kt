@@ -2,8 +2,10 @@ package halotukozak.kettle.emitter
 
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
+import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3Trait
@@ -169,7 +171,7 @@ class UnionReturnTypeShapeAcceptanceTest {
          * (`halotukozak.kettle.runtime.CoroutineSuspended`) the production pickler hardcodes, but a plain trait
          * rather than the real `kettle-runtime` opaque type (see class KDoc for why).
          */
-        val COROUTINE_SUSPENDED_UNIT = Scala3SourceUnit(
+        val COROUTINE_SUSPENDED_UNIT = Scala3ClassUnit(
             Scala3TypeRef.COROUTINE_SUSPENDED.packageName,
             Scala3TypeRef.COROUTINE_SUSPENDED.simpleName,
             classDef = Scala3ClassDef(
@@ -181,7 +183,7 @@ class UnionReturnTypeShapeAcceptanceTest {
         )
 
         // object SuspendFacade { def arity0(using c: Continuation[String]): String | CoroutineSuspended; ... }
-        val FACADE_UNIT = Scala3SourceUnit(
+        val FACADE_UNIT = Scala3ObjectUnit(
             PKG,
             NES("SuspendFacade"),
             objectDef = Scala3ObjectDef(

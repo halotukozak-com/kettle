@@ -1,5 +1,8 @@
 package halotukozak.kettle.testkit
 
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
 import io.kotest.matchers.Matcher
 import io.kotest.matchers.MatcherResult
 import io.kotest.matchers.should
@@ -12,7 +15,7 @@ private fun DeclaredMember.fieldSignature(): String = "$name:$descriptor"
 fun haveMethod(name: String, descriptor: String): Matcher<ClassFacts> = Matcher { facts ->
     val declared = facts.methods.map { it.methodSignature() }.sorted()
     MatcherResult(
-        facts.hasMethod(name, descriptor),
+        facts.hasMethod(NES(name), Descriptor(descriptor)),
         { "${facts.internalName} should declare method $name$descriptor; declared methods were: $declared" },
         { "${facts.internalName} should not declare method $name$descriptor; declared methods were: $declared" },
     )
@@ -21,7 +24,7 @@ fun haveMethod(name: String, descriptor: String): Matcher<ClassFacts> = Matcher 
 fun haveField(name: String, descriptor: String): Matcher<ClassFacts> = Matcher { facts ->
     val declared = facts.fields.map { it.fieldSignature() }.sorted()
     MatcherResult(
-        facts.hasField(name, descriptor),
+        facts.hasField(NES(name), Descriptor(descriptor)),
         { "${facts.internalName} should declare field $name:$descriptor; declared fields were: $declared" },
         { "${facts.internalName} should not declare field $name:$descriptor; declared fields were: $declared" },
     )
@@ -61,7 +64,7 @@ fun ClassFacts.shouldNotHaveField(name: String, descriptor: String): ClassFacts 
 
 private fun DeclaredMember.hex(): String = "0x${access.toString(16)}"
 
-fun haveInternalName(name: String): Matcher<ClassFacts> = Matcher { facts ->
+fun haveInternalName(name: JvmInternalName): Matcher<ClassFacts> = Matcher { facts ->
     MatcherResult(
         facts.internalName == name,
         { "class should be named $name but was ${facts.internalName}" },
@@ -69,7 +72,7 @@ fun haveInternalName(name: String): Matcher<ClassFacts> = Matcher { facts ->
     )
 }
 
-fun haveSuperName(superName: String?): Matcher<ClassFacts> = Matcher { facts ->
+fun haveSuperName(superName: JvmInternalName?): Matcher<ClassFacts> = Matcher { facts ->
     MatcherResult(
         facts.superName == superName,
         { "${facts.internalName} should extend $superName but extended ${facts.superName}" },
@@ -88,11 +91,12 @@ fun haveAccessFlag(flag: Int): Matcher<DeclaredMember> = Matcher { member ->
 
 /** Asserts the class's own internal name. */
 @IgnorableReturnValue
-infix fun ClassFacts.shouldHaveInternalName(name: String): ClassFacts = apply { this should haveInternalName(name) }
+infix fun ClassFacts.shouldHaveInternalName(name: JvmInternalName): ClassFacts =
+    apply { this should haveInternalName(name) }
 
 /** Asserts the direct super class internal name; null means no super class. */
 @IgnorableReturnValue
-infix fun ClassFacts.shouldHaveSuperName(superName: String?): ClassFacts =
+infix fun ClassFacts.shouldHaveSuperName(superName: JvmInternalName?): ClassFacts =
     apply { this should haveSuperName(superName) }
 
 /** Asserts every bit of [flag] is set in the member's raw access flags. */

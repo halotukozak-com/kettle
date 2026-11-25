@@ -16,8 +16,8 @@ import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("halotukozak.kettle.mapper.fbound")
@@ -62,7 +62,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         classDef.shouldNotBeNull()
         val method = classDef.methods.single { it.name == NES("maxOf") }
         val typeParam = method.typeParams.single()
-        typeParam.upperBound.simpleName shouldBe NES("Comparable")
+        typeParam.upperBound.simpleName shouldEqual NES("Comparable")
     }
 
     @Test
@@ -86,11 +86,11 @@ class FBoundedMethodTypeParamNarrowingTest {
             .methods
             .single { it.name == NES("pick") }
         val typeParam = method.typeParams.single()
-        typeParam.upperBound.simpleName shouldBe NES("Comparable")
-        typeParam.scalaErasure.shouldNotBeNull().simpleName shouldBe NES("Serializable")
+        typeParam.upperBound.simpleName shouldEqual NES("Comparable")
+        typeParam.scalaErasure.shouldNotBeNull().simpleName shouldEqual NES("Serializable")
     }
 
-    // KNOWN-GAP: Multi-bound self-referencing method type param refused; flips when scala/scala3#27176 is fixed upstream
+    // KNOWN-GAP-UPSTREAM: Multi-bound self-referencing method type param refused; flips when scala/scala3#27176 is fixed upstream; https://github.com/scala/scala3/issues/27176
     @Test
     fun `a MULTI-bound self-referencing method type parameter of a class member is STILL refused`() {
         // class Holder { fun <T> pick(a: T): T where T : Comparable<T>, T : java.io.Serializable = a }
@@ -112,7 +112,7 @@ class FBoundedMethodTypeParamNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER
-        refusal.declarationName shouldBe NES("$PKG.Holder.pick.T")
+        refusal.declarationName shouldEqual NES("$PKG.Holder.pick.T")
         val classDef = result.units
             .single()
             .unit.classDef

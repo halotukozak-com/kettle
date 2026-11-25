@@ -1,29 +1,28 @@
 package halotukozak.kettle.util
 
-interface IO {
-    fun print(text: String)
+public interface IO {
+    public fun print(text: String)
 
-    fun println(text: String) = print("$text\n")
+    public fun println(text: String): Unit = print("$text\n")
 
-    object System : IO {
+    public object System : IO {
         override fun print(text: String) {
             kotlin.io.print(text)
         }
     }
 
-    object Discard : IO {
+    public object Discard : IO {
         override fun print(text: String) {}
     }
 
-    companion object {
-        @PublishedApi
-        internal class Capture(private val op: (String) -> Unit) : IO {
+    public companion object {
+        private class Capture(private val op: (String) -> Unit) : IO {
             override fun print(text: String) {
                 op(text)
             }
         }
 
-        inline fun capture(op: context(IO) () -> Unit) = buildList {
+        public fun capture(op: context(IO) () -> Unit): List<String> = buildList {
             context(Capture { text -> this@buildList += text }) {
                 op()
             }

@@ -12,7 +12,7 @@ version := "0.1.0"
 // Multiplatform `expect`/`actual`, a separate, still-permanent out-of-scope boundary).
 libraryDependencies ++= Seq(
   // Real published Arrow. sbt/Ivy has no Gradle variant selection, so the JVM artifact Gradle itself
-  // variant-selects to is named directly -- the SAME coordinate SBT-04/MILL-03's own delivery tests use.
+  // variant-selects to is named directly -- the same coordinate the sbt and Mill delivery tests use.
   "io.arrow-kt" % "arrow-core-jvm" % "2.2.3",
   // Arrow declares kotlin-stdlib as a runtime-only dependency, so it may be absent from the resolved
   // compile classpath on its own -- but Arrow's derived TASTY references kotlin.jvm.functions.FunctionN,

@@ -19,7 +19,7 @@ object Show:
 
   // @nowarn: the anonymous Show[T] instance below is intentionally duplicated at each inline
   // call site (scalac's own [E197] observation) -- harmless for this test's purposes, and
-  // orthogonal to MIRROR-01's own claim, so it is suppressed rather than worked around.
+  // orthogonal to what this test checks, so it is suppressed rather than worked around.
   @nowarn("msg=duplicated at each inline site")
   inline def derived[T](using m: Mirror.ProductOf[T]): Show[T] =
     val label = constValue[m.MirroredLabel]

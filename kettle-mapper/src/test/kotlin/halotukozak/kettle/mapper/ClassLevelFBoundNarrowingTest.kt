@@ -11,8 +11,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Test
 
@@ -152,7 +152,7 @@ class ClassLevelFBoundNarrowingTest {
         typeParam.upperBound.isApplied.shouldBeFalse()
     }
 
-    // KNOWN-GAP: Class-level multi-bound with applied bound refused (erasure differs from Scala); flips when scala/scala3#27176 is fixed upstream
+    // KNOWN-GAP-UPSTREAM: Class-level multi-bound with applied bound refused (erasure differs from Scala); flips when scala/scala3#27176 is fixed upstream; https://github.com/scala/scala3/issues/27176
     @Test
     fun `Ranked with several interface bounds including an applied one is refused (erasure differs from Scala's)`() {
         // class Ranked<T> where T : Comparable<T>, T : java.io.Serializable
@@ -202,7 +202,7 @@ class ClassLevelFBoundNarrowingTest {
             .shouldNotBeNull()
             .typeParams
             .single { it.name == NES("T") }
-        typeParam.upperBound.simpleName shouldBe NES("Base")
+        typeParam.upperBound.simpleName shouldEqual NES("Base")
         typeParam.additionalUpperBounds
             .single()
             .isApplied

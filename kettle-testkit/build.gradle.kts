@@ -57,7 +57,7 @@ val arrowCensusModules: List<Pair<String, String>> =
         .get()
         .lineSequence()
         .map { it.trim().split(' ') }
-        .filter { it.size == 3 && (it[2] == "candidate" || it[2] == "pending-decision") }
+        .filter { it.size == 3 && (it[2] == "candidate" || it[2] == "pending-decision" || it[2].startsWith("informational")) }
         .map { (artifact, packaging) -> artifact to packaging }
         .toList()
 
@@ -117,6 +117,14 @@ val kettleKotlinLine24Version: String =
 val kettleKotlinLine21Version: String =
     findTypedProperty<String>("kettleKotlinLine21Version")
         ?: error("kettleKotlinLine21Version (gradle.properties) is not set")
+
+// Libraries a published module needs at run time but its POM does not declare (the host supplies them):
+// without them the probe would count a missing class path entry as a Kettle gap.
+val arrowCensusExtraDependencies: Map<String, List<String>> =
+    mapOf(
+        "arrow-core-retrofit" to listOf("com.squareup.retrofit2:retrofit:3.0.0"),
+        "arrow-optics-compiler-plugin" to listOf("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kettleKotlinLine24Version"),
+    )
 
 // The plain-kotlinc toy library the consumer-side spike points Kettle at. Its own
 // source set so that "this build has no com.halotukozak dependency" is grep-assertable in one place, and so
@@ -964,6 +972,17 @@ val trailingBlockFixtureJar = tasks.register<Jar>("trailingBlockFixtureJar") {
     from(trailingBlockFixture.output)
 }
 
+// Plain-kotlinc fixture (package kettle.annot) carrying Kotlin annotation classes of every shape that
+// matters: marker, defaulted parameters, an enum-array parameter and a KClass parameter.
+val annotationFixture: SourceSet = sourceSets.create("annotationFixture")
+
+val annotationFixtureJar = tasks.register<Jar>("annotationFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc annotation-class fixture (kettle.annot.*)."
+    archiveClassifier.set("annotation-fixture")
+    from(annotationFixture.output)
+}
+
 // A FIFTEENTH, PARALLEL plain-kotlinc fixture (package kettle.a1,
 // distinct from every prior fixture package) carrying BOTH triggering shapes of the "A1 tag-confusion
 // family" (scala.MatchError: 162, APPLIEDtpt confused with APPLIEDtype/161). Every prior fixture's own
@@ -983,6 +1002,24 @@ val a1FixtureElements = configurations.create("a1FixtureElements") {
     isCanBeResolved = false
 }
 artifacts.add(a1FixtureElements.name, a1FixtureJar)
+
+// A plain-kotlinc fixture (package kettle.surface) covering one member of each public-surface kind
+// (generic class, object, interface with a default method, enum, property, top-level and extension
+// functions, overloads) for the whole-surface scalac helper.
+val surfaceFixture: SourceSet = sourceSets.create("surfaceFixture")
+
+val surfaceFixtureJar = tasks.register<Jar>("surfaceFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc public-surface fixture (kettle.surface.*)."
+    archiveClassifier.set("surface-fixture")
+    from(surfaceFixture.output)
+}
+
+val surfaceFixtureElements = configurations.create("surfaceFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
+artifacts.add(surfaceFixtureElements.name, surfaceFixtureJar)
 
 // A resolvable, non-consumable configuration exposing the REAL published
 // org.http4k:http4k-core:6.58.0.0 plus kotlin-stdlib (http4k-core's ONLY compile-scope POM dependency;
@@ -1046,7 +1083,7 @@ val cliktProbe = resolvableProbe("cliktProbe")
 
 dependencies {
     implementation(project(":kettle-model"))
-    implementation(project(":kettle-util"))
+    api(project(":kettle-util"))
     implementation(libs.tasty.query)
     implementation(libs.asm)
     api(libs.kotest.assertions.core)
@@ -1087,6 +1124,10 @@ dependencies {
     // kettle-runtime/src/main never depends on kettle-testkit.
     testImplementation(project(":kettle-runtime"))
 
+    // A derived signature that takes `KTypeOf` (a reified function whose body asks for `typeOf`) names this
+    // module's opaque type, so every consumer of such a library needs it on the compile classpath.
+    testImplementation(project(":kettle-runtime-reflect"))
+
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
@@ -1109,7 +1150,9 @@ dependencies {
     "multifileFixtureImplementation"(kotlin("stdlib"))
     "nameSplitFixtureImplementation"(kotlin("stdlib"))
     "trailingBlockFixtureImplementation"(kotlin("stdlib"))
+    "annotationFixtureImplementation"(kotlin("stdlib"))
     "a1FixtureImplementation"(kotlin("stdlib"))
+    "surfaceFixtureImplementation"(kotlin("stdlib"))
     "reflectiveTargetFixtureImplementation"(kotlin("stdlib"))
     "plainOnlyFixtureImplementation"(kotlin("stdlib"))
 
@@ -1198,6 +1241,9 @@ dependencies {
             if (packaging == "kmp") "io.arrow-kt:$artifact-jvm:$kettleArrowRelease" else "io.arrow-kt:$artifact:$kettleArrowRelease"
         add(arrowCensusProbes.getValue(artifact).name, coordinate)
         add(arrowCensusProbes.getValue(artifact).name, kotlin("stdlib"))
+        arrowCensusExtraDependencies[artifact].orEmpty().forEach { extra ->
+            add(arrowCensusProbes.getValue(artifact).name, extra)
+        }
     }
     // The glue fixture is a plain Kotlin library over real Arrow: stdlib + arrow-core, NO com.halotukozak here.
     "arrowGlueFixtureImplementation"("io.arrow-kt:arrow-core:$kettleArrowCoreProofRelease")
@@ -1225,16 +1271,13 @@ tasks.test {
     // the JVM prints a CDS "Sharing is only supported for boot loader classes" warning per attach.
     jvmArgs("-Xshare:off")
     // Context-reuse spike switch. Defaults keep the committed suite green and cheap: per-compile
-    // ContextBase isolation (what ScalaOracle already does) and no benchmark. `providers.gradleProperty`
+    // ContextBase isolation (what ScalaOracle already does). `providers.gradleProperty`
     // rather than `findProperty` so the value is a configuration-cache-safe value source.
     val contextReuseMode = providers.gradleProperty("kettleContextReuseMode").getOrElse("isolated")
-    val contextReuseBench = providers.gradleProperty("kettleContextReuseBench").getOrElse("false")
-    val contextReuseOut = layout.buildDirectory
-        .file("reports/context-reuse/bench-$scalaTestVersion.txt")
-        .get().asFile.absolutePath
     systemProperty("kettle.spike.contextReuse.mode", contextReuseMode)
-    systemProperty("kettle.spike.contextReuse.bench", contextReuseBench)
-    systemProperty("kettle.spike.contextReuse.out", contextReuseOut)
+    // Narrows the consumer fixture factory to folders whose name contains this text.
+    val fixtureFilter = findTypedProperty<String>("kettle.fixtureFilter")
+    fixtureFilter?.let { systemProperty("kettle.fixtureFilter", it) }
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(toyFixtureJar).withPropertyName("toyFixtureJar")
     inputs.files(coreFixtureJar).withPropertyName("coreFixtureJar")
@@ -1271,7 +1314,9 @@ tasks.test {
     inputs.files(multifileFixtureJar).withPropertyName("multifileFixtureJar")
     inputs.files(nameSplitFixtureJar).withPropertyName("nameSplitFixtureJar")
     inputs.files(trailingBlockFixtureJar).withPropertyName("trailingBlockFixtureJar")
+    inputs.files(annotationFixtureJar).withPropertyName("annotationFixtureJar")
     inputs.files(a1FixtureJar).withPropertyName("a1FixtureJar")
+    inputs.files(surfaceFixtureJar).withPropertyName("surfaceFixtureJar")
     inputs.files(actualTypeAliasFixtureJar).withPropertyName("actualTypeAliasFixtureJar")
     inputs.files(actualMonoAliasFixtureJar).withPropertyName("actualMonoAliasFixtureJar")
     inputs.files(atomicfuProbe).withPropertyName("atomicfuProbeFiles")
@@ -1337,7 +1382,9 @@ tasks.test {
     val multifileFixtureJarFile = multifileFixtureJar.flatMap { it.archiveFile }
     val nameSplitFixtureJarFile = nameSplitFixtureJar.flatMap { it.archiveFile }
     val trailingBlockFixtureJarFile = trailingBlockFixtureJar.flatMap { it.archiveFile }
+    val annotationFixtureJarFile = annotationFixtureJar.flatMap { it.archiveFile }
     val a1FixtureJarFile = a1FixtureJar.flatMap { it.archiveFile }
+    val surfaceFixtureJarFile = surfaceFixtureJar.flatMap { it.archiveFile }
     val companionFixtureJarFile = companionFixtureJar.flatMap { it.archiveFile }
     val defaultBridgeFixtureJarFile = defaultBridgeFixtureJar.flatMap { it.archiveFile }
     val varargFixtureJarFile = varargFixtureJar.flatMap { it.archiveFile }
@@ -1449,9 +1496,13 @@ tasks.test {
                     nameSplitFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.trailingBlockFixture.jar=" +
                     trailingBlockFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.annotationFixture.jar=" +
+                    annotationFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.a1Fixture.jar=" +
                     a1FixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.a1Evidence.dir=$a1EvidencePath",
+                "-Dkettle.surfaceFixture.jar=" +
+                    surfaceFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.companionFixture.jar=" +
                     companionFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.companionEvidence.dir=$companionEvidencePath",

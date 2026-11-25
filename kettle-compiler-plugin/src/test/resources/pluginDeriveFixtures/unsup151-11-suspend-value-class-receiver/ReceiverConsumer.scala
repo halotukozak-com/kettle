@@ -1,5 +1,6 @@
 package kettle.consumer.suspend
 
+import kettle.sample.Meters
 import kettle.sample.plusOne
 import kettle.sample.plusOneSuspend
 import kettle.sample.plusSuspend
@@ -13,7 +14,7 @@ object ReceiverConsumer {
 
   def run: String =
     List(
-      plusOne(5.0)(),
+      plusOne(Meters(5.0))(),
       get(Future.fromSuspend(plusOneSuspend(5.0)())),
       get(Future.fromSuspend(plusSuspend(5.0)(4)))
     ).mkString("|")

@@ -5,8 +5,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -206,9 +206,9 @@ class SbtPluginHostileNeighborTest {
         }
         evidence.appendLine()
 
-        val purityVerdictLine = "SBT-03 hostile-neighbour classpath purity: " + if (purityVerdictYes) "PASS" else "FAIL"
+        val purityVerdictLine = "hostile-neighbour classpath purity: " + if (purityVerdictYes) "PASS" else "FAIL"
         val tastyVerdictLine =
-            "SBT-03 tasty-core absent from (or Scala-toolchain-only on) both scoped consumer classpaths: " +
+            "tasty-core absent from (or Scala-toolchain-only on) both scoped consumer classpaths: " +
                 if (tastyVerdictYes) "PASS" else "FAIL"
         evidence.appendLine(purityVerdictLine)
         evidence.appendLine(tastyVerdictLine)
@@ -223,7 +223,7 @@ class SbtPluginHostileNeighborTest {
         // to this SAME evidence file.
         ExternalLauncher.recordDeliveryEvidence("27-03-sbt03-hostile-neighbor.txt", evidence.toString())
 
-        withClue("SBT-03 Test A failed -- see committed evidence for detail:\n$purityFailures\n$tastyFailures") {
+        withClue("Test A failed -- see committed evidence for detail:\n$purityFailures\n$tastyFailures") {
             purityVerdictYes.shouldBeTrue()
             tastyVerdictYes.shouldBeTrue()
         }
@@ -311,7 +311,8 @@ class SbtPluginHostileNeighborTest {
             // If consumerMain=present, the isolation is genuinely broken -- record it (below) and let this
             // assertion FAIL; never downgrade to a recording.
             fail(
-                "MANDATORY: 'consumerMain=absent' not found in '$forkProofLine' -- halotukozak.kettle.consumer.ConsumerMain " +
+                "MANDATORY: 'consumerMain=absent' not found in '$forkProofLine' -- " +
+                    "halotukozak.kettle.consumer.ConsumerMain " +
                     "is loadable from sbt's own classloader, meaning the plugin is leaking the tool coordinate " +
                     "onto the meta-build classpath.",
             )
@@ -381,7 +382,7 @@ class SbtPluginHostileNeighborTest {
                 appendLine("failure detail:")
                 appendLine(failures.toString())
             }
-            appendLine("SBT-03 derivation is a genuine out-of-process fork: " + if (verdictYes) "PASS" else "FAIL")
+            appendLine("derivation is a genuine out-of-process fork: " + if (verdictYes) "PASS" else "FAIL")
         }
 
         ExternalLauncher.recordDeliveryEvidence(
@@ -389,7 +390,7 @@ class SbtPluginHostileNeighborTest {
             existing.trimEnd('\n') + "\n" + section,
         )
 
-        withClue("SBT-03 Test B (out-of-process fork proof) failed -- see committed evidence:\n$failures") {
+        withClue("Test B (out-of-process fork proof) failed -- see committed evidence:\n$failures") {
             verdictYes.shouldBeTrue()
         }
     }

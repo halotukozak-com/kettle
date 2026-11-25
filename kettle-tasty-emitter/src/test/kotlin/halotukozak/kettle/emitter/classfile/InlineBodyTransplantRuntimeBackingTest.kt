@@ -8,11 +8,13 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Ok
 import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Skip
 import halotukozak.kettle.emitter.support.platformClassLoaderOf
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -34,17 +36,17 @@ class InlineBodyTransplantRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/MathHelper"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/MathHelper"),
+                superName = JvmInternalName("java/lang/Object"),
             )
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Object"),
+                    JvmInternalName("java/lang/Object"),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitInsn(Opcode.RETURN)
@@ -55,7 +57,7 @@ class InlineBodyTransplantRuntimeBackingTest {
                 visitMethod(
                     AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL,
                     NES("doubleIt"),
-                    NES("(I)I"),
+                    Descriptor("(I)I"),
                 ).shouldNotBeNull(),
             ) {
                 visitCode()
@@ -79,9 +81,9 @@ class InlineBodyTransplantRuntimeBackingTest {
             visitVarInsn(Opcode.ILOAD, 1)
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
-                NES("kettle/sample/MathHelper"),
+                JvmInternalName("kettle/sample/MathHelper"),
                 NES("doubleIt"),
-                NES("(I)I"),
+                Descriptor("(I)I"),
                 false,
             )
             visitInsn(Opcode.IRETURN)
@@ -90,24 +92,24 @@ class InlineBodyTransplantRuntimeBackingTest {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-            NES("kettle/sample/Companion"),
-            superName = NES("java/lang/Object"),
+            JvmInternalName("kettle/sample/Companion"),
+            superName = JvmInternalName("java/lang/Object"),
         )
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                NES("java/lang/Object"),
+                JvmInternalName("java/lang/Object"),
                 NES("<init>"),
-                NES("()V"),
+                Descriptor("()V"),
                 false,
             )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
-        with(visitMethod(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("wrap"), NES("(I)I")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PRIVATE or AccessFlag.FINAL, NES("wrap"), Descriptor("(I)I")).shouldNotBeNull()) {
             visitCode()
             val endLabel = org.objectweb.asm.Label()
             body()
@@ -118,7 +120,7 @@ class InlineBodyTransplantRuntimeBackingTest {
             visitLabel(endLabel)
             visitLocalVariable(
                 NES("this"),
-                NES("Lkettle/sample/Companion;"),
+                Descriptor("Lkettle/sample/Companion;"),
                 null,
                 endLabel,
                 endLabel,
@@ -131,8 +133,8 @@ class InlineBodyTransplantRuntimeBackingTest {
         toByteArray()
     }
 
-    private fun hostBytesOf(vararg entries: Pair<String, ByteArray>): (NonEmptyString) -> ByteArray? {
-        val map = entries.associate { (name, bytes) -> NES(name) to bytes }
+    private fun hostBytesOf(vararg entries: Pair<String, ByteArray>): (JvmInternalName) -> ByteArray? {
+        val map = entries.associate { (name, bytes) -> JvmInternalName(name) to bytes }
         return { internalName -> map[internalName] }
     }
 
@@ -143,9 +145,9 @@ class InlineBodyTransplantRuntimeBackingTest {
             "kettle/sample/Companion" to stubCompanionBytes(),
         )
         val result = InlineBodyTransplantRuntimeBacking.capture(
-            NES("kettle/sample/Companion"),
+            JvmInternalName("kettle/sample/Companion"),
             NES("wrap"),
-            NES("(I)I"),
+            Descriptor("(I)I"),
             hostBytes,
         )
         result.shouldBeInstanceOf<Ok>()
@@ -159,24 +161,24 @@ class InlineBodyTransplantRuntimeBackingTest {
             visit(
                 ClassFileVersion.V1_8,
                 AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
-                NES("kettle/sample/Transplanted"),
-                superName = NES("java/lang/Object"),
+                JvmInternalName("kettle/sample/Transplanted"),
+                superName = JvmInternalName("java/lang/Object"),
             )
-            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
                 visitCode()
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     Opcode.INVOKESPECIAL,
-                    NES("java/lang/Object"),
+                    JvmInternalName("java/lang/Object"),
                     NES("<init>"),
-                    NES("()V"),
+                    Descriptor("()V"),
                     false,
                 )
                 visitInsn(Opcode.RETURN)
                 visitMaxs(0, 0)
                 visitEnd()
             }
-            with(visitMethod(AccessFlag.PUBLIC, NES("wrap"), NES("(I)I")).shouldNotBeNull()) {
+            with(visitMethod(AccessFlag.PUBLIC, NES("wrap"), Descriptor("(I)I")).shouldNotBeNull()) {
                 visitCode()
                 ops.forEach { it(this) }
                 visitInsn(Opcode.IRETURN)
@@ -187,14 +189,14 @@ class InlineBodyTransplantRuntimeBackingTest {
         }
 
         val loader = platformClassLoaderOf(
-            "kettle/sample/MathHelper" to hostBytes(NES("kettle/sample/MathHelper")).shouldNotBeNull(),
+            "kettle/sample/MathHelper" to hostBytes(JvmInternalName("kettle/sample/MathHelper")).shouldNotBeNull(),
             "kettle/sample/Transplanted" to cw.toByteArray(),
         )
         val cls = Class.forName("kettle.sample.Transplanted", true, loader)
         val instance = cls.getDeclaredConstructor().newInstance()
         val method = cls.getMethod("wrap", Int::class.javaPrimitiveType)
         Modifier.isPublic(method.modifiers).shouldBeTrue()
-        method.invoke(instance, 21) shouldBe 42
+        method.invoke(instance, 21) shouldEqual 42
     }
 
     @Test
@@ -207,18 +209,18 @@ class InlineBodyTransplantRuntimeBackingTest {
                 visitVarInsn(Opcode.ILOAD, 1)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("kettle/sample/MathHelper"),
+                    JvmInternalName("kettle/sample/MathHelper"),
                     NES("doubleIt"),
-                    NES("(I)I"),
+                    Descriptor("(I)I"),
                     false,
                 )
                 visitInsn(Opcode.IRETURN)
             }),
         )
         val result = InlineBodyTransplantRuntimeBacking.capture(
-            NES("kettle/sample/Companion"),
+            JvmInternalName("kettle/sample/Companion"),
             NES("wrap"),
-            NES("(I)I"),
+            Descriptor("(I)I"),
             hostBytes,
         )
         result.shouldBeInstanceOf<Skip>()
@@ -233,17 +235,17 @@ class InlineBodyTransplantRuntimeBackingTest {
                 visit(
                     ClassFileVersion.V1_8,
                     AccessFlag.PUBLIC or AccessFlag.SUPER,
-                    NES("kettle/sample/PrivateHelper"),
-                    superName = NES("java/lang/Object"),
+                    JvmInternalName("kettle/sample/PrivateHelper"),
+                    superName = JvmInternalName("java/lang/Object"),
                 )
-                with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+                with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
                     visitCode()
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitMethodInsn(
                         Opcode.INVOKESPECIAL,
-                        NES("java/lang/Object"),
+                        JvmInternalName("java/lang/Object"),
                         NES("<init>"),
-                        NES("()V"),
+                        Descriptor("()V"),
                         false,
                     )
                     visitInsn(Opcode.RETURN)
@@ -254,7 +256,7 @@ class InlineBodyTransplantRuntimeBackingTest {
                     visitMethod(
                         AccessFlag.PRIVATE or AccessFlag.STATIC,
                         NES("secret"),
-                        NES("(I)I"),
+                        Descriptor("(I)I"),
                     ).shouldNotBeNull(),
                 ) {
                     visitCode()
@@ -273,18 +275,18 @@ class InlineBodyTransplantRuntimeBackingTest {
                 visitVarInsn(Opcode.ILOAD, 1)
                 visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    NES("kettle/sample/PrivateHelper"),
+                    JvmInternalName("kettle/sample/PrivateHelper"),
                     NES("secret"),
-                    NES("(I)I"),
+                    Descriptor("(I)I"),
                     false,
                 )
                 visitInsn(Opcode.IRETURN)
             }),
         )
         val result = InlineBodyTransplantRuntimeBacking.capture(
-            NES("kettle/sample/Companion"),
+            JvmInternalName("kettle/sample/Companion"),
             NES("wrap"),
-            NES("(I)I"),
+            Descriptor("(I)I"),
             hostBytes,
         )
         result.shouldBeInstanceOf<Skip>()
@@ -295,9 +297,9 @@ class InlineBodyTransplantRuntimeBackingTest {
     fun `no matching private instance method on the host is a located skip`() {
         val hostBytes = hostBytesOf("kettle/sample/MathHelper" to stubMathHelperBytes())
         val result = InlineBodyTransplantRuntimeBacking.capture(
-            NES("kettle/sample/MathHelper"),
+            JvmInternalName("kettle/sample/MathHelper"),
             NES("doubleIt"),
-            NES("(I)I"),
+            Descriptor("(I)I"),
             hostBytes,
         )
         result.shouldBeInstanceOf<Skip>()

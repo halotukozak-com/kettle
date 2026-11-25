@@ -157,17 +157,22 @@ class MillPluginPurityTest {
             }
         }
         withClue(
-            "TOOL_LEAK_DENYLIST/tasty-core entries leaked onto kettle-mill-plugin's own compileClasspath:\n$leakFindings\nfull classpath:\n${cp.joinToString("\n")}",
+            "TOOL_LEAK_DENYLIST/tasty-core entries leaked onto kettle-mill-plugin's own " +
+                "compileClasspath:\n$leakFindings\nfull classpath:\n" +
+                cp.joinToString("\n"),
         ) {
             leakFindings.toString().shouldBeEmpty()
         }
         withClue(
-            "kettle-consumer-support is NOT on kettle-mill-plugin's own compileClasspath -- 0 denylist hits would be vacuous:\n${cp.joinToString("\n")}",
+            "kettle-consumer-support is NOT on kettle-mill-plugin's own compileClasspath -- 0 denylist hits would be " +
+                "vacuous:\n" +
+                cp.joinToString("\n"),
         ) {
             supportOnCp.shouldBeTrue()
         }
         withClue(
-            "no mill-libs entry on kettle-mill-plugin's own compileClasspath -- the classpath may be empty/vacuous:\n${cp.joinToString("\n")}",
+            "no mill-libs entry on kettle-mill-plugin's own compileClasspath -- the classpath may be empty/vacuous:\n" +
+                cp.joinToString("\n"),
         ) {
             millLibsOnCp.shouldBeTrue()
         }
@@ -258,9 +263,9 @@ class MillPluginPurityTest {
         val hasKettleConsumer = kettleConsumerNotSupport.containsMatchIn(toolCpOutput)
 
         val mill01 = if (showResult.succeeded && hasAsm && hasKotlinMetadata && hasKettleConsumer) {
-            "MILL-01 bare header-import + mixin resolves the isolated tool classpath: CLOSED"
+            "bare header-import + mixin resolves the isolated tool classpath: CLOSED"
         } else {
-            "MILL-01 bare header-import + mixin resolves the isolated tool classpath: OPEN"
+            "bare header-import + mixin resolves the isolated tool classpath: OPEN"
         }
 
         ExternalLauncher.recordMillEvidence(
@@ -306,7 +311,9 @@ class MillPluginPurityTest {
         // The consumer's own build.mill carries EXACTLY the four expected Kettle tokens and no others.
         val mvnDepsLines = buildMillOnDisk.lines().filter { Regex("^//\\| mvnDeps:").containsMatchIn(it) }
         val repositoriesLines = buildMillOnDisk.lines().filter { Regex("^//\\| repositories:").containsMatchIn(it) }
-        val importLines = buildMillOnDisk.lines().filter { Regex("^import halotukozak\\.kettle\\.mill\\.").containsMatchIn(it) }
+        val importLines = buildMillOnDisk.lines().filter {
+            Regex("^import halotukozak\\.kettle\\.mill\\.").containsMatchIn(it)
+        }
         withClue("build.mill must have exactly one '//| mvnDeps:' line:\n$buildMillOnDisk") {
             mvnDepsLines shouldHaveSize 1
         }

@@ -14,3 +14,11 @@ interface BareSetSupertype<E> : Set<E>
 interface ExplicitOverrideOnBareListSupertype<E> : List<E> {
     override val size: Int
 }
+
+/** A class whose superclass is the compiler built-in `kotlin.Throwable`. */
+class ThrowableSubclass(message: String) : Throwable(message)
+
+/** A class implementing the compiler built-in function type `kotlin.Function1`. */
+class FunctionSubclass : (Int) -> String {
+    override fun invoke(p1: Int): String = p1.toString()
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ForbiddenComment:ConsumerTransformCachingTest.kt:ConsumerTransformCachingTest$* The derived-jar cache-key mechanics, proven with real, isolated-Gradle-user-home `GradleRunner` builds: * * 1. a second consecutive build of the same consumer project does NOT re-run the transform; * 2. touching an unrelated source file does NOT re-run the transform; * 3. a dependency-jar content-hash change re-runs the transform for that jar (cache MISS on the new hash); * 4. a Scala-version `@Input`-parameter change re-runs the transform (cache MISS on the differing parameter, * even though the jar's content hash is identical) — every derived jar regenerates. * * Each scenario uses a fresh `@TempDir` Gradle user home via [GradleRunner.withTestKitDir] so a warm * developer/CI machine transform cache (which lives in the real global `~/.gradle/caches/.../transforms/`) * cannot mask a broken cache key — e.g. forgetting to declare the Scala-version parameter as `@Input` would * silently share one derived jar across both matrix legs on a warm machine, and only an isolated user home * forces a real first-execution measurement. * * The transform-run signal is the side-effecting print marker `ConsumerMain` already prints * (`"Kettle: derived ..."`, once per real derivation — confirmed in 23-01/23-02); its count in * `BuildResult.output` drops to zero when the transform is served from the cache. This is a * transform-cache-invalidation measurement, NOT a claim about Zinc per-file incremental granularity (which * this phase deliberately did not measure). * * Runs on whichever single Scala 3 leg `-PscalaTestVersion` selects (default `kettleScalaLatestVersion`); * never run two nested `GradleRunner` builds concurrently.</ID>
+    <ID>ForbiddenComment:KettleConsumerSampleProject.kt:KettleConsumerSampleProject$ 23-02's negative control: after the plugin applies, re-request `false` on runtimeClasspath -- * proves the mechanism is genuinely attribute-driven substitution, not a fluke of ordering. </ID>
+    <ID>ForbiddenComment:KettleConsumerSampleProject.kt:KettleConsumerSampleProject$* A minimal, self-contained Scala 3 Gradle consumer project that applies `com.halotukozak.kettle.consumer` — the * consumer-path analogue of [KettleSampleProject]. Builds the FULL parameter surface now even though * this plan's own test only exercises the default path — 23-02/23-03/23-04 consume this object * unmodified (interface-first ordering). * * A real TASTY-only construct (`kettle.dataenum.Money`'s case-class `apply`/`copy`/`unapply`) is used as * the discriminating shape, mirroring `ScalaConsumerDependencyTest`'s own KDoc discipline: this cannot be * resolved via plain Java-interop classfile reading, so a successful `compileScala` here is direct * evidence the derived (TASTY-carrying) jar, not the original plain jar, was on the classpath.</ID>
+    <ID>ForbiddenComment:KmpGroundTruthSupport.kt:KmpGroundTruthSupport$ The same `actual` declarations 70-01 compares, shared so a dual-target JVM compile is checked against * the identical declaration list. </ID>
+    <ID>ForbiddenComment:ScalaCliExportMillTest.kt:ScalaCliExportMillTest$// "[&lt;taskId&gt;] " marker, MEASURED in 28-02).</ID>
+    <ID>ForbiddenComment:ScalaCliExportMillTest.kt:ScalaCliExportMillTest$// by runScalaCli does not inherit any global `power` config (29-01 measured this for --sbt; identical</ID>
+    <ID>ForbiddenImport:ScalaCliDerivedJarProbeTest.kt:import java.util.zip.ZipFile</ID>
+    <ID>ForbiddenMethodCall:KettleGradlePluginFunctionalTest.kt:KettleGradlePluginFunctionalTest$ZipFile(jar.toFile())</ID>
+    <ID>ForbiddenMethodCall:ScalaCliDerivedJarProbeTest.kt:ScalaCliDerivedJarProbeTest$ZipFile(d.jar.toFile())</ID>
+    <ID>ForbiddenMethodCall:ScalaCliDerivedJarProbeTest.kt:ScalaCliDerivedJarProbeTest$ZipFile(jar)</ID>
+    <ID>ForbiddenMethodCall:ScalaCliDerivedJarProbeTest.kt:ScalaCliDerivedJarProbeTest$ZipFile(path)</ID>
+    <ID>UnsafeCallOnNullableType:ScalaCliDerivedJarProbeTest.kt:ScalaCliDerivedJarProbeTest$a2.run!!</ID>
+    <ID>UnsafeCallOnNullableType:ScalaCliDerivedJarProbeTest.kt:ScalaCliDerivedJarProbeTest$b1.run!!</ID>
+    <ID>UnsafeCallOnNullableType:ScalaCliDerivedJarProbeTest.kt:ScalaCliDerivedJarProbeTest$both.run!!</ID>
+    <ID>UnsafeCallOnNullableType:ScalaCliDerivedJarProbeTest.kt:ScalaCliDerivedJarProbeTest$c2.run!!</ID>
+    <ID>UnsafeCallOnNullableType:ScalaCliDerivedJarProbeTest.kt:ScalaCliDerivedJarProbeTest$exclude.run!!</ID>
+    <ID>UnsafeCallOnNullableType:ScalaCliDerivedJarProbeTest.kt:ScalaCliDerivedJarProbeTest$line!!</ID>
+  </CurrentIssues>
+</SmellBaseline>

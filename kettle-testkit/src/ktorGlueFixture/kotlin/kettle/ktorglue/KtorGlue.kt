@@ -31,3 +31,22 @@ fun runRoutingSmokeTest(): String {
     }
     return result
 }
+
+/**
+ * Installs routing written in Scala via [configure], then requests [path] against a real in-process Ktor
+ * application and returns the response body. The only Kotlin is the `runBlocking`/`testApplication` suspend
+ * scaffolding and the client request, which Scala cannot nest.
+ */
+fun runApplication(
+    configure: java.util.function.Consumer<io.ktor.server.application.Application>,
+    path: String
+): String {
+    var result = ""
+    runBlocking {
+        testApplication {
+            application { configure.accept(this) }
+            result = client.get(path).bodyAsText()
+        }
+    }
+    return result
+}

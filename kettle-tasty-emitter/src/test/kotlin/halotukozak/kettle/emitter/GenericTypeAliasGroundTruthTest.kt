@@ -5,9 +5,9 @@ import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldExist
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
@@ -119,6 +119,6 @@ class GenericTypeAliasGroundTruthTest {
             "kettle.ref.AliasProbe",
             "run",
         )
-        invoked shouldBe "b"
+        invoked shouldEqual "b"
     }
 }

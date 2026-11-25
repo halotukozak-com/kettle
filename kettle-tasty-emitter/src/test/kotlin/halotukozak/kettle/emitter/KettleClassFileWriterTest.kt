@@ -2,11 +2,12 @@ package halotukozak.kettle.emitter
 
 import halotukozak.kettle.emitter.classfile.CompanionClassWriter
 import halotukozak.kettle.emitter.classfile.KettleClassFileWriter
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.fail
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldNotBeEmpty
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import java.nio.ByteBuffer
@@ -38,14 +39,14 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `emptyClass returns bytes with the correct magic, major version, this_class and super_class`() {
-        val bytes = KettleClassFileWriter.emptyClass(NES("kettle/emitted/Solo$"))
+        val bytes = KettleClassFileWriter.emptyClass(JvmInternalName("kettle/emitted/Solo$"))
         val buffer = ByteBuffer.wrap(bytes)
-        buffer.int shouldBe -0x35014542 // 0xCAFEBABE
+        buffer.int shouldEqual -0x35014542 // 0xCAFEBABE
         buffer.short // minor
-        (buffer.short.toInt() and 0xFFFF) shouldBe 52
+        (buffer.short.toInt() and 0xFFFF) shouldEqual 52
 
         val constantPoolCount = buffer.short.toInt() and 0xFFFF
-        constantPoolCount shouldBe 5
+        constantPoolCount shouldEqual 5
 
         // Skip past the constant pool to read access_flags/this_class/super_class.
         buffer.position(10)
@@ -61,29 +62,29 @@ class KettleClassFileWriterTest {
         buffer.short // access_flags
         val thisClass = buffer.short.toInt() and 0xFFFF
         val superClass = buffer.short.toInt() and 0xFFFF
-        thisClass shouldBe 2
-        superClass shouldBe 4
+        thisClass shouldEqual 2
+        superClass shouldEqual 4
 
-        utf8At(ByteBuffer.wrap(bytes), 1) shouldBe "kettle/emitted/Solo$"
-        utf8At(ByteBuffer.wrap(bytes), 3) shouldBe "java/lang/Object"
+        utf8At(ByteBuffer.wrap(bytes), 1) shouldEqual "kettle/emitted/Solo$"
+        utf8At(ByteBuffer.wrap(bytes), 3) shouldEqual "java/lang/Object"
     }
 
     @Test
     fun `emptyClass accepts a name containing a dollar sign and a name with no package`() {
-        KettleClassFileWriter.emptyClass(NES($$"kettle/emitted/Tops$package$")).shouldNotBeEmpty()
-        KettleClassFileWriter.emptyClass(NES("NoPackage")).shouldNotBeEmpty()
+        KettleClassFileWriter.emptyClass(JvmInternalName($$"kettle/emitted/Tops$package$")).shouldNotBeEmpty()
+        KettleClassFileWriter.emptyClass(JvmInternalName("NoPackage")).shouldNotBeEmpty()
     }
 
     @Test
     fun `emptyClass rejects a dotted name`() {
         shouldThrow<IllegalArgumentException> {
-            KettleClassFileWriter.emptyClass(NES("kettle.emitted.Solo"))
+            KettleClassFileWriter.emptyClass(JvmInternalName("kettle.emitted.Solo"))
         }
     }
 
     @Test
     fun `CompanionClassWriter can attribute an emptyClass output with TASTY and Scala`() {
-        val bytes = KettleClassFileWriter.emptyClass(NES("kettle/emitted/Solo$"))
+        val bytes = KettleClassFileWriter.emptyClass(JvmInternalName("kettle/emitted/Solo$"))
         val uuid = ByteArray(16) { it.toByte() }
         val result = CompanionClassWriter.addTastyAttributes(bytes, uuid)
         val text = result.toString(Charsets.ISO_8859_1)
@@ -93,7 +94,8 @@ class KettleClassFileWriterTest {
 
     @Test
     fun `internalName joins package and simple name with slashes, or returns the bare name`() {
-        KettleClassFileWriter.internalName(NES("kettle.emitted"), NES("Solo$")) shouldBe NES("kettle/emitted/Solo$")
-        KettleClassFileWriter.internalName(null, NES("Solo")) shouldBe NES("Solo")
+        KettleClassFileWriter.internalName(NES("kettle.emitted"), NES("Solo$")) shouldEqual
+            JvmInternalName("kettle/emitted/Solo$")
+        KettleClassFileWriter.internalName(null, NES("Solo")) shouldEqual JvmInternalName("Solo")
     }
 }

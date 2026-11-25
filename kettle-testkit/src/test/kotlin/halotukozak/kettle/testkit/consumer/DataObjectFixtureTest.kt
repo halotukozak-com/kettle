@@ -10,9 +10,9 @@ import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassReader
@@ -94,8 +94,8 @@ class DataObjectFixtureTest {
         withClue(
             "the INSTANCE field must be static final (access=0x%04x); fields=$fieldSummary".format(instance.access),
         ) {
-            (instance.access and Opcodes.ACC_STATIC) shouldNotBe 0
-            (instance.access and Opcodes.ACC_FINAL) shouldNotBe 0
+            (instance.access and Opcodes.ACC_STATIC) shouldNotEqual 0
+            (instance.access and Opcodes.ACC_FINAL) shouldNotEqual 0
         }
         val methodNames = node.methods.map { it.name }.toSet()
         methodNames shouldContainAll listOf("equals", "hashCode", "toString")
@@ -146,6 +146,6 @@ class DataObjectFixtureTest {
             tmp.resolve("out-nested"),
             "kettle.consumer.dataobj.Body2Consumer",
             "run",
-        ) shouldBe "mem|str"
+        ) shouldEqual "mem|str"
     }
 }

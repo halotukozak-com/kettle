@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.support.writeUnit
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.emitter.testing.shouldNotCompile
 import halotukozak.kettle.model.scala3.Scala3CaseClass
+import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
@@ -188,7 +189,13 @@ class CaseClassShapeAcceptanceTest {
         // unapply is the Scala 3 identity shape (T => T, an irrefutable product match), never
         // Option-wrapping — CaseClassGroundTruthTest confirms this is what real scalac itself emits
         // for a case class's default unapply.
-        UNIT.objectDef.shouldNotBeNull().methods.single { it.name == NES("unapply") }.returnType.toString() shouldNotContain "Option"
+        UNIT.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("unapply") }
+            .returnType
+            .toString() shouldNotContain
+            "Option"
     }
 
     companion {
@@ -272,6 +279,6 @@ class CaseClassShapeAcceptanceTest {
             ],
         )
 
-        val UNIT = Scala3SourceUnit(NES("kettle.emitted"), NES("Point"), CLASS_DEF, OBJECT_DEF)
+        val UNIT = Scala3ClassAndObjectUnit(NES("kettle.emitted"), NES("Point"), CLASS_DEF, OBJECT_DEF)
     }
 }

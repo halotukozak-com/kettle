@@ -1,11 +1,12 @@
 package halotukozak.kettle.gradle.spike
 
+import halotukozak.kettle.gradle.support.millJvmVersion
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
 import org.junit.jupiter.api.Tag
@@ -81,6 +82,7 @@ class SpikeHarnessSmokeTest {
         ExternalLauncher.requireLauncherPresent(ExternalLauncher.MILL_LAUNCHER_PROPERTY)
 
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
+        Files.writeString(projectDir.resolve(".mill-version"), millJvmVersion(MillPluginFixture.MILL_VERSION))
         val result = ExternalLauncher.runMill(projectDir, isolation, ["--version"])
         result.requireSuccess("mill --version")
 
@@ -110,8 +112,8 @@ class SpikeHarnessSmokeTest {
         val originalSha1 = LocalMavenRepoFixture.sha1(originalJar)
         val shadowBytesSha1 = LocalMavenRepoFixture.sha1(shadowJar)
 
-        publishedSha1 shouldBe originalSha1
-        publishedSha1 shouldNotBe shadowBytesSha1
+        publishedSha1 shouldEqual originalSha1
+        publishedSha1 shouldNotEqual shadowBytesSha1
     }
 
     @Test

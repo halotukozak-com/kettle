@@ -29,11 +29,13 @@ env:
 # The runner pool is split by label: matrix, lint, build and collect-reports run on vars.CI_FAST_RUNNER, every job that runs a
 # suite runs on vars.CI_LONG_RUNNER. Both variables default to self-hosted, so with neither set every job runs as before.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'ci' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # On pull requests the matrix job runs the changed-path selector and only the jobs it selects run.
-# Push, schedule and manual runs run everything.
+# A push runs everything except test-kt and test-gradle-plugin, which run on the nightly schedule and on manual dispatch
+# along with everything else; `build` still compiles every older Kotlin line on a push. The schedule has its own
+# concurrency group so a push run never replaces the pending nightly.
 jobs:
   # The Scala 3 legs are generated from gradle.properties (kettleScalaPushLegs) by scala_legs.py, so nothing is
   # duplicated here. The first leg is the 3.3.x TASTY floor, `next` is resolved at run time to the newest Maven
@@ -55,9 +57,20 @@ jobs:
       run-test-rest: ${{ steps.select.outputs.run-test-rest }}
       run-test-gradle-plugin: ${{ steps.select.outputs.run-test-gradle-plugin }}
       run-showcase: ${{ steps.select.outputs.run-showcase }}
+      run-test-launchers: ${{ steps.select.outputs.run-test-launchers }}
       run-collect-reports: ${{ steps.select.outputs.run-collect-reports }}
       reason: ${{ steps.select.outputs.reason }}
     steps:
+      - name: Note the self-hosted runner
+        if: runner.environment == 'self-hosted'
+        env:
+          FAST_RUNNER: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
+          LONG_RUNNER: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+        run: |
+          msg="This run executes on self-hosted runners (short jobs: $FAST_RUNNER, suites: $LONG_RUNNER). Results are not from the clean GitHub-hosted Linux image."
+          echo "::notice::$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -86,16 +99,17 @@ jobs:
             SOURCE=(--paths-file /dev/null)
           fi
           python3 -I .github/scripts/select_tests.py --event "$GITHUB_EVENT_NAME" "${SOURCE[@]}" \
-            | sed -E 's/^(build|test-kt|test-plugin|test-rest|test-gradle-plugin|showcase|collect-reports)=/run-\1=/' \
+            | sed -E 's/^(build|test-kt|test-plugin|test-rest|test-gradle-plugin|showcase|test-launchers|collect-reports)=/run-\1=/' \
             | tee -a "$GITHUB_OUTPUT"
 
 
-  # Cache policy: the self-hosted runners keep a persistent ~/.gradle (including the local build cache), so
-  # setup-gradle's Actions cache is disabled there (`cache-disabled`): it found the Gradle User Home already present, never
-  # restored and never saved. On a GitHub-hosted runner it is enabled again, and then build, test-plugin and test-rest
+  # Cache policy: every job on a self-hosted runner gets its own Gradle user home (gradle-home action) inside the runner's
+  # temp directory, so jobs running at once on one machine never contend for the lock on a shared ~/.gradle. setup-gradle's
+  # Actions cache is disabled there (`cache-disabled`): the Gradle user home is not shared between jobs, so there is nothing
+  # for it to restore or save. On a GitHub-hosted runner it is enabled, and then build, test-plugin and test-rest
   # write on main and the other jobs only read.
   # Gate: test-kt, test-plugin, test-rest, test-gradle-plugin and showcase wait for build, which compiles everything once,
-  # so the build-cache entries it fills are reused instead of recompiling the same modules.
+  # so a GitHub-hosted runner reuses the build-cache entries it fills; on a self-hosted runner each job compiles for itself.
   lint:
     name: lint (Scala ${{ matrix.scala3-version }})
     needs: matrix
@@ -108,6 +122,9 @@ jobs:
         scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
@@ -125,7 +142,7 @@ jobs:
           cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
-      - name: Known gaps are marked and never grow
+      - name: Upstream pins name their issue and a flip condition
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
         run: python3 -I .github/scripts/check_known_gaps.py
 
@@ -203,7 +220,7 @@ jobs:
             -PscalaTestVersion=${{ matrix.scala3-version }} \
             | grep -q 'scala3-compiler_3:${{ matrix.scala3-version }}'
 
-      # VERSCFG-02/VERSCFG-03: proves the single Kotlin knob reached all of its consumption sites -- the
+      # Proves the single Kotlin knob reached all of its consumption sites -- the
       # kotlin-compiler SPI/test dependency, and (via printResolvedVersions' own kettleKotlinGradlePluginStdlib
       # key, the kotlin-stdlib the applied Kotlin Gradle Plugin puts on :kettle-model's compileClasspath) the
       # plugin version resolved by settings.gradle.kts's pluginManagement block, which is not visible in any
@@ -220,6 +237,48 @@ jobs:
             -PkotlinVersion="$KOTLIN" \
             | grep -q "kotlin-compiler:$KOTLIN"
 
+  detekt:
+    # Enforces the conventions ktlint cannot see, with type resolution. It does not depend on the Scala version, so it
+    # runs in one leg however many the matrix has. detektRedPathCheck fails when a rule stops reporting.
+    name: detekt (Scala ${{ matrix.scala3-version }})
+    needs: matrix
+    if: ${{ github.event.pull_request.draft != true }}
+    runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
+
+      - uses: ./.github/actions/maven-mirror
+        with:
+          url: ${{ vars.MAVEN_MIRROR_URL }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
+          cache-read-only: true
+
+      - name: Conventions (detekt)
+        if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
+        run: ./gradlew detektMain detektTest detektTestFixtures detektRedPathCheck --console=plain
+
+      - name: Baseline ratchet
+        if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
+        run: python3 -I .github/scripts/check_detekt_ratchet.py
+
   build:
     name: build (Scala ${{ matrix.scala3-version }})
     needs: matrix
@@ -232,6 +291,9 @@ jobs:
         scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
@@ -282,6 +344,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: ./.github/actions/gradle-home
+
+
       - uses: ./.github/actions/maven-mirror
         with:
           url: ${{ vars.MAVEN_MIRROR_URL }}
@@ -303,15 +368,26 @@ jobs:
       - name: Test Kotlin line ${{ matrix.kt }}
         run: ./gradlew :kettle-compiler-plugin:testKt${{ matrix.kt }} --continue -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test reports
+      - name: Upload test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-kt${{ matrix.kt }}-scala-${{ matrix.scala3-version }}
-          path: |
-            **/build/reports/tests/**
-            **/build/test-results/**/*.xml
+          path: "**/build/test-results/**/*.xml"
           if-no-files-found: ignore
+          retention-days: 3
+
+      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
+      - name: Upload HTML test report on failure
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: html-reports-test-kt${{ matrix.kt }}-scala-${{ matrix.scala3-version }}
+          path: "**/build/reports/tests/**"
+          if-no-files-found: ignore
+          retention-days: 3
 
   # test-plugin owns :kettle-compiler-plugin:test (the longest single task); test-rest runs `build` minus exactly that
   # task. Their report uploads are path-disjoint, so collect-reports' merge is lossless.
@@ -330,6 +406,9 @@ jobs:
         scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
@@ -350,15 +429,26 @@ jobs:
       - name: Test compiler plugin
         run: ./gradlew :kettle-compiler-plugin:test --continue -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test reports
+      - name: Upload test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-plugin-scala-${{ matrix.scala3-version }}
-          path: |
-            **/build/reports/tests/**
-            **/build/test-results/**/*.xml
+          path: "**/build/test-results/**/*.xml"
           if-no-files-found: ignore
+          retention-days: 3
+
+      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
+      - name: Upload HTML test report on failure
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: html-reports-test-plugin-scala-${{ matrix.scala3-version }}
+          path: "**/build/reports/tests/**"
+          if-no-files-found: ignore
+          retention-days: 3
 
   test-rest:
     name: test-rest (Scala ${{ matrix.scala3-version }})
@@ -375,6 +465,9 @@ jobs:
         scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
@@ -395,15 +488,26 @@ jobs:
       - name: Build and test everything else
         run: ./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test reports
+      - name: Upload test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-rest-scala-${{ matrix.scala3-version }}
-          path: |
-            **/build/reports/tests/**
-            **/build/test-results/**/*.xml
+          path: "**/build/test-results/**/*.xml"
           if-no-files-found: ignore
+          retention-days: 3
+
+      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
+      - name: Upload HTML test report on failure
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: html-reports-test-rest-scala-${{ matrix.scala3-version }}
+          path: "**/build/reports/tests/**"
+          if-no-files-found: ignore
+          retention-days: 3
 
   test-gradle-plugin:
     name: test-gradle-plugin (Scala ${{ matrix.scala3-version }})
@@ -416,7 +520,8 @@ jobs:
       # The Mill/sbt spike tests resolve with coursier, whose default repositories are ~/.ivy2/local + Maven Central
       # (HTTP 429 on the shared runner IP). This replaces that list; ivy2Local stays first, then the mirror.
       COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
-      # The `external-launcher` classes and the Kotlin/Native probe run only in external-tools.yml.
+      # The `external-launcher` classes run in test-launchers on pull requests that touch the sbt or Mill plugin, and in
+      # external-tools.yml; the Kotlin/Native probe runs only in external-tools.yml.
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       max-parallel: 2
@@ -425,6 +530,9 @@ jobs:
         scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
     steps:
       - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
 
       - uses: ./.github/actions/maven-mirror
         with:
@@ -442,20 +550,153 @@ jobs:
           cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      - uses: ./.github/actions/gradle-prefetch
+
+      - uses: ./.github/actions/mill-prefetch
+        with:
+          version: '1.0.6'
+
       - name: Test Gradle plugin
         run: >-
           ./gradlew :kettle-gradle-plugin:test --continue
           -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test reports
+      - name: Upload test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: reports-test-gradle-plugin-scala-${{ matrix.scala3-version }}
           path: |
-            **/build/reports/tests/**
             **/build/test-results/**/*.xml
+            **/build/arrow-build-tools/*.tsv
           if-no-files-found: ignore
+          retention-days: 3
+
+      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
+      - name: Upload HTML test report on failure
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: html-reports-test-gradle-plugin-scala-${{ matrix.scala3-version }}
+          path: "**/build/reports/tests/**"
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # The launcher classes shell out to a real sbt, Mill and scala-cli (about half an hour), so only pull requests that touch
+  # kettle-sbt-plugin or kettle-mill-plugin select this job; push, schedule and manual runs leave it to external-tools.yml.
+  # It runs only the tagged classes (-PexternalLaunchers=only); test-gradle-plugin already runs the rest. Its reports use an
+  # artifact name collect-reports does not match, because they share paths with test-gradle-plugin's reports.
+  test-launchers:
+    name: test-launchers (Scala ${{ matrix.scala3-version }})
+    needs: [ matrix, build, lint ]
+    if: ${{ needs.matrix.outputs.run-test-launchers == 'true' }}
+    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    timeout-minutes: 90
+    env:
+      COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        scala3-version: ${{ fromJson(needs.matrix.outputs.primary-versions) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
+
+      - uses: ./.github/actions/maven-mirror
+        with:
+          url: ${{ vars.MAVEN_MIRROR_URL }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
+          cache-read-only: true
+
+      - uses: ./.github/actions/gradle-prefetch
+
+      - uses: ./.github/actions/mill-prefetch
+        with:
+          version: '1.0.6'
+
+      - uses: ./.github/actions/sbt-prefetch
+        with:
+          version: '1.10.7'
+
+      - uses: ./.github/actions/scala-cli-prefetch
+        with:
+          version: '1.19.0'
+
+      # Everything the test task needs from the network is fetched here; the next step runs with no network.
+      - name: Prepare the offline run
+        run: >-
+          ./gradlew :kettle-gradle-plugin:resolveTestInputs
+          :kettle-model:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-util:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
+          -PscalaTestVersion=${{ matrix.scala3-version }}
+
+      # scala-cli export --mill downloads the generic mill and mill.bat launcher pair from github.com itself and cannot be pointed
+      # at a local copy, so that one class is the single exception: it runs here, with the network, and is left out of the blocked step.
+      - name: Test the launcher class that needs the network
+        run: >-
+          ./gradlew :kettle-gradle-plugin:test --continue
+          -PexternalLaunchers=only
+          -PsbtLauncher=/usr/local/bin/sbt
+          -PmillLauncher=/usr/local/bin/mill
+          -PscalaCliLauncher=/usr/local/bin/scala-cli
+          -PscalaTestVersion=${{ matrix.scala3-version }}
+          --tests 'halotukozak.kettle.gradle.spike.ScalaCliExportMillTest'
+
+      - name: Test launcher suites (network blocked)
+        if: ${{ !cancelled() }}
+        run: >-
+          .github/scripts/run_without_network.sh
+          ./gradlew --offline :kettle-gradle-plugin:test --continue
+          -PexternalLaunchers=only
+          -PsbtLauncher=/usr/local/bin/sbt
+          -PmillLauncher=/usr/local/bin/mill
+          -PscalaCliLauncher=/usr/local/bin/scala-cli
+          -PscalaTestVersion=${{ matrix.scala3-version }}
+          -PexcludeTests=halotukozak.kettle.gradle.spike.ScalaCliExportMillTest
+
+      - name: Upload test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: launcher-reports-scala-${{ matrix.scala3-version }}
+          path: |
+            **/build/test-results/**/*.xml
+            **/build/arrow-build-tools/*.tsv
+          if-no-files-found: ignore
+          retention-days: 3
+
+      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
+      - name: Upload HTML test report on failure
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: html-launcher-reports-scala-${{ matrix.scala3-version }}
+          path: "**/build/reports/tests/**"
+          if-no-files-found: ignore
+          retention-days: 3
 
   # Showcases need only the published plugin modules, not test results, so they run beside the test jobs (read-only cache: not a writer).
   showcase:
@@ -478,6 +719,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: ./.github/actions/gradle-home
+
+
       - uses: ./.github/actions/maven-mirror
         with:
           url: ${{ vars.MAVEN_MIRROR_URL }}
@@ -493,6 +737,8 @@ jobs:
         with:
           cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
+
+      - uses: ./.github/actions/gradle-prefetch
 
       # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17, so remember the JDK 21 from setup-java now.
       # The JAVA_HOME_21_<ARCH> variable setup-java also exports is arch-specific (X64 vs ARM64), so it is not
@@ -539,39 +785,52 @@ jobs:
         scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
     steps:
       # Re-publishes the per-job reports under the canonical artifact name the gate scripts download
-      # (test-reports-scala-<ver>, layout <module>/build/reports/tests/<task>/...).
+      # (test-reports-scala-<ver>, layout <module>/build/test-results/<task>/*.xml).
       - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
 
       - uses: actions/download-artifact@v8
+        continue-on-error: true
         with:
           pattern: reports-*-scala-${{ matrix.scala3-version }}
           path: collected
           merge-multiple: true
 
-      - name: Assert the module layout survived the merge
-        run: |
-          ls collected/kettle-compiler-plugin/build/reports/tests/test >/dev/null
-          ls collected/kettle-testkit/build/reports/tests/test >/dev/null
+      # A refused upload (artifact storage quota) leaves nothing to collect; the layout and skip checks then
+      # have no input, and the step summary says so instead of failing the job.
+      - name: Note missing reports
+        if: ${{ hashFiles('collected/**') == '' }}
+        run: echo "No test reports were collected (uploads were refused or skipped); layout and skip checks did not run." >> "$GITHUB_STEP_SUMMARY"
 
-      # test-gradle-plugin runs only the primary leg on pull requests.
+      - name: Assert the module layout survived the merge
+        if: ${{ hashFiles('collected/**') != '' }}
+        run: |
+          ls collected/kettle-compiler-plugin/build/test-results/test >/dev/null
+          ls collected/kettle-testkit/build/test-results/test >/dev/null
+
+      # test-gradle-plugin runs only the primary leg on pull requests and not at all on a push.
       - name: Assert the gradle-plugin report layout
-        if: ${{ github.event_name != 'pull_request' || contains(fromJson(needs.matrix.outputs.primary-versions), matrix.scala3-version) }}
-        run: ls collected/kettle-gradle-plugin/build/reports/tests/test >/dev/null
+        if: ${{ hashFiles('collected/**') != '' && needs.matrix.outputs.run-test-gradle-plugin == 'true' && (github.event_name != 'pull_request' || contains(fromJson(needs.matrix.outputs.primary-versions), matrix.scala3-version)) }}
+        run: ls collected/kettle-gradle-plugin/build/test-results/test >/dev/null
 
       - name: Count skipped tests
+        if: ${{ hashFiles('collected/**') != '' }}
         run: python3 -I .github/scripts/skipped_tests.py collected --json skipped-tests-scala-${{ matrix.scala3-version }}.json --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Upload skipped-test counts
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: skipped-tests-scala-${{ matrix.scala3-version }}
           path: skipped-tests-scala-${{ matrix.scala3-version }}.json
+          retention-days: 3
 
       - name: Upload merged test reports
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: test-reports-scala-${{ matrix.scala3-version }}
           path: collected
           if-no-files-found: ignore
+          retention-days: 3

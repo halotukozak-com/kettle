@@ -4,11 +4,13 @@ import halotukozak.kettle.plugin.support.ArrowSourceFixture
 import halotukozak.kettle.plugin.support.KettleCompilation
 import halotukozak.kettle.plugin.support.shouldCompile
 import halotukozak.kettle.util.NES
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldExist
 import io.kotest.matchers.collections.shouldHaveAtLeastSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -17,7 +19,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * **What this proves:** the pinned, vendored subset of REAL Arrow source (`ARROW-PIN.md`) is complete and
+ * **What this proves:** the pinned subset of REAL Arrow source (`arrow-sources.manifest`) is complete and
  * compiles under the pinned real kotlinc, from disk, through the same real-pipeline test harness
  * (`KettleCompilation`) every other acceptance test already uses — the load-bearing fixture asset every
  * Arrow-based test depends on existing.
@@ -29,20 +31,53 @@ import java.nio.file.Path
  */
 class ArrowSourceFixtureTest {
     @Test
-    fun `the vendored arrow subset is non-empty and pinned`() {
+    fun `the pinned arrow subset is non-empty`() {
         val sources = ArrowSourceFixture.sources()
         sources shouldHaveAtLeastSize 4
         sources.shouldExist { it.endsWith("Either.kt") }
         sources.shouldExist { it.endsWith("Option.kt") }
         sources.shouldExist { it.endsWith("Ior.kt") }
-        val pin = ArrowSourceFixture.root.resolve("ARROW-PIN.md")
-        withClue("ARROW-PIN.md missing next to the vendored tree: $pin") { Files.exists(pin).shouldBeTrue() }
-        val pinText = Files.readString(pin)
-        pinText shouldContain ArrowSourceFixture.ARROW_TAG
     }
 
     @Test
-    fun `the vendored arrow subset compiles under a real kotlinc from disk`(
+    fun `the generated file set equals the manifest`() {
+        val generated = ArrowSourceFixture.sources().map {
+            ArrowSourceFixture.root
+                .relativize(it)
+                .toString()
+                .replace('\\', '/')
+        }
+        generated.sorted() shouldEqual ArrowSourceFixture.manifestPaths().sorted()
+    }
+
+    @Test
+    fun `the pin tag is recorded in the generated provenance file`() {
+        val provenance = ArrowSourceFixture.root.resolve("PROVENANCE.txt")
+        withClue("provenance file missing: $provenance") { Files.exists(provenance).shouldBeTrue() }
+        Files.readString(provenance) shouldContain "tag: ${ArrowSourceFixture.ARROW_TAG}"
+    }
+
+    @Test
+    fun `a manifest row without a generated file is reported by name`(
+        @TempDir tmp: Path,
+    ) {
+        Files.createDirectories(tmp.resolve("arrow/core"))
+        Files.writeString(tmp.resolve("arrow/core/Either.kt"), "")
+        val failure = shouldThrow<IllegalStateException> {
+            ArrowSourceFixture.verifyRows(tmp, listOf("arrow/core/Either.kt", "arrow/core/Missing.kt"))
+        }
+        failure.message shouldContain "arrow/core/Missing.kt"
+    }
+
+    @Test
+    fun `a missing system property fails and names the gradle task`() {
+        val failure =
+            shouldThrow<IllegalStateException> { ArrowSourceFixture.requiredProperty("kettle.noSuchProperty") }
+        failure.message shouldContain ":kettle-compiler-plugin:prepareArrowSources"
+    }
+
+    @Test
+    fun `the pinned arrow subset compiles under a real kotlinc from disk`(
         @TempDir tmp: Path,
     ) {
         val classesDir = Files.createDirectories(tmp.resolve("classes"))
@@ -52,8 +87,8 @@ class ArrowSourceFixtureTest {
             outputDir = classesDir.toFile(),
         )
         withClue(
-            "vendored Arrow source did not compile — fix the vendored subset (add the missing upstream " +
-                "file to src/test/resources/arrow/ and record it in ARROW-PIN.md), not this assertion:\n" +
+            "pinned Arrow source did not compile — fix the subset (add the missing upstream " +
+                "file to arrow-sources.manifest), not this assertion:\n" +
                 result.messages,
         ) {
             result.success.shouldBeTrue()

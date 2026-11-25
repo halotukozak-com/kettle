@@ -11,25 +11,9 @@ import halotukozak.kettle.util.NonEmptyString
  *   entry = tag(1 byte) | nat(payloadLength) | payload
  * Indices are assigned in write order starting at 0.
  */
-class NameTableWriter {
+internal class NameTableWriter {
     private val entries = mutableListOf<ByteArray>()
     private val interned = mutableMapOf<Key, Int>()
-
-    private val qualifiedFunction = DeepRecursiveFunction<NonEmptyString?, Int> { dottedName ->
-        when {
-            dottedName == null -> utf8(EMPTY_PACKAGE_NAME)
-            '.' !in dottedName -> utf8(dottedName.toString())
-            interned[Key.Qualified(dottedName)] != null -> interned.getValue(Key.Qualified(dottedName))
-            else -> {
-                val qualifierRef = callRecursive(NES(dottedName.toString().substringBeforeLast('.')))
-                val selectorRef = utf8(dottedName.toString().substringAfterLast('.'))
-                intern(Key.Qualified(dottedName), QUALIFIED) {
-                    it.writeNat(qualifierRef)
-                    it.writeNat(selectorRef)
-                }
-            }
-        }
-    }
 
     init {
         // Real dotc output always has the "ASTs" section name at index 0; match it.
@@ -37,11 +21,11 @@ class NameTableWriter {
     }
 
     /** Number of entries written so far. */
-    val size: Int get() = entries.size
+    internal val size: Int get() = entries.size
 
     /** Interns a plain UTF-8 name, returning its name-table index. */
     @IgnorableReturnValue
-    fun utf8(text: String): Int = intern(Key.Utf8(text), UTF8) {
+    internal fun utf8(text: String): Int = intern(Key.Utf8(text), UTF8) {
         it.writeBytes(
             text.toByteArray(Charsets.UTF_8),
             text.toByteArray(Charsets.UTF_8).size,
@@ -49,11 +33,29 @@ class NameTableWriter {
     }
 
     /**
-     * Interns a dotted name, recursively. `"a.b.c"` becomes QUALIFIED(QUALIFIED(a, b), c).
-     * A name with no dot degrades to [utf8].
+     * Interns a dotted name. `"a.b.c"` becomes QUALIFIED(QUALIFIED(a, b), c). A name with no dot degrades to
+     * [utf8].
+     *
+     * The segments are interned left to right, each QUALIFIED entry keyed by the refs of its qualifier and
+     * selector, so a name of any depth is a loop (no call-stack depth) and no prefix string is built.
      */
     @IgnorableReturnValue
-    fun qualified(dottedName: NonEmptyString?): Int = qualifiedFunction(dottedName)
+    internal fun qualified(dottedName: NonEmptyString?): Int {
+        if (dottedName == null) return utf8(EMPTY_PACKAGE_NAME)
+        val name = dottedName.toString()
+        if ('.' !in name) return utf8(name)
+        val segments = name.split('.')
+        var ref = utf8(NES(segments.first()).toString())
+        for (selector in segments.drop(1)) {
+            val qualifierRef = ref
+            val selectorRef = utf8(selector)
+            ref = intern(Key.Qualified(qualifierRef, selectorRef), QUALIFIED) {
+                it.writeNat(qualifierRef)
+                it.writeNat(selectorRef)
+            }
+        }
+        return ref
+    }
 
     /**
      * Interns a signed method name, e.g. the `<init>` of a superclass constructor call.
@@ -62,7 +64,7 @@ class NameTableWriter {
      * has result signature `java.lang.Object`).
      */
     @IgnorableReturnValue
-    fun signed(
+    internal fun signed(
         original: String,
         resultTypeDottedName: NonEmptyString,
         paramTypeDottedNames: List<NonEmptyString> = [],
@@ -84,7 +86,7 @@ class NameTableWriter {
      * Scala `object Solo`. Measured against real scalac output for
      * `object Solo` on both matrix legs.
      */
-    fun objectClass(baseNameRef: Int): Int =
+    internal fun objectClass(baseNameRef: Int): Int =
         intern(Key.ObjectClass(baseNameRef), OBJECTCLASS) { it.writeNat(baseNameRef) }
 
     /**
@@ -99,7 +101,7 @@ class NameTableWriter {
      * uses [signedRef] exclusively; [signed] stays only for the frozen `ClassPickler`.
      */
     @IgnorableReturnValue
-    fun signedRef(
+    internal fun signedRef(
         originalRef: Int,
         resultRef: Int,
         paramRefs: List<Int> = [],
@@ -110,9 +112,7 @@ class NameTableWriter {
     }
 
     /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
-    fun toByteArray(): ByteArray {
-        return concat(entries)
-    }
+    internal fun toByteArray(): ByteArray = concat(entries)
 
     private fun intern(
         key: Key,
@@ -136,7 +136,7 @@ class NameTableWriter {
     private sealed interface Key {
         data class Utf8(val text: String) : Key
 
-        data class Qualified(val dottedName: NonEmptyString) : Key
+        data class Qualified(val qualifier: Int, val selector: Int) : Key
 
         data class Signed(
             val original: String,
@@ -154,7 +154,7 @@ class NameTableWriter {
     }
 
     companion {
-        const val ASTS_SECTION_NAME: String = "ASTs"
+        internal const val ASTS_SECTION_NAME: String = "ASTs"
 
         /**
          * The name of the zero-length trailing section every Kettle `.tasty`
@@ -172,7 +172,7 @@ class NameTableWriter {
          * table for no benefit. [TastyFileWriter] interns it at assemble time, so it lands at the LAST
          * index and no pre-existing ref moves.
          */
-        const val PADDING_SECTION_NAME: String = "KettlePadding"
+        internal const val PADDING_SECTION_NAME: String = "KettlePadding"
 
         // TastyFormat.NameTags is a Scala object with no Java static forwarder; these values
         // were confirmed by decoding a real scalac 3.3.8 .tasty during planning.

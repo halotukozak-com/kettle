@@ -16,9 +16,16 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.IS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.MARKER
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATION
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SAFE_AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.classOfType
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.safeCast
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.typeOfValue
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Handle
@@ -27,8 +34,8 @@ import org.objectweb.asm.Type as AsmType
 
 /**
  * Rewrites the compiled fallback body of a Kotlin `inline fun <reified T>` into the body of a method that
- * takes one extra trailing `scala.reflect.ClassTag` parameter per reified type parameter, which is what a
- * Scala `def f[T: ClassTag](...)` compiles to.
+ * takes one extra trailing `scala.reflect.ClassTag` (or `kotlin.reflect.KType`) parameter per reified type parameter,
+ * which is what a Scala `def f[T: ClassTag](...)` compiles to.
  *
  * kotlinc leaves `Intrinsics.reifiedOperationMarker(kind, "T")` in the fallback body, followed by a
  * placeholder operation on `java.lang.Object`; at a real call site the inliner swaps the placeholder for the
@@ -47,15 +54,30 @@ import org.objectweb.asm.Type as AsmType
  * A bounded placeholder is swapped the same way. After the replaced `Class.cast` a `checkcast` to the bound
  * is re-emitted, so later bytecode keeps its static type.
  *
+ * A reified parameter in `kTypeParameters` takes a `kotlin.reflect.KType` in the place of its `ClassTag`. The
+ * prologue keeps the `KType` in a local of its own and derives the raw class from it the way `T::class.java` is
+ * derived from a `KClass` (`((KClass) type.getClassifier())` and `getJavaClass`), so is-checks, casts and class
+ * literals of that parameter work as with a tag. A `typeOf` marker (kind 6) is followed by an `aconst_null`
+ * placeholder, which becomes a load of that `KType`; the nullable spelling `"T?"` marks it nullable.
+ * ```
+ * kind 6 (typeOf)     aconst_null         ->  aload kType   (nullable: Reflection.nullableTypeOf(class, arguments))
+ * ```
+ * A `typeOf` marker for a parameter whose evidence is a `ClassTag` is refused.
+ *
  * Delegation to another reified function needs nothing extra: kotlinc has already inlined the callee into
  * the host and relabelled its markers with the host's own parameter names.
  *
  * The result is an instruction list to be replayed into an INSTANCE method of a facade whose descriptor is
- * the host's descriptor followed by one `ClassTag` per entry of `reifiedParameterNames`: the host is static,
- * so every local slot shifts by one for the facade's `this`, and the host's own locals (everything above its
+ * the host's descriptor followed by one `ClassTag` per entry of `reifiedParameterNames`: a static host
+ * has every local slot shifted by one for the facade's `this`, while a final instance host (a companion member)
+ * keeps its `this` in slot 0, which the prologue overwrites with the real host instance. The host's own locals (everything above its
  * parameters) shift again past the tag parameters and the boxed-class locals the prologue adds. The raw
  * class overwrites its tag's slot. The trailing return is stripped, like
  * [InlineBodyTransplantRuntimeBacking.capture], so the caller emits its own correctly-typed one.
+ *
+ * The `<name>$default` bridge kotlinc emits for a function with default parameters holds the inlined body behind
+ * the default-value code and ends in `(int mask, Object marker)`. For it the tags go between the real parameters
+ * and the mask, so the variant is `(args..., ClassTag..., int, Object)`.
  *
  * A host that holds no marker is never rewritten, because replaying it would call a method that still
  * throws. The one exception is a `@JvmMultifileClass` facade stub (loads, one static call into a
@@ -74,7 +96,7 @@ import org.objectweb.asm.Type as AsmType
  * classes as extra constructor arguments; the clones are returned in [Result.Ok.extraClasses].
  * The `needClassReification` calls kotlinc emits before such an instantiation are dropped.
  *
- * Anything outside the proven shapes (other marker kinds, `typeOf`, unknown parameter names,
+ * Anything outside the proven shapes (other marker kinds, unknown parameter names,
  * switches, any other `invokedynamic`, calls into non-public members) is refused with a reason instead of
  * rewritten.
  */
@@ -82,23 +104,30 @@ internal object ReifiedClassVariantRewriter {
     sealed interface Result {
         data class Ok(
             val ops: List<(MethodVisitor) -> Unit>,
-            val extraClasses: Map<NonEmptyString, ByteArray> = emptyMap(),
+            val extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
+            val kTypeParameters: List<NonEmptyString> = emptyList(),
         ) : Result
 
         data class Skip(val reason: String) : Result
     }
 
-    private val CLASS_TAG = NES("scala/reflect/ClassTag")
-    private val METHOD_TYPE = NES("java/lang/invoke/MethodType")
+    private val CLASS_TAG = JvmInternalName("scala/reflect/ClassTag")
+    private val METHOD_TYPE = JvmInternalName("java/lang/invoke/MethodType")
     private val INIT = NES("<init>")
+    private val INSTANCE_FIELD = NES("INSTANCE")
+    private const val DEFAULT_SUFFIX = "\$default"
+    private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
+    private const val DEFAULT_TAIL_SLOTS = 2
 
     fun rewrite(
         hostBytes: ByteArray,
         hostName: NonEmptyString,
-        hostDescriptor: NonEmptyString,
+        hostDescriptor: Descriptor,
         reifiedParameterNames: List<NonEmptyString>,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
-        externalClassBytes: (NonEmptyString) -> ByteArray? = { null },
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
+        kTypeParameters: Set<NonEmptyString> = emptySet(),
+        hostInstance: ((MethodVisitor) -> Unit)? = null,
     ): Result = rewrite(
         hostBytes,
         hostName,
@@ -106,36 +135,49 @@ internal object ReifiedClassVariantRewriter {
         reifiedParameterNames,
         hostClassBytes,
         externalClassBytes,
+        kTypeParameters,
+        hostInstance,
         followStub = true,
     )
 
     private fun rewrite(
         hostBytes: ByteArray,
         hostName: NonEmptyString,
-        hostDescriptor: NonEmptyString,
+        hostDescriptor: Descriptor,
         reifiedParameterNames: List<NonEmptyString>,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
-        externalClassBytes: (NonEmptyString) -> ByteArray?,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        externalClassBytes: (JvmInternalName) -> ByteArray?,
+        kTypeParameters: Set<NonEmptyString>,
+        hostInstance: ((MethodVisitor) -> Unit)?,
         followStub: Boolean,
     ): Result {
         var captured: Capture? = null
-        val hostParameterSlots = Type.getArgumentTypes(hostDescriptor).sumOf { it.size }
+        val hostParameterTypes = Type.getArgumentTypes(hostDescriptor)
+        val hostParameterSlots = hostParameterTypes.sumOf { it.size }
+        val isDefaultBridge = hostName.endsWith(DEFAULT_SUFFIX) && hostParameterTypes.size >= 2 &&
+            hostParameterTypes[hostParameterTypes.size - 2] == Type.INT &&
+            hostParameterTypes.last().descriptor == Descriptor(OBJECT_DESCRIPTOR)
+        val tagSlot = if (isDefaultBridge) hostParameterSlots - DEFAULT_TAIL_SLOTS else hostParameterSlots
         ClassReader(hostBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
                     if (name != hostName || descriptor != hostDescriptor) return null
                     val capture = Capture(
                         reifiedParameterNames,
+                        kTypeParameters,
                         hostParameterSlots,
+                        tagSlot,
                         hostClassBytes,
                         externalClassBytes,
                         isStatic = access.isStatic,
+                        hostInstance = hostInstance,
+                        hostOwner = ClassReader(hostBytes).className,
                     )
                     captured = capture
                     return capture
@@ -155,6 +197,8 @@ internal object ReifiedClassVariantRewriter {
                     reifiedParameterNames,
                     hostClassBytes,
                     externalClassBytes,
+                    kTypeParameters,
+                    hostInstance,
                     followStub = false,
                 )
             } ?: Result.Skip(
@@ -164,29 +208,38 @@ internal object ReifiedClassVariantRewriter {
         capture.rejected?.let {
             return Result.Skip("kettle: cannot rewrite reified $hostName$hostDescriptor -- $it; skipped")
         }
-        return Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones)
+        return Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones, capture.typeOfParameters)
     }
 
-    private data class MethodRef(val owner: NonEmptyString, val name: NonEmptyString, val descriptor: NonEmptyString)
+    private data class MethodRef(
+        val owner: JvmInternalName,
+        val name: NonEmptyString,
+        val descriptor: Descriptor
+    )
 
     private class Capture(
         private val reified: List<NonEmptyString>,
+        kTypeParameters: Set<NonEmptyString>,
         private val hostParameterSlots: Int,
-        hostClassBytes: (NonEmptyString) -> ByteArray?,
-        externalClassBytes: (NonEmptyString) -> ByteArray?,
-        isStatic: Boolean,
+        private val tagSlot: Int,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        externalClassBytes: (JvmInternalName) -> ByteArray?,
+        private val isStatic: Boolean,
+        private val hostInstance: ((MethodVisitor) -> Unit)?,
+        private val hostOwner: JvmInternalName,
     ) : MethodVisitor(APIVersion.ASM9) {
         private val access = ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) }
-        private val cloner = AnonymousClassCloner(reified, hostClassBytes, access)
+        private val cloner = AnonymousClassCloner(reified, kTypeParameters, hostClassBytes, access)
         private val ops = mutableListOf<(MethodVisitor) -> Unit>()
 
-        var rejected: String? = if (isStatic) null else "the host method is not static"
+        var rejected: String? = if (isStatic || hostInstance != null) null else "the host method is not static"
             private set
 
         private var lastConst: Pair<Int, Int>? = null
         private var lastLdc: Triple<String, Int, Int>? = null
         private var pendingKind: Int? = null
         private var pendingParameter = 0
+        private var pendingNullable = false
         private var lastReturnIndex = -1
         private var instructionCount = 0
         private var loadCount = 0
@@ -195,9 +248,21 @@ internal object ReifiedClassVariantRewriter {
         private var markerCount = 0
         private var clonedCount = 0
 
+        /** Whether each reified parameter's evidence is a `KType` (otherwise a `ClassTag`). */
+        private val hasKType: List<Boolean> = reified.map { it in kTypeParameters }
+
+        /** The own local of each `KType` parameter, in the order of the `KType` parameters. */
+        private val kTypeRank: List<Int> = hasKType.runningFold(0) { rank, kType -> if (kType) rank + 1 else rank }
+
+        private val typeOfReached = mutableSetOf<Int>()
+
+        /** The reified parameters named by a `typeOf` marker of the host, in declaration order. */
+        val typeOfParameters: List<NonEmptyString>
+            get() = reified.filterIndexed { i, _ -> i in typeOfReached || i in cloner.typeOfParameterIndices }
+
         val reifiedConstructCount: Int get() = markerCount + clonedCount
 
-        val clones: Map<NonEmptyString, ByteArray> get() = cloner.clones
+        val clones: Map<JvmInternalName, ByteArray> get() = cloner.clones
         private val labelIndices = mutableSetOf<Int>()
         private val tryCatchOps = mutableListOf<(MethodVisitor) -> Unit>()
 
@@ -221,8 +286,8 @@ internal object ReifiedClassVariantRewriter {
          * input, and a return.
          */
         fun partTarget(
-            hostOwner: NonEmptyString,
-            hostClassBytes: (NonEmptyString) -> ByteArray?,
+            hostOwner: JvmInternalName,
+            hostClassBytes: (JvmInternalName) -> ByteArray?,
         ): Pair<ByteArray, MethodRef>? {
             val target = staticCalls.singleOrNull() ?: return null
             val forwardsOnly = lastReturnIndex >= 0 && instructionCount == loadCount + 2
@@ -230,50 +295,84 @@ internal object ReifiedClassVariantRewriter {
             return hostClassBytes(target.owner)?.let { it to target }
         }
 
+        /**
+         * Only a class nested in the host's own class is regenerated at each inlining, so only such a class is cloned.
+         * Any other class the host instantiates is used as it is, even when it holds a marker of its own somewhere.
+         */
+        private fun needsClone(name: JvmInternalName): Boolean =
+            name.startsWith("$hostOwner\$") && cloner.needsClone(name)
+
         private fun reject(reason: String) {
             if (rejected == null) rejected = reason
         }
 
-        private fun slot(index: Int): Int = if (index < hostParameterSlots) index + 1 else index + 1 + 2 * reified.size
+        /**
+         * The variant's slot for the host's local [index]. A static host has no `this`, so every local moves up by
+         * one for the facade's own. An instance host has one: its local 0 stays slot 0 (the prologue overwrites it
+         * with the real host instance), and every other local is numbered as if the host were static.
+         */
+        private fun slot(index: Int): Int = when {
+            !isStatic && index == 0 -> 0
+            else -> staticSlot(if (isStatic) index else index - 1)
+        }
 
-        private fun rawClassSlot(parameterIndex: Int): Int = hostParameterSlots + 1 + parameterIndex
+        private fun staticSlot(index: Int): Int = when {
+            index < tagSlot -> index + 1
+            index < hostParameterSlots -> index + 1 + reified.size
+            else -> index + 1 + 2 * reified.size + kTypeRank.last()
+        }
+
+        private fun rawClassSlot(parameterIndex: Int): Int = tagSlot + 1 + parameterIndex
 
         private fun boxedClassSlot(parameterIndex: Int): Int = hostParameterSlots + 1 + reified.size + parameterIndex
 
-        /** Per tag: `raw = tag.runtimeClass(); boxed = MethodType.methodType(raw).wrap().returnType()`. */
-        fun prologue(): List<(MethodVisitor) -> Unit> = reified.indices.map { i ->
+        private fun kTypeSlot(parameterIndex: Int): Int =
+            hostParameterSlots + 1 + 2 * reified.size + kTypeRank[parameterIndex]
+
+        /**
+         * Per evidence parameter, `raw = tag.runtimeClass()` or, for a `KType`, `kType = <parameter>; raw =
+         * ((KClass) kType.getClassifier()).getJavaClass()` (which is what `KClassOf` is); then
+         * `boxed = MethodType.methodType(raw).wrap().returnType()`.
+         */
+        fun prologue(): List<(MethodVisitor) -> Unit> = listOfNotNull(hostInstanceOp()) + reified.indices.map { i ->
             val raw = rawClassSlot(i)
             val boxed = boxedClassSlot(i)
             val op: (MethodVisitor) -> Unit = { visitor ->
                 visitor.visitVarInsn(Opcode.ALOAD, raw)
-                visitor.visitMethodInsn(
-                    Opcode.INVOKEINTERFACE,
-                    CLASS_TAG,
-                    NES("runtimeClass"),
-                    NES("()Ljava/lang/Class;"),
-                    true,
-                )
+                if (hasKType[i]) {
+                    visitor.visitInsn(Opcode.DUP)
+                    visitor.visitVarInsn(Opcode.ASTORE, kTypeSlot(i))
+                    visitor.classOfType()
+                } else {
+                    visitor.visitMethodInsn(
+                        Opcode.INVOKEINTERFACE,
+                        CLASS_TAG,
+                        NES("runtimeClass"),
+                        Descriptor("()Ljava/lang/Class;"),
+                        true,
+                    )
+                }
                 visitor.visitInsn(Opcode.DUP)
                 visitor.visitVarInsn(Opcode.ASTORE, raw)
                 visitor.visitMethodInsn(
                     Opcode.INVOKESTATIC,
                     METHOD_TYPE,
                     NES("methodType"),
-                    NES("(Ljava/lang/Class;)Ljava/lang/invoke/MethodType;"),
+                    Descriptor("(Ljava/lang/Class;)Ljava/lang/invoke/MethodType;"),
                     false,
                 )
                 visitor.visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
                     METHOD_TYPE,
                     NES("wrap"),
-                    NES("()Ljava/lang/invoke/MethodType;"),
+                    Descriptor("()Ljava/lang/invoke/MethodType;"),
                     false,
                 )
                 visitor.visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
                     METHOD_TYPE,
                     NES("returnType"),
-                    NES("()Ljava/lang/Class;"),
+                    Descriptor("()Ljava/lang/Class;"),
                     false,
                 )
                 visitor.visitVarInsn(Opcode.ASTORE, boxed)
@@ -281,9 +380,25 @@ internal object ReifiedClassVariantRewriter {
             op
         }
 
+        /** For an instance host: `this` of the variant becomes the real host instance, which the body then uses. */
+        private fun hostInstanceOp(): ((MethodVisitor) -> Unit)? = if (isStatic) {
+            null
+        } else {
+            { visitor ->
+                hostInstance?.invoke(visitor)
+                visitor.visitVarInsn(Opcode.ASTORE, 0)
+            }
+        }
+
         private fun add(op: (MethodVisitor) -> Unit) {
             if (pendingKind != null) {
-                reject("a reified marker is not directly followed by its operation")
+                reject(
+                    if (pendingKind == TYPE_OF_KIND) {
+                        "a typeOf marker is not directly followed by its placeholder"
+                    } else {
+                        "a reified marker is not directly followed by its operation"
+                    },
+                )
                 pendingKind = null
             }
             ops += op
@@ -306,6 +421,13 @@ internal object ReifiedClassVariantRewriter {
         override fun visitInsn(opcode: Opcode) {
             val value = opcode.underlying - Opcode.ICONST_0.underlying
             when {
+                pendingKind == TYPE_OF_KIND && opcode == Opcode.ACONST_NULL -> {
+                    pendingKind = null
+                    val i = pendingParameter
+                    val nullable = pendingNullable
+                    ops += { it.typeOfValue(nullable) { visitVarInsn(Opcode.ALOAD, kTypeSlot(i)) } }
+                }
+
                 opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> {
                     add { it.visitInsn(opcode) }
                     lastReturnIndex = ops.lastIndex
@@ -340,13 +462,14 @@ internal object ReifiedClassVariantRewriter {
             }
         }
 
-        override fun visitTypeInsn(opcode: Opcode, typeName: NonEmptyString) {
+        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
             val pendingKind = pendingKind
             val cls = boxedClassSlot(pendingParameter)
             when {
                 pendingKind == IS_KIND && opcode == Opcode.INSTANCEOF -> {
                     this.pendingKind = null
-                    ops += { it.isCheck { visitVarInsn(Opcode.ALOAD, cls) } }
+                    val nullable = pendingNullable
+                    ops += { it.isCheck(nullable) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
                 pendingKind == AS_KIND && opcode == Opcode.CHECKCAST -> {
@@ -357,7 +480,15 @@ internal object ReifiedClassVariantRewriter {
                     ops += { it.cast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
-                opcode == Opcode.NEW && cloner.needsClone(typeName) -> {
+                pendingKind == SAFE_AS_KIND && opcode == Opcode.CHECKCAST -> {
+                    this.pendingKind = null
+                    if (typeName != OBJECT && !access.isTrusted(typeName) && !access.isPublicClass(typeName)) {
+                        reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
+                    }
+                    ops += { it.safeCast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
+                }
+
+                opcode == Opcode.NEW && needsClone(typeName) -> {
                     if (cloner.clone(typeName)) {
                         clonedCount++
                         add { it.visitTypeInsn(opcode, cloner.cloneName(typeName)) }
@@ -367,7 +498,9 @@ internal object ReifiedClassVariantRewriter {
                 }
 
                 !access.isTrusted(typeName) && !access.isPublicClass(typeName) -> {
-                    reject("a type instruction on $typeName, which is neither a platform or stdlib class nor a public class")
+                    reject(
+                        "a type instruction on $typeName, which is neither a platform or stdlib class nor a public class",
+                    )
                     add { it.visitTypeInsn(opcode, typeName) }
                 }
 
@@ -377,13 +510,25 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitFieldInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
         ) {
+            if (opcode == Opcode.GETSTATIC && name == INSTANCE_FIELD && descriptor.toString() == "L$owner;" &&
+                needsClone(owner)
+            ) {
+                if (cloner.clone(owner, singleton = true)) {
+                    clonedCount++
+                    replayClonedSingleton(owner)
+                } else {
+                    reject(cloner.rejected ?: "the singleton $owner cannot be cloned")
+                }
+                return
+            }
             val staticAccess = opcode == Opcode.GETSTATIC || opcode == Opcode.PUTSTATIC
             when {
-                !staticAccess -> reject("accesses instance field $owner.$name")
+                !staticAccess && !access.isTrusted(owner) -> reject("accesses instance field $owner.$name")
+
                 !access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = true) ->
                     reject("reads or writes non-public field $owner.$name:$descriptor")
             }
@@ -392,9 +537,9 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitMethodInsn(
             opcode: Opcode,
-            owner: NonEmptyString,
+            owner: JvmInternalName,
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             isInterface: Boolean,
         ) {
             if (owner == INTRINSICS && name == MARKER) {
@@ -409,7 +554,8 @@ internal object ReifiedClassVariantRewriter {
                 return
             }
             when {
-                opcode == Opcode.INVOKESPECIAL && !(name == INIT && (access.isTrusted(owner) || access.isPublicClass(owner))) ->
+                opcode == Opcode.INVOKESPECIAL &&
+                    !(name == INIT && (access.isTrusted(owner) || access.isPublicClass(owner))) ->
                     reject("invokespecial $owner.$name$descriptor")
 
                 !access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = false) ->
@@ -419,14 +565,36 @@ internal object ReifiedClassVariantRewriter {
             add { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
         }
 
-        /** The constructor of a cloned class takes the raw classes, then the boxed ones, after its own arguments. */
-        private fun replayClonedConstructorCall(owner: NonEmptyString, descriptor: NonEmptyString) {
+        /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
+        private fun replayClonedSingleton(owner: JvmInternalName) {
             val target = cloner.cloneName(owner)
-            val extended = cloner.withExtraParameters(descriptor)
+            val constructor = cloner.withExtraParameters(Descriptor("()V"), owner)
+            add { it.visitTypeInsn(Opcode.NEW, target) }
+            add { it.visitInsn(Opcode.DUP) }
             add {
-                for (i in reified.indices) it.visitVarInsn(Opcode.ALOAD, rawClassSlot(i))
-                for (i in reified.indices) it.visitVarInsn(Opcode.ALOAD, boxedClassSlot(i))
+                pushExtras(it, owner)
+                it.visitMethodInsn(Opcode.INVOKESPECIAL, target, INIT, constructor, false)
+            }
+        }
+
+        /**
+         * The constructor of a cloned class takes the raw classes, the boxed ones, then (for a class reaching a
+         * `typeOf` marker) the `KType`s, after its own arguments.
+         */
+        private fun replayClonedConstructorCall(owner: JvmInternalName, descriptor: Descriptor) {
+            val target = cloner.cloneName(owner)
+            val extended = cloner.withExtraParameters(descriptor, owner)
+            add {
+                pushExtras(it, owner)
                 it.visitMethodInsn(Opcode.INVOKESPECIAL, target, INIT, extended, false)
+            }
+        }
+
+        private fun pushExtras(visitor: MethodVisitor, owner: JvmInternalName) {
+            for (i in reified.indices) visitor.visitVarInsn(Opcode.ALOAD, rawClassSlot(i))
+            for (i in reified.indices) visitor.visitVarInsn(Opcode.ALOAD, boxedClassSlot(i))
+            if (cloner.carriesKTypes(owner)) {
+                for (i in reified.indices.filter { hasKType[it] }) visitor.visitVarInsn(Opcode.ALOAD, kTypeSlot(i))
             }
         }
 
@@ -444,14 +612,22 @@ internal object ReifiedClassVariantRewriter {
             lastLdc = null
             val parameterIndex = ReifiedMarkerOps.indexOfMarkerParameter(reified, name, kind)
             when {
-                kind !in listOf(IS_KIND, AS_KIND, CLASS_LITERAL_KIND) ->
-                    reject("marker kind $kind for '$name' is not an is-check, as-cast or class literal")
+                kind !in listOf(IS_KIND, AS_KIND, SAFE_AS_KIND, CLASS_LITERAL_KIND, TYPE_OF_KIND) ->
+                    reject(
+                        "marker kind $kind for '$name' is not an is-check, as-cast, safe cast, class literal or typeOf",
+                    )
 
-                parameterIndex < 0 -> reject("the marker names '$name', which has no ClassTag parameter ($reified)")
+                parameterIndex < 0 ->
+                    reject("the marker names '$name', which has no ClassTag or KType parameter ($reified)")
+
+                kind == TYPE_OF_KIND && !hasKType[parameterIndex] ->
+                    reject("the typeOf marker for '$name' needs a KType parameter, but its evidence is a ClassTag")
 
                 else -> {
                     pendingKind = kind
                     pendingParameter = parameterIndex
+                    pendingNullable = (kind == TYPE_OF_KIND || kind == IS_KIND) && name.endsWith("?")
+                    if (kind == TYPE_OF_KIND) typeOfReached += parameterIndex
                 }
             }
         }
@@ -463,17 +639,24 @@ internal object ReifiedClassVariantRewriter {
             labelIndices += ops.lastIndex
         }
 
-        override fun visitTryCatchBlock(start: Label, end: Label, handler: Label, type: Type) {
+        override fun visitTryCatchBlock(
+            start: Label,
+            end: Label,
+            handler: Label,
+            type: Type
+        ) {
             val handlerType = type.internalName
             if (!access.isTrusted(handlerType) && !access.isPublicClass(handlerType)) {
-                reject("a try/catch handler type $handlerType, which is neither a platform or stdlib class nor a public class")
+                reject(
+                    "a try/catch handler type $handlerType, which is neither a platform or stdlib class nor a public class",
+                )
             }
             tryCatchOps += { it.visitTryCatchBlock(start, end, handler, type) }
         }
 
         override fun visitInvokeDynamicInsn(
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             bootstrapMethodHandle: Handle?,
             vararg bootstrapMethodArguments: Any?,
         ) {
@@ -486,22 +669,35 @@ internal object ReifiedClassVariantRewriter {
             }
         }
 
-        override fun visitMultiANewArrayInsn(descriptor: NonEmptyString, numDimensions: Int) =
+        override fun visitMultiANewArrayInsn(descriptor: Descriptor, numDimensions: Int) =
             reject("multianewarray $descriptor")
 
-        override fun visitTableSwitchInsn(min: Int, max: Int, dflt: Label, vararg labels: Label) =
-            reject("tableswitch")
+        override fun visitTableSwitchInsn(
+            min: Int,
+            max: Int,
+            dflt: Label,
+            vararg labels: Label
+        ) = reject("tableswitch")
 
-        override fun visitLookupSwitchInsn(dflt: Label, keys: IntArray?, labels: Array<Label>?) =
-            reject("lookupswitch")
+        override fun visitLookupSwitchInsn(
+            dflt: Label,
+            keys: IntArray?,
+            labels: Array<Label>?
+        ) = reject("lookupswitch")
 
         override fun visitLineNumber(line: Int, start: Label) {}
 
-        override fun visitFrame(type: FrameType, numLocal: Int, local: Array<Any?>?, numStack: Int, stack: Array<Any?>?) {}
+        override fun visitFrame(
+            type: FrameType,
+            numLocal: Int,
+            local: Array<Any?>?,
+            numStack: Int,
+            stack: Array<Any?>?
+        ) {}
 
         override fun visitLocalVariable(
             name: NonEmptyString,
-            descriptor: NonEmptyString,
+            descriptor: Descriptor,
             signature: String?,
             start: Label,
             end: Label,

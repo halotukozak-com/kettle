@@ -19,8 +19,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -66,14 +66,14 @@ class ConstructorDefaultMappingTest {
         result.diagnostics.shouldBeEmpty()
         result.classDef().ctorParams.map {
             it.name.toString()
-        } shouldBe ["w", "h"]
+        } shouldEqual ["w", "h"]
 
         val overloads = result.ctorOverloads()
         withClue("expected exactly one <init> overload, got: $overloads") {
             overloads shouldHaveSize 1
         }
-        overloads.single().params.map { it.name.toString() } shouldBe ["w"]
-        (overloads.single().synthesis as? Scala3DefaultForward)?.mask shouldBe 2
+        overloads.single().params.map { it.name.toString() } shouldEqual ["w"]
+        (overloads.single().synthesis as? Scala3DefaultForward)?.mask shouldEqual 2
     }
 
     @Test
@@ -92,8 +92,8 @@ class ConstructorDefaultMappingTest {
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
-        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["a", "b"], ["a"]]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [4, 6]
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldEqual [["a", "b"], ["a"]]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [4, 6]
     }
 
     @Test
@@ -115,8 +115,8 @@ class ConstructorDefaultMappingTest {
         withClue("expected exactly one <init> overload, got: $overloads") {
             overloads shouldHaveSize 1
         }
-        overloads.single().params.map { it.name.toString() } shouldBe ["a", "c"]
-        (overloads.single().synthesis as? Scala3DefaultForward)?.mask shouldBe 2
+        overloads.single().params.map { it.name.toString() } shouldEqual ["a", "c"]
+        (overloads.single().synthesis as? Scala3DefaultForward)?.mask shouldEqual 2
     }
 
     @Test
@@ -138,11 +138,11 @@ class ConstructorDefaultMappingTest {
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
-        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldEqual
             [["a", "c", "d", "e"], ["a", "b", "c", "e"], ["a", "c", "e"]]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [2, 8, 10]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [2, 8, 10]
         val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "c", "e"] }
-        (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldBe ["b", "d"]
+        (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual ["b", "d"]
     }
 
     @Test
@@ -163,9 +163,9 @@ class ConstructorDefaultMappingTest {
         val result = mapModule(decl)
         result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
-        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldEqual
             [["a", "b", "c"], ["a", "c", "d"], ["a", "c"]]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [8, 2, 10]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [8, 2, 10]
     }
 
     @Test
@@ -232,8 +232,8 @@ class ConstructorDefaultMappingTest {
         rendered shouldContain "[default argument]"
 
         val overloads = result.ctorOverloads()
-        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["a", "b", "c"], ["a", "c"]]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [8, 10]
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldEqual [["a", "b", "c"], ["a", "c"]]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [8, 10]
     }
 
     @Test
@@ -261,9 +261,9 @@ class ConstructorDefaultMappingTest {
 
         result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
         val overloads = result.ctorOverloads()
-        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldEqual
             [["tag", "count", "extra"], ["tag", "extra"]]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldBe [null, 2]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [null, 2]
     }
 
     @Test
@@ -311,7 +311,7 @@ class ConstructorDefaultMappingTest {
         rendered shouldContain "kettle.sample.Folded"
         rendered shouldContain "JVM signature"
         rendered shouldContain "[default argument]"
-        result.ctorOverloads().map { it.params.map { p -> p.name.toString() } } shouldBe [["a", "b"]]
+        result.ctorOverloads().map { it.params.map { p -> p.name.toString() } } shouldEqual [["a", "b"]]
     }
 
     @Test
@@ -353,7 +353,7 @@ class ConstructorDefaultMappingTest {
         result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
         overloads.filter { it.params.map { p -> p.name.toString() } == ["init"] }.shouldBeEmpty()
-        overloads.map { it.params.map { p -> p.name.toString() } } shouldBe [["label"], []]
+        overloads.map { it.params.map { p -> p.name.toString() } } shouldEqual [["label"], []]
     }
 
     private fun MappedModule.companionApplies(): List<Scala3DefDef> = units
@@ -380,11 +380,11 @@ class ConstructorDefaultMappingTest {
         result.diagnostics.shouldBeEmpty()
 
         val applies = result.companionApplies()
-        applies.map { it.params.map { p -> p.name.toString() } } shouldBe [["x", "y"], ["x"]]
-        applies.map { it.synthesis is Scala3CtorDefaultApply } shouldBe [false, true]
+        applies.map { it.params.map { p -> p.name.toString() } } shouldEqual [["x", "y"], ["x"]]
+        applies.map { it.synthesis is Scala3CtorDefaultApply } shouldEqual [false, true]
         val reduced = applies.last()
-        reduced.returnType shouldBe applies.first().returnType
-        (reduced.synthesis as Scala3CtorDefaultApply).forward.mask shouldBe 2
+        reduced.returnType shouldEqual applies.first().returnType
+        (reduced.synthesis as Scala3CtorDefaultApply).forward.mask shouldEqual 2
     }
 
     @Test
@@ -399,18 +399,18 @@ class ConstructorDefaultMappingTest {
         )
         result.diagnostics.shouldBeEmpty()
 
-        result.companionApplies().map { it.params.map { p -> p.name.toString() } } shouldBe
+        result.companionApplies().map { it.params.map { p -> p.name.toString() } } shouldEqual
             [["a", "b", "c"], ["a", "b"], ["a"]]
         result.companionApplies().mapNotNull {
             (it.synthesis as? Scala3CtorDefaultApply)?.forward?.mask
-        } shouldBe [4, 6]
+        } shouldEqual [4, 6]
     }
 
     @Test
     fun `a data class without a defaulted parameter has only the full-arity companion apply`() {
         val result = mapModule(dataClass(KValueParam(NES("x"), KTypeRef.INT), KValueParam(NES("y"), KTypeRef.INT)))
 
-        result.companionApplies().map { it.params.map { p -> p.name.toString() } } shouldBe [["x", "y"]]
+        result.companionApplies().map { it.params.map { p -> p.name.toString() } } shouldEqual [["x", "y"]]
     }
 
     @Test
@@ -432,6 +432,6 @@ class ConstructorDefaultMappingTest {
             ),
         )
 
-        result.companionApplies().map { it.params.map { p -> p.name.toString() } } shouldBe [["tag", "count"]]
+        result.companionApplies().map { it.params.map { p -> p.name.toString() } } shouldEqual [["tag", "count"]]
     }
 }

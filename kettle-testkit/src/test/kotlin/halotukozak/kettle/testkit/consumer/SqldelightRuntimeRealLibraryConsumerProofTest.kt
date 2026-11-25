@@ -1,7 +1,6 @@
 package halotukozak.kettle.testkit.consumer
 
 import halotukozak.kettle.consumer.DerivedJarAssembler
-import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.testkit.ConsumerJarOracle
 import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaCompileResult
@@ -11,10 +10,9 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -109,9 +107,10 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             "app.cash.sqldelight.Query.execute",
             "app.cash.sqldelight.Query.addListener",
             "app.cash.sqldelight.Query.removeListener",
+            "app.cash.sqldelight.db.Companion.Unit",
         ]
         val mapperUnsupportedNames = d.mapperUnsupported.map { it.declarationName.toString() }
-        val frontEndSubjects = d.frontEndDiagnostics.map { it.subject }
+        val frontEndSubjects = d.frontEndDiagnostics.map { it.subject.toString() }
         println("SQLDELIGHT-RUNTIME-SKIPPED: ${d.skipped.size}")
         d.skipped.forEach { println("  $it") }
         println("SQLDELIGHT-RUNTIME-UNSUPPORTED: ${d.mapperUnsupported.size}")
@@ -121,15 +120,6 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
             mapperUnsupportedNames shouldNotContain fqn
             frontEndSubjects shouldNotContain fqn
         }
-
-        // Measured refusal, pinned rather than fixed: the companion property `QueryResult.Unit` is typed with
-        // the generic @JvmInline value class `QueryResult.Value<Unit>` in a direct position, which has no
-        // representable box/unbox bridge.
-        val pinnedRefusals = ["app.cash.sqldelight.db.Companion.Unit"]
-        mapperUnsupportedNames shouldContainAll pinnedRefusals
-        d.mapperUnsupported
-            .single { it.declarationName.toString() == "app.cash.sqldelight.db.Companion.Unit" }
-            .construct shouldBe UnsupportedConstruct.VALUE_CLASS
 
         // QueryResult derives as a sealed type, with no sealed-to-open downgrade and no refusal of its own.
         mapperUnsupportedNames shouldNotContain "app.cash.sqldelight.db.QueryResult"
@@ -209,11 +199,10 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val value = run(d, tmp, "kettle.consumer.sqldelight.EnumColumnAdapterConsumer") as String
         println("SQLDELIGHT-RUNTIME-E2E-1: $value")
         val (encoded, decoded) = value.split("|")
-        encoded shouldBe "Hearts"
-        decoded shouldBe "Spades"
+        encoded shouldEqual "Hearts"
+        decoded shouldEqual "Spades"
     }
 
-    // KNOWN-GAP: QueryResult.Value[T] cannot be constructed from Scala (no companion apply for class nested in companion); flips when companion apply exists for nested value classes
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `QueryResult Value of T is a nameable type but has no companion apply to construct it from Scala`(
@@ -360,8 +349,8 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val value = run(d, tmp, "kettle.consumer.sqldelight.DriverStubProbe", [kettleRuntimeJar]) as String
         println("SQLDELIGHT-RUNTIME-E2E-3: $value")
         val (transaction, closed) = value.split("|")
-        transaction shouldBe "null"
-        closed shouldBe "true"
+        transaction shouldEqual "null"
+        closed shouldEqual "true"
     }
 
     @Test
@@ -403,10 +392,10 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         // notifyListeners(String[]) and the call site targets the method the real interface declares.
         val overrideShape = run(d, tmp, "kettle.consumer.sqldelight.NotifyOverrideShape", [kettleRuntimeJar])
         println("SQLDELIGHT-RUNTIME-E2E-5: override parameter types = $overrideShape")
-        overrideShape shouldBe "[Ljava.lang.String;"
+        overrideShape shouldEqual "[Ljava.lang.String;"
         val notified = run(d, tmp, "kettle.consumer.sqldelight.NotifyCallProbe", [kettleRuntimeJar])
         println("SQLDELIGHT-RUNTIME-E2E-6: notified = $notified")
-        notified shouldBe "a,b"
+        notified shouldEqual "a,b"
     }
 
     @Test
@@ -432,7 +421,7 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         val value =
             run(d, tmp, "kettle.consumer.sqldelight.QueryStubProbe", [kettleRuntimeJar])
         println("SQLDELIGHT-RUNTIME-E2E-4: $value")
-        value shouldBe "hello"
+        value shouldEqual "hello"
     }
 
     @Test
@@ -466,6 +455,6 @@ class SqldelightRuntimeRealLibraryConsumerProofTest {
         result.shouldCompile()
         val listened = run(d, tmp, "kettle.consumer.sqldelight.ListenerProbe", [kettleRuntimeJar])
         println("SQLDELIGHT-RUNTIME-E2E-7: listened = $listened")
-        listened shouldBe "k1,k2"
+        listened shouldEqual "k1,k2"
     }
 }

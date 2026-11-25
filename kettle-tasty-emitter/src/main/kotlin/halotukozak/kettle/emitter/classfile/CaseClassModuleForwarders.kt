@@ -6,13 +6,14 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingTrailingSeq
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
 
-
 /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
-internal fun MethodVisitor.loadArgs(descriptors: List<NonEmptyString>, firstSlot: Int) {
+internal fun MethodVisitor.loadArgs(descriptors: List<Descriptor>, firstSlot: Int) {
     var slot = firstSlot
     for (descriptor in descriptors) {
         val type = Type.getType(descriptor)
@@ -23,8 +24,8 @@ internal fun MethodVisitor.loadArgs(descriptors: List<NonEmptyString>, firstSlot
 
 /** [loadArgs] from slot 1, with a trailing `Seq` copied into the host array when [varargElementInternalName] is set. */
 private fun MethodVisitor.loadForwarderArgs(
-    descriptors: List<NonEmptyString>,
-    varargElementInternalName: NonEmptyString?,
+    descriptors: List<Descriptor>,
+    varargElementInternalName: JvmInternalName?,
 ) {
     if (varargElementInternalName == null) {
         loadArgs(descriptors, firstSlot = 1)
@@ -35,8 +36,8 @@ private fun MethodVisitor.loadForwarderArgs(
 
 internal fun ClassFileEditor.Emitter.facadeForwarders(
     spec: RuntimeBackingSpec.CaseClass,
-    module: NonEmptyString,
-    shapeOf: (NonEmptyString) -> ClassMemberTable?,
+    module: JvmInternalName,
+    shapeOf: (JvmInternalName) -> ClassMemberTable?,
     skippedForwarders: MutableList<String>,
 ) {
     for (forwarder in spec.facade?.forwarders.orEmpty()) {
@@ -45,12 +46,23 @@ internal fun ClassFileEditor.Emitter.facadeForwarders(
 }
 
 private fun ClassFileEditor.Emitter.facadeForwarder(
-    module: NonEmptyString,
+    module: JvmInternalName,
     forwarder: RuntimeBackingSpec.Forwarder,
-    shapeOf: (NonEmptyString) -> ClassMemberTable?,
+    shapeOf: (JvmInternalName) -> ClassMemberTable?,
     skippedForwarders: MutableList<String>,
 ) {
-    val [name, descriptor, hostInternalName, _, _, _, _, _, hostDescriptor, varargElementInternalName] = forwarder
+    val [
+        name,
+        descriptor,
+        hostInternalName,
+        _,
+        _,
+        _,
+        _,
+        _,
+        hostDescriptor,
+        varargElementInternalName,
+    ] = forwarder
     // A repeated parameter is a Seq on the Scala side and the host's array on the Kotlin side, so
     // the host lookup and the call use the host descriptor and the trailing Seq is copied into an array.
     val callDescriptor = if (varargElementInternalName != null) hostDescriptor else descriptor
@@ -60,21 +72,19 @@ private fun ClassFileEditor.Emitter.facadeForwarder(
                 "which has no compiled class file; skipped"
         }
 
-        else -> {
-            emitVerifiedForwarder(module, forwarder, shape, callDescriptor, skippedForwarders)
-        }
+        else -> emitVerifiedForwarder(module, forwarder, shape, callDescriptor, skippedForwarders)
     }
 }
 
 private fun ClassFileEditor.Emitter.emitVerifiedForwarder(
-    module: NonEmptyString,
+    module: JvmInternalName,
     forwarder: RuntimeBackingSpec.Forwarder,
     shape: ClassMemberTable,
-    callDescriptor: NonEmptyString,
+    callDescriptor: Descriptor,
     skippedForwarders: MutableList<String>,
 ) {
     val [name, _, hostInternalName, hostIsStatic, hostName] = forwarder
-    val key = hostName + callDescriptor
+    val key = NES("$hostName$callDescriptor")
     val actualIsStatic = shape.methods[key]
     when {
         actualIsStatic == null -> {
@@ -91,17 +101,26 @@ private fun ClassFileEditor.Emitter.emitVerifiedForwarder(
                 "${if (actualIsStatic) "static" else "an instance method"}; skipped"
         }
 
-        else -> {
-            forwarderMethod(forwarder, callDescriptor)
-        }
+        else -> forwarderMethod(forwarder, callDescriptor)
     }
 }
 
 private fun ClassFileEditor.Emitter.forwarderMethod(
     forwarder: RuntimeBackingSpec.Forwarder,
-    callDescriptor: NonEmptyString,
+    callDescriptor: Descriptor,
 ) {
-    val [name, descriptor, hostInternalName, hostIsStatic, hostName, companionOuterInternalName, companionFieldName, _, _, varargElementInternalName] = forwarder
+    val [
+        name,
+        descriptor,
+        hostInternalName,
+        hostIsStatic,
+        hostName,
+        companionOuterInternalName,
+        companionFieldName,
+        _,
+        _,
+        varargElementInternalName,
+    ] = forwarder
     val type = Type.getType(descriptor)
     val paramDescriptors = type.argumentTypes.map { it.descriptor }
     method(name, descriptor) {
@@ -136,8 +155,8 @@ private fun ClassFileEditor.Emitter.forwarderMethod(
 }
 
 private fun MethodVisitor.loadHostInstance(
-    hostInternalName: NonEmptyString,
-    companionOuterInternalName: NonEmptyString?,
+    hostInternalName: JvmInternalName,
+    companionOuterInternalName: JvmInternalName?,
     companionFieldName: NonEmptyString?,
 ) {
     // A COMPANION's singleton is a named static field on its OUTER class
@@ -149,21 +168,21 @@ private fun MethodVisitor.loadHostInstance(
             Opcode.GETSTATIC,
             companionOuterInternalName,
             companionFieldName,
-            NES("L$hostInternalName;"),
+            Descriptor("L$hostInternalName;"),
         )
     } else {
         visitFieldInsn(
             Opcode.GETSTATIC,
             hostInternalName,
             JvmNames.INSTANCE,
-            NES("L$hostInternalName;"),
+            Descriptor("L$hostInternalName;"),
         )
     }
 }
 
 internal fun ClassFileEditor.Emitter.defaultForwarders(
     spec: RuntimeBackingSpec.CaseClass,
-    hostClassBytes: (NonEmptyString) -> ByteArray?,
+    hostClassBytes: (JvmInternalName) -> ByteArray?,
     skippedForwarders: MutableList<String>,
 ) {
     // One new reduced-arity INSTANCE method per trailing-default-suffix overload among the
@@ -185,7 +204,7 @@ internal fun ClassFileEditor.Emitter.defaultForwarders(
 
 internal fun ClassFileEditor.Emitter.operatorAliasForwarders(
     spec: RuntimeBackingSpec.CaseClass,
-    hostClassBytes: (NonEmptyString) -> ByteArray?,
+    hostClassBytes: (JvmInternalName) -> ByteArray?,
     skippedForwarders: MutableList<String>,
 ) {
     // One new INSTANCE method per operator-alias forwarder among the companion's own methods --
@@ -205,7 +224,7 @@ internal fun ClassFileEditor.Emitter.operatorAliasForwarders(
 
 internal fun ClassFileEditor.Emitter.fieldForwarders(
     spec: RuntimeBackingSpec.CaseClass,
-    hostClassBytes: (NonEmptyString) -> ByteArray?,
+    hostClassBytes: (JvmInternalName) -> ByteArray?,
     skippedForwarders: MutableList<String>,
 ) {
     // One new method per getter-less, field-backed companion val (the companion type-handle val

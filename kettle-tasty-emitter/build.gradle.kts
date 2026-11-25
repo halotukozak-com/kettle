@@ -30,6 +30,20 @@ val scalaTestVersion: String =
 // scalaTestVersion and is not affected by the scala3-library tasty-query brings transitively.
 val scalaOracle = resolvableProbe("scalaOracle")
 
+// The real published arrow-raise-ktor-server jar and its transitive graph (ktor, arrow-core, kotlin-stdlib): the
+// reified-marker rewriter test rewrites a class out of it and runs the result.
+val kettleArrowRelease: String =
+    findTypedProperty<String>("kettleArrowRelease")
+        ?: error("kettleArrowRelease (gradle.properties) is not set")
+val arrowRaiseKtorServerProbe = resolvableProbe("arrowRaiseKtorServerProbe")
+
+// kotlin-reflect as a file: the cloner tests load a nullable typeOf with and without it on the class path of
+// an isolated class loader, so it must not be on the test class path itself.
+val kettleKotlinVersion: String =
+    findTypedProperty<String>("kettleKotlinVersion")
+        ?: error("kettleKotlinVersion (gradle.properties) is not set")
+val kotlinReflectProbe = resolvableProbe("kotlinReflectProbe")
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(project(":kettle-util"))
@@ -62,6 +76,19 @@ dependencies {
     testImplementation(libs.asm.util) // CheckClassAdapter -- verifies a vararg forwarder's Seq->Array adapter
     testRuntimeOnly(libs.junit.platform.launcher)
 
+    add("arrowRaiseKtorServerProbe", "io.arrow-kt:arrow-raise-ktor-server-jvm:$kettleArrowRelease")
+    add("arrowRaiseKtorServerProbe", kotlin("stdlib"))
+    add("kotlinReflectProbe", "org.jetbrains.kotlin:kotlin-reflect:$kettleKotlinVersion")
+
+    // The real arrow-raise-ktor-server(-resources) routing hosts and an in-memory ktor engine: the suspend-lambda
+    // clone rows serve real requests through the rewritten hosts.
+    testImplementation("io.arrow-kt:arrow-raise-ktor-server-jvm:$kettleArrowRelease")
+    testImplementation("io.arrow-kt:arrow-raise-ktor-server-resources-jvm:$kettleArrowRelease")
+    testImplementation("io.ktor:ktor-server-test-host-jvm:3.6.2")
+    testImplementation("io.ktor:ktor-server-resources-jvm:3.6.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0")
+    testImplementation(libs.kotlinx.coroutines.core.jvm)
+
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 }
@@ -83,6 +110,8 @@ tasks.test {
     maxHeapSize = "3g"
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
+    inputs.files(arrowRaiseKtorServerProbe).withPropertyName("arrowRaiseKtorServerClasspath")
+    inputs.files(kotlinReflectProbe).withPropertyName("kotlinReflectJar")
     // Captured at configuration time as FileCollections, not as resolved paths: a
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes, and reading
     // script-level vals from inside it drags the build-script object along. A raw Configuration is itself
@@ -91,12 +120,16 @@ tasks.test {
     val scalaOracleFiles = files(scalaOracle)
     val scalaOracleVersion = scalaTestVersion
     val extContextFixtureFiles = files(extContextFixture)
+    val arrowRaiseKtorServerFiles = files(arrowRaiseKtorServerProbe)
+    val kotlinReflectFiles = files(kotlinReflectProbe)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "-Dkettle.scalaOracle.classpath=${scalaOracleFiles.asPath}",
                 "-Dkettle.scalaOracle.version=$scalaOracleVersion",
                 "-Dkettle.extContextFixture.jar=${extContextFixtureFiles.asPath}",
+                "-Dkettle.arrowRaiseKtorServer.classpath=${arrowRaiseKtorServerFiles.asPath}",
+                "-Dkettle.kotlinReflect.jar=${kotlinReflectFiles.asPath}",
             )
         },
     )

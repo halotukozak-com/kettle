@@ -122,7 +122,7 @@ class KotlinxCollectionsImmutableRealLibraryConsumerProofTest {
                         it,
                     ).equals(term, ignoreCase = false)
                 }.shouldBeEmpty()
-            ownFrontEndDiagnostics.filter { it.subject.equals(term, ignoreCase = false) }.shouldBeEmpty()
+            ownFrontEndDiagnostics.filter { it.subject.toString().equals(term, ignoreCase = false) }.shouldBeEmpty()
         }
     }
 }

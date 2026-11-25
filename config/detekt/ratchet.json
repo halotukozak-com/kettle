@@ -1,0 +1,65 @@
+{
+  "kettle-compiler-plugin/test": {
+    "UnsafeCallOnNullableType": 6,
+    "UnusedParameter": 3
+  },
+  "kettle-gradle-plugin/test": {
+    "ForbiddenComment": 6,
+    "ForbiddenImport": 1,
+    "ForbiddenMethodCall": 4,
+    "UnsafeCallOnNullableType": 6
+  },
+  "kettle-mapper/main": {
+    "CognitiveComplexMethod": 6,
+    "CyclomaticComplexMethod": 5,
+    "LongMethod": 2,
+    "UnusedParameter": 3
+  },
+  "kettle-mapper/test": {
+    "ForbiddenComment": 7
+  },
+  "kettle-metadata-frontend/main": {
+    "CognitiveComplexMethod": 3,
+    "CyclomaticComplexMethod": 3,
+    "LongMethod": 1
+  },
+  "kettle-model/main": {
+    "CognitiveComplexMethod": 1,
+    "CyclomaticComplexMethod": 1
+  },
+  "kettle-tasty-emitter/main": {
+    "CognitiveComplexMethod": 10,
+    "CyclomaticComplexMethod": 13,
+    "LongMethod": 7,
+    "UnsafeCallOnNullableType": 1
+  },
+  "kettle-tasty-emitter/test": {
+    "ForbiddenComment": 24,
+    "UnsafeCallOnNullableType": 5,
+    "UnusedParameter": 2
+  },
+  "kettle-tasty-emitter/testFixtures": {
+    "ForbiddenComment": 1
+  },
+  "kettle-testkit/main": {
+    "CognitiveComplexMethod": 1,
+    "CyclomaticComplexMethod": 1,
+    "UnsafeCallOnNullableType": 1
+  },
+  "kettle-testkit/test": {
+    "ForbiddenComment": 5,
+    "ForbiddenImport": 1,
+    "ForbiddenMethodCall": 1,
+    "UnsafeCallOnNullableType": 4
+  },
+  "kettle-testkit/testFixtures": {
+    "ForbiddenImport": 1,
+    "ForbiddenMethodCall": 1
+  },
+  "kettle-util/main": {
+    "UnusedParameter": 3
+  },
+  "kettle-util/test": {
+    "UnsafeCallOnNullableType": 1
+  }
+}

@@ -10,8 +10,8 @@ import halotukozak.kettle.testkit.ScalaVersions
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -23,35 +23,35 @@ class TastyHeaderVersionTest {
     companion {
         private val emitter: TastyEmitter = openEmitter()
 
-        val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
+        internal val BAR: MinimalClassDef = MinimalClassDef(NES("kettle.emitted"), NES("Bar"))
     }
 
     @Test
     fun `emitted header is 28_3-0 regardless of which oracle version runs the suite`() {
         val layout = TastyDump.parse(emitter.emit(BAR).tastyBytes)
-        layout.majorVersion shouldBe 28
-        withClue("emitted under oracle " + ScalaOracle.scalaVersion) { layout.minorVersion shouldBe 3 }
-        layout.experimentalVersion shouldBe 0
-        layout.majorVersion shouldBe TastyVersionTarget.MAJOR
-        layout.minorVersion shouldBe TastyVersionTarget.MINOR
+        layout.majorVersion shouldEqual 28
+        withClue("emitted under oracle " + ScalaOracle.scalaVersion) { layout.minorVersion shouldEqual 3 }
+        layout.experimentalVersion shouldEqual 0
+        layout.majorVersion shouldEqual TastyVersionTarget.MAJOR
+        layout.minorVersion shouldEqual TastyVersionTarget.MINOR
     }
 
     @Test
     fun `the emitted version does not follow tasty-core's own version`() {
         val layout = TastyDump.parse(emitter.emit(BAR).tastyBytes)
-        TastyFormat.MajorVersion() shouldBe 28
+        TastyFormat.MajorVersion() shouldEqual 28
         withClue(
             "tasty-core_3 and Kettle's target now agree, which makes the hardcoding guard vacuous — " +
                 "re-check 02-RESEARCH.md Pitfall 1 before relaxing this",
         ) {
-            layout.minorVersion shouldNotBe TastyFormat.MinorVersion()
+            layout.minorVersion shouldNotEqual TastyFormat.MinorVersion()
         }
     }
 
     @Test
     fun `emitted output is attributable to Kettle, not to a Scala release`() {
         val layout = TastyDump.parse(emitter.emit(BAR).tastyBytes)
-        layout.toolingVersion shouldBe TastyVersionTarget.TOOLING
+        layout.toolingVersion shouldEqual TastyVersionTarget.TOOLING
         layout.toolingVersion shouldContain "Kettle"
     }
 
@@ -68,7 +68,7 @@ class TastyHeaderVersionTest {
         val scalacMinor = TastyDump.parse(Files.readAllBytes(out.resolve("kettle/emitted/Bar.tasty"))).minorVersion
         val kettleMinor = TastyDump.parse(emitter.emit(BAR).tastyBytes).minorVersion
 
-        kettleMinor shouldBe 3
-        scalacMinor shouldBe ScalaVersions.parse(ScalaOracle.scalaVersion).minor
+        kettleMinor shouldEqual 3
+        scalacMinor shouldEqual ScalaVersions.parse(ScalaOracle.scalaVersion).minor
     }
 }

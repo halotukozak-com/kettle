@@ -1,7 +1,7 @@
 package halotukozak.kettle.plugin.testing
 
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 
 class DiagnosticMatchersTest {
@@ -17,7 +17,7 @@ class DiagnosticMatchersTest {
         val failure = shouldThrow<AssertionError> {
             entries.shouldHaveEntryContainingAll("Foo.bar", "Baz.kt")
         }
-        failure.message shouldBe
+        failure.message shouldEqual
             "expected an entry containing [Foo.bar, Baz.kt] but none of 2 entries did:\n" +
             "Kettle: a.Foo.bar [at Foo.kt:3]\nKettle: a.Baz.qux [at Baz.kt:9]"
     }
@@ -30,7 +30,7 @@ class DiagnosticMatchersTest {
     @Test
     fun `shouldHaveNoEntryContaining fails and lists the offending entries`() {
         val failure = shouldThrow<AssertionError> { entries shouldHaveNoEntryContaining "Baz" }
-        failure.message shouldBe
+        failure.message shouldEqual
             "expected no entry containing \"Baz\" but found 1:\nKettle: a.Baz.qux [at Baz.kt:9]"
     }
 }

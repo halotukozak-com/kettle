@@ -2,10 +2,11 @@ package halotukozak.kettle.metadata
 
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeRef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.ClassWriter
@@ -79,7 +80,7 @@ class EmptyPackageExtractionTest {
 
         val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) { mapper.run { type.toKotlin() } }
 
-        ref shouldBe plain
+        ref shouldEqual plain
     }
 
     @Test
@@ -90,10 +91,10 @@ class EmptyPackageExtractionTest {
         val diagnostics = MetadataDiagnostics()
         val types = MetadataTypeMapperImpl(index, diagnostics)
         val extractor = MetadataClassExtractor(index, types, MetadataMemberExtractor(types, diagnostics), diagnostics)
-        val root = index.resolve(NES("Plain")) as ResolvedClassifier.KotlinAuthored
+        val root = index.resolve(JvmInternalName("Plain")) as ResolvedClassifier.KotlinAuthored
 
         val decl = extractor.extractClass(root.classFile, root.kmClass).shouldNotBeNull()
         decl.packageName.shouldBeNull()
-        decl.superClass shouldBe base
+        decl.superClass shouldEqual base
     }
 }

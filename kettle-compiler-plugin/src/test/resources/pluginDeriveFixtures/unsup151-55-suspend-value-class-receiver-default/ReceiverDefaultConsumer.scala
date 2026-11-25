@@ -1,5 +1,6 @@
 package kettle.consumer.suspend
 
+import kettle.sample.Meters
 import kettle.sample.mixed
 import kettle.sample.timesBy
 import halotukozak.kettle.runtime.fromSuspend
@@ -12,9 +13,9 @@ object ReceiverDefaultConsumer {
 
   def run: String =
     List(
-      get(Future.fromSuspend(timesBy(3.0)())),
-      get(Future.fromSuspend(timesBy(3.0)(4))),
-      get(Future.fromSuspend(mixed(2.0)("a"))),
-      get(Future.fromSuspend(mixed(2.0)("b", 5)))
+      get(Future.fromSuspend(timesBy(Meters(3.0))())),
+      get(Future.fromSuspend(timesBy(Meters(3.0))(4))),
+      get(Future.fromSuspend(mixed(Meters(2.0))("a"))),
+      get(Future.fromSuspend(mixed(Meters(2.0))("b", 5)))
     ).mkString("|")
 }

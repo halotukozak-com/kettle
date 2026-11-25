@@ -5,8 +5,8 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -61,7 +61,7 @@ class DataObjectRequireTest {
         }
         outcome.fold(
             onSuccess = { d ->
-                d.primaryConstructorParams.map { it.name } shouldBe [NES("x")]
+                d.primaryConstructorParams.map { it.name } shouldEqual [NES("x")]
                 Unit
             },
             onFailure = { e ->

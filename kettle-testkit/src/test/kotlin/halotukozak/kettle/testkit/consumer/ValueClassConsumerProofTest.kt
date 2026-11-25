@@ -7,13 +7,14 @@ import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.testkit.testing.shouldContainClassEntry
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -55,7 +56,7 @@ class ValueClassConsumerProofTest {
         println("  runtimeBacking.skipped = ${d.skipped}")
         println("  mapperUnsupported = ${d.mapperUnsupported.map { it.render() }}")
         // Every mapper refusal must be located (never a silent, unlocated gap).
-        d.mapperUnsupported.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
+        d.mapperUnsupported.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
     }
 
     private fun shipsOrLocatedSkip(
@@ -66,6 +67,7 @@ class ValueClassConsumerProofTest {
         expected: Any?,
         fallbackClassInternalName: String,
         tmp: Path,
+        derivedStdlib: Path? = null,
     ) {
         val d = deriveReachFixture(reachFixtureJar, kotlinStdlibJar, tmp)
         val refusals = d.mapperUnsupported.filter { u -> markers.any { it in u.declarationName.toString() } }
@@ -80,18 +82,27 @@ class ValueClassConsumerProofTest {
         if (refusals.isEmpty() && skips.isEmpty()) {
             val derived = DerivedJarResult(d.jar)
             val out = tmp.resolve("$label-out")
-            val res = ConsumerJarOracle.compile(mapOf("$label.scala" to consumerSrc), out, derived)
+            val res = if (derivedStdlib == null) {
+                ConsumerJarOracle.compile(mapOf("$label.scala" to consumerSrc), out, derived)
+            } else {
+                ConsumerJarOracle.compileAgainst(mapOf("$label.scala" to consumerSrc), out, [d.jar, derivedStdlib])
+            }
             if (!res.success) {
                 throw AssertionError(
                     "$label expected to SHIP but the consumer compile FAILED on Scala ${ScalaOracle.scalaVersion}:\n${res.output}",
                 )
             }
-            val value = ConsumerJarOracle.run(derived, out, objectFqn, "run")
-            withClue("$label expected $expected on Scala ${ScalaOracle.scalaVersion}") { value shouldBe expected }
+            val value = if (derivedStdlib == null) {
+                ConsumerJarOracle.run(derived, out, objectFqn, "run")
+            } else {
+                ScalaOracle
+                    .invokeObjectMethod([out, derived.derivedJar, derivedStdlib, kotlinStdlibJar], objectFqn, "run")
+            }
+            withClue("$label expected $expected on Scala ${ScalaOracle.scalaVersion}") { value shouldEqual expected }
             println("[ValueClassConsumerProofTest] $label SHIPPED on Scala ${ScalaOracle.scalaVersion}: $value")
         } else {
-            refusals.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
-            reachFixtureJar shouldContainClassEntry fallbackClassInternalName
+            refusals.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
+            reachFixtureJar shouldContainClassEntry JvmInternalName(fallbackClassInternalName)
             println("[ValueClassConsumerProofTest] $label LOCATED SKIP on Scala ${ScalaOracle.scalaVersion}")
         }
     }
@@ -121,14 +132,14 @@ class ValueClassConsumerProofTest {
     }
 
     @Test
-    fun `a top-level fun over a String-underlying value class erases and executes -- slugify`(
+    fun `a top-level fun over a String-underlying value class keeps its own type and executes -- slugify`(
         @TempDir tmp: Path,
     ) {
         val src = """
             package kettle.consumer.reach
             import kettle.reach.slugify
             object ValueClassStringConsumer {
-              def run(): String = slugify("Hello")
+              def run(): String = slugify("Hello").text
             }
         """.trimIndent()
         shipsOrLocatedSkip(
@@ -143,16 +154,16 @@ class ValueClassConsumerProofTest {
     }
 
     @Test
-    fun `an unsigned primitive rides the same erasure and executes -- twice UInt`(
+    fun `an unsigned primitive keeps its own type and executes -- twice UInt`(
         @TempDir tmp: Path,
     ) {
-        // UInt erases to Int; `twice(21)` executes kotlinc's own unsigned add -- the RAW round-trip value
-        // (42) only, never unsigned-correct semantics (out of scope for this slice).
+        // UInt keeps its own Scala type: `twice("21".toUInt())` runs kotlinc's own unsigned add on the real host.
         val src = """
             package kettle.consumer.reach
             import kettle.reach.twice
+            import kotlin.text.toUInt
             object UnsignedPrimitiveConsumer {
-              def run(): Int = twice(21)
+              def run(): Int = twice(toUInt("21")()).toInt()
             }
         """.trimIndent()
         shipsOrLocatedSkip(
@@ -163,8 +174,15 @@ class ValueClassConsumerProofTest {
             42,
             "kettle/reach/InnerAndValueKt",
             tmp,
+            derivedStdlib = derivedStdlibJar(),
         )
     }
+
+    private fun derivedStdlibJar(): Path = System
+        .getProperty("java.class.path")
+        .split(java.io.File.pathSeparator)
+        .map(Path::of)
+        .single { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
 
     // --- SHIPPED: a value class in generic position (flipped from the old refusal) ---
 
@@ -212,14 +230,14 @@ class ValueClassConsumerProofTest {
                 .filter { "AppliedIntRepo" in it.declarationName.toString() }
                 .map {
                     MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )
                 }
         if (located.isNotEmpty()) {
-            located.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
-            reachFixtureJar shouldContainClassEntry "kettle/reach/AppliedIntRepo"
+            located.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
+            reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/AppliedIntRepo")
             println(
                 "[ValueClassConsumerProofTest] AppliedIntRepo REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
@@ -244,7 +262,7 @@ class ValueClassConsumerProofTest {
             res.success.shouldBeTrue()
         }
         res.output shouldNotContain "scala.MatchError: 162"
-        reachFixtureJar shouldContainClassEntry "kettle/reach/AppliedIntRepo"
+        reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/AppliedIntRepo")
         // Real JVM execution, HARD-asserted: the generic-bridge boxing mismatch between Kettle's emitted
         // TASTY and real kotlinc's bytecode is fixed -- AppliedIntRepo(5).of() now returns 5, no
         // NoSuchMethodError.
@@ -255,7 +273,7 @@ class ValueClassConsumerProofTest {
             "run",
         )
         println("MARKER: AppliedIntRepo JVM execution -> $jvmValue")
-        withClue("AppliedIntRepo(5).of() expected 5 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldBe 5 }
+        withClue("AppliedIntRepo(5).of() expected 5 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldEqual 5 }
         println(
             "[ValueClassConsumerProofTest] AppliedIntRepo FIXED (consumer compile succeeds, APPLIEDtpt/162 -> APPLIEDtype/161, generic-bridge boxing fixed) on Scala ${ScalaOracle.scalaVersion}",
         )
@@ -279,14 +297,14 @@ class ValueClassConsumerProofTest {
                 .filter { "IntComparator" in it.declarationName }
                 .map {
                     MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )
                 }
         if (located.isNotEmpty()) {
-            located.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
-            reachFixtureJar shouldContainClassEntry "kettle/reach/IntComparator"
+            located.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
+            reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/IntComparator")
             println(
                 "[ValueClassConsumerProofTest] IntComparator REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
@@ -308,7 +326,7 @@ class ValueClassConsumerProofTest {
             "kettle.consumer.reach.ComparatorConsumer",
             "run",
         )
-        withClue("IntComparator().cmp(9, 4) expected 5 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldBe 5 }
+        withClue("IntComparator().cmp(9, 4) expected 5 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldEqual 5 }
         println(
             "[ValueClassConsumerProofTest] IntComparator PARAMETER-position override executes on Scala ${ScalaOracle.scalaVersion}: $jvmValue",
         )
@@ -330,14 +348,14 @@ class ValueClassConsumerProofTest {
                 .filter { "IntBox" in it.declarationName.toString() }
                 .map {
                     MetadataDiagnostic(
-                        it.declarationName.toString(),
+                        it.declarationName,
                         it.reason.toString(),
                         it.location,
                     )
                 }
         if (located.isNotEmpty()) {
-            located.forAll { it.location.fileName shouldNotBe NES("<unknown>") }
-            reachFixtureJar shouldContainClassEntry "kettle/reach/IntBox"
+            located.forAll { it.location.fileName shouldNotEqual NES("<unknown>") }
+            reachFixtureJar shouldContainClassEntry JvmInternalName("kettle/reach/IntBox")
             println(
                 "[ValueClassConsumerProofTest] IntBox REFUSED (located diagnostic) on Scala ${ScalaOracle.scalaVersion}: $located",
             )
@@ -359,7 +377,7 @@ class ValueClassConsumerProofTest {
             "kettle.consumer.reach.BoxConsumer",
             "run",
         )
-        withClue("IntBox(7).getOrNull() expected 7 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldBe 7 }
+        withClue("IntBox(7).getOrNull() expected 7 on Scala ${ScalaOracle.scalaVersion}") { jvmValue shouldEqual 7 }
         println(
             "[ValueClassConsumerProofTest] IntBox nullable-interaction override executes on Scala ${ScalaOracle.scalaVersion}: $jvmValue",
         )

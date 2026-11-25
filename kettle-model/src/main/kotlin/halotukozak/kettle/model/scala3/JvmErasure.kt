@@ -3,10 +3,14 @@ package halotukozak.kettle.model.scala3
 import halotukozak.kettle.model.scala3.JvmErasure.PRIMITIVES
 import halotukozak.kettle.model.scala3.JvmErasure.REFERENCE_ALIASES
 import halotukozak.kettle.util.DeepRecursiveFunction3
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.callRecursive
 import halotukozak.kettle.util.invoke
+import halotukozak.kettle.util.plus
+import halotukozak.kettle.util.replace
 
 /**
  * The JVM-erasure descriptor table shared by every module that turns a [Scala3TypeRef] into its exact
@@ -30,11 +34,11 @@ import halotukozak.kettle.util.invoke
  * `typeParamBounds` map naming it, else to `Ljava/lang/Object;` (the default for every caller that does not
  * pass a map).
  */
-object JvmErasure {
-    val OBJECT_DESCRIPTOR = NES("Ljava/lang/Object;")
+public object JvmErasure {
+    internal val OBJECT_DESCRIPTOR: Descriptor = Descriptor("Ljava/lang/Object;")
 
     /** `Scala3TypeRef.dottedName` -> one-letter primitive descriptor. Written literally, not derived. */
-    private val PRIMITIVES: Map<NonEmptyString, NonEmptyString> = listOf(
+    private val PRIMITIVES: Map<NonEmptyString, Descriptor> = listOf(
         "scala.Int" to "I",
         "scala.Long" to "J",
         "scala.Short" to "S",
@@ -44,32 +48,52 @@ object JvmErasure {
         "scala.Float" to "F",
         "scala.Double" to "D",
         "scala.Unit" to "V",
-    ).associate { [key, value] -> NES(key) to NES(value) }
+    ).associate { [key, value] -> NES(key) to Descriptor(value) }
 
     /** `Scala3TypeRef.dottedName` -> reference-descriptor alias, for names that are not their own class. */
-    private val REFERENCE_ALIASES: Map<NonEmptyString, NonEmptyString> = mapOf(
+    private val REFERENCE_ALIASES: Map<NonEmptyString, Descriptor> = mapOf(
         "scala.Any" to OBJECT_DESCRIPTOR,
         "scala.AnyRef" to OBJECT_DESCRIPTOR,
         "java.lang.Object" to OBJECT_DESCRIPTOR,
-        "scala.Nothing" to NES("Lscala/runtime/Nothing$;"),
-        "scala.Null" to NES("Lscala/runtime/Null$;"),
+        "scala.Nothing" to Descriptor("Lscala/runtime/Nothing$;"),
+        "scala.Null" to Descriptor("Lscala/runtime/Null$;"),
     ).mapKeys { NES(it.key) }
 
-    private val internalNameOfFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyString> =
+    private val internalNameOfFunction: DeepRecursiveFunction<Scala3TypeRef, JvmInternalName> =
         DeepRecursiveFunction { ref ->
             when (ref) {
                 is Scala3TypeRef.Alias -> callRecursive(ref.aliasExpansion)
+
                 is Scala3TypeRef.EmptyPackageAlias -> callRecursive(ref.aliasExpansion)
-                is Scala3TypeRef.EmptyPackageTopLevel -> ref.simpleName
-                is Scala3TypeRef.Nested -> NES(callRecursive(ref.owner).toString() + "$" + ref.simpleName)
-                is Scala3TypeRef.TypeParam -> ref.simpleName
+
+                is Scala3TypeRef.EmptyPackageTopLevel -> JvmInternalName(ref.simpleName.toString())
+
+                is Scala3TypeRef.Nested -> {
+                    val simpleNames = mutableListOf<String>()
+                    var outermost: Scala3TypeRef = ref
+                    while (outermost is Scala3TypeRef.Nested) {
+                        simpleNames += outermost.simpleName.toString()
+                        outermost = outermost.owner
+                    }
+
+                    val joined = StringBuilder(callRecursive(outermost).toString())
+                    for (simpleName in simpleNames.asReversed()) joined.append('$').append(simpleName)
+                    JvmInternalName(joined.toString())
+                }
+
+                is Scala3TypeRef.TypeParam -> JvmInternalName(ref.simpleName.toString())
+
                 is Scala3TypeRef.UpperBoundedWildcard -> callRecursive(ref.upperBound)
-                is Scala3TypeRef.TopLevel -> NES(ref.packageName.toString().replace('.', '/') + "/" + ref.simpleName)
+
+                is Scala3TypeRef.ModuleSingleton -> JvmInternalName("${callRecursive(ref.objectRef)}$")
+
+                is Scala3TypeRef.TopLevel ->
+                    JvmInternalName("${ref.packageName.replace('.', '/')}/${ref.simpleName}")
             }
         }
 
     /** The JVM internal name of `ref`, recursing through the [Scala3TypeRef.owner] chain and `$`-joining. */
-    fun internalNameOf(ref: Scala3TypeRef): NonEmptyString = internalNameOfFunction(ref)
+    public fun internalNameOf(ref: Scala3TypeRef): JvmInternalName = internalNameOfFunction(ref)
 
     /**
      * The exact JVM descriptor `ref` erases to.
@@ -89,9 +113,9 @@ object JvmErasure {
     private val descriptorOfFunction: DeepRecursiveFunction3<
         Scala3TypeRef,
         Map<NonEmptyString, Scala3TypeRef>,
-        Map<NonEmptyString, NonEmptyString>,
-        NonEmptyString,
-        > = DeepRecursiveFunction3 { [ref, typeParamBounds, hostAliases] ->
+        Map<NonEmptyString, Descriptor>,
+        Descriptor,
+    > = DeepRecursiveFunction3 { [ref, typeParamBounds, hostAliases] ->
         when (ref) {
             is Scala3TypeRef.Alias -> callRecursive(ref.aliasExpansion, typeParamBounds, hostAliases)
 
@@ -101,39 +125,43 @@ object JvmErasure {
                 if (ref.isApplied) {
                     callRecursive(ref.withTypeArguments([]), emptyMap(), hostAliases)
                 } else {
-                    NES("L${ref.simpleName};")
+                    Descriptor("L${ref.simpleName};")
                 }
 
             is Scala3TypeRef.TypeParam ->
                 typeParamBounds[ref.simpleName]?.let { callRecursive(it, emptyMap(), hostAliases) } ?: OBJECT_DESCRIPTOR
 
-            is Scala3TypeRef.Nested -> NES("L${internalNameOfFunction.callRecursive(ref)};")
+            is Scala3TypeRef.Nested -> Descriptor("L${internalNameOfFunction.callRecursive(ref)};")
 
             is Scala3TypeRef.UpperBoundedWildcard -> callRecursive(ref.upperBound, typeParamBounds, hostAliases)
 
+            // The module class of the object: what scalac erases `X.type` to. The host code kotlinc compiled
+            // names the object's own class instead; see [Scala3TypeRef.withObjectsAsHostClasses].
+            is Scala3TypeRef.ModuleSingleton -> Descriptor("L${internalNameOfFunction.callRecursive(ref)};")
+
             is Scala3TypeRef.TopLevel ->
                 hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
-                ?: when {
-                    ref.isApplied && ref.isScalaArray -> {
-                        require(ref.typeArguments.size == 1) {
-                            "JvmErasure.descriptorOf: scala.Array must carry exactly one type " +
-                                "argument, got ${ref.typeArguments.size} for ${ref.dottedName}"
+                    ?: when {
+                        ref.isApplied && ref.isScalaArray -> {
+                            require(ref.typeArguments.size == 1) {
+                                "JvmErasure.descriptorOf: scala.Array must carry exactly one type " +
+                                    "argument, got ${ref.typeArguments.size} for ${ref.dottedName}"
+                            }
+                            Descriptor("[${callRecursive(ref.typeArguments[0], typeParamBounds, hostAliases)}")
                         }
-                        NES("[${callRecursive(ref.typeArguments[0], typeParamBounds, hostAliases)}")
-                    }
 
-                    ref.isApplied -> callRecursive(ref.withTypeArguments([]), emptyMap(), hostAliases)
+                        ref.isApplied -> callRecursive(ref.withTypeArguments([]), emptyMap(), hostAliases)
 
-                    else -> {
-                        val internalPackage = ref.packageName.toString().replace('.', '/') + "/"
-                        NES("L$internalPackage${ref.simpleName};")
+                        else -> {
+                            val internalPackage = ref.packageName.toString().replace('.', '/') + "/"
+                            Descriptor("L$internalPackage${ref.simpleName};")
+                        }
                     }
-                }
         }
     }
 
-    fun Scala3TypeRef.descriptor(
+    public fun Scala3TypeRef.descriptor(
         typeParamBounds: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
-        hostAliases: Map<NonEmptyString, NonEmptyString> = emptyMap(),
-    ): NonEmptyString = descriptorOfFunction(this, typeParamBounds, hostAliases)
+        hostAliases: Map<NonEmptyString, Descriptor> = emptyMap(),
+    ): Descriptor = descriptorOfFunction(this, typeParamBounds, hostAliases)
 }

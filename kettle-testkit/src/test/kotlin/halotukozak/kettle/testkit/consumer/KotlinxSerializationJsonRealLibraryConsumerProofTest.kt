@@ -8,8 +8,8 @@ import halotukozak.kettle.testkit.testing.shouldCompile
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -180,7 +180,7 @@ class KotlinxSerializationJsonRealLibraryConsumerProofTest {
             "run",
         )
         println("KOTLINX-SERIALIZATION-JSON-OBJECT-MAP-ACCESS: $value")
-        value shouldBe "3|true|false|2|false|2"
+        value shouldEqual "3|true|false|2|false|2"
         d.frontEndDiagnostics.filter { "MemberKind.DELEGATION" in it.reason }.shouldBeEmpty()
         d.frontEndDiagnostics.filter { "ListIterator" in it.subject || "ListIterator" in it.reason }.shouldBeEmpty()
     }

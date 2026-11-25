@@ -12,8 +12,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -197,7 +197,7 @@ class KotlinxHtmlRealLibraryConsumerProofTest {
 
         ["body", "div", "p"].forAll { tag ->
             val hosts = hostsOf(tag)
-            hosts shouldBe listOf(hostEntry)
+            hosts shouldEqual listOf(hostEntry)
         }
 
         val hostFacts = ClassFileFacts.read(classBytesFromJar(d.jar, hostEntry))

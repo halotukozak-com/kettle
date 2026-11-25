@@ -6,10 +6,11 @@ import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyList
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
@@ -20,7 +21,7 @@ class Scala3MatchersTest {
         name = NES("greet"),
         returnType = Scala3TypeRef.STRING,
         params = [param("times", Scala3TypeRef.INT), param("name", Scala3TypeRef.STRING)],
-        jvmOwnerInternalName = NES("sample/GreetKt"),
+        jvmOwnerInternalName = JvmInternalName("sample/GreetKt"),
     )
 
     private fun forward(
@@ -45,7 +46,7 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldHaveSignature returns the receiver when parameter and return types match`() {
-        (plain.shouldHaveSignature([Scala3TypeRef.INT, Scala3TypeRef.STRING], Scala3TypeRef.STRING)) shouldBe plain
+        (plain.shouldHaveSignature([Scala3TypeRef.INT, Scala3TypeRef.STRING], Scala3TypeRef.STRING)) shouldEqual plain
     }
 
     @Test
@@ -62,7 +63,7 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldHaveParamTypes returns the receiver when the types match`() {
-        (plain shouldHaveParamTypes [Scala3TypeRef.INT, Scala3TypeRef.STRING]) shouldBe plain
+        (plain shouldHaveParamTypes [Scala3TypeRef.INT, Scala3TypeRef.STRING]) shouldEqual plain
     }
 
     @Test
@@ -76,7 +77,7 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldHaveReturnType returns the receiver when the type matches`() {
-        (plain shouldHaveReturnType Scala3TypeRef.STRING) shouldBe plain
+        (plain shouldHaveReturnType Scala3TypeRef.STRING) shouldEqual plain
     }
 
     @Test
@@ -89,7 +90,7 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldBeDefaultForward returns the receiver for a matching forwarder`() {
-        (dropAc.shouldBeDefaultForward(5, ["a", "c"])) shouldBe dropAc
+        (dropAc.shouldBeDefaultForward(5, ["a", "c"])) shouldEqual dropAc
     }
 
     @Test
@@ -131,7 +132,7 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldBeDefaultForwardWithMask returns the receiver when the mask matches`() {
-        (dropB shouldBeDefaultForwardWithMask 2) shouldBe dropB
+        (dropB shouldBeDefaultForwardWithMask 2) shouldEqual dropB
     }
 
     @Test
@@ -158,19 +159,19 @@ class Scala3MatchersTest {
 
     @Test
     fun `shouldHaveJvmOwner returns the receiver when the owner matches`() {
-        (plain shouldHaveJvmOwner NES("sample/GreetKt")) shouldBe plain
+        (plain shouldHaveJvmOwner JvmInternalName("sample/GreetKt")) shouldEqual plain
     }
 
     @Test
     fun `shouldHaveJvmOwner fails with expected and actual owner`() {
-        val error = shouldThrow<AssertionError> { plain shouldHaveJvmOwner NES("sample/OtherKt") }
+        val error = shouldThrow<AssertionError> { plain shouldHaveJvmOwner JvmInternalName("sample/OtherKt") }
 
         error.message.orEmpty() shouldContain "greet should have JVM owner sample/OtherKt but was sample/GreetKt"
     }
 
     @Test
     fun `shouldHaveJvmOwner prints null for an unknown owner`() {
-        val error = shouldThrow<AssertionError> { ordinary shouldHaveJvmOwner NES("sample/OtherKt") }
+        val error = shouldThrow<AssertionError> { ordinary shouldHaveJvmOwner JvmInternalName("sample/OtherKt") }
 
         error.message.orEmpty() shouldContain "f should have JVM owner sample/OtherKt but was null"
     }
@@ -180,17 +181,17 @@ class Scala3MatchersTest {
         val value = Scala3ValDef(
             name = NES("handle"),
             type = Scala3TypeRef.INT,
-            jvmOwnerInternalName = NES("sample/HKt"),
+            jvmOwnerInternalName = JvmInternalName("sample/HKt"),
         )
 
-        (value shouldHaveJvmOwner NES("sample/HKt")) shouldBe value
-        val error = shouldThrow<AssertionError> { value shouldHaveJvmOwner NES("sample/OtherKt") }
+        (value shouldHaveJvmOwner JvmInternalName("sample/HKt")) shouldEqual value
+        val error = shouldThrow<AssertionError> { value shouldHaveJvmOwner JvmInternalName("sample/OtherKt") }
         error.message.orEmpty() shouldContain "handle should have JVM owner sample/OtherKt but was sample/HKt"
     }
 
     @Test
     fun `shouldHaveSingleMethodNamed returns the one method with that name`() {
-        (listOf(plain, ordinary) shouldHaveSingleMethodNamed NES("greet")) shouldBe plain
+        (listOf(plain, ordinary) shouldHaveSingleMethodNamed NES("greet")) shouldEqual plain
     }
 
     @Test

@@ -8,7 +8,7 @@ import halotukozak.kettle.util.DeepRecursiveFunction3
 import halotukozak.kettle.util.callRecursive
 import halotukozak.kettle.util.invoke
 import io.kotest.assertions.withClue
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 
 /**
  * One decoded TASTY AST node. [nameRef] is set only for tags whose first operand is a name.
@@ -189,7 +189,7 @@ object AstDecoder {
                     } else {
                         while (reader.currentAddr() < end) children += callRecursive(reader, names)
                     }
-                    withClue({ "$tagName declared length $length" }) { reader.currentAddr() shouldBe end }
+                    withClue({ "$tagName declared length $length" }) { reader.currentAddr() shouldEqual end }
                     AstNode(tag, tagName, length, nameRef, nameRef?.let { names.getOrNull(it) }, children)
                 }
 
@@ -198,9 +198,14 @@ object AstDecoder {
                     AstNode(tag, tagName, null, nameRef, names.getOrNull(nameRef), [callRecursive(reader, names)])
                 }
 
-                tag >= TastyFormat.firstASTTreeTag() -> {
-                    AstNode(tag, tagName, null, null, null, [callRecursive(reader, names)])
-                }
+                tag >= TastyFormat.firstASTTreeTag() -> AstNode(
+                    tag,
+                    tagName,
+                    null,
+                    null,
+                    null,
+                    [callRecursive(reader, names)],
+                )
 
                 tag in LITERAL_CONST_TAGS -> {
                     // Consumes the correct number of bytes for a signed 2's-complement literal; not a
@@ -214,9 +219,7 @@ object AstDecoder {
                     AstNode(tag, tagName, null, nat, names.getOrNull(nat), [])
                 }
 
-                else -> {
-                    AstNode(tag, tagName, null, null, null, [])
-                }
+                else -> AstNode(tag, tagName, null, null, null, [])
             }
         }
 }

@@ -8,10 +8,13 @@ import halotukozak.kettle.testkit.MemberRef
 import halotukozak.kettle.testkit.RefKind
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.ScalaVersions
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContainAnyOf
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -35,12 +38,18 @@ class RuntimeContractGroundTruthTest {
          * SAFE (intersection) set is what `RuntimeContract.REQUIRED` freezes.
          */
         private val UNSTABLE_REFS = [
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "_1", "()I"),
-            MemberRef(RefKind.METHOD, "kettle/sample/Point", "_2", "()I"),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("_1"), Descriptor("()I")),
+            MemberRef(RefKind.METHOD, JvmInternalName("kettle/sample/Point"), NES("_2"), Descriptor("()I")),
         ]
 
         /** Scala 3.10 compiles the last case of an exhaustive enum match without touching that case's field. */
-        private val LAST_ENUM_CASE_REF = MemberRef(RefKind.FIELD, "kettle/sample/Color$", "BLUE", "Lkettle/sample/Color;")
+        private val LAST_ENUM_CASE_REF =
+            MemberRef(
+                RefKind.FIELD,
+                JvmInternalName("kettle/sample/Color$"),
+                NES("BLUE"),
+                Descriptor("Lkettle/sample/Color;"),
+            )
 
         private fun requiredConsumerRefs(): Set<MemberRef> =
             if (ScalaVersions.atLeast(ScalaOracle.scalaVersion, 3, 10)) {
@@ -66,8 +75,8 @@ class RuntimeContractGroundTruthTest {
         )
         ok.shouldCompile()
 
-        val actual = ClassFileFacts.referencesFrom(consumerOut, RuntimeContract.PACKAGE_PREFIX) - UNSTABLE_REFS
-        actual.sortedBy { it.toString() } shouldBe requiredConsumerRefs().sortedBy { it.toString() }
+        val actual = ClassFileFacts.referencesFrom(consumerOut, NES(RuntimeContract.PACKAGE_PREFIX)) - UNSTABLE_REFS
+        actual.sortedBy { it.toString() } shouldEqual requiredConsumerRefs().sortedBy { it.toString() }
     }
 
     /**
@@ -78,8 +87,8 @@ class RuntimeContractGroundTruthTest {
      * holds when a real Scala 3 consumer is compiled and EXECUTED, not just reflectively probed.
      *
      * If this test ever fails again, something regressed a previously-fixed member — do NOT silently
-     * re-invert it back to expecting a non-empty set without first adding a matching entry to
-     * STATE.md's Blockers/Concerns section explaining what regressed and why.
+     * re-invert it back to expecting a non-empty set without first documenting
+     * what regressed and why.
      */
     @Test
     fun `case-class and enum runtime backing together close the whole contract`(
@@ -105,8 +114,11 @@ class RuntimeContractGroundTruthTest {
         val missing = RuntimeContract.missingFrom(out.classesDir)
 
         val provided = RuntimeContract.REQUIRED.filter { ref ->
-            (ref.ownerInternalName == "kettle/sample/Point" || ref.ownerInternalName == "kettle/sample/Color") &&
-                ref.name in ["equals", "hashCode", "toString"]
+            (
+                ref.ownerInternalName == JvmInternalName("kettle/sample/Point") ||
+                    ref.ownerInternalName == JvmInternalName("kettle/sample/Color")
+            ) &&
+                ref.name in [NES("equals"), NES("hashCode"), NES("toString")]
         }
         missing shouldNotContainAnyOf provided
     }

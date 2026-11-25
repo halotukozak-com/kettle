@@ -25,6 +25,8 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import io.kotest.assertions.withClue
@@ -32,9 +34,9 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
@@ -114,28 +116,33 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             ).filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>()
             .single()
         spec.shouldHaveRootAndModule("kettle/sample/Meters", null)
-        spec.valueClassMemberBridges shouldBe
+        spec.valueClassMemberBridges shouldEqual
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
-                    NES("(D)D"),
-                    NES("kettle/sample/Meters"),
+                    Descriptor("(Lkettle/sample/Meters;)Lkettle/sample/Meters;"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
+                    returnBridged = true,
+                    paramBridgedIndices = setOf(0),
+                    hostDescriptor = Descriptor("(D)D"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("scaled"),
-                    NES("(I)D"),
-                    NES("kettle/sample/Meters"),
+                    Descriptor("(I)D"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("scaled"),
                     NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("compareTo"),
-                    NES("(D)I"),
-                    NES("kettle/sample/Meters"),
+                    Descriptor("(Lkettle/sample/Meters;)I"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("compareTo"),
                     NES("v"),
+                    paramBridgedIndices = setOf(0),
+                    hostDescriptor = Descriptor("(D)I"),
                 ),
             )
         withClue(
@@ -179,29 +186,32 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     @Test
     fun `a public-constructor value class with a marked member gets both VALUE_CLASS and the member-bridge spec`() {
         val plusOnly: (KTypeRef) -> List<KFunctionDecl> = { self -> [standardMembers(self)[0]] }
-        val internalUnit = mapMeters(visibility = KVisibility.INTERNAL, functions = plusOnly)
+        val privateUnit = mapMeters(visibility = KVisibility.PRIVATE, functions = plusOnly)
         val publicUnit = mapMeters(visibility = KVisibility.PUBLIC, functions = plusOnly)
 
-        val internalValueClassSpec = RuntimeBackingSpec
-            .allFor(internalUnit)
+        val privateValueClassSpec = RuntimeBackingSpec
+            .allFor(privateUnit)
             .filterIsInstance<RuntimeBackingSpec.ValueClass>()
             .singleOrNull()
-        internalValueClassSpec.shouldBeNull()
+        privateValueClassSpec.shouldBeNull()
 
         val publicSpecs = RuntimeBackingSpec.allFor(publicUnit)
         val publicValueClassSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
-        publicValueClassSpec.moduleInternalName?.toString() shouldBe "kettle/sample/Meters\$"
-        publicValueClassSpec.accessors shouldBe listOf(RuntimeBackingSpec.Accessor(NES("v"), NES("D")))
+        publicValueClassSpec.moduleInternalName?.toString() shouldEqual "kettle/sample/Meters\$"
+        publicValueClassSpec.accessors shouldEqual listOf(RuntimeBackingSpec.Accessor(NES("v"), Descriptor("D")))
 
         val bridgeSpec = publicSpecs.filterIsInstance<RuntimeBackingSpec.ValueClassMemberBridgeRoot>().single()
-        bridgeSpec.valueClassMemberBridges shouldBe
+        bridgeSpec.valueClassMemberBridges shouldEqual
             listOf(
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
-                    NES("(D)D"),
-                    NES("kettle/sample/Meters"),
+                    Descriptor("(Lkettle/sample/Meters;)Lkettle/sample/Meters;"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
+                    returnBridged = true,
+                    paramBridgedIndices = setOf(0),
+                    hostDescriptor = Descriptor("(D)D"),
                 ),
             )
     }
@@ -209,34 +219,39 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     @Test
     fun `a VALUE_CLASS_MEMBER_BRIDGE spec round-trips through render and parse`() {
         val spec = RuntimeBackingSpec.ValueClassMemberBridgeRoot(
-            rootInternalName = NES("kettle/sample/Meters"),
+            rootInternalName = JvmInternalName("kettle/sample/Meters"),
             moduleInternalName = null,
             simpleName = NES("Meters"),
             valueClassMemberBridges = [
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("plus"),
-                    NES("(D)D"),
-                    NES("kettle/sample/Meters"),
+                    Descriptor("(Lkettle/sample/Meters;)Lkettle/sample/Meters;"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("plus"),
                     NES("v"),
+                    returnBridged = true,
+                    paramBridgedIndices = setOf(0),
+                    hostDescriptor = Descriptor("(D)D"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("scaled"),
-                    NES("(I)D"),
-                    NES("kettle/sample/Meters"),
+                    Descriptor("(I)D"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("scaled"),
                     NES("v"),
                 ),
                 RuntimeBackingSpec.ValueClassMemberBridge(
                     NES("compareTo"),
-                    NES("(D)I"),
-                    NES("kettle/sample/Meters"),
+                    Descriptor("(Lkettle/sample/Meters;)I"),
+                    JvmInternalName("kettle/sample/Meters"),
                     NES("compareTo"),
                     NES("v"),
+                    paramBridgedIndices = setOf(0),
+                    hostDescriptor = Descriptor("(D)I"),
                 ),
             ],
         )
-        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldBe spec
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
     // ---- ValueClassMemberBridgeRuntimeBacking: synthetic real class files, real ASM resolution ----
@@ -248,7 +263,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         underlyingFieldName: String = "v",
     ) = RuntimeBackingSpec.ValueClassMemberBridge(
         NES(name),
-        NES(descriptor),
+        Descriptor(descriptor),
         ROOT,
         NES(hostName),
         NES(underlyingFieldName),
@@ -269,9 +284,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
     )
 
     private fun MethodVisitor.stubReturn(returnType: Type): Unit = when (returnType.sort) {
-        Type.Sort.VOID -> {
-            visitInsn(Opcode.RETURN)
-        }
+        Type.Sort.VOID -> visitInsn(Opcode.RETURN)
 
         Type.Sort.OBJECT, Type.Sort.ARRAY -> {
             visitInsn(Opcode.ACONST_NULL)
@@ -304,35 +317,42 @@ class ValueClassMemberBridgeRuntimeBackingTest {
      *  -- just enough for [ClassMemberTable.read]/[ValueClassMemberBridgeRuntimeBacking.resolve] to see the
      *  real declared shape a synthetic value-class root would carry. */
     private fun buildRootBytes(
-        internalName: NonEmptyString,
+        internalName: JvmInternalName,
         fields: List<String> = [],
         methods: List<StubMethod> = [],
+        fieldDescriptor: String = "D",
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
             ClassFileVersion.V1_8,
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
             internalName,
-            superName = NES("java/lang/Object"),
+            superName = JvmInternalName("java/lang/Object"),
         )
 
-        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), NES("()V")).shouldNotBeNull()) {
+        with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            visitMethodInsn(Opcode.INVOKESPECIAL, NES("java/lang/Object"), NES("<init>"), NES("()V"), false)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                JvmInternalName("java/lang/Object"),
+                NES("<init>"),
+                Descriptor("()V"),
+                false,
+            )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
         }
 
         for (field in fields) {
-            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES(field), NES("D"))
+            visitField(AccessFlag.PRIVATE or AccessFlag.FINAL, NES(field), Descriptor(fieldDescriptor))
         }
 
         for ((name, descriptor, isStatic) in methods) {
             val access = AccessFlag.PUBLIC or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
-            val mv = visitMethod(access, NES(name), NES(descriptor)).shouldNotBeNull()
+            val mv = visitMethod(access, NES(name), Descriptor(descriptor)).shouldNotBeNull()
             mv.visitCode()
-            mv.stubReturn(Type.getReturnType(NES(descriptor)))
+            mv.stubReturn(Type.getReturnType(Descriptor(descriptor)))
             with(mv) {
                 visitMaxs(0, 0)
                 visitEnd()
@@ -354,7 +374,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 override fun visitMethod(
                     access: AccessFlag,
                     name: NonEmptyString,
-                    descriptor: NonEmptyString,
+                    descriptor: Descriptor,
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? =
@@ -370,18 +390,18 @@ class ValueClassMemberBridgeRuntimeBackingTest {
 
                             override fun visitFieldInsn(
                                 opcode: Opcode,
-                                owner: NonEmptyString,
+                                owner: JvmInternalName,
                                 name: NonEmptyString,
-                                descriptor: NonEmptyString,
+                                descriptor: Descriptor,
                             ) {
                                 insns += "FIELD_$opcode $owner.$name:$descriptor"
                             }
 
                             override fun visitMethodInsn(
                                 opcode: Opcode,
-                                owner: NonEmptyString,
+                                owner: JvmInternalName,
                                 name: NonEmptyString,
-                                descriptor: NonEmptyString,
+                                descriptor: Descriptor,
                                 isInterface: Boolean,
                             ) {
                                 val op = when (opcode) {
@@ -407,7 +427,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("plus", "(D)D")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe
+        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -427,7 +447,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("between", "(DD)D")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "between", "(DD)D") shouldBe
+        instructionsOf(result.value.rootBytes, "between", "(DD)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -447,7 +467,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("label", "()Ljava/lang/String;")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "label", "()Ljava/lang/String;") shouldBe
+        instructionsOf(result.value.rootBytes, "label", "()Ljava/lang/String;") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -465,7 +485,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("scaled", "(I)D")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "scaled", "(I)D") shouldBe
+        instructionsOf(result.value.rootBytes, "scaled", "(I)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -491,7 +511,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
-        instructionsOf(result.value.rootBytes, "times", "(I)D") shouldBe
+        instructionsOf(result.value.rootBytes, "times", "(I)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -499,7 +519,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 "INVOKESTATIC $ROOT.times-Uw1(DI)D",
                 "INSN_${Opcode.DRETURN}",
             )
-        instructionsOf(result.value.rootBytes, "times", "(D)D") shouldBe
+        instructionsOf(result.value.rootBytes, "times", "(D)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -522,7 +542,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         // Shape 2's exact instance-only body -- the real Duration `compareTo-LRDsOJo(J)I` shape this
         // whole kind is measured against, spelled out literally (not via the $ROOT template) so it is
         // grep-able verbatim: INVOKEVIRTUAL kettle/sample/Meters.compareTo-LRDsOJo(D)I
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
@@ -546,7 +566,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         val result = ValueClassMemberBridgeRuntimeBacking.apply(specFor(bridge("compareTo", "(D)I")), root)
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         val insns = instructionsOf(result.value.rootBytes, "compareTo", "(D)I")
-        insns shouldBe
+        insns shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
@@ -569,7 +589,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             root,
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "compareTo", "(D)I") shouldBe
+        instructionsOf(result.value.rootBytes, "compareTo", "(D)I") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
@@ -592,7 +612,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
             root,
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
-        instructionsOf(result.value.rootBytes, "describe", "(Ljava/lang/String;)Ljava/lang/String;") shouldBe
+        instructionsOf(result.value.rootBytes, "describe", "(Ljava/lang/String;)Ljava/lang/String;") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.ALOAD} 1",
@@ -670,7 +690,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped shouldHaveSize 1
-        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe
+        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -696,7 +716,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
-        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe
+        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "FIELD_${Opcode.GETFIELD} $ROOT.v:D",
@@ -704,7 +724,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
                 "INVOKESTATIC $ROOT.plus-A(DD)D",
                 "INSN_${Opcode.DRETURN}",
             )
-        instructionsOf(result.value.rootBytes, "compareTo", "(D)I") shouldBe
+        instructionsOf(result.value.rootBytes, "compareTo", "(D)I") shouldEqual
             listOf(
                 "VAR_${Opcode.ALOAD} 0",
                 "VAR_${Opcode.DLOAD} 1",
@@ -732,7 +752,7 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         )
         result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
         result.value.skipped.shouldBeEmpty()
-        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldBe originalPlus
+        instructionsOf(result.value.rootBytes, "plus", "(D)D") shouldEqual originalPlus
     }
 
     @Test
@@ -767,8 +787,130 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         isStaticMethod(patched, "compareTo", "(D)I").shouldBeFalse()
     }
 
+    private val nel = JvmInternalName("kettle/sample/Nel")
+    private val nelBox = "Lkettle/sample/Nel;"
+
+    private fun genericBridge(
+        name: String,
+        descriptor: String,
+        hostDescriptor: String,
+        returnBridged: Boolean = false,
+        paramBridgedIndices: Set<Int> = [],
+    ) = RuntimeBackingSpec.ValueClassMemberBridge(
+        NES(name),
+        Descriptor(descriptor),
+        nel,
+        NES(name),
+        NES("all"),
+        returnBridged = returnBridged,
+        paramBridgedIndices = paramBridgedIndices,
+        hostDescriptor = Descriptor(hostDescriptor),
+    )
+
+    private fun nelSpec(vararg bridges: RuntimeBackingSpec.ValueClassMemberBridge) =
+        RuntimeBackingSpec.ValueClassMemberBridgeRoot(
+            rootInternalName = nel,
+            moduleInternalName = null,
+            simpleName = NES("Nel"),
+            valueClassMemberBridges = bridges.toList(),
+        )
+
+    @Test
+    fun `a generic box parameter and return are unboxed and boxed around the static twin of the matching erased shape`() {
+        val root = buildRootBytes(
+            nel,
+            fields = ["all"],
+            fieldDescriptor = "Ljava/util/List;",
+            methods = [
+                StubMethod("plus-4ecDKKo", "(Ljava/util/List;Ljava/util/List;)Ljava/util/List;", isStatic = true),
+                StubMethod("plus-GRJclVI", "(Ljava/util/List;Ljava/lang/Iterable;)Ljava/util/List;", isStatic = true),
+            ],
+        )
+        val bridge = genericBridge(
+            "plus",
+            "($nelBox)$nelBox",
+            "(Ljava/util/List;)Ljava/util/List;",
+            returnBridged = true,
+            paramBridgedIndices = setOf(0),
+        )
+        val result = ValueClassMemberBridgeRuntimeBacking.apply(nelSpec(bridge), root)
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+        result.value.skipped.shouldBeEmpty()
+        instructionsOf(result.value.rootBytes, "plus", "($nelBox)$nelBox") shouldEqual
+            listOf(
+                "VAR_${Opcode.ALOAD} 0",
+                "FIELD_${Opcode.GETFIELD} $nel.all:Ljava/util/List;",
+                "VAR_${Opcode.ALOAD} 1",
+                "INVOKEVIRTUAL $nel.unbox-impl()Ljava/util/List;",
+                "INVOKESTATIC $nel.plus-4ecDKKo(Ljava/util/List;Ljava/util/List;)Ljava/util/List;",
+                "INVOKESTATIC $nel.box-impl(Ljava/util/List;)$nelBox",
+                "INSN_${Opcode.ARETURN}",
+            )
+    }
+
+    @Test
+    fun `a generic box return resolves the dispatchable instance twin before any static twin`() {
+        val root = buildRootBytes(
+            nel,
+            fields = ["all"],
+            fieldDescriptor = "Ljava/util/List;",
+            methods = [
+                StubMethod("distinct-YP0kYWs", "(Ljava/util/List;)Ljava/util/List;", isStatic = true),
+                StubMethod("distinct-YP0kYWs", "()Ljava/util/List;", isStatic = false),
+            ],
+        )
+        val bridge = genericBridge("distinct", "()$nelBox", "()Ljava/util/List;", returnBridged = true)
+        val result = ValueClassMemberBridgeRuntimeBacking.apply(nelSpec(bridge), root)
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+        instructionsOf(result.value.rootBytes, "distinct", "()$nelBox") shouldEqual
+            listOf(
+                "VAR_${Opcode.ALOAD} 0",
+                "INVOKEVIRTUAL $nel.distinct-YP0kYWs()Ljava/util/List;",
+                "INVOKESTATIC $nel.box-impl(Ljava/util/List;)$nelBox",
+                "INSN_${Opcode.ARETURN}",
+            )
+    }
+
+    @Test
+    fun `a generic box member whose erased shape matches several real overloads is skipped, never bound to one of them`() {
+        val root = buildRootBytes(
+            nel,
+            fields = ["all"],
+            fieldDescriptor = "Ljava/util/List;",
+            methods = [
+                StubMethod("plus-aaaa", "(Ljava/util/List;Ljava/util/List;)Ljava/util/List;", isStatic = true),
+                StubMethod("plus-bbbb", "(Ljava/util/List;Ljava/util/List;)Ljava/util/List;", isStatic = true),
+            ],
+        )
+        val bridge = genericBridge(
+            "plus",
+            "($nelBox)$nelBox",
+            "(Ljava/util/List;)Ljava/util/List;",
+            returnBridged = true,
+            paramBridgedIndices = setOf(0),
+        )
+        val result = ValueClassMemberBridgeRuntimeBacking.apply(nelSpec(bridge), root)
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
+        result.reason shouldContain "plus"
+    }
+
+    @Test
+    fun `a generic box member bridge round-trips its host descriptor through render and parse`() {
+        val spec = nelSpec(
+            genericBridge(
+                "plus",
+                "($nelBox)$nelBox",
+                "(Ljava/util/List;)Ljava/util/List;",
+                returnBridged = true,
+                paramBridgedIndices = setOf(0),
+            ),
+            genericBridge("distinct", "()$nelBox", "()Ljava/util/List;", returnBridged = true),
+        )
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
+    }
+
     companion {
         private val PKG = NES("kettle.sample")
-        private val ROOT = NES("kettle/sample/Meters")
+        private val ROOT = JvmInternalName("kettle/sample/Meters")
     }
 }

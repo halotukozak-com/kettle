@@ -11,7 +11,7 @@ internal class ReasonBreak(val text: String?) : CancellationException() {
     override fun fillInStackTrace(): Throwable? = null
 }
 
-class ReasonContext
+public class ReasonContext
 
 /**
  * Like [assume], but for the "String? reason, or null when it's fine" shape used throughout this codebase:
@@ -19,7 +19,7 @@ class ReasonContext
  */
 @OptIn(ExperimentalContracts::class, ExperimentalExtendedContracts::class)
 context(_: ReasonContext)
-inline fun assume(pred: Boolean, diagnostic: () -> String) {
+public inline fun assume(pred: Boolean, diagnostic: () -> String) {
     contract {
         returns() implies (pred)
         callsInPlace(diagnostic, InvocationKind.AT_MOST_ONCE)
@@ -32,20 +32,20 @@ inline fun assume(pred: Boolean, diagnostic: () -> String) {
  *  `assume(false) { diagnostic }`, for a branch that is already known to be the failure case. */
 @OptIn(ExperimentalContracts::class)
 context(_: ReasonContext)
-inline fun abort(diagnostic: () -> String): Nothing {
+public inline fun abort(diagnostic: () -> String): Nothing {
     contract { callsInPlace(diagnostic, InvocationKind.EXACTLY_ONCE) }
     throw ReasonBreak(diagnostic())
 }
 
 context(_: ReasonContext)
-fun success(): Nothing = throw ReasonBreak(null)
+public fun success(): Nothing = throw ReasonBreak(null)
 
 /**
  * Runs [op], returning the first [assume] failure's diagnostic string, or null when every [assume] in [op]
  * passed.
  */
 @OptIn(ExperimentalContracts::class)
-inline fun reason(op: context(ReasonContext) () -> Unit): String? {
+public inline fun reason(op: context(ReasonContext) () -> Unit): String? {
     contract { callsInPlace(op, InvocationKind.AT_MOST_ONCE) }
     return context(ReasonContext()) {
         try {

@@ -14,10 +14,11 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.testing.shouldHaveNoRefusals
 import halotukozak.kettle.model.testing.shouldHaveRefusals
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.enclosingbound")
@@ -47,7 +48,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
                 PKG,
                 NES("Fixture.kt"),
                 topLevelFunctions = [fn],
-                jvmFacadeInternalName = NES("kettle/enclosingbound/FixtureKt"),
+                jvmFacadeInternalName = JvmInternalName("kettle/enclosingbound/FixtureKt"),
             ),
         ],
     )
@@ -82,7 +83,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             .shouldNotBeNull()
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
-        typeParam.upperBound.simpleName shouldBe NES("OUT")
+        typeParam.upperBound.simpleName shouldEqual NES("OUT")
         typeParam.upperBound.isTypeParamRef.shouldBeTrue()
     }
 
@@ -113,7 +114,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         classDef.isTrait.shouldBeTrue()
         val method = classDef.methods.single { it.name == NES("invoke") }
         val typeParam = method.typeParams.single()
-        typeParam.upperBound.simpleName shouldBe NES("OUT")
+        typeParam.upperBound.simpleName shouldEqual NES("OUT")
         typeParam.upperBound.isTypeParamRef.shouldBeTrue()
     }
 
@@ -146,7 +147,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val typeParam = method.typeParams.single()
         typeParam.upperBound.isApplied.shouldBeTrue()
         val typeArg = typeParam.upperBound.typeArguments.single()
-        typeArg.simpleName shouldBe NES("OUT")
+        typeArg.simpleName shouldEqual NES("OUT")
         typeArg.isTypeParamRef.shouldBeTrue()
     }
 
@@ -272,7 +273,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             returnType = tp("R"),
             typeParameters = [KTypeParam(NES("R"), upperBounds = [someTopLevelType])],
             valueParameters = [KValueParam(NES("x"), tp("R"))],
-            jvmOwnerInternalName = NES("kettle/enclosingbound/FixtureKt"),
+            jvmOwnerInternalName = JvmInternalName("kettle/enclosingbound/FixtureKt"),
         )
 
         val result = topLevelFileWith(fn).mapped()
@@ -338,7 +339,7 @@ class EnclosingClassTypeParamBoundRefusalTest {
             .shouldNotBeNull()
         val method = classDef.methods.single { it.name == NES("f") }
         val typeParam = method.typeParams.single()
-        typeParam.upperBound.simpleName shouldBe NES("IN")
+        typeParam.upperBound.simpleName shouldEqual NES("IN")
         typeParam.upperBound.isTypeParamRef.shouldBeTrue()
     }
 }

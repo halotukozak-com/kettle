@@ -14,8 +14,8 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.equals.shouldNotEqual
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -257,14 +257,14 @@ class InnerClassIrProbeTest {
     fun `the outer instance is the FIRST constructor argument in the emitted bytecode`(
         @TempDir tmp: Path,
     ) {
-        val [classes, _] = compileFixtures(tmp)
+        val [classes] = compileFixtures(tmp)
         val inner = classes.getValue($$"kettle/sample/Outer$Inner")
         val ctor = inner.methods.filter { it.name == "<init>" }
         withClue(
             $$"Outer$Inner's <init> descriptor drifted; full sorted method list: " +
                 inner.methods.map { it.nameDescriptor }.sorted(),
         ) {
-            ctor.singleOrNull()?.descriptor shouldBe OUTER_INNER_CTOR_DESCRIPTOR
+            ctor.singleOrNull()?.descriptor shouldEqual OUTER_INNER_CTOR_DESCRIPTOR
         }
     }
 
@@ -272,7 +272,7 @@ class InnerClassIrProbeTest {
     fun `the synthetic outer field is named this dollar 0`(
         @TempDir tmp: Path,
     ) {
-        val [classes, _] = compileFixtures(tmp)
+        val [classes] = compileFixtures(tmp)
         val inner = classes.getValue($$"kettle/sample/Outer$Inner")
         val outerTyped = inner.fields.filter { it.descriptor == OUTER_FIELD_DESCRIPTOR }
         withClue(
@@ -285,7 +285,7 @@ class InnerClassIrProbeTest {
             $$"the synthetic $outer field's measured name drifted from the recorded value; full sorted field list: " +
                 inner.fields.map { it.nameDescriptor }.sorted(),
         ) {
-            outerTyped.single().name shouldBe OUTER_FIELD_NAME
+            outerTyped.single().name shouldEqual OUTER_FIELD_NAME
         }
     }
 
@@ -293,7 +293,7 @@ class InnerClassIrProbeTest {
     fun `a zero-arg inner class constructor takes only the outer`(
         @TempDir tmp: Path,
     ) {
-        val [classes, _] = compileFixtures(tmp)
+        val [classes] = compileFixtures(tmp)
         val bare = classes.getValue($$"kettle/sample/Solo$Bare")
         val ctor = bare.methods.filter { it.name == "<init>" }
         withClue(
@@ -301,7 +301,7 @@ class InnerClassIrProbeTest {
                 "DefaultConstructorMarker, no int mask); full sorted method list: " +
                 bare.methods.map { it.nameDescriptor }.sorted(),
         ) {
-            ctor.singleOrNull()?.descriptor shouldBe SOLO_BARE_CTOR_DESCRIPTOR
+            ctor.singleOrNull()?.descriptor shouldEqual SOLO_BARE_CTOR_DESCRIPTOR
         }
     }
 
@@ -309,7 +309,7 @@ class InnerClassIrProbeTest {
     fun `a static nested class has NO outer constructor argument`(
         @TempDir tmp: Path,
     ) {
-        val [classes, _] = compileFixtures(tmp)
+        val [classes] = compileFixtures(tmp)
         val plain = classes.getValue($$"kettle/sample/Holder$Plain")
         val innerClass = classes.getValue($$"kettle/sample/Outer$Inner")
 
@@ -317,13 +317,13 @@ class InnerClassIrProbeTest {
             $$"Holder$Plain (the static-nested CONTROL)'s <init> descriptor drifted — expected no leading outer " +
                 "argument; full sorted method list: " + plain.methods.map { it.nameDescriptor }.sorted(),
         ) {
-            plain.methods.single { it.name == "<init>" }.descriptor shouldBe HOLDER_PLAIN_CTOR_DESCRIPTOR
+            plain.methods.single { it.name == "<init>" }.descriptor shouldEqual HOLDER_PLAIN_CTOR_DESCRIPTOR
         }
-        innerClass.methods.single { it.name == "<init>" }.descriptor shouldBe OUTER_INNER_CTOR_DESCRIPTOR
+        innerClass.methods.single { it.name == "<init>" }.descriptor shouldEqual OUTER_INNER_CTOR_DESCRIPTOR
         // The contrast IS the proof: `inner` and static-nested are genuinely different JVM shapes, so
         // `irClass.isInner` (read nowhere in this codebase today) is the only signal that can distinguish
         // them upstream of the JVM, at extraction time.
-        HOLDER_PLAIN_CTOR_DESCRIPTOR shouldNotBe OUTER_INNER_CTOR_DESCRIPTOR
+        HOLDER_PLAIN_CTOR_DESCRIPTOR shouldNotEqual OUTER_INNER_CTOR_DESCRIPTOR
     }
 
     @Test
@@ -337,7 +337,7 @@ class InnerClassIrProbeTest {
         // `listOf("outer", "n")` — the deliberate inversion that proves the fix landed.
         val [_, modules] = compileFixtures(tmp)
         val inner = allClasses(modules).first { it.fullName == NES("kettle.sample.Inner") }
-        inner.primaryConstructorParams.map { it.name } shouldBe TODAY_INNER_CTOR_PARAM_NAMES
+        inner.primaryConstructorParams.map { it.name } shouldEqual TODAY_INNER_CTOR_PARAM_NAMES
     }
 
     @Test
@@ -349,7 +349,7 @@ class InnerClassIrProbeTest {
         // static-nested (non-`inner`) class must never be touched by the `inner`-class fix.
         val [_, modules] = compileFixtures(tmp)
         val plain = allClasses(modules).first { it.fullName == NES("kettle.sample.Plain") }
-        plain.primaryConstructorParams.map { it.name } shouldBe PLAIN_CTOR_PARAM_NAMES
+        plain.primaryConstructorParams.map { it.name } shouldEqual PLAIN_CTOR_PARAM_NAMES
     }
 
     @Test
@@ -358,14 +358,14 @@ class InnerClassIrProbeTest {
     ) {
         val [classes, modules] = compileFixtures(tmp)
         val ginner = allClasses(modules).first { it.fullName == NES("kettle.sample.GInner") }
-        ginner.typeParameters.map { it.name.toString() } shouldBe GINNER_TYPE_PARAM_NAMES
+        ginner.typeParameters.map { it.name.toString() } shouldEqual GINNER_TYPE_PARAM_NAMES
 
         val gouterGinner = classes.getValue($$"kettle/sample/GOuter$GInner")
         withClue(
             $$"GOuter$GInner's <init> descriptor drifted; full sorted method list: " +
                 gouterGinner.methods.map { it.nameDescriptor }.sorted(),
         ) {
-            gouterGinner.methods.single { it.name == "<init>" }.descriptor shouldBe GOUTER_GINNER_CTOR_DESCRIPTOR
+            gouterGinner.methods.single { it.name == "<init>" }.descriptor shouldEqual GOUTER_GINNER_CTOR_DESCRIPTOR
         }
     }
 
@@ -405,8 +405,11 @@ class InnerClassIrProbeTest {
             .mapNotNull { it.objectDef }
             .single { it.simpleName == NES("GOuter") }
         val ginner = gouterObject.nestedClasses.single { it.simpleName == NES("GInner") }
-        ginner.typeParams.map { it.name } shouldBe listOf(NES("P"), NES("Q"))
-        ginner.ctorParams.first().type.typeArguments.map { it.simpleName } shouldBe listOf(NES("P"))
+        ginner.typeParams.map { it.name } shouldEqual listOf(NES("P"), NES("Q"))
+        ginner.ctorParams
+            .first()
+            .type.typeArguments
+            .map { it.simpleName } shouldEqual listOf(NES("P"))
     }
 
     @Test
@@ -429,7 +432,7 @@ class InnerClassIrProbeTest {
         //
         // This test asserts something real: RECEIVER_BASE_NAME is a pinned, publicly-visible precedent the
         // sibling constant should follow.
-        IrModuleExtractor.RECEIVER_BASE_NAME shouldBe "self"
+        IrModuleExtractor.RECEIVER_BASE_NAME shouldEqual "self"
     }
 
     @Test
@@ -446,8 +449,8 @@ class InnerClassIrProbeTest {
         println("SInner.primaryConstructorParams = " + sinner.primaryConstructorParams.map { it.name })
         // Today, before any promotion code exists: SInner's own declared "P" is all that is extracted --
         // the outer's captured "P" is invisible at this level, same shape as GInner's existing gap.
-        sinner.typeParameters.map { it.name.toString() } shouldBe listOf("P")
-        sinner.primaryConstructorParams.map { it.name } shouldBe listOf(NES("outer"), NES("extra"))
+        sinner.typeParameters.map { it.name.toString() } shouldEqual listOf("P")
+        sinner.primaryConstructorParams.map { it.name } shouldEqual listOf(NES("outer"), NES("extra"))
     }
 
     @Test
@@ -467,7 +470,7 @@ class InnerClassIrProbeTest {
         withClue("outerValue()'s return type drifted; measured: ${outerValue.returnType}") {
             outerValue.returnType.isTypeParameterRef.shouldBeTrue()
         }
-        outerValue.returnType.simpleName shouldBe NES("P")
+        outerValue.returnType.simpleName shouldEqual NES("P")
         ginner2.typeParameters.filter { it.name.toString() == "P" }.shouldBeEmpty()
     }
 }

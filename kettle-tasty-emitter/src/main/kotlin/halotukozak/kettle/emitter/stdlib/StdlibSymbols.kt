@@ -20,9 +20,12 @@ import java.nio.file.Path
  * TASTY resolves external references by name at the consumer's unpickling time. What the lookup buys is
  * *correctness of that name*, plus arity and trait-ness the pickler would otherwise have to guess.
  */
-class StdlibSymbols private constructor(private val context: Contexts.Context, private val classpathSize: Int) {
+internal class StdlibSymbols private constructor(
+    private val context: Contexts.Context,
+    private val classpathSize: Int
+) {
     /** Resolves [ref] into a verified shape, or throws [StdlibResolutionException]. */
-    fun resolve(ref: QualifiedRef): ResolvedStdlibRef {
+    internal fun resolve(ref: QualifiedRef): ResolvedStdlibRef {
         val symbol = try {
             lookup(ref.dottedName)
         } catch (e: Throwable) {
@@ -64,7 +67,8 @@ class StdlibSymbols private constructor(private val context: Contexts.Context, p
 
     companion {
         /** The JDK's own `java.base` module, required to resolve `java.lang.*`. */
-        fun javaBaseModulePath(): Path = FileSystems.getFileSystem(URI.create("jrt:/")).getPath("modules", "java.base")
+        internal fun javaBaseModulePath(): Path =
+            FileSystems.getFileSystem(URI.create("jrt:/")).getPath("modules", "java.base")
 
         /**
          * Opens a resolver over [classpathEntries].
@@ -75,7 +79,7 @@ class StdlibSymbols private constructor(private val context: Contexts.Context, p
          * Passing a subset resolves `scala.Any` fine and then fails on `scala.Product` — measured
          * directly.
          */
-        fun open(classpathEntries: List<Path>): StdlibSymbols {
+        internal fun open(classpathEntries: List<Path>): StdlibSymbols {
             // NOTE: must be `classpathEntries + listOf(javaBaseModulePath())`, not `+ javaBaseModulePath()`.
             // `java.nio.file.Path` implements `Iterable<Path>` over its own name segments, so the
             // single-element overload of `+` is ambiguous with the Iterable-flattening one; Kotlin silently
