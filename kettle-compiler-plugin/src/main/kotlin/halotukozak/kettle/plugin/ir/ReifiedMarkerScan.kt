@@ -185,7 +185,7 @@ private class ReifiedUseScan(
         this is IrCall && origin == IrStatementOrigin.EQEQ ->
             if (argumentsByParameter().any { (_, argument) -> argument.isSwitchConstant }) 1 else 0
 
-        this is IrWhen && origin == IrStatementOrigin.OROR ->
+        this is IrWhen && (origin == IrStatementOrigin.OROR || origin == IrStatementOrigin.WHEN_COMMA) ->
             branches.sumOf { it.condition.switchConstants() + it.result.switchConstants() }
 
         else -> 0
