@@ -19,7 +19,7 @@ warning and a negative-control fixture, and is documented.
 | 242-05 | D7 `when` with 3+ branches in an inlined lambda (switch heuristic) | plugin | S | PR #319 open, CI green; #313-#317 merged 2026-11-26 |
 | 242-06 | D2 object expression or non-inlined lambda holding a marker | plugin | M-L | design after 242-02/05: accept simple bodies, or one shared post-codegen rewriter |
 | 242-07 | D3 `typeOf` held by a suspend lambda | plugin | L | after 242-06, same root |
-| 242-08 | D6 reified callee in another module, suspend callee, `crossinline` (arrow `ErrorHandlers.catch`) | plugin | M-L | after 242-06; first verify the jar side links and runs |
+| 242-08 | D6 reified callee in another module, suspend callee, `crossinline` (arrow `ErrorHandlers.catch`) | plugin | M-L | jar pinned by #318 (merged); plugin non-suspend own-class lambdas PR #327; suspend Effect.catch (ErrorHandlers.kt:88) stays refused in plugin mode (state machine shape unknown before codegen), control fixture added |
 | 242-09 | Closing census: re-run the inventory, document what stays different and why, update feature-parity.md | both | S | last |
 
 Intended negatives (no work): D8 multi-file facade grouping in the oracle, line numbers, `permittedSubclasses`.
