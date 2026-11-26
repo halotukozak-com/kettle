@@ -17,9 +17,8 @@ fun missingSigningProperties(key: String?, password: String?): List<String> =
         .filter { (_, value) -> value.isNullOrBlank() }
         .map { (name, _) -> name }
 
-fun missingSigningMessage(missing: List<String>): String =
-    "Signing a release needs ${missing.joinToString()} " +
-        "(set ${missing.joinToString { "ORG_GRADLE_PROJECT_$it" }} in the environment)"
+fun missingSigningMessage(missing: List<String>): String = "Signing a release needs ${missing.joinToString()} " +
+    "(set ${missing.joinToString { "ORG_GRADLE_PROJECT_$it" }} in the environment)"
 
 /**
  * Signs every publication of a release build with an armored key read from the environment.
