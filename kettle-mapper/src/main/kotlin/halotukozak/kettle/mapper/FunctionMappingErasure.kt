@@ -212,24 +212,16 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
     // Result position (kotlinc already boxes those itself) deliberately stays unmarked. Result
     // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
     // always null for it), so no interaction with the value-class erase path exists here.
-    // Scoped to concrete members only -- an abstract member has no forwarder to bridge.
-    val directBridgeReturn = !isAbstract &&
-        (
-            returnType.isDirectResult ||
-                bridgesReturn(returnType, ownerIsValueClass) ||
-                returnType.isNullableBridgedGenericValueClass
-        )
+    // An abstract member is bridged only at a generic value class position; `Result` has no forwarder there.
+    val directBridgeReturn = bridgesReturn(returnType, ownerIsValueClass) ||
+        (!isAbstract && (returnType.isDirectResult || returnType.isNullableBridgedGenericValueClass))
     val directBridgeReturnNullable = directBridgeReturn && returnType.isNullableBridgedGenericValueClass
-    val directBridgeParamIndices = if (isAbstract) {
-        []
-    } else {
-        valueParameters
-            .asSequence()
-            .withIndex()
-            .filter { [_, vp] -> vp.type.isDirectResult || bridgesParameter(vp, ownerIsValueClass) }
-            .map { it.index }
-            .toSet()
-    }
+    val directBridgeParamIndices = valueParameters
+        .asSequence()
+        .withIndex()
+        .filter { [_, vp] -> (!isAbstract && vp.type.isDirectResult) || bridgesParameter(vp, ownerIsValueClass) }
+        .map { it.index }
+        .toSet()
     // The receiver is the same direct position, checked against the ORIGINAL extensionReceiver's
     // KTypeRef for the identical reason: a nullable or generic-argument-nested receiver is already
     // boxed by kotlinc itself. Scoped to concrete members only, same as the return/param siblings
