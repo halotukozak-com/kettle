@@ -1413,6 +1413,39 @@ class ReifiedClassVariantRewriterTest {
     }
 
     @Test
+    fun `a member call on the instantiated anonymous class is retargeted to its clone`() {
+        val host = Triple<String, String, MethodVisitor.() -> Unit>("isKind", "(Ljava/lang/Object;)Z") {
+            visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, NES("needClassReification"), Descriptor("()V"), false)
+            visitTypeInsn(Opcode.NEW, anonymous)
+            visitInsn(Opcode.DUP)
+            visitMethodInsn(Opcode.INVOKESPECIAL, anonymous, NES("<init>"), Descriptor("()V"), false)
+            visitTypeInsn(Opcode.CHECKCAST, anonymous)
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitMethodInsn(Opcode.INVOKEVIRTUAL, anonymous, NES("test"), Descriptor("(Ljava/lang/Object;)Z"), false)
+            visitInsn(Opcode.IRETURN)
+        }
+        val result = rewrite(
+            hostWith(host),
+            "isKind",
+            "(Ljava/lang/Object;)Z",
+            "T",
+            hostClassBytes = { name -> markerBearingMatcher.takeIf { name == anonymous } },
+        )
+        result.shouldBeInstanceOf<Ok>()
+
+        val facade = loadFacade(
+            "isKind",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Z",
+            result.ops,
+            Opcode.IRETURN,
+            result.extraClasses,
+        )
+
+        facade.call("isKind", "s", tag(String::class.java)) shouldEqual true
+        facade.call("isKind", 1, tag(String::class.java)) shouldEqual false
+    }
+
+    @Test
     fun `the cloned anonymous class passes the bytecode checker and no longer calls the reification intrinsics`() {
         val result = rewriteMatcher(markerBearingMatcher)
         result.shouldBeInstanceOf<Ok>()

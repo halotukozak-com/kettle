@@ -114,13 +114,22 @@ internal class AnonymousClassCloner(
 
     /** [descriptor] of the constructor of the clone of [owner]: its parameters renamed to the clones, then the extras. */
     fun withExtraParameters(descriptor: Descriptor, owner: JvmInternalName): Descriptor {
+        val renamed = retarget(descriptor).toString()
+        return Descriptor(
+            renamed.substringBeforeLast(')') + extraParameters(owner) + ")" + renamed.substringAfterLast(')'),
+        )
+    }
+
+    /** [name], or its clone when one was built, so a reference from the host follows its `new` to the clone. */
+    fun retarget(name: JvmInternalName): JvmInternalName = if (isCloned(name)) cloneName(name) else name
+
+    /** [descriptor] with every class built so far replaced by its clone. */
+    fun retarget(descriptor: Descriptor): Descriptor {
         val renamed = built.keys.fold(descriptor.toString()) { acc, clone ->
             val original = clone.toString().removeSuffix(CLONE_SUFFIX)
             acc.replace("L$original;", "L$clone;")
         }
-        return Descriptor(
-            renamed.substringBeforeLast(')') + extraParameters(owner) + ")" + renamed.substringAfterLast(')'),
-        )
+        return renamed.toDescriptor()
     }
 
     /** Whether [name], a class of the input, holds or instantiates something only a real call site can resolve. */
