@@ -62,11 +62,7 @@ val kettleVersionResource = tasks.register<WriteProperties>("kettleVersionResour
 }
 
 sourceSets.named("main") {
-    resources.srcDir(kettleVersionResourceDir)
-}
-
-tasks.named<ProcessResources>("processResources") {
-    dependsOn(kettleVersionResource)
+    resources.srcDir(kettleVersionResource.map { kettleVersionResourceDir })
 }
 
 // Which Scala 3 version the acceptance oracle runs with (mirrored verbatim from
