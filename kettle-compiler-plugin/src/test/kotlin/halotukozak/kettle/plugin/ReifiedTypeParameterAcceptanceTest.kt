@@ -37,7 +37,7 @@ class ReifiedTypeParameterAcceptanceTest {
 
             inline fun <reified T> classNameOfT(): String = typeOf<T>().toString()
 
-            inline fun <reified T> delegatedNameOfT(): String = classNameOfT<T>()
+            inline fun <reified T> filteredOfT(): String = listOf<Any?>("x").filterIsInstance<T>().toString()
 
             fun greet(name: String): String = "hello " + name
             """
@@ -46,15 +46,15 @@ class ReifiedTypeParameterAcceptanceTest {
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "Reified.kt" to FIXTURE_SOURCE.trimIndent())
 
     @Test
-    fun `a reified function that reaches typeOf only through another reified function is refused with a located warning`(
+    fun `a reified function that delegates to a reified function of another module is refused with a located warning`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
         // An is-check is rewritten into a ClassTag-taking variant and so is no longer refused.
         out.kettleWarnings shouldHaveNoEntryContaining "isInstanceOfT"
-        // A direct typeOf is rewritten into a KTypeOf-taking variant; a delegating helper may hide it.
+        // A typeOf is rewritten into a KTypeOf-taking variant; a callee body outside the module stays hidden.
         out.kettleWarnings shouldHaveNoEntryContaining "classNameOfT"
-        out.kettleWarnings.shouldHaveEntryContainingAll("delegatedNameOfT", "reified type parameter")
+        out.kettleWarnings.shouldHaveEntryContainingAll("filteredOfT", "reified type parameter")
         // The ORDINARY declaration alongside them must NOT be refused -- one unrepresentable declaration
         // doesn't sacrifice the rest of the module.
         out.kettleWarnings shouldHaveNoEntryContaining "greet"

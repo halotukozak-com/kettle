@@ -104,8 +104,9 @@ fixed; what Kettle can still do is derive a different method.
   `crossinline` parameter or converted to a SAM interface, a suspend lambda (arrow-core's `Effect.catch`), a lambda
   nested in an inlined lambda, an object expression outside those rules (a superclass, `typeOf`,
   a nested lambda or object, a suspend member, a default value), delegation to a reified function from another
-  module, delegation that passes `List<T>` or `T?`, and a lambda or object holding a `when` with three or more
-  branches (which may compile to a switch the rewrite cannot replay) stay refused in plugin mode; derived-jar mode
+  module, delegation that passes `List<T>` or `T?` to a callee using it in anything but `typeOf`, and a lambda or
+  object holding a `when` with three or more branches (which may compile to a switch the rewrite cannot replay) stay
+  refused in plugin mode; derived-jar mode
   reads the compiled bytes and decides those exactly. A cast to `T?` (`as T?`, `as? T?`) and an
   is-check against `T?` (`x is T?`, `x !is T?`, a `when` branch) derive; the nullable is-check answers true for null
   and `isInstance` otherwise, as kotlinc's own inlining does. A cast or class reference to a type that mentions `T` only
@@ -114,8 +115,8 @@ fixed; what Kettle can still do is derive a different method.
 - When the body of a static function asks for `typeOf<T>()` (directly, or `typeOf<T?>()`,
   `typeOf<List<T>>()`), Kettle derives a variant that takes `using KTypeOf[T]` from `kettle-runtime-reflect` in the
   place of the `ClassTag`; it erases to `kotlin.reflect.KType`. A consumer needs `kettle-runtime-reflect` on the
-  classpath, and `-Yexplicit-nulls` to ask for a nullable `T`. In plugin mode only a direct `typeOf` call is seen; a
-  `typeOf` reached through another reified function is derived from a jar only. A `typeOf` held by a suspend lambda
+  classpath, and `-Yexplicit-nulls` to ask for a nullable `T`. A `typeOf` reached through another reified function
+  of the same module derives too, also when the call passes `List<T>` or `T?`. A `typeOf` held by a suspend lambda
   or another class that the function instantiates (the routing helpers of arrow-raise-ktor-server) is also derived
   from a jar only: the class is cloned with the `KType` as an extra constructor argument. A suspend function takes the
   same variant, from a jar only, when every suspend call passes its own continuation, returns its result directly and

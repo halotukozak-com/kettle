@@ -23,10 +23,30 @@ class ReifiedMarkerScanTest {
         return withClue("onIrModule never fired") { captured.shouldNotBeNull() }
     }
 
-    private fun IrModuleFragment.reifiedFunctions(): Map<String, Verdict> = files
+    private data class TypeOfVerdict(val simple: Boolean, val typeOfNames: List<String>)
+
+    private fun typeOfNames(source: String): Map<String, TypeOfVerdict> {
+        var captured: Map<String, TypeOfVerdict>? = null
+        val _ = KettleCompilation.compile(
+            "Reified.kt" to source.trimIndent(),
+            onIrModule = { module ->
+                captured = module.reifiedFunctionDecls().associate { function ->
+                    function.name.asString() to TypeOfVerdict(
+                        function.reifiedMarkersAreSimple,
+                        function.reifiedTypeOfParameterNames.map { it.toString() },
+                    )
+                }
+            },
+        )
+        return withClue("onIrModule never fired") { captured.shouldNotBeNull() }
+    }
+
+    private fun IrModuleFragment.reifiedFunctions(): Map<String, Verdict> = reifiedFunctionDecls()
+        .associate { it.name.asString() to Verdict(it.hostHoldsReifiedMarker, it.reifiedMarkersAreSimple) }
+
+    private fun IrModuleFragment.reifiedFunctionDecls(): List<IrSimpleFunction> = files
         .flatMap { file -> file.declarations.flatMap { it.withNestedFunctions() } }
         .filter { function -> function.typeParameters.any { it.isReified } }
-        .associate { it.name.asString() to Verdict(it.hostHoldsReifiedMarker, it.reifiedMarkersAreSimple) }
 
     private fun IrDeclaration.withNestedFunctions(): List<IrSimpleFunction> = when (this) {
         is IrSimpleFunction -> [this]
@@ -109,13 +129,7 @@ class ReifiedMarkerScanTest {
             """
             package kettle.sample
 
-            import kotlin.reflect.typeOf
-
             inline fun <reified T> isInstance(x: Any?): Boolean = x is T
-
-            inline fun <reified T> typeName(): String = typeOf<T>().toString()
-
-            inline fun <reified T> viaTypeOf(): String = typeName<T>()
 
             inline fun <reified T> viaNestedArgument(x: Any?): Boolean = isInstance<List<T>>(x)
 
@@ -130,11 +144,37 @@ class ReifiedMarkerScanTest {
             inline fun <reified T> viaRegeneratedLambda(x: Any?): Boolean = checkedLater<T>(x)
             """,
         )
-        verdicts["viaTypeOf"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaNestedArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaNullableArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaOtherModule"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaRegeneratedLambda"]?.simple shouldEqual false
+    }
+
+    @Test
+    fun `typeOf reached through a same-module reified function is simple and names the caller's parameters`() {
+        val names = typeOfNames(
+            """
+            package kettle.sample
+
+            import kotlin.reflect.typeOf
+
+            inline fun <reified U> typeName(): String = typeOf<U>().toString()
+
+            inline fun <reified K, reified V> pairName(): String = typeOf<Map<K, V?>>().toString()
+
+            inline fun <reified T> viaTypeOf(): String = typeName<T>()
+
+            inline fun <reified T> viaListArgument(): String = typeName<List<T>>()
+
+            inline fun <reified T> twoLevels(): String = viaListArgument<T?>()
+
+            inline fun <reified A, reified B> swapped(x: Any?): String = if (x is A) pairName<B, List<A>>() else ""
+            """,
+        )
+        names["viaTypeOf"] shouldEqual TypeOfVerdict(simple = true, typeOfNames = ["T"])
+        names["viaListArgument"] shouldEqual TypeOfVerdict(simple = true, typeOfNames = ["T"])
+        names["twoLevels"] shouldEqual TypeOfVerdict(simple = true, typeOfNames = ["T"])
+        names["swapped"] shouldEqual TypeOfVerdict(simple = true, typeOfNames = ["B", "A"])
     }
 
     @Test
@@ -308,6 +348,10 @@ class ReifiedMarkerScanTest {
             inline fun <reified T> nestedLambda(x: Any?): () -> () -> Boolean = plainRun { plainRun { x is T } }
 
             inline fun <reified T> typeOfInside(): () -> String = plainRun { typeOf<T>().toString() }
+
+            inline fun <reified U> typeName(): String = typeOf<U>().toString()
+
+            inline fun <reified T> typeOfThroughCallee(): () -> String = plainRun { typeName<List<T>>() }
             """,
         )
         val refused = listOf(
@@ -317,6 +361,7 @@ class ReifiedMarkerScanTest {
             "nestedInInlined",
             "nestedLambda",
             "typeOfInside",
+            "typeOfThroughCallee",
         )
         for (name in refused) {
             withClue(name) { verdicts[name]?.simple shouldEqual false }
