@@ -108,18 +108,20 @@ fixed; what Kettle can still do is derive a different method.
   and `isInstance` otherwise, as kotlinc's own inlining does. A cast or class reference to a type that mentions `T` only
   as a type argument (`as? List<T>`, `as? Array<T>`, `Array<T>::class`) leaves no marker, because kotlinc uses the
   erased class; both modes treat such a function as an ordinary generic function.
-- When the body of a static, non-suspend function asks for `typeOf<T>()` (directly, or `typeOf<T?>()`,
+- When the body of a static function asks for `typeOf<T>()` (directly, or `typeOf<T?>()`,
   `typeOf<List<T>>()`), Kettle derives a variant that takes `using KTypeOf[T]` from `kettle-runtime-reflect` in the
   place of the `ClassTag`; it erases to `kotlin.reflect.KType`. A consumer needs `kettle-runtime-reflect` on the
   classpath, and `-Yexplicit-nulls` to ask for a nullable `T`. In plugin mode only a direct `typeOf` call is seen; a
   `typeOf` reached through another reified function is derived from a jar only. A `typeOf` held by a suspend lambda
   or another class that the function instantiates (the routing helpers of arrow-raise-ktor-server) is also derived
-  from a jar only: the class is cloned with the `KType` as an extra constructor argument.
+  from a jar only: the class is cloned with the `KType` as an extra constructor argument. A suspend function takes the
+  same variant, from a jar only, when every suspend call passes its own continuation, returns its result directly and
+  lies outside every `try` block.
 - A function with a Kotlin context parameter takes the same variants: the context parameters stay a leading `using`
   clause and the `ClassTag` or `KTypeOf` evidence follows the own parameters in a trailing `using` clause
   (arrow-raise-ktor-server's `raise`).
 - The whole function is still refused, on both front ends and before any other mapping, when it keeps a marker
-  that a `ClassTag` cannot answer: `typeOf` in a `suspend` function or in a member, member functions, a `vararg` parameter, a superclass generic in a
+  that a `ClassTag` cannot answer: `typeOf` in a member, member functions, a `vararg` parameter, a superclass generic in a
   type variable (Jackson's `TypeReference<T>`), a coroutine state machine that is not a plain suspend lambda, a
   `suspend` function that uses the result of a suspend call, a nullable is-check, and a singleton lambda
   reached by instantiation. These are deferred to a later `KType`-based design; they are not shown to be
