@@ -16,7 +16,7 @@ warning and a negative-control fixture, and is documented.
 | 242-02 | D1 `T` only inside a type argument (`as? List<T>`, `as? Array<T>`) | plugin | S-M | agent running (feat/plugin-typearg-mentions) |
 | 242-03 | IR `SuspendFunctionN` parameter has no class file: map to `FunctionN+1<..., Continuation<R>, Any?>` | plugin | M | next; must update the SC4 differential tests that pin the IR shape |
 | 242-04 | Plugin twins for the 10 jar-only `ifacedelegmeta-*` fixtures, `@JvmStatic` function in an object (koin), `kotlin.collections` supertype members | plugin (unverified) | S-M | next; tests first to find the real divergences |
-| 242-05 | D7 `when` with 3+ branches in an inlined lambda (switch heuristic) | plugin | S | PR #319 open; #313-#317 merged 2026-11-26 |
+| 242-05 | D7 `when` with 3+ branches in an inlined lambda (switch heuristic) | plugin | S | PR #319 open, CI green; #313-#317 merged 2026-11-26 |
 | 242-06 | D2 object expression or non-inlined lambda holding a marker | plugin | M-L | design after 242-02/05: accept simple bodies, or one shared post-codegen rewriter |
 | 242-07 | D3 `typeOf` held by a suspend lambda | plugin | L | after 242-06, same root |
 | 242-08 | D6 reified callee in another module, suspend callee, `crossinline` (arrow `ErrorHandlers.catch`) | plugin | M-L | after 242-06; first verify the jar side links and runs |
@@ -41,3 +41,4 @@ to the `$ct` clone but not the `invokevirtual`. Silent broken output, fix first.
 Arrow measurement 2026-11-26 on 3501183e1: 240 emitted, 3 refused (jar lanes: accumulateAll value class x1, respondOrRaise reified x2). Plugin-source lane adds ErrorHandlers.catch.
 respondOrRaise = suspend inline + typeOf + two tail suspend calls + try/catch. Blockers: reifiedClassVariantParams excludes suspend host with typeOf;
 AsmClassFacts.suspendCallsOnlyInTailPosition accepts one tail call. Red fixture draft PR #323. Size M, needs a rule for replaying inline-suspend bodies.
+PR #325 (2026-11-26): jar replays suspend typeOf hosts whose every suspension point passes the host continuation, never stores it, returns the result and sits outside try ranges. Real respondOrRaise fails all of these and stays refused (needs a per-variant state machine, decision respondorraise-state-machine). Plugin IR scan still accepts one tail call only.
