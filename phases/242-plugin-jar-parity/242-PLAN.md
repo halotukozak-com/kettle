@@ -37,3 +37,7 @@ even as a plain if/else-if chain; no switch in bytecode, skip reason not surface
 Object expressions: PR #320 (plugin accepts interface-only objects with simple operators). Jar-side bug found there: host calling a member
 of the object (`object { fun test() = x is T }.test()`) derives but throws VerifyError at call time; the rewriter retargets `new`/`<init>`
 to the `$ct` clone but not the `invokevirtual`. Silent broken output, fix first. Slice 242-11.
+
+Arrow measurement 2026-11-26 on 3501183e1: 240 emitted, 3 refused (jar lanes: accumulateAll value class x1, respondOrRaise reified x2). Plugin-source lane adds ErrorHandlers.catch.
+respondOrRaise = suspend inline + typeOf + two tail suspend calls + try/catch. Blockers: reifiedClassVariantParams excludes suspend host with typeOf;
+AsmClassFacts.suspendCallsOnlyInTailPosition accepts one tail call. Red fixture draft PR #323. Size M, needs a rule for replaying inline-suspend bodies.
