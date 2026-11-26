@@ -1,6 +1,6 @@
 package kettle.consumer.safecast
 
-import kettle.sample.{Animal, Cat, Dog, instance}
+import kettle.sample.{Animal, Cat, Dog, instance, kindOf, kotlinDirect, labelOf}
 
 object Consumer {
   def run: String = {
@@ -8,12 +8,16 @@ object Consumer {
     val cats = instance[Animal, Cat]()
     val rex = new Dog("rex")
     val tom = new Cat("tom")
-    List(
+    val fromScala = List(
       dogs.getOrModify(rex).toString,
       dogs.getOrModify(tom).toString,
       cats.getOrModify(tom).toString,
       cats.getOrModify(null).toString,
-      dogs.reverseGet(rex).toString
+      dogs.reverseGet(rex).toString,
+      kindOf[Dog]().test(rex).toString,
+      kindOf[Dog]().test(tom).toString,
+      labelOf[Cat]().toString
     ).mkString(",")
+    fromScala + "|" + kotlinDirect()
   }
 }
