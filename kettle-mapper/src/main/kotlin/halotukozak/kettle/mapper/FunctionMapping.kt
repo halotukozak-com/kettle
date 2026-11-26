@@ -59,7 +59,7 @@ internal fun KFunctionDecl.bridgesPosition(type: KTypeRef, ownerIsValueClass: Bo
  * without a vararg.
  */
 private fun KFunctionDecl.nonGenericValueClassBridgeable(ownerIsValueClass: Boolean): Boolean =
-    genericValueClassBridgeable(ownerIsValueClass) ||
+    (!isAbstract && genericValueClassBridgeable(ownerIsValueClass)) ||
         if (ownerIsValueClass) {
             !isSuspend && !isAbstract && valueParameters.none { it.isVararg }
         } else {
@@ -149,15 +149,12 @@ internal val KTypeRef.bridgedUnderlying: Scala3TypeRef?
  * True when a generic value class at this position is representable: a non-null one is bridged where the
  * function shape allows it, a nullable one only when it stays boxed, which needs no bridge and so also holds
  * for a suspend function and one with defaulted parameters; anything else erases and is refused. An abstract
- * member is refused in both cases: its real name is mangled and nothing backs it. A member of a value class
- * is backed only in the bridged case, never in the nullable boxed one.
+ * member is bridged only in the non-null case (see [genericValueClassBridgeable]); the nullable boxed one stays
+ * refused. A member of a value class is backed only in the bridged case, never in the nullable boxed one.
  */
 internal fun KFunctionDecl.representsGenericValueClass(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
-    !isAbstract &&
-        (
-            (type.isBoxedGenericValueClass && !ownerIsValueClass) ||
-                (genericValueClassBridgeable(ownerIsValueClass) && !type.isNullable)
-        )
+    (type.isBoxedGenericValueClass && !ownerIsValueClass && !isAbstract) ||
+        (genericValueClassBridgeable(ownerIsValueClass) && !type.isNullable)
 
 /**
  * [representsGenericValueClass] for a return position, which additionally bridges a nullable generic value class
@@ -165,16 +162,21 @@ internal fun KFunctionDecl.representsGenericValueClass(type: KTypeRef, ownerIsVa
  */
 internal fun KFunctionDecl.representsGenericValueClassReturn(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
     representsGenericValueClass(type, ownerIsValueClass) ||
-        (!ownerIsValueClass && genericValueClassBridgeable(false) && type.isNullableBridgedGenericValueClass)
+        (
+            !ownerIsValueClass && !isAbstract && genericValueClassBridgeable(false) &&
+                type.isNullableBridgedGenericValueClass
+        )
 
 /**
  * True when a bridged generic value class position can be backed for this function shape. A vararg beside it is
  * fine for a function with a facade forwarder, which rebuilds the host array from the repeated `Seq` parameter;
- * a member of a value class has no such forwarder and keeps refusing it.
+ * a member of a value class has no such forwarder and keeps refusing it. An abstract member is bridged by
+ * the interface itself (a typed default method over the real mangled one, and the reverse for a Scala
+ * implementor), which covers neither a receiver, a context parameter nor a vararg.
  */
-internal fun KFunctionDecl.genericValueClassBridgeable(ownerIsValueClass: Boolean): Boolean =
-    !isSuspend && !isAbstract &&
-        valueParameters.none { it.hasDefault || (it.isVararg && ownerIsValueClass) }
+internal fun KFunctionDecl.genericValueClassBridgeable(ownerIsValueClass: Boolean): Boolean = !isSuspend &&
+    valueParameters.none { it.hasDefault || (it.isVararg && (ownerIsValueClass || isAbstract)) } &&
+    (!isAbstract || (extensionReceiver == null && contextParameters.isEmpty()))
 
 /**
  * Maps one Kotlin function to one or more [Scala3DefDef]s -- the single shared mapping point for all three
