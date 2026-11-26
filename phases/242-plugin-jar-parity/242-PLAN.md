@@ -44,3 +44,11 @@ AsmClassFacts.suspendCallsOnlyInTailPosition accepts one tail call. Red fixture 
 PR #325 (2026-11-26): jar replays suspend typeOf hosts whose every suspension point passes the host continuation, never stores it, returns the result and sits outside try ranges. Real respondOrRaise fails all of these and stays refused (needs a per-variant state machine, decision respondorraise-state-machine). Plugin IR scan still accepts one tail call only.
 
 Arrow measurement 2026-11-26 18:57 on main after #324-#327: 318 emitted, 3 refused (was 6). Left: respondOrRaise x2 (jar, intended negative, decision respondorraise-state-machine a) and plugin-source Effect.catch ErrorHandlers.kt:88 (suspend crossinline, plugin mode). Next: 242-09 census.
+
+Census 2026-11-26 (scratchpad parity/CENSUS.md, docs PR #329): closed D1a D2a D2d D3b D4 D5 D6c D7a D9 D10; by design D3/D6b (suspend lambda), D2e (crossinline callee), D6a (other-module reified callee); both refuse D3d, D2c.
+Still open in plugin mode (jar derives), new slices:
+| 242-12 | D1b typeOf reached through another reified function (followDelegation nested.typeOfParameters) | plugin | S-M | agent |
+| 242-13 | D7b when on 3+ constants in inlined lambda/object (MIN_SWITCH_BRANCHES older than jar switch replay) | plugin | S | agent |
+| 242-14 | D2b object expression whose member the host calls (markObjectMemberUse; jar fixed in #322) | plugin | M | agent |
+| 242-15 | D3c suspend reified host with 2+ tail calls (suspendCallsOnlyInTail; port the #325 four-condition rule) | plugin | M | agent |
+| 242-16 | Map<String, *> / MutableMap<String, *> derives as java.util.Map[String] (trailing star dropped), both modes | both | S | agent |
