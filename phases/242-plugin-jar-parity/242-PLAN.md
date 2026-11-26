@@ -42,3 +42,5 @@ Arrow measurement 2026-11-26 on 3501183e1: 240 emitted, 3 refused (jar lanes: ac
 respondOrRaise = suspend inline + typeOf + two tail suspend calls + try/catch. Blockers: reifiedClassVariantParams excludes suspend host with typeOf;
 AsmClassFacts.suspendCallsOnlyInTailPosition accepts one tail call. Red fixture draft PR #323. Size M, needs a rule for replaying inline-suspend bodies.
 PR #325 (2026-11-26): jar replays suspend typeOf hosts whose every suspension point passes the host continuation, never stores it, returns the result and sits outside try ranges. Real respondOrRaise fails all of these and stays refused (needs a per-variant state machine, decision respondorraise-state-machine). Plugin IR scan still accepts one tail call only.
+
+Arrow measurement 2026-11-26 18:57 on main after #324-#327: 318 emitted, 3 refused (was 6). Left: respondOrRaise x2 (jar, intended negative, decision respondorraise-state-machine a) and plugin-source Effect.catch ErrorHandlers.kt:88 (suspend crossinline, plugin mode). Next: 242-09 census.
