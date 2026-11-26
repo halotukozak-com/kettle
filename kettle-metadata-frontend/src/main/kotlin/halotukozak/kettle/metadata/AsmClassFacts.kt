@@ -9,6 +9,7 @@ import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.toNonEmptyOrNull
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
 import org.objectweb.asm.signature.SignatureReader
 import org.objectweb.asm.signature.SignatureVisitor
 import org.objectweb.asm.tree.AbstractInsnNode
@@ -79,7 +80,7 @@ internal object AsmClassFacts {
 
     /**
      * Whether every `reifiedOperationMarker` in the host method [jvmName]`[descriptor]` is an is-check, as-cast
-     * or class-literal marker (kinds 3, 1, 4) and uses no `invokedynamic` other than string concatenation, in the
+     * or class-literal marker (kinds 3, 1, 4) and uses no `invokedynamic` other than string concatenation and a `typeSwitch` over classes, in the
      * host and in every `$default` sibling; `false` when the method is not in the class.
      *
      * A class of the host's own that the host instantiates (a regenerated object or crossinline lambda) must be
@@ -197,7 +198,7 @@ internal object AsmClassFacts {
         classBytes: (JvmInternalName) -> ByteArray?,
     ): Boolean = when (this) {
         is InvokeDynamicInsnNode -> {
-            isStringConcat()
+            isReplayable()
         }
 
         is TypeInsnNode -> {
@@ -304,8 +305,15 @@ internal object AsmClassFacts {
         return visitor.found
     }
 
-    private fun InvokeDynamicInsnNode.isStringConcat(): Boolean =
-        bsm.owner == STRING_CONCAT_FACTORY && bsmArgs.all { it is String || it is Int }
+    /**
+     * A string concatenation, or the `typeSwitch` over class labels kotlinc emits for a `when` with several `is`
+     * branches on a Java 21+ target.
+     */
+    private fun InvokeDynamicInsnNode.isReplayable(): Boolean = when (bsm.owner) {
+        STRING_CONCAT_FACTORY -> bsmArgs.all { it is String || it is Int }
+        SWITCH_BOOTSTRAPS -> bsm.name == TYPE_SWITCH && bsmArgs.all { it is Type && it.sort == Type.OBJECT }
+        else -> false
+    }
 
     private fun MethodInsnNode.isReifiedMarker(): Boolean = owner == INTRINSICS && name == REIFIED_MARKER
 
@@ -339,6 +347,8 @@ internal object AsmClassFacts {
 
     private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
     private const val STRING_CONCAT_FACTORY = "java/lang/invoke/StringConcatFactory"
+    private const val SWITCH_BOOTSTRAPS = "java/lang/runtime/SwitchBootstraps"
+    private const val TYPE_SWITCH = "typeSwitch"
     private const val REIFIED_MARKER = "reifiedOperationMarker"
     private const val INLINE_MARKER = "kotlin/jvm/internal/InlineMarker"
     private const val SUSPEND_DESCRIPTOR_TAIL = "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"

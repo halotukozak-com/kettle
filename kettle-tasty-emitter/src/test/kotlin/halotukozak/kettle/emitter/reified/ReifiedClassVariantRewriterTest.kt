@@ -876,6 +876,77 @@ class ReifiedClassVariantRewriterTest {
         facade.call("describe", 42, tag(String::class.java)) shouldEqual "got 42!"
     }
 
+    private val typeSwitchBootstrap = org.objectweb.asm.Handle(
+        org.objectweb.asm.Opcodes.H_INVOKESTATIC,
+        "java/lang/runtime/SwitchBootstraps",
+        "typeSwitch",
+        "(Ljava/lang/invoke/MethodHandles\$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;" +
+            "[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;",
+        false,
+    )
+
+    /** `when (x) { is String -> "s"; is <second> -> "i"; else -> "other" }` as kotlinc compiles it for Java 21+. */
+    private fun typeSwitching(second: String): Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("kind", "(Ljava/lang/Object;)Ljava/lang/String;") {
+            val string = Label()
+            val other = Label()
+            val fallback = Label()
+            markedIsCheck()
+            visitVarInsn(Opcode.ALOAD, 0)
+            visitInsn(Opcode.ICONST_0)
+            visitInvokeDynamicInsn(
+                NES("typeSwitch"),
+                Descriptor("(Ljava/lang/Object;I)I"),
+                typeSwitchBootstrap,
+                AsmType.getObjectType("java/lang/String"),
+                AsmType.getObjectType(second),
+            )
+            visitTableSwitchInsn(0, 1, fallback, string, other)
+            visitLabel(string)
+            visitLdcInsn("s")
+            visitInsn(Opcode.ARETURN)
+            visitLabel(other)
+            visitLdcInsn("i")
+            visitInsn(Opcode.ARETURN)
+            visitLabel(fallback)
+            visitLdcInsn("other")
+            visitInsn(Opcode.ARETURN)
+        }
+
+    @Test
+    fun `a typeSwitch invokedynamic and its tableswitch are replayed`() {
+        val result = rewrite(
+            hostWith(typeSwitching("java/lang/Integer")),
+            "kind",
+            "(Ljava/lang/Object;)Ljava/lang/String;",
+            "T",
+        )
+        result.shouldBeInstanceOf<Ok>()
+        val facade = loadFacade(
+            "kind",
+            "(Ljava/lang/Object;Lscala/reflect/ClassTag;)Ljava/lang/String;",
+            result.ops,
+            Opcode.ARETURN,
+        )
+
+        facade.call("kind", "a", tag(String::class.java)) shouldEqual "s"
+        facade.call("kind", 2, tag(String::class.java)) shouldEqual "i"
+        facade.call("kind", 3L, tag(String::class.java)) shouldEqual "other"
+    }
+
+    @Test
+    fun `a typeSwitch over a non-public class of the input is refused`() {
+        val result = rewrite(
+            hostWith(typeSwitching("kettle/sample/Other")),
+            "kind",
+            "(Ljava/lang/Object;)Ljava/lang/String;",
+            "T",
+            hostClassBytes = { emptyClass(AccessFlag(0)) },
+        )
+        result.shouldBeInstanceOf<Skip>()
+        result.reason shouldContain "typeSwitch"
+    }
+
     @Test
     fun `a lambda invokedynamic is still refused`() {
         val result = rewrite(hostWith(withLambda), "supplier", "()Ljava/lang/Object;", "T")
