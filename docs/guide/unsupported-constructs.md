@@ -98,8 +98,11 @@ fixed; what Kettle can still do is derive a different method.
   `Reflection.instance`, a `Prism` whose `getOrModify` uses `as?`) when its supertypes are interfaces, its body
   uses only `is`, `!is`, `as`, `as?` and class literals of `T`, reaches only public or internal members outside
   itself, and the function returns or passes the object as one of its interfaces without calling its members. A
-  lambda of a non-inline function, a `noinline` or `crossinline` parameter (arrow-core's two
-  `Effect.catch`/`EagerEffect.catch` overloads), an object expression outside those rules (a superclass, `typeOf`,
+  non-suspend lambda that kotlinc compiles into a class of the function's own, because it is passed to a non-inline
+  function or a `noinline` parameter or kept as a value (arrow-core's `EagerEffect.catch`), derives in plugin mode
+  under the same rules, and may also delegate to an inline reified function as above. A lambda passed to a
+  `crossinline` parameter or converted to a SAM interface, a suspend lambda (arrow-core's `Effect.catch`), a lambda
+  nested in an inlined lambda, an object expression outside those rules (a superclass, `typeOf`,
   a nested lambda or object, a suspend member, a default value), delegation to a reified function from another
   module, delegation that passes `List<T>` or `T?`, and a lambda or object holding a `when` with three or more
   branches (which may compile to a switch the rewrite cannot replay) stay refused in plugin mode; derived-jar mode

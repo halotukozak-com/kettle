@@ -257,6 +257,73 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `a lambda compiled into a class of the host's own is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            fun <R> plainRun(f: () -> R): () -> R = f
+
+            inline fun <R> keep(noinline f: () -> R): () -> R = f
+
+            inline fun <reified T> isInstance(x: Any?): Boolean = x is T
+
+            inline fun <reified T> viaPlain(x: Any?): () -> Boolean = plainRun { x is T }
+
+            inline fun <reified T> viaNoinline(x: Any?): () -> Boolean = keep { isInstance<T>(x) }
+
+            inline fun <reified T : Throwable, A> (() -> A).catching(crossinline recover: (T) -> A): () -> A =
+                { try { this() } catch (t: Throwable) { if (t is T) recover(t) else throw t } }
+            """,
+        )
+        verdicts["viaPlain"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["viaNoinline"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["catching"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
+
+    @Test
+    fun `a lambda kotlinc regenerates or runs as a coroutine stays unclassifiable`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            import kotlin.reflect.typeOf
+
+            fun <R> plainRun(f: () -> R): () -> R = f
+
+            fun <R> suspendRun(f: suspend () -> R): suspend () -> R = f
+
+            inline fun <R> inlineRun(f: () -> R): R = f()
+
+            inline fun <R> splitRun(crossinline f: () -> R): R = Runnable { f() }.let { f() }
+
+            inline fun <reified T> viaCrossinline(x: Any?): Boolean = splitRun { x is T }
+
+            inline fun <reified T> viaSam(x: Any?): Runnable = Runnable { check(x is T) }
+
+            inline fun <reified T> viaSuspend(x: Any?): suspend () -> Boolean = suspendRun { x is T }
+
+            inline fun <reified T> nestedInInlined(x: Any?): () -> Boolean = inlineRun { plainRun { x is T } }
+
+            inline fun <reified T> nestedLambda(x: Any?): () -> () -> Boolean = plainRun { plainRun { x is T } }
+
+            inline fun <reified T> typeOfInside(): () -> String = plainRun { typeOf<T>().toString() }
+            """,
+        )
+        val refused = listOf(
+            "viaCrossinline",
+            "viaSam",
+            "viaSuspend",
+            "nestedInInlined",
+            "nestedLambda",
+            "typeOfInside",
+        )
+        for (name in refused) {
+            withClue(name) { verdicts[name]?.simple shouldEqual false }
+        }
+    }
+
+    @Test
     fun `a when inside an inlined lambda is unclassifiable only when kotlinc compiles it to a switch`() {
         val verdicts = verdicts(
             """

@@ -1,7 +1,7 @@
 package kettle.consumer
 
-import kettle.sample.viaPlain
+import kettle.sample.viaCrossinline
 
 object UseVia {
-  def run: String = viaPlain[String]("a").toString
+  def run: String = viaCrossinline[String]("a").toString
 }
