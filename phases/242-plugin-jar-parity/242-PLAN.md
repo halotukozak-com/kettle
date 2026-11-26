@@ -33,3 +33,7 @@ Stay refused: superclass generic in T, private access, capturing suspend lambdas
 
 New jar-side gap (found in 242-05): derived-jar mode refuses a reified host with 2+ non-reified `is` checks after the reified one,
 even as a plain if/else-if chain; no switch in bytecode, skip reason not surfaced. Likely ReifiedClassVariantRewriter/AsmClassFacts. Slice 242-10.
+
+Object expressions: PR #320 (plugin accepts interface-only objects with simple operators). Jar-side bug found there: host calling a member
+of the object (`object { fun test() = x is T }.test()`) derives but throws VerifyError at call time; the rewriter retargets `new`/`<init>`
+to the `$ct` clone but not the `invokevirtual`. Silent broken output, fix first. Slice 242-11.
