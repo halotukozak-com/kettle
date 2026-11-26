@@ -810,12 +810,6 @@ internal class IrModuleExtractor {
         (classifierOrNull as? IrClassSymbol)?.owner?.classIdOrFail?.asString() == "kotlin/Any"
 
     /**
-     * Named distinctly from Kotlin's own `IrUtilsKt.isInterface(IrClass)` extension so an accidental
-     * import of that extension cannot silently shadow this one.
-     */
-    private fun IrType.isInterfaceType(): Boolean = classOrNull?.owner?.kind == ClassKind.INTERFACE
-
-    /**
      * Safe here: `IrGenerationExtension.generate` runs after IR construction is complete, and every symbol
      * in `sealedSubclasses` was bound during Fir2Ir.
      */
@@ -843,3 +837,9 @@ internal class IrModuleExtractor {
         else -> KVisibility.PUBLIC // local/synthetic/inherited visibilities: default conservatively
     }
 }
+
+/**
+ * Named distinctly from Kotlin's own `IrUtilsKt.isInterface(IrClass)` extension so an accidental
+ * import of that extension cannot silently shadow this one.
+ */
+internal fun IrType.isInterfaceType(): Boolean = classOrNull?.owner?.kind == ClassKind.INTERFACE

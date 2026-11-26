@@ -18,6 +18,7 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATIO
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SAFE_AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SWITCH_BOOTSTRAPS
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.classOfType
@@ -86,7 +87,8 @@ import org.objectweb.asm.Type as AsmType
  *
  * Calls to classes outside the input are accepted when [externalClassBytes] shows a public class declaring
  * the public member; it never makes a host or a multifile part resolvable. A string-concat `invokedynamic`
- * is replayed as is.
+ * and a `typeSwitch` over trusted or public classes (kotlinc's `when` with several `is` branches on a Java 21+
+ * target) are replayed as is, with the table and lookup switches that follow them.
  *
  * A try/catch block is replayed with its labels, so the exception table stays valid; a handler type must be a
  * platform, stdlib or public class. A reified marker inside a handler is an ordinary is-check on the caught value.
@@ -97,8 +99,7 @@ import org.objectweb.asm.Type as AsmType
  * The `needClassReification` calls kotlinc emits before such an instantiation are dropped.
  *
  * Anything outside the proven shapes (other marker kinds, unknown parameter names,
- * switches, any other `invokedynamic`, calls into non-public members) is refused with a reason instead of
- * rewritten.
+ * any other `invokedynamic`, calls into non-public members) is refused with a reason instead of rewritten.
  */
 internal object ReifiedClassVariantRewriter {
     sealed interface Result {
@@ -504,7 +505,10 @@ internal object ReifiedClassVariantRewriter {
                     add { it.visitTypeInsn(opcode, typeName) }
                 }
 
-                else -> add { it.visitTypeInsn(opcode, typeName) }
+                else -> {
+                    val target = cloner.retarget(typeName)
+                    add { it.visitTypeInsn(opcode, target) }
+                }
             }
         }
 
@@ -532,7 +536,9 @@ internal object ReifiedClassVariantRewriter {
                 !access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = true) ->
                     reject("reads or writes non-public field $owner.$name:$descriptor")
             }
-            add { it.visitFieldInsn(opcode, owner, name, descriptor) }
+            val target = cloner.retarget(owner)
+            val targetDescriptor = cloner.retarget(descriptor)
+            add { it.visitFieldInsn(opcode, target, name, targetDescriptor) }
         }
 
         override fun visitMethodInsn(
@@ -562,7 +568,9 @@ internal object ReifiedClassVariantRewriter {
                     reject("calls non-public target $owner.$name$descriptor")
             }
             if (opcode == Opcode.INVOKESTATIC) staticCalls += MethodRef(owner, name, descriptor)
-            add { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
+            val target = cloner.retarget(owner)
+            val targetDescriptor = cloner.retarget(descriptor)
+            add { it.visitMethodInsn(opcode, target, name, targetDescriptor, isInterface) }
         }
 
         /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
@@ -662,11 +670,22 @@ internal object ReifiedClassVariantRewriter {
         ) {
             val concat = bootstrapMethodHandle?.owner == STRING_CONCAT_FACTORY.toString() &&
                 bootstrapMethodArguments.all { it is String || it is Int }
-            if (concat) {
+            val labels = typeSwitchLabels(bootstrapMethodHandle, bootstrapMethodArguments)
+            if (concat || labels != null) {
+                labels?.firstOrNull { !access.isTrusted(it) && !access.isPublicClass(it) }?.let {
+                    reject("a typeSwitch label $it, which is neither a platform or stdlib class nor a public class")
+                }
                 add { it.visitInvokeDynamicInsn(name, descriptor, bootstrapMethodHandle, *bootstrapMethodArguments) }
             } else {
                 reject("invokedynamic $name$descriptor")
             }
+        }
+
+        /** The classes a `typeSwitch` bootstrap switches over, `null` for any other call or a non-class label. */
+        private fun typeSwitchLabels(handle: Handle?, arguments: Array<out Any?>): List<JvmInternalName>? {
+            if (handle?.owner != SWITCH_BOOTSTRAPS.toString() || handle.name != "typeSwitch") return null
+            val types = arguments.filterIsInstance<AsmType>().filter { it.sort == AsmType.OBJECT }
+            return types.takeIf { it.size == arguments.size }?.map { JvmInternalName(it.internalName) }
         }
 
         override fun visitMultiANewArrayInsn(descriptor: Descriptor, numDimensions: Int) =
@@ -677,13 +696,13 @@ internal object ReifiedClassVariantRewriter {
             max: Int,
             dflt: Label,
             vararg labels: Label
-        ) = reject("tableswitch")
+        ) = add { it.visitTableSwitchInsn(min, max, dflt, *labels) }
 
         override fun visitLookupSwitchInsn(
             dflt: Label,
             keys: IntArray?,
             labels: Array<Label>?
-        ) = reject("lookupswitch")
+        ) = add { it.visitLookupSwitchInsn(dflt, keys, labels) }
 
         override fun visitLineNumber(line: Int, start: Label) {}
 

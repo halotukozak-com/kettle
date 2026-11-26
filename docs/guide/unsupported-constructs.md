@@ -94,13 +94,16 @@ fixed; what Kettle can still do is derive a different method.
   function (`flatMap { it is B }`) counts as part of the body, because kotlinc inlines that lambda. So does a call
   that delegates to another inline reified function of the same module (arrow-core's `Either.catchOrThrow`, which
   calls `catch<T, _, _>(f, ::Right, ::Left)`): the callee body is checked by the same rules, with its reified
-  parameters bound to the caller's. A lambda of a non-inline function, a `noinline` or `crossinline` parameter
-  (arrow-core's two `Effect.catch`/`EagerEffect.catch` overloads), an object expression, delegation to a reified
-  function from another module, delegation that passes `List<T>` or `T?`, and a lambda holding a `when` with three
-  or more branches (which may compile to a switch the rewrite cannot replay) stay refused in plugin mode;
-  derived-jar mode reads the compiled bytes and decides those exactly. An object expression whose method holds `as?` (arrow-optics-reflect's
-  `Reflection.instance`, a `Prism` over a reified subtype) is therefore derived from a jar only; the same body
-  as a direct host or inside an inlined lambda derives in both modes. A cast to `T?` (`as T?`, `as? T?`) and an
+  parameters bound to the caller's. An object expression derives in plugin mode too (arrow-optics-reflect's
+  `Reflection.instance`, a `Prism` whose `getOrModify` uses `as?`) when its supertypes are interfaces, its body
+  uses only `is`, `!is`, `as`, `as?` and class literals of `T`, reaches only public or internal members outside
+  itself, and the function returns or passes the object as one of its interfaces without calling its members. A
+  lambda of a non-inline function, a `noinline` or `crossinline` parameter (arrow-core's two
+  `Effect.catch`/`EagerEffect.catch` overloads), an object expression outside those rules (a superclass, `typeOf`,
+  a nested lambda or object, a suspend member, a default value), delegation to a reified function from another
+  module, delegation that passes `List<T>` or `T?`, and a lambda or object holding a `when` with three or more
+  branches (which may compile to a switch the rewrite cannot replay) stay refused in plugin mode; derived-jar mode
+  reads the compiled bytes and decides those exactly. A cast to `T?` (`as T?`, `as? T?`) and an
   is-check against `T?` (`x is T?`, `x !is T?`, a `when` branch) derive; the nullable is-check answers true for null
   and `isInstance` otherwise, as kotlinc's own inlining does. A cast or class reference to a type that mentions `T` only
   as a type argument (`as? List<T>`, `as? Array<T>`, `Array<T>::class`) leaves no marker, because kotlinc uses the

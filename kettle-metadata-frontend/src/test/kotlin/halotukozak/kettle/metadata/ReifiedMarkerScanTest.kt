@@ -13,6 +13,7 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Handle
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
 
 private const val HOST = "kettle/scan/Host"
 private const val ID_DESC = "(Ljava/lang/Object;)Ljava/lang/Object;"
@@ -110,7 +111,11 @@ private fun MethodVisitor.namedMarkersThenReturnArgument(vararg markers: Pair<In
     visitEnd()
 }
 
-private fun MethodVisitor.markerThenIndy(bootstrapOwner: String, bootstrapName: String) {
+private fun MethodVisitor.markerThenIndy(
+    bootstrapOwner: String,
+    bootstrapName: String,
+    bootstrapArguments: List<Any> = ["\u0001!"],
+) {
     visitCode()
     visitVarInsn(Opcodes.ALOAD, 0)
     callMarker(3)
@@ -126,7 +131,7 @@ private fun MethodVisitor.markerThenIndy(bootstrapOwner: String, bootstrapName: 
             "(Ljava/lang/invoke/MethodHandles\$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;",
             false,
         ),
-        "\u0001!",
+        *bootstrapArguments.toTypedArray(),
     )
     visitInsn(Opcodes.ARETURN)
     visitMaxs(2, 1)
@@ -587,6 +592,16 @@ class ReifiedMarkerScanTest {
         }
 
         AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("describe"), Descriptor(ID_DESC)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a typeSwitch invokedynamic over classes keeps a host simple`() {
+        val labels = [Type.getObjectType("java/lang/String"), Type.getObjectType("java/lang/Integer")]
+        val bytes = hostClass {
+            staticMethod("kind") { markerThenIndy("java/lang/runtime/SwitchBootstraps", "typeSwitch", labels) }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("kind"), Descriptor(ID_DESC)).shouldBeTrue()
     }
 
     @Test

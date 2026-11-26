@@ -2,15 +2,22 @@ package halotukozak.kettle.plugin.ir
 
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithVisibility
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrCallableReference
 import org.jetbrains.kotlin.ir.expressions.IrClassReference
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrFieldAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
 import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
@@ -22,9 +29,12 @@ import org.jetbrains.kotlin.ir.expressions.IrWhen
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.isAny
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.typeOrNull
+import org.jetbrains.kotlin.ir.util.isAnonymousObject
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
@@ -51,10 +61,15 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  * to another inline reified function of the same module is followed into its body, which kotlinc inlines: each of
  * the callee's reified parameters must receive either a type that does not mention the caller's reified parameters
  * or exactly one of them, and the callee body must itself be simple under the inlined-lambda rules and reach no
- * `typeOf`. Anything the scan cannot classify from IR (a reified callee whose body is not visible, is suspend or
- * reaches `typeOf`; a lambda that is not inlined or an object expression, which kotlinc may regenerate; a `when`
- * inside an inlined lambda comparing against three or more Int-like, String or enum constants, which compiles to a
- * switch the rewrite cannot replay) answers `false`.
+ * `typeOf`. An object expression is part of the body when the post-compile clone of its class can rebuild it: its
+ * supertypes are interfaces, and its body holds only the simple operators above, no `typeOf` or reified callee, no
+ * nested object, non-inlined lambda, callable reference, local function, suspend function or default value, and
+ * reaches only public or internal members outside itself; the host holds it only as a supertype, never calling a
+ * member of the object's own class or keeping it in a variable of that class. Anything the scan cannot classify from IR (a reified
+ * callee whose body is not visible, is suspend or reaches `typeOf`; a lambda that is not inlined or another object
+ * expression, which kotlinc may regenerate; a `when` inside an inlined lambda or an object expression comparing
+ * against three or more Int-like, String or enum constants, which compiles to a switch the rewrite cannot replay)
+ * answers `false`.
  */
 internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
     get() = reifiedUseScan()?.let {
@@ -97,6 +112,7 @@ private class ReifiedUseScan(
     val typeOfParameters = linkedSetOf<IrTypeParameterSymbol>()
 
     private val inlinedLambdas = mutableSetOf<IrFunctionExpression>()
+    private var objectExpression: IrClass? = null
     private var inlinedLambdaDepth = if (inlinedBody) 1 else 0
     private var suspendCalls = 0
 
@@ -129,11 +145,19 @@ private class ReifiedUseScan(
             callee.kotlinFqName == TYPE_OF -> expression.firstTypeArgument()?.let { argument ->
                 val mentioned = argument.reifiedMentions()
                 found = found || mentioned.isNotEmpty()
-                typeOfParameters += mentioned
+                if (objectExpression == null) {
+                    typeOfParameters += mentioned
+                } else {
+                    markUnclassifiable(mentioned.isNotEmpty())
+                }
             }
+
+            callee.hasReifiedTypeParameter && objectExpression != null -> markReifiedCallee(true)
 
             callee.hasReifiedTypeParameter -> followDelegation(expression, callee)
         }
+        markUnreachable(callee)
+        markObjectMemberUse(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
         if (expression.symbol.owner.isSuspend) suspendCalls++
         return super.visitCall(expression)
@@ -141,12 +165,24 @@ private class ReifiedUseScan(
 
     override fun visitConstructorCall(expression: IrConstructorCall): IrExpression {
         markReifiedCallee(expression.symbol.owner.hasReifiedTypeParameter)
+        markUnreachable(expression.symbol.owner)
         return super.visitConstructorCall(expression)
     }
 
     override fun visitFunctionReference(expression: IrFunctionReference): IrExpression {
         markReifiedCallee(expression.symbol.owner.hasReifiedTypeParameter)
         return super.visitFunctionReference(expression)
+    }
+
+    override fun visitCallableReference(expression: IrCallableReference<*>): IrExpression {
+        markUnclassifiable(objectExpression != null)
+        return super.visitCallableReference(expression)
+    }
+
+    override fun visitFieldAccess(expression: IrFieldAccessExpression): IrExpression {
+        markUnreachable(expression.symbol.owner)
+        markObjectMemberUse(expression.symbol.owner)
+        return super.visitFieldAccess(expression)
     }
 
     override fun visitFunctionExpression(expression: IrFunctionExpression): IrExpression {
@@ -163,17 +199,22 @@ private class ReifiedUseScan(
     }
 
     override fun visitWhen(expression: IrWhen): IrExpression {
-        if (inlinedLambdaDepth > 0 &&
-            expression.branches.sumOf { it.condition.switchConstants() } >= MIN_SWITCH_BRANCHES
-        ) {
-            unclassifiable = true
-        }
+        val mayBeSwitch = inlinedLambdaDepth > 0 || objectExpression != null
+        markUnclassifiable(
+            mayBeSwitch && expression.branches.sumOf { it.condition.switchConstants() } >= MIN_SWITCH_BRANCHES,
+        )
         return super.visitWhen(expression)
     }
 
     override fun visitClass(declaration: IrClass): IrStatement {
-        unclassifiable = true
-        return super.visitClass(declaration)
+        markUnclassifiable(objectExpression != null || !declaration.isClonableObjectExpression)
+        val outer = objectExpression
+        objectExpression = declaration
+        try {
+            return super.visitClass(declaration)
+        } finally {
+            objectExpression = outer
+        }
     }
 
     /**
@@ -194,6 +235,53 @@ private class ReifiedUseScan(
     private val IrExpression?.isSwitchConstant: Boolean
         get() = this is IrGetEnumValue ||
             this?.constantValue().let { it is Int || it is Char || it is Short || it is Byte || it is String }
+
+    override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement {
+        if (objectExpression != null) {
+            val local = declaration.parent !is IrClass &&
+                declaration.origin != IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA
+            markUnclassifiable(
+                local || declaration.isSuspend || declaration.regularParameters().any { it.defaultValue != null },
+            )
+        }
+        return super.visitSimpleFunction(declaration)
+    }
+
+    override fun visitVariable(declaration: IrVariable): IrStatement {
+        val objectClass = declaration.type.classOrNull?.owner
+        markUnclassifiable(objectClass?.isAnonymousObject == true)
+        return super.visitVariable(declaration)
+    }
+
+    private val IrClass.isClonableObjectExpression: Boolean
+        get() = isAnonymousObject && superTypes.all { it.isAny() || it.isInterfaceType() }
+
+    /**
+     * Inside an object expression, the clone copies the class body into another class, which reaches a member
+     * declared outside the object only when the JVM sees it public: Kotlin public or internal, in such classes.
+     */
+    private fun markUnreachable(target: IrDeclarationWithVisibility) {
+        val container = objectExpression ?: return
+        if (target.isInside(container)) return
+        markUnclassifiable(!target.isJvmPublic || target.parentClasses().any { !it.isJvmPublic })
+    }
+
+    /**
+     * The host's rewrite redirects only the instantiation of an object expression to its clone, so the host may
+     * hold the object only as one of its supertypes: no member call or field access on the object's own class.
+     */
+    private fun markObjectMemberUse(target: IrDeclaration) {
+        if (objectExpression == null) markUnclassifiable((target.parent as? IrClass)?.isAnonymousObject == true)
+    }
+
+    private fun IrDeclarationWithVisibility.isInside(container: IrClass): Boolean =
+        generateSequence(parent) { (it as? IrDeclaration)?.parent }.any { it == container }
+
+    private fun IrDeclarationWithVisibility.parentClasses(): Sequence<IrClass> =
+        generateSequence(parent as? IrClass) { it.parent as? IrClass }
+
+    private val IrDeclarationWithVisibility.isJvmPublic: Boolean
+        get() = visibility == DescriptorVisibilities.PUBLIC || visibility == DescriptorVisibilities.INTERNAL
 
     private fun IrCall.inlinedLambdaArguments(): List<IrFunctionExpression> {
         if (!symbol.owner.isInline) return emptyList()
@@ -237,7 +325,11 @@ private class ReifiedUseScan(
 
     private fun markReifiedCallee(reifiedCallee: Boolean) {
         found = found || reifiedCallee
-        unclassifiable = unclassifiable || reifiedCallee
+        markUnclassifiable(reifiedCallee)
+    }
+
+    private fun markUnclassifiable(condition: Boolean) {
+        unclassifiable = unclassifiable || condition
     }
 
     private companion object {

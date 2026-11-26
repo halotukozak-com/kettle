@@ -138,6 +138,125 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `an object expression with interface supertypes and simple operators is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            interface Matcher<A> {
+                fun matches(value: Any?): Boolean
+
+                fun cast(value: Any?): A
+            }
+
+            inline fun <reified T> matcher(): Matcher<T> = object : Matcher<T> {
+                override fun matches(value: Any?): Boolean = value is T && value !is Unit
+
+                override fun cast(value: Any?): T = (value as? T) ?: value as T
+            }
+
+            inline fun <reified T : Any> named(): Any = object {
+                val label = T::class.simpleName
+
+                override fun toString(): String = label ?: "?"
+            }
+            """,
+        )
+        verdicts["matcher"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["named"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
+
+    @Test
+    fun `an object expression the post-compile clone cannot rebuild stays unclassifiable`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            import kotlin.reflect.typeOf
+
+            interface Check {
+                fun test(value: Any?): Boolean
+            }
+
+            abstract class TypeRef<A> : Check
+
+            open class Base : Check {
+                override fun test(value: Any?): Boolean = false
+            }
+
+            private fun hidden(value: Any?): Boolean = value != null
+
+            fun <R> plainRun(f: () -> R): R = f()
+
+            inline fun <reified T> memberCall(x: Any?): Boolean = object { fun test(): Boolean = x is T }.test()
+
+            inline fun <reified T> keptInVariable(): Check {
+                val check = object : Check {
+                    override fun test(value: Any?): Boolean = value is T
+                }
+                return check
+            }
+
+            inline fun <reified T> genericSuper(): Check = object : TypeRef<T>() {
+                override fun test(value: Any?): Boolean = value is T
+            }
+
+            inline fun <reified T> plainSuper(): Check = object : Base() {
+                override fun test(value: Any?): Boolean = value is T
+            }
+
+            private inline fun <reified T> privateCall(): Check = object : Check {
+                override fun test(value: Any?): Boolean = value is T && hidden(value)
+            }
+
+            inline fun <reified T> typeOfInside(): Check = object : Check {
+                override fun test(value: Any?): Boolean = value is T && typeOf<T>().isMarkedNullable
+            }
+
+            inline fun <reified T> lambdaInside(): Check = object : Check {
+                override fun test(value: Any?): Boolean = plainRun { value is T }
+            }
+
+            inline fun <reified T> nestedObject(): Check = object : Check {
+                override fun test(value: Any?): Boolean = object : Check {
+                    override fun test(value: Any?): Boolean = value is T
+                }.test(value)
+            }
+
+            inline fun <reified T> switchInside(): Check = object : Check {
+                override fun test(value: Any?): Boolean = when (value as? Int) {
+                    1 -> value is T
+                    2 -> true
+                    3 -> false
+                    else -> false
+                }
+            }
+
+            inline fun <reified T> defaultInside(): Check = object : Check {
+                fun probe(value: Any?, strict: Boolean = value is T): Boolean = strict
+
+                override fun test(value: Any?): Boolean = probe(value)
+            }
+            """,
+        )
+        val refused = listOf(
+            "memberCall",
+            "keptInVariable",
+            "genericSuper",
+            "plainSuper",
+            "privateCall",
+            "typeOfInside",
+            "lambdaInside",
+            "nestedObject",
+            "switchInside",
+            "defaultInside",
+        )
+        for (name in refused) {
+            withClue(name) { verdicts[name]?.simple shouldEqual false }
+        }
+    }
+
+    @Test
     fun `a when inside an inlined lambda is unclassifiable only when kotlinc compiles it to a switch`() {
         val verdicts = verdicts(
             """
