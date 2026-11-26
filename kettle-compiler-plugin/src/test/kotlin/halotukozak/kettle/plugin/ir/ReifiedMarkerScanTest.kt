@@ -160,10 +160,13 @@ class ReifiedMarkerScanTest {
 
                 override fun toString(): String = label ?: "?"
             }
+
+            inline fun <reified T> memberCall(x: Any?): Boolean = object { fun test(): Boolean = x is T }.test()
             """,
         )
         verdicts["matcher"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["named"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["memberCall"] shouldEqual Verdict(holdsMarker = true, simple = true)
     }
 
     @Test
@@ -187,8 +190,6 @@ class ReifiedMarkerScanTest {
             private fun hidden(value: Any?): Boolean = value != null
 
             fun <R> plainRun(f: () -> R): R = f()
-
-            inline fun <reified T> memberCall(x: Any?): Boolean = object { fun test(): Boolean = x is T }.test()
 
             inline fun <reified T> keptInVariable(): Check {
                 val check = object : Check {
@@ -240,7 +241,6 @@ class ReifiedMarkerScanTest {
             """,
         )
         val refused = listOf(
-            "memberCall",
             "keptInVariable",
             "genericSuper",
             "plainSuper",
