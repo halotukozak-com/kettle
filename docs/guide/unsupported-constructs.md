@@ -88,8 +88,10 @@ fixed; what Kettle can still do is derive a different method.
   Kettle derives a variant that takes `using ClassTag[T]` and rewrites the markers to read it. The rewrite covers
   bounded parameters, multi-file facades, `try`/`catch` bodies, marker-bearing anonymous classes and lambdas,
   default-valued parameters, and string concatenation; targets must be public on the classpath. A `suspend`
-  function takes the variant too when its body is a tail call to another suspend function (arrow-resilience's
-  `retry`); the tag clause follows the `Continuation` clause. When Kettle
+  function takes the variant too when every suspend call in its body is a tail call outside `try`, one or several
+  in `if`/`when` branches (arrow-resilience's `retry`); the tag clause follows the `Continuation` clause. A tail call
+  whose result kotlinc does not hand back unchanged (a `Unit`, `Nothing` or value-class result, an omitted default
+  argument, an inline suspend callee) is not one. When Kettle
   derives from Kotlin source (plugin mode), a type check inside a lambda passed to a plain parameter of an inline
   function (`flatMap { it is B }`) counts as part of the body, because kotlinc inlines that lambda. So does a call
   that delegates to another inline reified function of the same module (arrow-core's `Either.catchOrThrow`, which
@@ -118,7 +120,7 @@ fixed; what Kettle can still do is derive a different method.
   `typeOf` reached through another reified function is derived from a jar only. A `typeOf` held by a suspend lambda
   or another class that the function instantiates (the routing helpers of arrow-raise-ktor-server) is also derived
   from a jar only: the class is cloned with the `KType` as an extra constructor argument. A suspend function takes the
-  same variant, from a jar only, when every suspend call passes its own continuation, returns its result directly and
+  same variant, in both modes, when every suspend call passes its own continuation, returns its result directly and
   lies outside every `try` block.
 - A function with a Kotlin context parameter takes the same variants: the context parameters stay a leading `using`
   clause and the `ClassTag` or `KTypeOf` evidence follows the own parameters in a trailing `using` clause

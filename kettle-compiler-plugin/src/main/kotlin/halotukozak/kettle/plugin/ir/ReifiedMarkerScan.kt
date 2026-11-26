@@ -11,11 +11,11 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithVisibility
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
-import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrCallableReference
 import org.jetbrains.kotlin.ir.expressions.IrClassReference
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrContainerExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFieldAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
@@ -23,6 +23,7 @@ import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
 import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.expressions.IrReturn
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
+import org.jetbrains.kotlin.ir.expressions.IrTry
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.IrWhen
@@ -33,6 +34,8 @@ import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isAny
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.isAnonymousObject
 import org.jetbrains.kotlin.ir.util.kotlinFqName
@@ -68,6 +71,7 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  * member of the object's own class or keeping it in a variable of that class. A non-suspend lambda in the host body
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
  * or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
+ * A suspend host also needs every suspend call to be a plain tail call (`if`/`when` branches included) outside `try`.
  * Anything the scan cannot classify from IR (a reified
  * callee whose body is not visible, is suspend or reaches `typeOf`; a lambda passed to a `crossinline` parameter or
  * converted to a SAM type, a non-inlined lambda nested in an inlined lambda, a followed callee or a cloned class,
@@ -77,7 +81,7 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  */
 internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
     get() = reifiedUseScan()?.let {
-        it.found && !it.unclassifiable && (!isSuspend || it.suspendCallsOnlyInTail(this))
+        it.found && !it.unclassifiable && (!isSuspend || !it.suspendCallOutsideTail)
     } == true
 
 /**
@@ -91,17 +95,19 @@ internal val IrSimpleFunction.reifiedTypeOfParameterNames: List<NonEmptyString>
 private fun IrSimpleFunction.reifiedUseScan(): ReifiedUseScan? {
     val reified = typeParameters.filter { it.isReified }.map { it.symbol }.toSet()
     if (reified.isEmpty() || body == null) return null
-    val scan = ReifiedUseScan(reified)
+    val scan = ReifiedUseScan(reified, host = this)
     transformChildrenVoid(scan)
     return scan
 }
 
 /**
- * [inlinedBody] scans a delegation callee's body as kotlinc inlines it into the caller; [visiting] holds the callees
- * already being followed, so a cycle stays unclassifiable instead of looping.
+ * [host] is the scanned function, `null` for a delegation callee; [inlinedBody] scans a delegation callee's body as
+ * kotlinc inlines it into the caller; [visiting] holds the callees already being followed, so a cycle stays
+ * unclassifiable instead of looping.
  */
 private class ReifiedUseScan(
     private val reified: Set<IrTypeParameterSymbol>,
+    private val host: IrSimpleFunction? = null,
     inlinedBody: Boolean = false,
     private val visiting: Set<IrSimpleFunction> = emptySet(),
 ) : IrElementTransformerVoid() {
@@ -123,17 +129,56 @@ private class ReifiedUseScan(
     /** The object expression or the host-level lambda whose class the post-compile rewrite clones. */
     private var clonedScope: IrDeclaration? = null
     private var inlinedLambdaDepth = if (inlinedBody) 1 else 0
-    private var suspendCalls = 0
+    private var tryDepth = 0
+
+    /** Suspend calls whose value a `return` from [host] outside every `try` and inlined lambda hands back directly. */
+    private val tailCalls = mutableSetOf<IrCall>()
 
     /**
-     * A suspend host is rewritable only without a state machine: the body is `return <suspend call>` and holds no
-     * other suspend call, so nothing runs after the callee may have returned `COROUTINE_SUSPENDED`.
+     * A suspend host is rewritable only without a state machine, so every suspend call must be a tail call that kotlinc
+     * compiles to `call; areturn` with the host's own continuation: nothing may run after the callee returned
+     * `COROUTINE_SUSPENDED`, and no handler may expect a failure delivered on resumption.
      */
-    fun suspendCallsOnlyInTail(function: IrSimpleFunction): Boolean {
-        if (suspendCalls == 0) return true
-        val tail = ((function.body as? IrBlockBody)?.statements?.lastOrNull() as? IrReturn)?.value as? IrCall
-        return suspendCalls == 1 && tail?.symbol?.owner?.isSuspend == true
+    var suspendCallOutsideTail = false
+        private set
+
+    override fun visitReturn(expression: IrReturn): IrExpression {
+        if (expression.returnTargetSymbol == host?.symbol && tryDepth == 0 && inlinedLambdaDepth == 0) {
+            tailCalls += expression.value.returnedCalls()
+        }
+        return super.visitReturn(expression)
     }
+
+    override fun visitTry(aTry: IrTry): IrExpression {
+        tryDepth++
+        try {
+            return super.visitTry(aTry)
+        } finally {
+            tryDepth--
+        }
+    }
+
+    /** The calls whose result is the value of this expression, through `if`/`when` branches and plain blocks. */
+    private fun IrExpression.returnedCalls(): List<IrCall> = when (this) {
+        is IrCall -> [this]
+
+        is IrWhen -> branches.flatMap { it.result.returnedCalls() }
+
+        is IrContainerExpression ->
+            if (origin == null) (statements.lastOrNull() as? IrExpression)?.returnedCalls().orEmpty() else []
+
+        else -> []
+    }
+
+    /**
+     * kotlinc passes the host's continuation straight to the callee and returns its result unchanged only for a
+     * non-inline callee that takes every argument: an inline one is inlined with a placeholder continuation and an
+     * omitted argument routes the call through `$default`. A `Unit` result is popped and replaced by `Unit`, a
+     * `Nothing` result is followed by a throw, and a value class result is unboxed and boxed again.
+     */
+    private val IrCall.isPlainTailCall: Boolean
+        get() = this in tailCalls && !symbol.owner.isInline && arguments.none { it == null } && !type.isUnit() &&
+            !type.isNothing() && type.classOrNull?.owner?.isValue != true
 
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
         if (expression.typeOperand.classifierOrNull in reified && expression.operator != IrTypeOperator.IMPLICIT_CAST) {
@@ -172,7 +217,7 @@ private class ReifiedUseScan(
         markObjectMemberUse(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
         regeneratedLambdas += expression.crossinlineLambdaArguments()
-        if (expression.symbol.owner.isSuspend) suspendCalls++
+        if (callee.isSuspend && !expression.isPlainTailCall) suspendCallOutsideTail = true
         return super.visitCall(expression)
     }
 
@@ -333,7 +378,7 @@ private class ReifiedUseScan(
         callee.transformChildrenVoid(nested)
         found = found || nested.found
         unclassifiable = unclassifiable || nested.unclassifiable || nested.typeOfParameters.isNotEmpty()
-        suspendCalls += nested.suspendCalls
+        suspendCallOutsideTail = suspendCallOutsideTail || nested.suspendCallOutsideTail
     }
 
     /**
