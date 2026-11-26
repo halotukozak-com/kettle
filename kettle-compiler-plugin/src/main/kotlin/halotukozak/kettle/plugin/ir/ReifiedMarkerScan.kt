@@ -65,9 +65,13 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  * supertypes are interfaces, and its body holds only the simple operators above, no `typeOf` or reified callee, no
  * nested object, non-inlined lambda, callable reference, local function, suspend function or default value, and
  * reaches only public or internal members outside itself; the host holds it only as a supertype, never calling a
- * member of the object's own class or keeping it in a variable of that class. Anything the scan cannot classify from IR (a reified
- * callee whose body is not visible, is suspend or reaches `typeOf`; a lambda that is not inlined or another object
- * expression, which kotlinc may regenerate; a `when` inside an inlined lambda or an object expression comparing
+ * member of the object's own class or keeping it in a variable of that class. A non-suspend lambda in the host body
+ * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
+ * or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
+ * Anything the scan cannot classify from IR (a reified
+ * callee whose body is not visible, is suspend or reaches `typeOf`; a lambda passed to a `crossinline` parameter or
+ * converted to a SAM type, a non-inlined lambda nested in an inlined lambda, a followed callee or a cloned class,
+ * which kotlinc may regenerate; a `when` inside an inlined lambda or an object expression comparing
  * against three or more Int-like, String or enum constants, which compiles to a switch the rewrite cannot replay)
  * answers `false`.
  */
@@ -112,7 +116,12 @@ private class ReifiedUseScan(
     val typeOfParameters = linkedSetOf<IrTypeParameterSymbol>()
 
     private val inlinedLambdas = mutableSetOf<IrFunctionExpression>()
-    private var objectExpression: IrClass? = null
+
+    /** Lambdas kotlinc compiles into a class of another function's (a crossinline argument) or a SAM wrapper. */
+    private val regeneratedLambdas = mutableSetOf<IrFunctionExpression>()
+
+    /** The object expression or the host-level lambda whose class the post-compile rewrite clones. */
+    private var clonedScope: IrDeclaration? = null
     private var inlinedLambdaDepth = if (inlinedBody) 1 else 0
     private var suspendCalls = 0
 
@@ -131,6 +140,9 @@ private class ReifiedUseScan(
             found = true
             unclassifiable = unclassifiable || expression.operator !in SIMPLE_OPERATORS
         }
+        if (expression.operator == IrTypeOperator.SAM_CONVERSION) {
+            (expression.argument as? IrFunctionExpression)?.let { regeneratedLambdas += it }
+        }
         return super.visitTypeOperator(expression)
     }
 
@@ -145,20 +157,21 @@ private class ReifiedUseScan(
             callee.kotlinFqName == TYPE_OF -> expression.firstTypeArgument()?.let { argument ->
                 val mentioned = argument.reifiedMentions()
                 found = found || mentioned.isNotEmpty()
-                if (objectExpression == null) {
+                if (clonedScope == null) {
                     typeOfParameters += mentioned
                 } else {
                     markUnclassifiable(mentioned.isNotEmpty())
                 }
             }
 
-            callee.hasReifiedTypeParameter && objectExpression != null -> markReifiedCallee(true)
+            callee.hasReifiedTypeParameter && clonedScope is IrClass -> markReifiedCallee(true)
 
             callee.hasReifiedTypeParameter -> followDelegation(expression, callee)
         }
         markUnreachable(callee)
         markObjectMemberUse(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
+        regeneratedLambdas += expression.crossinlineLambdaArguments()
         if (expression.symbol.owner.isSuspend) suspendCalls++
         return super.visitCall(expression)
     }
@@ -175,7 +188,7 @@ private class ReifiedUseScan(
     }
 
     override fun visitCallableReference(expression: IrCallableReference<*>): IrExpression {
-        markUnclassifiable(objectExpression != null)
+        markUnclassifiable(clonedScope != null)
         return super.visitCallableReference(expression)
     }
 
@@ -186,20 +199,23 @@ private class ReifiedUseScan(
     }
 
     override fun visitFunctionExpression(expression: IrFunctionExpression): IrExpression {
-        if (expression !in inlinedLambdas) {
+        if (expression in inlinedLambdas) {
+            inlinedLambdaDepth++
+            try {
+                return super.visitFunctionExpression(expression)
+            } finally {
+                inlinedLambdaDepth--
+            }
+        }
+        if (clonedScope != null || inlinedLambdaDepth > 0 || expression in regeneratedLambdas) {
             unclassifiable = true
             return super.visitFunctionExpression(expression)
         }
-        inlinedLambdaDepth++
-        try {
-            return super.visitFunctionExpression(expression)
-        } finally {
-            inlinedLambdaDepth--
-        }
+        return inClonedScope(expression.function) { super.visitFunctionExpression(expression) }
     }
 
     override fun visitWhen(expression: IrWhen): IrExpression {
-        val mayBeSwitch = inlinedLambdaDepth > 0 || objectExpression != null
+        val mayBeSwitch = inlinedLambdaDepth > 0 || clonedScope != null
         markUnclassifiable(
             mayBeSwitch && expression.branches.sumOf { it.condition.switchConstants() } >= MIN_SWITCH_BRANCHES,
         )
@@ -207,13 +223,17 @@ private class ReifiedUseScan(
     }
 
     override fun visitClass(declaration: IrClass): IrStatement {
-        markUnclassifiable(objectExpression != null || !declaration.isClonableObjectExpression)
-        val outer = objectExpression
-        objectExpression = declaration
+        markUnclassifiable(clonedScope != null || !declaration.isClonableObjectExpression)
+        return inClonedScope(declaration) { super.visitClass(declaration) }
+    }
+
+    private inline fun <R> inClonedScope(scope: IrDeclaration, body: () -> R): R {
+        val outer = clonedScope
+        clonedScope = scope
         try {
-            return super.visitClass(declaration)
+            return body()
         } finally {
-            objectExpression = outer
+            clonedScope = outer
         }
     }
 
@@ -237,7 +257,7 @@ private class ReifiedUseScan(
             this?.constantValue().let { it is Int || it is Char || it is Short || it is Byte || it is String }
 
     override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement {
-        if (objectExpression != null) {
+        if (clonedScope != null) {
             val local = declaration.parent !is IrClass &&
                 declaration.origin != IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA
             markUnclassifiable(
@@ -257,11 +277,11 @@ private class ReifiedUseScan(
         get() = isAnonymousObject && superTypes.all { it.isAny() || it.isInterfaceType() }
 
     /**
-     * Inside an object expression, the clone copies the class body into another class, which reaches a member
-     * declared outside the object only when the JVM sees it public: Kotlin public or internal, in such classes.
+     * Inside an object expression or a host-level lambda, the clone copies the class body into another class, which
+     * reaches a member declared outside it only when the JVM sees it public: Kotlin public or internal, in such classes.
      */
     private fun markUnreachable(target: IrDeclarationWithVisibility) {
-        val container = objectExpression ?: return
+        val container = clonedScope ?: return
         if (target.isInside(container)) return
         markUnclassifiable(!target.isJvmPublic || target.parentClasses().any { !it.isJvmPublic })
     }
@@ -271,10 +291,10 @@ private class ReifiedUseScan(
      * hold the object only as one of its supertypes: no member call or field access on the object's own class.
      */
     private fun markObjectMemberUse(target: IrDeclaration) {
-        if (objectExpression == null) markUnclassifiable((target.parent as? IrClass)?.isAnonymousObject == true)
+        if (clonedScope == null) markUnclassifiable((target.parent as? IrClass)?.isAnonymousObject == true)
     }
 
-    private fun IrDeclarationWithVisibility.isInside(container: IrClass): Boolean =
+    private fun IrDeclarationWithVisibility.isInside(container: IrDeclaration): Boolean =
         generateSequence(parent) { (it as? IrDeclaration)?.parent }.any { it == container }
 
     private fun IrDeclarationWithVisibility.parentClasses(): Sequence<IrClass> =
@@ -287,6 +307,13 @@ private class ReifiedUseScan(
         if (!symbol.owner.isInline) return emptyList()
         return argumentsByParameter().mapNotNull { (parameter, argument) ->
             (argument as? IrFunctionExpression)?.takeUnless { parameter.isNoinline || parameter.isCrossinline }
+        }
+    }
+
+    private fun IrCall.crossinlineLambdaArguments(): List<IrFunctionExpression> {
+        if (!symbol.owner.isInline) return emptyList()
+        return argumentsByParameter().mapNotNull { (parameter, argument) ->
+            (argument as? IrFunctionExpression)?.takeIf { parameter.isCrossinline }
         }
     }
 
