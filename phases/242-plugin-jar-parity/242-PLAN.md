@@ -52,3 +52,5 @@ Still open in plugin mode (jar derives), new slices:
 | 242-14 | D2b object expression whose member the host calls (markObjectMemberUse; jar fixed in #322) | plugin | M | agent |
 | 242-15 | D3c suspend reified host with 2+ tail calls (suspendCallsOnlyInTail; port the #325 four-condition rule) | plugin | M | agent |
 | 242-16 | Map<String, *> / MutableMap<String, *> derives as java.util.Map[String] (trailing star dropped), both modes | both | S | agent |
+PRs 2026-11-26: #330 (D2b), #331 (Map star, both modes + alias path), #332 (D1b), #333 (D7b Int/String; enum stays refused in plugin), #334 (D3c, also fixes old Unit-tail unsound acceptance), #335 (jar enum switch NoSuchMethodError: ClassAccess walks java/ supers via platform loader; guard re-derives refusing any rewriter-refused reified host).
+Follow-ups: plugin-mode guard (TastyAttributionPass ignores refusedReifiedHosts); @JvmField instance-field read in reified body (refused, likely replayable); plugin enum switch now replayable in jar -> plugin can accept after #335.
