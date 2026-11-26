@@ -504,7 +504,10 @@ internal object ReifiedClassVariantRewriter {
                     add { it.visitTypeInsn(opcode, typeName) }
                 }
 
-                else -> add { it.visitTypeInsn(opcode, typeName) }
+                else -> {
+                    val target = cloner.retarget(typeName)
+                    add { it.visitTypeInsn(opcode, target) }
+                }
             }
         }
 
@@ -532,7 +535,9 @@ internal object ReifiedClassVariantRewriter {
                 !access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = true) ->
                     reject("reads or writes non-public field $owner.$name:$descriptor")
             }
-            add { it.visitFieldInsn(opcode, owner, name, descriptor) }
+            val target = cloner.retarget(owner)
+            val targetDescriptor = cloner.retarget(descriptor)
+            add { it.visitFieldInsn(opcode, target, name, targetDescriptor) }
         }
 
         override fun visitMethodInsn(
@@ -562,7 +567,9 @@ internal object ReifiedClassVariantRewriter {
                     reject("calls non-public target $owner.$name$descriptor")
             }
             if (opcode == Opcode.INVOKESTATIC) staticCalls += MethodRef(owner, name, descriptor)
-            add { it.visitMethodInsn(opcode, owner, name, descriptor, isInterface) }
+            val target = cloner.retarget(owner)
+            val targetDescriptor = cloner.retarget(descriptor)
+            add { it.visitMethodInsn(opcode, target, name, targetDescriptor, isInterface) }
         }
 
         /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
