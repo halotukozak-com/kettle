@@ -177,8 +177,7 @@ private fun KotlinToScala3Mapper.refuseErasedVararg(fullName: NonEmptyString, pa
  * facade forwarder replays the host body against the object's instance) whose compiled signature the forwarder can
  * extend. A member of an ordinary class stays refused: it may be overridden. A context parameter is a leading
  * parameter of the host descriptor and stays a leading `using` clause ahead of the evidence. Everything that would
- * change the host descriptor (vararg, suspend, value classes) stays refused, and so does a suspend
- * host that asks for `typeOf`. A defaulted parameter is accepted: its `$default` sibling is rewritten the same way.
+ * change the host descriptor (vararg, suspend, value classes) stays refused. A defaulted parameter is accepted: its `$default` sibling is rewritten the same way.
  * The evidence is a `ClassTag`, except for the parameters [reifiedKTypeVariantParams] names.
  */
 internal fun KFunctionDecl.reifiedClassVariantParams(
@@ -189,7 +188,7 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
     val hostIsReachable = jvmOwnerIsStatic || (ownerIsObject && !isSuspend)
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
         !ownerIsValueClass && !isAbstract &&
-        valueParameters.none { it.isVararg } && (reifiedKTypeParameterNames.isEmpty() || !isSuspend)
+        valueParameters.none { it.isVararg }
     return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
 }
 

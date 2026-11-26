@@ -11,6 +11,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Handle
+import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
@@ -171,6 +172,25 @@ private fun ClassWriter.suspendHost(
             visitInsn(Opcodes.ACONST_NULL)
             visitInsn(Opcodes.ARETURN)
         }
+        visitMaxs(3, 2)
+        visitEnd()
+    }
+}
+
+private fun MethodVisitor.tailSuspendCall() {
+    inlineMarker(0)
+    suspendCall()
+    inlineMarker(1)
+    visitInsn(Opcodes.ARETURN)
+}
+
+/** A suspend host: a class-literal marker, then [body]. */
+private fun ClassWriter.suspendMethod(name: String, body: MethodVisitor.() -> Unit) {
+    val flags = Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL
+    visitMethod(flags, name, SUSPEND_DESC, null, null).apply {
+        visitCode()
+        callMarker(4)
+        body()
         visitMaxs(3, 2)
         visitEnd()
     }
@@ -635,9 +655,91 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a suspend host with two suspend calls is not simple`() {
-        val bytes = hostClass { suspendHost("twice", 2) { visitInsn(Opcodes.ARETURN) } }
+    fun `a suspend host that returns one of two suspend calls is simple`() {
+        val bytes = hostClass {
+            suspendMethod("either") {
+                val other = Label()
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitJumpInsn(Opcodes.IFNULL, other)
+                tailSuspendCall()
+                visitLabel(other)
+                tailSuspendCall()
+            }
+        }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("twice"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("either"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a suspend host whose returned suspend call sits in a try block is not simple`() {
+        val bytes = hostClass {
+            suspendMethod("guarded") {
+                val start = Label()
+                val end = Label()
+                val handler = Label()
+                visitTryCatchBlock(start, end, handler, "java/lang/Throwable")
+                visitLabel(start)
+                tailSuspendCall()
+                visitLabel(end)
+                visitLabel(handler)
+                visitInsn(Opcodes.ARETURN)
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("guarded"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+    }
+
+    @Test
+    fun `a suspend host that hands a placeholder continuation to its returned suspend call is not simple`() {
+        val bytes = hostClass {
+            suspendMethod("placeholder") {
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitInsn(Opcodes.ACONST_NULL)
+                inlineMarker(0)
+                visitMethodInsn(Opcodes.INVOKESTATIC, "kettle/scan/Other", "next", SUSPEND_DESC, false)
+                inlineMarker(1)
+                visitInsn(Opcodes.ARETURN)
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("placeholder"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+    }
+
+    @Test
+    fun `a suspend host that overwrites its continuation before a returned suspend call is not simple`() {
+        val bytes = hostClass {
+            suspendMethod("rebound") {
+                visitInsn(Opcodes.ACONST_NULL)
+                visitVarInsn(Opcodes.ASTORE, 1)
+                tailSuspendCall()
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("rebound"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+    }
+
+    @Test
+    fun `a suspend host that uses the result of an inlined suspend lambda call is not simple`() {
+        val bytes = hostClass {
+            suspendMethod("lambda") {
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitTypeInsn(Opcodes.CHECKCAST, "kotlin/jvm/functions/Function1")
+                visitVarInsn(Opcodes.ALOAD, 1)
+                inlineMarker(0)
+                visitMethodInsn(
+                    Opcodes.INVOKEINTERFACE,
+                    "kotlin/jvm/functions/Function1",
+                    "invoke",
+                    "(Ljava/lang/Object;)Ljava/lang/Object;",
+                    true,
+                )
+                inlineMarker(1)
+                visitInsn(Opcodes.POP)
+                visitInsn(Opcodes.ACONST_NULL)
+                visitInsn(Opcodes.ARETURN)
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("lambda"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
     }
 }
