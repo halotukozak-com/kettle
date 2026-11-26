@@ -104,8 +104,8 @@ fixed; what Kettle can still do is derive a different method.
   `crossinline` parameter or converted to a SAM interface, a suspend lambda (arrow-core's `Effect.catch`), a lambda
   nested in an inlined lambda, an object expression outside those rules (a superclass, `typeOf`,
   a nested lambda or object, a suspend member, a default value), delegation to a reified function from another
-  module, delegation that passes `List<T>` or `T?`, and a lambda or object holding a `when` with three or more
-  branches (which may compile to a switch the rewrite cannot replay) stay refused in plugin mode; derived-jar mode
+  module, delegation that passes `List<T>` or `T?`, and a lambda or object holding a `when` over three or more
+  enum entries (an ordinal switch the rewrite cannot replay) stay refused in plugin mode; derived-jar mode
   reads the compiled bytes and decides those exactly. A cast to `T?` (`as T?`, `as? T?`) and an
   is-check against `T?` (`x is T?`, `x !is T?`, a `when` branch) derive; the nullable is-check answers true for null
   and `isInstance` otherwise, as kotlinc's own inlining does. A cast or class reference to a type that mentions `T` only

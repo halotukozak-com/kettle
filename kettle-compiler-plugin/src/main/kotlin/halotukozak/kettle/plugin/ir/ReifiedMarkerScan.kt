@@ -72,8 +72,7 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  * callee whose body is not visible, is suspend or reaches `typeOf`; a lambda passed to a `crossinline` parameter or
  * converted to a SAM type, a non-inlined lambda nested in an inlined lambda, a followed callee or a cloned class,
  * which kotlinc may regenerate; a `when` inside an inlined lambda or an object expression comparing
- * against three or more Int-like, String or enum constants, which compiles to a switch the rewrite cannot replay)
- * answers `false`.
+ * against three or more enum constants, which compiles to an ordinal switch the rewrite cannot replay) answers `false`.
  */
 internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
     get() = reifiedUseScan()?.let {
@@ -217,7 +216,7 @@ private class ReifiedUseScan(
     override fun visitWhen(expression: IrWhen): IrExpression {
         val mayBeSwitch = inlinedLambdaDepth > 0 || clonedScope != null
         markUnclassifiable(
-            mayBeSwitch && expression.branches.sumOf { it.condition.switchConstants() } >= MIN_SWITCH_BRANCHES,
+            mayBeSwitch && expression.branches.sumOf { it.condition.enumConstants() } >= MIN_SWITCH_BRANCHES,
         )
         return super.visitWhen(expression)
     }
@@ -238,23 +237,19 @@ private class ReifiedUseScan(
     }
 
     /**
-     * The constants a branch condition compares the subject against with `==`, counting through `||` for a
-     * multi-constant branch. Only Int-like, String and enum constants make kotlinc emit a switch; `when { cond }`
-     * and `is` branches stay an if-chain.
+     * The enum entries a branch condition compares the subject against with `==`, counting through `||` for a
+     * multi-entry branch. The table, lookup and String hash switches kotlinc emits for Int-like and String
+     * constants are replayed as they are; an enum switch calls `ordinal()` on the enum class, which is not.
      */
-    private fun IrExpression.switchConstants(): Int = when {
+    private fun IrExpression.enumConstants(): Int = when {
         this is IrCall && origin == IrStatementOrigin.EQEQ ->
-            if (argumentsByParameter().any { (_, argument) -> argument.isSwitchConstant }) 1 else 0
+            if (argumentsByParameter().any { (_, argument) -> argument is IrGetEnumValue }) 1 else 0
 
         this is IrWhen && (origin == IrStatementOrigin.OROR || origin == IrStatementOrigin.WHEN_COMMA) ->
-            branches.sumOf { it.condition.switchConstants() + it.result.switchConstants() }
+            branches.sumOf { it.condition.enumConstants() + it.result.enumConstants() }
 
         else -> 0
     }
-
-    private val IrExpression?.isSwitchConstant: Boolean
-        get() = this is IrGetEnumValue ||
-            this?.constantValue().let { it is Int || it is Char || it is Short || it is Byte || it is String }
 
     override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement {
         if (clonedScope != null) {
