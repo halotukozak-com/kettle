@@ -1,12 +1,17 @@
 package kettle.sample.responder
 
+import java.util.concurrent.CompletableFuture
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.resume
 import kotlin.coroutines.startCoroutine
+import kotlin.coroutines.suspendCoroutine
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
-suspend fun respond(label: String, type: KType): String = "$label@$type"
+suspend fun respond(label: String, type: KType): String = suspendCoroutine { continuation ->
+    Thread { continuation.resume("$label@$type") }.start()
+}
 
 suspend inline fun <reified T : Any> respondOr(value: Any?, label: String): String {
     val type = typeOf<T>()
@@ -14,9 +19,9 @@ suspend inline fun <reified T : Any> respondOr(value: Any?, label: String): Stri
 }
 
 private fun runNow(block: suspend () -> String): String {
-    var outcome: Result<String>? = null
-    block.startCoroutine(Continuation(EmptyCoroutineContext) { outcome = it })
-    return outcome!!.getOrThrow()
+    val outcome = CompletableFuture<String>()
+    block.startCoroutine(Continuation(EmptyCoroutineContext) { result -> result.fold(outcome::complete, outcome::completeExceptionally) })
+    return outcome.get()
 }
 
 fun expectedString(value: Any?): String = runNow { respondOr<String>(value, "s") }
