@@ -1,6 +1,6 @@
 package kettle.consumer.mapstar
 
-import kettle.sample.{entryKey, keysMutable, keysRo, leading, lookup, nested, pairFirst, taggedFirst, Tagged}
+import kettle.sample.{entryKey, keysMutable, keysRo, leading, lookup, nested, pairFirst, propCount, taggedFirst, Tagged}
 
 object Consumer {
   def run: String = {
@@ -19,7 +19,8 @@ object Consumer {
       looked.size,
       pairFirst(new kotlin.Pair("p", Integer.valueOf(1))),
       entryKey(java.util.Map.entry("e", Integer.valueOf(1))),
-      taggedFirst(new Tagged("t", Integer.valueOf(1)))
+      taggedFirst(new Tagged("t", Integer.valueOf(1))),
+      propCount(counts)
     ).mkString(",")
   }
 }
