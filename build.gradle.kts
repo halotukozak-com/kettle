@@ -117,6 +117,10 @@ subprojects {
                 from(rootProject.layout.projectDirectory.file("LICENSE")) { into("META-INF") }
                 from(rootProject.layout.projectDirectory.file("NOTICE")) { into("META-INF") }
             }
+            extensions.configure<JavaPluginExtension> {
+                withSourcesJar()
+                withJavadocJar()
+            }
             apply(plugin = "maven-publish")
             extensions.configure<PublishingExtension> {
                 if (name !in pluginMarkerModules) {
