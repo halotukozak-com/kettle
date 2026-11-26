@@ -724,9 +724,14 @@ internal class IrModuleExtractor {
             // rule the metadata front end applies, so both producer paths agree on the same reference's arity.
             val arguments = (this as? IrSimpleType)?.arguments.orEmpty()
             val ownParameters = classSymbol.owner.typeParameters
-            val substitutes = arguments.mapIndexed { index, argument ->
-                ifOrNull(argument.typeOrNull == null && ownPackage != null) {
-                    KTypeRef.arrayStarProjection(ownPackage, NES(classId.relativeClassName.asString()))
+            val slots = arguments.mapIndexed { index, argument ->
+                val argumentType = argument.typeOrNull
+                when {
+                    argumentType != null -> callRecursive(argumentType)
+
+                    ownPackage == null -> null
+
+                    else -> KTypeRef.arrayStarProjection(ownPackage, NES(classId.relativeClassName.asString()))
                         ?: ownParameters.getOrNull(index).let { parameter ->
                             KTypeRef.starProjectionArgument(
                                 ownPackage,
@@ -736,16 +741,7 @@ internal class IrModuleExtractor {
                         }
                 }
             }
-            val everyStarSubstituted = arguments.indices.all {
-                arguments[it].typeOrNull != null || substitutes[it] != null
-            }
-            val typeArguments = if (everyStarSubstituted) {
-                arguments.mapIndexed { index, argument ->
-                    argument.typeOrNull?.let { callRecursive(it) } ?: checkNotNull(substitutes[index])
-                }
-            } else {
-                arguments.mapNotNull { argument -> argument.typeOrNull?.let { callRecursive(it) } }
-            }
+            val typeArguments = KTypeRef.starProjectedArguments(slots)
             val isSuspendFunction = ownPackage?.toString() == "kotlin.coroutines" &&
                 classId.relativeClassName.asString().startsWith("SuspendFunction")
             if (isSuspendFunction) {
