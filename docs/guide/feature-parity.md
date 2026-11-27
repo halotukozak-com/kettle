@@ -146,6 +146,58 @@ capabilities that exist only on the consumer path.
 | Real published Arrow consumed with zero Kettle in Arrow's own build | Compiles under `-Werror`, executes, and passes `-Ycheck:all` on 3.9.0 and runs on the 3.3 floor leg (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/ArrowConsumerProofTest.kt`)                                                                                                |
 | Automatic substitution of derived jars at build time                | A Gradle artifact transform swaps in the derived jar before `scalac` runs, cached by the build tool's own transform cache (`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/ConsumerTransformAcceptanceTest.kt`)                                                          |
 
+### Compiler-plugin mode and derived-jar mode
+
+Both modes feed the same mapper and emitter. Plugin mode reads kotlinc's IR before JVM code generation, so the
+class files do not exist yet; derived-jar mode reads `@Metadata` and the compiled class files. Fixture names below
+are folders under `kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/`; a name ending in `-jar` runs
+the same Kotlin source in derived-jar mode, and a `-control` fixture pins a refusal.
+
+Derived the same way in both modes, each pinned by a plugin fixture and its `-jar` twin:
+
+- `@JvmName` on an extension-property accessor and on renamed overloads, including a suspend function-typed one
+  (Arrow's `curried`/`curriedEffect`): `extprop-renamed-accessor`, `jvmname-renamed-overload-target-name`,
+  `jvmname-renamed-suspend-function-overload`, `jvmname-renamed-class-member-target-name`,
+  `jvmname-renamed-companion-member-target-name`.
+- A suspend function-typed parameter, as the `FunctionN+1` kotlinc compiles it to: `suspend-function-typed-parameter`.
+- Interface delegation over a primitive-bound generic, `CharSequence`, `Function1`, `List` and `Map`, and
+  `@JvmStatic` functions in objects: `ifacedelegmeta-*` (here the plugin twin ends in `-plugin`),
+  `jvmstatic-functions-ir-plugin` with `jvmstatic-functions-derived-jar`.
+- Reified functions whose only mention of `T` is a type argument (`as? List<T>`, `as? Array<T>`), object
+  expressions with interface supertypes, lambdas compiled into the function's own class, `is`-chains and
+  `when` if-chains: `reified-safe-cast-type-argument`, `reified-safe-cast-array`,
+  `reified-safe-cast-object-expression`, `reified-crossinline-catch`, `reified-lambda-own-class-delegation`,
+  `reified-is-chain`, `reified-inline-lambda-when-chain`.
+
+Different by design, because the IR does not show what the rewrite needs:
+
+| Shape | Plugin mode | Derived-jar mode | Why | Fixtures |
+|---|---|---|---|---|
+| A reified check or `typeOf` inside a suspend lambda (arrow-core's `Effect.catch`, the routing helpers of arrow-raise-ktor-server) | Refused | Derived | kotlinc builds the lambda's coroutine class (`SuspendLambda` subclass, `create`, state fields) during JVM code generation; the clone must match that class exactly | `reified-crossinline-catch-suspend-control`, `reified-crossinline-catch-suspend-jar`, `reified-typeof-suspend-lambda-control`, `reified-typeof-suspend-lambda-jar` |
+| A lambda passed to a `crossinline` parameter of another inline function | Refused | Derived | kotlinc regenerates the callee's class for each call site during code generation | `reified-inline-lambda-control-regenerated`, `reified-inline-lambda-crossinline-callee-jar` |
+| Delegation to an inline reified function of another module (kotlin-stdlib's `filterIsInstance`) | Refused | Derived | The callee's body is not in the module's IR; the compiled host already holds it inlined | `reified-delegation-other-module-control`, `reified-delegation-other-module-jar` |
+
+Not done in plugin mode yet; nothing in the IR prevents them:
+
+| Shape | Plugin mode | Derived-jar mode | Fixtures |
+|---|---|---|---|
+| `typeOf` reached through another reified function, also when the call passes `List<T>` | Refused | Derived | `reified-delegation-type-argument-control`, `reified-delegation-type-argument-jar` |
+| A `when` on three or more Int, String or enum constants inside an inlined lambda, a lambda or an object | Refused | Derived | `reified-inline-lambda-control-switch`, `reified-inline-lambda-switch-jar` |
+| An object expression whose own member the function calls | Refused | Derived | `reified-inline-lambda-control-regenerated`, `reified-object-expression-member-call-jar` |
+| A suspend reified function with more than one suspend call, each a tail call outside `try` | Refused; a single tail call derives (`reified-typeof-suspend-tail`) | Derived | `reified-typeof-suspend-control`, `reified-typeof-suspend-jar` |
+
+Refused in both modes: a suspend reified function that uses the result of a suspend call or calls one inside
+`try` (arrow-raise-ktor-server's `respondOrRaise`), which needs a coroutine state machine per variant
+(`reified-suspend-state-machine-control`, `reified-suspend-state-machine-control-jar`,
+`reified-typeof-suspend-try-control-jar`).
+
+Model differences, pinned by
+`kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/DifferentialEquivalenceTest.kt` and
+`kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/support/KModuleNormalizer.kt`: the IR path groups
+the parts of a multi-file facade per source file where the metadata path merges them per facade; `@Metadata` has no
+source line numbers, so a diagnostic from a jar names only the file; and only the class-file reader fills
+`permittedSubclasses`.
+
 ### Kotlin Multiplatform (`expect`/`actual`, JVM `actual` target only)
 
 Kettle reads the already-resolved JVM `actual` target of a multiplatform library (the `-jvm` jar, or the
@@ -178,9 +230,10 @@ Limits measured along the way, none of them specific to `expect`/`actual`:
   `kotlinx-datetime`'s `UtcOffset` (the declared `UtcOffset()` and the 1-, 2- and 3-argument forms all run on
   a real JVM; the zero-argument overload synthesized from the other file's all-defaulted factory is the one
   skipped) and for `ktor-client-core`'s `HttpClient(engineFactory) { ... }`, which compiles. Its
-  `HttpClient(block)` and `HttpClient(engine, block)` overloads are merged too but do not compile: their
-  block takes `HttpClientConfig<*>` of an invariant type parameter; a star projection without a sound
-  substitute is now emitted as a wildcard argument, so these overloads compile too. A top-level property and a same-named top-level function from different files now share one
+  `HttpClient(block)` and `HttpClient(engine, block)` overloads are merged too; their block takes
+  `HttpClientConfig<*>` of an invariant type parameter, which derives as `HttpClientConfig[?]`, and
+  `HttpClient(engine, block)` compiles (consumer fixture `ktor-client-core-httpclient-engine-block-star-projection-gap`).
+  A top-level property and a same-named top-level function from different files now share one
   package object too (the property's
   getter erases to `name()`, so it sits beside every function overload that takes arguments); only a
   function overload that also takes no arguments, declared or synthesized for its default arguments, has
