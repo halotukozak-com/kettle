@@ -67,6 +67,47 @@ block; the plugin markers take theirs from the plugin declaration in `kettle-gra
 `scmInfo`, `developers`, `licenses`, `description`); the Mill plugin sets them in `pomSettings` in
 `kettle-mill-plugin/build.mill`.
 
+## Signing
+
+A release build (`-PreleaseVersion=...`) applies Gradle's `signing` plugin to every module in
+`publishableModules` and signs all publications, the two plugin markers included. Each jar, sources jar, javadoc
+jar, POM and Gradle module file gets a `.asc` next to it. The key is read only from two Gradle properties, which
+the release environment supplies as environment variables:
+
+| Gradle property              | Environment variable                            | Value                                         |
+|------------------------------|-------------------------------------------------|-----------------------------------------------|
+| `signingInMemoryKey`         | `ORG_GRADLE_PROJECT_signingInMemoryKey`         | ASCII-armored secret key (`gpg --export-secret-keys --armor <key id>`) |
+| `signingInMemoryKeyPassword` | `ORG_GRADLE_PROJECT_signingInMemoryKeyPassword` | passphrase of that key                        |
+
+- A release build without either property still configures, so tasks that do not sign keep working, but every
+  sign task fails with `Signing a release needs <property> (set ORG_GRADLE_PROJECT_<property> in the environment)`.
+- A snapshot build (no `-PreleaseVersion`) does not apply the signing plugin at all, needs neither property and
+  signs nothing, even when a key is present in the environment.
+- No key, passphrase or keyring is stored in the repository, and none should be passed on the command line
+  (`-P` values end up in shell history and process listings).
+
+Key requirements: an OpenPGP key with a signing capability and a passphrase, for example RSA 4096. Maven Central
+verifies signatures against public keyservers, so the maintainer has to publish the public key to one it reads
+(`keyserver.ubuntu.com`, `keys.openpgp.org` or `pgp.mit.edu`) before the first release; this is not done by the
+build.
+
+To rehearse signing without the real key, generate a throwaway key in a temporary `GNUPGHOME`, export it into the
+two environment variables of a single shell, publish into a scratch directory and verify every signature:
+
+```
+export GNUPGHOME="$(mktemp -d /tmp/kg.XXXXXX)"
+PASS="$(openssl rand -hex 16)"
+gpg --batch --pinentry-mode loopback --passphrase "$PASS" --quick-gen-key "Rehearsal <rehearsal@invalid>" rsa3072 sign 1d
+export ORG_GRADLE_PROJECT_signingInMemoryKey="$(gpg --batch --pinentry-mode loopback --passphrase "$PASS" --export-secret-keys --armor)"
+export ORG_GRADLE_PROJECT_signingInMemoryKeyPassword="$PASS"
+./gradlew -PreleaseVersion=0.0.0-rehearsal.1 publishToMavenLocal -Dmaven.repo.local=/tmp/kettle-signed/m2
+find /tmp/kettle-signed/m2 -name '*.asc' -exec sh -c 'gpg --batch --verify "$1" "${1%.asc}"' _ {} \;
+gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"
+```
+
+On macOS a long `GNUPGHOME` path can exceed the gpg-agent socket length limit; a short directory under `/tmp`
+avoids that.
+
 ## Check it locally
 
 These commands write only into a directory you choose, never into `~/.m2`, and upload nothing. Run the Gradle
@@ -113,7 +154,8 @@ Maven Central, `com.lihaoyi:mill-dist`); the Homebrew `mill` does not bootstrap 
 
 - Maven Central namespace: ownership of `com.halotukozak` (or a verified namespace for the GitHub organization)
   has to be established before anything can be published there.
-- Signing key: Maven Central requires signed artifacts; no key is configured.
+- Signing key: the build signs releases (see [Signing](#signing)), but the release key itself has to be created,
+  its public half published to a keyserver, and the two variables provided to the release environment.
 - Release version scheme: the repository version is `0.1.0-SNAPSHOT`; the release scheme is not decided.
 - Public repository url: the POM urls point at `https://github.com/halotukozak-com/kettle`; they must match the
   repository's public location when it is published.

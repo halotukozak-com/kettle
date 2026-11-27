@@ -105,10 +105,12 @@ fixed; what Kettle can still do is derive a different method.
   under the same rules, and may also delegate to an inline reified function as above. A lambda passed to a
   `crossinline` parameter or converted to a SAM interface, a suspend lambda (arrow-core's `Effect.catch`), a lambda
   nested in an inlined lambda, an object expression outside those rules (a superclass, `typeOf`,
-  a nested lambda or object, a suspend member, a default value), delegation to a reified function from another
-  module, delegation that passes `List<T>` or `T?`, and a lambda or object holding a `when` with three or more
-  branches (which may compile to a switch the rewrite cannot replay) stay refused in plugin mode; derived-jar mode
-  reads the compiled bytes and decides those exactly. A cast to `T?` (`as T?`, `as? T?`) and an
+  a nested lambda or object, a suspend member, a default value, a call to its own member), delegation to a reified
+  function from another module, delegation that passes `List<T>` or `T?`, and a `when` in an inlined lambda, a
+  lambda or an object that compares against three or more Int, String or enum constants (kotlinc compiles it to a
+  switch) stay refused in plugin mode; derived-jar mode reads the compiled bytes and decides those exactly. The
+  plugin-mode section of [`feature-parity.md`](feature-parity.md) says which of these follow from what the IR
+  cannot show. A cast to `T?` (`as T?`, `as? T?`) and an
   is-check against `T?` (`x is T?`, `x !is T?`, a `when` branch) derive; the nullable is-check answers true for null
   and `isInstance` otherwise, as kotlinc's own inlining does. A cast or class reference to a type that mentions `T` only
   as a type argument (`as? List<T>`, `as? Array<T>`, `Array<T>::class`) leaves no marker, because kotlinc uses the
@@ -394,18 +396,14 @@ overload but differs from it in the receiver or in a parameter type (Arrow's `cu
 `flattenOrAccumulate` beside `flattenNelOrAccumulate`, the `bindAll` members of its `Raise` classes and
 `Companion.zipOrAccumulate`) is not refused. Both overloads keep the Kotlin name, and the renamed one carries
 `@targetName` with its real JVM name, so Scala sees two ordinary overloads and each call reaches its own body
-(fixtures `jvmname-renamed-overload-target-name`, `jvmname-renamed-suspend-function-overload-jar`,
+(fixtures `jvmname-renamed-overload-target-name`, `jvmname-renamed-suspend-function-overload`,
 `jvmname-renamed-class-member-target-name` and `jvmname-renamed-companion-member-target-name`, each also with a
-`-jar` twin except the suspend one). The real
+`-jar` twin). The real
 JVM name is then no longer a Scala member of its own, so Scala code calls the renamed overload by its Kotlin name,
 and the renamed overload's operator alias is not emitted. Kotlin rejects `@JvmName` on an open, abstract or
 overriding member, so a renamed member is never one that must repeat an inherited `@targetName`; such a member
 cannot reach this route. Its default-argument overloads are kept unless one erases like another declared
 overload, which is refused as an omitted default parameter.
-
-In compiler-plugin mode the pair `curried`/`curriedEffect` is derived from a jar only: the IR names a `suspend`
-function-typed parameter `kotlin.coroutines.SuspendFunctionN`, which has no class file, so a facade declaring one
-does not resolve in Scala (the jar front end sees the real `FunctionN+1` with a trailing `Continuation`).
 
 Diagnostic: `[member name collision with a synthesized member]`.
 
@@ -436,7 +434,7 @@ cannot be lifted; the others describe what the derived surface does not do today
 |-------|--------------|
 | Reified markers that a `ClassTag` cannot answer (`typeOf`, delegation to a marker-bearing callee, a `vararg` parameter, members of an enum body entry or of a nested object) | The function is refused with a located, categorised warning; koin-core's five remaining reified registrations behave this way |
 | A value class declaring its own type parameter | Refused at the reference level and in the positions listed under `@JvmInline value class` above (abstract receiver or nullable position, constructor parameter, `var`, suspend, defaulted parameter, context parameter); bridged in plain and abstract direct parameter and return positions, plain receiver and read-only property positions, and representable as a type argument |
-| An invariant star projection | Dropped for a stdlib type on the IR path; `HttpClient(block)` and the Ktor server suspend helper do not compile because the wildcard cannot be matched to the derived invariant parameter |
+| A star projection after a concrete type argument of a `Map` (`Map<String, *>`, `MutableMap<String, *>`) | Dropped in both modes: the parameter derives as `java.util.Map[String]`, which has too few type arguments, so a Scala call does not compile. A leading star (`MutableMap<*, String>`), `MutableList<*>` and a star argument of a Kotlin class (`HttpClientConfig<*>`) derive |
 | Default omission beyond the supported subsets | Omitting a leading and a trailing default at once through a companion `apply`, a defaulted argument of a nested-class constructor, and class-member extension functions get no reduced-arity overload |
 | kotlinx-html reduced forms | The block form works; `div(null)` is ambiguous, and `body(null) { ... }` needs a genuinely curried method |
 | Interface order of an intersection bound | A Scala-side construction whose interface order differs from the compiler's choice fails to link |
