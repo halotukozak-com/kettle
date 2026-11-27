@@ -418,11 +418,9 @@ internal class MetadataTypeMapperImpl(
                 return@DeepRecursiveFunction KTypeAbbreviation(
                     packageName = packageName.nn(),
                     simpleName = simpleName,
-                    typeArguments = KTypeRef.starProjectedArguments(
-                        abbreviated.arguments.map { projection ->
-                            projection.type?.let { callRecursive(toKotlinFunction, it, bundle) }
-                        },
-                    ),
+                    typeArguments = abbreviated.arguments.map { projection ->
+                        projection.type?.let { callRecursive(toKotlinFunction, it, bundle) } ?: KTypeRef.STAR_PROJECTION
+                    },
                     facadeBaseName = facadeBaseName,
                 )
             }
