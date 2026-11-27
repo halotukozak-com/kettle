@@ -84,6 +84,10 @@ class ReifiedVariantRefusalTest {
     fun `refusing every variant clears the simple markers of every reified function`() {
         val input = module([reified("shade", facade), reified("tint", facade)], [reified("shade", companion)])
 
-        input.refusingEveryReifiedVariant().simpleByName().values.toSet() shouldEqual setOf(false)
+        input
+            .refusingEveryReifiedVariant()
+            .simpleByName()
+            .values
+            .toSet() shouldEqual setOf(false)
     }
 }
