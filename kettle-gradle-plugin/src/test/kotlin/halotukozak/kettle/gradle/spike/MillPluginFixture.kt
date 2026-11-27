@@ -4,9 +4,9 @@ import halotukozak.kettle.gradle.support.KettleConsumerSampleProject
 import halotukozak.kettle.gradle.support.ciMirroredScript
 import halotukozak.kettle.gradle.support.mavenCentralBase
 import halotukozak.kettle.gradle.support.millDistLauncherScript
-import halotukozak.kettle.gradle.support.millJvmVersion
 import halotukozak.kettle.gradle.support.seedRepositoryDir
 import halotukozak.kettle.gradle.support.writeFile
+import halotukozak.kettle.gradle.support.writeMillVersionFiles
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -273,7 +273,7 @@ object MillPluginFixture {
         extraHeaderLines: List<String> = [],
         extraSourceFiles: Map<String, String> = emptyMap(),
     ): Path {
-        writeFile(projectDir.resolve(".mill-version"), millJvmVersion(MILL_VERSION) + "\n")
+        writeMillVersionFiles(projectDir, MILL_VERSION)
         val buildMill = buildString {
             appendLine("""//| repositories: ["${pluginRepo.toUri()}"]""")
             appendLine("""//| mvnDeps: ["$publishedCoordinate"]""")

@@ -2,6 +2,7 @@ package halotukozak.kettle.gradle.spike
 
 import halotukozak.kettle.gradle.spike.MillScratchProject.buildMill
 import halotukozak.kettle.gradle.support.writeFile
+import halotukozak.kettle.gradle.support.writeMillVersionFiles
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -49,7 +50,7 @@ object MillScratchProject {
             writeFile(projectDir.resolve(".mill-version"), "$millVersion\n")
             writeFile(projectDir.resolve("build.sc"), buildSc(scalaVersion, repos))
         } else {
-            writeFile(projectDir.resolve(".mill-version"), "$millVersion-jvm\n")
+            writeMillVersionFiles(projectDir, millVersion)
             writeFile(projectDir.resolve("build.mill"), buildMill(scalaVersion, repos))
         }
 

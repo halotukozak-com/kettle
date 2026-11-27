@@ -14,11 +14,13 @@ import mill.*, scalalib.*, publish.*
 object `package` extends ScalaModule, PublishModule {
 
   def millVersion    = "1.1.10"
-  // Mill 1.1.x libraries are compiled by Scala 3.8 (TASTy 28.8), which a 3.7 compiler refuses to read; Scala 3.8 needs JDK 17.
+  // Mill 1.1.x libraries are compiled by Scala 3.8 (TASTy 28.8), which a 3.7 compiler refuses to read.
   def scalaVersion   = "3.8.2"
-  def jvmVersion     = "17"
 
-  def scalacOptions = super.scalacOptions() ++ Seq("-deprecation", "-feature", "-unchecked", "-Werror")
+  // No `jvmVersion`: it makes Mill download a JDK through coursier's JVM index. The build runs on the JDK
+  // named by `.mill-jvm-version` (`system`) and targets Java 17, the floor of both Scala 3.8 and Mill 1.1.
+  def scalacOptions = super.scalacOptions() ++
+    Seq("-deprecation", "-feature", "-unchecked", "-Werror", "-java-output-version", "17")
 
   // MEASURED CORRECTION (real Mill 1.1.10 `publishM2Local`): the root `object \`package\`` form's DEFAULT
   // `artifactName` is the empty string (derived from `millModuleSegments`, which is empty at the build

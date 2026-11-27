@@ -5,7 +5,7 @@ description: >
   .github/tool-pins/mill-dist.tsv and .github/tool-pins/mill.tsv, and exports the directory as KETTLE_MAVEN_SEED_REPO.
   The directory is the one the sbt-prefetch action fills, so one variable serves both tools. The distribution is an
   architecture-neutral JVM assembly, so it is fetched through the manifest like every other file; no Mill wrapper is run.
-  The launcher tests read the launcher script from the directory, offer the distribution through MILL_DOWNLOAD_PATH and
+  The launcher tests read the launcher script from the directory, offer the distribution through MILL_FINAL_DOWNLOAD_FOLDER and
   copy the toolchain into their own coursier cache, so they open no socket to resolve Mill. Any missing file, unreachable
   URL or checksum mismatch fails the step; nothing is retried.
 

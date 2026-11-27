@@ -178,17 +178,17 @@ fun ciSeededCoursierEnv(dir: Path): Map<String, String> {
 
 /**
  * [ciCoursierMirrorEnv] plus the seeded cache and offline mode when [SEED_REPOSITORY_VARIABLE] is set, and
- * `MILL_DOWNLOAD_PATH` naming the prefetched distributions: the directory `KETTLE_MILL_DOWNLOAD_PATH` names, else
+ * `MILL_FINAL_DOWNLOAD_FOLDER` naming the prefetched distributions: the directory `KETTLE_MILL_FINAL_DOWNLOAD_FOLDER` names, else
  * one built from the seed. For Mill.
  */
 fun ciMillCoursierMirrorEnv(dir: Path): Map<String, String> {
     val seed = seedRepositoryDir(System.getenv())
     requireSeedInGithubActions(seed, System.getenv("GITHUB_ACTIONS") == "true")
-    val download = System.getenv("KETTLE_MILL_DOWNLOAD_PATH")?.takeIf { it.isNotBlank() }?.let { Path.of(it) }
+    val download = System.getenv("KETTLE_MILL_FINAL_DOWNLOAD_FOLDER")?.takeIf { it.isNotBlank() }?.let { Path.of(it) }
         ?: millDownloadDir(seed, dir)
     return ciCoursierMirrorEnv(dir) +
         offlineSeedEnv(seed, dir.resolve("csr"), mavenCentralBase) +
-        (download?.let { mapOf("MILL_DOWNLOAD_PATH" to it.toString()) } ?: emptyMap())
+        (download?.let { mapOf("MILL_FINAL_DOWNLOAD_FOLDER" to it.toString()) } ?: emptyMap())
 }
 
 /**
@@ -216,7 +216,7 @@ fun millDistLauncherScript(
 
 /**
  * A directory under [dir] that holds every prefetched Mill distribution (`mill-dist-<version>.exe`) of [seed] under the
- * name the Mill launcher script looks for (`<version>`), executable, so `MILL_DOWNLOAD_PATH` can point at it and the
+ * name the Mill launcher script looks for (`<version>`), executable, so `MILL_FINAL_DOWNLOAD_FOLDER` can point at it and the
  * launcher downloads nothing. `null` without a seed.
  */
 fun millDownloadDir(seed: Path?, dir: Path): Path? {
@@ -293,3 +293,12 @@ fun requireNoDirectCentralAccess(launcher: Path, base: String) {
  * daemon with a coursier client that cannot use a plain `http` repository, which is what the CI mirror is.
  */
 fun millJvmVersion(version: String): String = if (version.endsWith("-jvm")) version else "$version-jvm"
+
+/**
+ * Pins a Mill project in [projectDir] to [version] on the JVM that runs the tests. Without `.mill-jvm-version`,
+ * Mill 1.1 resolves a JDK through coursier's JVM index and downloads it, which the offline seed does not hold.
+ */
+fun writeMillVersionFiles(projectDir: Path, version: String) {
+    Files.writeString(projectDir.resolve(".mill-version"), millJvmVersion(version) + "\n")
+    Files.writeString(projectDir.resolve(".mill-jvm-version"), "system\n")
+}
