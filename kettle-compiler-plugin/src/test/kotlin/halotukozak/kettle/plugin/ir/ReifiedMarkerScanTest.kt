@@ -171,11 +171,24 @@ class ReifiedMarkerScanTest {
 
                 override fun cast(value: Any?): Int = value as Int
             }
+
+            enum class Color { RED, GREEN, BLUE }
+
+            inline fun <reified T> enumSwitchInside(color: Color): Matcher<Int> = object : Matcher<Int> {
+                override fun matches(value: Any?): Boolean = when (color) {
+                    Color.RED -> value is T
+                    Color.GREEN -> true
+                    Color.BLUE -> false
+                }
+
+                override fun cast(value: Any?): Int = value as Int
+            }
             """,
         )
         verdicts["matcher"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["named"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["switchInside"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["enumSwitchInside"] shouldEqual Verdict(holdsMarker = true, simple = true)
     }
 
     @Test
@@ -235,16 +248,6 @@ class ReifiedMarkerScanTest {
                 }.test(value)
             }
 
-            enum class Color { RED, GREEN, BLUE }
-
-            inline fun <reified T> enumSwitchInside(color: Color): Check = object : Check {
-                override fun test(value: Any?): Boolean = when (color) {
-                    Color.RED -> value is T
-                    Color.GREEN -> true
-                    Color.BLUE -> false
-                }
-            }
-
             inline fun <reified T> defaultInside(): Check = object : Check {
                 fun probe(value: Any?, strict: Boolean = value is T): Boolean = strict
 
@@ -261,7 +264,6 @@ class ReifiedMarkerScanTest {
             "typeOfInside",
             "lambdaInside",
             "nestedObject",
-            "enumSwitchInside",
             "defaultInside",
         )
         for (name in refused) {
@@ -337,7 +339,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a when inside an inlined lambda is unclassifiable only when kotlinc compiles it to an enum switch`() {
+    fun `a when inside an inlined lambda stays simple whatever switch kotlinc compiles it to`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -378,7 +380,7 @@ class ReifiedMarkerScanTest {
         verdicts["intSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["stringSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["multiConstantSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
-        verdicts["enumSwitch"] shouldEqual Verdict(holdsMarker = true, simple = false)
+        verdicts["enumSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["shortSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["conditionChain"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["typeChain"] shouldEqual Verdict(holdsMarker = true, simple = true)
