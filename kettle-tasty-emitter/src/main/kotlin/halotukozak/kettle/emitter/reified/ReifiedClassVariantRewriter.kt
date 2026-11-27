@@ -529,12 +529,8 @@ internal object ReifiedClassVariantRewriter {
                 }
                 return
             }
-            val staticAccess = opcode == Opcode.GETSTATIC || opcode == Opcode.PUTSTATIC
-            when {
-                !staticAccess && !access.isTrusted(owner) -> reject("accesses instance field $owner.$name")
-
-                !access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = true) ->
-                    reject("reads or writes non-public field $owner.$name:$descriptor")
+            if (!access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = true)) {
+                reject("reads or writes non-public field $owner.$name:$descriptor")
             }
             val target = cloner.retarget(owner)
             val targetDescriptor = cloner.retarget(descriptor)
