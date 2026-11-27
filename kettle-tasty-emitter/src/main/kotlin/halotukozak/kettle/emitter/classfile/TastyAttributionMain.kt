@@ -33,7 +33,7 @@ internal object TastyAttributionMain {
             for (it in report.skipped) {
                 io.println("Kettle: $it")
             }
-            for (it in report.runtimeBacking.skipped) {
+            for (it in report.runtimeBacking.skipped + report.refusedVariantUnits) {
                 io.println("Kettle: $it")
             }
         }

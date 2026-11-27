@@ -670,7 +670,7 @@ internal object ModuleFacadeRuntimeBacking {
             reason: String
         ) {
             skippedMembers += reason
-            refusedReifiedHosts += RuntimeBackingPass.RefusedReifiedHost(owner, hostName, reason)
+            refusedReifiedHosts += RuntimeBackingPass.RefusedReifiedHost(owner, hostName, reason, spec.rootInternalName)
         }
 
         context(_: BreakContext)

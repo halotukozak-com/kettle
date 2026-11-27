@@ -88,8 +88,10 @@ fixed; what Kettle can still do is derive a different method.
   Kettle derives a variant that takes `using ClassTag[T]` and rewrites the markers to read it. The rewrite covers
   bounded parameters, multi-file facades, `try`/`catch` bodies, marker-bearing anonymous classes and lambdas,
   default-valued parameters, and string concatenation; targets must be public on the classpath. A `suspend`
-  function takes the variant too when its body is a tail call to another suspend function (arrow-resilience's
-  `retry`); the tag clause follows the `Continuation` clause. When Kettle
+  function takes the variant too when every suspend call in its body is a tail call outside `try`, one or several
+  in `if`/`when` branches (arrow-resilience's `retry`); the tag clause follows the `Continuation` clause. A tail call
+  whose result kotlinc does not hand back unchanged (a `Unit`, `Nothing` or value-class result, an omitted default
+  argument, an inline suspend callee) is not one. When Kettle
   derives from Kotlin source (plugin mode), a type check inside a lambda passed to a plain parameter of an inline
   function (`flatMap { it is B }`) counts as part of the body, because kotlinc inlines that lambda. So does a call
   that delegates to another inline reified function of the same module (arrow-core's `Either.catchOrThrow`, which
@@ -97,7 +99,7 @@ fixed; what Kettle can still do is derive a different method.
   parameters bound to the caller's. An object expression derives in plugin mode too (arrow-optics-reflect's
   `Reflection.instance`, a `Prism` whose `getOrModify` uses `as?`) when its supertypes are interfaces, its body
   uses only `is`, `!is`, `as`, `as?` and class literals of `T`, reaches only public or internal members outside
-  itself, and the function returns or passes the object as one of its interfaces without calling its members. A
+  itself, and the function returns the object, passes it on or calls its members without keeping it in a local. A
   non-suspend lambda that kotlinc compiles into a class of the function's own, because it is passed to a non-inline
   function or a `noinline` parameter or kept as a value (arrow-core's `EagerEffect.catch`), derives in plugin mode
   under the same rules, and may also delegate to an inline reified function as above. A lambda passed to a
@@ -108,7 +110,9 @@ fixed; what Kettle can still do is derive a different method.
   lambda or an object over three or more enum entries (kotlinc compiles it to an ordinal switch that plugin mode
   does not replay yet) stay refused in plugin mode. Derived-jar mode reads the compiled bytes instead: it replays a
   switch, including the ordinal switch of a `when` over enum entries, and refuses a function whose bytes the rewrite
-  cannot replay, so it never declares a variant without a body. The plugin-mode section of
+  cannot replay, so it never declares a variant without a body. When plugin mode accepts a function whose bytes the
+  rewrite then refuses, the post-compile pass swaps in a version of that file or class with no evidence-taking
+  variant for any of its reified functions and prints which function was refused. The plugin-mode section of
   [`feature-parity.md`](feature-parity.md) says which of these follow from what the IR cannot show. A cast to `T?` (`as T?`, `as? T?`) and an
   is-check against `T?` (`x is T?`, `x !is T?`, a `when` branch) derive; the nullable is-check answers true for null
   and `isInstance` otherwise, as kotlinc's own inlining does. A cast or class reference to a type that mentions `T` only
@@ -121,8 +125,8 @@ fixed; what Kettle can still do is derive a different method.
   `typeOf` reached through another reified function is derived from a jar only. A `typeOf` held by a suspend lambda
   or another class that the function instantiates (the routing helpers of arrow-raise-ktor-server) is also derived
   from a jar only: the class is cloned with the `KType` as an extra constructor argument. A suspend function takes the
-  same variant when every suspend call passes its own continuation, returns its result directly and lies outside
-  every `try` block; plugin mode accepts only a body that ends in a single such call.
+  same variant, in both modes, when every suspend call passes its own continuation, returns its result directly and
+  lies outside every `try` block.
 - A function with a Kotlin context parameter takes the same variants: the context parameters stay a leading `using`
   clause and the `ClassTag` or `KTypeOf` evidence follows the own parameters in a trailing `using` clause
   (arrow-raise-ktor-server's `raise`).
@@ -433,7 +437,6 @@ cannot be lifted; the others describe what the derived surface does not do today
 |-------|--------------|
 | Reified markers that a `ClassTag` cannot answer (`typeOf`, delegation to a marker-bearing callee, a `vararg` parameter, members of an enum body entry or of a nested object) | The function is refused with a located, categorised warning; koin-core's five remaining reified registrations behave this way |
 | A value class declaring its own type parameter | Refused at the reference level and in the positions listed under `@JvmInline value class` above (abstract receiver or nullable position, constructor parameter, `var`, suspend, defaulted parameter, context parameter); bridged in plain and abstract direct parameter and return positions, plain receiver and read-only property positions, and representable as a type argument |
-| A star projection after a concrete type argument of a `Map` (`Map<String, *>`, `MutableMap<String, *>`) | Dropped in both modes: the parameter derives as `java.util.Map[String]`, which has too few type arguments, so a Scala call does not compile. A leading star (`MutableMap<*, String>`), `MutableList<*>` and a star argument of a Kotlin class (`HttpClientConfig<*>`) derive |
 | Default omission beyond the supported subsets | Omitting a leading and a trailing default at once through a companion `apply`, a defaulted argument of a nested-class constructor, and class-member extension functions get no reduced-arity overload |
 | kotlinx-html reduced forms | The block form works; `div(null)` is ambiguous, and `body(null) { ... }` needs a genuinely curried method |
 | Interface order of an intersection bound | A Scala-side construction whose interface order differs from the compiler's choice fails to link |
