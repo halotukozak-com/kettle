@@ -177,7 +177,8 @@ private class ReifiedUseScan(
      * `Nothing` result is followed by a throw, and a value class result is unboxed and boxed again.
      */
     private val IrCall.isPlainTailCall: Boolean
-        get() = this in tailCalls && !symbol.owner.isInline && arguments.none { it == null } && !type.isUnit() &&
+        get() = this in tailCalls && !symbol.owner.isInline &&
+            argumentsByParameter().none { (_, argument) -> argument == null } && !type.isUnit() &&
             !type.isNothing() && type.classOrNull?.owner?.isValue != true
 
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
