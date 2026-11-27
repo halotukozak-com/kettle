@@ -25,8 +25,8 @@ tastyCore = "3.8.4"
 # kettle-tasty-emitter reads stdlib symbols through tasty-query, so it must understand the TASTy of every
 # Scala leg in the test matrix (1.10.0 reads the 3.10 line; 1.9.0 failed there).
 tastyQuery = "1.10.0"
-junit = "5.14.4"
-junitPlatform = "1.14.4"
+junit = "5.14.5"
+junitPlatform = "1.14.5"
 # Test-assertion library for the test sources; independent of kettle-testkit's hard-coded kotestAssertionsCoreProbe derivation probe.
 kotestAssertions = "6.2.6"
 kctfork = "0.15.0"
