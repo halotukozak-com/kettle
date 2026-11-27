@@ -29,7 +29,7 @@ junit = "5.14.4"
 junitPlatform = "1.14.4"
 # Test-assertion library for the test sources; independent of kettle-testkit's hard-coded kotestAssertionsCoreProbe derivation probe.
 kotestAssertions = "6.2.6"
-kctfork = "0.14.0"
+kctfork = "0.15.0"
 asm = "9.11.1"
 # The compiler-free Kotlin @Metadata reader for kettle-metadata-frontend. Pinned here (unlike
 # kettleKotlinVersion) because it is a real RUNTIME dependency of a Kettle module, not a test-matrix
