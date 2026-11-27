@@ -132,6 +132,19 @@ class KTypeRefTest {
     }
 
     @Test
+    fun `stars without an argument next to a concrete argument keep their slots as wildcards`() {
+        KTypeRef.starProjectedArguments([KTypeRef.STRING, null]) shouldEqual
+            [KTypeRef.STRING, KTypeRef.STAR_PROJECTION]
+        KTypeRef.starProjectedArguments([null, KTypeRef.STRING]) shouldEqual
+            [KTypeRef.STAR_PROJECTION, KTypeRef.STRING]
+    }
+
+    @Test
+    fun `stars without an argument in every slot leave no argument at all`() {
+        KTypeRef.starProjectedArguments([null, null]) shouldEqual emptyList()
+    }
+
+    @Test
     fun `a flat named ref exposes its package and is not a type-parameter ref`() {
         val ref = KTypeRef(NES("com.example"), NES("Widget"))
         ref.packageName shouldEqual NES("com.example")
