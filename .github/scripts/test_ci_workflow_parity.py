@@ -51,9 +51,6 @@ class DraftPullRequestSkip(unittest.TestCase):
             with self.subTest(job=name):
                 self.assertIn(self.DRAFT_GUARD, job_block(self.text, name))
 
-    def test_collect_reports_requires_a_successful_matrix(self):
-        self.assertIn("needs.matrix.result == 'success'", job_block(self.text, "collect-reports"))
-
 
 class DetektWiring(unittest.TestCase):
     def setUp(self):

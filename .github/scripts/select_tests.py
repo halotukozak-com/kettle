@@ -117,17 +117,15 @@ def matching_rule(path):
     return None
 
 
-def to_flags(tests, deferred=()):
-    producers = [job for job in REPORT_PRODUCERS if job not in deferred]
+def to_flags(tests):
     flags = {"lint": True, "build": bool(tests)}
     flags.update({job: job in tests for job in JOBS[2:]})
-    flags["collect-reports"] = all(job in tests for job in producers)
     return flags
 
 
 def explain(event, paths):
     if event == "push":
-        return to_flags(PUSH_TESTS, PUSH_DEFERRED), f"event push runs everything except {', '.join(PUSH_DEFERRED)}, deferred to the nightly"
+        return to_flags(PUSH_TESTS), f"event push runs everything except {', '.join(PUSH_DEFERRED)}, deferred to the nightly"
     if event != "pull_request":
         return to_flags(EVERYTHING_ON_MAIN), f"event {event} runs everything"
     paths = normalise(paths)
