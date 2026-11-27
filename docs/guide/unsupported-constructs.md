@@ -97,7 +97,7 @@ fixed; what Kettle can still do is derive a different method.
   parameters bound to the caller's. An object expression derives in plugin mode too (arrow-optics-reflect's
   `Reflection.instance`, a `Prism` whose `getOrModify` uses `as?`) when its supertypes are interfaces, its body
   uses only `is`, `!is`, `as`, `as?` and class literals of `T`, reaches only public or internal members outside
-  itself, and the function returns or passes the object as one of its interfaces without calling its members. A
+  itself, and the function returns the object, passes it on or calls its members without keeping it in a local. A
   non-suspend lambda that kotlinc compiles into a class of the function's own, because it is passed to a non-inline
   function or a `noinline` parameter or kept as a value (arrow-core's `EagerEffect.catch`), derives in plugin mode
   under the same rules, and may also delegate to an inline reified function as above. A lambda passed to a

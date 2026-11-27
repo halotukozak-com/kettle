@@ -64,8 +64,8 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  * `typeOf`. An object expression is part of the body when the post-compile clone of its class can rebuild it: its
  * supertypes are interfaces, and its body holds only the simple operators above, no `typeOf` or reified callee, no
  * nested object, non-inlined lambda, callable reference, local function, suspend function or default value, and
- * reaches only public or internal members outside itself; the host holds it only as a supertype, never calling a
- * member of the object's own class or keeping it in a variable of that class. A non-suspend lambda in the host body
+ * reaches only public or internal members outside itself; the host may call its members but not keep it in a
+ * variable of the object's own class. A non-suspend lambda in the host body
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
  * or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
  * Anything the scan cannot classify from IR (a reified
@@ -169,7 +169,6 @@ private class ReifiedUseScan(
             callee.hasReifiedTypeParameter -> followDelegation(expression, callee)
         }
         markUnreachable(callee)
-        markObjectMemberUse(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
         regeneratedLambdas += expression.crossinlineLambdaArguments()
         if (expression.symbol.owner.isSuspend) suspendCalls++
@@ -194,7 +193,6 @@ private class ReifiedUseScan(
 
     override fun visitFieldAccess(expression: IrFieldAccessExpression): IrExpression {
         markUnreachable(expression.symbol.owner)
-        markObjectMemberUse(expression.symbol.owner)
         return super.visitFieldAccess(expression)
     }
 
@@ -284,14 +282,6 @@ private class ReifiedUseScan(
         val container = clonedScope ?: return
         if (target.isInside(container)) return
         markUnclassifiable(!target.isJvmPublic || target.parentClasses().any { !it.isJvmPublic })
-    }
-
-    /**
-     * The host's rewrite redirects only the instantiation of an object expression to its clone, so the host may
-     * hold the object only as one of its supertypes: no member call or field access on the object's own class.
-     */
-    private fun markObjectMemberUse(target: IrDeclaration) {
-        if (clonedScope == null) markUnclassifiable((target.parent as? IrClass)?.isAnonymousObject == true)
     }
 
     private fun IrDeclarationWithVisibility.isInside(container: IrDeclaration): Boolean =
