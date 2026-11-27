@@ -16,3 +16,6 @@ inline fun <reified T> label(x: Any?, n: Int): String = inlineRun {
 }
 
 fun greet(name: String): String = "hello " + name
+
+fun kotlinDirect(): String =
+    listOf(label<String>("x", 1), label<String>("x", 3), label<String>("x", 9), label<Int>("x", 2)).joinToString(",")
