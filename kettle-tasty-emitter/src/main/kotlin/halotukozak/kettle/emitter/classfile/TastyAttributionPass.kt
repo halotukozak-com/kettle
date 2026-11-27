@@ -4,7 +4,9 @@ import dotty.tools.tasty.TastyReader
 import halotukozak.kettle.util.JvmInternalName
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import kotlin.io.path.extension
+import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
 import kotlin.streams.asSequence
 
@@ -41,9 +43,14 @@ public object TastyAttributionPass {
          *  aborting the whole directory walk, mirroring `halotukozak.kettle.consumer.DerivedJarAssembler`'s own
          *  per-unit emission guard. */
         val skipped: List<String> = [],
+        /** Units put back to their fallback because the bytecode rewrite refused a reified variant they declared. */
+        val refusedVariantUnits: List<String> = [],
     ) {
         val total: Int get() = patched.size + created.size + alreadyAttributed.size
     }
+
+    /** The extension, after `.tasty`, of a unit's fallback written by `Scala3TastyEmitter.writeFallbackTo`. */
+    internal const val FALLBACK_EXTENSION: String = "kettle-fallback"
 
     private const val TASTY_ATTRIBUTE_NAME = "TASTY"
 
@@ -73,6 +80,7 @@ public object TastyAttributionPass {
     public fun run(rootDir: Path, externalClassBytes: (JvmInternalName) -> ByteArray? = { null }): Report {
         if (!Files.isDirectory(rootDir)) return Report()
         val backing = RuntimeBackingPass.run(rootDir, externalClassBytes)
+        val refusedVariantUnits = applyFallbacks(rootDir, backing.refusedReifiedHosts)
         val patched = mutableListOf<Path>()
         val created = mutableListOf<Path>()
         val untouched = mutableListOf<Path>()
@@ -94,13 +102,7 @@ public object TastyAttributionPass {
                     val classFile = tasty.resolveSibling(tasty.nameWithoutExtension + ".class")
                     when {
                         !Files.exists(classFile) -> {
-                            val internalName = rootDir
-                                .relativize(classFile)
-                                .toString()
-                                .removeSuffix(".class")
-                                .replace(java.io.File.separatorChar, '/')
-                                .let(::JvmInternalName)
-                            val bytes = KettleClassFileWriter.emptyClass(internalName)
+                            val bytes = KettleClassFileWriter.emptyClass(internalNameOf(rootDir, classFile))
                             Files.write(classFile, CompanionClassWriter.addTastyAttributes(bytes, uuid))
                             created.add(classFile)
                         }
@@ -121,7 +123,51 @@ public object TastyAttributionPass {
                 }
             }
         }
-        return Report(patched, created, untouched, backing, skipped)
+        return Report(patched, created, untouched, backing, skipped, refusedVariantUnits)
+    }
+
+    /**
+     * Puts each unit that declares a refused reified variant back to its fallback and deletes every other fallback.
+     * The carrier class Kettle created for such a unit holds the replaced `.tasty`'s uuid, so it is deleted and
+     * created again by the attribution walk.
+     */
+    private fun applyFallbacks(rootDir: Path, refused: List<RuntimeBackingPass.RefusedReifiedHost>): List<String> {
+        val refusedByUnit = refused.groupBy { it.unitRoot }
+        val fallbacks = Files.walk(rootDir).use { stream ->
+            stream
+                .filter { Files.isRegularFile(it) && it.name.endsWith(".tasty.$FALLBACK_EXTENSION") }
+                .sorted()
+                .toList()
+        }
+        return buildList {
+            for (fallback in fallbacks) {
+                val tasty = fallback.resolveSibling(fallback.name.removeSuffix(".$FALLBACK_EXTENSION"))
+                val unitRoot = internalNameOf(rootDir, tasty)
+                val hosts = refusedByUnit[unitRoot]
+                if (hosts == null) {
+                    Files.delete(fallback)
+                } else {
+                    restoreFallback(fallback, tasty)
+                    add(
+                        "kettle: $unitRoot: declared without the evidence-taking variants of its reified functions, " +
+                            "because the bytecode rewrite refused ${hosts.joinToString { "${it.owner}.${it.name}" }}",
+                    )
+                }
+            }
+        }
+    }
+
+    /** The internal name of the class [file] (a `.class` or `.tasty`) under [rootDir] stands for. */
+    private fun internalNameOf(rootDir: Path, file: Path): JvmInternalName = rootDir
+        .relativize(file.resolveSibling(file.nameWithoutExtension))
+        .toString()
+        .replace(java.io.File.separatorChar, '/')
+        .let(::JvmInternalName)
+
+    private fun restoreFallback(fallback: Path, tasty: Path) {
+        Files.move(fallback, tasty, StandardCopyOption.REPLACE_EXISTING)
+        val classFile = tasty.resolveSibling(tasty.nameWithoutExtension + ".class")
+        if (Files.exists(classFile) && hasTastyAttribute(Files.readAllBytes(classFile))) Files.delete(classFile)
     }
 
     /**

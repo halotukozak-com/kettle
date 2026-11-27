@@ -27,11 +27,15 @@ public object RuntimeBackingPass {
         val refusedReifiedHosts: List<RefusedReifiedHost> = [],
     )
 
-    /** A reified function, by its compiled [owner] and host method [name], whose variant could not be rewritten. */
+    /**
+     * A reified function, by its compiled [owner] and host method [name], whose variant could not be rewritten;
+     * [unitRoot] is the root class of the emitted unit that declares the variant.
+     */
     public data class RefusedReifiedHost(
         val owner: JvmInternalName,
         val name: NonEmptyString,
-        val reason: String
+        val reason: String,
+        val unitRoot: JvmInternalName,
     )
 
     /** Walks [rootDir], applies every `.kettle-backing` sidecar found, and deletes each sidecar afterwards. */

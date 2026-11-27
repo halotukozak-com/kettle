@@ -107,7 +107,7 @@ fixed; what Kettle can still do is derive a different method.
   module, delegation that passes `List<T>` or `T?`, and a lambda or object holding a `when` with three or more
   branches (which may compile to a switch the rewrite cannot replay) stay refused in plugin mode. Derived-jar mode
   reads the compiled bytes instead: it replays a switch, including the ordinal switch of a `when` over enum entries,
-  and refuses a function whose bytes the rewrite cannot replay, so it never declares a variant without a body. A cast to `T?` (`as T?`, `as? T?`) and an
+  and refuses a function whose bytes the rewrite cannot replay, so it never declares a variant without a body. When plugin mode accepts a function whose bytes the rewrite then refuses, the post-compile pass swaps in a version of that file or class with no evidence-taking variant for any of its reified functions and prints which function was refused. A cast to `T?` (`as T?`, `as? T?`) and an
   is-check against `T?` (`x is T?`, `x !is T?`, a `when` branch) derive; the nullable is-check answers true for null
   and `isInstance` otherwise, as kotlinc's own inlining does. A cast or class reference to a type that mentions `T` only
   as a type argument (`as? List<T>`, `as? Array<T>`, `Array<T>::class`) leaves no marker, because kotlinc uses the
