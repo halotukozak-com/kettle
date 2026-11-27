@@ -168,6 +168,8 @@ Derived the same way in both modes, each pinned by a plugin fixture and its `-ja
   `when` if-chains: `reified-safe-cast-type-argument`, `reified-safe-cast-array`,
   `reified-safe-cast-object-expression`, `reified-crossinline-catch`, `reified-lambda-own-class-delegation`,
   `reified-is-chain`, `reified-inline-lambda-when-chain`.
+- A suspend reified function whose suspend calls are all tail calls outside `try`, one or several:
+  `reified-typeof-suspend-tail`, `reified-typeof-suspend`.
 
 Different by design, because the IR does not show what the rewrite needs:
 
@@ -184,12 +186,13 @@ Not done in plugin mode yet; nothing in the IR prevents them:
 | `typeOf` reached through another reified function, also when the call passes `List<T>` | Refused | Derived | `reified-delegation-type-argument-control`, `reified-delegation-type-argument-jar` |
 | A `when` on three or more Int, String or enum constants inside an inlined lambda, a lambda or an object | Refused | Derived | `reified-inline-lambda-control-switch`, `reified-inline-lambda-switch-jar`, `reified-when-enum-switch-jar` |
 | An object expression whose own member the function calls | Refused | Derived | `reified-inline-lambda-control-regenerated`, `reified-object-expression-member-call-jar` |
-| A suspend reified function with more than one suspend call, each a tail call outside `try` | Refused; a single tail call derives (`reified-typeof-suspend-tail`) | Derived | `reified-typeof-suspend-control`, `reified-typeof-suspend-jar` |
 
 Refused in both modes: a suspend reified function that uses the result of a suspend call or calls one inside
 `try` (arrow-raise-ktor-server's `respondOrRaise`), which needs a coroutine state machine per variant
 (`reified-suspend-state-machine-control`, `reified-suspend-state-machine-control-jar`,
-`reified-typeof-suspend-try-control-jar`).
+`reified-typeof-suspend-try-control`, `reified-typeof-suspend-try-control-jar`). A suspend reified function whose
+tail call returns `Unit` is refused in both modes too, because kotlinc drops the callee's result, a
+`COROUTINE_SUSPENDED` included (`reified-suspend-unit-tail-control`, `reified-suspend-unit-tail-control-jar`).
 
 Model differences, pinned by
 `kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/DifferentialEquivalenceTest.kt` and
