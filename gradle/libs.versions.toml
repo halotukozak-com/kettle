@@ -65,7 +65,7 @@ kctfork-core-kt20 = { module = "dev.zacsweers.kctfork:core", version = "0.6.0" }
 kctfork-core-kt21 = { module = "dev.zacsweers.kctfork:core", version = "0.7.1" }
 kctfork-core-kt22 = { module = "dev.zacsweers.kctfork:core", version = "0.9.0" }
 kctfork-core-kt23 = { module = "dev.zacsweers.kctfork:core", version = "0.12.1" }
-kctfork-core-kt24 = { module = "dev.zacsweers.kctfork:core", version = "0.14.0" }
+kctfork-core-kt24 = { module = "dev.zacsweers.kctfork:core", version = "0.15.0" }
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlinMetadataJvm" }
 asm-tree = { module = "org.ow2.asm:asm-tree", version.ref = "asm" }
