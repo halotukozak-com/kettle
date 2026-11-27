@@ -1,4 +1,4 @@
-package halotukozak.kettle.consumer
+package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.emitter.classfile.RuntimeBackingPass.RefusedReifiedHost
 import halotukozak.kettle.model.intermediate.KClassDecl
@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test
 class ReifiedVariantRefusalTest {
     private val facade = JvmInternalName("kettle/sample/ShadesKt")
     private val companion = JvmInternalName("kettle/sample/Host\$Companion")
+    private val facadeUnit = JvmInternalName("kettle/sample/Shades\$package")
+    private val hostUnit = JvmInternalName("kettle/sample/Host")
 
     private fun reified(
         name: String,
@@ -65,9 +67,9 @@ class ReifiedVariantRefusalTest {
             [reified("shade", companion)],
         )
         val refused = [
-            RefusedReifiedHost(facade, NES("shade"), "kettle: shade; skipped"),
-            RefusedReifiedHost(facade, NES("hue"), "kettle: hue; skipped"),
-            RefusedReifiedHost(companion, NES("shade"), "kettle: shade; skipped"),
+            RefusedReifiedHost(facade, NES("shade"), "kettle: shade; skipped", facadeUnit),
+            RefusedReifiedHost(facade, NES("hue"), "kettle: hue; skipped", facadeUnit),
+            RefusedReifiedHost(companion, NES("shade"), "kettle: shade; skipped", hostUnit),
         ]
 
         input.refusingReifiedVariants(refused).simpleByName() shouldEqual mapOf(
@@ -76,5 +78,16 @@ class ReifiedVariantRefusalTest {
             "$facade.renamed" to false,
             "$companion.shade" to false,
         )
+    }
+
+    @Test
+    fun `refusing every variant clears the simple markers of every reified function`() {
+        val input = module([reified("shade", facade), reified("tint", facade)], [reified("shade", companion)])
+
+        input
+            .refusingEveryReifiedVariant()
+            .simpleByName()
+            .values
+            .toSet() shouldEqual setOf(false)
     }
 }

@@ -44,6 +44,9 @@ private val STAR_SOURCE = """
         fun shelf(s: Shelf<*>): Int = 3
         fun labelled(l: Labelled<*>): Int = 4
         fun list(xs: List<*>): Int = 5
+        fun keys(m: Map<String, *>): Int = 6
+        fun values(m: MutableMap<*, String>): Int = 7
+        fun entries(m: Map<*, *>): Int = 8
     }
 """.trimIndent()
 
@@ -209,6 +212,17 @@ class IrModuleExtractorTest {
         val ref = starProbeParamType("list")
 
         ref.typeArguments.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a star next to a concrete argument of a kotlin stdlib type keeps its slot as a wildcard on the IR path`() {
+        starProbeParamType("keys").typeArguments shouldEqual listOf(KTypeRef.STRING, KTypeRef.STAR_PROJECTION)
+        starProbeParamType("values").typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION, KTypeRef.STRING)
+    }
+
+    @Test
+    fun `a kotlin stdlib type whose every argument is a star drops them all on the IR path`() {
+        starProbeParamType("entries").typeArguments.shouldBeEmpty()
     }
 
     @Test

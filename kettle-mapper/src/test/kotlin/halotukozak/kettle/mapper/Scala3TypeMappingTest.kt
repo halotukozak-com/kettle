@@ -859,6 +859,19 @@ class Scala3TypeMappingTest {
     }
 
     @Test
+    fun `a kotlin Map with a trailing wildcard maps to a two-argument java util Map`() {
+        val ref = KTypeRef(
+            NES("kotlin.collections"),
+            NES("Map"),
+            typeArguments = [KTypeRef.STRING, KTypeRef.STAR_PROJECTION],
+        )
+        Scala3TypeMapping.unrepresentableReason(ref).shouldBeNull()
+        ref.toScala3() shouldEqual
+            Scala3TypeRef(NES("java.util"), NES("Map"), [Scala3TypeRef.STRING, Scala3TypeRef.ANY_REF_WILDCARD])
+        ref.toScala3().descriptor() shouldEqual Descriptor("Ljava/util/Map;")
+    }
+
+    @Test
     fun `a kotlin Array carrying no type argument is an internal invariant failure`() {
         shouldThrow<IllegalStateException> { KTypeRef(NES("kotlin"), NES("Array")).toScala3() }
     }
