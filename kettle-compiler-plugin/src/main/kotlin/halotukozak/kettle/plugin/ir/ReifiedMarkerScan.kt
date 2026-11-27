@@ -369,7 +369,12 @@ private class ReifiedUseScan(
             return
         }
         val typeOfOnly = bound.filterValues { !it.isBareReified || it.classifierOrNull in typeOfOnly }.keys
-        val nested = ReifiedUseScan(bound.keys, inlinedBody = true, typeOfOnly = typeOfOnly, visiting = visiting + callee)
+        val nested = ReifiedUseScan(
+            bound.keys,
+            inlinedBody = true,
+            typeOfOnly = typeOfOnly,
+            visiting = visiting + callee,
+        )
         callee.transformChildrenVoid(nested)
         found = found || nested.found
         markUnclassifiable(nested.unclassifiable)
