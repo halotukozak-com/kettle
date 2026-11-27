@@ -1,6 +1,7 @@
 package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NonEmptyString
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -17,11 +18,20 @@ import java.nio.file.Path
 public object RuntimeBackingPass {
     /** What the pass did. [backed] lists every class file rewritten (root and module); [skipped] is
      * human-readable reasons, safe to print in a build log; [verified] lists every member whose real
-     * descriptor was confirmed without writing any bytes. */
+     * descriptor was confirmed without writing any bytes; [refusedReifiedHosts] lists the reified functions
+     * whose declared evidence-taking variant got no body, which a caller must not ship as declared. */
     public data class Report(
         val backed: List<Path> = [],
         val skipped: List<String> = [],
         val verified: List<String> = [],
+        val refusedReifiedHosts: List<RefusedReifiedHost> = [],
+    )
+
+    /** A reified function, by its compiled [owner] and host method [name], whose variant could not be rewritten. */
+    public data class RefusedReifiedHost(
+        val owner: JvmInternalName,
+        val name: NonEmptyString,
+        val reason: String
     )
 
     /** Walks [rootDir], applies every `.kettle-backing` sidecar found, and deletes each sidecar afterwards. */
@@ -68,9 +78,10 @@ public object RuntimeBackingPass {
         private val backedFiles = mutableListOf<Path>()
         private val skippedReasons = mutableListOf<String>()
         private val verifiedMembers = mutableListOf<String>()
+        private val refusedReifiedHosts = mutableListOf<RefusedReifiedHost>()
         private val interfaceStaticForwarders = mutableListOf<RuntimeBackingSpec.InterfaceStaticForwarders>()
 
-        fun report() = Report(backedFiles, skippedReasons, verifiedMembers)
+        fun report() = Report(backedFiles, skippedReasons, verifiedMembers, refusedReifiedHosts)
 
         fun apply(spec: RuntimeBackingSpec) {
             val rootClassFile = rootDir.resolve(spec.rootInternalName.toString() + ".class")
@@ -439,6 +450,7 @@ public object RuntimeBackingPass {
                         }
                     backedFiles.add(writeModuleClass(module, result.value.moduleBytes))
                     skippedReasons += result.value.skippedMembers
+                    refusedReifiedHosts += result.value.refusedReifiedHosts
                     for ((name, bytes) in result.value.extraClasses) {
                         backedFiles.add(writeModuleClass(name, bytes))
                     }
