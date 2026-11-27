@@ -184,7 +184,7 @@ Not done in plugin mode yet; nothing in the IR prevents them:
 | Shape | Plugin mode | Derived-jar mode | Fixtures |
 |---|---|---|---|
 | `typeOf` reached through another reified function, also when the call passes `List<T>` | Refused | Derived | `reified-delegation-type-argument-control`, `reified-delegation-type-argument-jar` |
-| A `when` on three or more enum entries inside an inlined lambda, a lambda or an object | Refused | Derived | `reified-when-enum-switch-control` |
+| A `when` on three or more enum entries inside an inlined lambda, a lambda or an object | Refused | Derived | `reified-when-enum-switch-control`, `reified-when-enum-switch-jar` |
 | An object expression whose own member the function calls | Refused | Derived | `reified-inline-lambda-control-regenerated`, `reified-object-expression-member-call-jar` |
 | A suspend reified function with more than one suspend call, each a tail call outside `try` | Refused; a single tail call derives (`reified-typeof-suspend-tail`) | Derived | `reified-typeof-suspend-control`, `reified-typeof-suspend-jar` |
 

@@ -105,10 +105,11 @@ fixed; what Kettle can still do is derive a different method.
   nested in an inlined lambda, an object expression outside those rules (a superclass, `typeOf`,
   a nested lambda or object, a suspend member, a default value, a call to its own member), delegation to a reified
   function from another module, delegation that passes `List<T>` or `T?`, and a `when` in an inlined lambda, a
-  lambda or an object over three or more enum entries (kotlinc compiles it to an ordinal switch the rewrite cannot
-  replay) stay refused in plugin mode; derived-jar mode reads the compiled bytes and decides those exactly. The
-  plugin-mode section of [`feature-parity.md`](feature-parity.md) says which of these follow from what the IR
-  cannot show. A cast to `T?` (`as T?`, `as? T?`) and an
+  lambda or an object over three or more enum entries (kotlinc compiles it to an ordinal switch that plugin mode
+  does not replay yet) stay refused in plugin mode. Derived-jar mode reads the compiled bytes instead: it replays a
+  switch, including the ordinal switch of a `when` over enum entries, and refuses a function whose bytes the rewrite
+  cannot replay, so it never declares a variant without a body. The plugin-mode section of
+  [`feature-parity.md`](feature-parity.md) says which of these follow from what the IR cannot show. A cast to `T?` (`as T?`, `as? T?`) and an
   is-check against `T?` (`x is T?`, `x !is T?`, a `when` branch) derive; the nullable is-check answers true for null
   and `isInstance` otherwise, as kotlinc's own inlining does. A cast or class reference to a type that mentions `T` only
   as a type argument (`as? List<T>`, `as? Array<T>`, `Array<T>::class`) leaves no marker, because kotlinc uses the

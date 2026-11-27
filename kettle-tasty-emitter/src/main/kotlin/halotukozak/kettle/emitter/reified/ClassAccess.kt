@@ -11,7 +11,8 @@ import halotukozak.kettle.util.abort
 /**
  * Decides whether bytecode copied out of the input into another class may still reach a class or member:
  * platform, `javax` and kotlin stdlib classes always can, anything else only when [classBytes] shows a public
- * class declaring the public member.
+ * class declaring the public member. A JDK superclass missing from [classBytes] (`java.lang.Enum` above an enum
+ * of the input) is read from the running JVM.
  */
 internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArray?) {
     fun isTrusted(owner: JvmInternalName): Boolean = TRUSTED_PREFIXES.any { owner.startsWith(it) }
@@ -33,11 +34,18 @@ internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArra
         if (!isPublicClass(owner)) return false
         var declaring: JvmInternalName = owner
         while (true) {
-            val bytes = classBytes(declaring) ?: return false
+            val bytes = bytesOf(declaring) ?: return false
             declaredAccess(bytes, name, descriptor, isField)?.let { return it.isPublic }
             if (declaring == OBJECT) return false
             declaring = ClassReader(bytes).superName
         }
+    }
+
+    private fun bytesOf(name: JvmInternalName): ByteArray? = classBytes(name) ?: platformBytesOf(name)
+
+    private fun platformBytesOf(name: JvmInternalName): ByteArray? {
+        if (PLATFORM_PREFIXES.none { name.startsWith(it) }) return null
+        return ClassLoader.getPlatformClassLoader().getResourceAsStream("$name.class")?.use { it.readBytes() }
     }
 
     private fun declaredAccess(
@@ -65,7 +73,8 @@ internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArra
     }
 
     private companion object {
-        val TRUSTED_PREFIXES = listOf("java/", "javax/", "kotlin/")
+        val PLATFORM_PREFIXES = listOf("java/", "javax/")
+        val TRUSTED_PREFIXES = PLATFORM_PREFIXES + "kotlin/"
         val OBJECT = JvmInternalName("java/lang/Object")
     }
 }
