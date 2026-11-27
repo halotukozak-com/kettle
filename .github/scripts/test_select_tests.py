@@ -29,18 +29,18 @@ def selected(jobs):
 
 
 def everything():
-    return {key: key != "test-launchers" for key in ALL_JOBS + ["collect-reports"]}
+    return {key: key != "test-launchers" for key in ALL_JOBS}
 
 
 def everything_with_launchers():
-    return {key: True for key in ALL_JOBS + ["collect-reports"]}
+    return {key: True for key in ALL_JOBS}
 
 
 DEFERRED_ON_PUSH = ["test-kt", "test-gradle-plugin"]
 
 
 def push_flags():
-    return {key: key not in DEFERRED_ON_PUSH for key in ALL_JOBS + ["collect-reports"]}
+    return {key: key not in DEFERRED_ON_PUSH for key in ALL_JOBS}
 
 
 class GlobTest(unittest.TestCase):
@@ -81,9 +81,6 @@ class EventTest(unittest.TestCase):
                 for job in ["lint", "build", "test-plugin", "test-rest", "showcase", "test-launchers"]:
                     self.assertTrue(flags[job], job)
 
-    def test_push_collects_reports_from_the_two_producers_that_run(self):
-        self.assertTrue(select_tests.select("push", [])["collect-reports"])
-
     def test_push_reason_names_the_deferred_groups(self):
         _, reason = select_tests.explain("push", [])
         self.assertEqual(reason, "event push runs everything except test-kt, test-gradle-plugin, deferred to the nightly")
@@ -94,7 +91,6 @@ class EventTest(unittest.TestCase):
                 flags = select_tests.select(event, [])
                 self.assertTrue(flags["test-kt"])
                 self.assertTrue(flags["test-gradle-plugin"])
-                self.assertTrue(flags["collect-reports"])
 
     def test_reason_names_the_event(self):
         _, reason = select_tests.explain("schedule", ["docs/a.md"])
@@ -154,7 +150,6 @@ class RuleTableTest(unittest.TestCase):
     def test_lint_only_builds_nothing(self):
         jobs = pr(".planning/x.md")
         self.assertFalse(jobs["build"])
-        self.assertFalse(jobs["collect-reports"])
 
     def test_markdown_in_test_resources_is_not_lint_only(self):
         self.assertTrue(pr("kettle-compiler-plugin/src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md")["build"])
@@ -272,9 +267,6 @@ class LauncherJobTest(unittest.TestCase):
             ["build", "lint", "test-gradle-plugin", "test-launchers", "test-rest"],
         )
 
-    def test_launcher_job_does_not_feed_collect_reports(self):
-        self.assertFalse(pr("kettle-sbt-plugin/build.sbt")["collect-reports"])
-
     def test_other_events_run_the_launcher_job(self):
         for event in ["push", "schedule", "workflow_dispatch"]:
             with self.subTest(event=event):
@@ -324,13 +316,8 @@ class DerivedFlagsTest(unittest.TestCase):
     def test_lint_is_always_selected(self):
         self.assertTrue(pr("docs/a.md")["lint"])
 
-    def test_collect_reports_needs_all_four_report_producers(self):
-        self.assertFalse(pr("kettle-compiler-plugin/src/test/kotlin/T.kt")["collect-reports"])
-        self.assertFalse(pr("kettle-testkit/src/test/kotlin/T.kt")["collect-reports"])
-        self.assertTrue(pr("kettle-testkit/src/main/kotlin/M.kt")["collect-reports"])
-
     def test_key_order(self):
-        self.assertEqual(list(pr("docs/a.md")), ALL_JOBS + ["collect-reports"])
+        self.assertEqual(list(pr("docs/a.md")), ALL_JOBS)
 
 
 def git(repo, *args):
@@ -373,7 +360,6 @@ class CliTest(unittest.TestCase):
         self.assertEqual(lines[0], "lint=true")
         self.assertIn("build=false", lines)
         self.assertIn("showcase=false", lines)
-        self.assertIn("collect-reports=false", lines)
         self.assertTrue(lines[-1].startswith("reason="))
 
     def test_push_event_defers_two_groups(self):

@@ -1,3 +1,6 @@
+# Test reports are not uploaded as artifacts: the repository's artifact storage quota is exhausted, so every upload
+# failed. Each suite job writes its skipped-test summary to the job summary instead. To restore uploads, bring back the
+# `actions/upload-artifact` steps and the `collect-reports` job from the history of the workflow files.
 name: CI
 
 on:
@@ -26,7 +29,7 @@ env:
 
 # One in-flight run per ref. A newer push to a pull request or work branch cancels the older run (the runners are scarce).
 # On main a run in progress always finishes; only the newest waiting run is kept, so every run that starts gets a verdict.
-# The runner pool is split by label: matrix, lint, build and collect-reports run on vars.CI_FAST_RUNNER, every job that runs a
+# The runner pool is split by label: matrix, lint, build run on vars.CI_FAST_RUNNER, every job that runs a
 # suite runs on vars.CI_LONG_RUNNER. Both variables default to self-hosted, so with neither set every job runs as before.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'ci' }}
@@ -58,7 +61,6 @@ jobs:
       run-test-gradle-plugin: ${{ steps.select.outputs.run-test-gradle-plugin }}
       run-showcase: ${{ steps.select.outputs.run-showcase }}
       run-test-launchers: ${{ steps.select.outputs.run-test-launchers }}
-      run-collect-reports: ${{ steps.select.outputs.run-collect-reports }}
       reason: ${{ steps.select.outputs.reason }}
     steps:
       - name: Note the self-hosted runner
@@ -99,7 +101,7 @@ jobs:
             SOURCE=(--paths-file /dev/null)
           fi
           python3 -I .github/scripts/select_tests.py --event "$GITHUB_EVENT_NAME" "${SOURCE[@]}" \
-            | sed -E 's/^(build|test-kt|test-plugin|test-rest|test-gradle-plugin|showcase|test-launchers|collect-reports)=/run-\1=/' \
+            | sed -E 's/^(build|test-kt|test-plugin|test-rest|test-gradle-plugin|showcase|test-launchers)=/run-\1=/' \
             | tee -a "$GITHUB_OUTPUT"
 
 
@@ -333,7 +335,7 @@ jobs:
         # Pull requests run the primary Scala leg only; every other event runs every leg, as in every other test job.
         scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
         kt: [ 19, 20, 21, 22, 23, 24 ]
-        # Display label for each frozen Kotlin line; `kt` stays the Gradle task and artifact suffix (testKt21).
+        # Display label for each frozen Kotlin line; `kt` stays the Gradle task suffix (testKt21).
         include:
           - { kt: 19, kotlin: '1.9' }
           - { kt: 20, kotlin: '2.0' }
@@ -368,29 +370,11 @@ jobs:
       - name: Test Kotlin line ${{ matrix.kt }}
         run: ./gradlew :kettle-compiler-plugin:testKt${{ matrix.kt }} --continue -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test results
+      - name: Summarize skipped tests
         if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: reports-test-kt${{ matrix.kt }}-scala-${{ matrix.scala3-version }}
-          path: "**/build/test-results/**/*.xml"
-          if-no-files-found: ignore
-          retention-days: 3
+        run: python3 -I .github/scripts/skipped_tests.py . --summary "$GITHUB_STEP_SUMMARY"
 
-      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
-      - name: Upload HTML test report on failure
-        if: failure()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: html-reports-test-kt${{ matrix.kt }}-scala-${{ matrix.scala3-version }}
-          path: "**/build/reports/tests/**"
-          if-no-files-found: ignore
-          retention-days: 3
-
-  # test-plugin owns :kettle-compiler-plugin:test (the longest single task); test-rest runs `build` minus exactly that
-  # task. Their report uploads are path-disjoint, so collect-reports' merge is lossless.
+  # test-plugin owns :kettle-compiler-plugin:test (the longest single task); test-rest runs `build` minus exactly that task.
   test-plugin:
     name: test-plugin (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build, lint ]
@@ -429,26 +413,9 @@ jobs:
       - name: Test compiler plugin
         run: ./gradlew :kettle-compiler-plugin:test --continue -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test results
+      - name: Summarize skipped tests
         if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: reports-test-plugin-scala-${{ matrix.scala3-version }}
-          path: "**/build/test-results/**/*.xml"
-          if-no-files-found: ignore
-          retention-days: 3
-
-      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
-      - name: Upload HTML test report on failure
-        if: failure()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: html-reports-test-plugin-scala-${{ matrix.scala3-version }}
-          path: "**/build/reports/tests/**"
-          if-no-files-found: ignore
-          retention-days: 3
+        run: python3 -I .github/scripts/skipped_tests.py . --summary "$GITHUB_STEP_SUMMARY"
 
   test-rest:
     name: test-rest (Scala ${{ matrix.scala3-version }})
@@ -488,26 +455,9 @@ jobs:
       - name: Build and test everything else
         run: ./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test results
+      - name: Summarize skipped tests
         if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: reports-test-rest-scala-${{ matrix.scala3-version }}
-          path: "**/build/test-results/**/*.xml"
-          if-no-files-found: ignore
-          retention-days: 3
-
-      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
-      - name: Upload HTML test report on failure
-        if: failure()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: html-reports-test-rest-scala-${{ matrix.scala3-version }}
-          path: "**/build/reports/tests/**"
-          if-no-files-found: ignore
-          retention-days: 3
+        run: python3 -I .github/scripts/skipped_tests.py . --summary "$GITHUB_STEP_SUMMARY"
 
   test-gradle-plugin:
     name: test-gradle-plugin (Scala ${{ matrix.scala3-version }})
@@ -561,33 +511,13 @@ jobs:
           ./gradlew :kettle-gradle-plugin:test --continue
           -PscalaTestVersion=${{ matrix.scala3-version }}
 
-      - name: Upload test results
+      - name: Summarize skipped tests
         if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: reports-test-gradle-plugin-scala-${{ matrix.scala3-version }}
-          path: |
-            **/build/test-results/**/*.xml
-            **/build/arrow-build-tools/*.tsv
-          if-no-files-found: ignore
-          retention-days: 3
-
-      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
-      - name: Upload HTML test report on failure
-        if: failure()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: html-reports-test-gradle-plugin-scala-${{ matrix.scala3-version }}
-          path: "**/build/reports/tests/**"
-          if-no-files-found: ignore
-          retention-days: 3
+        run: python3 -I .github/scripts/skipped_tests.py . --summary "$GITHUB_STEP_SUMMARY"
 
   # The launcher classes shell out to a real sbt, Mill and scala-cli (about half an hour), so only pull requests that touch
   # kettle-sbt-plugin or kettle-mill-plugin select this job; push, schedule and manual runs leave it to external-tools.yml.
-  # It runs only the tagged classes (-PexternalLaunchers=only); test-gradle-plugin already runs the rest. Its reports use an
-  # artifact name collect-reports does not match, because they share paths with test-gradle-plugin's reports.
+  # It runs only the tagged classes (-PexternalLaunchers=only); test-gradle-plugin already runs the rest.
   test-launchers:
     name: test-launchers (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build, lint ]
@@ -675,28 +605,9 @@ jobs:
           -PscalaTestVersion=${{ matrix.scala3-version }}
           -PexcludeTests=halotukozak.kettle.gradle.spike.ScalaCliExportMillTest
 
-      - name: Upload test results
+      - name: Summarize skipped tests
         if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: launcher-reports-scala-${{ matrix.scala3-version }}
-          path: |
-            **/build/test-results/**/*.xml
-            **/build/arrow-build-tools/*.tsv
-          if-no-files-found: ignore
-          retention-days: 3
-
-      # The HTML report is the bulk of the upload and is only read when a suite fails, so it is kept for failures only.
-      - name: Upload HTML test report on failure
-        if: failure()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: html-launcher-reports-scala-${{ matrix.scala3-version }}
-          path: "**/build/reports/tests/**"
-          if-no-files-found: ignore
-          retention-days: 3
+        run: python3 -I .github/scripts/skipped_tests.py . --summary "$GITHUB_STEP_SUMMARY"
 
   # Showcases need only the published plugin modules, not test results, so they run beside the test jobs (read-only cache: not a writer).
   showcase:
@@ -770,67 +681,3 @@ jobs:
           set -euo pipefail
           ( cd examples/feature-showcase/kotlin-lib && ./gradlew publishIvyPublicationToIvyLocalRepository )
           scala-cli run examples/feature-showcase/scala-consumer/Main.scala --scala ${{ matrix.scala3-version }}
-
-  collect-reports:
-    name: collect-reports (Scala ${{ matrix.scala3-version }})
-    needs: [ matrix, test-plugin, test-rest, test-gradle-plugin, test-kt ]
-    if: ${{ !cancelled() && needs.matrix.result == 'success' && needs.matrix.outputs.run-collect-reports == 'true' }}
-    runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
-    timeout-minutes: 15
-    continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
-    strategy:
-      fail-fast: false
-      matrix:
-        # Pull requests run the primary Scala leg only; every other event runs every leg.
-        scala3-version: ${{ fromJson(github.event_name != 'pull_request' && needs.matrix.outputs.scala3-versions || needs.matrix.outputs.primary-versions) }}
-    steps:
-      # Re-publishes the per-job reports under the canonical artifact name the gate scripts download
-      # (test-reports-scala-<ver>, layout <module>/build/test-results/<task>/*.xml).
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: .github/scripts
-
-      - uses: actions/download-artifact@v8
-        continue-on-error: true
-        with:
-          pattern: reports-*-scala-${{ matrix.scala3-version }}
-          path: collected
-          merge-multiple: true
-
-      # A refused upload (artifact storage quota) leaves nothing to collect; the layout and skip checks then
-      # have no input, and the step summary says so instead of failing the job.
-      - name: Note missing reports
-        if: ${{ hashFiles('collected/**') == '' }}
-        run: echo "No test reports were collected (uploads were refused or skipped); layout and skip checks did not run." >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Assert the module layout survived the merge
-        if: ${{ hashFiles('collected/**') != '' }}
-        run: |
-          ls collected/kettle-compiler-plugin/build/test-results/test >/dev/null
-          ls collected/kettle-testkit/build/test-results/test >/dev/null
-
-      # test-gradle-plugin runs only the primary leg on pull requests and not at all on a push.
-      - name: Assert the gradle-plugin report layout
-        if: ${{ hashFiles('collected/**') != '' && needs.matrix.outputs.run-test-gradle-plugin == 'true' && (github.event_name != 'pull_request' || contains(fromJson(needs.matrix.outputs.primary-versions), matrix.scala3-version)) }}
-        run: ls collected/kettle-gradle-plugin/build/test-results/test >/dev/null
-
-      - name: Count skipped tests
-        if: ${{ hashFiles('collected/**') != '' }}
-        run: python3 -I .github/scripts/skipped_tests.py collected --json skipped-tests-scala-${{ matrix.scala3-version }}.json --summary "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload skipped-test counts
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: skipped-tests-scala-${{ matrix.scala3-version }}
-          path: skipped-tests-scala-${{ matrix.scala3-version }}.json
-          retention-days: 3
-
-      - name: Upload merged test reports
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-reports-scala-${{ matrix.scala3-version }}
-          path: collected
-          if-no-files-found: ignore
-          retention-days: 3
