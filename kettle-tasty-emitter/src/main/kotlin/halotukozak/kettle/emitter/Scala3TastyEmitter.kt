@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter
 import halotukozak.kettle.emitter.classfile.CompanionClassWriter
 import halotukozak.kettle.emitter.classfile.KettleClassFileWriter
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
+import halotukozak.kettle.emitter.classfile.TastyAttributionPass
 import halotukozak.kettle.emitter.classfile.allFor
 import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.emitter.classfile.sidecarKindTag
@@ -68,6 +69,19 @@ public class Scala3TastyEmitter {
         outDir: Path,
         createRootClassFile: Boolean,
     ): List<Path> = writeTo(unit, RuntimeBackingSpec.allFor(unit), outDir, createRootClassFile)
+
+    /**
+     * Writes [unit] beside the `.tasty` of the same path as its fallback, which
+     * [halotukozak.kettle.emitter.classfile.TastyAttributionPass] puts in place of that `.tasty` when the bytecode
+     * rewrite refuses a reified variant the unit declares, and deletes otherwise.
+     */
+    @IgnorableReturnValue
+    public fun writeFallbackTo(unit: Scala3SourceUnit, outDir: Path): Path {
+        val path = outDir.resolve("${unit.tastyPath}.${TastyAttributionPass.FALLBACK_EXTENSION}")
+        Files.createDirectories(path.parent)
+        Files.write(path, emit(unit).tastyBytes)
+        return path
+    }
 
     /**
      * Same as the three-argument [writeTo], but takes the unit's runtime-backing specs from the caller so a
