@@ -183,12 +183,15 @@ class ReifiedMarkerScanTest {
 
                 override fun cast(value: Any?): Int = value as Int
             }
+
+            inline fun <reified T> memberCall(x: Any?): Boolean = object { fun test(): Boolean = x is T }.test()
             """,
         )
         verdicts["matcher"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["named"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["switchInside"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["enumSwitchInside"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["memberCall"] shouldEqual Verdict(holdsMarker = true, simple = true)
     }
 
     @Test
@@ -212,8 +215,6 @@ class ReifiedMarkerScanTest {
             private fun hidden(value: Any?): Boolean = value != null
 
             fun <R> plainRun(f: () -> R): R = f()
-
-            inline fun <reified T> memberCall(x: Any?): Boolean = object { fun test(): Boolean = x is T }.test()
 
             inline fun <reified T> keptInVariable(): Check {
                 val check = object : Check {
@@ -256,7 +257,6 @@ class ReifiedMarkerScanTest {
             """,
         )
         val refused = listOf(
-            "memberCall",
             "keptInVariable",
             "genericSuper",
             "plainSuper",
@@ -335,6 +335,150 @@ class ReifiedMarkerScanTest {
         )
         for (name in refused) {
             withClue(name) { verdicts[name]?.simple shouldEqual false }
+        }
+    }
+
+    @Test
+    fun `a suspend host is simple when every suspend call is a tail call that kotlinc returns unchanged`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            class Service {
+                suspend fun fetch(v: String): String = v
+            }
+
+            suspend fun respond(v: String): String = v
+
+            suspend fun <R> echo(v: R): R = v
+
+            suspend fun length(v: String): Int = v.length
+
+            suspend fun present(v: Any?): Boolean = v != null
+
+            inline fun <R> inlineRun(f: () -> R): R = f()
+
+            suspend inline fun <reified T> ifElse(x: Any?): String = if (x is T) respond("a") else respond("b")
+
+            suspend inline fun <reified T> earlyReturn(x: Any?): String {
+                if (x is T) return respond("a")
+                return respond("b")
+            }
+
+            suspend inline fun <reified T> whenBranches(x: Any?, n: Int): String = when {
+                x is T -> respond("a")
+                n > 0 -> echo("b")
+                else -> respond("c")
+            }
+
+            suspend inline fun <reified T> blockBranch(x: Any?): String = if (x is T) {
+                val label = x.toString()
+                respond(label)
+            } else {
+                respond("b")
+            }
+
+            suspend inline fun <reified T> logical(x: Any?): Boolean = x is T && present(x)
+
+            suspend inline fun <reified T> member(x: Any?, service: Service): String = service.fetch((x is T).toString())
+
+            suspend inline fun <reified T> boxed(x: Any?): Int = length((x is T).toString())
+
+            suspend inline fun <reified T> lambdaCall(x: Any?, block: suspend (Boolean) -> String): String = block(x is T)
+
+            suspend inline fun <reified T> defaulted(x: Any?, label: String = "l"): String =
+                if (x is T) respond(label) else respond("b")
+            """,
+        )
+        val simple = listOf(
+            "ifElse",
+            "earlyReturn",
+            "whenBranches",
+            "blockBranch",
+            "logical",
+            "member",
+            "boxed",
+            "lambdaCall",
+            "defaulted",
+        )
+        for (name in simple) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
+        }
+    }
+
+    @Test
+    fun `a suspend call kotlinc does not return unchanged with the host's continuation stays unclassifiable`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            @JvmInline
+            value class Tag(val value: String)
+
+            suspend fun respond(v: String): String = v
+
+            suspend fun record(v: String) {}
+
+            suspend fun fail(v: String): Nothing = error(v)
+
+            suspend fun tag(v: String): Tag = Tag(v)
+
+            suspend fun padded(v: String, pad: String = " "): String = v + pad
+
+            suspend fun present(v: Any?): Boolean = v != null
+
+            suspend inline fun inlined(v: String): String = respond(v)
+
+            inline fun <R> inlineRun(f: () -> R): R = f()
+
+            suspend inline fun <reified T> unitResult(x: Any?) = record((x is T).toString())
+
+            suspend inline fun <reified T> nothingResult(x: Any?): String = fail((x is T).toString())
+
+            suspend inline fun <reified T> valueClassResult(x: Any?): Tag = tag((x is T).toString())
+
+            suspend inline fun <reified T> omittedDefault(x: Any?): String = padded((x is T).toString())
+
+            suspend inline fun <reified T> inlineCallee(x: Any?): String = inlined((x is T).toString())
+
+            suspend inline fun <reified T> usedResult(x: Any?): String = respond(respond((x is T).toString()))
+
+            suspend inline fun <reified T> storedResult(x: Any?): String {
+                val result = respond((x is T).toString())
+                return result
+            }
+
+            suspend inline fun <reified T> inCondition(x: Any?): String = if (present(x) && x is T) respond("a") else "b"
+
+            suspend inline fun <reified T> inTry(x: Any?): String = try {
+                respond((x is T).toString())
+            } catch (e: IllegalStateException) {
+                "failed"
+            }
+
+            suspend inline fun <reified T> elvis(x: Any?): String = (x as? T)?.let { respond(it.toString()) } ?: respond("n")
+
+            suspend inline fun <reified T> inLambda(x: Any?): String {
+                inlineRun { if (x is T) return respond("a") }
+                return respond("b")
+            }
+            """,
+        )
+        val refused = listOf(
+            "unitResult",
+            "nothingResult",
+            "valueClassResult",
+            "omittedDefault",
+            "inlineCallee",
+            "usedResult",
+            "storedResult",
+            "inCondition",
+            "inTry",
+            "elvis",
+            "inLambda",
+        )
+        for (name in refused) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = false) }
         }
     }
 

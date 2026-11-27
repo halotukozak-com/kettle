@@ -169,6 +169,35 @@ class MetadataTypeMappingTest {
         ref.typeArguments shouldEqual emptyList<KTypeRef>()
     }
 
+    private fun mapOf(vararg arguments: KmTypeProjection) = KmType().apply {
+        classifier = KmClassifier.Class("kotlin/collections/Map")
+        this.arguments.addAll(arguments)
+    }
+
+    private fun stringProjection() = KmTypeProjection(KmVariance.INVARIANT, classType("kotlin/String"))
+
+    @Test
+    fun `a star next to a concrete argument of a kotlin stdlib type keeps its slot as a wildcard`() {
+        val trailing = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            mapper.run { mapOf(stringProjection(), KmTypeProjection.STAR).toKotlin() }
+        }
+        val leading = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            mapper.run { mapOf(KmTypeProjection.STAR, stringProjection()).toKotlin() }
+        }
+
+        trailing.typeArguments shouldEqual listOf(KTypeRef.STRING, KTypeRef.STAR_PROJECTION)
+        leading.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION, KTypeRef.STRING)
+    }
+
+    @Test
+    fun `a kotlin stdlib type whose every argument is a star drops them all`() {
+        val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            mapper.run { mapOf(KmTypeProjection.STAR, KmTypeProjection.STAR).toKotlin() }
+        }
+
+        ref.typeArguments shouldEqual emptyList<KTypeRef>()
+    }
+
     private fun classType(name: String) = KmType().apply { classifier = KmClassifier.Class(name) }
 
     @Test

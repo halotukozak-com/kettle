@@ -1,6 +1,8 @@
 package halotukozak.kettle.plugin
 
 import halotukozak.kettle.emitter.Scala3TastyEmitter
+import halotukozak.kettle.emitter.classfile.refusingEveryReifiedVariant
+import halotukozak.kettle.mapper.MappedUnit
 import halotukozak.kettle.mapper.mapped
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.UnsupportedFeature
@@ -53,7 +55,28 @@ internal class KettleTastyPipeline(private val configuration: CompilerConfigurat
                     createRootClassFile = mappedUnit.kettleMustCreateRootClassFile,
                 )
             }
+            writeFallbacks(module, mapped.units, emitter, outDir)
             Report(written, mapped.diagnostics, unsupported = mapped.unsupported, skippedNoOutputDir = false)
+        }
+    }
+
+    /**
+     * The reified marker scan decides from IR whether the bytecode rewrite can replay a host body, before the bytes
+     * exist. Each unit declaring a reified variant therefore also gets a fallback without one, which
+     * `TastyAttributionPass` puts in place when the rewrite refuses a variant of that unit.
+     */
+    private fun writeFallbacks(
+        module: KModule,
+        units: List<MappedUnit>,
+        emitter: Scala3TastyEmitter,
+        outDir: Path
+    ) {
+        val refusing = module.refusingEveryReifiedVariant()
+        if (refusing == module) return
+        val emitted = units.associate { it.unit.tastyPath to it.unit }
+        for (fallback in refusing.mapped().units) {
+            val original = emitted[fallback.unit.tastyPath]
+            if (original != null && original != fallback.unit) emitter.writeFallbackTo(fallback.unit, outDir)
         }
     }
 

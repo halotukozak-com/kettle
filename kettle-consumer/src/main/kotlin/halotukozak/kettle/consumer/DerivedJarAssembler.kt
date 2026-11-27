@@ -1,18 +1,16 @@
 package halotukozak.kettle.consumer
 
 import halotukozak.kettle.emitter.Scala3TastyEmitter
-import halotukozak.kettle.emitter.classfile.RuntimeBackingPass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.TastyAttributionPass
 import halotukozak.kettle.emitter.classfile.allFor
+import halotukozak.kettle.emitter.classfile.refusingReifiedVariants
 import halotukozak.kettle.mapper.KotlinToScala3Mapper
 import halotukozak.kettle.mapper.MappedUnit
 import halotukozak.kettle.mapper.mapped
 import halotukozak.kettle.metadata.ClasspathIndex
 import halotukozak.kettle.metadata.MetadataDiagnostic
 import halotukozak.kettle.metadata.MetadataModuleExtractor
-import halotukozak.kettle.model.intermediate.KClassDecl
-import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.UnsupportedFeature
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
@@ -303,31 +301,6 @@ public object DerivedJarAssembler {
             }
         }
     }
-}
-
-/**
- * This module with every reified function in [refused] marked as having markers the variant rewrite cannot
- * replay, so the mapper refuses it with a located diagnostic instead of declaring a variant that has no body.
- */
-internal fun KModule.refusingReifiedVariants(refused: List<RuntimeBackingPass.RefusedReifiedHost>): KModule {
-    val hosts = refused.map { it.owner to it.name }.toSet()
-
-    fun KFunctionDecl.refused(): KFunctionDecl {
-        val owner = jvmOwnerInternalName ?: return this
-        return if (owner to (jvmMethodName ?: name) in hosts) copy(reifiedMarkersAreSimple = false) else this
-    }
-
-    fun KClassDecl.refused(): KClassDecl =
-        copy(functions = functions.map { it.refused() }, nested = nested.map { it.refused() })
-
-    return copy(
-        files = files.map { file ->
-            file.copy(
-                classes = file.classes.map { it.refused() },
-                topLevelFunctions = file.topLevelFunctions.map { it.refused() },
-            )
-        },
-    )
 }
 
 /**
