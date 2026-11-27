@@ -47,7 +47,7 @@ class MillPluginArrowValidationTest {
     ) {
         val launcher = runCatching { MillPluginFixture.millLauncher() }
             .getOrElse { e ->
-                fail("mill-dist 1.0.6 bootstrap is offline-blocked: ${e.message}")
+                fail("mill-dist 1.1.10 bootstrap is offline-blocked: ${e.message}")
             }
 
         val publish = MillPluginFixture.publishOnce()

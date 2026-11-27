@@ -106,7 +106,7 @@ class ScalaCliExportMillTest {
         }
 
         // Edit 1 -- the Mill version pin (the exact `-jvm` suffix MillPluginFixture.writeConsumer uses).
-        Files.writeString(exportDir.resolve(".mill-version"), "1.0.6-jvm\n")
+        Files.writeString(exportDir.resolve(".mill-version"), "1.1.10-jvm\n")
         val exportedMill = exportDir.resolve("mill")
         Files.writeString(exportedMill, ciMirroredScript(Files.readString(exportedMill)))
         if (!Files.isExecutable(exportedMill)) {
@@ -114,7 +114,7 @@ class ScalaCliExportMillTest {
         }
 
         // Edit 2 -- rewrite build.mill (full overwrite). scala-cli's generated `repositories` override uses
-        // the bare `coursier.maven.MavenRepository(...)` form, MEASURED not to compile on Mill 1.0.6;
+        // the bare `coursier.maven.MavenRepository(...)` form, MEASURED not to compile on Mill 1.1.10;
         // `super.repositories()` (function-call form, plain URI strings) is the measured-working idiom
         // MillPluginFixture uses everywhere. The module MUST stay named `project` -- scala-cli's own exported
         // module name, with sources at project/src/.
@@ -166,7 +166,7 @@ class ScalaCliExportMillTest {
 
         // Two real, SEQUENTIAL Mill invocations against the EXPORTED project, using the EXPORTED launcher --
         // the documented user path; the generic exported script self-bootstraps whatever .mill-version names
-        // (Edit 1 set that to 1.0.6-jvm). `--no-daemon` on BOTH, always.
+        // (Edit 1 set that to 1.1.10-jvm). `--no-daemon` on BOTH, always.
         val extraEnv = mapOf("KETTLE_CACHE_DIR" to temp.resolve("kettle-cache").toString())
 
         fun mill(args: List<String>, ctx: String) = ExternalLauncher
@@ -236,7 +236,7 @@ class ScalaCliExportMillTest {
             bothOutputs shouldExist { "Kettle: derived " in it || "Kettle: cache hit " in it }
         }
 
-        val header = "scala-cli export --mill; mill=1.0.6-jvm (exported launcher) scala=$scalaVersion " +
+        val header = "scala-cli export --mill; mill=1.1.10-jvm (exported launcher) scala=$scalaVersion " +
             "kettle=$kettleVersion coordinate=${publish.coordinate}\n\n"
 
         ExternalLauncher.recordScalaCliEvidence(
@@ -251,7 +251,7 @@ class ScalaCliExportMillTest {
                 appendLine()
                 appendLine(
                     "--- exported build.mill (verbatim -- scala-cli's generated repositories override uses the " +
-                        "coursier.maven.MavenRepository form that fails to compile on Mill 1.0.6) ---",
+                        "coursier.maven.MavenRepository form that fails to compile on Mill 1.1.10) ---",
                 )
                 append(exportedBuildMill)
                 if (!exportedBuildMill.endsWith("\n")) appendLine()
@@ -271,7 +271,7 @@ class ScalaCliExportMillTest {
             buildString {
                 append(header)
                 appendLine("--- .mill-version (patched) ---")
-                appendLine("1.0.6-jvm")
+                appendLine("1.1.10-jvm")
                 appendLine()
                 appendLine("--- build.mill (rewritten) ---")
                 appendLine(rewrittenBuildMill)

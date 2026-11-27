@@ -29,8 +29,8 @@ import kotlin.io.path.name
  * A two-phase test topology, the same shape as the sbt fixture: [publishOnce] runs a real Mill publish
  * against the REAL, checked-in `kettle-mill-plugin/` module directory (NOT a `@TempDir`); [writeConsumer]
  * then writes a from-scratch consumer whose `build.mill` header-imports the resulting published
- * coordinate. [millLauncher] bootstraps a genuine self-bootstrapping Mill 1.0.6 launcher
- * (`com.lihaoyi:mill-dist:1.0.6`) -- the installed Homebrew `mill` (0.12.5) does NOT self-bootstrap other
+ * coordinate. [millLauncher] bootstraps a genuine self-bootstrapping Mill 1.1.10 launcher
+ * (`com.lihaoyi:mill-dist:1.1.10`) -- the installed Homebrew `mill` (0.12.5) does NOT self-bootstrap other
  * pinned versions and would produce meaningless evidence if silently substituted.
  */
 object MillPluginFixture {
@@ -38,7 +38,7 @@ object MillPluginFixture {
     const val ORG = "com.halotukozak"
     const val NAME = "kettle-mill-plugin"
     const val VERSION = "0.1.0-SNAPSHOT"
-    const val MILL_VERSION = "1.0.6"
+    const val MILL_VERSION = "1.1.10"
 
     fun pluginDir(): Path = Path.of(
         withClue(
@@ -53,7 +53,7 @@ object MillPluginFixture {
 
     /**
      * Installs (once per JVM, PERSISTENT under `build/`, never a `@TempDir`) the genuine self-bootstrapping
-     * `mill-dist-1.0.6-mill.sh` launcher script ([millDistScript]). NEVER falls back to the installed
+     * `mill-dist-1.1.10-mill.sh` launcher script ([millDistScript]). NEVER falls back to the installed
      * Homebrew 0.12.5 launcher -- `mvn"..."`/`Task{}`/`Seq[PathRef]` do not exist there and a silent 0.12
      * run would produce meaningless evidence. Throws (with the URL and status in the message) on a genuine
      * download failure; callers fail the test with that message.
@@ -151,7 +151,7 @@ object MillPluginFixture {
         }
 
         // Rung 1: publishM2Local --m2RepoPath <build/kettle-test-repo> -- confirmed working on real Mill
-        // 1.0.6: the task's real signature is `--m2RepoPath <str>`, a NAMED flag, not a positional
+        // 1.1.10: the task's real signature is `--m2RepoPath <str>`, a NAMED flag, not a positional
         // argument.
         val rung1Args = ["publishM2Local", "--m2RepoPath", repo.toString()]
         val rung1 = run(rung1Args)
@@ -258,7 +258,7 @@ object MillPluginFixture {
     }
 
     /**
-     * Writes a from-scratch consumer: `.mill-version` (`1.0.6-jvm`) and `build.mill` = a `//| repositories`
+     * Writes a from-scratch consumer: `.mill-version` (`1.1.10-jvm`) and `build.mill` = a `//| repositories`
      * header line + a `//| mvnDeps` header line (the Mill analogue of sbt's `project/plugins.sbt`) +
      * [extraHeaderLines] + `package build` + the two `import mill.*`/`import mill.scalalib.*` lines +
      * [moduleBody]. This writer does NOT police [moduleBody] for a `kettle` substring -- the caller owns
@@ -481,7 +481,7 @@ object MillPluginFixture {
      *
      * The `repositories` override uses the bare-expression `super.repositories() ++ Seq("<uri>")` form
      * (plain URL strings), not a `Task.Anon { ... coursier.maven.MavenRepository(...) }` form -- that form
-     * fails to compile against real Mill 1.0.6 (`CoursierModule.repositories` is `Task.Simple[Seq[String]]`,
+     * fails to compile against real Mill 1.1.10 (`CoursierModule.repositories` is `Task.Simple[Seq[String]]`,
      * not `Seq[coursier.Repository]`) -- the same already-working form [writeDataEnumConsumer] uses.
      */
     @IgnorableReturnValue

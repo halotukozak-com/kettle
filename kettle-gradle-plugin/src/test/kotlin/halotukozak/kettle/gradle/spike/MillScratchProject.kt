@@ -13,12 +13,12 @@ import java.nio.file.Path
 object MillScratchProject {
     /** The installed launcher is 0.12.5; the spike DECIDES and RECORDS which line later work targets.
      *  `.mill-version` pins whichever line a probe run chose.
-     *  MEASURED: `1.0.6` is a real Mill 1.x release (GitHub tag `1.0.6`, published
-     *  2025-10-01; `com.lihaoyi:mill-dist:1.0.6` on Maven Central) and was bootstrapped and run for real
-     *  by this spike -- the `mvnDeps`/`mvn"..."`/`Task{}`/`PathRef(Task.dest)` override idiom in
-     *  [buildMill] compiled and ran unmodified against it. Homebrew's current stable is `1.1.8`; the
-     *  1.x override API is stable across the line, so the exact patch is immaterial here. */
-    const val MILL_1X_CANDIDATE: String = "1.0.6"
+     *  `1.1.10` is a Mill 1.x release (GitHub tag `1.1.10`, published 2026-09-25;
+     *  `com.lihaoyi:mill-dist:1.1.10` on Maven Central). The `mvnDeps`/`mvn"..."`/`Task{}`/`PathRef(Task.dest)`
+     *  override idiom in [buildMill] is stable across the 1.x line. Mill 1.1.0 fixed the daemon startup race
+     *  ("Mill server process already present", com-lihaoyi/mill#5895) that made 1.0.x flaky under a
+     *  persistent daemon. */
+    const val MILL_1X_CANDIDATE: String = "1.1.10"
     const val MILL_0_12_INSTALLED: String = "0.12.5"
 
     /**
