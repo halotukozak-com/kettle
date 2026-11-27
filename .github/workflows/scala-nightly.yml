@@ -130,15 +130,3 @@ jobs:
             echo "### $KIND ($NIGHTLY_VERSION): manual nightly run, informational only, no support claim"
             python3 -I .github/scripts/failing_tests.py . gradle.log | tee failing-tests.txt
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload nightly results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: nightly-${{ matrix.kind }}
-          path: |
-            failing-tests.txt
-            gradle.log
-            **/build/test-results/test/*.xml
-          if-no-files-found: ignore
-          retention-days: 3

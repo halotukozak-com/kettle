@@ -170,6 +170,10 @@ Derived the same way in both modes, each pinned by a plugin fixture and its `-ja
   `reified-is-chain`, `reified-inline-lambda-when-chain`.
 - `typeOf` reached through another reified function of the same module, also when the call passes `List<T>`:
   `reified-delegation-type-argument`.
+- A `when` on three or more Int or String constants, which kotlinc compiles to a switch, directly or inside an
+  inlined lambda, a lambda or an object: `reified-inline-lambda-switch`, `reified-when-switch-shapes`.
+- A `when` on three or more enum entries inside an inlined lambda or an object, which kotlinc compiles to an
+  ordinal switch through a `$WhenMappings` class: `reified-when-enum-switch`, `reified-when-enum-switch-jar`.
 - A suspend reified function whose suspend calls are all tail calls outside `try`, one or several:
   `reified-typeof-suspend-tail`, `reified-typeof-suspend`.
 
@@ -185,7 +189,6 @@ Not done in plugin mode yet; nothing in the IR prevents them:
 
 | Shape | Plugin mode | Derived-jar mode | Fixtures |
 |---|---|---|---|
-| A `when` on three or more Int, String or enum constants inside an inlined lambda, a lambda or an object | Refused | Derived | `reified-inline-lambda-control-switch`, `reified-inline-lambda-switch-jar`, `reified-when-enum-switch-jar` |
 | An object expression whose own member the function calls | Refused | Derived | `reified-inline-lambda-control-regenerated`, `reified-object-expression-member-call-jar` |
 
 Refused in both modes: a suspend reified function that uses the result of a suspend call or calls one inside

@@ -198,10 +198,10 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
 - The `matrix` job validates the leg keys in `gradle.properties` with `.github/scripts/scala_legs.py` (a malformed
   list fails the whole run), resolves `next` and emits the legs.
 - `lint` and `build` run once, on the LTS leg. The six `plugin on Kotlin <x.y>` jobs (job id `test-kt`), `test-plugin`, `test-rest`,
-  `test-gradle-plugin`, `showcase` and `collect-reports` run once per leg, each with
+  `test-gradle-plugin` and `showcase` run once per leg, each with
   `-PscalaTestVersion=<version>`.
 - Legs listed in `kettleScalaNonBlockingLegs` run with `continue-on-error`: their jobs may fail without failing
-  the run; the list is empty today, so every leg blocks. The artifact `test-reports-scala-<version>` (merged JUnit XML results) is produced per leg.
+  the run; the list is empty today, so every leg blocks.
 - Maven Central rate-limits heavy consumers with HTTP 429. Two different exposures exist here:
   1. `kettle-gradle-plugin:test` runs nested Gradle TestKit/sbt/Mill/scala-cli builds as subprocesses; those
      subprocesses resolve their own dependencies, ignoring the outer build's cache and `--offline`, so a 429

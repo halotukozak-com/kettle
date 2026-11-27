@@ -20,9 +20,7 @@ import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFieldAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
-import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.expressions.IrReturn
-import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
 import org.jetbrains.kotlin.ir.expressions.IrTry
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
@@ -76,9 +74,7 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  * Anything the scan cannot classify from IR (a reified
  * callee whose body is not visible or is suspend; a lambda passed to a `crossinline` parameter or
  * converted to a SAM type, a non-inlined lambda nested in an inlined lambda, a followed callee or a cloned class,
- * which kotlinc may regenerate; a `when` inside an inlined lambda or an object expression comparing
- * against three or more Int-like, String or enum constants, which compiles to a switch the rewrite cannot replay)
- * answers `false`.
+ * which kotlinc may regenerate) answers `false`.
  */
 internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
     get() = reifiedUseScan()?.let {
@@ -253,14 +249,6 @@ private class ReifiedUseScan(
         return inClonedScope(expression.function) { super.visitFunctionExpression(expression) }
     }
 
-    override fun visitWhen(expression: IrWhen): IrExpression {
-        val mayBeSwitch = inlinedLambdaDepth > 0 || clonedScope != null
-        markUnclassifiable(
-            mayBeSwitch && expression.branches.sumOf { it.condition.switchConstants() } >= MIN_SWITCH_BRANCHES,
-        )
-        return super.visitWhen(expression)
-    }
-
     override fun visitClass(declaration: IrClass): IrStatement {
         markUnclassifiable(clonedScope != null || !declaration.isClonableObjectExpression)
         return inClonedScope(declaration) { super.visitClass(declaration) }
@@ -284,25 +272,6 @@ private class ReifiedUseScan(
             clonedScope = outer
         }
     }
-
-    /**
-     * The constants a branch condition compares the subject against with `==`, counting through `||` for a
-     * multi-constant branch. Only Int-like, String and enum constants make kotlinc emit a switch; `when { cond }`
-     * and `is` branches stay an if-chain.
-     */
-    private fun IrExpression.switchConstants(): Int = when {
-        this is IrCall && origin == IrStatementOrigin.EQEQ ->
-            if (argumentsByParameter().any { (_, argument) -> argument.isSwitchConstant }) 1 else 0
-
-        this is IrWhen && (origin == IrStatementOrigin.OROR || origin == IrStatementOrigin.WHEN_COMMA) ->
-            branches.sumOf { it.condition.switchConstants() + it.result.switchConstants() }
-
-        else -> 0
-    }
-
-    private val IrExpression?.isSwitchConstant: Boolean
-        get() = this is IrGetEnumValue ||
-            this?.constantValue().let { it is Int || it is Char || it is Short || it is Byte || it is String }
 
     override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement {
         if (clonedScope != null) {
@@ -400,7 +369,6 @@ private class ReifiedUseScan(
     }
 
     private companion object {
-        const val MIN_SWITCH_BRANCHES = 3
         val TYPE_OF = FqName("kotlin.reflect.typeOf")
         val SIMPLE_OPERATORS = setOf(
             IrTypeOperator.INSTANCEOF,

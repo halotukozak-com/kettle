@@ -106,12 +106,11 @@ fixed; what Kettle can still do is derive a different method.
   `crossinline` parameter or converted to a SAM interface, a suspend lambda (arrow-core's `Effect.catch`), a lambda
   nested in an inlined lambda, an object expression outside those rules (a superclass, `typeOf`,
   a nested lambda or object, a suspend member, a default value, a call to its own member), delegation to a reified
-  function from another module, delegation that passes `List<T>` or `T?` to a callee using it in
-  anything but `typeOf`, and a `when` in an inlined lambda, a
-  lambda or an object that compares against three or more Int, String or enum constants (kotlinc compiles it to a
-  switch) stay refused in plugin mode. Derived-jar mode reads the compiled bytes instead: it replays a switch,
-  including the ordinal switch of a `when` over enum entries, and refuses a function whose bytes the rewrite cannot
-  replay, so it never declares a variant without a body. When plugin mode accepts a function whose bytes the rewrite
+  function from another module, and delegation that passes `List<T>` or `T?` to a callee using it in anything but
+  `typeOf` stay refused in plugin mode. A `when` in an inlined lambda or an object over three or more Int, String
+  or enum constants derives in both modes; the rewrite replays the switch kotlinc compiles it to, including the
+  ordinal switch through `$WhenMappings` for enum entries. Derived-jar mode reads the compiled bytes and refuses a function whose bytes the rewrite cannot replay,
+  so it never declares a variant without a body. When plugin mode accepts a function whose bytes the rewrite
   then refuses, the post-compile pass swaps in a version of that file or class with no evidence-taking variant for
   any of its reified functions and prints which function was refused. The plugin-mode section of
   [`feature-parity.md`](feature-parity.md) says which of these follow from what the IR cannot show. A cast to `T?` (`as T?`, `as? T?`) and an
