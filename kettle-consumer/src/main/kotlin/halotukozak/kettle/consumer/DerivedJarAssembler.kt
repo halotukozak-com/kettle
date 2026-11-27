@@ -1,6 +1,7 @@
 package halotukozak.kettle.consumer
 
 import halotukozak.kettle.emitter.Scala3TastyEmitter
+import halotukozak.kettle.emitter.classfile.RuntimeBackingPass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.TastyAttributionPass
 import halotukozak.kettle.emitter.classfile.allFor
@@ -10,6 +11,8 @@ import halotukozak.kettle.mapper.mapped
 import halotukozak.kettle.metadata.ClasspathIndex
 import halotukozak.kettle.metadata.MetadataDiagnostic
 import halotukozak.kettle.metadata.MetadataModuleExtractor
+import halotukozak.kettle.model.intermediate.KClassDecl
+import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.UnsupportedFeature
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
@@ -103,17 +106,29 @@ public object DerivedJarAssembler {
     ): DerivedJar {
         val extracted = MetadataModuleExtractor.extractFrom(plainJar, classpath)
         val classpathIndex = ClasspathIndex.of(classpath)
-        return assembleFromModule(
+
+        fun assembleFrom(module: KModule, root: Path) = assembleFromModule(
             plainJar,
-            extracted.module,
+            module,
             extracted.diagnostics,
-            workRoot,
+            root,
             outJar,
             classpathIndex::bytesOf,
             specsFor,
             emissionWorkers,
             beforeEmission,
         )
+
+        val derived = assembleFrom(extracted.module, workRoot)
+        val refused = derived.report.runtimeBacking.refusedReifiedHosts
+        if (refused.isEmpty()) return derived
+        val rederived = assembleFrom(extracted.module.refusingReifiedVariants(refused), workRoot.resolve("rederived"))
+        val stillRefused = rederived.report.runtimeBacking.refusedReifiedHosts
+        check(stillRefused.isEmpty()) {
+            "kettle: reified functions still declared without their evidence-taking variant: " +
+                stillRefused.joinToString { "${it.owner}.${it.name}" }
+        }
+        return rederived.copy(skipped = rederived.skipped + refused.map { it.reason })
     }
 
     private fun assembleFromModule(
@@ -288,6 +303,31 @@ public object DerivedJarAssembler {
             }
         }
     }
+}
+
+/**
+ * This module with every reified function in [refused] marked as having markers the variant rewrite cannot
+ * replay, so the mapper refuses it with a located diagnostic instead of declaring a variant that has no body.
+ */
+internal fun KModule.refusingReifiedVariants(refused: List<RuntimeBackingPass.RefusedReifiedHost>): KModule {
+    val hosts = refused.map { it.owner to it.name }.toSet()
+
+    fun KFunctionDecl.refused(): KFunctionDecl {
+        val owner = jvmOwnerInternalName ?: return this
+        return if (owner to (jvmMethodName ?: name) in hosts) copy(reifiedMarkersAreSimple = false) else this
+    }
+
+    fun KClassDecl.refused(): KClassDecl =
+        copy(functions = functions.map { it.refused() }, nested = nested.map { it.refused() })
+
+    return copy(
+        files = files.map { file ->
+            file.copy(
+                classes = file.classes.map { it.refused() },
+                topLevelFunctions = file.topLevelFunctions.map { it.refused() },
+            )
+        },
+    )
 }
 
 /**
