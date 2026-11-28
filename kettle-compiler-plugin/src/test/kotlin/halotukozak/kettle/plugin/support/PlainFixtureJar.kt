@@ -24,9 +24,18 @@ internal fun compilePlainFixtureJar(
     source: String,
     jarName: String = "plain-fixture.jar",
     extraArgs: List<String> = [],
+): Path = compilePlainFixtureJar(tmp, [fileName to source], jarName, extraArgs)
+
+/** Compiles several [sources] (file name to text) into one plain jar, as [compilePlainFixtureJar] does for one. */
+internal fun compilePlainFixtureJar(
+    tmp: Path,
+    sources: List<Pair<String, String>>,
+    jarName: String = "plain-fixture.jar",
+    extraArgs: List<String> = [],
 ): Path {
+    val fileNames = sources.map { (name, _) -> name }
     val compilation = KotlinCompilation().apply {
-        sources = [SourceFile.kotlin(fileName, source.trimIndent())]
+        this.sources = sources.map { (name, text) -> SourceFile.kotlin(name, text.trimIndent()) }
         compilerPluginRegistrars = []
         applyStdlibClasspathOverride()
         messageOutputStream = ByteArrayOutputStream()
@@ -35,7 +44,7 @@ internal fun compilePlainFixtureJar(
         if (extraArgs.isNotEmpty()) kotlincArguments = kotlincArguments + extraArgs
     }
     val result = compilation.compile()
-    withClue({ "plain fixture $fileName did not compile: ${result.messages}" }) {
+    withClue({ "plain fixture $fileNames did not compile: ${result.messages}" }) {
         result.exitCode shouldEqual KotlinCompilation.ExitCode.OK
     }
     val classesDir = result.outputDirectory.toPath()
