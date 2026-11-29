@@ -104,7 +104,7 @@ command line.
 | `PGP_PASSPHRASE` | `ORG_GRADLE_PROJECT_signingInMemoryKeyPassword` | signing helper (`signingInMemoryKeyPassword`) | key passphrase |
 | `SONATYPE_USERNAME` | `ORG_GRADLE_PROJECT_mavenCentralUsername` | nmcp aggregation (`mavenCentralUsername`) | Central Portal user-token name |
 | `SONATYPE_PASSWORD` | `ORG_GRADLE_PROJECT_mavenCentralPassword` | nmcp aggregation (`mavenCentralPassword`) | Central Portal user-token password |
-| `GRADLE_PUBLISH_KEY` (does not exist yet) | `GRADLE_PUBLISH_KEY` (or `ORG_GRADLE_PROJECT_gradle.publish.key`) | `com.gradle.plugin-publish`, Gradle property `gradle.publish.key` | plugin portal API key |
+| `GRADLE_PUBLISH_KEY` (org secret, scoped to kettle) | `GRADLE_PUBLISH_KEY` (or `ORG_GRADLE_PROJECT_gradle.publish.key`) | `com.gradle.plugin-publish`, Gradle property `gradle.publish.key` | plugin portal API key |
 | `GRADLE_PUBLISH_SECRET` (does not exist yet) | `GRADLE_PUBLISH_SECRET` (or `ORG_GRADLE_PROJECT_gradle.publish.secret`) | `com.gradle.plugin-publish`, Gradle property `gradle.publish.secret` | plugin portal API secret |
 
 The plan text named the signing secrets `SIGNING_KEY` / `SIGNING_KEY_PASSWORD`; the organization already holds
@@ -131,7 +131,7 @@ does not, that plugin's remote publication moves to Deferred with the reason.
 |---|---|---|
 | 1 | Make sure the namespace `com.halotukozak` is usable for Kettle in the Central Publisher Portal | done (confirmed by the user: another organization project already publishes under it) |
 | 2 | Central Portal user token | present as org secrets (`SONATYPE_USERNAME`, `SONATYPE_PASSWORD`, visible to all repositories of the organization); that they reach this private repository is tested by the release workflow |
-| 3 | Create the Gradle plugin portal account, API key and secret (`GRADLE_PUBLISH_KEY` / `GRADLE_PUBLISH_SECRET`), and be ready to prove `com.halotukozak` ownership for the first approval | open (no plugin portal key or secret exists in the organization or the sibling repositories, and no organization repository publishes to the plugin portal; planned secret names `GRADLE_PUBLISH_KEY` / `GRADLE_PUBLISH_SECRET`, mapped to `gradle.publish.key` / `gradle.publish.secret`) |
+| 3 | Create the Gradle plugin portal account, API key and secret (`GRADLE_PUBLISH_KEY` / `GRADLE_PUBLISH_SECRET`), and be ready to prove `com.halotukozak` ownership for the first approval | done 2026-11-29: `GRADLE_PUBLISH_KEY` and `GRADLE_PUBLISH_SECRET` exist as organization secrets scoped to `kettle`; `com.halotukozak` ownership approval happens on the first upload |
 | 4 | Release signing key, public part on a keyserver Central reads | present as org secrets (`PGP_PRIVATE_KEY`, `PGP_PASSPHRASE`); publication of the public key to a keyserver not verified |
 | 5 | Switch on GitHub private vulnerability reporting in the repository settings | open |
 
