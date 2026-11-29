@@ -1,7 +1,7 @@
 // kettle-mill-plugin lives OUTSIDE settings.gradle.kts's include(...) list -- deliberately.
 // This repo's Gradle build has no Scala-compilation support at all; Mill plugins are ordinary JVM
 // libraries built by dogfooding Mill itself (Mill's own extending/writing-plugins.html). Built and
-// published with a real self-bootstrapped Mill 1.0.6 launcher only, never via Gradle.
+// published with a real self-bootstrapped Mill 1.1.10 launcher only, never via Gradle.
 //
 // VERSION DRIFT: `kettleVersion` below MUST stay in sync BY HAND with root build.gradle.kts's
 // `allprojects { version = "0.1.0-SNAPSHOT" }`. There is no automatic single source of truth across
@@ -13,13 +13,16 @@ import mill.*, scalalib.*, publish.*
 
 object `package` extends ScalaModule, PublishModule {
 
-  def millVersion    = "1.0.6"
-  def scalaVersion   = "3.7.4"
-  def jvmVersion     = "11"
+  def millVersion    = "1.1.10"
+  // Mill 1.1.x libraries are compiled by Scala 3.8 (TASTy 28.8), which a 3.7 compiler refuses to read.
+  def scalaVersion   = "3.8.2"
 
-  def scalacOptions = super.scalacOptions() ++ Seq("-deprecation", "-feature", "-unchecked", "-Werror")
+  // No `jvmVersion`: it makes Mill download a JDK through coursier's JVM index. The build runs on the JDK
+  // named by `.mill-jvm-version` (`system`) and targets Java 17, the floor of both Scala 3.8 and Mill 1.1.
+  def scalacOptions = super.scalacOptions() ++
+    Seq("-deprecation", "-feature", "-unchecked", "-Werror", "-java-output-version", "17")
 
-  // MEASURED CORRECTION (real Mill 1.0.6 `publishM2Local`): the root `object \`package\`` form's DEFAULT
+  // MEASURED CORRECTION (real Mill 1.1.10 `publishM2Local`): the root `object \`package\`` form's DEFAULT
   // `artifactName` is the empty string (derived from `millModuleSegments`, which is empty at the build
   // root) -- an un-overridden publish landed at .../com/halotukozak/_mill1_3/0.1.0-SNAPSHOT/, NOT
   // kettle-mill-plugin. `def artifactName` must be set explicitly, exactly parallel to
@@ -54,7 +57,7 @@ object `package` extends ScalaModule, PublishModule {
     mvn"com.halotukozak:kettle-consumer-support:$kettleVersion",
   )
 
-  // FALLBACK LADDER RUNG 2 (measured): the real Mill 1.0.6 `CoursierModule.repositories` signature is
+  // FALLBACK LADDER RUNG 2 (measured): the real Mill 1.1.10 `CoursierModule.repositories` signature is
   // `Task[Seq[String]]` (a list of repository URL/coordinate strings), NOT `Seq[coursier.Repository]` as
   // 28-RESEARCH's skeleton assumed -- `super.repositories() ++ Seq(coursier.maven.MavenRepository(...))`
   // failed real compilation with "Found: Seq[String | coursier.maven.MavenRepository] / Required:

@@ -113,7 +113,7 @@ resolves those independently, the same both-scopes lesson the Gradle and sbt lay
 resolved entry is classified, looked up in `DerivedJarCache`, and on a miss derived by an out-of-process
 fork of `ConsumerMain` — a genuine subprocess, which matters here because Mill runs a persistent daemon that
 would otherwise share its JVM. Derived entries are returned as `.dest`-rooted `PathRef`s, so Mill's own task
-cache makes a repeat build a no-op. Targets Mill 1.0.6; a Mill plugin carries one cross-suffix per Mill
+cache makes a repeat build a no-op. Targets Mill 1.1.10; a Mill plugin carries one cross-suffix per Mill
 major line (`_mill1`), notably simpler than sbt's per-minor `_2.12_1.0` convention.
 
 ### scala-cli — redirect only, by architecture

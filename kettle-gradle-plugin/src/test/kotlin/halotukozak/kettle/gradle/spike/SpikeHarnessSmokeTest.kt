@@ -1,6 +1,6 @@
 package halotukozak.kettle.gradle.spike
 
-import halotukozak.kettle.gradle.support.millJvmVersion
+import halotukozak.kettle.gradle.support.writeMillVersionFiles
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.equals.shouldEqual
@@ -82,7 +82,7 @@ class SpikeHarnessSmokeTest {
         ExternalLauncher.requireLauncherPresent(ExternalLauncher.MILL_LAUNCHER_PROPERTY)
 
         val isolation = ExternalLauncher.isolationRoot(isolationDir)
-        Files.writeString(projectDir.resolve(".mill-version"), millJvmVersion(MillPluginFixture.MILL_VERSION))
+        writeMillVersionFiles(projectDir, MillPluginFixture.MILL_VERSION)
         val result = ExternalLauncher.runMill(projectDir, isolation, ["--version"])
         result.requireSuccess("mill --version")
 

@@ -272,7 +272,7 @@ coordinate resolved at derivation time, never a build dependency of the plugin i
 **Not in `settings.gradle.kts`.** This repo's Gradle build has no Scala-compilation support, and a Mill
 plugin publishes under Mill's own cross-version convention — one suffix per Mill major line
 (`platformSuffix = "_mill1"`) plus the Scala binary suffix, so the published artifact is
-`kettle-mill-plugin_mill1_3`. It is built and published only with a real self-bootstrapped Mill 1.0.6
+`kettle-mill-plugin_mill1_3`. It is built and published only with a real self-bootstrapped Mill 1.1.10
 launcher (`kettle-mill-plugin/build.mill`), currently into the same local `build/kettle-test-repo` the
 Gradle modules publish to — **not yet to Maven Central or any public registry** (a distribution gap, not a
 delivery-correctness one — see `feature-parity.md`). `kettleVersion` in `build.mill` is a hand-maintained

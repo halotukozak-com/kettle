@@ -190,7 +190,7 @@ sbt -Dkettle.repo.dir=/tmp/kettle-coords/m2-sbt publish
 This writes `com/halotukozak/kettle-sbt-plugin_2.12_1.0/<version>/`. `sbt makePom` alone writes the same POM
 without the cross-version suffix in the file name and is not enough to see the final artifact id.
 
-For Mill, the plugin needs a self-bootstrapping Mill 1.0.6 launcher (the `mill-dist-1.0.6-mill.sh` script on
+For Mill, the plugin needs a self-bootstrapping Mill 1.1.10 launcher (the `mill-dist-1.1.10-mill.sh` script on
 Maven Central, `com.lihaoyi:mill-dist`); the Homebrew `mill` does not bootstrap other versions. From
 `kettle-mill-plugin`:
 
@@ -206,7 +206,7 @@ Maven Central, `com.lihaoyi:mill-dist`); the Homebrew `mill` does not bootstrap 
   by running.
 - Mill: not checked by running. The artifact id `kettle-mill-plugin_mill1_3` is read from `artifactName`,
   `platformSuffix` and `scalaVersion` in `kettle-mill-plugin/build.mill`, and the POM fields from its `pomSettings`.
-  The `pom` command above has not been run against Mill 1.0.6, so treat this coordinate and the Mill POM metadata
+  The `pom` command above has not been run against Mill 1.1.10, so treat this coordinate and the Mill POM metadata
   as unverified until it has.
 
 ## Open items for the maintainer

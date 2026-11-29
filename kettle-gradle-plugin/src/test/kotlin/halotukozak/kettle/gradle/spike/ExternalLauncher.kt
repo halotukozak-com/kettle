@@ -138,7 +138,7 @@ object ExternalLauncher {
         extraFlags: List<String> = [],
         timeoutMinutes: Long = DEFAULT_TIMEOUT_MINUTES,
         // When non-null, used INSTEAD of requireLauncherPresent(MILL_LAUNCHER_PROPERTY) -- lets
-        // MillPluginFixture point at a real self-bootstrapped Mill 1.0.6 launcher rather than the installed
+        // MillPluginFixture point at a real self-bootstrapped Mill 1.1.10 launcher rather than the installed
         // Homebrew 0.12.5 (which does not self-bootstrap other pinned versions).
         launcher: Path? = null,
         // Per-run overrides (e.g. KETTLE_CACHE_DIR) supplied as ENVIRONMENT, never as a build setting --

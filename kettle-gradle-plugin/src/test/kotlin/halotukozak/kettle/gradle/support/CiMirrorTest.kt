@@ -81,10 +81,10 @@ class CiMirrorTest {
 
     @Test
     fun `a launcher script has its Maven Central URL rewritten to the mirror base`() {
-        val script = "URL=\"https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.0.6/x.exe\"\n"
+        val script = "URL=\"https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.1.10/x.exe\"\n"
 
         rewriteMavenCentralUrls(script, "http://127.0.0.1:8081") shouldEqual
-            "URL=\"http://127.0.0.1:8081/com/lihaoyi/mill-dist/1.0.6/x.exe\"\n"
+            "URL=\"http://127.0.0.1:8081/com/lihaoyi/mill-dist/1.1.10/x.exe\"\n"
     }
 
     @Test
@@ -146,8 +146,8 @@ class CiMirrorTest {
 
     @Test
     fun `a pinned Mill version selects the JVM distribution that honours plain http repositories`() {
-        millJvmVersion("1.0.6") shouldEqual "1.0.6-jvm"
-        millJvmVersion("1.0.6-jvm") shouldEqual "1.0.6-jvm"
+        millJvmVersion("1.1.10") shouldEqual "1.1.10-jvm"
+        millJvmVersion("1.1.10-jvm") shouldEqual "1.1.10-jvm"
     }
 
     @Test
@@ -297,12 +297,12 @@ class CiMirrorTest {
     fun `the seeded Mill launcher script is returned when the seed has it`(
         @TempDir dir: Path
     ) {
-        val script = dir.resolve("com/lihaoyi/mill-dist/1.0.6/mill-dist-1.0.6-mill.sh")
+        val script = dir.resolve("com/lihaoyi/mill-dist/1.1.10/mill-dist-1.1.10-mill.sh")
         Files.createDirectories(script.parent)
         Files.writeString(script, "#!/bin/sh\n")
 
-        millDistLauncherScript(dir, "1.0.6", inGithubActions = true) shouldEqual script
-        millDistLauncherScript(dir, "1.0.6", inGithubActions = false) shouldEqual script
+        millDistLauncherScript(dir, "1.1.10", inGithubActions = true) shouldEqual script
+        millDistLauncherScript(dir, "1.1.10", inGithubActions = false) shouldEqual script
     }
 
     @Test
@@ -310,20 +310,20 @@ class CiMirrorTest {
         @TempDir dir: Path
     ) {
         val error = shouldThrow<IllegalStateException> {
-            millDistLauncherScript(dir, "1.0.6", inGithubActions = false)
+            millDistLauncherScript(dir, "1.1.10", inGithubActions = false)
         }
 
-        error.message.shouldNotBeNull() shouldContain "com/lihaoyi/mill-dist/1.0.6/mill-dist-1.0.6-mill.sh"
+        error.message.shouldNotBeNull() shouldContain "com/lihaoyi/mill-dist/1.1.10/mill-dist-1.1.10-mill.sh"
     }
 
     @Test
     fun `in GitHub Actions no seed fails and names the variable, outside it the script is downloaded by the test`() {
         val error = shouldThrow<IllegalStateException> {
-            millDistLauncherScript(null, "1.0.6", inGithubActions = true)
+            millDistLauncherScript(null, "1.1.10", inGithubActions = true)
         }
 
         error.message.shouldNotBeNull() shouldContain SEED_REPOSITORY_VARIABLE
-        millDistLauncherScript(null, "1.0.6", inGithubActions = false).shouldBeNull()
+        millDistLauncherScript(null, "1.1.10", inGithubActions = false).shouldBeNull()
     }
 
     @Test
@@ -331,7 +331,7 @@ class CiMirrorTest {
         @TempDir dir: Path
     ) {
         val seed = dir.resolve("seed")
-        for (version in ["1.0.6", "1.1.0"]) {
+        for (version in ["1.1.10", "1.1.0"]) {
             val exe = seed.resolve("com/lihaoyi/mill-dist/$version/mill-dist-$version.exe")
             Files.createDirectories(exe.parent)
             Files.writeString(exe, "dist $version")
@@ -340,9 +340,9 @@ class CiMirrorTest {
 
         val download = millDownloadDir(seed, dir.resolve("work")).shouldNotBeNull()
 
-        Files.readString(download.resolve("1.0.6")) shouldEqual "dist 1.0.6"
+        Files.readString(download.resolve("1.1.10")) shouldEqual "dist 1.1.10"
         Files.readString(download.resolve("1.1.0")) shouldEqual "dist 1.1.0"
-        Files.isExecutable(download.resolve("1.0.6")) shouldEqual true
+        Files.isExecutable(download.resolve("1.1.10")) shouldEqual true
         Files.list(download).use { it.count() } shouldEqual 2L
     }
 
