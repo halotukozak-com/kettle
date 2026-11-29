@@ -159,6 +159,44 @@ is not guarded:
 | `gradle.publish.key`    | `GRADLE_PUBLISH_KEY`    | plugin portal API key       |
 | `gradle.publish.secret` | `GRADLE_PUBLISH_SECRET` | plugin portal API secret    |
 
+### sbt and Mill plugins
+
+`com.halotukozak:kettle-sbt-plugin_2.12_1.0` and `com.halotukozak:kettle-mill-plugin_mill1_3` are built by sbt and
+Mill, not by Gradle, and go to Maven Central in the same bundle and deployment as the Gradle artifacts. Neither
+build has a remote repository or an upload task of its own.
+
+- Version: `-DreleaseVersion=<MAJOR.MINOR.PATCH[-prerelease]>` replaces the snapshot version kept in
+  `kettle-sbt-plugin/build.sbt` and `kettle-mill-plugin/build.mill`, with the same checks as `-PreleaseVersion`
+  (a `-SNAPSHOT` value is an error). Without it both builds behave exactly as before.
+- Signing: a release signs the jar, sources jar, javadoc jar and POM in memory with BouncyCastle, reading the same
+  two variables as the Gradle build, `ORG_GRADLE_PROJECT_signingInMemoryKey` and
+  `ORG_GRADLE_PROJECT_signingInMemoryKeyPassword`. Without them the release publish fails with
+  `Signing a release needs <variables> in the environment` and writes nothing. A snapshot never signs.
+- Layout: the sbt release publishes only the Maven layout whose file names carry `_2.12_1.0` (sbt 1.9 or later
+  resolves it); the legacy files without the suffix, which snapshots still publish, are left out so that every file
+  in the release directory is named after the one artifact id. The Mill release adds the
+  `.md5` and `.sha1` files that `publishM2Local` does not write by itself.
+- Bundle: the Gradle build writes into `build/kettle-test-repo`, and so do the two plugin builds, by default.
+  `nmcpZipAggregation` takes `com/halotukozak/kettle-sbt-plugin_2.12_1.0/<version>/` and
+  `com/halotukozak/kettle-mill-plugin_mill1_3/<version>/` from there when they exist, so the plugins have to be
+  published before the bundle is built:
+
+```
+./gradlew -PreleaseVersion=<version> :kettle-util:publishAllPublicationsToKettleTestRepoRepository \
+  :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
+(cd kettle-sbt-plugin && sbt -DreleaseVersion=<version> publish)
+(cd kettle-mill-plugin && <launcher> --no-daemon -DreleaseVersion=<version> publishM2Local --m2RepoPath ../build/kettle-test-repo)
+./gradlew -PreleaseVersion=<version> nmcpZipAggregation
+```
+
+- Remote guards: the upload is `nmcpPublishAggregationToCentralPortal`, so the same three guards apply (release
+  version, `-Pkettle.publish.remote=true`, the two Central credentials).
+- Launchers: sbt and Mill are installed on the self-hosted runners only. A release job runs on a GitHub-hosted
+  runner, so it sets up sbt with `sbt/setup-sbt` (which then uses `sbt.version` from `project/build.properties`)
+  and Mill with the launcher script `com/lihaoyi/mill-dist/1.1.10/mill-dist-1.1.10-mill.sh` checked against the
+  sha256 in `.github/tool-pins/mill-dist.tsv`. If either launcher cannot be set up there, the bundle is built
+  without that plugin and its publication waits until the launcher works; the Gradle artifacts are not held back.
+
 ### Where the values come from
 
 The release workflow maps GitHub secrets onto the environment variables above; no value is stored in the repository
@@ -192,11 +230,14 @@ without the cross-version suffix in the file name and is not enough to see the f
 
 For Mill, the plugin needs a self-bootstrapping Mill 1.1.10 launcher (the `mill-dist-1.1.10-mill.sh` script on
 Maven Central, `com.lihaoyi:mill-dist`); the Homebrew `mill` does not bootstrap other versions. From
-`kettle-mill-plugin`:
+`kettle-mill-plugin`, with the same scratch directory:
 
 ```
-<launcher> --no-daemon pom
+<launcher> --no-daemon -Dkettle.repo.dir=/tmp/kettle-coords/m2-sbt publishM2Local --m2RepoPath /tmp/kettle-coords/m2-sbt
 ```
+
+This writes `com/halotukozak/kettle-mill-plugin_mill1_3/<version>/`. Mill caches the repository path in `out/`, so
+delete `kettle-mill-plugin/out` after pointing `-Dkettle.repo.dir` somewhere else.
 
 ## What was checked by running and what by reading
 
@@ -204,10 +245,11 @@ Maven Central, `com.lihaoyi:mill-dist`); the Homebrew `mill` does not bootstrap 
   wrote. Checked by running.
 - sbt: `sbt publish` into a scratch repository wrote `kettle-sbt-plugin_2.12_1.0` with the metadata above. Checked
   by running.
-- Mill: not checked by running. The artifact id `kettle-mill-plugin_mill1_3` is read from `artifactName`,
-  `platformSuffix` and `scalaVersion` in `kettle-mill-plugin/build.mill`, and the POM fields from its `pomSettings`.
-  The `pom` command above has not been run against Mill 1.1.10, so treat this coordinate and the Mill POM metadata
-  as unverified until it has.
+- Mill: `publishM2Local` with Mill 1.1.10 into a scratch repository wrote `kettle-mill-plugin_mill1_3` with the
+  metadata above. Checked by running.
+- sbt and Mill releases: with a throwaway key, `-DreleaseVersion=0.0.0-rehearsal.1` wrote the jar, sources jar,
+  javadoc jar and POM of both plugins with a `.asc` each that `gpg --verify` accepts, and `.md5` and `.sha1` files
+  that match. Checked by running; nothing was uploaded.
 
 ## Open items for the maintainer
 
