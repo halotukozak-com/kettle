@@ -519,13 +519,19 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   `TagConsumer[String]` satisfies. `createHTML`'s Boolean
   defaults and `TagConsumer`'s plain interface members work correctly, bypassing the sugar entirely. Measured.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt`)
-- **A star-projected type argument (`Box<*>`) keeps its slot only for a covariant or contravariant parameter
-  of a non-stdlib class.** It derives as `Any` for an `out` parameter bounded only by `Any` and as `Nothing`
-  for an `in` parameter. It is still dropped, leaving a bare unapplied type a real value cannot satisfy, for
-  an invariant parameter (no single sound type exists), an `out` parameter with a real upper bound, any
-  `kotlin`/`kotlin.*` type (for example `List<*>`, `Comparable<*>`, `KClass<*>`), and every argument of a
-  reference in which any one star falls in those cases. Measured.
-  (`kettle-metadata-frontend/src/test/kotlin/halotukozak/kettle/metadata/MetadataTypeMappingTest.kt`)
+- **A star-projected type argument (`Box<*>`) keeps its slot, except when every argument of a
+  `kotlin`/`kotlin.*` type is a star.** Against a non-stdlib class it derives as `Any` for an `out` parameter
+  bounded only by `Any`, as `Nothing` for an `in` parameter, and as the wildcard `?` for an invariant
+  parameter or an `out` parameter with a real upper bound. Every star of a Java class becomes `?`. A star next
+  to a concrete argument of a `kotlin`/`kotlin.*` type also becomes `?` (`Map<String, *>` keeps both
+  arguments), but when all of that type's arguments are stars (`List<*>`, `Map<*, *>`) they are all dropped
+  and the reference carries no type arguments. Both front ends follow these rules. A local alias of a Java class used with
+  only stars (`typealias Props<K, V> = java.util.HashMap<K, V>`, written `Props<*, *>`) keeps both slots
+  as `?` on the alias name, and a Scala call passing a `java.util.HashMap` compiles and runs (consumer fixture
+  `alias-star-star-projection-jar`). An alias of a Kotlin type (`typealias Props<A, B> = Map<A, B>`) is
+  expanded, so `Props<*, *>` follows the all-stars rule for `Map`. Measured.
+  (`kettle-metadata-frontend/src/test/kotlin/halotukozak/kettle/metadata/MetadataTypeMappingTest.kt`,
+  `kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/IrModuleExtractorTest.kt`)
 - **koin-core's entire registration/retrieval reified-generics family is unreachable from Scala, with no
   non-reified public twin for registration at all** (`io.insert-koin:koin-core-jvm:4.2.2`). Seven call
   sites are refused against Kettle's `REIFIED_TYPE_PARAMETER` boundary (measured before the `using ClassTag` variants), confirmed by exact
