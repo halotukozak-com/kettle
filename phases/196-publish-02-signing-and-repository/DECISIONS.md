@@ -112,7 +112,8 @@ The plan text named the signing secrets `SIGNING_KEY` / `SIGNING_KEY_PASSWORD`; 
 
 ## sbt and Mill plugins (in scope, user decision 2026-11-14; implementation is plan 196-03)
 
-Not re-decided here; recorded for 196-03 and 197-02.
+Recorded for 196-03 and 197-02. The table is the plan as of 196-02. The implemented state is in the subsection below it,
+which replaces the version property and the Mill launcher row.
 
 | | sbt plugin (`kettle-sbt-plugin_2.12_1.0`) | Mill plugin (`kettle-mill-plugin_mill1_3`) |
 |---|---|---|
@@ -124,6 +125,45 @@ Not re-decided here; recorded for 196-03 and 197-02.
 
 Both stay conditional on the launcher working on a GitHub-hosted runner (proved by a job step in 197-02); if it
 does not, that plugin's remote publication moves to Deferred with the reason.
+
+### Implemented in 196-03 (2026-11-29, PR #351): primary path, no fallback needed
+
+- **Upload path:** the shared nmcp bundle works. In a release build `nmcpZipAggregation` also takes
+  `com/halotukozak/kettle-sbt-plugin_2.12_1.0/<v>/` and `com/halotukozak/kettle-mill-plugin_mill1_3/<v>/` from
+  `build/kettle-test-repo` (`tasks.named<Zip>("nmcpZipAggregation") { from(kettleTestRepoDir) { include(...) } }`).
+  The rehearsal bundle had 356 files and both plugin trees in it. The upload task and its three guards did not
+  change, so the sbt/Mill builds have no remote repository, upload task or credential of their own. The fallback
+  rows above (sbt `sonaUpload` after a bump to sbt 1.11 or later, Mill `SonatypeCentralPublishModule`) are not
+  used.
+- **Property names (deviation from the table):**
+  - The release version is `-DreleaseVersion` (the same name as Gradle's `-PreleaseVersion`), not
+    `-Dkettle.release.version`.
+  - The remote flag stays Gradle-only (`-Pkettle.publish.remote=true`), because the upload is the Gradle task.
+- **Signing:**
+  - Done in memory with BouncyCastle `bcpg-jdk18on` 1.87: in the sbt meta-build (`project/plugins.sbt` +
+    `project/KettleRelease.scala`) and in the Mill meta-build (`//| mvnDeps` + `object KettleRelease` in
+    `build.mill`).
+  - Both read `ORG_GRADLE_PROJECT_signingInMemoryKey` / `ORG_GRADLE_PROJECT_signingInMemoryKeyPassword`, so the
+    release workflow maps `PGP_PRIVATE_KEY` / `PGP_PASSPHRASE` once for all three builds.
+  - Neither `sbt-pgp` (it needs a gpg binary and keyring) nor Mill's `MILL_PGP_SECRET_BASE64` is used.
+- **Layout fixes needed for Central:**
+  - The sbt release sets `sbtPluginPublishLegacyMavenStyle := false`, so the version directory has no unsuffixed
+    `kettle-sbt-plugin-<v>.*` files.
+  - The Mill release adds `.md5`/`.sha1` through `extraPublish`, because `publishM2Local` writes no checksums.
+- **Launchers for 197-02:**
+  - sbt: `sbt/setup-sbt` pinned by SHA, after Temurin 21. It honours `sbt.version=1.10.7`.
+  - Mill: `.mill-version` is now `1.1.10-jvm` (PR #345), and `.mill-jvm-version` is `system`. Use
+    `com/lihaoyi/mill-dist/1.1.10/mill-dist-1.1.10-mill.sh`, checked against
+    `.github/tool-pins/mill-dist.tsv` (sha256 `63538d1c...a561`). The script then downloads
+    `mill-dist-1.1.10.exe` from `repo1.maven.org`, which already has a pin (`8103208a...a5f4`); prefetch it into
+    `MILL_FINAL_DOWNLOAD_FOLDER` with `.github/actions/mill-prefetch` to avoid Central 429s.
+  - Set `COURSIER_REPOSITORIES` to the Central mirror for the daemon resolution. Locally, Central answered 429
+    and resolution went through `cache-redirector.jetbrains.com/maven-central`.
+- **Release order in the workflow:**
+  1. Gradle: publish `kettle-util` and `kettle-consumer-support` to `kettleTestRepo`.
+  2. `sbt -DreleaseVersion=<v> publish`.
+  3. `mill --no-daemon -DreleaseVersion=<v> publishM2Local --m2RepoPath ../build/kettle-test-repo`.
+  4. `./gradlew -PreleaseVersion=<v> nmcpZipAggregation`, then the guarded upload.
 
 ## User actions (plan 196-02 Task 2, checkpoint; no agent performs any of them)
 
