@@ -1,7 +1,9 @@
 package kettle.sample.boxes
 
-class Box(@JvmField val item: Any?)
+import org.w3c.dom.Node
 
-inline fun <reified T> holds(box: Box): Boolean = box.item is T
+class Box(val item: Any?)
+
+inline fun <reified T> holds(box: Box): Boolean = box.item !is Node && box.item is T
 
 fun greet(name: String): String = "hello " + name

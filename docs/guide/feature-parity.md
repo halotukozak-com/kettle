@@ -176,6 +176,8 @@ Derived the same way in both modes, each pinned by a plugin fixture and its `-ja
   ordinal switch through a `$WhenMappings` class: `reified-when-enum-switch`, `reified-when-enum-switch-jar`.
 - A suspend reified function whose suspend calls are all tail calls outside `try`, one or several:
   `reified-typeof-suspend-tail`, `reified-typeof-suspend`.
+- A reified function that reads or writes a `@JvmField` instance field of a public class:
+  `reified-jvmfield-instance-read`, `reified-jvmfield-instance-read-jar`.
 - An object expression whose own member the reified function calls: `reified-object-expression-member-call`.
 - A reified `is` check in a multi-file facade, and a reified function that hands its type parameter to another
   reified function of the same module for an `is` check: `unsup151-65-multifile-reified`, `reified-delegation-is-check`.
@@ -196,6 +198,9 @@ Refused in both modes: a suspend reified function that uses the result of a susp
 `reified-typeof-suspend-try-control`, `reified-typeof-suspend-try-control-jar`). A suspend reified function whose
 tail call returns `Unit` is refused in both modes too, because kotlinc drops the callee's result, a
 `COROUTINE_SUSPENDED` included (`reified-suspend-unit-tail-control`, `reified-suspend-unit-tail-control-jar`).
+A reified function that reaches a JDK class outside `java` and `javax` (`org.w3c.dom.Node`) is refused in both modes,
+because the rewrite cannot confirm the copied body may still access it; in plugin mode the unit falls back to a
+declaration without the variant (`reified-rewrite-refused-control`, `reified-rewrite-refused-control-jar`).
 Also refused in both modes, each by a control and its `-jar` twin: a reified function with a `vararg` parameter
 (`reified-default-parameters-control-vararg`), a reified check inside an object expression whose superclass is
 generic in the type parameter (`reified-object-expression-generic-superclass-control`), and a reified member of an
