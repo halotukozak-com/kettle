@@ -15,7 +15,6 @@ import halotukozak.kettle.testkit.SetupProperties
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.maps.shouldNotBeEmpty
@@ -620,11 +619,11 @@ object PluginDeriveFixtureRunner {
             }
 
             PluginDeriveMode.DERIVED_JAR -> {
-                withClue({ "$dir: derived-jar-mode requires exactly one .kt file, found ${ktFiles.map { it.name }}" }) {
-                    ktFiles shouldHaveSize 1
-                }
-                val ktFile = ktFiles.single()
-                val plainJar = compilePlainFixtureJar(tmp, ktFile.name, ktFile.readText(), extraArgs = spec.kotlincArgs)
+                val plainJar = compilePlainFixtureJar(
+                    tmp,
+                    ktFiles.map { it.name to it.readText() },
+                    extraArgs = spec.kotlincArgs,
+                )
                 val derived = DerivedJarAssembler.assemble(
                     plainJar = plainJar,
                     classpath = [ConsumerJarOracle.kotlinStdlibJar],

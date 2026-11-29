@@ -176,6 +176,9 @@ Derived the same way in both modes, each pinned by a plugin fixture and its `-ja
   `reified-typeof-suspend-tail`, `reified-typeof-suspend`.
 - A reified function that reads or writes a `@JvmField` instance field of a public class:
   `reified-jvmfield-instance-read`, `reified-jvmfield-instance-read-jar`.
+- An object expression whose own member the reified function calls: `reified-object-expression-member-call`.
+- A reified `is` check in a multi-file facade, and a reified function that hands its type parameter to another
+  reified function of the same module for an `is` check: `unsup151-65-multifile-reified`, `reified-delegation-is-check`.
 
 Different by design, because the IR does not show what the rewrite needs:
 
@@ -190,7 +193,6 @@ Not done in plugin mode yet; nothing in the IR prevents them:
 | Shape | Plugin mode | Derived-jar mode | Fixtures |
 |---|---|---|---|
 | `typeOf` reached through another reified function, also when the call passes `List<T>` | Refused | Derived | `reified-delegation-type-argument-control`, `reified-delegation-type-argument-jar` |
-| An object expression whose own member the function calls | Refused | Derived | `reified-inline-lambda-control-regenerated`, `reified-object-expression-member-call-jar` |
 
 Refused in both modes: a suspend reified function that uses the result of a suspend call or calls one inside
 `try` (arrow-raise-ktor-server's `respondOrRaise`), which needs a coroutine state machine per variant
@@ -201,6 +203,11 @@ tail call returns `Unit` is refused in both modes too, because kotlinc drops the
 A reified function that reaches a JDK class outside `java` and `javax` (`org.w3c.dom.Node`) is refused in both modes,
 because the rewrite cannot confirm the copied body may still access it; in plugin mode the unit falls back to a
 declaration without the variant (`reified-rewrite-refused-control`, `reified-rewrite-refused-control-jar`).
+Also refused in both modes, each by a control and its `-jar` twin: a reified function with a `vararg` parameter
+(`reified-default-parameters-control-vararg`), a reified check inside an object expression whose superclass is
+generic in the type parameter (`reified-object-expression-generic-superclass-control`), and a reified member of an
+enum or of a plain nested class (`unsup151-17-control-enum-reified-member`,
+`unsup151-19-control-nested-class-reified-member`).
 
 Model differences, pinned by
 `kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/DifferentialEquivalenceTest.kt` and
