@@ -106,10 +106,10 @@ fixed; what Kettle can still do is derive a different method.
   `crossinline` parameter or converted to a SAM interface, a suspend lambda (arrow-core's `Effect.catch`), a lambda
   nested in an inlined lambda, an object expression outside those rules (a superclass, `typeOf`,
   a nested lambda or object, a suspend member, a default value, a call to its own member), delegation to a reified
-  function from another module, and delegation that passes `List<T>` or `T?` stay refused in plugin mode. A `when`
-  in an inlined lambda or an object over three or more Int, String or enum constants derives in both modes; the
-  rewrite replays the switch kotlinc compiles it to, including the ordinal switch through `$WhenMappings` for enum
-  entries. Derived-jar mode reads the compiled bytes and refuses a function whose bytes the rewrite cannot replay,
+  function from another module, and delegation that passes `List<T>` or `T?` to a callee using it in anything but
+  `typeOf` stay refused in plugin mode. A `when` in an inlined lambda or an object over three or more Int, String
+  or enum constants derives in both modes; the rewrite replays the switch kotlinc compiles it to, including the
+  ordinal switch through `$WhenMappings` for enum entries. Derived-jar mode reads the compiled bytes and refuses a function whose bytes the rewrite cannot replay,
   so it never declares a variant without a body. When plugin mode accepts a function whose bytes the rewrite
   then refuses, the post-compile pass swaps in a version of that file or class with no evidence-taking variant for
   any of its reified functions and prints which function was refused. The plugin-mode section of
@@ -121,8 +121,8 @@ fixed; what Kettle can still do is derive a different method.
 - When the body of a static function asks for `typeOf<T>()` (directly, or `typeOf<T?>()`,
   `typeOf<List<T>>()`), Kettle derives a variant that takes `using KTypeOf[T]` from `kettle-runtime-reflect` in the
   place of the `ClassTag`; it erases to `kotlin.reflect.KType`. A consumer needs `kettle-runtime-reflect` on the
-  classpath, and `-Yexplicit-nulls` to ask for a nullable `T`. In plugin mode only a direct `typeOf` call is seen; a
-  `typeOf` reached through another reified function is derived from a jar only. A `typeOf` held by a suspend lambda
+  classpath, and `-Yexplicit-nulls` to ask for a nullable `T`. A `typeOf` reached through another reified function
+  of the same module derives too, also when the call passes `List<T>` or `T?`. A `typeOf` held by a suspend lambda
   or another class that the function instantiates (the routing helpers of arrow-raise-ktor-server) is also derived
   from a jar only: the class is cloned with the `KType` as an extra constructor argument. A suspend function takes the
   same variant, in both modes, when every suspend call passes its own continuation, returns its result directly and

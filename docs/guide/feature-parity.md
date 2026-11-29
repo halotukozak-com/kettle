@@ -168,6 +168,8 @@ Derived the same way in both modes, each pinned by a plugin fixture and its `-ja
   `when` if-chains: `reified-safe-cast-type-argument`, `reified-safe-cast-array`,
   `reified-safe-cast-object-expression`, `reified-crossinline-catch`, `reified-lambda-own-class-delegation`,
   `reified-is-chain`, `reified-inline-lambda-when-chain`.
+- `typeOf` reached through another reified function of the same module, also when the call passes `List<T>`:
+  `reified-delegation-type-argument`.
 - A `when` on three or more Int or String constants, which kotlinc compiles to a switch, directly or inside an
   inlined lambda, a lambda or an object: `reified-inline-lambda-switch`, `reified-when-switch-shapes`.
 - A `when` on three or more enum entries inside an inlined lambda or an object, which kotlinc compiles to an
@@ -186,11 +188,7 @@ Different by design, because the IR does not show what the rewrite needs:
 | A lambda passed to a `crossinline` parameter of another inline function | Refused | Derived | kotlinc regenerates the callee's class for each call site during code generation | `reified-inline-lambda-control-regenerated`, `reified-inline-lambda-crossinline-callee-jar` |
 | Delegation to an inline reified function of another module (kotlin-stdlib's `filterIsInstance`) | Refused | Derived | The callee's body is not in the module's IR; the compiled host already holds it inlined | `reified-delegation-other-module-control`, `reified-delegation-other-module-jar` |
 
-Not done in plugin mode yet; nothing in the IR prevents them:
-
-| Shape | Plugin mode | Derived-jar mode | Fixtures |
-|---|---|---|---|
-| `typeOf` reached through another reified function, also when the call passes `List<T>` | Refused | Derived | `reified-delegation-type-argument-control`, `reified-delegation-type-argument-jar` |
+No plugin-only gap remains apart from the by-design differences above.
 
 Refused in both modes: a suspend reified function that uses the result of a suspend call or calls one inside
 `try` (arrow-raise-ktor-server's `respondOrRaise`), which needs a coroutine state machine per variant
