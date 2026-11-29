@@ -2,16 +2,18 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class KettleRemotePublishingTest {
-    private val credentials = mapOf("centralPortalUsername" to "user", "centralPortalPassword" to "token")
+    private val credentials = mapOf("mavenCentralUsername" to "user", "mavenCentralPassword" to "token")
 
     @Test
     fun `an upload may run when the release version, the flag and every credential are present`() {
-        assertEquals(emptyList<String>(), remoteUploadBlockers(releaseVersion = "1.0.0", remoteFlag = "true", credentials))
+        val blockers = remoteUploadBlockers(releaseVersion = "1.0.0", remoteFlag = "true", credentials)
+        assertEquals(emptyList<String>(), blockers)
     }
 
     @Test
     fun `a missing release version blocks the upload`() {
-        assertEquals(listOf("-PreleaseVersion"), remoteUploadBlockers(releaseVersion = null, remoteFlag = "true", credentials))
+        val blockers = remoteUploadBlockers(releaseVersion = null, remoteFlag = "true", credentials)
+        assertEquals(listOf("-PreleaseVersion"), blockers)
     }
 
     @Test
@@ -25,11 +27,11 @@ class KettleRemotePublishingTest {
     @Test
     fun `absent and blank credentials are reported by name`() {
         assertEquals(
-            listOf("-Pkettle.publish.remote=true", "centralPortalUsername", "centralPortalPassword"),
+            listOf("-Pkettle.publish.remote=true", "mavenCentralUsername", "mavenCentralPassword"),
             remoteUploadBlockers(
                 releaseVersion = "1.0.0",
                 remoteFlag = null,
-                credentials = mapOf("centralPortalUsername" to null, "centralPortalPassword" to " "),
+                credentials = mapOf("mavenCentralUsername" to null, "mavenCentralPassword" to " "),
             ),
         )
     }
@@ -37,8 +39,8 @@ class KettleRemotePublishingTest {
     @Test
     fun `the skip message names every missing guard`() {
         assertEquals(
-            "Remote upload skipped, missing: -Pkettle.publish.remote=true, centralPortalPassword",
-            remoteUploadSkipMessage(listOf("-Pkettle.publish.remote=true", "centralPortalPassword")),
+            "Remote upload skipped, missing: -Pkettle.publish.remote=true, mavenCentralPassword",
+            remoteUploadSkipMessage(listOf("-Pkettle.publish.remote=true", "mavenCentralPassword")),
         )
     }
 }
