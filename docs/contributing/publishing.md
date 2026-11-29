@@ -108,6 +108,65 @@ gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"
 On macOS a long `GNUPGHOME` path can exceed the gpg-agent socket length limit; a short directory under `/tmp`
 avoids that.
 
+## Remote repositories
+
+A release build (`-PreleaseVersion=...`) can upload to two places. Nothing in the repository has uploaded anything;
+both paths are wired but stay inert unless all three guards hold:
+
+1. a release version (`-PreleaseVersion`); without it the remote tasks do not exist at all,
+2. the remote flag `-Pkettle.publish.remote=true` (only the literal `true` counts),
+3. every credential of that target, non-blank.
+
+When a guard is missing, the upload task is skipped and prints
+`Remote upload skipped, missing: <guards>`, naming each missing guard; nothing is sent.
+
+### Maven Central
+
+The root build applies [nmcp](https://github.com/GradleUp/nmcp) (`com.gradleup.nmcp` in every module of
+`publishableModules`, `com.gradleup.nmcp.aggregation` in the root project). It gathers the existing publications
+(the libraries, the plugin implementation and the two plugin markers, with their sources and javadoc jars, POMs,
+Gradle module files and signatures) into one bundle and uploads it to the Central Publisher Portal as one deployment.
+The publishing type is `USER_MANAGED`: the portal validates the deployment and then waits until it is published, or
+dropped, by hand in the portal. The build does not wait for publishing.
+
+| Task                                              | What it does                                                    | Guarded |
+|---------------------------------------------------|-----------------------------------------------------------------|---------|
+| `nmcpZipAggregation`                              | builds the bundle in `build/nmcp/zip/aggregation.zip`, no network | no      |
+| `nmcpPublishAggregationToCentralPortal`           | uploads the bundle                                              | yes     |
+| `nmcpPublishAggregationToCentralPortalSnapshots`, `nmcpPublishDeployment`, the per-module `nmcpPublishAllPublicationsToCentralPortal*` | other portal calls | yes |
+
+| Gradle property        | Environment variable                      | Value                              |
+|------------------------|-------------------------------------------|------------------------------------|
+| `mavenCentralUsername` | `ORG_GRADLE_PROJECT_mavenCentralUsername` | Central Portal user-token name     |
+| `mavenCentralPassword` | `ORG_GRADLE_PROJECT_mavenCentralPassword` | Central Portal user-token password |
+
+These are the property names the organization's other Gradle release workflow already uses, so the secret mapping
+is the same.
+
+### Gradle plugin portal
+
+`kettle-gradle-plugin` applies `com.gradle.plugin-publish` in a release build; `website`, `vcsUrl` and the tags of
+both plugins are set in `kettle-gradle-plugin/build.gradle.kts`. The portal has no staging and keeps every version it
+accepts, so a rehearsal never runs `publishPlugins` for real; it runs only the validation, which uploads nothing and
+is not guarded:
+
+```
+./gradlew -PreleaseVersion=0.0.0-rehearsal.1 :kettle-gradle-plugin:publishPlugins --validate-only
+```
+
+| Gradle property         | Environment variable    | Value                       |
+|-------------------------|-------------------------|-----------------------------|
+| `gradle.publish.key`    | `GRADLE_PUBLISH_KEY`    | plugin portal API key       |
+| `gradle.publish.secret` | `GRADLE_PUBLISH_SECRET` | plugin portal API secret    |
+
+### Where the values come from
+
+The release workflow maps GitHub secrets onto the environment variables above; no value is stored in the repository
+or passed with `-P` on a command line. The organization secrets `SONATYPE_USERNAME` and `SONATYPE_PASSWORD` map to
+the two Central variables, `PGP_PRIVATE_KEY` and `PGP_PASSPHRASE` to the two signing variables (see
+[Signing](#signing)). `GRADLE_PUBLISH_KEY` and `GRADLE_PUBLISH_SECRET` are the planned secret names for the plugin
+portal.
+
 ## Check it locally
 
 These commands write only into a directory you choose, never into `~/.m2`, and upload nothing. Run the Gradle
@@ -152,10 +211,10 @@ Maven Central, `com.lihaoyi:mill-dist`); the Homebrew `mill` does not bootstrap 
 
 ## Open items for the maintainer
 
-- Maven Central namespace: ownership of `com.halotukozak` (or a verified namespace for the GitHub organization)
-  has to be established before anything can be published there.
-- Signing key: the build signs releases (see [Signing](#signing)), but the release key itself has to be created,
-  its public half published to a keyserver, and the two variables provided to the release environment.
+- Signing key: the build signs releases (see [Signing](#signing)) with the key held in the organization secrets;
+  that its public half is on a keyserver Central reads has not been verified.
+- Gradle plugin portal: the account, its API key and secret, and the portal's first-version approval (including
+  proof of ownership of the `com.halotukozak` namespace) are still needed before `publishPlugins` can run.
 - Release version scheme: the repository version is `0.1.0-SNAPSHOT`; the release scheme is not decided.
 - Public repository url: the POM urls point at `https://github.com/halotukozak-com/kettle`; they must match the
   repository's public location when it is published.
