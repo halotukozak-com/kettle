@@ -178,17 +178,20 @@ fun ciSeededCoursierEnv(dir: Path): Map<String, String> {
 
 /**
  * [ciCoursierMirrorEnv] plus the seeded cache and offline mode when [SEED_REPOSITORY_VARIABLE] is set, and
- * `MILL_FINAL_DOWNLOAD_FOLDER` naming the prefetched distributions: the directory `KETTLE_MILL_FINAL_DOWNLOAD_FOLDER` names, else
- * one built from the seed. For Mill.
+ * `MILL_FINAL_DOWNLOAD_FOLDER` and `MILL_DOWNLOAD_PATH` naming the prefetched distributions: the directory
+ * `KETTLE_MILL_FINAL_DOWNLOAD_FOLDER` (or the older `KETTLE_MILL_DOWNLOAD_PATH`) names, else one built from the seed.
+ * Mill 1.1 launcher scripts read the first variable and the runner-installed older script reads the second. For Mill.
  */
 fun ciMillCoursierMirrorEnv(dir: Path): Map<String, String> {
     val seed = seedRepositoryDir(System.getenv())
     requireSeedInGithubActions(seed, System.getenv("GITHUB_ACTIONS") == "true")
-    val download = System.getenv("KETTLE_MILL_FINAL_DOWNLOAD_FOLDER")?.takeIf { it.isNotBlank() }?.let { Path.of(it) }
+    val download = listOf("KETTLE_MILL_FINAL_DOWNLOAD_FOLDER", "KETTLE_MILL_DOWNLOAD_PATH")
+        .firstNotNullOfOrNull { name -> System.getenv(name)?.takeIf { it.isNotBlank() } }
+        ?.let { Path.of(it) }
         ?: millDownloadDir(seed, dir)
     return ciCoursierMirrorEnv(dir) +
         offlineSeedEnv(seed, dir.resolve("csr"), mavenCentralBase) +
-        (download?.let { mapOf("MILL_FINAL_DOWNLOAD_FOLDER" to it.toString()) } ?: emptyMap())
+        download?.let { mapOf("MILL_FINAL_DOWNLOAD_FOLDER" to "$it", "MILL_DOWNLOAD_PATH" to "$it") }.orEmpty()
 }
 
 /**
@@ -216,7 +219,7 @@ fun millDistLauncherScript(
 
 /**
  * A directory under [dir] that holds every prefetched Mill distribution (`mill-dist-<version>.exe`) of [seed] under the
- * name the Mill launcher script looks for (`<version>`), executable, so `MILL_FINAL_DOWNLOAD_FOLDER` can point at it and the
+ * name the Mill launcher script looks for (`<version>`), executable, so `MILL_FINAL_DOWNLOAD_FOLDER` and `MILL_DOWNLOAD_PATH` can point at it and the
  * launcher downloads nothing. `null` without a seed.
  */
 fun millDownloadDir(seed: Path?, dir: Path): Path? {
