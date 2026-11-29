@@ -785,3 +785,9 @@ ua/co/k/strftime4j/1.0.5/strftime4j-1.0.5.pom	any	df50d06823a4f87c3fd739ebd1718f
 ua/co/k/strftime4j/1.0.6/strftime4j-1.0.6-sources.jar	any	c4e97074d607a1f2195a8b10b026a957ceb8f70de4b13a2c59529af27fccc1f7
 ua/co/k/strftime4j/1.0.6/strftime4j-1.0.6.jar	any	d37cabad2f97a746fa811f04c01c9e4b5f6636fff05e294f4e5324c051dd7495
 ua/co/k/strftime4j/1.0.6/strftime4j-1.0.6.pom	any	36a278683e868937f17b451943122e1239bbc1a9863e5cd3e1089ef94640fd87
+org/bouncycastle/bcpg-jdk18on/1.87/bcpg-jdk18on-1.87.jar	any	e947b0a18f4f5fc62c925b65f0eaf5987ed3605c6f8b42147d8ac72f11351234
+org/bouncycastle/bcpg-jdk18on/1.87/bcpg-jdk18on-1.87.pom	any	b1860017399e5cba0ccf556617388a83726d9f4e6d52b173ba9ccdab9cdca9cf
+org/bouncycastle/bcprov-jdk18on/1.87/bcprov-jdk18on-1.87.jar	any	12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa
+org/bouncycastle/bcprov-jdk18on/1.87/bcprov-jdk18on-1.87.pom	any	5f47acac9808ce09227323c51fb0d2301b1a985bfb8fb8eefdfd3c0dd9825a0c
+org/bouncycastle/bcutil-jdk18on/1.87/bcutil-jdk18on-1.87.jar	any	af46dd381553fdc466cd0c18f8bf2144c7dbcb7337eee3e16cab15e96613ddf0
+org/bouncycastle/bcutil-jdk18on/1.87/bcutil-jdk18on-1.87.pom	any	0216c10db1dba65ba7c0296b5fccdf500a1658857a4922d71fa467d9e3bfe534

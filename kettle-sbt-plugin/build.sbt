@@ -2,11 +2,11 @@
 // An sbt plugin publishes under sbt's own Ivy cross-version convention (the _2.12_1.0 suffix) and has no
 // Gradle-buildable equivalent. Built and published with the real `sbt` launcher only, never via Gradle.
 //
-// VERSION DRIFT: `kettleVersion` below MUST stay in sync BY HAND with root
+// VERSION DRIFT: the snapshot version below MUST stay in sync BY HAND with root
 // build.gradle.kts's `allprojects { version = "0.1.0-SNAPSHOT" }`. There is no automatic single source
-// of truth across the Gradle/sbt boundary. It is declared ONCE here and code-generated into
-// KettleBuildInfo.scala so KettlePlugin.scala never repeats it.
-val kettleVersion = "0.1.0-SNAPSHOT"
+// of truth across the Gradle/sbt boundary. `-DreleaseVersion=<version>` replaces it, as `-PreleaseVersion` does in
+// Gradle. `kettleVersion` is code-generated into KettleBuildInfo.scala so KettlePlugin.scala never repeats it.
+val kettleVersion = KettleRelease.releaseVersion.getOrElse("0.1.0-SNAPSHOT")
 
 ThisBuild / organization := "com.halotukozak"
 ThisBuild / version := kettleVersion
@@ -44,6 +44,20 @@ publishMavenStyle := true
 // the default chain (a project-level repositories{} block silently ignoring settings-level repos).
 resolvers += "kettle-test-repo".at(kettleRepoDir.value.toURI.toString)
 publishTo := Some("kettle-test-repo".at(kettleRepoDir.value.toURI.toString))
+
+// A release publishes only the valid Maven layout (artifact id and file names carry `_2.12_1.0`, read by sbt 1.9 and
+// later). The legacy files without the suffix would land in the same version directory under a different artifact id.
+sbtPluginPublishLegacyMavenStyle := KettleRelease.releaseVersion.isEmpty
+
+// A release build signs every published file (jar, sources, javadoc, POM) with the key from the environment.
+packagedArtifacts := {
+  val artifacts = packagedArtifacts.value
+  if (KettleRelease.releaseVersion.isEmpty) artifacts
+  else
+    artifacts ++ artifacts.map { case (artifact, file) =>
+      artifact.withExtension(artifact.extension + ".asc") -> KettleRelease.sign(file)
+    }
+}
 
 // kettle-consumer-support IS a genuine compile dependency: KotlinJarClassifier/DerivedJarCache are
 // called IN-PROCESS from the classpath-override task. Its

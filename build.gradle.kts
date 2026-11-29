@@ -192,6 +192,16 @@ if (releaseVersion != null) {
     dependencies {
         for (module in publishableModules) add("nmcpAggregation", project(":$module"))
     }
+    // The sbt and Mill plugins are built by their own tools, which publish a release signed and with checksums into
+    // kettleTestRepoDir; the bundle takes their release directories from there when they exist.
+    tasks.named<Zip>("nmcpZipAggregation") {
+        from(kettleTestRepoDir) {
+            include(
+                "com/halotukozak/kettle-sbt-plugin_2.12_1.0/$releaseVersion/**",
+                "com/halotukozak/kettle-mill-plugin_mill1_3/$releaseVersion/**",
+            )
+        }
+    }
     val credentials = mapOf(
         "mavenCentralUsername" to mavenCentralUsername,
         "mavenCentralPassword" to mavenCentralPassword,
