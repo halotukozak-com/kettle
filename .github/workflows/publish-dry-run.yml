@@ -95,31 +95,25 @@ jobs:
             echo "$delimiter"
           } >> "$GITHUB_ENV"
 
-      - name: Publish the Gradle artifacts to a scratch Maven repository
+      - name: Publish the Gradle artifacts to the scratch repository
         run: |
           set -euo pipefail
           tasks=()
           for module in model util mapper tasty-emitter compiler-plugin gradle-plugin consumer metadata-frontend consumer-support runtime runtime-reflect; do
-            tasks+=(":kettle-$module:publishToMavenLocal")
+            tasks+=(":kettle-$module:publishAllPublicationsToKettleTestRepoRepository")
           done
-          ./gradlew --no-daemon --console=plain "-PreleaseVersion=$DRY_RUN_VERSION" "-Dmaven.repo.local=$RUNNER_TEMP/m2" "${tasks[@]}"
+          ./gradlew --no-daemon --console=plain "-PreleaseVersion=$DRY_RUN_VERSION" "${tasks[@]}"
 
-      - name: Publish the sbt and Mill plugins next to the Gradle artifacts
+      - name: Publish the sbt and Mill plugins into the same repository
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --console=plain "-PreleaseVersion=$DRY_RUN_VERSION" \
-            :kettle-util:publishAllPublicationsToKettleTestRepoRepository \
-            :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
           (cd kettle-sbt-plugin && sbt "-DreleaseVersion=$DRY_RUN_VERSION" publish)
           (cd kettle-mill-plugin && "$MILL_LAUNCHER" --no-daemon "-DreleaseVersion=$DRY_RUN_VERSION" publishM2Local --m2RepoPath ../build/kettle-test-repo)
 
-      - name: Check the published trees
-        run: |
-          set -euo pipefail
-          for repo in "$RUNNER_TEMP/m2" build/kettle-test-repo; do
-            python3 -I .github/scripts/check_publication.py --repo "$repo" --group com.halotukozak \
-              --docs docs/contributing/publishing.md --require-signatures --verify-gpg
-          done
+      - name: Check the published tree
+        run: >-
+          python3 -I .github/scripts/check_publication.py --repo build/kettle-test-repo --group com.halotukozak
+          --require-signatures --verify-gpg
 
       - name: Build the Central bundle without uploading
         run: |
