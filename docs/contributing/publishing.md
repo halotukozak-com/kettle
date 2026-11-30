@@ -148,7 +148,7 @@ is the same.
 `kettle-gradle-plugin` applies `com.gradle.plugin-publish` in a release build; `website`, `vcsUrl` and the tags of
 both plugins are set in `kettle-gradle-plugin/build.gradle.kts`. The portal has no staging and keeps every version it
 accepts, so a rehearsal never runs `publishPlugins` for real; it runs only the validation, which uploads nothing and
-is not guarded:
+is not guarded but does ask the portal, so it needs the real key and secret (a placeholder gets `Unauthorized!`):
 
 ```
 ./gradlew -PreleaseVersion=0.0.0-rehearsal.1 :kettle-gradle-plugin:publishPlugins --validate-only

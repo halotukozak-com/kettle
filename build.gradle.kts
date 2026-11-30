@@ -177,6 +177,8 @@ subprojects {
 // USER_MANAGED (validated, then published by hand in the portal) and runs only with the remote flag and credentials.
 if (releaseVersion != null) {
     apply(plugin = "com.gradleup.nmcp.aggregation")
+    // Without this the nmcp-tasks classpath is not found on a clean machine, where no mirror init script adds Maven Central.
+    repositories { mavenCentral() }
     val mavenCentralUsername = findTypedProperty<String>("mavenCentralUsername")
     val mavenCentralPassword = findTypedProperty<String>("mavenCentralPassword")
     extensions.configure<nmcp.NmcpAggregationExtension> {

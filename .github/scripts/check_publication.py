@@ -76,7 +76,9 @@ def check_version_dir(directory, require_signatures, verify_gpg):
     base = f"{artifact}-{version}"
     problems = [f"{file.name} is not named after {base}" for file in sorted(directory.iterdir())
                 if file.is_file() and not file.name.startswith(f"{base}.") and not file.name.startswith(f"{base}-")]
-    for name in (f"{base}.jar", f"{base}-sources.jar", f"{base}-javadoc.jar", f"{base}.pom"):
+    jars = (f"{base}.jar", f"{base}-sources.jar", f"{base}-javadoc.jar")
+    required = (f"{base}.pom",) if not any((directory / jar).is_file() for jar in jars) else (*jars, f"{base}.pom")
+    for name in required:
         file = directory / name
         if not file.is_file():
             problems.append(f"missing {name}")

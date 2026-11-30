@@ -137,6 +137,16 @@ Exceptions, all named here:
 
 There is no skip, disabled test, assumption or retry. A download that fails in a setup step is a loud failure by design. `scala_legs.py` runs in the `matrix` job and the nightly Scala workflow, before and outside the test jobs; `arrow_modules.py` is not run by any workflow or build task. Neither is part of the gate.
 
+## Publishing dry run
+
+`.github/workflows/publish-dry-run.yml` rehearses the publishing path on every pull request that touches the build scripts, the plugin builds, the helper scripts, the tool pins or the workflow itself (and on demand through `workflow_dispatch`). It runs on `ubuntu-latest`, never on a self-hosted runner, with `permissions: contents: read`, and it reads no repository or organization secret: the signing key is a throwaway key generated inside the job, masked in the log and gone with the runner.
+
+The job publishes all eleven Gradle modules and then the sbt and Mill plugins into one scratch repository (`build/kettle-test-repo`) with a rehearsal release version (`0.0.0-dryrun.<run number>`), and runs `check_publication.py --require-signatures --verify-gpg` on it. It then builds the Central bundle (`nmcpZipAggregation`) and checks that both plugin trees are in it, runs the helper script tests and runs `check_workflows.py`. The Gradle plugin portal validation is not part of it: `publishPlugins --validate-only` asks the portal and answers `Unauthorized!` to a placeholder key. No remote flag and no credential is passed, so every upload task stays skipped and nothing leaves the runner.
+
+The sbt launcher comes from `sbt/setup-sbt`; the Mill launcher is the pinned `mill-dist-1.1.10-mill.sh` script, with the distribution prefetched and verified against `.github/tool-pins/mill-dist.tsv`. Both run here on a clean GitHub-hosted image, which is the proof that the plugins can be published from a hosted runner.
+
+`.github/scripts/check_workflows.py` enforces the runner and secret rules for every workflow it is given: a job that reads a secret or names an environment must not run on a self-hosted runner, `pull_request_target` is not allowed, and only a job named `publish` may read a secret. For the files named with `--publishing`, every `uses:` must be pinned to a 40-character commit SHA and the workflow needs a top-level `permissions:` block. `ci.yml` and `scala-nightly.yml` are not in that list, so only the first three rules apply to them.
+
 ## Selective test execution
 
 On a pull request the `matrix` job runs `.github/scripts/select_tests.py` on the files the pull request changes (`git diff --name-only <base>...<head>`) and exposes one flag per job (`run-build`, `run-test-kt`, `run-test-plugin`, `run-test-rest`, `run-test-gradle-plugin`, `run-showcase`, `run-test-launchers`) plus a `reason`. A job whose flag is false is skipped, which shows as skipped and never as failed. `lint` always runs. `build` runs when any test job or `showcase` is selected. A selected job therefore never depends on a skipped `build`.

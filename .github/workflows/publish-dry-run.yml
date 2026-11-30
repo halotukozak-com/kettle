@@ -1,0 +1,130 @@
+# Rehearses the publishing path on a GitHub-hosted runner with a throwaway signing key created inside the job. No
+# credential is used and nothing is uploaded: no remote flag is passed, so every upload task stays skipped.
+name: Publishing dry run
+
+on:
+  pull_request:
+    paths:
+      - build.gradle.kts
+      - settings.gradle.kts
+      - gradle.properties
+      - buildSrc/**
+      - kettle-*/build.gradle.kts
+      - kettle-sbt-plugin/**
+      - kettle-mill-plugin/**
+      - gradle/**
+      - .github/scripts/**
+      - .github/tool-pins/**
+      - .github/workflows/publish-dry-run.yml
+      - docs/contributing/publishing.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
+  DRY_RUN_VERSION: 0.0.0-dryrun.${{ github.run_number }}
+  # The sbt and Mill daemons resolve through coursier; Maven Central answers shared addresses with HTTP 429.
+  COURSIER_REPOSITORIES: ivy2Local|https://cache-redirector.jetbrains.com/maven-central
+
+jobs:
+  dry-run:
+    name: dry-run
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          cache-read-only: true
+
+      - name: Set up sbt
+        uses: sbt/setup-sbt@20cf087132cf939c160f0e53f87ba33634003e3e # v1
+
+      - name: Set up the Mill launcher
+        run: |
+          set -euo pipefail
+          seed="$RUNNER_TEMP/mill-seed"
+          python3 -I .github/scripts/prefetch_pins.py fetch \
+            --manifest .github/tool-pins/mill-dist.tsv \
+            --base https://repo1.maven.org/maven2 \
+            --dest "$seed" \
+            --arch "$RUNNER_ARCH"
+          dist="$seed/com/lihaoyi/mill-dist/1.1.10"
+          mkdir -p "$RUNNER_TEMP/mill-download"
+          cp "$dist/mill-dist-1.1.10.exe" "$RUNNER_TEMP/mill-download/1.1.10"
+          chmod +x "$dist/mill-dist-1.1.10-mill.sh" "$RUNNER_TEMP/mill-download/1.1.10"
+          {
+            echo "MILL_LAUNCHER=$dist/mill-dist-1.1.10-mill.sh"
+            echo "MILL_FINAL_DOWNLOAD_FOLDER=$RUNNER_TEMP/mill-download"
+          } >> "$GITHUB_ENV"
+
+      - name: Create a throwaway signing key
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          pass="$(openssl rand -hex 16)"
+          echo "::add-mask::$pass"
+          gpg --batch --pinentry-mode loopback --passphrase "$pass" --quick-gen-key "Dry run <dry-run@invalid>" rsa3072 sign 1d
+          key="$(gpg --batch --pinentry-mode loopback --passphrase "$pass" --export-secret-keys --armor)"
+          while IFS= read -r line; do
+            [ -n "$line" ] && echo "::add-mask::$line"
+          done <<< "$key"
+          delimiter="KETTLE_EOF_$(openssl rand -hex 8)"
+          {
+            echo "GNUPGHOME=$GNUPGHOME"
+            echo "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword=$pass"
+            echo "ORG_GRADLE_PROJECT_signingInMemoryKey<<$delimiter"
+            echo "$key"
+            echo "$delimiter"
+          } >> "$GITHUB_ENV"
+
+      - name: Publish the Gradle artifacts to the scratch repository
+        run: |
+          set -euo pipefail
+          tasks=()
+          for module in model util mapper tasty-emitter compiler-plugin gradle-plugin consumer metadata-frontend consumer-support runtime runtime-reflect; do
+            tasks+=(":kettle-$module:publishAllPublicationsToKettleTestRepoRepository")
+          done
+          ./gradlew --no-daemon --console=plain "-PreleaseVersion=$DRY_RUN_VERSION" "${tasks[@]}"
+
+      - name: Publish the sbt and Mill plugins into the same repository
+        run: |
+          set -euo pipefail
+          (cd kettle-sbt-plugin && sbt "-DreleaseVersion=$DRY_RUN_VERSION" publish)
+          (cd kettle-mill-plugin && "$MILL_LAUNCHER" --no-daemon "-DreleaseVersion=$DRY_RUN_VERSION" publishM2Local --m2RepoPath ../build/kettle-test-repo)
+
+      - name: Check the published tree
+        run: >-
+          python3 -I .github/scripts/check_publication.py --repo build/kettle-test-repo --group com.halotukozak
+          --require-signatures --verify-gpg
+
+      - name: Build the Central bundle without uploading
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --console=plain "-PreleaseVersion=$DRY_RUN_VERSION" nmcpZipAggregation
+          bundle=build/nmcp/zip/aggregation.zip
+          unzip -l "$bundle" | grep -q "kettle-sbt-plugin_2.12_1.0/$DRY_RUN_VERSION/"
+          unzip -l "$bundle" | grep -q "kettle-mill-plugin_mill1_3/$DRY_RUN_VERSION/"
+
+      - name: Helper script tests
+        run: python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
+
+      - name: Workflow safety rules
+        run: python3 -I .github/scripts/check_workflows.py --publishing publish-dry-run.yml --publishing release.yml .github/workflows/*.yml

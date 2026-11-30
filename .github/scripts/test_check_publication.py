@@ -110,6 +110,20 @@ class PluginTreesTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn(f"kettle-sbt-plugin-{VERSION}.jar", output)
 
+    MARKER_SKIP = {f"{SBT}-{VERSION}{suffix}" for suffix in (".jar", "-sources.jar", "-javadoc.jar")}
+
+    def test_pom_only_marker_artifact_passes(self):
+        write_artifact(self.repo, SBT, skip=self.MARKER_SKIP)
+        code, output = run(self.repo)
+        self.assertEqual(code, 0, output)
+
+    def test_pom_only_marker_artifact_still_needs_its_signature(self):
+        directory = write_artifact(self.repo, SBT, skip=self.MARKER_SKIP)
+        (directory / f"{SBT}-{VERSION}.pom.asc").unlink()
+        code, output = run(self.repo)
+        self.assertEqual(code, 1)
+        self.assertIn(f"{SBT}-{VERSION}.pom.asc", output)
+
     def test_empty_repository_fails(self):
         self.repo.mkdir(parents=True)
         code, output = run(self.repo)
