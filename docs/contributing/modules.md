@@ -250,9 +250,9 @@ regardless of the *consumer* project's own Scala version), which has no Gradle-b
 (`kettle-sbt-plugin/build.sbt`'s own `publish`/`publishTo`), currently to the same local
 `build/kettle-test-repo` the Gradle modules publish into — **not yet to Maven Central or an sbt plugin
 registry** (an explicitly deferred distribution concern, not a delivery-correctness gap — see
-`feature-parity.md`). `kettleVersion` in `build.sbt` is a hand-maintained literal kept in sync with the root
-Gradle build's own `version` — there is no automated single source of truth across the Gradle/sbt boundary
-today.
+`feature-parity.md`). The snapshot version in `build.sbt` is a hand-maintained literal kept in sync with the root
+Gradle build's own `version` (a release replaces it with `-DreleaseVersion`) — there is no automated single
+source of truth across the Gradle/sbt boundary today.
 
 ## `kettle-mill-plugin`
 
@@ -275,9 +275,9 @@ plugin publishes under Mill's own cross-version convention — one suffix per Mi
 `kettle-mill-plugin_mill1_3`. It is built and published only with a real self-bootstrapped Mill 1.1.10
 launcher (`kettle-mill-plugin/build.mill`), currently into the same local `build/kettle-test-repo` the
 Gradle modules publish to — **not yet to Maven Central or any public registry** (a distribution gap, not a
-delivery-correctness one — see `feature-parity.md`). `kettleVersion` in `build.mill` is a hand-maintained
-literal kept in sync with the root Gradle build's own `version`; there is no automated single source of
-truth across the Gradle/Mill boundary.
+delivery-correctness one — see `feature-parity.md`). `snapshotVersion` in `build.mill` is a hand-maintained
+literal kept in sync with the root Gradle build's own `version` (a release replaces it with
+`-DreleaseVersion`); there is no automated single source of truth across the Gradle/Mill boundary.
 
 The published coordinates of every module and both plugins are listed in [`publishing.md`](publishing.md).
 
