@@ -1,0 +1,30 @@
+name: Bug report
+description: Kettle produces wrong, missing or failing output
+labels: [ bug ]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: The smallest Kotlin source (and Scala usage) that shows the problem, or a link to a repository.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Kettle version or commit, Kotlin version, Scala 3 version, and build tool (Gradle, sbt or Mill).
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or compiler output
+      render: text
