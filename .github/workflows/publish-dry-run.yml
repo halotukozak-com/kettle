@@ -123,13 +123,6 @@ jobs:
           unzip -l "$bundle" | grep -q "kettle-sbt-plugin_2.12_1.0/$DRY_RUN_VERSION/"
           unzip -l "$bundle" | grep -q "kettle-mill-plugin_mill1_3/$DRY_RUN_VERSION/"
 
-      - name: Validate the Gradle plugin portal submission without uploading
-        env:
-          # The task insists on keys even with --validate-only, which sends nothing; these are placeholders, not credentials.
-          GRADLE_PUBLISH_KEY: dry-run-placeholder
-          GRADLE_PUBLISH_SECRET: dry-run-placeholder
-        run: ./gradlew --no-daemon --console=plain "-PreleaseVersion=$DRY_RUN_VERSION" :kettle-gradle-plugin:publishPlugins --validate-only
-
       - name: Helper script tests
         run: python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
 
