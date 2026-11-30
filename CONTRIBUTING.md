@@ -5,7 +5,7 @@ Thanks for helping out. This page is a short map; the details live in [`docs/con
 ## Before you start
 
 - For anything larger than a small fix, open an issue first so the approach can be agreed.
-- Security problems are not reported as issues; see [SECURITY.md](SECURITY.md).
+- Security problems are not reported as issues; see the [security policy](https://github.com/halotukozak-com/.github/blob/main/SECURITY.md) and report privately through the Security tab.
 
 ## Build and test
 
@@ -35,4 +35,4 @@ A bug fix or new feature comes with a fixture folder that reproduces it with rea
 
 ## Pull requests
 
-Keep a pull request to one change. Fill in the template, and make sure CI is green before asking for review.
+Keep a pull request to one change. Fill in the pull request template, and make sure CI is green before asking for review.
