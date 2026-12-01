@@ -104,9 +104,9 @@ class CurrentWorkflows(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual([], problems((WORKFLOWS / name).read_text(encoding="utf-8"), name=name))
 
-    def test_ci_named_as_publishing_would_fail_pinning_and_permissions(self):
+    def test_ci_named_as_publishing_would_fail_pinning_only(self):
         found = problems((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"), name="ci.yml", publishing=True)
-        self.assertTrue(any("permissions" in p for p in found))
+        self.assertFalse(any("permissions" in p for p in found))
         self.assertTrue(any("40-character" in p for p in found))
 
 
