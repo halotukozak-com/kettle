@@ -16,15 +16,6 @@ const scala = (range) => excerpt(scalaSourcePath, ...scalaRanges[range], { dropN
 export function featureCards() {
   return [
     {
-      name: 'functional',
-      title: 'Functional interfaces and lambdas',
-      text: 'A fun interface takes a plain Scala lambda, and so does a function-typed parameter.',
-      kotlinFile: 'Functional.kt',
-      kotlin: excerpt(`${kotlinDir}/Functional.kt`, 'fun interface IntTransformer {', 'fun applyTwice(x: Int, f: (Int) -> Int): Int = f(f(x))', { dropDocComments: true }),
-      scala: scala('functional'),
-      run: 'functional',
-    },
-    {
       name: 'defaults',
       title: 'Default and named parameters',
       text: 'Omit a defaulted argument, or name the ones you pass. Scala reads the parameter names from the TASTy.',
@@ -32,15 +23,6 @@ export function featureCards() {
       kotlin: excerpt(`${kotlinDir}/Defaults.kt`, 'fun greet(name: String, greeting: String = "hello"): String = "$greeting, $name"', '}'),
       scala: scala('defaults'),
       run: 'defaults',
-    },
-    {
-      name: 'nullables',
-      title: 'Nullable types',
-      text: 'A nullable String is a plain String that accepts null. A nullable Int comes back boxed, and can be null.',
-      kotlinFile: 'Nullables.kt',
-      kotlin: excerpt(`${kotlinDir}/Nullables.kt`, 'fun greetNullable(name: String?): String = "hello " + (name ?: "nobody")', 'fun findEven(x: Int): Int? = if (x % 2 == 0) x else null'),
-      scala: scala('nullables'),
-      run: 'nullables',
     },
     {
       name: 'extensions',

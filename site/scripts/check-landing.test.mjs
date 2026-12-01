@@ -325,7 +325,7 @@ test('features are ordered by impact: four pairs, then the More features cards',
   const split = page.indexOf('class="vdetail more-features"');
   assert.deepEqual(titles(page.slice(0, split)), ['Sealed hierarchies, matched exhaustively', 'Context parameters', 'Coroutines', 'Mirrors and derives']);
   const cards = [...page.slice(split).split('</section>')[0].matchAll(/<li class="card[^"]*"><h3>([^<]*)</g)].map((m) => decode(m[1]));
-  assert.deepEqual(cards, ['Functional interfaces and lambdas', 'Default and named parameters', 'Nullable types', 'Top-level and extension functions', 'Delegated properties', 'Operator overloading', 'Companion factories', 'Enum classes', 'Generics with variance']);
+  assert.deepEqual(cards, ['Default and named parameters', 'Top-level and extension functions', 'Delegated properties', 'Operator overloading', 'Companion factories', 'Enum classes', 'Generics with variance']);
   assert.ok(page.indexOf('id="see-it-run"') < page.indexOf('Context parameters'), 'See it run lands on the first pair');
 });
 
