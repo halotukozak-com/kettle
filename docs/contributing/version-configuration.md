@@ -60,7 +60,7 @@ moves again.
 | tasty-core                     | 3.8.4                                                                     | `tastyCore` in `gradle/libs.versions.toml` |
 | JUnit Jupiter                  | 5.14.4                                                                    | `junit` in `gradle/libs.versions.toml` |
 | kctfork                        | 0.14.0 (0.4.1 / 0.6.0 / 0.7.1 / 0.9.0 / 0.12.1 / 0.14.0 for the 1.9 / 2.0 / 2.1 / 2.2 / 2.3 / 2.4 test lines) | `kctfork` and the per-line `kctfork-core-ktNN` entries in `gradle/libs.versions.toml` |
-| sbt (`kettle-sbt-plugin` target) | 1.10.7 (sbt 1.x line; sbt 2.x is out of scope, see `docs/guide/feature-parity.md`) | `kettle-sbt-plugin/project/build.properties` |
+| sbt (`kettle-sbt-plugin` target) | 1.10.7 (sbt 1.x line) and 2.0.4 (sbt 2.x line, selected with `-Dsbt.version=2.0.4`) | `kettle-sbt-plugin/project/build.properties` |
 
 `tasty-core` is Kettle's own production compile dependency and stays at `3.8.4` although the Scala 3 LTS leg is
 `3.9.0`. The two are independent pins, not a typo (see "Deliberately NOT a knob" above).

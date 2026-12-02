@@ -132,7 +132,7 @@ rather than reimplementing per build tool. Two pieces:
 - `KotlinJarClassifier` — `carriesKotlinMetadata(File)` / `isKotlinRuntimeJar(File)`, a verbatim hoist of
   what previously lived, duplicated risk included, inside `kettle-gradle-plugin`'s transform.
 - `DerivedJarCache` — the on-disk `(jarContentHash, kettleVersion, scalaVersion) → derivedJarPath` cache
-  format, for build tools that lack their own native content-hash task cache (sbt 1.x today; scala-cli
+  format, for build tools that lack their own native content-hash task cache (sbt 1.x and 2.x today; scala-cli
   potentially later). The Gradle delivery layer does **not** use this — it keeps its own, already-superior
   `@CacheableTransform`-based cache; there was no extractable duplicate cache-key logic to replace there.
 
@@ -246,7 +246,8 @@ never reaches this plugin's own meta-build classpath.
 
 **Not in `settings.gradle.kts`.** This is deliberate, not an oversight: an sbt plugin publishes under sbt's
 own Ivy cross-version convention (a `_2.12_1.0`-style suffix — sbt 1.x plugins compile against Scala 2.12
-regardless of the *consumer* project's own Scala version), which has no Gradle-buildable equivalent. It is built and published only with the real `sbt` launcher
+regardless of the *consumer* project's own Scala version — and `_sbt2_3` for sbt 2.x, which compiles plugins
+against Scala 3), which has no Gradle-buildable equivalent. It is built and published only with the real `sbt` launcher
 (`kettle-sbt-plugin/build.sbt`'s own `publish`/`publishTo`), currently to the same local
 `build/kettle-test-repo` the Gradle modules publish into — **not yet to Maven Central or an sbt plugin
 registry** (an explicitly deferred distribution concern, not a delivery-correctness gap — see
