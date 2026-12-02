@@ -52,11 +52,15 @@ ivyConfigurations += OkioReal
 
 libraryDependencies += "com.squareup.okio" % "okio-jvm" % "3.18.1" % OkioReal
 
-Compile / unmanagedJars ++=
-  update.value.select(configurationFilter(OkioReal.name)).filter(_.getName.startsWith("okio-jvm"))
+Compile / unmanagedJars ++= ShowcaseClasspath.classpath(
+  update.value.select(configurationFilter(OkioReal.name)).filter(_.getName.startsWith("okio-jvm")),
+  fileConverter.value,
+)
 
-Runtime / unmanagedJars ++=
-  update.value.select(configurationFilter(OkioReal.name)).filter(_.getName.startsWith("okio-jvm"))
+Runtime / unmanagedJars ++= ShowcaseClasspath.classpath(
+  update.value.select(configurationFilter(OkioReal.name)).filter(_.getName.startsWith("okio-jvm")),
+  fileConverter.value,
+)
 
 // Forces a genuinely separate JVM for `run` -- rung-3 evidence, not a Kettle requirement, mirroring
 // every other real-tool example/test in this repo (SbtPluginFixture.writeArrowConsumer and friends).
