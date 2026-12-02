@@ -61,6 +61,21 @@ class EveryMatrixLegIsPinned(unittest.TestCase):
                         self.assertIn(path, pinned)
 
 
+class SbtTwoClosureIsPinned(unittest.TestCase):
+    """The sbt 2 launcher tests resolve sbt 2.0.4 and the Scala 3.8.4 it runs on from the same seed as sbt 1."""
+
+    def test_sbt_two_and_its_scala_runtime_are_pinned(self):
+        pinned = pinned_paths("sbt")
+        for path in (
+            "org/scala-sbt/sbt/2.0.4/sbt-2.0.4.jar",
+            "org/scala-sbt/sbt/2.0.4/sbt-2.0.4.pom",
+            "org/scala-sbt/main_3/2.0.4/main_3-2.0.4.jar",
+            "org/scala-lang/scala3-library_3/3.8.4/scala3-library_3-3.8.4.jar",
+        ):
+            with self.subTest(path=path):
+                self.assertIn(path, pinned)
+
+
 PROBE_TEST = (
     REPO / "kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/ScalaCliDerivedJarProbeTest.kt"
 )

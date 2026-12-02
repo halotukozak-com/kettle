@@ -104,7 +104,7 @@ preceding `compile` in the same invocation had already substituted correctly. Ov
 instead — the common input both task chains are built from — fixed `compile`, `run`, and `test` with one
 non-cyclic override point.
 
-sbt 1.x only — see "Scope locks" below.
+sbt 1.x and 2.x are both supported — see "Scope locks" below.
 
 ### Mill (`kettle-mill-plugin`, `KettleModule`/`KettleClasspathOverride`)
 
@@ -114,7 +114,7 @@ resolved entry is classified, looked up in `DerivedJarCache`, and on a miss deri
 fork of `ConsumerMain` — a genuine subprocess, which matters here because Mill runs a persistent daemon that
 would otherwise share its JVM. Derived entries are returned as `.dest`-rooted `PathRef`s, so Mill's own task
 cache makes a repeat build a no-op. Targets Mill 1.1.10; a Mill plugin carries one cross-suffix per Mill
-major line (`_mill1`), notably simpler than sbt's per-minor `_2.12_1.0` convention.
+major line (`_mill1`), notably simpler than sbt's per-minor `_2.12_1.0` and `_sbt2_3` conventions.
 
 ### scala-cli — redirect only, by architecture
 
@@ -147,8 +147,11 @@ Two build-tool-specific facts shape every delivery layer:
 
 - **sbt 1.x and sbt 2.x plugin artifacts are mutually incompatible** — a real published sbt-1.x plugin
   (cross-suffixed `_2.12_1.0`) fails to resolve under a real sbt 2.x consumer, which requests a different
-  cross-suffix (`_sbt2_3`) entirely. Kettle targets **sbt 1.x only**; sbt 2.x is an explicit, unscoped
-  candidate for a later milestone.
+  cross-suffix (`_sbt2_3`) entirely. Kettle supports **both lines** from one source tree: sbt 1.x builds
+  against Scala 2.12 (`_2.12_1.0`), sbt 2.x against Scala 3 (`_sbt2_3`), each published with its own launcher.
+  The few APIs that differ (classpath entries are virtual file refs in sbt 2.x, `managedJars` takes a
+  `FileConverter`, tasks that fork or return files must opt out of sbt 2's task caching) sit behind
+  `SbtCompat` in `src/main/scala-2.12` and `src/main/scala-3`; `KettlePlugin` and `KettleClasspathOverride` are shared.
 - **A single "GAV-identical shadow Maven repository" substitution mechanism — publishing the derived jar
   under the exact same `group:artifact:version` as the original, so one mechanism could in principle serve
   sbt/Mill/scala-cli identically — is a NO-GO.** A real scratch probe against sbt showed it wins on

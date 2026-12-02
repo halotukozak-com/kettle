@@ -108,12 +108,18 @@ jobs:
         run: |
           set -euo pipefail
           (cd kettle-sbt-plugin && sbt "-DreleaseVersion=$DRY_RUN_VERSION" publish)
+          # sbt 2 builds the Scala 3 leg (kettle-sbt-plugin_sbt2_3). It gets its own global base and server directory,
+          # kept short because a UNIX socket path is limited to about 100 characters.
+          sbt2_home="$(mktemp -d /tmp/sbt2.XXXXXX)"
+          (cd kettle-sbt-plugin && SBT_GLOBAL_SERVER_DIR="$sbt2_home/srv" sbt -Dsbt.version=2.0.4 \
+            "-Dsbt.global.base=$sbt2_home/g" "-DreleaseVersion=$DRY_RUN_VERSION" publish)
           (cd kettle-mill-plugin && "$MILL_LAUNCHER" --no-daemon "-DreleaseVersion=$DRY_RUN_VERSION" publishM2Local --m2RepoPath ../build/kettle-test-repo)
 
       - name: Check the published tree
         run: >-
           python3 -I .github/scripts/check_publication.py --repo build/kettle-test-repo --group com.halotukozak
           --require-signatures --verify-gpg
+          --require-artifact kettle-sbt-plugin_2.12_1.0 --require-artifact kettle-sbt-plugin_sbt2_3
 
       - name: Build the Central bundle without uploading
         run: |
@@ -121,6 +127,7 @@ jobs:
           ./gradlew --no-daemon --console=plain "-PreleaseVersion=$DRY_RUN_VERSION" nmcpZipAggregation
           bundle=build/nmcp/zip/aggregation.zip
           unzip -l "$bundle" | grep -q "kettle-sbt-plugin_2.12_1.0/$DRY_RUN_VERSION/"
+          unzip -l "$bundle" | grep -q "kettle-sbt-plugin_sbt2_3/$DRY_RUN_VERSION/"
           unzip -l "$bundle" | grep -q "kettle-mill-plugin_mill1_3/$DRY_RUN_VERSION/"
 
       - name: Helper script tests
