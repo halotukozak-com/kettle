@@ -70,14 +70,15 @@ def version_dirs(repo, group):
     return sorted(p.parent for p in root.rglob("*.pom"))
 
 
-def check_version_dir(directory, require_signatures, verify_gpg):
+def check_version_dir(directory, require_signatures, verify_gpg, full=False):
     version = directory.name
     artifact = directory.parent.name
     base = f"{artifact}-{version}"
     problems = [f"{file.name} is not named after {base}" for file in sorted(directory.iterdir())
                 if file.is_file() and not file.name.startswith(f"{base}.") and not file.name.startswith(f"{base}-")]
     jars = (f"{base}.jar", f"{base}-sources.jar", f"{base}-javadoc.jar")
-    required = (f"{base}.pom",) if not any((directory / jar).is_file() for jar in jars) else (*jars, f"{base}.pom")
+    pom_only = not full and not any((directory / jar).is_file() for jar in jars)
+    required = (f"{base}.pom",) if pom_only else (*jars, f"{base}.pom")
     for name in required:
         file = directory / name
         if not file.is_file():
@@ -101,11 +102,25 @@ def check_version_dir(directory, require_signatures, verify_gpg):
     return artifact, problems
 
 
+def required_problems(directories, required):
+    versions = {name: {d.name for d in directories if d.parent.name == name} for name in required}
+    problems = [f"required artifact {name} is not published" for name, found in versions.items() if not found]
+    published = [found for found in versions.values() if found]
+    union = set().union(*published)
+    for name, found in versions.items():
+        if found and found != union:
+            problems.append(f"{name} has versions {sorted(found)}, the other required artifacts {sorted(union)}")
+    return problems
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", required=True, type=Path, help="Maven-layout repository root")
     parser.add_argument("--group", required=True, help="group id to check, e.g. com.halotukozak")
     parser.add_argument("--docs", type=Path, help="document that must name every artifact as group:artifact")
+    parser.add_argument("--require-artifact", action="append", default=[], metavar="ARTIFACT",
+                        help="artifact id that must be published with jar, sources, javadoc and POM, in the same "
+                             "versions as every other required artifact (repeatable)")
     parser.add_argument("--require-signatures", action="store_true", help="every file needs a .asc")
     parser.add_argument("--verify-gpg", action="store_true", help="verify every .asc with gpg")
     return parser
@@ -119,8 +134,12 @@ def main(argv=None):
         return 1
     docs = args.docs.read_text() if args.docs else None
     failed = False
+    for problem in required_problems(directories, args.require_artifact):
+        failed = True
+        print(f"ERROR: {problem}", file=sys.stderr)
     for directory in directories:
-        artifact, problems = check_version_dir(directory, args.require_signatures, args.verify_gpg)
+        full = directory.parent.name in args.require_artifact
+        artifact, problems = check_version_dir(directory, args.require_signatures, args.verify_gpg, full)
         if docs is not None and f"{args.group}:{artifact}" not in docs:
             problems.append(f"{args.group}:{artifact} is not named in {args.docs}")
         if problems:

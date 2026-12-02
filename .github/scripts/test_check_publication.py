@@ -11,6 +11,7 @@ import check_publication
 GROUP = "com.halotukozak"
 VERSION = "0.0.0-rehearsal.1"
 SBT = "kettle-sbt-plugin_2.12_1.0"
+SBT2 = "kettle-sbt-plugin_sbt2_3"
 MILL = "kettle-mill-plugin_mill1_3"
 
 
@@ -37,8 +38,10 @@ def write_artifact(repo, artifact, version=VERSION, skip=(), corrupt=()):
     return directory
 
 
-def run(repo, docs=None, signatures=True):
+def run(repo, docs=None, signatures=True, require=()):
     argv = ["--repo", str(repo), "--group", GROUP]
+    for artifact in require:
+        argv += ["--require-artifact", artifact]
     if signatures:
         argv.append("--require-signatures")
     if docs is not None:
@@ -129,6 +132,53 @@ class PluginTreesTest(unittest.TestCase):
         code, output = run(self.repo)
         self.assertEqual(code, 1)
         self.assertIn("no artifacts", output)
+
+
+class RequiredArtifactsTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self.tmp.name) / "m2"
+        self.both = (SBT, SBT2)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_both_sbt_artifacts_with_the_same_file_set_pass(self):
+        write_artifact(self.repo, SBT)
+        write_artifact(self.repo, SBT2)
+        code, output = run(self.repo, require=self.both)
+        self.assertEqual(code, 0, output)
+
+    def test_a_missing_required_artifact_fails_and_names_it(self):
+        write_artifact(self.repo, SBT)
+        code, output = run(self.repo, require=self.both)
+        self.assertEqual(code, 1)
+        self.assertIn(f"required artifact {SBT2} is not published", output)
+
+    def test_a_required_artifact_cannot_be_pom_only(self):
+        write_artifact(self.repo, SBT)
+        write_artifact(self.repo, SBT2, skip={f"{SBT2}-{VERSION}{s}" for s in (".jar", "-sources.jar", "-javadoc.jar")})
+        code, output = run(self.repo, require=self.both)
+        self.assertEqual(code, 1)
+        self.assertIn(f"missing {SBT2}-{VERSION}.jar", output)
+
+    def test_a_required_artifact_missing_its_javadoc_jar_fails(self):
+        write_artifact(self.repo, SBT)
+        write_artifact(self.repo, SBT2, skip={f"{SBT2}-{VERSION}-javadoc.jar"})
+        code, output = run(self.repo, require=self.both)
+        self.assertEqual(code, 1)
+        self.assertIn(f"missing {SBT2}-{VERSION}-javadoc.jar", output)
+
+    def test_required_artifacts_must_share_their_versions(self):
+        write_artifact(self.repo, SBT)
+        write_artifact(self.repo, SBT2, version="0.0.0-rehearsal.2")
+        code, output = run(self.repo, require=self.both)
+        self.assertEqual(code, 1)
+        self.assertIn(f"{SBT2} has versions", output)
+
+    def test_without_the_flag_a_missing_sbt2_artifact_is_not_an_error(self):
+        write_artifact(self.repo, SBT)
+        self.assertEqual(run(self.repo)[0], 0)
 
 
 if __name__ == "__main__":

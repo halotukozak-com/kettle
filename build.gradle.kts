@@ -200,6 +200,7 @@ if (releaseVersion != null) {
         from(kettleTestRepoDir) {
             include(
                 "com/halotukozak/kettle-sbt-plugin_2.12_1.0/$releaseVersion/**",
+                "com/halotukozak/kettle-sbt-plugin_sbt2_3/$releaseVersion/**",
                 "com/halotukozak/kettle-mill-plugin_mill1_3/$releaseVersion/**",
             )
         }
