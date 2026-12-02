@@ -189,10 +189,17 @@ build has a remote repository or an upload task of its own.
 ./gradlew -PreleaseVersion=<version> :kettle-util:publishAllPublicationsToKettleTestRepoRepository \
   :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
 (cd kettle-sbt-plugin && sbt -DreleaseVersion=<version> publish)
+(cd kettle-sbt-plugin && SBT_GLOBAL_SERVER_DIR=/tmp/sbt2/srv sbt -Dsbt.version=2.0.4 -Dsbt.global.base=/tmp/sbt2/g \
+  -DreleaseVersion=<version> publish)
 (cd kettle-mill-plugin && <launcher> --no-daemon -DreleaseVersion=<version> publishM2Local --m2RepoPath ../build/kettle-test-repo)
 ./gradlew -PreleaseVersion=<version> nmcpZipAggregation
 ```
 
+- Two sbt legs: sbt 1 cannot build the sbt 2 leg, so each leg is its own launcher invocation with the same
+  `-DreleaseVersion`, publish target and signing variables. The sbt 2 invocation gets its own global base and a short
+  `SBT_GLOBAL_SERVER_DIR`, because the server socket path must stay under the UNIX socket length limit.
+  `check_publication.py --require-artifact kettle-sbt-plugin_2.12_1.0 --require-artifact kettle-sbt-plugin_sbt2_3`
+  fails unless both artifacts exist in the same versions, each with jar, sources, javadoc and POM.
 - Remote guards: the upload is `nmcpPublishAggregationToCentralPortal`, so the same three guards apply (release
   version, `-Pkettle.publish.remote=true`, the two Central credentials).
 - Launchers: sbt and Mill are installed on the self-hosted runners only. A release job runs on a GitHub-hosted
