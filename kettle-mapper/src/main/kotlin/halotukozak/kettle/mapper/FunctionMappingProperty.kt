@@ -86,7 +86,7 @@ internal fun KTypeParam.toScala3(
     ownerFullName: NonEmptyString,
     ownerIsClass: Boolean = false,
     ownerIsMethod: Boolean = false,
-    forwarderBacked: Boolean = false,
+    erasureBacked: Boolean = false,
 ): Scala3TypeParam? = nullable {
     // Real kotlinc always erases a multi-bound type parameter with a class bound first, regardless of
     // `where`-clause declaration order -- interface bounds keep their relative declaration order after
@@ -136,13 +136,14 @@ internal fun KTypeParam.toScala3(
     //
     // The MULTI-bound case (`where T : Comparable<T>, T : Serializable`) erases differently on the two
     // sides: kotlinc takes the FIRST bound, dotc's `erasedGlb` picks one interface by its own rule. A member
-    // of an owner whose methods get a facade forwarder reconciles that by declaring the Scala erasure on the
-    // forwarder ([Scala3TypeParam.scalaErasure]); a class member has no forwarder, so it stays refused.
+    // whose owner gets a facade forwarder reconciles that by declaring the Scala erasure on the forwarder
+    // ([Scala3TypeParam.scalaErasure]); a concrete class member gets an overload with the Scala erasure added
+    // to the host class. Any other member stays refused.
     //
     // A SIBLING-typed bound (Arrow's `Atomic.update <V, U: V, R>` -- U's bound is V, not U) is NOT
     // self-referential and must NOT be refused; `referencesTypeParam` only matches when `name` itself
     // appears, transitively, inside one of the parameter's own upper bounds' type arguments.
-    if (ownerIsMethod && !forwarderBacked && remainingBounds.size > 1 &&
+    if (ownerIsMethod && !erasureBacked && remainingBounds.size > 1 &&
         remainingBounds.any { it.referencesTypeParam(name) }
     ) {
         mapper.refuseAndAbort(
@@ -151,8 +152,8 @@ internal fun KTypeParam.toScala3(
             ownerFullName dot name,
             "the member's type parameter has MULTIPLE upper bounds and one of them references itself; " +
                 "Kotlin erases a multi-bound to its FIRST bound while Scala's TypeErasure.erasedGlb " +
-                "picks one by its own rule, and a class member has no forwarder to reconcile the two " +
-                "descriptors; only the single-bound case is supported.",
+                "picks one by its own rule, and this member has neither a forwarder nor a host overload " +
+                "to reconcile the two descriptors; only the single-bound case is supported.",
         )
     }
 
@@ -161,7 +162,7 @@ internal fun KTypeParam.toScala3(
     // selfAwareConstructorLevelTypeParam, emitting a TYPEREF -> THIS -> TYPEREF <owner> chain.
 
     // Several interface bounds: dotc picks the lexicographically smallest erased name, kotlinc the first.
-    val scalaErasure = ifOrNull(ownerIsMethod && forwarderBacked && remainingBounds.all { it.isInterface }) {
+    val scalaErasure = ifOrNull(ownerIsMethod && erasureBacked && remainingBounds.all { it.isInterface }) {
         mapped.minByOrNull { JvmErasure.internalNameOf(it).toString() }
     }?.takeIf { it != mapped.first() }
 

@@ -353,8 +353,12 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
     // already refuses+diagnoses an unrepresentable bound or a multiple-upper-bounds shape via the
     // UnsupportedFeature registry. Kotlin method type parameters are always KVariance.INVARIANT (declaration-site variance
     // is a class-level construct in Kotlin), so mapVariance needs no special-casing here.
+    // A concrete plain member of a class gets an overload with the Scala-side erasure added to the host class;
+    // a suspend, vararg, defaulted, reified or abstract member has no such overload.
+    val hasHostOverload = !isAbstract && !isSuspend && typeParameters.none { it.isReified } &&
+        valueParameters.none { it.isVararg || it.hasDefault }
     val mappedTypeParams = typeParameters.map { param ->
-        param.toScala3(fullName, ownerIsMethod = true, forwarderBacked = forwarderBacked).nn()
+        param.toScala3(fullName, ownerIsMethod = true, erasureBacked = forwarderBacked || hasHostOverload).nn()
     }
     return mappedTypeParams
 }

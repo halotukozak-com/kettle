@@ -22,7 +22,9 @@ import halotukozak.kettle.util.reason
  *   forwarder over the module class uses, and
  * - [apply], which adds to a real class or interface, next to each host member whose signature names an object, an
  *   overload with the module-class descriptor: the overload passes `X.INSTANCE` where the host expects `X` and
- *   returns `X$.MODULE$` where the host returns `X`. On an interface the overload is a `default` method, so an
+ *   returns `X$.MODULE$` where the host returns `X`. A type parameter with several interface bounds is erased by
+ *   scalac and kotlinc to different bounds, so the same kind of overload names the Scala erasure and casts to the
+ *   host's one at each such position. On an interface the overload is a `default` method, so an
  *   implementing class needs no method of its own.
  *
  * DESCRIPTOR SAFETY RULE (the standing discipline of this file set): the host method is read from the real class
@@ -36,6 +38,10 @@ internal object ObjectTypeOverloadRuntimeBacking {
     fun isModuleOf(facade: Type, host: Type): Boolean = facade.sort == Type.Sort.OBJECT &&
         host.sort == Type.Sort.OBJECT &&
         facade.internalName.toString() == "${host.internalName}$SCALA_MODULE_SUFFIX"
+
+    /** True when [facade] and [host] are different reference types, a position where Scala and kotlinc erased a multi-bound type parameter to different bounds. */
+    fun isErasureDifference(facade: Type, host: Type): Boolean = facade != host &&
+        facade.sort == Type.Sort.OBJECT && host.sort == Type.Sort.OBJECT && !isModuleOf(facade, host)
 
     /** The positions (parameters, then the return) at which [descriptor] names a module class where [hostDescriptor] names the object's own class. */
     fun objectPositions(descriptor: Descriptor, hostDescriptor: Descriptor): List<Type> {
@@ -118,9 +124,9 @@ internal object ObjectTypeOverloadRuntimeBacking {
         val host = Type.getMethodType(overload.hostDescriptor)
         val sameShape = facade.argumentCount == host.argumentCount &&
             (facade.argumentTypes.zip(host.argumentTypes) + (facade.returnType to host.returnType))
-                .all { [f, h] -> f == h || isModuleOf(f, h) }
+                .all { [f, h] -> f == h || isModuleOf(f, h) || isErasureDifference(f, h) }
         assume(sameShape) {
-            "kettle: $root.${overload.name}${overload.descriptor} differs from $root.$hostKey outside an object type; skipped"
+            "kettle: $root.${overload.name}${overload.descriptor} differs from $root.$hostKey outside an object or erased reference type; skipped"
         }
         objectProblem(overload.descriptor, overload.hostDescriptor, objectClassBytes)?.let {
             abort { "kettle: $root.$key: $it; skipped" }
@@ -141,6 +147,9 @@ internal object ObjectTypeOverloadRuntimeBacking {
                 loadHostInstance(host.argumentTypes[index])
             } else {
                 visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+                if (isErasureDifference(type, host.argumentTypes[index])) {
+                    visitTypeInsn(Opcode.CHECKCAST, host.argumentTypes[index].internalName)
+                }
             }
             slot += type.size
         }
@@ -154,6 +163,8 @@ internal object ObjectTypeOverloadRuntimeBacking {
         if (isModuleOf(facade.returnType, host.returnType)) {
             visitInsn(Opcode.POP)
             loadModuleInstance(facade.returnType)
+        } else if (isErasureDifference(facade.returnType, host.returnType)) {
+            visitTypeInsn(Opcode.CHECKCAST, facade.returnType.internalName)
         }
         visitInsn(facade.returnType.getOpcode(Opcode.IRETURN))
     }
