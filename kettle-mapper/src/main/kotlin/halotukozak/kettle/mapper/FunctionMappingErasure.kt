@@ -103,8 +103,10 @@ internal fun KFunctionDecl.erasePrimarySignature(
     val nullableValueClassReceiver = extensionReceiver?.type?.isBoxedGenericValueClass == true
     // A non-static member returning a nullable generic value class is mangled too; the static facade keeps the plain name.
     val nullableValueClassReturn = returnType.isBoxedGenericValueClass && !jvmOwnerIsStatic
+    val defaultedBridgedReturn = returnType.isBridgedGenericValueClass && !jvmOwnerIsStatic &&
+        valueParameters.any { it.hasDefault }
     var realHostNameMangled = erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
-        nullableValueClassReturn || (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
+        nullableValueClassReturn || defaultedBridgedReturn || (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
     val params = valueParameters.mapIndexed { index, vp ->
         // Same direct-position erase as the return type above.
         val erased = erasedParameterUnderlying(vp, ownerIsValueClass)

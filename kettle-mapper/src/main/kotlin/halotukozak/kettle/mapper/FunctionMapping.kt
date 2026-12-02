@@ -175,7 +175,7 @@ internal fun KFunctionDecl.representsGenericValueClassReturn(type: KTypeRef, own
  * implementor), which covers neither a receiver, a context parameter nor a vararg.
  */
 internal fun KFunctionDecl.genericValueClassBridgeable(ownerIsValueClass: Boolean): Boolean = !isSuspend &&
-    valueParameters.none { it.hasDefault || (it.isVararg && (ownerIsValueClass || isAbstract)) } &&
+    valueParameters.none { (it.hasDefault || it.isVararg) && (ownerIsValueClass || isAbstract) } &&
     (!isAbstract || (extensionReceiver == null && contextParameters.isEmpty()))
 
 /**
