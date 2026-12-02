@@ -2,8 +2,6 @@ import java.io.{ByteArrayInputStream, ByteArrayOutputStream, File}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
 
-import scala.collection.JavaConverters._
-
 import org.bouncycastle.bcpg.{ArmoredOutputStream, HashAlgorithmTags}
 import org.bouncycastle.openpgp.{PGPSecretKey, PGPSecretKeyRingCollection, PGPSignature, PGPSignatureGenerator, PGPUtil}
 import org.bouncycastle.openpgp.operator.bc.{
@@ -67,9 +65,17 @@ object KettleRelease {
       PGPUtil.getDecoderStream(new ByteArrayInputStream(armoredKey.getBytes(UTF_8))),
       new BcKeyFingerprintCalculator,
     )
-    rings.getKeyRings.asScala
-      .flatMap(_.getSecretKeys.asScala)
-      .find(key => key.isSigningKey && !key.isPrivateKeyEmpty)
-      .getOrElse(sys.error(s"$KeyEnv holds no secret signing key"))
+    val keys = for {
+      ring <- iterate(rings.getKeyRings)
+      key <- iterate(ring.getSecretKeys)
+      if key.isSigningKey && !key.isPrivateKeyEmpty
+    } yield key
+    keys.headOption.getOrElse(sys.error(s"$KeyEnv holds no secret signing key"))
+  }
+
+  private def iterate[A](iterator: java.util.Iterator[A]): Vector[A] = {
+    val out = Vector.newBuilder[A]
+    while (iterator.hasNext) out += iterator.next()
+    out.result()
   }
 }

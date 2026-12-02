@@ -4,8 +4,6 @@ import sbt._
 import sbt.Keys._
 import halotukozak.kettle.consumer.support.{DerivedJarCache, KettleDoctorReport}
 
-import scala.collection.JavaConverters._
-
 /**
  * A Scala 3 sbt project adds ONE `addSbtPlugin(...)` line and its plain Kotlin
  * dependencies are substituted with Kettle-derived (TASTY-carrying) jars on BOTH the Compile and
@@ -68,10 +66,11 @@ object KettlePlugin extends AutoPlugin {
    * BOTH `Compile` and `Runtime` are mandatory, per `docs/contributing/architecture.md`'s anti-pattern note -- wiring
    * only `Compile` was the exact historical mistake on the Gradle side.
    */
-  private def scopedOverride(config: Configuration): Setting[_] =
-    config / managedClasspath := {
-      val raw = Classpaths.managedJars(config, classpathTypes.value, update.value)
-      KettleClasspathOverride.substitute(
+  private def scopedOverride(config: Configuration): SbtCompat.AnySetting =
+    config / managedClasspath := SbtCompat.uncached {
+      val converter = fileConverter.value
+      val raw = SbtCompat.managedJars(config, classpathTypes.value, update.value, converter)
+      val substituted = KettleClasspathOverride.substitute(
         entries = raw,
         toolClasspath = kettleToolClasspath.value,
         kettleVersion = KettleBuildInfo.kettleVersion,
@@ -81,6 +80,7 @@ object KettlePlugin extends AutoPlugin {
         log = streams.value.log,
         scopeName = config.name,
       )
+      SbtCompat.toClasspath(substituted, converter)
     }
 
   /**
@@ -88,23 +88,24 @@ object KettlePlugin extends AutoPlugin {
    * exactly [[scopedOverride]]'s own construction -- so it never touches `managedClasspath.value` and
    * never triggers substitution/derivation itself.
    */
-  private def kettleDoctorSetting: Setting[_] =
-    kettleDoctor := {
+  private def kettleDoctorSetting: SbtCompat.AnySetting =
+    kettleDoctor := SbtCompat.uncached {
       val types = classpathTypes.value
       val report = update.value
+      val converter = fileConverter.value
       val log = streams.value.log
       val cache = new DerivedJarCache(kettleCacheRoot.value)
       val version = scalaVersion.value
       Seq(Compile -> "compile", Runtime -> "runtime").foreach { case (config, scope) =>
-        val files = Classpaths.managedJars(config, types, report).map(_.data)
+        val files = SbtCompat.managedJars(config, types, report, converter).map(_.data)
         KettleDoctorReport
-          .report("sbt", scope, files.asJava, KettleBuildInfo.kettleVersion, version, cache)
+          .report("sbt", scope, SbtCompat.javaList(files), KettleBuildInfo.kettleVersion, version, cache)
           .split("\n")
           .foreach(log.info(_))
       }
     }
 
-  override lazy val projectSettings: Seq[Setting[_]] = Seq(
+  override lazy val projectSettings: Seq[SbtCompat.AnySetting] = Seq(
     ivyConfigurations += KettleTool,
     kettleToolRepo :=
       sys.env.getOrElse("KETTLE_TOOL_REPO", sys.props.getOrElse("kettle.tool.repo", KettleBuildInfo.defaultToolRepo)),
@@ -120,7 +121,9 @@ object KettlePlugin extends AutoPlugin {
       (if (kettleToolRepo.value.isEmpty) Seq.empty
        else Seq("kettle-tool-repo".at(kettleToolRepo.value))),
     libraryDependencies += "com.halotukozak" % "kettle-consumer" % KettleBuildInfo.kettleVersion % KettleTool.name,
-    kettleToolClasspath := Classpaths.managedJars(KettleTool, classpathTypes.value, update.value).map(_.data),
+    kettleToolClasspath := SbtCompat.uncached {
+      SbtCompat.managedJars(KettleTool, classpathTypes.value, update.value, fileConverter.value).map(_.data)
+    },
     scopedOverride(Compile),
     scopedOverride(Runtime),
     kettleDoctorSetting,

@@ -13,7 +13,9 @@ ThisBuild / version := kettleVersion
 ThisBuild / versionScheme := Some("early-semver")
 // sbt 1.x plugins compile against Scala 2.12 regardless of the CONSUMER project's own Scala version
 // (26-SPIKE-VERDICT.md section 2, measured scalaVersion=2.12.20 under sbt.version=1.10.7).
-ThisBuild / scalaVersion := "2.12.20"
+// sbt 1.x plugins compile against Scala 2.12, sbt 2.x plugins against Scala 3 (artifact suffix `_sbt2_3`).
+// Each sbt line publishes with its own launcher; sbt 1.10 cannot name an sbt 2 plugin artifact.
+ThisBuild / scalaVersion := (if (sbtVersion.value.startsWith("1.")) "2.12.20" else "3.8.4")
 
 // <repo-root>/build/kettle-test-repo -- the SAME local Maven-format repo the Gradle modules publish to
 // (root build.gradle.kts's kettleTestRepoDir). Overridable for CI with -Dkettle.repo.dir=<abs path>.
@@ -23,7 +25,7 @@ lazy val kettleRepoDir: SettingKey[File] =
 kettleRepoDir :=
   sys.props
     .get("kettle.repo.dir")
-    .map(file)
+    .map(new File(_))
     .getOrElse((ThisBuild / baseDirectory).value / ".." / "build" / "kettle-test-repo")
 
 sbtPlugin := true
@@ -50,14 +52,7 @@ publishTo := Some("kettle-test-repo".at(kettleRepoDir.value.toURI.toString))
 sbtPluginPublishLegacyMavenStyle := KettleRelease.releaseVersion.isEmpty
 
 // A release build signs every published file (jar, sources, javadoc, POM) with the key from the environment.
-packagedArtifacts := {
-  val artifacts = packagedArtifacts.value
-  if (KettleRelease.releaseVersion.isEmpty) artifacts
-  else
-    artifacts ++ artifacts.map { case (artifact, file) =>
-      artifact.withExtension(artifact.extension + ".asc") -> KettleRelease.sign(file)
-    }
-}
+KettleSigning.settings
 
 // kettle-consumer-support IS a genuine compile dependency: KotlinJarClassifier/DerivedJarCache are
 // called IN-PROCESS from the classpath-override task. Its
@@ -86,4 +81,5 @@ Compile / sourceGenerators += Def.task {
   Seq(f)
 }.taskValue
 
-scalacOptions ++= Seq("-deprecation", "-feature", "-unchecked", "-Xlint", "-Werror")
+scalacOptions ++= Seq("-deprecation", "-feature", "-unchecked", "-Werror")
+scalacOptions += (if (scalaBinaryVersion.value == "2.12") "-Xlint" else "-Wshadow:all")
