@@ -59,7 +59,7 @@ No Kettle artifact is available from a package repository yet. Build them from a
 Gradle `publishAllPublicationsToKettleTestRepoRepository` task of each module it needs, which puts them in
 `build/kettle-test-repo` inside the checkout. The coordinates used by the build files today:
 
-- Group `com.halotukozak`, version `0.1.0-SNAPSHOT`.
+- Group `com.halotukozak`, version `1.0.0`.
 - Gradle plugins: `com.halotukozak.kettle` (author-side) and `com.halotukozak.kettle.consumer` (consumer-side).
 - sbt plugin: `addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")`.
 - Mill: `kettle-mill-plugin`; the build snippet is in the [usage guide](docs/guide/usage.md).
