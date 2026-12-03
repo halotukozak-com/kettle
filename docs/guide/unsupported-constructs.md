@@ -43,12 +43,11 @@ mostly supported feature). The tables say which.
 
 ## Summary
 
-The enum has 9 categories.
+The enum has 9 categories, all of them partly refused: a shape inside each one ships, and only the listed shapes are refused.
 
 | Status today   | Count | Categories                                                                                                                                                                                  |
 |----------------|-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Refused        | 1     | `REIFIED_TYPE_PARAMETER`                |
-| Partly refused | 8     | `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
+| Partly refused | 9     | `REIFIED_TYPE_PARAMETER`, `NESTED_TYPE_REFERENCE`, `INNER_CLASS`, `VALUE_CLASS`, `DEFAULT_ARGUMENT`, `SEALED_HIERARCHY_NOT_EMITTABLE`, `MEMBER_NAME_COLLISION`, `CLASS_LEVEL_APPLIED_FBOUND`, `FBOUNDED_METHOD_TYPE_PARAMETER` |
 
 Categories Kettle never reports are not kept in the registry: a construct that cannot occur in Kotlin
 source, or that now ships, has no entry here.
@@ -74,7 +73,7 @@ are refused by design or because of a platform limit.
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                         | Status today                                       | Why                                                                                          | Could we? | Condition                                                                  |
 |------------------------------------------------------------------|------------------------------------------------|----------------------------------------------------|----------------------------------------------------------------------------------------------|-----------|----------------------------------------------------------------------------|
-| Reified type parameter (`REIFIED_TYPE_PARAMETER`)                | `inline fun <reified T> isA(x: Any?) = x is T` | Refused                                            | Reification is kotlinc inlining the source at each call site; the compiled fallback has no type info | Partly     | Call-site inlining cannot be reached from Scala; marker-free functions and the `using ClassTag` variants derive (see below) |
+| Reified type parameter (`REIFIED_TYPE_PARAMETER`)                | `inline fun <reified T> isA(x: Any?) = x is T` | Partly refused: a reified function whose body cannot be re-expressed over a `ClassTag`; the many shapes listed below derive | Reification is kotlinc inlining the source at each call site; the compiled fallback has no type info | Partly     | Call-site inlining cannot be reached from Scala; marker-free functions and the `using ClassTag` variants derive (see below) |
 
 ### Reified type parameter
 

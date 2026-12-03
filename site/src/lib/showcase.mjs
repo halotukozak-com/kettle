@@ -54,14 +54,6 @@ export const scalaRanges = {
     '  val lazyHolder = new LazyHolder()',
     '  println(s"lazyHolder.value [by lazy] = ${lazyHolder.value}")',
   ],
-  nullables: [
-    '  println(s"greetNullable(null) = ${greetNullable(null)}")',
-    '  println(s"findEven(4) = ${findEven(4)}, findEven(5) = ${findEven(5)}")',
-  ],
-  functional: [
-    '  println(s"applyTransformer(5, x => x * x) = ${applyTransformer(5, x => x * x)}")',
-    '  println(s"applyTwice(3, x => x + 1) = ${applyTwice(3, x => x + 1)}")',
-  ],
 };
 
 /** Every file whose content decides what the showcase prints: Main.scala and the Kotlin library it calls. */

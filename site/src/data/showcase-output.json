@@ -1,7 +1,7 @@
 {
-  "sourceHash": "59e8b58e2c8ddf9cf284002b9c4f664705f651bca032d9b34a2880bc9fa71244",
-  "commit": "97c6b0254",
-  "recordedOn": "2026-11-16",
+  "sourceHash": "223997ea3e9b16996fdc5a267b53c078f138db31c6eedd6a8d9ab88c98dd04e6",
+  "commit": "043a0e7f8",
+  "recordedOn": "2026-12-03",
   "examples": {
     "sealed": {
       "printlns": 1,
@@ -74,21 +74,6 @@
       "printlns": 1,
       "lines": [
         "lazyHolder.value [by lazy] = computed-once"
-      ]
-    },
-    "nullables": {
-      "printlns": 3,
-      "lines": [
-        "greetNullable(null) = hello nobody",
-        "greetNullable(\"Cleo\") = hello Cleo",
-        "findEven(4) = 4, findEven(5) = null"
-      ]
-    },
-    "functional": {
-      "printlns": 2,
-      "lines": [
-        "applyTransformer(5, x => x * x) = 25",
-        "applyTwice(3, x => x + 1) = 5"
       ]
     }
   }

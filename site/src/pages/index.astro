@@ -65,6 +65,7 @@ const e2eScala = excerpt(scalaSource, ...scalaRanges.dataClass);
 // Build files for the library block: the Gradle consumer plugin as the sample project of the Gradle plugin tests writes it,
 // and the sbt plugin line of the consumer showcase. There is no scala-cli file on purpose: it has no Kettle integration.
 const gradleBuild = excerpt(gradleSample, '            plugins {', '            }');
+const millBuild = excerpt('docs/guide/usage.md', '// build.mill', '}');
 const sbtBuild = excerpt(sbtPlugins, 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")');
 const libraries = [
   {
@@ -207,7 +208,7 @@ const head = [
           <h3>sbt or Mill consumer</h3>
           <p>
             Add one plugin line to a Scala 3 build and depend on a plain Kotlin jar. The Kotlin side needs no change. This
-            covers sbt 1.x (not sbt 2) and Mill 1.0. Neither the sbt plugin nor the Mill plugin is on a public registry yet.
+            covers sbt 1.x and 2.x and Mill 1.0. Neither the sbt plugin nor the Mill plugin is on a public registry yet.
           </p>
           <a href={`${base}/usage/#sbt-consumer-side`}>sbt usage</a>
         </li>
@@ -219,6 +220,7 @@ const head = [
       <ol class="steps-caption">
         <li>Apply the plugin to the Kotlin library.</li>
         <li>Write ordinary Kotlin.</li>
+        <li>The build writes <code>Point.tasty</code> and a companion class <code>Point$</code> next to <code>Point.class</code>.</li>
         <li>Call it from Scala 3 and run it.</li>
       </ol>
       <Seam name="e2e" kotlinHeading="Kotlin library">
@@ -235,6 +237,29 @@ const head = [
             <Code code={e2eScala} lang="scala" meta="nocopy" />
           </div>
           <RunOutput id="e2e-run" lines={recorded.examples.dataClass.lines} prompt="$ scala-cli run Main.scala" />
+        </Fragment>
+      </Seam>
+
+      <h3 id="e2e-consumer-title">Or from a Scala build</h3>
+      <ol class="steps-caption">
+        <li>Add the plugin to the sbt or Mill build.</li>
+        <li>Depend on a plain Kotlin jar; the Kotlin side does not change.</li>
+        <li>Call it from Scala 3 and run it.</li>
+      </ol>
+      <Seam name="e2e-consumer" kotlinHeading="Scala build" level={4}>
+        <Fragment slot="kotlin">
+          <div class="panel" tabindex="0" role="region" aria-label="sbt plugin file sample, project/plugins.sbt">
+            <Code code={sbtBuild} lang="scala" title="project/plugins.sbt" />
+          </div>
+          <div class="panel" tabindex="0" role="region" aria-label="Mill build file sample, build.mill">
+            <Code code={millBuild} lang="scala" title="build.mill" />
+          </div>
+        </Fragment>
+        <Fragment slot="scala">
+          <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${libraries[0].file}, ${libraries[0].name}`}>
+            <Code code={libraries[0].code} lang="scala" title={libraries[0].name} meta="nocopy" />
+          </div>
+          <RunOutput id="e2e-consumer-run" lines={[libraries[0].result.line]} label="Asserted value" />
         </Fragment>
       </Seam>
 
@@ -257,8 +282,7 @@ const head = [
     <section aria-labelledby="limits-title">
       <h2 id="limits-title">Known limits</h2>
       <p class="lead">
-        Kettle skips a declaration it cannot translate, reports where, and derives the rest of the module. Reified type
-        parameters are the most frequent refusal in Ktor, Kotest, MockK and Koin.
+        Kettle skips a declaration it cannot translate, reports where, and derives the rest of the module.
       </p>
       <Limitations />
     </section>

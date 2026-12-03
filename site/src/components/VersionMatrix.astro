@@ -55,6 +55,7 @@ function cell(line, leg) {
               <th scope="col" title={leg.leg === floor.leg ? 'The oldest Scala 3 line Kettle targets. This leg checks that scalac 3.3 accepts the TASTy output.' : undefined}>
                 <code>{name}</code>
                 <small>{version}</small>
+                {measuredOn.includes(leg.label) && <sup class="star" title="Java statics inherited from a superclass are not reachable on this Scala line, see the note below the table">†</sup>}
               </th>
             );
           })
@@ -103,5 +104,9 @@ function cell(line, leg) {
     <span class="star">*</span> Tests that do not pass. On 1.9 to 2.2: the ones that compare against the pinned compiler's own output, which
     differs by design. On 1.9: the multiplatform expect/actual ones, because the K1 front end merges the pair differently. On 2.2: the Arrow
     ones, until the test harness passes the compiler flag they need.
+  </p>
+  <p class="vnote">
+    <span class="star">†</span> Scala 3.9 and earlier cannot reach Java statics inherited from a superclass, which multi-file facades rely on.
+    That works from Scala 3.10, so the fixtures that need it run on 3.10 only.
   </p>
 </div>
