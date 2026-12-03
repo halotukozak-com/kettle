@@ -301,7 +301,7 @@
   color: var(--sl-color-orange-high);
 }
 
-.vnote {
+.landing .vnote {
   margin: 0.5rem 0 0;
   font-size: 0.85rem;
   color: var(--sl-color-gray-2);
@@ -415,7 +415,7 @@
   color: var(--sl-color-orange-high);
 }
 
-.vlegend {
+.landing .vlegend {
   margin: 1.6rem 0 1.2rem;
   font-size: 0.85rem;
   color: var(--sl-color-gray-2);
