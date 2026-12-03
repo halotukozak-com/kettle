@@ -81,13 +81,13 @@ test('relative links are rewritten through resolveLink, anchors included', () =>
 });
 
 test('links that leave the site become plain text and are reported', () => {
-  const { body, leaving } = transform('# T\n\nSee [x](../contributing/modules.md) and [`y`](other.md).\n', {
+  const { body, leaving } = transform('# T\n\nSee [x](../contributing/architecture.md) and [`y`](other.md).\n', {
     order: 1,
     resolveLink: () => null,
   });
   assert.ok(body.includes('See x and `y`.'));
-  assert.ok(!body.includes('modules.md'));
-  assert.deepEqual(leaving, ['../contributing/modules.md', 'other.md']);
+  assert.ok(!body.includes('architecture.md'));
+  assert.deepEqual(leaving, ['../contributing/architecture.md', 'other.md']);
 });
 
 test('absolute urls and in-page anchors are left alone and not reported', () => {
@@ -124,7 +124,7 @@ const TABLE = [
 
 const SOURCES = {
   'guide/usage.md': '# Usage\n\nHow to use it. See [overview](overview.md#how) and [compat](../COMPATIBILITY.md).\n',
-  'guide/overview.md': '# Overview\n\nHow it works. See [usage](usage.md) and [modules](../contributing/modules.md).\n',
+  'guide/overview.md': '# Overview\n\nHow it works. See [usage](usage.md) and [architecture](../contributing/architecture.md).\n',
   'COMPATIBILITY.md': '# Compatibility\n\nWhat works. See [guide](guide/usage.md).\n',
 };
 
@@ -137,9 +137,9 @@ test('syncDocs writes each page with front matter and rewritten links', () => {
   assert.ok(usage.includes('[overview](/overview/#how)'));
   assert.ok(usage.includes('[compat](/compatibility/)'));
   assert.ok(readFileSync(join(outDir, 'compatibility.md'), 'utf8').includes('[guide](/usage/)'));
-  assert.deepEqual(leaving, [{ file: 'guide/overview.md', href: '../contributing/modules.md' }]);
+  assert.deepEqual(leaving, [{ file: 'guide/overview.md', href: '../contributing/architecture.md' }]);
   const overview = readFileSync(join(outDir, 'overview.md'), 'utf8');
-  assert.ok(overview.includes('and modules.'));
+  assert.ok(overview.includes('and architecture.'));
   assert.ok(!overview.includes('contributing'));
 });
 

@@ -4,7 +4,6 @@ import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.equals.shouldEqual
-import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -87,8 +86,14 @@ class GuideDocsTest {
         val sources = listOf("kettle-sbt-plugin", "kettle-mill-plugin", "kettle-gradle-plugin")
             .map { repo.resolve(it).resolve("src/main") }
             .filter { it.exists() }
-            .flatMap { root -> root.toFile().walkTopDown().filter { it.isFile }.map { it.readText() }.toList() }
-            .joinToString("\n")
+            .flatMap { root ->
+                root
+                    .toFile()
+                    .walkTopDown()
+                    .filter { it.isFile }
+                    .map { it.readText() }
+                    .toList()
+            }.joinToString("\n")
         val named = listOf(
             "kettleCacheRoot",
             "kettleToolRepo",
@@ -192,31 +197,5 @@ class GuideDocsTest {
                 .map { "${readme.parent.name}/README.md: $it" }
         }
         withClue("missing: $missing") { missing.shouldBeEmpty() }
-    }
-
-    @Test
-    fun `the feature showcase describes unsigned, generic-constructor and reified rows as the fixtures show`() {
-        val rows = repo
-            .resolve("examples/feature-showcase/README.md")
-            .readLines()
-            .filter { it.startsWith("| ") }
-        val reified = rows.single { "`reified`" in it }
-        reified shouldContain "using ClassTag"
-        reified shouldContain "`typeOf`"
-        reified shouldNotContain "Out of scope"
-        val unsigned = rows.single { "Unsigned primitives" in it }
-        unsigned shouldContain "unsignedarith-*"
-        unsigned shouldNotContain "permanently out of scope"
-        val genericCtor = rows.single { "GENERIC class's constructor" in it }
-        genericCtor shouldContain "genctor-*"
-        genericCtor shouldNotContain "Deferred"
-        genericCtor shouldNotContain "broken"
-        listOf("unsignedarith", "genctor", "unsup151-36").forAll { prefix ->
-            fixtures.listDirectoryEntries().count { it.name.startsWith("$prefix-") } shouldBeGreaterThan 0
-        }
-        fixtureNames { it["gateKind"] == null && it["entryPoint"]?.contains("genericctor") == true }
-            .filter { it.startsWith("genctor-") }
-            .forAll { fixtures.resolve(it).resolve("setup.properties").readText() shouldContain "expect=success" }
-        page("features.md") shouldContain "Generic-constructor type inference"
     }
 }

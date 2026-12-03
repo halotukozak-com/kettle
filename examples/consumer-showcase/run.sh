@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds and runs consumer-showcase end-to-end:
 #   1. publishes Kettle's own modules to a build-local Maven repo (build/kettle-test-repo) -- the same
-#      mechanism kettle-gradle-plugin's own tests use, and arrow-showcase/run.sh's own step 1.
+#      mechanism kettle-gradle-plugin's own tests use.
 #   2. publishes kettle-sbt-plugin itself (a real `sbt publish`) into the SAME repo, so this project's
 #      project/plugins.sbt can resolve `addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % ...)`.
 #   3. `sbt run` -- resolves the four real published Kotlin/Java-interop libraries from Maven Central,
@@ -9,7 +9,7 @@
 #      with a real scalac, and executes it on a real forked JVM.
 #
 # Requires: a JDK (21 recommended) and `sbt` on PATH. No Kotlin toolchain is invoked anywhere -- unlike
-# arrow-showcase/feature-showcase, this example has NO kotlin-lib module: every Kotlin dependency here is
+# feature-showcase, this example has NO kotlin-lib module: every Kotlin dependency here is
 # an ordinary, already-published jar Kettle has never seen before.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"

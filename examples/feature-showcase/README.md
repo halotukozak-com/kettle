@@ -1,155 +1,60 @@
-# Kettle feature showcase
+# feature-showcase
 
-A real, independently-buildable example project that consumes a Kettle-built Kotlin
-library from Scala 3 -- not string-embedded test fixtures. Genuinely built and run end-to-end (real `kotlinc`, the real
-Kettle compiler plugin, a real `scalac`, real JVM execution) as part of maintaining it. Where
-[`consumer-showcase`](../consumer-showcase/README.md) proves Kettle against real third-party libraries (Arrow among
-them) via the consumer-side path, this example is Kettle's own complete feature map on the author-side compiler-plugin
-path: one row per Kotlin construct, demonstrated (or, where genuinely unsupported, explicitly not) in one place.
+A Kotlin library built with the Kettle compiler plugin, consumed from a Scala 3 program. It shows the author-side
+path: Kotlin source goes in, a jar with TASTy comes out, and Scala code calls it with ordinary Scala syntax.
+[`consumer-showcase`](../consumer-showcase/README.md) covers the other path, with published third-party libraries.
 
-## Feature map
+## What it shows
 
-| #  | Kotlin feature                                                    | Scala 3 mapping                                     | Status                                                                    | Shown here                                 |
-|----|-------------------------------------------------------------------|-----------------------------------------------------|---------------------------------------------------------------------------|--------------------------------------------|
-| 1  | `class`/`interface` + inheritance                                 | `class`/`trait` + inheritance                       | ✅ Complete                                                               | `Basics.kt` (`Greeter`)                    |
-| 2  | Generics with `in`/`out` variance                                 | `-`/`+` declaration-site variance                   | ✅ Complete                                                               | `Variance.kt` (`Box`/`Sink`)               |
-| 3  | Top-level functions/properties                                    | Top-level defs, no wrapper class                    | ✅ Complete                                                               | `Basics.kt`                                |
-| 4  | `object` / companion `object`                                     | `object` with companion linkage                     | ✅ Complete                                                               | `Basics.kt` (`Registry`)                   |
-| 5  | `data class`                                                      | case class (`copy`/`equals`/`unapply`)              | ✅ Complete                                                               | `Shapes.kt` (`Point`)                      |
-| 6  | `enum class`                                                      | real `enum` (`values`/`valueOf`/ordinal)            | ✅ Complete                                                               | `Shapes.kt` (`Direction`)                  |
-| 7  | `sealed class`/`sealed interface`                                 | `sealed trait` + case-class hierarchy               | ✅ Complete                                                               | `Shapes.kt` (`Shape`)                      |
-| 8  | Extension functions (`fun T.foo()`)                               | extension methods, dot-syntax                       | ✅ Complete                                                               | `Basics.kt` (`manhattanDistanceTo`)        |
-| 9  | Method bodies (control flow)                                      | correct runtime result                              | ✅ Complete                                                               | every function in this module              |
-| 10 | `when`-over-sealed-hierarchy                                      | `match` with real exhaustiveness                    | ✅ Complete                                                               | `Shapes.kt` (`area`)                       |
-| 11 | Named/default parameters                                          | named args + trailing-default overloads             | 🚧 Partial — named ✅; only a *trailing run* of defaults gets an overload | `Defaults.kt`                              |
-| 12 | Operator overloading (`operator fun`)                             | symbolic Scala methods (`+`, `apply`, ...)          | ✅ Complete                                                               | `Operators.kt` (`Vec`/`Grid`/`Adder`)      |
-| 13 | Nullable types (`T?`)                                             | plain `T`; nullable primitives box to `java.lang.*` | ✅ Complete                                                               | `Nullables.kt`                             |
-| 14 | Delegated properties (`by delegate`)                              | plain get/set-backed member                         | ✅ Complete — `val` and `var` (row 30 below is what unblocked `var`)      | `Delegated.kt`                             |
-| 15 | Companion factory (`companion object { operator fun invoke }`)    | `Foo(args)` factory call                            | ✅ Complete                                                               | `Factory.kt` (`Coord`)                     |
-| 16 | `internal` visibility                                             | excluded from TASTy entirely                        | ✅ Complete                                                               | `Internal.kt` (`Widget`)                   |
-| 17 | Context parameters (`context(name: Type)`)                        | `using`-clause method                               | ✅ Complete                                                               | `ContextParams.kt`                         |
-| 18 | Function literals with receiver (`T.() -> R`)                     | ordinary lambda, receiver as leading param          | ✅ Complete (functional; no implicit-receiver DSL sugar, see #26)         | `Functional.kt` (`build`)                  |
-| 19 | Callable references as a function type (`::foo`)                  | ordinary `FunctionN`-typed value                    | ✅ Complete (function-type half; reflective half, see #29)                | `Functional.kt` (`squareRef`)              |
-| 20 | `fun interface` (SAM conversion)                                  | one-abstract-method trait, auto lambda conversion   | ✅ Complete                                                               | `Functional.kt` (`IntTransformer`)         |
-| 21 | Inline functions with `reified` type parameters | variant taking a trailing `using ClassTag[T]` | 🚧 Partial — a body that only needs the class (`is`, `as`, `as?`, `T::class.java`) derives; `typeOf`, member functions and `vararg` stay refused | not shown (fixtures `unsup151-36-*`) |
-| 22 | Coroutines / `suspend` functions                                  | real CPS-shaped bridge (`kettle-runtime`)           | ✅ Complete                                                               | not shown here — see `examples/coroutines-showcase/` |
-| 23 | Scala 2 → TASTy generation                                        | separate generation path                            | 🔭 Deferred — a sequencing choice (Kotlin paths ship first), not a rejection | not shown (n/a to a Kotlin-source example) |
-| 24 | `@JvmInline value class` (primitive or `String` underlying)       | keeps its own Scala type at direct non-null positions; built from Scala through the companion `apply` | ✅ Complete                                                            | `ValueClasses.kt` (`Meters`, `Name`)        |
-| 25 | Unsigned primitives (`UInt`/`ULong`/`UByte`/`UShort`) | keep their Kotlin type at direct non-null positions, built from text by a Kotlin-side helper; derived Kotlin function bodies call Kotlin's real unsigned operators | ✅ Complete — comparison, division and remainder inside derived Kotlin bodies are unsigned-correct (fixtures `unsignedarith-*`); a Scala consumer comparing two raw values itself is signed, a permanent residual | `ValueClasses.kt` (`addU`, `wideU`, `byteU`, `shortU`, `uintOf`) |
-| 26 | Function-literal-with-receiver DSL ergonomics                     | implicit-receiver lambda body                       | 🔭 Deferred — Scala 3 has no direct syntax for this at all                | not shown                                  |
-| 27 | Compiler contracts (`contracts { ... }`)                          | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
-| 28 | `@DslMarker` scope isolation                                      | no Scala 3 equivalent                               | ⛔ Out of scope                                                           | not shown                                  |
-| 29 | Reflective callable/property references (`KFunction`/`KProperty`) | `kotlin-reflect` runtime API                        | ✅ Complete (core surface works with no extra jar; richer `.call`/`.callBy`/`.parameters` needs the consumer's own `kotlin-reflect` jar) | not shown                                  |
-| 30 | Mutable class-body properties (`var` outside a constructor)       | genuinely writable, not just readable               | ✅ Complete                                                               | `Basics.kt` (`Counter`)                    |
-| 31 | Type-argument INFERENCE against a GENERIC class's constructor (`new Box(x)`, or bare `Box(x)`) | inferred type arguments, with or without `new` | ✅ Complete — one- and two-parameter generic classes infer their type arguments (fixtures `genctor-*`) | `new Box[Circle](...)` (explicit type argument) used here, see below |
+Each Kotlin file covers a group of constructs, and `scala-consumer/Main.scala` calls all of them and prints the results:
 
-Rows 1-20, 24, 25, and 30 are exercised for real by `scala-consumer/Main.scala` (row 11 to the extent it's
-Partial). Row 22 is complete but not demonstrated in THIS example — see `examples/coroutines-showcase/`
-instead. Row 29 is complete but not demonstrated here either, since its richer surface needs the consumer's
-own extra `kotlin-reflect` jar dependency, which this showcase doesn't add. The rest (21, 23, 26, 27, 28, 31)
-are genuine gaps, deliberately left undemonstrated rather than faked (row 31's own workaround, `new`, IS
-used throughout `Main.scala`, since that's the correct fix, not a fake). This table is a snapshot --
-[`docs/guide/features.md`](../../docs/guide/features.md) is the continuously-updated source; re-check there
-before trusting a status here on an old checkout.
+- classes, interfaces, objects, companion factories, top-level functions and extension functions
+- data classes, enum classes, sealed hierarchies with `when` and `match`
+- `in`/`out` variance, nullable types, `internal` visibility, inner classes, type aliases
+- default and named arguments, operator overloading, delegated properties, interface delegation
+- `@JvmInline value classes` and unsigned primitives
+- context parameters, function types, callable references, `fun interface`
 
-### Run it
+The supported and unsupported lists are in [`docs/guide/features.md`](../../docs/guide/features.md) and
+[`docs/guide/unsupported-constructs.md`](../../docs/guide/unsupported-constructs.md).
+
+## Layout
+
+| Path                                                        | Contents                                             |
+|-------------------------------------------------------------|------------------------------------------------------|
+| `kotlin-lib/src/main/kotlin/com/example/features/*.kt`      | `Basics`, `Variance`, `Shapes`, `Defaults`, `Operators`, `Nullables`, `Delegated`, `Factory`, `Internal`, `ContextParams`, `Functional`, `ValueClasses`, `TypeAliases`, `InterfaceDelegation`, `InnerClasses` |
+| `scala-consumer/Main.scala`                                 | Scala 3 program that calls the library               |
+| `run.sh`                                                    | Builds and runs the example                          |
+
+## Prerequisites
+
+A JDK (21 recommended) and [scala-cli](https://scala-cli.virtuslab.org/install) on `PATH`. `kotlin-lib` has its own
+Gradle wrapper.
+
+## Run it
 
 ```bash
 cd examples/feature-showcase
 ./run.sh
 ```
 
-`run.sh` does exactly three things, each a real build/compile/execute step:
+`run.sh` publishes Kettle's modules to a build-local Maven repository, builds `kotlin-lib` with the Kettle plugin and
+publishes it to `~/.ivy2/local`, then runs `scala-cli run scala-consumer/Main.scala`.
 
-1. `./gradlew ... publishAllPublicationsToKettleTestRepoRepository` at the repo root -- publishes Kettle's own modules
-   to a build-local Maven repo (`build/kettle-test-repo`).
-2. `kotlin-lib/gradlew publishIvyPublicationToIvyLocalRepository` -- builds the jar with the real Kettle plugin AND
-   publishes it to `~/.ivy2/local` (`sbt publishLocal`'s own layout). `kotlin-lib` carries its own copy of the Gradle
-   wrapper, so this step needs nothing beyond a JDK (21 recommended).
-3. `scala-cli run scala-consumer/Main.scala` -- compiles and runs the consumer with a real `scalac`. Its
-   `//> using` directives declare the Scala version, the `kotlin-stdlib` dependency, and the `kotlin-lib`
-   dependency itself; Coursier already searches `~/.ivy2/local` by default. Needs
-   [scala-cli](https://scala-cli.virtuslab.org/install) on `PATH`.
-
-Expected output:
+The output starts like this:
 
 ```
 === Core Shapes ===
 p1 = Point(3, 4), as case class toString: Point(x=3, y=4)
 p1.copy(x = 10, y = p1.y) = Point(x=10, y=4)
-  Hello, Ada!
-  Good day, Dr. Ada.
-  Good day, Mx. Ada.
-describePoint(p1) = Point(3, 4)
-defaultOrigin = Point(x=0, y=0)
-p1.manhattanDistanceTo(defaultOrigin) = 7
-Registry.describe(a circle) = registry: circle, Registry.count() = 1
-counter.value = 10 [written from Scala], counter.increment() = 11, counter.value = 11
-  circle -> circle, area = 12.566370614359172
-  rectangle -> rectangle, area = 12.0
-  triangle -> triangle, area = 15.0
-Direction.values.length = 4
-  NORTH -> opposite = SOUTH
-  SOUTH -> opposite = NORTH
-  EAST -> opposite = WEST
-  WEST -> opposite = EAST
-boxedShape.value = Circle(radius=1.0)
-sink.count() = 1
-
-=== Extended Fidelity ===
-greet("Bob", "hi") = hi, Bob
-greet("Bob") [defaulted greeting] = hello, Bob
-describePoint(p = p1) [named] = Point(3, 4)
-r.area() = 12, r.resize(newWidth = 10).area() = 50
-(v1 + v2).show() = 11,22
-(-v1).show() = -1,-2
-grid(3) = 35
-adder(7) = 107
-greetNullable(null) = hello nobody
-greetNullable("Cleo") = hello Cleo
-findEven(4) = 4, findEven(5) = null
-lazyHolder.value [by lazy] = computed-once
-tracked.current [custom delegate] = 42
-mutableTracked.current [custom read-write delegate, written from Scala] = 7
-Coord(7, 8).show() = (7, 8)
-widget.publicMethod() = widget:gadget:internal-detail
-applyTransformer(5, x => x * x) = 25
-applyTwice(3, x => x + 1) = 5
-build(b => { b.append("hello "); b.append("world") }) = hello world
-applyRef(6) [built from ::square] = 36
-
-=== Context parameters ===
-greetWithLog("Grace") = hello Grace, logger.seen = greeting Grace
-
+...
 Done.
 ```
 
-### What this found
-
-Building this example surfaced two real gaps no existing acceptance test had caught, because each needs
-several unrelated constructs sharing ONE module facade at once — a shape no single-construct test happened
-to combine:
-
-- **Fixed**: `RuntimeBackingSpec.facadeForwarders`'s ordinary passthrough-forwarder loop walked
-  a default-forward/operator-alias `def`'s own SYNTHETIC entry too (e.g. a top-level defaulted function's
-  reduced-arity overload, or a companion's `invoke`→`apply` alias), always failing its own verify() check
-  with a confusing "expected `Foo.apply`, but that host declares under 'apply': []" runtime-backing skip —
-  harmless (the correct forwarder still got built right after, from the dedicated `defaultForwarders`/
-  `operatorAliases` lists), but real, wrong signal noise in a build log. Every existing acceptance test
-  asserted on `out.kettleWarnings` (the compiler-plugin's own diagnostics), never on
-  `out.attribution.runtimeBacking.skipped` (this pass's own report), so it went unnoticed. `run.sh`'s real
-  Gradle build now reports `skipped=0`, matching zero skips before this fix too, silently, once. See the
-  RuntimeBackingSpec.kt/DefaultArgumentAcceptanceTest/CompanionFactoryAcceptanceTest changes committed
-  alongside this example.
-- **Generic-constructor inference now works**: Scala type-argument inference against a Kettle-emitted generic
-  class's constructor resolves with and without `new` (`new Box(Circle(1.0))` and bare `Box(Circle(1.0))`), and a
-  two-type-parameter class infers both arguments. Pinned by the `genctor-*` fixtures under
-  `kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures`. `Main.scala` still writes
-  `new Box[Circle](...)` with an explicit type argument, which also always works.
-
-### Rebuilding after a Kettle change
+After a Kettle change, clear the library build before running again:
 
 ```bash
 rm -rf kotlin-lib/build kotlin-lib/.gradle kotlin-lib/.kotlin
-./run.sh
 ```
+
+The `showcase` job in the repository's CI workflow builds `kotlin-lib` and runs `Main.scala`.

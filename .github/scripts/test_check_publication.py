@@ -98,7 +98,7 @@ class PluginTreesTest(unittest.TestCase):
     def test_artifact_not_named_in_docs_fails(self):
         write_artifact(self.repo, SBT)
         write_artifact(self.repo, MILL)
-        docs = Path(self.tmp.name) / "publishing.md"
+        docs = Path(self.tmp.name) / "release.md"
         docs.write_text(f"artifact `{GROUP}:{SBT}`\n")
         code, output = run(self.repo, docs=docs)
         self.assertEqual(code, 1)

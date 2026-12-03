@@ -4,9 +4,7 @@ package kettle.consumer.showcase
 // OkHttp), consumed from Scala 3 with ZERO Kettle involvement anywhere in how they were built -- no vendored
 // source, no producer-side step, no custom Kotlin module of our own. The ONE line in project/plugins.sbt is
 // the entire "Kettle" footprint of this project. EventApi below dispatches through the real
-// `org.http4k.routing.{bind, routes}` DSL. See README.md "What this found" for the real engine gaps this
-// example surfaced and fixed, and the separate, still-residual constraints it navigates around rather than
-// hits (disclosed per section below, never hidden).
+// `org.http4k.routing.{bind, routes}` DSL.
 //
 // Arrow's Option/Some/None are ALIASED (not imported bare) because plain scala.Option/Some/None is used
 // pervasively below (JSON field extraction, map lookups, String.toIntOption) -- aliasing avoids silently
@@ -386,7 +384,7 @@ object HttpSection:
       def post(path: String, jsonBody: String): (Int, String) =
         // Exercises the ByteArray overload plus the contentLength/isDuplex/isOneShot methods (real, not
         // abstract) on a real `okhttp3.RequestBody`. The MediaType-first, bare-`null` overload deliberately
-        // never touches `okhttp3/MediaType.tasty` (see README.md "What this found").
+        // never touches `okhttp3/MediaType.tasty`.
         val okBody = okhttp3.RequestBody.create(null, jsonBody)
         val okBodyProof = s"cl=${okBody.contentLength()} duplex=${okBody.isDuplex()} oneShot=${okBody.isOneShot()}"
         if !okBodyProofPrinted then
@@ -459,6 +457,4 @@ object Main:
     HttpSection.run(8089).foreach(println)
     println()
     println("Done -- all four libraries above are real, unmodified jars straight from Maven Central,")
-    println("substituted with Kettle-derived TASTY-carrying jars by ONE addSbtPlugin line. See README.md")
-    println("\"What this found\" for the real Kettle engine gaps this example found and the separate,")
-    println("still-residual constraints navigated around above.")
+    println("substituted with Kettle-derived TASTY-carrying jars by ONE addSbtPlugin line.")

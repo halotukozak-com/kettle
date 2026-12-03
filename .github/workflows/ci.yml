@@ -7,10 +7,12 @@ on:
   push:
     branches: [ main ]
     paths:
-      # Markdown never reaches a build or a test; docs/COMPATIBILITY.md is the exception, the lint job greps it for the pinned versions.
+      # Markdown never reaches a build or a test, except the pages the documentation checks read.
       - '**'
       - '!**.md'
-      - 'docs/COMPATIBILITY.md'
+      - 'docs/**.md'
+      - 'README.md'
+      - 'CONTRIBUTING.md'
   # Draft pull requests run nothing: the root jobs skip them, and every other job depends on matrix. ready_for_review starts the run.
   pull_request:
     types: [ opened, synchronize, reopened, ready_for_review ]
@@ -147,6 +149,19 @@ jobs:
       - name: Upstream pins name their issue and a flip condition
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
         run: python3 -I .github/scripts/check_known_gaps.py
+
+      - name: Set up Node
+        if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Documentation checks
+        if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
+        working-directory: site
+        run: |
+          npm run docs:check
+          npm test
 
       - name: Suppresses are justified and never grow
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]

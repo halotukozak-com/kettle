@@ -16,7 +16,7 @@ on:
       - .github/scripts/**
       - .github/tool-pins/**
       - .github/workflows/publish-dry-run.yml
-      - docs/contributing/publishing.md
+      - docs/contributing/release.md
   workflow_dispatch:
 
 permissions:
