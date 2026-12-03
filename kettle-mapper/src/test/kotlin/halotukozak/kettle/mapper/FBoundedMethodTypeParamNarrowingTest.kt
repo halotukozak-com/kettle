@@ -2,7 +2,6 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.mapper.support.fileWith
 import halotukozak.kettle.mapper.testing.shouldDeclareMethodNamed
-import halotukozak.kettle.mapper.testing.shouldHaveNoMethodNamed
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
@@ -12,7 +11,6 @@ import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
-import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -28,8 +26,8 @@ private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(NES(name))
 /**
  * Pins the boundary of the multi-bound self-referencing method type parameter shape. kotlinc erases such a
  * parameter to its first bound while dotc erases the intersection by its own rule, so only an owner whose
- * members get a facade forwarder (top-level and object functions) can reconcile the two descriptors; a class
- * member has no forwarder and stays refused.
+ * members get a facade forwarder (top-level and object functions) or a host overload (concrete class members)
+ * can reconcile the two descriptors.
  */
 class FBoundedMethodTypeParamNarrowingTest {
     private fun fboundRefusals(result: halotukozak.kettle.mapper.MappedModule) = result.unsupported.filter {
@@ -90,12 +88,11 @@ class FBoundedMethodTypeParamNarrowingTest {
         typeParam.scalaErasure.shouldNotBeNull().simpleName shouldEqual NES("Serializable")
     }
 
-    // KNOWN-GAP-UPSTREAM: Multi-bound self-referencing method type param refused; flips when scala/scala3#27176 is fixed upstream; https://github.com/scala/scala3/issues/27176
     @Test
-    fun `a MULTI-bound self-referencing method type parameter of a class member is STILL refused`() {
+    fun `a MULTI-bound self-referencing method type parameter of a class member is mapped with the Scala erasure recorded`() {
         // class Holder { fun <T> pick(a: T): T where T : Comparable<T>, T : java.io.Serializable = a }
-        val comparableOfT = KTypeRef(NES("kotlin"), NES("Comparable"), typeArguments = [tp("T")])
-        val serializable = KTypeRef(NES("java.io"), NES("Serializable"))
+        val comparableOfT = KTypeRef(NES("kotlin"), NES("Comparable"), typeArguments = [tp("T")], isInterface = true)
+        val serializable = KTypeRef(NES("java.io"), NES("Serializable"), isInterface = true)
         val fn = KFunctionDecl(
             name = NES("pick"),
             returnType = tp("T"),
@@ -111,13 +108,18 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER
-        refusal.declarationName shouldEqual NES("$PKG.Holder.pick.T")
-        val classDef = result.units
+        fboundRefusals(result).shouldBeEmpty()
+        val method = result.units
             .single()
             .unit.classDef
-        classDef.shouldNotBeNull()
-        classDef.methods shouldHaveNoMethodNamed NES("pick")
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("pick") }
+        method.typeParams
+            .single()
+            .scalaErasure
+            .shouldNotBeNull()
+            .simpleName shouldEqual NES("Serializable")
     }
 
     @Test

@@ -1,6 +1,5 @@
 package halotukozak.kettle.mapper
 
-import halotukozak.kettle.mapper.testing.shouldHaveNoMethodNamed
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
@@ -133,9 +132,8 @@ class JvmErasureBoundsTest {
         Scala3TypeRef.NULL.descriptor() shouldEqual Descriptor("Lscala/runtime/Null$;")
     }
 
-    // KNOWN-GAP-UPSTREAM: F-bound plus interface bound refused; flips when scala/scala3#27176 is fixed upstream; https://github.com/scala/scala3/issues/27176
     @Test
-    fun `the mapper still refuses the F-bound-plus-interface shape with FBOUNDED_METHOD_TYPE_PARAMETER`() {
+    fun `the mapper maps the F-bound-plus-interface shape of a class member with the Scala erasure recorded`() {
         val comparableOfT = KTypeRef(
             NES("kotlin"),
             NES("Comparable"),
@@ -144,12 +142,18 @@ class JvmErasureBoundsTest {
         )
         val result = mapPickShape("MethodFBoundPlusInterface", [comparableOfT, A])
 
-        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER, 1)
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER, 0)
         result.units
             .single()
             .unit.classDef
             .shouldNotBeNull()
-            .methods shouldHaveNoMethodNamed NES("pick")
+            .methods
+            .single { it.name == NES("pick") }
+            .typeParams
+            .single()
+            .scalaErasure
+            .shouldNotBeNull()
+            .simpleName shouldEqual NES("A")
     }
 
     companion {
