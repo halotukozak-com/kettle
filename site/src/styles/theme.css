@@ -173,9 +173,8 @@ starlight-theme-select select {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1.5rem;
-  margin-top: 2rem;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid var(--kettle-rule);
+  margin-top: 3rem;
+  padding: 2.5rem 1.5rem 3rem;
   color: var(--sl-color-gray-2);
   font-size: 0.8125rem;
   line-height: 1.5;
