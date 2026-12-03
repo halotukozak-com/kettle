@@ -69,10 +69,11 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * Not refused: a reified parameter the body never uses (derived as an ordinary generic function), and a
      * function whose markers a `ClassTag` can answer (derived as a `using ClassTag` variant, including
      * bounded parameters, multi-file facades, `try`/`catch`, anonymous classes, string concatenation and
-     * default-valued parameters). Still refused, deferred to a later `KType`-based design and not shown to
-     * be impossible: `typeOf`, member functions, `vararg` parameters, superclasses generic in a type
-     * variable, a coroutine state machine that is not a plain suspend lambda, a nullable is-check and singleton
-     * lambdas reached by instantiation.
+     * default-valued parameters), and a static function that asks for `typeOf<T>()` (derived as a
+     * `using KTypeOf[T]` variant). A nullable is-check (`x is T?`) derives as well. Still refused, deferred to a
+     * later `KType`-based design and not shown to be impossible: `typeOf` in a member, member functions,
+     * `vararg` parameters, superclasses generic in a type variable, a coroutine state machine that is not a
+     * plain suspend lambda and singleton lambdas reached by instantiation.
      */
     REIFIED_TYPE_PARAMETER(
         "reified type parameter",
@@ -155,7 +156,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      */
     CLASS_LEVEL_APPLIED_FBOUND(
         "class-level applied type-parameter bound",
-        "With several interface bounds kotlinc and Scala erase a type parameter to different bounds, so the host class would lack the expected descriptors; a fix is pending.",
+        "With several interface bounds kotlinc and Scala erase a type parameter to different bounds, so the host class would lack the expected descriptors; this shape is not handled yet.",
     ),
 
     /**
@@ -167,7 +168,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      */
     FBOUNDED_METHOD_TYPE_PARAMETER(
         "f-bounded method type parameter",
-        "A class member with several bounds, one naming itself, erases differently in kotlinc and Scala and has no forwarder to reconcile them; a fix is pending.",
+        "A class member with several bounds, one naming itself, erases differently in kotlinc and Scala and has no forwarder to reconcile them; this shape is not handled yet.",
     ),
 }
 

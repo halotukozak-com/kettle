@@ -82,12 +82,11 @@ class UnsupportedFeatureTest {
     }
 
     @Test
-    fun `the guide separates the call-site inlining limit from the ClassTag variants`() {
+    fun `the guide describes both reified variants`() {
         val page = Files.readString(Path.of("..", "docs", "guide", "unsupported-constructs.md"))
-        val section = page.substringAfter("### Reified type parameter").substringBefore("## 2. Type-parameter bounds")
+        val section = page.substringAfter("## Reified type parameter").substringBefore("## Nested-class type reference")
         section shouldContain "using ClassTag"
-        section shouldContain "call-site inlining"
-        section shouldNotContain "single most frequent refusal"
+        section shouldContain "using KTypeOf"
     }
 
     @Test

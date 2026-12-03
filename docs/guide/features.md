@@ -56,7 +56,7 @@ One line. No producer-side step needed to consume a plain Maven Central jar.
 | Multiple upper bounds | emitted; the all-interface round trip is not covered | ⚠️ |
 | Generic-constructor type inference | the same inference as for a Scala class | ✅ |
 | `inner class` (one level) | an inner class | ✅ |
-| F-bounds (`Sorter<T : Comparable<T>>`) | class level works; the method-level cases that stay refused are under [Unsupported features](unsupported-constructs.md#method-level-f-bounded-parameter) | ⚠️ |
+| F-bounds (`Sorter<T : Comparable<T>>`) | class level works; the method-level cases that stay refused are under [Unsupported features](unsupported-constructs.md#f-bounded-method-type-parameter) | ⚠️ |
 
 ## Context parameters & Mirror
 

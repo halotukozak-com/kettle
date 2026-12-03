@@ -78,3 +78,15 @@ test('changing the table changes the result', () => {
 test('a document without the table is rejected', () => {
   assert.throws(() => parseCompatibility('# nothing', GRADLE), /Kotlin line/);
 });
+
+test('the Kotlin lines of the committed page are exactly the lines in gradle.properties', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { dirname, join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const gradle = readFileSync(join(repo, 'gradle.properties'), 'utf8');
+  const value = (name) => new RegExp(`^${name}=(.+)$`, 'm').exec(gradle)[1].trim();
+  const expected = [19, 20, 21, 22, 23, 24].map((n) => value(`kettleKotlinLine${n}Version`)).concat(value('kettleKotlinVersion'));
+  const page = parseCompatibility(readFileSync(join(repo, 'docs/COMPATIBILITY.md'), 'utf8'), gradle);
+  assert.deepEqual(page.kotlin.map((row) => row.line), expected);
+});

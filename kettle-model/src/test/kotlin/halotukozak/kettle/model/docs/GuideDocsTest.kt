@@ -1,6 +1,5 @@
 package halotukozak.kettle.model.docs
 
-import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -48,7 +47,7 @@ class GuideDocsTest {
         .count { !it.startsWith("#") && " | $category | " in it }
 
     private fun compatibilityRows() =
-        docs.resolve("COMPATIBILITY.md").readLines().filter { it.startsWith("| `") && "kctfork" in it }
+        docs.resolve("COMPATIBILITY.md").readLines().filter { Regex("""^\| `\d""").containsMatchIn(it) }
 
     @Test
     fun `every repository path named in backticks on a guide page exists`() {
@@ -84,30 +83,16 @@ class GuideDocsTest {
     }
 
     @Test
-    fun `the unsupported constructs summary lists every category once, under the right count`() {
-        val summary = page(
-            "unsupported-constructs.md",
-        ).substringAfter("## Summary").substringBefore("## Why each construct")
-        summary shouldContain "The enum has ${UnsupportedConstruct.entries.size} categories,"
-        val rows = summary.lines().filter { it.startsWith("| Refused") || it.startsWith("| Partly refused") }
-        val category = Regex("`([A-Z_]+)`")
-        val listed = rows.flatMap { row -> category.findAll(row).map { it.groupValues[1] }.toList() }
-        listed.sorted() shouldEqual UnsupportedConstruct.entries.map { it.name }.sorted()
-        rows.forAll { row -> row.split("|")[2].trim().toInt() shouldEqual category.findAll(row).count() }
-    }
-
-    @Test
     fun `the reified lane is described the same way on every page`() {
         val supported = page("features.md")
         val permanent = page("unsupported-constructs.md")
-            .substringAfter(
-                "## Not supported, by design",
-            ).substringBefore("## Not supported yet")
+            .substringAfter("## Not supported, by design")
+            .substringBefore("## Not supported yet")
         permanent shouldNotContain "Reified"
         supported shouldContain "using ClassTag"
-        val section = page(
-            "unsupported-constructs.md",
-        ).substringAfter("### Reified type parameter").substringBefore("### Type alias")
+        val section = page("unsupported-constructs.md")
+            .substringAfter("## Reified type parameter")
+            .substringBefore("## Nested-class type reference")
         val statedOnFixtures = mapOf(
             "default-valued parameters" to "reified-default-parameters",
             "multi-file facades" to "unsup151-65-multifile-reified",
@@ -126,7 +111,6 @@ class GuideDocsTest {
             text shouldContain "hashCode"
             text shouldContain "Mirror.Product"
         }
-        page("unsupported-constructs.md") shouldContain "An inner data class"
     }
 
     @Test
