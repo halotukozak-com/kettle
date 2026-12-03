@@ -18,6 +18,7 @@ const sidebar = GROUPS.map((group) => ({
 export default defineConfig({
   site: process.env.SITE_URL,
   base: process.env.SITE_BASE ?? '/',
+  redirects: { '/supported': '/features' },
   integrations: [
     starlight({
       title: 'Kettle',
