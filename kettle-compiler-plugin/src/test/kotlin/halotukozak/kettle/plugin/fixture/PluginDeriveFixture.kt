@@ -76,6 +76,11 @@ enum class PluginDeriveExpect {
     /** Compiles and runs clean; the entry point's return value (via `toString()`) must equal `expected.check`'s content. */
     SUCCESS,
 
+    /** Compiles and runs clean; what the entry point prints to standard output must equal `expected.check`'s content,
+     *  so a consumer can be written with `println` instead of building one result string. The entry point's own
+     *  return value is ignored. */
+    OUTPUT,
+
     /** Compilation itself must fail (a plain `-Werror` diagnostic, not a compiler crash); `expected.check`'s
      *  content must appear as a substring of the compiler's diagnostic output. */
     COMPILE_ERROR,
@@ -96,11 +101,12 @@ enum class PluginDeriveExpect {
     companion {
         fun parse(value: String) = when (value) {
             "success" -> SUCCESS
+            "output" -> OUTPUT
             "compile-error" -> COMPILE_ERROR
             "crash" -> CRASH
             "runtime-error" -> RUNTIME_ERROR
             "compile-success" -> COMPILE_SUCCESS
-            else -> fail("$value's expect must be success|compile-error|crash|runtime-error|compile-success")
+            else -> fail("$value's expect must be success|output|compile-error|crash|runtime-error|compile-success")
         }
     }
 }
@@ -232,7 +238,7 @@ class PluginDeriveFixtureSpec(
             }
             val expectBlank = props.getProperty("expectConsumerOutputBlank")?.trim()?.toBoolean() ?: false
             check(!expectBlank || expect in BLANK_CHECKABLE) {
-                "$setupFile sets expectConsumerOutputBlank, which needs expect=success|compile-success|runtime-error"
+                "$setupFile sets expectConsumerOutputBlank, which needs expect=success|output|compile-success|runtime-error"
             }
 
             val derivedStdlibFirst = props.getProperty("derivedStdlibFirst")?.trim()?.toBoolean() ?: false
@@ -309,7 +315,12 @@ class PluginDeriveFixtureSpec(
         private val ENTRY_POINT_OPTIONAL =
             [PluginDeriveExpect.COMPILE_ERROR, PluginDeriveExpect.CRASH, PluginDeriveExpect.COMPILE_SUCCESS]
         private val BLANK_CHECKABLE =
-            [PluginDeriveExpect.SUCCESS, PluginDeriveExpect.COMPILE_SUCCESS, PluginDeriveExpect.RUNTIME_ERROR]
+            [
+                PluginDeriveExpect.SUCCESS,
+                PluginDeriveExpect.OUTPUT,
+                PluginDeriveExpect.COMPILE_SUCCESS,
+                PluginDeriveExpect.RUNTIME_ERROR,
+            ]
     }
 }
 
@@ -705,7 +716,7 @@ object PluginDeriveFixtureRunner {
                 }
             }
 
-            PluginDeriveExpect.SUCCESS -> {
+            PluginDeriveExpect.SUCCESS, PluginDeriveExpect.OUTPUT -> {
                 val compiled = ScalaOracle.compile(scalaSources, outDir, classpath, spec.scalaOptions)
                 log("[${dir.name}] compile success=${compiled.success}")
                 log("[${dir.name}] compile output:\n${compiled.output}")
@@ -713,13 +724,14 @@ object PluginDeriveFixtureRunner {
                     return fail("expected compilation to succeed but it failed:\n${compiled.output}")
                 }
                 blankViolation(compiled.output)?.let { return fail(it) }
-                val actual = ScalaOracle
-                    .invokeObjectMethod(
-                        [outDir] + invokeClasspath,
-                        spec.entryPointFqn.shouldNotBeNull(),
-                        spec.entryPointMethod.shouldNotBeNull(),
-                    ).toString()
-                    .trim()
+                val entryClasspath = [outDir] + invokeClasspath
+                val entryFqn = spec.entryPointFqn.shouldNotBeNull()
+                val entryMethod = spec.entryPointMethod.shouldNotBeNull()
+                val actual = if (spec.expect == PluginDeriveExpect.OUTPUT) {
+                    ScalaOracle.invokeObjectMethodCapturingStdout(entryClasspath, entryFqn, entryMethod)
+                } else {
+                    ScalaOracle.invokeObjectMethod(entryClasspath, entryFqn, entryMethod).toString()
+                }.trim()
                 log("[${dir.name}] actual: $actual")
                 log("[${dir.name}] expected: $expectedCheck")
                 if (actual != expectedCheck) {

@@ -169,4 +169,27 @@ object ScalaOracle {
             runLoader.close()
         }
     }
+
+    private val standardOutLock = Any()
+
+    /**
+     * Like [invokeObjectMethod], but returns what the method printed to standard output (line endings normalised to
+     * `\n`) and ignores its return value. The run loader is fresh, so Scala's `Console` binds to the replaced
+     * stream; the lock keeps two concurrent captures from swapping the global stream under each other.
+     */
+    fun invokeObjectMethodCapturingStdout(
+        classpath: List<Path>,
+        objectFqn: String,
+        methodName: String,
+    ): String = synchronized(standardOutLock) {
+        val original = System.out
+        val buffer = ByteArrayOutputStream()
+        System.setOut(PrintStream(buffer, true, StandardCharsets.UTF_8))
+        try {
+            invokeObjectMethod(classpath, objectFqn, methodName)
+        } finally {
+            System.setOut(original)
+        }
+        buffer.toString(StandardCharsets.UTF_8).replace("\r\n", "\n")
+    }
 }
