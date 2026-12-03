@@ -125,7 +125,8 @@ object ExternalLauncher {
             .directory(projectDir.toFile())
             .redirectErrorStream(true)
         if (isSbt2) {
-            builder.environment()["SBT_GLOBAL_SERVER_DIR"] = Files.createTempDirectory(Path.of("/tmp"), "ks2-").toString()
+            val serverDir = Files.createTempDirectory(Path.of("/tmp"), "ks2-")
+            builder.environment()["SBT_GLOBAL_SERVER_DIR"] = serverDir.toString()
         }
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment().putAll(ciSeededCoursierEnv(isolation))
@@ -143,7 +144,11 @@ object ExternalLauncher {
     private fun pinnedSbtVersion(projectDir: Path): String? {
         val properties = projectDir.resolve("project/build.properties")
         if (!Files.isRegularFile(properties)) return null
-        return Files.readAllLines(properties).firstOrNull { it.startsWith("sbt.version=") }?.substringAfter('=')?.trim()
+        return Files
+            .readAllLines(properties)
+            .firstOrNull { it.startsWith("sbt.version=") }
+            ?.substringAfter('=')
+            ?.trim()
     }
 
     fun runMill(

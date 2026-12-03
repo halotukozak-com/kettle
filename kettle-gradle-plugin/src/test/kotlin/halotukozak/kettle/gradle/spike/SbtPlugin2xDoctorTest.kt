@@ -47,15 +47,22 @@ class SbtPlugin2xDoctorTest {
         for (scope in ["compile", "runtime"]) {
             withClue("[$scope] doctor output:\n${doctor.output}") {
                 doctor.output shouldContain "kettle-doctor: tool=sbt scope=$scope"
-                doctor.output shouldContain "scope=$scope | kettle-dataenum-fixture-1.0.jar | WOULD_SUBSTITUTE | cache=MISS"
-                doctor.output shouldContain "scope=$scope | kotlin-stdlib-$kotlinVersion.jar | WOULD_SKIP_KOTLIN_RUNTIME"
+                doctor.output shouldContain
+                    "scope=$scope | kettle-dataenum-fixture-1.0.jar | WOULD_SUBSTITUTE | cache=MISS"
+                doctor.output shouldContain
+                    "scope=$scope | kotlin-stdlib-$kotlinVersion.jar | WOULD_SKIP_KOTLIN_RUNTIME"
             }
         }
         doctor.output shouldNotContain "Kettle: deriving"
 
         val run = ExternalLauncher
-            .runSbt(projectDir, isolation, ["runMain kettle.consumer.transform.TransformMain"], timeoutMinutes = 25, extraEnv = env)
-            .requireSuccess("sbt ${SbtPluginFixture.SBT_2X} run")
+            .runSbt(
+                projectDir,
+                isolation,
+                ["runMain kettle.consumer.transform.TransformMain"],
+                timeoutMinutes = 25,
+                extraEnv = env,
+            ).requireSuccess("sbt ${SbtPluginFixture.SBT_2X} run")
         run.output shouldContain "Kettle: deriving"
         run.output shouldContain "KETTLE-SBT-RUN=8"
     }
