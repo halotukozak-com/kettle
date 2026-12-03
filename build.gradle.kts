@@ -262,6 +262,7 @@ val detektRedPathCheck = tasks.register<dev.detekt.gradle.Detekt>("detektRedPath
     setSource(file("config/detekt/fixtures"))
     config.setFrom(file("config/detekt/detekt.yml"))
     classpath.setFrom(stdlib)
+    libraries.setFrom(stdlib)
     ignoreFailures = true
     allRules = false
     autoCorrect = false
