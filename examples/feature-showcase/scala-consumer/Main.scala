@@ -30,6 +30,7 @@ import com.example.features.*
   println(s"describePoint(p1) = ${describePoint(p1)}")
   println(s"defaultOrigin = $defaultOrigin")
   println(s"p1.manhattanDistanceTo(defaultOrigin) = ${p1.manhattanDistanceTo(defaultOrigin)}")
+  println(s"p1.isOrigin = ${p1.isOrigin}, defaultOrigin.isOrigin = ${defaultOrigin.isOrigin}")
   println(s"Registry.describe(a circle) = ${Registry.describe(Circle(1.0))}, Registry.count() = ${Registry.count()}")
 
   // row 26: a class-body `var` is genuinely WRITABLE from Scala, not just readable -- c.value = 5 really

@@ -5,6 +5,7 @@ const kotlinDir = `${showcaseDir}/kotlin-lib/src/main/kotlin/com/example/feature
 const mirrorFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy';
 const flowBridgeTest = 'kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala';
 const reifiedFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-companion-member';
+const valueClassFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/generic-vc-default-parameter';
 const kTypeTest = 'kettle-runtime-reflect/src/test/scala/halotukozak/kettle/runtime/reflect/KTypeOfTest.scala';
 const suspendFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a';
 
@@ -29,12 +30,12 @@ export function featureCards() {
     {
       name: 'extensions',
       title: 'Top-level and extension functions',
-      text: 'A Kotlin top-level function becomes a Scala function, and an extension function becomes a method on its receiver.',
+      text: 'A Kotlin top-level function becomes a Scala function, an extension function becomes a method on its receiver, and an extension property reads like a field.',
       kotlinFile: 'Basics.kt',
       kotlin: excerpt(
         `${kotlinDir}/Basics.kt`,
         'fun describePoint(p: Point): String = "Point(${p.x}, ${p.y})"',
-        'fun Point.manhattanDistanceTo(other: Point): Int = Math.abs(x - other.x) + Math.abs(y - other.y)',
+        'val Point.isOrigin: Boolean get() = x == 0 && y == 0',
         { dropDocComments: true },
       ),
       scala: excerpt(scalaSourcePath, ...scalaRanges.extensions),
@@ -117,6 +118,18 @@ export function promotedPairs() {
         excerpt(kTypeTest, '  def `a nested map equals typeOf`(): Unit =', '    assertEqualKType(KTypeFixtureKt.expectedMapStringListInt(), of[JMap[String, JList[Int]]])'),
       result: {
         lines: [readRepoFile(`${reifiedFixture}/expected.check`).trim()],
+      },
+    },
+    {
+      name: 'valueclass',
+      title: 'Value classes',
+      text: 'A Kotlin value class keeps its own Scala type as a parameter, a return value and a receiver, defaulted parameters included.',
+      kotlinFile: 'Box.kt',
+      kotlin: excerpt(`${valueClassFixture}/Box.kt`, '@JvmInline', '}'),
+      scalaFile: 'Consumer.scala',
+      scala: excerpt(`${valueClassFixture}/Consumer.scala`, '    val g = new Greeter()', '    ).mkString("|")'),
+      result: {
+        lines: [readRepoFile(`${valueClassFixture}/expected.check`).trim()],
       },
     },
     {

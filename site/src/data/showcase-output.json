@@ -1,6 +1,6 @@
 {
-  "sourceHash": "223997ea3e9b16996fdc5a267b53c078f138db31c6eedd6a8d9ab88c98dd04e6",
-  "commit": "043a0e7f8",
+  "sourceHash": "db79415d84302df85a848e50705b8e334e9e39ccd1e095f3241ccd0db1cd8ac5",
+  "commit": "e6b7a1e3e",
   "recordedOn": "2026-12-03",
   "examples": {
     "sealed": {
@@ -12,11 +12,12 @@
       ]
     },
     "extensions": {
-      "printlns": 3,
+      "printlns": 4,
       "lines": [
         "describePoint(p1) = Point(3, 4)",
         "defaultOrigin = Point(x=0, y=0)",
-        "p1.manhattanDistanceTo(defaultOrigin) = 7"
+        "p1.manhattanDistanceTo(defaultOrigin) = 7",
+        "p1.isOrigin = false, defaultOrigin.isOrigin = true"
       ]
     },
     "variance": {

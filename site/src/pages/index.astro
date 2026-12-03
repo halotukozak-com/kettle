@@ -30,9 +30,9 @@ const fixtures = 'kettle-testkit/src/test/resources/consumerFixtures';
 const gradleSample = 'kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleConsumerSampleProject.kt';
 const sbtPlugins = 'examples/consumer-showcase/project/plugins.sbt';
 
-// Five pairs for the features that tend to impress a Scala developer most: sealed hierarchies matched exhaustively, context
-// parameters, coroutines, reified type parameters with KType, and Mirror derivation. The first two come from the showcase, the rest from plugin-derive fixtures. Published libraries follow in their own block below.
-const [coroutines, reified, mirrors] = promotedPairs();
+// Six pairs for the features that tend to impress a Scala developer most: sealed hierarchies matched exhaustively, context
+// parameters, coroutines, reified type parameters with KType, value classes and Mirror derivation. The first two come from the showcase, the rest from plugin-derive fixtures. Published libraries follow in their own block below.
+const [coroutines, reified, valueClass, mirrors] = promotedPairs();
 const examples = [
   {
     name: 'sealed',
@@ -54,6 +54,7 @@ const examples = [
   },
   { ...coroutines, label: coroutines.title },
   { ...reified, label: reified.title },
+  { ...valueClass, label: valueClass.title },
   { ...mirrors, label: mirrors.title },
 ];
 
@@ -76,6 +77,20 @@ const libraries = [
     proof: 'the arrow-either-swap fixture of the kettle-testkit module',
     result: {
       line: readRepoFile(`${fixtures}/arrow-either-swap/expected.check`).trim(),
+    },
+  },
+  {
+    name: 'Arrow Raise',
+    file: 'ReifiedRaiseConsumer.scala',
+    code:
+      excerpt(
+        `${fixtures}/arrow-raise-ktor-reified-raise-typeinfo/ReifiedRaiseConsumer.scala`,
+        '    given Raise[Response] = new Raise[Response] {',
+        '      case c: Captured => c.response.toString',
+      ) + '\n}',
+    proof: 'the arrow-raise-ktor-reified-raise-typeinfo fixture of the kettle-testkit module',
+    result: {
+      line: readRepoFile(`${fixtures}/arrow-raise-ktor-reified-raise-typeinfo/expected.check`).trim(),
     },
   },
   {
@@ -159,7 +174,7 @@ const head = [
 
     <section aria-labelledby="libs-title">
       <h2 id="libs-title">Published libraries</h2>
-      <p class="lead">Arrow and http4k called from Scala, with the build files that wire Kettle in.</p>
+      <p class="lead">Arrow, Arrow Raise with Ktor, and http4k called from Scala, with the build files that wire Kettle in.</p>
       <div class="mini">
         <div class="libs">
         <Seam name="libs" kotlinHeading="Build file" level={4}>
@@ -180,7 +195,7 @@ const head = [
                   </div>
                   {result && (
                   <RunOutput
-                    id={`${name}-run`}
+                    id={`${name.replaceAll(' ', '-')}-run`}
                     lines={[result.line]}
                    
                     label="Asserted value"

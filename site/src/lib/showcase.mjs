@@ -20,7 +20,7 @@ export const scalaRanges = {
   ],
   extensions: [
     '  println(s"describePoint(p1) = ${describePoint(p1)}")',
-    '  println(s"p1.manhattanDistanceTo(defaultOrigin) = ${p1.manhattanDistanceTo(defaultOrigin)}")',
+    '  println(s"p1.isOrigin = ${p1.isOrigin}, defaultOrigin.isOrigin = ${defaultOrigin.isOrigin}")',
   ],
   variance: [
     '  val boxedCircleExplicit: Box[Circle] = new Box[Circle](Circle(1.0))',
