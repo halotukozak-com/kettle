@@ -130,7 +130,9 @@ import kotlinx.coroutines.flow.{flowOf, onEach}
 import halotukozak.kettle.runtime.suspend
 
 // Flow.onEach takes a suspend action; suspend turns a plain Scala function into one
-val decorated = flowOf(1, 2, 3).onEach(suspend { (v: Int) => println(v) })
+flowOf(1, 2, 3).onEach(suspend: (v: Int) =>
+  println(v)
+)
 ```
 
 ## Runtime helpers
