@@ -240,6 +240,7 @@ test('the landing sections come in order, with one merged derive section and one
     'Write it in Kotlin, call it from Scala',
     'Two ways in',
     'From build file to output',
+    'The pipeline in detail',
     'Supported versions',
     'Known limits',
   ]);
@@ -438,5 +439,5 @@ test('Scala samples read like a worksheet: no object, def run or @main wrapper',
 test('the pipeline detail is always visible, not a disclosure', { skip }, () => {
   const page = body();
   assert.ok(!page.includes('<summary>The pipeline in detail'));
-  assert.match(page, /<h3>The pipeline in detail<\/h3>/);
+  assert.match(page, /<h2 id="pipeline-title"[^>]*>The pipeline in detail<\/h2>/);
 });

@@ -246,16 +246,16 @@ const head = [
           }
         </Fragment>
       </Seam>
+    </section>
 
-      <div class="how-detail">
-        <h3>The pipeline in detail</h3>
-        <p class="lead">
-          Kettle reads Kotlin declarations, translates them and writes a TASTy file for each class, in the format{' '}
-          <code>scalac</code> itself produces, and patches the class files Scala needs. A Kotlin declaration then typechecks as if someone had written it in Scala 3.
-        </p>
-        <HowItWorks />
-        <p class="more"><a href={`${base}/overview/`}>Read the full overview</a></p>
-      </div>
+    <section aria-labelledby="pipeline-title">
+      <h2 id="pipeline-title">The pipeline in detail</h2>
+      <p class="lead">
+        Kettle reads Kotlin declarations, translates them and writes a TASTy file for each class, in the format{' '}
+        <code>scalac</code> itself produces, and patches the class files Scala needs. A Kotlin declaration then typechecks as if someone had written it in Scala 3.
+      </p>
+      <HowItWorks />
+      <p class="more"><a href={`${base}/overview/`}>Read the full overview</a></p>
     </section>
 
     <section aria-labelledby="versions-title">

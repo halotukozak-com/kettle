@@ -957,9 +957,6 @@ body {
 }
 
 /* The always-visible pipeline detail under the end-to-end example */
-.how-detail {
-  margin-top: 3rem;
-}
 
 /* The println call itself (`println(` and its closing parenthesis) is drawn quieter than the argument inside it. */
 .panel .expressive-code .println-dim {
