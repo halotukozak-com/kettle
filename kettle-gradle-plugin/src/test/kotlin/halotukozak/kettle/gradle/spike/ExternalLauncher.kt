@@ -125,7 +125,8 @@ object ExternalLauncher {
             .directory(projectDir.toFile())
             .redirectErrorStream(true)
         if (isSbt2) {
-            builder.environment()["SBT_GLOBAL_SERVER_DIR"] = Files.createTempDirectory(Path.of("/tmp"), "ks2-").toString()
+            val serverDir = Files.createTempDirectory(Path.of("/tmp"), "ks2-")
+            builder.environment()["SBT_GLOBAL_SERVER_DIR"] = serverDir.toString()
         }
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment().putAll(ciSeededCoursierEnv(isolation))
