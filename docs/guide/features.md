@@ -137,6 +137,8 @@ flowOf(1, 2, 3).onEach(suspend: (v: Int) =>
 
 ## Runtime helpers
 
+The artifacts that Scala code needs for `suspend` functions, kotlinx-coroutines and the helpers below are described on the [Runtime](runtime.md) page.
+
 | Helper | Artifact | What it does |
 |---|---|---|
 | `KTypeOf[T]` | `kettle-runtime-reflect` | Derives a `kotlin.reflect.KType` for a Scala type, equal (`==` and `hashCode`) to what kotlinc's `typeOf<T>()` returns. It is a `KType`: summon it with `summon[KTypeOf[T]]` or take it as a `using` parameter. |

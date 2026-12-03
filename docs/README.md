@@ -12,6 +12,7 @@ people who work on Kettle itself. [`COMPATIBILITY.md`](COMPATIBILITY.md) belongs
   delivery path.
 - [`guide/configuration.md`](guide/configuration.md) — the settings an adopter can change: cache root and tool
   repository.
+- [`guide/runtime.md`](guide/runtime.md) — the three small Scala artifacts some Kotlin features need on the classpath.
 - [`guide/troubleshooting.md`](guide/troubleshooting.md) — what a refusal looks like, the `kettleDoctor` task and the
   known rough edges.
 - [`guide/unsupported-constructs.md`](guide/unsupported-constructs.md) — what Kettle refuses to translate, why, and
