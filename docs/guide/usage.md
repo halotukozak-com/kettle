@@ -1,27 +1,19 @@
 # Usage
 
-A practical adoption guide — one subsection per build tool that currently has a working delivery path. Every
-snippet below is copied from a real, tested fixture (never invented), with its source file named so you can
-verify it yourself. See [`overview.md`](overview.md) for why each mechanism looks the way it does, and
-[`features.md`](features.md) for what is supported and [`unsupported-constructs.md`](unsupported-constructs.md) for what is not.
+One section per build tool that has a working delivery path. The snippets come from the plugins' own functional tests. See [How it works](overview.md) for why each mechanism looks the way it does, [Features](features.md) for what is supported and [Unsupported features](unsupported-constructs.md) for what is not.
 
-**What works today:** Gradle, author-side (a Kotlin library you build with Kettle in its own project).
-Gradle, consumer-side (a Scala 3 project depends on someone else's already-published, plain Kotlin jar).
-sbt, consumer-side and Mill, consumer-side (the same, via sbt or Mill instead of Gradle). scala-cli, via a
-documented and proven manual redirect through sbt or Mill (see the last section).
+| Situation | Tool | Section |
+|---|---|---|
+| You build a Kotlin library and want Scala 3 to use it natively | Gradle | [Gradle, author-side](#gradle-author-side) |
+| A Scala 3 project depends on someone else's plain Kotlin jar | Gradle | [Gradle, consumer-side](#gradle-consumer-side) |
+| Same, from sbt or Mill | sbt, Mill | [sbt](#sbt-consumer-side), [Mill](#mill-consumer-side) |
+| Same, from scala-cli | scala-cli | [scala-cli](#scala-cli) |
 
-**What does not exist yet:** automatic, in-process scala-cli integration — this will never exist, and the
-architectural reason is given below. See [`features.md`](features.md) for what is supported.
+Calling a derived `suspend` function, or a reified function that takes `KTypeOf` or `KClassOf`, needs the Kettle runtime on the classpath. No plugin adds it for you; see [Runtime](runtime.md).
 
----
+## Gradle, author-side
 
-## Gradle, author-side — you control the Kotlin library's build
-
-Use this when *you* are writing the Kotlin library and want it to be natively consumable from Scala 3.
-
-Apply the `com.halotukozak.kettle` plugin alongside the ordinary Kotlin Gradle plugin
-(`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleSampleProject.kt`, the real fixture
-`KettleGradlePluginFunctionalTest` builds and runs):
+Use this when you write the Kotlin library. Apply the `com.halotukozak.kettle` plugin alongside the ordinary Kotlin Gradle plugin:
 
 ```kotlin
 // build.gradle.kts
@@ -35,26 +27,11 @@ kotlin {
 }
 ```
 
-That's it — no other configuration block. Every JVM Kotlin compilation in the project now also emits a
-`.tasty` file alongside each `.class` file, and a post-compile task patches the class files with the
-attributes scalac's TASTy loader needs. Building the jar (`./gradlew jar`) produces a jar a Scala 3 project
-can depend on directly.
+There is no other configuration. Every JVM Kotlin compilation in the project now also emits a `.tasty` file next to each `.class` file, and a post-compile task patches the class files with the attributes scalac's TASTy loader needs. `./gradlew jar` produces a jar a Scala 3 project can depend on directly, with no plugin on the consumer's side: the TASTy is in the jar you publish.
 
-**What a Scala 3 consumer sees**, once they add your jar as a plain dependency: real case classes with
-`copy`/`unapply`, exhaustive `match` over sealed hierarchies, extension-method dot-syntax, named/default
-arguments, `object`/companion linkage — see [`features.md`](features.md) for the full construct
-table. No configuration or plugin is required on the *consumer's* side for this path — the TASTy is baked
-into the jar you publish.
+## Gradle, consumer-side
 
-## Gradle, consumer-side — you depend on someone else's plain Kotlin jar
-
-Use this when you are a Scala 3 project and want to consume an already-published Kotlin library whose author
-never used Kettle — e.g. real published `io.arrow-kt:arrow-core`.
-
-Apply `com.halotukozak.kettle.consumer` alongside the ordinary `scala` plugin and add the Kotlin library as a completely
-normal dependency
-(`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleConsumerSampleProject.kt::writeArrow`,
-the real fixture `ArrowTransformAcceptanceTest` builds and runs against real published Arrow):
+Use this when you are a Scala 3 project consuming a published Kotlin library whose author never used Kettle, such as `io.arrow-kt:arrow-core`. Apply `com.halotukozak.kettle.consumer` next to the `scala` plugin and declare the library as a normal dependency:
 
 ```kotlin
 // build.gradle.kts
@@ -80,35 +57,18 @@ dependencies {
 }
 ```
 
-No `flatDir`/`repositories` block beyond your normal ones is required for a real Maven Central dependency —
-the fixture above adds one only because its own Arrow jar is a locally-built test fixture, not a published
-artifact. Nothing else changes: `implementation(...)` is an ordinary dependency declaration. The
-`com.halotukozak.kettle.consumer` plugin registers a Gradle artifact transform that intercepts both `compileClasspath` and
-`runtimeClasspath`, substituting a Kettle-derived (TASTy-carrying) jar in place of the original wherever the
-original jar carries Kotlin `@Metadata` and is not itself a Kotlin runtime jar (`kotlin-stdlib` and friends
-pass through unchanged). The substitution is transparent — `./gradlew compileScala` and normal execution
-just work, with derived jars cached by Gradle's own transform cache keyed on `(jar content, Kettle version,
-Scala version)`.
-
-If your project never applies the `scala` plugin, `com.halotukozak.kettle.consumer` is inert — safe to have present in a
-multi-module build where only some subprojects are Scala.
+The plugin registers a Gradle artifact transform on both `compileClasspath` and `runtimeClasspath`. It substitutes a Kettle-derived jar, carrying TASTy, for every jar that has Kotlin `@Metadata` and is not itself a Kotlin runtime jar (`kotlin-stdlib` and friends pass through). `./gradlew compileScala` and normal execution just work, and derived jars are cached in Gradle's transform cache, keyed on the jar content, the Kettle version and the Scala version. In a project that never applies `scala` the plugin does nothing, so it is safe in a multi-module build where only some subprojects are Scala.
 
 ## sbt, consumer-side
 
-Use this for the identical consumer-side scenario as above, from an sbt build instead of Gradle.
-
-Add exactly one line to `project/plugins.sbt`
-(`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtPluginFixture.kt`, the real harness every
-`SbtPlugin*Test` in that package drives against a real `sbt` launcher):
+The same scenario from an sbt build. Add one line to `project/plugins.sbt`:
 
 ```scala
 // project/plugins.sbt
 addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")
 ```
 
-Then depend on the Kotlin library as an ordinary `libraryDependencies` entry — no other Kettle-specific
-setting is needed (`SbtPluginFixture.kt::writeDataEnumConsumer`'s real minimal shape, adapted here for a
-published-library scenario the way `SbtPluginArrowValidationTest` exercises against real Arrow):
+Then depend on the Kotlin library as an ordinary `libraryDependencies` entry:
 
 ```scala
 // build.sbt
@@ -122,49 +82,19 @@ libraryDependencies ++= Seq(
 )
 ```
 
-(`arrow-core-jvm` rather than the plain `arrow-core` coordinate: sbt/Ivy has no Gradle-style variant
-selection, so an sbt consumer names the JVM artifact directly — the same published jar Gradle's own variant
-resolution selects to automatically. `kotlin-stdlib` is listed because Arrow declares it as a runtime-only
-dependency, so it is absent from the compile classpath, while Arrow's derived TASTy refers to
-`kotlin.jvm.functions.FunctionN`, which scalac must see; the Gradle sample project adds it for the same reason.)
+Two details of that list. sbt has no Gradle-style variant selection, so you name the JVM artifact (`arrow-core-jvm`) directly. And `kotlin-stdlib` is listed because Arrow declares it as a runtime-only dependency, while Arrow's derived TASTy refers to `kotlin.jvm.functions.FunctionN`, which scalac must see.
 
-The plugin (`allRequirements`-triggered, so applying it needs nothing beyond the one `addSbtPlugin` line
-above) substitutes the derived jar on both `Compile` and `Runtime` classpaths automatically. Derivation runs
-in a genuine forked subprocess and is cached on disk via `kettle-consumer-support`'s `DerivedJarCache` (a
-second consecutive build is a no-op — proven by identical file mtimes across runs, not inferred from wall-
-clock speed alone). If you need `run`'s execution to happen in a forked JVM (recommended, and required for
-the classpath substitution to reach it — see `../contributing/architecture.md`), set:
+The plugin substitutes the derived jar on the `Compile` and `Runtime` classpaths by itself. Derivation runs in a forked subprocess and is cached on disk, so a second consecutive build does nothing. To have `run` use the substituted classpath, run in a forked JVM:
 
 ```scala
 Compile / run / fork := true
 ```
 
-**Overriding defaults**, all optional (`KettlePlugin.scala`'s `autoImport` settings):
-
-| Setting / env var | Purpose | Default |
-|---|---|---|
-| `kettleToolRepo` setting / `KETTLE_TOOL_REPO` env / `-Dkettle.tool.repo` | resolver URL `com.halotukozak:kettle-consumer` (the tool artifact) resolves from | the repo the plugin itself was published from |
-| `kettleCacheRoot` setting / `KETTLE_CACHE_DIR` env / `-Dkettle.cache.dir` | on-disk `DerivedJarCache` root | `<user.home>/.kettle/consumer-cache` |
-
-**Scope note:** targets **sbt 1.x only**. sbt 1.x and sbt 2.x plugin artifacts are mutually incompatible: a real
-sbt-1.x-published plugin (cross-suffixed `_2.12_1.0`) fails to resolve under a real sbt 2.x consumer, which
-requests an entirely different cross-suffix (`_sbt2_3`). If your build runs on sbt 2.x, this plugin is
-not available to you today; sbt 2.x support is an unscoped candidate for a future milestone, not something
-currently in progress.
-
-**Distribution note:** `kettle-sbt-plugin` is not yet published to Maven Central or any public sbt plugin
-registry — today it exists only in the project's own local test repository. This is a packaging/distribution
-gap, not a functional one; the plugin itself is proven working end-to-end against real published Arrow (see
-`features.md`).
+It targets sbt 1.x only: sbt 1.x and 2.x plugin artifacts use different cross-suffixes, so the plugin does not resolve under sbt 2.x.
 
 ## Mill, consumer-side
 
-Use this for the identical consumer-side scenario as above, from a Mill build instead of Gradle or sbt.
-Targets **Mill 1.1.10** (`.mill-version` → `1.1.10-jvm`).
-
-Add the plugin as a build-level dependency via two header lines and mix the trait into your module
-(`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/MillPluginFixture.kt`, the real harness every
-`MillPlugin*Test` in that package drives against a real self-bootstrapped Mill 1.1.10):
+Targets Mill 1.1.10. Add the plugin as a build-level dependency and mix `KettleModule` into your module:
 
 ```scala
 // build.mill
@@ -181,39 +111,13 @@ object myConsumer extends ScalaModule, KettleModule {
 }
 ```
 
-That is the whole configuration — one header line, one mixin. `KettleModule` overrides both
-`compileClasspath` and `runClasspath`, substituting the Kettle-derived (TASTy-carrying) jar wherever the
-resolved entry carries Kotlin `@Metadata` and is not itself a Kotlin runtime jar. Derivation runs in a
-genuine out-of-process fork (proven to hold even across Mill's persistent daemon) and every derived entry
-is a `.dest`-rooted `PathRef`, so Mill's own task cache makes a second consecutive build a no-op.
+`KettleModule` overrides `compileClasspath` and `runClasspath` and substitutes the derived jar on both. Derivation runs out of process, and every derived entry is a `PathRef` under the task's `.dest`, so Mill's own cache makes a second build a no-op.
 
-**Overriding defaults**, all optional: `kettleToolRepo` / `kettleCacheRoot` overrides on the module, or the
-`KETTLE_TOOL_REPO` / `KETTLE_CACHE_DIR` environment variables.
+## scala-cli
 
-**Distribution note:** like `kettle-sbt-plugin`, `kettle-mill-plugin` is not yet published to Maven Central
-or any public registry — today it exists only in the project's own local test repository. A
-packaging/distribution gap, not a functional one (see [`features.md`](features.md)).
+scala-cli has no hook that runs after dependency resolution and before compilation, which is the point every other delivery path uses, so Kettle cannot ship a scala-cli plugin. Export the project to sbt or Mill instead, then apply the plugin as above. `scala-cli export` is experimental in scala-cli itself, so the exact output may change between releases. Both redirects below are exercised by tests against a real `scala-cli export`.
 
-## scala-cli — no automatic integration, ever
-
-scala-cli exposes **no post-resolution extension point of any kind** — this is an architectural fact, not a
-gap that more engineering time closes. There is no `--plugin`
-or hook mechanism in scala-cli that runs after dependency resolution and before compilation, the exact point
-every other delivery layer hooks. Kettle will not ship a scala-cli plugin.
-
-The honest answer is a manual redirect: run `scala-cli export --power --sbt` (or `scala-cli export --power --mill`) to
-materialize your scala-cli project as a real sbt or Mill project, then apply the corresponding Kettle plugin
-documented above to the exported project.
-
-**This redirect is proven, not theoretical.**
-`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/ScalaCliExportSbtTest.kt` and
-`ScalaCliExportMillTest.kt` are the real harnesses: on every test run each drives a real `scala-cli export`,
-then a real sbt / Mill compile and a real forked-JVM run of a TASTy-only Kotlin-consuming construct
-(`KETTLE-SCALACLI-RUN=8` / `KETTLE-SCALACLI-MILL-RUN=8`). Note that `scala-cli export` is flagged
-**experimental by scala-cli itself** — that is scala-cli's own caveat, not Kettle's, and its exact output
-shape may shift between scala-cli releases.
-
-### sbt redirect
+### Through sbt
 
 ```bash
 scala-cli export --power --sbt -o exported-sbt .
@@ -222,19 +126,13 @@ cd exported-sbt
 
 Then three edits:
 
-1. `project/build.properties` → `sbt.version=1.10.7`. scala-cli's own export pins a newer sbt major
-   (scala-cli 1.16.0 exports `sbt.version=2.0.1`); sbt 1.x and 2.x plugin artifacts are mutually
-   incompatible, so the Kettle plugin cannot resolve under sbt 2.x. This is an sbt-major mismatch to fix by
-   hand, not a Kettle bug.
-2. create `project/plugins.sbt` (the export does not produce one) containing
-   `addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")`.
-3. append `Compile / run / fork := true` to `build.sbt` — required for the classpath substitution to reach
-   `run`'s forked JVM, and not something the export carries over.
+1. If `project/build.properties` names sbt 2, set `sbt.version` to a 1.x release, because the plugin does not resolve under sbt 2.
+2. Create `project/plugins.sbt` (the export does not produce one) with the `addSbtPlugin` line from the sbt section.
+3. Append `Compile / run / fork := true` to `build.sbt`.
 
-Then `sbt compile run` works. Your `//> using dep` Kotlin dependency and any `//> using repository`
-directive survive the export untouched — nothing needs re-declaring.
+`sbt compile run` then works. Your `//> using dep` Kotlin dependencies and any `//> using repository` directive survive the export unchanged.
 
-### Mill redirect
+### Through Mill
 
 ```bash
 scala-cli export --power --mill -o exported-mill .
@@ -243,106 +141,32 @@ cd exported-mill
 
 Then four edits:
 
-1. `.mill-version` → `1.1.10-jvm` (the export's own default is `1.1.7`, an older patch than the `1.1.10` that
-   `kettle-mill-plugin` is tested against). The exported `mill` launcher is the generic self-bootstrapping script and picks up whatever
-   `.mill-version` names, so no separate launcher download is needed.
-2. add the `//| mvnDeps: [...]` header line, the `import halotukozak.kettle.mill.KettleModule` line and the
-   `KettleModule` mixin, per the Mill section above.
-3. rewrite the generated `repositories` override (if the export produced one for a custom
-   `//> using repository` directive) to the function-call form with plain URI strings:
-   `override def repositories = super.repositories() ++ Seq("<uri>")`. scala-cli's export template emits a
-   `coursier.maven.MavenRepository(...)` form that does not compile against Mill 1.1.10.
-4. give the module an explicit `def mainClass = Some("...")` — scala-cli's `@main` top-level function has no
-   Mill entry-point wiring.
+1. Set `.mill-version` to `1.1.10-jvm` if the export names an older Mill; the exported launcher picks up whatever `.mill-version` says.
+2. Add the `//| mvnDeps: [...]` header, the `import halotukozak.kettle.mill.KettleModule` line and the `KettleModule` mixin, as in the Mill section.
+3. If the export wrote a `repositories` override for a custom `//> using repository`, rewrite it as `override def repositories = super.repositories() ++ Seq("<uri>")` with plain URI strings; the `coursier.maven.MavenRepository(...)` form the export emits does not compile against Mill 1.1.10.
+4. Give the module an explicit `def mainClass = Some("...")`, because scala-cli's `@main` function has no Mill entry-point wiring.
 
-This is a one-time, mechanical conversion. Kettle will not ship a scala-cli plugin — a scala-cli-native
-wrapper would need demonstrated demand to justify building, and nothing is in progress today.
+## Kotlin reflection from Scala
 
-## Kotlin reflection (`kotlin-reflect`) from Scala
+Kettle patches class files in place and never touches `@kotlin.Metadata`, so Kotlin's reflection API works from Scala as it does from Java. Kettle adds no reflection layer of its own.
 
-This applies to every delivery path above. Kettle patches the Kotlin library's `.class` files in place and
-never touches their `@kotlin.Metadata`, so Kotlin's own reflection API works from a Scala 3 consumer exactly
-as it does from a Java one. Kettle adds no reflection layer of its own.
+- **Works with the `kotlin-stdlib` already on the classpath:** `KClass` (`simpleName`, `qualifiedName`, `.java`, `isInstance`), property references (`.get`, `.name`) and function references (a direct `.invoke`).
+- **Needs `kotlin-reflect` on the runtime classpath:** `KClass.members`, `KCallable.parameters`, `KCallable.returnType`, `.call` and `.callBy`. These compile without the jar but throw `KotlinReflectionNotSupportedError` at run time. Add `org.jetbrains.kotlin:kotlin-reflect` as an ordinary runtime dependency at the same version as your `kotlin-stdlib`; the plugins pass it through unchanged.
 
-**Works with no extra dependency**, using only the `kotlin-stdlib` the Kotlin library already brings:
-
-- `KClass`: `simpleName`, `qualifiedName`, `.java`, `isInstance(...)`
-- property references (`KProperty0`, `KProperty1`, `KMutableProperty0`, ...): `.get(...)`, `.name`
-- function references: a direct `.invoke(...)` call-through
-
-**Needs `kotlin-reflect` on your runtime classpath:** the rich introspection surface, meaning `KClass.members`,
-`KCallable.parameters`, `KCallable.returnType`, `.call(...)`, `.callBy(...)` and anything else that enumerates
-a class's declarations. These calls compile without the jar, because the API types live in `kotlin-stdlib`,
-but throw `kotlin.jvm.KotlinReflectionNotSupportedError` at runtime when it is missing.
-
-To use the rich surface, add `org.jetbrains.kotlin:kotlin-reflect` to your Scala project as an ordinary
-runtime dependency, at the same version as the `kotlin-stdlib` already on your classpath. This is exactly
-what a Java project consuming a Kotlin library does. Declare it like any other dependency in the sections
-above (`implementation(...)` in Gradle, `libraryDependencies +=` in sbt, `mvnDeps` in Mill). The
-consumer-side plugins treat `kotlin-reflect` as a Kotlin runtime jar and pass it through unchanged
-(`kettle-consumer-support/src/main/kotlin/halotukozak/kettle/consumer/support/KotlinJarClassifier.kt`).
-
-From Scala, Kotlin properties surface as Java-style getters: `simpleName` is `getSimpleName`, `members` is
-`getMembers`, `parameters` is `getParameters`, `returnType` is `getReturnType`, `name` is `getName`. The
-consumer below is run both with and without the jar against a Kettle-derived
-`class Box(val value: Int) { val doubled: Int get() = value * 2; fun triple(): Int = value * 3 }`
-(`kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/KReflectRichSurfaceAcceptanceTest.kt`):
-
-```scala
-import scala.jdk.CollectionConverters.*
-
-object RichConsumer:
-  private def boxClass: kotlin.reflect.KClass[Box] = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[Box])
-
-  def light: String =
-    val k = boxClass
-    k.getSimpleName + "|" + k.isInstance(new Box(2))
-
-  def rich: String =
-    val k = boxClass
-    val members = k.getMembers.asScala.toList
-    val names = members.map(_.getName).sorted.mkString(",")
-    val triple = members.find(_.getName == "triple").get
-    val box = new Box(5)
-    val called = triple.call(box)
-    val calledBy = triple.callBy(java.util.Map.of[kotlin.reflect.KParameter, AnyRef](triple.getParameters.get(0), box))
-    names + "|" + triple.getParameters.size + "|" + triple.getReturnType + "|" + called + "|" + calledBy
-```
-
-`light` returns `Box|true` with or without the jar. `rich` returns
-`doubled,equals,hashCode,toString,triple,value|1|kotlin.Int|15|15` with the jar, and throws
-`KotlinReflectionNotSupportedError` without it.
-
-**`KFunction1`, `KFunction2`, ...-typed members.** `KFunction0`, `KFunction1` and so on exist only inside the
-Kotlin compiler; there is no class file for any of them. A Kotlin member declared as, say,
-`KFunction1<Int, Int>` therefore appears to Scala as the arity-less `kotlin.reflect.KFunction[Int]`, keeping
-only the return type. To call it, cast to the matching function interface
-(`kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/KReflectTypeAcceptanceTest.kt`):
+From Scala, Kotlin properties appear as Java-style getters (`getSimpleName`, `getMembers`). `KFunction0`, `KFunction1` and so on exist only inside the Kotlin compiler, so a member declared `KFunction1<Int, Int>` appears as the arity-less `kotlin.reflect.KFunction[Int]`. Cast it to the matching function interface to call it:
 
 ```scala
 val f1: kotlin.reflect.KFunction[Int] = FunctionHandles.squareRef
 val r1 = f1.asInstanceOf[kotlin.jvm.functions.Function1[Int, Int]].invoke(7)
 ```
 
-## Calling Kotlin builder lambdas (e.g. Arrow's `Raise` DSL) from Scala
+## Calling Kotlin builder lambdas from Scala
 
-Kotlin builder-style APIs that take a callback typed with declaration-site variance — Arrow's `Raise` DSL
-(`either`, `recover`, `eagerEffect`, ...) is the real-world example — need three things from a Scala 3
-caller that an ordinary method call doesn't, all proven against real published Arrow
-(`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/ArrowConsumerProofTest.kt`):
+Builder-style Kotlin APIs whose callback is typed with declaration-site variance, such as Arrow's `Raise` DSL (`either`, `recover`, `eagerEffect`), need three things from a Scala 3 caller:
 
-1. **Pass an un-annotated lambda literal.** Kotlin's declaration-site variance makes kotlinc emit a
-   doubly-wildcarded signature for the callback parameter, e.g.
-   `Function1<? super Raise<? super Error>, ? extends A>`. Scala 3's SAM conversion accepts a bare
-   `raise => ...` literal against that signature but rejects one with an explicit parameter type.
-2. **Give explicit type arguments to an overloaded builder family.** `recover`'s real overload family spans
-   sync/suspend/curried variants; without `recover[String, Int](...)`, Scala 3's overload resolution can
-   pick the wrong candidate.
-3. **Call the derived package member, never a bare `XxxKt` class.** Kettle's derived jar keeps the real,
-   original `RaiseKt.class` alongside its own new `RaiseKt$package$.class` facade. Importing `RaiseKt` and
-   calling `RaiseKt.member(...)` resolves to the real, un-derived class through ordinary Java/Kotlin
-   interop and bypasses Kettle entirely — this matters most for a `kotlin.Result` return, which looks
-   "broken" only because the wrong, un-boxed method ran.
+1. **Pass an un-annotated lambda literal.** kotlinc emits a doubly wildcarded signature such as `Function1<? super Raise<? super Error>, ? extends A>`. Scala 3's SAM conversion accepts a bare `raise => ...` against it and rejects one with an explicit parameter type.
+2. **Give explicit type arguments to an overloaded builder family.** `recover` spans sync, suspend and curried variants; without `recover[String, Int](...)` overload resolution can pick the wrong candidate.
+3. **Call the derived package member, never a bare `XxxKt` class.** The derived jar keeps the real `RaiseKt.class` next to the new `RaiseKt$package$.class` facade. Importing `RaiseKt` resolves to the original class and bypasses Kettle, which matters most for a `kotlin.Result` return.
 
 ```scala
 import arrow.core.raise.ensure
@@ -355,67 +179,29 @@ val positive: Either[String, Int] =
 val recovered: Int = arrow.core.raise.recover[String, Int](raise => { raise.ensure(false, () => "boom"); 1 }, e => e.length)
 ```
 
-## Worked example
-
-[`examples/consumer-showcase`](../../examples/consumer-showcase/README.md) is a real, runnable end-to-end
-reference for the sbt consumer-side path: one `addSbtPlugin` line, no producer-side step at all, and four
-real, already-published, unmodified libraries pulled straight from Maven Central —
-`org.http4k:http4k-core`, `org.jetbrains.kotlinx:kotlinx-datetime-jvm`, `com.squareup.okhttp3:okhttp-jvm`,
-and `io.arrow-kt:arrow-core-jvm` — driving a small event-scheduling service with a real HTTP server and a
-real HTTP client.
-
-```bash
-cd examples/consumer-showcase
-./run.sh        # publishes Kettle locally, then builds and runs the example
-./verify.sh     # asserts the expected output fragments
-```
-
-Its README also records what the exercise found — which constructs work for real today, and which are still
-residual — kept current with the example itself rather than restated here.
-
 ## Configuration
 
-Most builds need no settings: the Gradle plugins and the sbt and Mill integrations work with their defaults. These two apply to
-the consumer-side sbt plugin and the Mill module. The Gradle plugins have no equivalent: the author-side plugin has no
-configuration block, and the consumer-side plugin keeps derived jars in Gradle's own transform cache.
+Most builds need no settings. The Gradle plugins have none: the author-side plugin has no configuration block, and the consumer-side plugin keeps derived jars in Gradle's transform cache. The sbt plugin and the Mill module take two:
 
-| Name | What it controls | Default | Where it applies |
-|---|---|---|---|
-| `kettleCacheRoot` setting, `KETTLE_CACHE_DIR` environment variable, `-Dkettle.cache.dir` system property | the directory of the on-disk `DerivedJarCache` that holds derived jars | `<user.home>/.kettle/consumer-cache` | sbt (`kettleCacheRoot` setting), Mill (`kettleCacheRoot` on the module) |
-| `kettleToolRepo` setting, `KETTLE_TOOL_REPO` environment variable, `-Dkettle.tool.repo` system property | the repository URL the `kettle-consumer` tool artifact resolves from; an empty value adds no repository | a default built into the plugin (`KettleBuildInfo.defaultToolRepo`) | sbt (`kettleToolRepo` setting), Mill (`kettleToolRepo` on the module) |
+| Name | What it controls | Default |
+|---|---|---|
+| `kettleCacheRoot` setting (Mill: on the module), `KETTLE_CACHE_DIR` environment variable, `-Dkettle.cache.dir` system property | the directory of the on-disk cache of derived jars | `<user.home>/.kettle/consumer-cache` |
+| `kettleToolRepo` setting (Mill: on the module), `KETTLE_TOOL_REPO` environment variable, `-Dkettle.tool.repo` system property | the repository URL the `kettle-consumer` tool artifact resolves from; an empty value adds none | a default built into the plugin |
 
-The value comes from the environment variable if it is set, otherwise from the system property, otherwise from the default.
-
-The Kotlin and Scala 3 versions are your own: Kettle reads the Kotlin jars on your classpath and the Scala 3 version your build
-already uses. Which combinations are tested is in [`COMPATIBILITY.md`](../COMPATIBILITY.md).
+The environment variable wins over the system property, which wins over the default. The Kotlin and Scala versions are yours: Kettle reads the Kotlin jars on your classpath and the Scala 3 version your build already uses. The tested combinations are in [Compatibility](compatibility.md).
 
 ## Troubleshooting
 
-### A declaration is missing from the Scala side
+**A declaration is missing from the Scala side.** Kettle leaves out a construct it cannot translate and reports one located line; the rest of the module still derives. The author-side plugin reports a compiler warning, and the consumer-side path lists it in the `mapperUnsupported` list of the derivation result. [Unsupported features](unsupported-constructs.md) shows the line for each category.
 
-Kettle refuses a construct it cannot translate by leaving that one declaration out and reporting a located line; the rest of the
-module still derives. On the author-side compiler plugin the report is a compiler `WARNING`, on the consumer-side path it lands in
-the `mapperUnsupported` list of the derivation result. [`unsupported-constructs.md`](unsupported-constructs.md) shows the exact
-line for each category, explains how to read the bracketed tail, and says what each refusal would take to lift.
-
-### Which dependencies Kettle would substitute
-
-`kettleDoctor` prints, for the compile and runtime classpaths, which dependencies Kettle would substitute and which it would skip,
-and why. It is read-only: it never derives anything.
+**Which dependencies Kettle would substitute.** `kettleDoctor` prints, for the compile and runtime classpaths, what Kettle would substitute and skip, and why. It is read-only and derives nothing.
 
 | Build tool | Command | Applies to |
 |---|---|---|
-| Gradle | `./gradlew kettleDoctor` | projects with `com.halotukozak.kettle.consumer` applied |
+| Gradle | `./gradlew kettleDoctor` | projects with `com.halotukozak.kettle.consumer` |
 | sbt | `sbt kettleDoctor` | projects with the sbt plugin |
 | Mill | `mill <module>.kettleDoctor` | modules that mix in `KettleModule` |
 
-### A fix does not seem to show up
+**A fix does not show up.** A stale derived-jar cache can hide a fix that has already landed. Clear `~/.kettle/consumer-cache` (or the directory `kettleCacheRoot` names) and build again. sbt and Mill use this cache; Gradle keeps derived jars in its own transform cache.
 
-A stale local derived-jar cache can hide a fix that has already landed. Clear `~/.kettle/consumer-cache` (or the directory set by
-`kettleCacheRoot`) and build again. This cache is used by sbt and Mill; Gradle keeps derived jars in its own transform cache.
-
-### Known rough edges
-
-[`unsupported-constructs.md`](unsupported-constructs.md#known-rough-edges) lists the rough edges known today: Arrow `Raise`-DSL
-members, Scala-constructed `Option` and `Either` values passed into Kotlin code that tests `is None` or `is Left`, and
-for-comprehensions over a bare extension-name import.
+**Rough edges.** See [Known rough edges](unsupported-constructs.md#known-rough-edges).

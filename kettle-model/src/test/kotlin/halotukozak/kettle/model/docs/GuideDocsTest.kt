@@ -83,6 +83,28 @@ class GuideDocsTest {
     }
 
     @Test
+    fun `the settings and tasks the usage guide names exist in the plugin sources`() {
+        val sources = listOf("kettle-sbt-plugin", "kettle-mill-plugin", "kettle-gradle-plugin")
+            .map { repo.resolve(it).resolve("src/main") }
+            .filter { it.exists() }
+            .flatMap { root -> root.toFile().walkTopDown().filter { it.isFile }.map { it.readText() }.toList() }
+            .joinToString("\n")
+        val named = listOf(
+            "kettleCacheRoot",
+            "kettleToolRepo",
+            "KETTLE_CACHE_DIR",
+            "KETTLE_TOOL_REPO",
+            "kettle.cache.dir",
+            "kettle.tool.repo",
+            "kettleDoctor",
+        )
+        named.forAll { name ->
+            page("usage.md") shouldContain name
+            withClue(name) { sources shouldContain name }
+        }
+    }
+
+    @Test
     fun `the reified lane is described the same way on every page`() {
         val supported = page("features.md")
         val permanent = page("unsupported-constructs.md")
