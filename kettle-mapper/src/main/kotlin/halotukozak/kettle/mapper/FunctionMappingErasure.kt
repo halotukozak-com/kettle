@@ -106,7 +106,8 @@ internal fun KFunctionDecl.erasePrimarySignature(
     val defaultedBridgedReturn = returnType.isBridgedGenericValueClass && !jvmOwnerIsStatic &&
         valueParameters.any { it.hasDefault }
     var realHostNameMangled = erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
-        nullableValueClassReturn || defaultedBridgedReturn || (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
+        nullableValueClassReturn || defaultedBridgedReturn ||
+        (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
     val params = valueParameters.mapIndexed { index, vp ->
         // Same direct-position erase as the return type above.
         val erased = erasedParameterUnderlying(vp, ownerIsValueClass)
