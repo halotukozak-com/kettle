@@ -57,6 +57,8 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['examples/feature-showcase/scala-consumer/Main.scala', '  given Logger = new Logger()'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/Suspend.kt', 'suspend fun triple(x: Int): Int = x * 3'],
     ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '    val decorated: Flow[Int] = flowOf(1, 2, 3).onEach(suspend { (v: Int) =>'],
+    ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-companion-member/Envelope.kt', '        inline fun <reified T> payload(value: T, status: Int = 200): Envelope ='],
+    ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-companion-member/Consumer.scala', '    val defaulted = Envelope.payload[String]("x").description'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy/Fixture.kt', 'data class Point(val x: Int, val y: Int)'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy/Consumer.scala', '    given Show[Point] = Show.derived'],
     ['kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/EitherSwapConsumer.scala', '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()'],
@@ -166,10 +168,11 @@ test('the library samples show an asserted value with a label', { skip }, () => 
     'kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/expected.check',
     'kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/expected.check',
     'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/expected.check',
+    'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-companion-member/expected.check',
     'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy/expected.check',
   ].map((path) => readFileSync(join(REPO, path), 'utf8').trim());
   const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => block.includes('aria-label="Asserted value"'));
-  assert.equal(blocks.length, 5);
+  assert.equal(blocks.length, 6);
   for (const block of blocks) assert.match(block, /<details\b/);
   const text = blocks.map((block) => decode(block.match(/<pre[\s\S]*?<\/pre>/)[0]).trim());
   for (const value of expected) assert.ok(text.some((shown) => shown.endsWith(value)), `expected.check value ${value} is not shown`);
@@ -319,11 +322,11 @@ test('landing code windows have no copy button; documentation code blocks keep t
   assert.match(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8'), /class="copy"/);
 });
 
-test('features are ordered by impact: four pairs, then the More features cards', { skip }, () => {
+test('features are ordered by impact: five pairs, then the More features cards', { skip }, () => {
   const page = body();
   const titles = (chunk) => [...chunk.matchAll(/<h[34] class="mini-title">([^<]*)</g)].map((m) => decode(m[1]));
   const split = page.indexOf('class="vdetail more-features"');
-  assert.deepEqual(titles(page.slice(0, split)), ['Sealed hierarchies, matched exhaustively', 'Context parameters', 'Coroutines', 'Mirrors and derives']);
+  assert.deepEqual(titles(page.slice(0, split)), ['Sealed hierarchies, matched exhaustively', 'Context parameters', 'Coroutines', 'Reified type parameters and KType', 'Mirrors and derives']);
   const cards = [...page.slice(split).split('</section>')[0].matchAll(/<li class="card[^"]*"><h3>([^<]*)</g)].map((m) => decode(m[1]));
   assert.deepEqual(cards, ['Default and named parameters', 'Top-level and extension functions', 'Delegated properties', 'Operator overloading', 'Companion factories', 'Enum classes', 'Generics with variance']);
   assert.ok(page.indexOf('id="see-it-run"') < page.indexOf('Context parameters'), 'See it run lands on the first pair');
@@ -396,7 +399,7 @@ test('the later feature groups sit in a closed More features disclosure and the 
   assert.equal((inside.match(/<li class="card/g) ?? []).length, 7);
   assert.ok(inside.includes('data-run'), 'the Run buttons live inside the disclosure');
   assert.ok(open < page.indexOf('Published libraries') && page.indexOf('Published libraries') < page.indexOf('Two ways in'), 'More features, then the libraries, then Two ways in');
-  assert.ok(page.lastIndexOf('class="mini"', open) > 0 && page.lastIndexOf('class="mini"', open) > page.indexOf('id="see-it-run"'), 'the disclosure follows the four pairs');
+  assert.ok(page.lastIndexOf('class="mini"', open) > 0 && page.lastIndexOf('class="mini"', open) > page.indexOf('id="see-it-run"'), 'the disclosure follows the five pairs');
   const cta = /<section class="cta"[\s\S]*?<\/section>/.exec(page)[0];
   assert.match(cta, /Get started/);
   assert.match(cta, /Gradle usage/);

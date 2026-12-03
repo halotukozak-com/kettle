@@ -30,9 +30,9 @@ const fixtures = 'kettle-testkit/src/test/resources/consumerFixtures';
 const gradleSample = 'kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleConsumerSampleProject.kt';
 const sbtPlugins = 'examples/consumer-showcase/project/plugins.sbt';
 
-// Four pairs for the features that tend to impress a Scala developer most: sealed hierarchies matched exhaustively, context
-// parameters, coroutines and Mirror derivation. The first two come from the showcase, the last two from plugin-derive fixtures. Published libraries follow in their own block below.
-const [coroutines, mirrors] = promotedPairs();
+// Five pairs for the features that tend to impress a Scala developer most: sealed hierarchies matched exhaustively, context
+// parameters, coroutines, reified type parameters with KType, and Mirror derivation. The first two come from the showcase, the rest from plugin-derive fixtures. Published libraries follow in their own block below.
+const [coroutines, reified, mirrors] = promotedPairs();
 const examples = [
   {
     name: 'sealed',
@@ -53,6 +53,7 @@ const examples = [
     scala: excerpt(scalaSource, ...scalaRanges.context),
   },
   { ...coroutines, label: coroutines.title },
+  { ...reified, label: reified.title },
   { ...mirrors, label: mirrors.title },
 ];
 

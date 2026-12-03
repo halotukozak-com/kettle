@@ -4,6 +4,8 @@ import { scalaRanges, scalaSourcePath, showcaseDir } from './showcase.mjs';
 const kotlinDir = `${showcaseDir}/kotlin-lib/src/main/kotlin/com/example/features`;
 const mirrorFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy';
 const flowBridgeTest = 'kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala';
+const reifiedFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-companion-member';
+const kTypeTest = 'kettle-runtime-reflect/src/test/scala/halotukozak/kettle/runtime/reflect/KTypeOfTest.scala';
 const suspendFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a';
 
 const scala = (range) => excerpt(scalaSourcePath, ...scalaRanges[range], { dropNoise: true });
@@ -101,6 +103,20 @@ export function promotedPairs() {
         excerpt(flowBridgeTest, '    val decorated: Flow[Int] = flowOf(1, 2, 3).onEach(suspend { (v: Int) =>', '    })'),
       result: {
         lines: [readRepoFile(`${suspendFixture}/expected.check`).trim()],
+      },
+    },
+    {
+      name: 'reified',
+      title: 'Reified type parameters and KType',
+      text: 'An inline function with a reified type parameter derives as a method that takes the type as a ClassTag, and KTypeOf gives a Scala type the same KType that typeOf returns in Kotlin.',
+      kotlinFile: 'Envelope.kt',
+      kotlin: excerpt(`${reifiedFixture}/Envelope.kt`, '        inline fun <reified T> payload(value: T, status: Int = 200): Envelope =', '            Envelope("${T::class.simpleName}:${value is T}:${typeOf<T>().isMarkedNullable}:${statusText(status)}")'),
+      scalaFile: 'Consumer.scala',
+      scala: excerpt(`${reifiedFixture}/Consumer.scala`, '    val defaulted = Envelope.payload[String]("x").description', '    val explicit = Envelope.payload[String]("y", 201).description') +
+        '\n\n' +
+        excerpt(kTypeTest, '  def `a nested map equals typeOf`(): Unit =', '    assertEqualKType(KTypeFixtureKt.expectedMapStringListInt(), of[JMap[String, JList[Int]]])'),
+      result: {
+        lines: [readRepoFile(`${reifiedFixture}/expected.check`).trim()],
       },
     },
     {
