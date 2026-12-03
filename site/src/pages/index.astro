@@ -157,6 +157,27 @@ const head = [
       </details>
     </section>
 
+    <section aria-labelledby="ways-title">
+      <h2 id="ways-title">Two ways in</h2>
+      <ul class="ways">
+        <li>
+          <h3>Gradle plugin</h3>
+          <p>
+            Add the plugin to your own Kotlin library and every build also writes the TASTy and the class patches.
+          </p>
+          <a href={`${base}/usage/`}>Gradle usage</a>
+        </li>
+        <li>
+          <h3>sbt or Mill consumer</h3>
+          <p>
+            Add one plugin line to a Scala 3 build and depend on a plain Kotlin jar. The Kotlin side needs no change. This
+            covers sbt 1.x and 2.x and Mill 1.0. Neither the sbt plugin nor the Mill plugin is on a public registry yet.
+          </p>
+          <a href={`${base}/usage/#sbt-consumer-side`}>sbt usage</a>
+        </li>
+      </ul>
+    </section>
+
     <section aria-labelledby="libs-title">
       <h2 id="libs-title">Published libraries</h2>
       <p class="lead">Arrow and http4k called from Scala, with the sbt files that wire Kettle in.</p>
@@ -193,27 +214,6 @@ const head = [
         </Seam>
         </div>
       </div>
-    </section>
-
-    <section aria-labelledby="ways-title">
-      <h2 id="ways-title">Two ways in</h2>
-      <ul class="ways">
-        <li>
-          <h3>Gradle plugin</h3>
-          <p>
-            Add the plugin to your own Kotlin library and every build also writes the TASTy and the class patches.
-          </p>
-          <a href={`${base}/usage/`}>Gradle usage</a>
-        </li>
-        <li>
-          <h3>sbt or Mill consumer</h3>
-          <p>
-            Add one plugin line to a Scala 3 build and depend on a plain Kotlin jar. The Kotlin side needs no change. This
-            covers sbt 1.x and 2.x and Mill 1.0. Neither the sbt plugin nor the Mill plugin is on a public registry yet.
-          </p>
-          <a href={`${base}/usage/#sbt-consumer-side`}>sbt usage</a>
-        </li>
-      </ul>
     </section>
 
     <section class="e2e" aria-labelledby="e2e-title">

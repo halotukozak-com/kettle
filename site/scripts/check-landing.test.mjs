@@ -124,7 +124,7 @@ test('a Kotlin line without consumer-side coverage is shown as not tested', { sk
 
 test('the library block shows the sbt plugin and build files, not a Gradle or scala-cli file', { skip }, () => {
   const text = decode(body());
-  const block = text.slice(text.indexOf('Published libraries'), text.indexOf('Two ways in'));
+  const block = text.slice(text.indexOf('Published libraries'), text.indexOf('From build file to output'));
   assert.ok(block.includes('project/plugins.sbt') && block.includes('kettle-sbt-plugin'));
   assert.ok(block.includes('build.sbt') && block.includes('arrow-core-jvm') && block.includes('kotlin-stdlib'));
   assert.ok(!block.includes('build.gradle.kts'));
@@ -236,8 +236,8 @@ test('the landing sections come in order, with one merged derive section and one
   const headings = [...body().matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => decode(m[1]).trim());
   assert.deepEqual(headings, [
     'Write it in Kotlin, call it from Scala',
-    'Published libraries',
     'Two ways in',
+    'Published libraries',
     'From build file to output',
     'Supported versions',
     'Known limits',
@@ -403,7 +403,7 @@ test('the later feature groups sit in a closed More features disclosure and the 
   assert.ok(!/<summary>[^<]*\d/.test(inside), 'the label has no counter');
   assert.equal((inside.match(/<li class="card/g) ?? []).length, 7);
   assert.ok(inside.includes('data-run'), 'the Run buttons live inside the disclosure');
-  assert.ok(open < page.indexOf('Published libraries') && page.indexOf('Published libraries') < page.indexOf('Two ways in'), 'More features, then the libraries, then Two ways in');
+  assert.ok(open < page.indexOf('Two ways in') && page.indexOf('Two ways in') < page.indexOf('Published libraries'), 'More features, then Two ways in, then the libraries');
   assert.ok(page.lastIndexOf('class="mini"', open) > 0 && page.lastIndexOf('class="mini"', open) > page.indexOf('id="see-it-run"'), 'the disclosure follows the six pairs');
   const cta = /<section class="cta"[\s\S]*?<\/section>/.exec(page)[0];
   assert.match(cta, /Get started/);
