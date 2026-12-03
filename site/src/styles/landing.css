@@ -965,3 +965,9 @@ body {
 .panel .expressive-code .println-dim {
   opacity: 0.55;
 }
+
+.build-or {
+  margin: 1.1rem 0;
+  border: 0;
+  border-top: 1px solid var(--kettle-rule);
+}
