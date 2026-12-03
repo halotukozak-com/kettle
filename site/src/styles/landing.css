@@ -973,8 +973,8 @@ body {
 }
 
 /* Room between the Gradle example above and the Scala build example, as between the other sections. */
-.scala-build-title {
-  margin-top: 4rem;
+.landing .scala-build-title {
+  margin-top: 4.5rem;
 }
 
 /* A tooltip that shows at once on hover and on keyboard focus, instead of the browser's delayed title bubble. */
