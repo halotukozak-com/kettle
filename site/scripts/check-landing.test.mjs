@@ -56,7 +56,7 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/ContextParams.kt', 'context(logger: Logger)'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  given Logger = new Logger()'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/Suspend.kt', 'suspend fun triple(x: Int): Int = x * 3'],
-    ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '    val flow: Flow[Int] = flowOf(1, 2, 3)'],
+    ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '    val decorated: Flow[Int] = flowOf(1, 2, 3).onEach(suspend { (v: Int) =>'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy/Fixture.kt', 'data class Point(val x: Int, val y: Int)'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy/Consumer.scala', '    given Show[Point] = Show.derived'],
     ['kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/EitherSwapConsumer.scala', '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()'],
