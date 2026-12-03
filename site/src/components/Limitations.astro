@@ -5,22 +5,29 @@ import { readRepoFile } from '../lib/samples.mjs';
 // Generated from the tables of docs/guide/unsupported-constructs.md, so the list cannot drift from the guide.
 const limits = parseLimitations(readRepoFile('docs/guide/unsupported-constructs.md'));
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// Table cells are markdown: text between backticks is code, the rest is prose. Everything is escaped before it becomes markup.
+const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const inline = (text) =>
+  text
+    .split('`')
+    .map((piece, index) => (index % 2 === 1 ? `<code>${escape(piece)}</code>` : escape(piece)))
+    .join('');
 ---
 
 <ul class="limits">
   {
     limits.map(({ name, example, status, partial, why }) => {
-      const detail = status.replace(/^Partly refused[:,]?\s*(per member:\s*)?/, '').replace(/\s*\(see note\)/, '').replace(/^three specific shapes;\s*/, '').replaceAll('`', '');
-      const plain = (text) => text.replaceAll('`', '');
+      const detail = status.replace(/^Partly refused[:,]?\s*(per member:\s*)?/, '').replace(/\s*\(see note\)/, '').replace(/^three specific shapes;\s*/, '');
       return (
       <li>
         <div class="limit-head">
           <h3>{name}</h3>
           <span class={partial ? 'pill off' : 'pill stop'}>{partial ? 'Partly refused' : 'Refused'}</span>
         </div>
-        {partial && <p class="limit-status">{detail}</p>}
-        <p class="limit-why">{plain(why)}.</p>
-        {example !== 'see note' && <p class="limit-example"><code>{plain(example)}</code></p>}
+        {partial && <p class="limit-status" set:html={inline(detail)} />}
+        <p class="limit-why" set:html={`${inline(why)}.`} />
+        {example !== 'see note' && <p class="limit-example" set:html={inline(example)} />}
       </li>
       );
     })
