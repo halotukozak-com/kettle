@@ -143,7 +143,7 @@ import com.example.features.*
   println(s"applyRef(6) [built from ::square] = ${applyRef(6)}")
 
   println()
-  println("=== JVM Interop Pain Points row 7: context parameters ===")
+  println("=== Context parameters ===")
 
   // A `context(...)` function -- callable with an implicit `given` in scope.
   given Logger = new Logger()

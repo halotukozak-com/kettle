@@ -118,7 +118,7 @@ applyTwice(3, x => x + 1) = 5
 build(b => { b.append("hello "); b.append("world") }) = hello world
 applyRef(6) [built from ::square] = 36
 
-=== JVM Interop Pain Points row 7: context parameters ===
+=== Context parameters ===
 greetWithLog("Grace") = hello Grace, logger.seen = greeting Grace
 
 Done.
