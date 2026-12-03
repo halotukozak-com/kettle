@@ -115,7 +115,11 @@ class FBoundedMethodTypeParamNarrowingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("pick") }
-        method.typeParams.single().scalaErasure.shouldNotBeNull().simpleName shouldEqual NES("Serializable")
+        method.typeParams
+            .single()
+            .scalaErasure
+            .shouldNotBeNull()
+            .simpleName shouldEqual NES("Serializable")
     }
 
     @Test
