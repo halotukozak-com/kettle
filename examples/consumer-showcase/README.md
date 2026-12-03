@@ -234,7 +234,7 @@ plainly below rather than force-passed. Every proof fragment named here is a lit
     `Body.auto()` does not exist as a callable member on the derived facade at all. It is declared
     `inline fun <reified T>` on `org.http4k.format.Jackson`, in the separate `http4k-format-jackson` artifact
     (not `http4k-core`); the mapper refuses a `reified` function whose body keeps a marker a `ClassTag` cannot answer (for example
-    Jackson's `TypeReference<T>` superclass, see [`../../docs/guide/supported.md`](../../docs/guide/supported.md) and
+    Jackson's `TypeReference<T>` superclass, see [`../../docs/guide/features.md`](../../docs/guide/features.md) and
     [`../../docs/guide/unsupported-constructs.md`](../../docs/guide/unsupported-constructs.md#reified-type-parameter)),
     so `auto` never becomes a callable Scala member. Reified bodies that only need the class do derive, as a
     variant taking `using ClassTag`; the refused markers are deferred to a later `KType`-based design, not shown

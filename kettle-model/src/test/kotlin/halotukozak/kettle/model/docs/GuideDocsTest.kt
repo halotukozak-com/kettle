@@ -88,7 +88,7 @@ class GuideDocsTest {
         val summary = page(
             "unsupported-constructs.md",
         ).substringAfter("## Summary").substringBefore("## Why each construct")
-        summary shouldContain "The enum has ${UnsupportedConstruct.entries.size} categories."
+        summary shouldContain "The enum has ${UnsupportedConstruct.entries.size} categories,"
         val rows = summary.lines().filter { it.startsWith("| Refused") || it.startsWith("| Partly refused") }
         val category = Regex("`([A-Z_]+)`")
         val listed = rows.flatMap { row -> category.findAll(row).map { it.groupValues[1] }.toList() }
@@ -98,10 +98,10 @@ class GuideDocsTest {
 
     @Test
     fun `the reified lane is described the same way on every page`() {
-        val supported = page("supported.md")
-        val permanent = supported
+        val supported = page("features.md")
+        val permanent = page("unsupported-constructs.md")
             .substringAfter(
-                "## Not supported — permanent boundary",
+                "## Not supported, by design",
             ).substringBefore("## Not supported yet")
         permanent shouldNotContain "Reified"
         supported shouldContain "using ClassTag"
@@ -120,8 +120,8 @@ class GuideDocsTest {
     }
 
     @Test
-    fun `data classes are described as case classes with their generated members on both pages`() {
-        listOf(page("supported.md"), page("feature-parity.md")).forAll { text ->
+    fun `data classes are described as case classes with their generated members`() {
+        page("features.md").let { text ->
             text shouldContain "case class"
             text shouldContain "hashCode"
             text shouldContain "Mirror.Product"
@@ -130,8 +130,8 @@ class GuideDocsTest {
     }
 
     @Test
-    fun `the multiplatform sections name the JVM actual target and no fixture is gated off Kotlin 1_9`() {
-        listOf(page("supported.md"), page("feature-parity.md")).forAll { it shouldContain "JVM `actual` target only" }
+    fun `the multiplatform section names the JVM actual target and no fixture is gated off Kotlin 1_9`() {
+        page("features.md") shouldContain "JVM `actual` target only"
         fixtureNames { it["skipKotlinLines"] == "19" }
             .filter { it.startsWith("actual") || it.startsWith("expectactual") } shouldEqual emptyList()
     }
@@ -211,6 +211,6 @@ class GuideDocsTest {
         fixtureNames { it["gateKind"] == null && it["entryPoint"]?.contains("genericctor") == true }
             .filter { it.startsWith("genctor-") }
             .forAll { fixtures.resolve(it).resolve("setup.properties").readText() shouldContain "expect=success" }
-        page("supported.md") shouldContain "Generic-constructor type inference"
+        page("features.md") shouldContain "Generic-constructor type inference"
     }
 }

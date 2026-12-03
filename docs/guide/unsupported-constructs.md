@@ -2,7 +2,7 @@
 
 What Kettle refuses to translate, why, and what it would take to lift each refusal. One row per diagnostic
 category (`UnsupportedConstruct` in `kettle-model`). For the wider picture of what ships, see
-[`feature-parity.md`](feature-parity.md); for how the pipeline works, see [`overview.md`](overview.md).
+[`features.md`](features.md); for how the pipeline works, see [`overview.md`](overview.md).
 
 ## How a refusal looks
 
@@ -111,8 +111,7 @@ fixed; what Kettle can still do is derive a different method.
   ordinal switch through `$WhenMappings` for enum entries. Derived-jar mode reads the compiled bytes and refuses a function whose bytes the rewrite cannot replay,
   so it never declares a variant without a body. When plugin mode accepts a function whose bytes the rewrite
   then refuses, the post-compile pass swaps in a version of that file or class with no evidence-taking variant for
-  any of its reified functions and prints which function was refused. The plugin-mode section of
-  [`feature-parity.md`](feature-parity.md) says which of these follow from what the IR cannot show. A cast to `T?` (`as T?`, `as? T?`) and an
+  any of its reified functions and prints which function was refused. Which of these follow from what the IR cannot show is described in this section. A cast to `T?` (`as T?`, `as? T?`) and an
   is-check against `T?` (`x is T?`, `x !is T?`, a `when` branch) derive; the nullable is-check answers true for null
   and `isInstance` otherwise, as kotlinc's own inlining does. A cast or class reference to a type that mentions `T` only
   as a type argument (`as? List<T>`, `as? Array<T>`, `Array<T>::class`) leaves no marker, because kotlinc uses the
@@ -229,7 +228,7 @@ Diagnostic: `[sealed hierarchy with an unemittable child]`.
 ## 4. Value classes and suspend compounding
 
 Each feature below ships on its own; the refusals are for combinations or corners that nobody has measured
-end to end. See the value-class rows of [`feature-parity.md`](feature-parity.md) for the large supported
+end to end. See the value-class rows of [`features.md`](features.md) for the large supported
 surface and for shapes that are *unmeasured* but not refused.
 
 | Construct (`ENUM_NAME`)                                          | Kotlin that is refused                                                                    | Status today                                                                   | Why                                                                                               | Could we? | Condition                                                                 |
@@ -444,10 +443,74 @@ cannot be lifted; the others describe what the derived surface does not do today
 | Class nested in a companion | `QueryResult.Value[T]` is a nameable type but has no companion `apply` to construct it from Scala |
 | Multi-file facades on the IR path | The IR path emits one `$package` object per source file where the metadata path emits one per package |
 
+## Not supported, by design
+
+"Not supported" here means the construct exists and Kettle does not handle it. Cases that do not exist on a given
+Kotlin line or Scala version are "not applicable" instead; see [`COMPATIBILITY.md`](../COMPATIBILITY.md).
+
+| Construct | Why |
+|---|---|
+| Compiler contracts (`contract { ... }`) | source-only hint, zero runtime trace |
+| `@DslMarker` scope isolation | no implicit-receiver-scoped lambda in Scala |
+| `expect` declarations, JS/Native-aware facades | only the compiled JVM `actual` is ever read |
+| `@JvmStatic`/`@JvmName`-aware javac interop semantics | the real-bytecode *effect* (renamed JVM name, static dispatch) already derives via ordinary mechanisms; only the javac-facing *reason* for the annotation (JavaBean naming, Java overload rules) is out of scope |
+| Byte-for-bit `lazy val` reconstruction | a forwarding getter is functionally equivalent |
+| Unnamed context receivers | removed upstream, replaced by named context parameters (not applicable on the pinned line) |
+| Unsigned-arithmetic semantics (overflow/compare/div) | raw round-trip value only |
+| A consumer-side `dotc` plugin reading `@Metadata` | architecturally impossible — classpath is already fixed |
+| scala-cli-native in-process integration | no extension point; use `scala-cli export` instead |
+| Scala 2 → TASTy generation | not started — Kotlin paths ship first |
+
+## Not supported yet, could change
+
+| Construct | Why not (yet) |
+|---|---|
+| F-bounds: all-interface round trip, method level | real JVM erasure divergence between Kotlin and Scala |
+| Value class as a top-level/object property, nested-class member, or interface member | an interface's own abstract property getter is confirmed broken (real accessor is name-mangled, no forwarder reaches it); the other positions are unmeasured |
+| Default args on abstract/interface members | only concrete-member defaults ship |
+| Default-argument omission limits | `copy()` supports only trailing + one non-final drop; non-suffix subsets of the trailing run (except a defaulted function-typed last parameter, kept after each positional prefix) and over-budget signatures fall back to trailing + single-drop; erasure-colliding subsets are skipped with a diagnostic |
+| `PermittedSubclasses` attribute | captured but not consumed |
+| Nested plain-class `val` accessor naming | emits a frozen but non-matching accessor name |
+| Inner class of a generic outer, consumer path | falls back to Java interop |
+| `class X : Interface<Concrete>` as a mixin parent | latent pickler gap |
+| Function-literal-with-receiver DSL *ergonomics* | functional use ships; no matching Scala syntax |
+| `kotlin-reflect` rich surface (`.call`, `.members`) | ⚠️ needs the consumer's own `kotlin-reflect` jar |
+| Metals/BSP-visible symbols (sbt/Mill) | unverified risk, needs its own spike |
+| A true scala-cli-native wrapper | the shadow-repo approach measured as a no-go |
+| sbt 2.x | incompatible plugin cross-suffix |
+| `kettle-sbt-plugin` on Maven Central | published to a local test repo only today |
+| `.klib` as an input | needs a new front-end |
+| KMP Android (`.aar`) target | different packaging/desugaring model |
+
+## Known rough edges
+
+- **Arrow's `Result`-returning `Raise`-DSL members now work, with one named residual.** `result`/`toResult`
+  (both overloads) and `bind` (context-parameter and class-member forms) all execute on a real JVM through
+  the direct box bridge. `flatMap` is runtime-backed and co-located into one package object
+  (`EitherKt$package$`) now that Arrow's `Either.kt` and `Result.kt` toplevel `flatMap` extensions in
+  Kotlin package `arrow.core` no longer collide — no fixture yet exercises a real Scala call through the
+  merged facade for `ResultKt.flatMap` specifically. `MemoizedDeepRecursiveFunction`, `Comparison.sort`
+  (including its bounded-vararg overload), `Either`/`Option`/`Ior`, everyday usage, and the `Raise`-DSL's
+  own `Nothing`-typed package-facade members (`getValue`, the context-parameter `raise`) all work. A
+  `Nothing`-typed CLASS or INTERFACE member (including Arrow's `Raise.raise` interface member itself) still
+  has no forwarder.
+- **A Scala-constructed `Option`/`Either` value passed INTO real Kotlin code that does `is None`/`is Left`
+  (a hard JVM `instanceof`, not `equals`) does not match.** The real class is both `final` and
+  privately-constructed, so there is no forwarder-based fix available on this direction; only the reverse
+  direction (a real Kotlin function returning a singleton case, matched from Scala) is proven to work.
+- **For-comprehension over a Kettle-emitted `Either`/`Option` via a bare unqualified extension-name import**
+  (`import arrow.core.flatMap`) hits a cross-file same-name-extension ambiguity (real Arrow declares
+  `flatMap`/`map` as top-level extensions across multiple files) on the `3.3.9` floor leg — not because the
+  underlying `.map`/`.flatMap` members are unrepresentable (calling them as genuine instance members, e.g.
+  `Either.mapLeft`, works fine), only the bare-extension-import form is affected.
+- **`http4k-format-jackson`'s non-inline JSON path.** Fixed — a Kotlin companion referenced by its own name
+  (`Body.Companion`, `WsMessage.Companion`) now resolves in both type and value position.
+- **A stale local derived-jar cache can hide an already-landed fix.** Clear `~/.kettle/consumer-cache` if a
+  fix doesn't seem to show up.
+
 ## Related, not refused
 
-Some limits never produce one of these diagnostics. They live in
-[`feature-parity.md`](feature-parity.md): the Deferred table (unmeasured value-class positions, remaining
-default-argument limits), the permanent-boundary table (contracts, `@DslMarker`, `expect` declarations), and
-the known-gaps list (for example a `Nothing`-typed class member and an extension property with context parameters, which the
+Some limits never produce one of these diagnostics. They are in the
+[Not supported, by design](#not-supported-by-design) and [Not supported yet](#not-supported-yet-could-change) tables
+and the [known rough edges](#known-rough-edges) above (for example a `Nothing`-typed class member and an extension property with context parameters, which the
 metadata front end skips with its own diagnostic).

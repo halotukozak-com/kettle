@@ -10,7 +10,7 @@ line; the rest of the module still derives. On the author-side compiler plugin t
 `WARNING`, on the consumer-side path it lands in the `mapperUnsupported` list of the derivation result.
 [`unsupported-constructs.md`](unsupported-constructs.md) shows the exact line for each category, explains how to
 read the bracketed tail, and says what each refusal would take to lift. The wider status per construct is in
-[`feature-parity.md`](feature-parity.md).
+[`features.md`](features.md) and [`unsupported-constructs.md`](unsupported-constructs.md).
 
 ## Which dependencies Kettle would substitute
 
@@ -31,6 +31,6 @@ by sbt and Mill; Gradle keeps derived jars in its own transform cache.
 
 ## Known rough edges
 
-[`supported.md`](supported.md#known-rough-edges) lists the rough edges known today: Arrow `Raise`-DSL members,
+[`unsupported-constructs.md`](unsupported-constructs.md#known-rough-edges) lists the rough edges known today: Arrow `Raise`-DSL members,
 Scala-constructed `Option` and `Either` values passed into Kotlin code that tests `is None` or `is Left`, and
 for-comprehensions over a bare extension-name import.

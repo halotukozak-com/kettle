@@ -5,7 +5,7 @@ people who work on Kettle itself. [`COMPATIBILITY.md`](COMPATIBILITY.md) belongs
 
 ## User guide
 
-- [`guide/supported.md`](guide/supported.md) — what Kettle supports, at a glance.
+- [`guide/features.md`](guide/features.md) — what Kettle supports, fully or in part.
 - [`guide/overview.md`](guide/overview.md) — how Kettle turns a Kotlin JVM library into TASTy a Scala 3 compiler
   reads natively: the problem, the modules and the generation paths.
 - [`guide/usage.md`](guide/usage.md) — a practical adoption guide, one subsection per build tool that has a working
@@ -14,8 +14,6 @@ people who work on Kettle itself. [`COMPATIBILITY.md`](COMPATIBILITY.md) belongs
   repository.
 - [`guide/troubleshooting.md`](guide/troubleshooting.md) — what a refusal looks like, the `kettleDoctor` task and the
   known rough edges.
-- [`guide/feature-parity.md`](guide/feature-parity.md) — what Kettle supports today, what is deferred and what is a
-  permanent boundary.
 - [`guide/unsupported-constructs.md`](guide/unsupported-constructs.md) — what Kettle refuses to translate, why, and
   what it would take to lift each refusal.
 - [`COMPATIBILITY.md`](COMPATIBILITY.md) — which Kotlin and Scala 3 versions are tested.

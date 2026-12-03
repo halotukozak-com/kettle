@@ -3,7 +3,7 @@
 A practical adoption guide — one subsection per build tool that currently has a working delivery path. Every
 snippet below is copied from a real, tested fixture (never invented), with its source file named so you can
 verify it yourself. See [`overview.md`](overview.md) for why each mechanism looks the way it does, and
-[`feature-parity.md`](feature-parity.md) for what is validated versus deferred versus not started.
+[`features.md`](features.md) for what is supported and [`unsupported-constructs.md`](unsupported-constructs.md) for what is not.
 
 **What works today:** Gradle, author-side (a Kotlin library you build with Kettle in its own project).
 Gradle, consumer-side (a Scala 3 project depends on someone else's already-published, plain Kotlin jar).
@@ -11,8 +11,7 @@ sbt, consumer-side and Mill, consumer-side (the same, via sbt or Mill instead of
 documented and proven manual redirect through sbt or Mill (see the last section).
 
 **What does not exist yet:** automatic, in-process scala-cli integration — this will never exist, and the
-architectural reason is given below. See `feature-parity.md` for the exact requirement IDs and gate
-evidence behind every claim below.
+architectural reason is given below. See [`features.md`](features.md) for what is supported.
 
 ---
 
@@ -43,7 +42,7 @@ can depend on directly.
 
 **What a Scala 3 consumer sees**, once they add your jar as a plain dependency: real case classes with
 `copy`/`unapply`, exhaustive `match` over sealed hierarchies, extension-method dot-syntax, named/default
-arguments, `object`/companion linkage — see [`feature-parity.md`](feature-parity.md) for the full construct
+arguments, `object`/companion linkage — see [`features.md`](features.md) for the full construct
 table. No configuration or plugin is required on the *consumer's* side for this path — the TASTy is baked
 into the jar you publish.
 
@@ -155,7 +154,7 @@ currently in progress.
 **Distribution note:** `kettle-sbt-plugin` is not yet published to Maven Central or any public sbt plugin
 registry — today it exists only in the project's own local test repository. This is a packaging/distribution
 gap, not a functional one; the plugin itself is proven working end-to-end against real published Arrow (see
-`feature-parity.md`).
+`features.md`).
 
 ## Mill, consumer-side
 
@@ -192,7 +191,7 @@ is a `.dest`-rooted `PathRef`, so Mill's own task cache makes a second consecuti
 
 **Distribution note:** like `kettle-sbt-plugin`, `kettle-mill-plugin` is not yet published to Maven Central
 or any public registry — today it exists only in the project's own local test repository. A
-packaging/distribution gap, not a functional one (see `feature-parity.md`).
+packaging/distribution gap, not a functional one (see [`features.md`](features.md)).
 
 ## scala-cli — no automatic integration, ever
 

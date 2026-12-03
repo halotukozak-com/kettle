@@ -206,7 +206,7 @@ object BodyModeDemo:
  *  `statusLens`/`lensProof` below exercise it for real. The `/events/{id}` route extracts through a real
  *  typed `Path` lens too -- `idLens`/`pathLensProof` below exercise it for real.
  *  `Body.auto()` is not used: it is excluded from the derived facade entirely by Kettle's own
- *  `REIFIED_TYPE_PARAMETER` mapper refusal (see `docs/guide/feature-parity.md`) -- a permanent Kotlin
+ *  `REIFIED_TYPE_PARAMETER` mapper refusal (see `docs/guide/unsupported-constructs.md`) -- a permanent Kotlin
  *  inline/reified language boundary, not a Kettle engine gap (see the comment above `router` below for the
  *  full disposition). This file still never references http4k's own catch-all wildcard-matching route type
  *  either: that type compiles, but still fails at real JVM execution time with its own separate, unrelated,
@@ -240,7 +240,7 @@ object EventApi:
 
   // `Body.auto()` does not exist as a callable member on the derived facade at all: Kettle's own existing
   // `REIFIED_TYPE_PARAMETER` mapper refusal (`KotlinToScala3Mapper.kt`'s `KFunctionDecl.map`; see
-  // `docs/guide/feature-parity.md`) excludes any function carrying a `reified` type parameter before any other
+  // `docs/guide/unsupported-constructs.md`) excludes any function carrying a `reified` type parameter before any other
   // mapping step -- compile-time exclusion, not a runtime `Intrinsics.needClassReification()` throw, but a
   // permanent Kotlin inline/reified language boundary either way, not a Kettle engine gap. The `json(...)`
   // overload-group any-candidate-completion crash is fixed and proven end to end against the real jars.

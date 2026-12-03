@@ -7,7 +7,7 @@ The internals of the shared pipeline, caching and classpath substitution are in
 [`../contributing/architecture.md`](../contributing/architecture.md).
 
 See also: [`../../README.md`](../../README.md) (overview), [`modules.md`](../contributing/modules.md) (module-by-module reference),
-[`usage.md`](usage.md) (adoption guide), [`feature-parity.md`](feature-parity.md) (status table),
+[`usage.md`](usage.md) (adoption guide), [`features.md`](features.md) (what is supported),
 [`tasty-version-target.md`](../contributing/tasty-version-target.md), [`version-configuration.md`](../contributing/version-configuration.md).
 
 ## The problem

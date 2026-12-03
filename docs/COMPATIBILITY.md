@@ -144,10 +144,10 @@ What a Scala 3 consumer can do today, on either path: construct and pattern-matc
 dot-syntax; call top-level functions and properties with no wrapper class; use declaration-site variance, named and
 default arguments, operator overloading, companion factory patterns, delegated and mutable properties, `internal`
 visibility, context parameters, `fun interface`/SAM conversion, and function-typed parameters and returns. The
-per-construct tables are in [`guide/supported.md`](guide/supported.md) and
-[`guide/feature-parity.md`](guide/feature-parity.md).
+per-construct tables are in [`guide/features.md`](guide/features.md) and
+[`guide/unsupported-constructs.md`](guide/unsupported-constructs.md).
 
-What it cannot do yet is listed in [`guide/feature-parity.md`](guide/feature-parity.md).
+What it cannot do yet is listed in [`guide/unsupported-constructs.md`](guide/unsupported-constructs.md).
 [`ARROW-COVERAGE-BASELINE.md`](../kettle-compiler-plugin/src/test/resources/arrow-baseline/ARROW-COVERAGE-BASELINE.md) is the
 measured, per-construct list for the pinned Arrow subset (a ratcheted regression test, not only documentation).
 

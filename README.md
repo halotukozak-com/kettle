@@ -88,14 +88,13 @@ Scala column and the meaning of each cell are in [COMPATIBILITY](docs/COMPATIBIL
 
 Kettle is under active development. Both delivery paths are implemented and validated against real published
 libraries, including Arrow ([details](docs/COMPATIBILITY.md#real-world-validation)). It does not translate every
-Kotlin construct: unsupported ones are refused with a diagnostic. The tables of what works, what is deferred and
-what is a permanent boundary are in [feature parity](docs/guide/feature-parity.md), and each refusal is explained in
-[unsupported constructs](docs/guide/unsupported-constructs.md).
+Kotlin construct: unsupported ones are refused with a diagnostic. What works is listed in [features](docs/guide/features.md); what does not, and why, is in
+[unsupported features](docs/guide/unsupported-constructs.md).
 
 ## Links
 
 - [Documentation index](docs/README.md)
-- [What is supported, at a glance](docs/guide/supported.md)
+- [Features](docs/guide/features.md)
 - [Usage guide](docs/guide/usage.md)
 - [How it works](docs/guide/overview.md)
 - [Modules](docs/contributing/modules.md)
