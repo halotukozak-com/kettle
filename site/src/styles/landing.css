@@ -976,3 +976,40 @@ body {
 .scala-build-title {
   margin-top: 4rem;
 }
+
+/* A tooltip that shows at once on hover and on keyboard focus, instead of the browser's delayed title bubble. */
+.landing abbr.tip {
+  position: relative;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+  cursor: help;
+}
+
+.landing abbr.tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.5rem);
+  z-index: 10;
+  width: max-content;
+  max-width: 16rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.5rem;
+  background: #14111a;
+  color: #e9e6f0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 0.25rem);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  pointer-events: none;
+}
+
+.landing abbr.tip:hover::after,
+.landing abbr.tip:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}

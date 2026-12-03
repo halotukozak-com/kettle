@@ -272,7 +272,7 @@ test('there is no "More language features" heading and the feature cards follow 
 test('the hero states the general promise and not the old data class line', { skip }, () => {
   const text = decode(body());
   assert.ok(text.includes('Call Kotlin from Scala 3 without wrappers or rewrites. Kettle writes the TASTy and .class patches for your Kotlin library, and scalac reads them as if the code were Scala.'));
-  assert.match(html(), /<abbr title="Typed Abstract Syntax Trees, the Scala 3 compiler's tree format">TASTy<\/abbr>/);
+  assert.match(html(), /<abbr class="tip"[^>]*data-tip="Typed Abstract Syntax Trees, the Scala 3 compiler(&#39;|')s tree format"[^>]*>TASTy<\/abbr>/);
   assert.ok(!text.includes('a Kotlin data class is a case class'));
 });
 
