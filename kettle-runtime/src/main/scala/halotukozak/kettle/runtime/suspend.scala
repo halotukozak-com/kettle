@@ -21,7 +21,8 @@ type SuspendFunction[T, R] =
 
 def suspend[T, R](block: T => Suspend[R]): SuspendFunction[T, R] =
   new kotlin.jvm.functions.Function2[T, Continuation[R], Object]:
-    override def invoke(value: T, continuation: Continuation[R]): Object = block(value)(using continuation).asInstanceOf[Object]
+    override def invoke(value: T, continuation: Continuation[R]): Object =
+      block(value)(using continuation).asInstanceOf[Object]
   .asInstanceOf[SuspendFunction[T, R]]
 
 // The same bridge as [suspend], for a two-value-parameter suspend lambda (FlowKt.scan/runningFold's

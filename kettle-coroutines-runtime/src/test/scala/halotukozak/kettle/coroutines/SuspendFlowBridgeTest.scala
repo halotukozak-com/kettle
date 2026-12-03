@@ -2,7 +2,7 @@ package halotukozak.kettle.coroutines
 
 import halotukozak.kettle.runtime.*
 import kotlin.coroutines.Continuation
-import kotlinx.coroutines.flow.{Flow, FlowCollector, FlowKt, flowOf, onEach}
+import kotlinx.coroutines.flow.{flowOf, onEach, Flow, FlowCollector, FlowKt}
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
