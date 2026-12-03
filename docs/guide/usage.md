@@ -372,3 +372,50 @@ cd examples/consumer-showcase
 
 Its README also records what the exercise found — which constructs work for real today, and which are still
 residual — kept current with the example itself rather than restated here.
+
+## Configuration
+
+Most builds need no settings: the Gradle plugins and the sbt and Mill integrations work with their defaults. These two apply to
+the consumer-side sbt plugin and the Mill module. The Gradle plugins have no equivalent: the author-side plugin has no
+configuration block, and the consumer-side plugin keeps derived jars in Gradle's own transform cache.
+
+| Name | What it controls | Default | Where it applies |
+|---|---|---|---|
+| `kettleCacheRoot` setting, `KETTLE_CACHE_DIR` environment variable, `-Dkettle.cache.dir` system property | the directory of the on-disk `DerivedJarCache` that holds derived jars | `<user.home>/.kettle/consumer-cache` | sbt (`kettleCacheRoot` setting), Mill (`kettleCacheRoot` on the module) |
+| `kettleToolRepo` setting, `KETTLE_TOOL_REPO` environment variable, `-Dkettle.tool.repo` system property | the repository URL the `kettle-consumer` tool artifact resolves from; an empty value adds no repository | a default built into the plugin (`KettleBuildInfo.defaultToolRepo`) | sbt (`kettleToolRepo` setting), Mill (`kettleToolRepo` on the module) |
+
+The value comes from the environment variable if it is set, otherwise from the system property, otherwise from the default.
+
+The Kotlin and Scala 3 versions are your own: Kettle reads the Kotlin jars on your classpath and the Scala 3 version your build
+already uses. Which combinations are tested is in [`COMPATIBILITY.md`](../COMPATIBILITY.md).
+
+## Troubleshooting
+
+### A declaration is missing from the Scala side
+
+Kettle refuses a construct it cannot translate by leaving that one declaration out and reporting a located line; the rest of the
+module still derives. On the author-side compiler plugin the report is a compiler `WARNING`, on the consumer-side path it lands in
+the `mapperUnsupported` list of the derivation result. [`unsupported-constructs.md`](unsupported-constructs.md) shows the exact
+line for each category, explains how to read the bracketed tail, and says what each refusal would take to lift.
+
+### Which dependencies Kettle would substitute
+
+`kettleDoctor` prints, for the compile and runtime classpaths, which dependencies Kettle would substitute and which it would skip,
+and why. It is read-only: it never derives anything.
+
+| Build tool | Command | Applies to |
+|---|---|---|
+| Gradle | `./gradlew kettleDoctor` | projects with `com.halotukozak.kettle.consumer` applied |
+| sbt | `sbt kettleDoctor` | projects with the sbt plugin |
+| Mill | `mill <module>.kettleDoctor` | modules that mix in `KettleModule` |
+
+### A fix does not seem to show up
+
+A stale local derived-jar cache can hide a fix that has already landed. Clear `~/.kettle/consumer-cache` (or the directory set by
+`kettleCacheRoot`) and build again. This cache is used by sbt and Mill; Gradle keeps derived jars in its own transform cache.
+
+### Known rough edges
+
+[`unsupported-constructs.md`](unsupported-constructs.md#known-rough-edges) lists the rough edges known today: Arrow `Raise`-DSL
+members, Scala-constructed `Option` and `Either` values passed into Kotlin code that tests `is None` or `is Left`, and
+for-comprehensions over a bare extension-name import.

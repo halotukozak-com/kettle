@@ -91,16 +91,26 @@ libraries, including Arrow ([details](docs/COMPATIBILITY.md#real-world-validatio
 Kotlin construct: unsupported ones are refused with a diagnostic. What works is listed in [features](docs/guide/features.md); what does not, and why, is in
 [unsupported features](docs/guide/unsupported-constructs.md).
 
-## Links
+## Documentation
 
-- [Documentation index](docs/README.md)
-- [Features](docs/guide/features.md)
-- [Usage guide](docs/guide/usage.md)
-- [How it works](docs/guide/overview.md)
-- [Modules](docs/contributing/modules.md)
-- [CI](docs/contributing/ci.md)
-- [Compatibility](docs/COMPATIBILITY.md)
-- [Refusals](docs/guide/unsupported-constructs.md)
+User guide:
+
+- [Features](docs/guide/features.md): what Kettle supports, fully or in part.
+- [Unsupported features](docs/guide/unsupported-constructs.md): what Kettle refuses to translate, why, and what it would take to lift each refusal.
+- [How it works](docs/guide/overview.md): how Kettle turns a Kotlin JVM library into TASTy a Scala 3 compiler reads natively.
+- [Usage](docs/guide/usage.md): adoption guide per build tool, plus configuration and troubleshooting.
+- [Runtime](docs/guide/runtime.md): the three small Scala artifacts some Kotlin features need on the classpath.
+- [Compatibility](docs/COMPATIBILITY.md): which Kotlin and Scala 3 versions are tested.
+
+For contributors:
+
+- [Architecture](docs/contributing/architecture.md): the pipeline stage by stage, caching and classpath substitution.
+- [Modules](docs/contributing/modules.md): every module, its responsibility and its dependency rules.
+- [Publishing](docs/contributing/publishing.md): the Maven coordinates of every artifact and plugin.
+- [CI](docs/contributing/ci.md): what the workflow runs and when.
+- [Test pins](docs/contributing/test-pins.md): tests that lock behaviour which is not the target.
+- [TASTy version target](docs/contributing/tasty-version-target.md): the TASTy version Kettle emits.
+- [Version configuration](docs/contributing/version-configuration.md): the Kotlin and Scala 3 versions the repository builds against.
 - [Showcase examples](examples/feature-showcase/README.md)
 
 Licensed under Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
