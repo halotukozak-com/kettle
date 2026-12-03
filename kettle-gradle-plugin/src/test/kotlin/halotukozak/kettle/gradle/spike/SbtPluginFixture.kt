@@ -23,6 +23,10 @@ object SbtPluginFixture {
     const val CROSS_SUFFIX = "_2.12_1.0"
     const val VERSION = "0.1.0-SNAPSHOT"
     const val SBT_1X = "1.10.7"
+    const val SBT_2X = "2.0.4"
+
+    /** sbt 2.x cross-version suffix: Scala 3 plugins publish as `_sbt2_3`. */
+    const val CROSS_SUFFIX_SBT2 = "_sbt2_3"
 
     /** `com.halotukozak:kettle-sbt-plugin_2.12_1.0:0.1.0-SNAPSHOT` -- the published, cross-versioned coordinate. */
     val publishedCoordinate: String get() = "$ORG:$NAME$CROSS_SUFFIX:$VERSION"
@@ -35,6 +39,9 @@ object SbtPluginFixture {
 
     @Volatile
     private var published: Path? = null
+
+    @Volatile
+    private var publishedSbt2: Path? = null
 
     /**
      * Runs a real `sbt publish` against the REAL [pluginDir]. Idempotent per JVM but ALWAYS publishes on
@@ -58,6 +65,24 @@ object SbtPluginFixture {
                 timeoutMinutes = 20,
             ).requireSuccess("sbt publish of the real kettle-sbt-plugin module")
         published = repo
+        return repo
+    }
+
+    /** Same as [publishOnce], but publishes the sbt 2.x artifacts (`_sbt2_3`) with an sbt [SBT_2X] launch. */
+    @Synchronized
+    fun publishOnceSbt2(): Path {
+        publishedSbt2?.let { return it }
+        val repo = kettleBuildDir().resolve("kettle-test-repo")
+        val isolation = ExternalLauncher.isolationRoot(kettleBuildDir().resolve("kettle-sbt2-isolation"))
+        ExternalLauncher
+            .runSbt(
+                projectDir = pluginDir(),
+                isolation = isolation,
+                commands = ["publish"],
+                timeoutMinutes = 20,
+                sbtVersion = SBT_2X,
+            ).requireSuccess("sbt $SBT_2X publish of the real kettle-sbt-plugin module")
+        publishedSbt2 = repo
         return repo
     }
 
@@ -124,8 +149,9 @@ object SbtPluginFixture {
         extraPluginsSbtLines: String = "",
         buildSbtBody: String,
         extraSourceFiles: Map<String, String> = emptyMap(),
+        sbtVersion: String = SBT_1X,
     ): Path {
-        writeFile(projectDir.resolve("project/build.properties"), "sbt.version=$SBT_1X\n")
+        writeFile(projectDir.resolve("project/build.properties"), "sbt.version=$sbtVersion\n")
         val pluginsSbt = buildString {
             appendLine("""resolvers += "kettle-plugin-repo" at "${pluginRepo.toUri()}"""")
             appendLine("""addSbtPlugin("$ORG" % "$NAME" % "$VERSION")""")
@@ -156,6 +182,7 @@ object SbtPluginFixture {
         scalaVersion: String,
         kotlinVersion: String,
         extraPluginsSbtLines: String = "",
+        sbtVersion: String = SBT_1X,
     ): Path {
         val transformSource = """
             package kettle.consumer.transform
@@ -193,6 +220,7 @@ object SbtPluginFixture {
             extraSourceFiles = mapOf(
                 "src/main/scala/kettle/consumer/transform/TransformConsumer.scala" to transformSource,
             ),
+            sbtVersion = sbtVersion,
         )
     }
 

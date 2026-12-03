@@ -132,7 +132,7 @@ rather than reimplementing per build tool. Two pieces:
 - `KotlinJarClassifier` — `carriesKotlinMetadata(File)` / `isKotlinRuntimeJar(File)`, a verbatim hoist of
   what previously lived, duplicated risk included, inside `kettle-gradle-plugin`'s transform.
 - `DerivedJarCache` — the on-disk `(jarContentHash, kettleVersion, scalaVersion) → derivedJarPath` cache
-  format, for build tools that lack their own native content-hash task cache (sbt 1.x today; scala-cli
+  format, for build tools that lack their own native content-hash task cache (sbt 1.x and 2.x today; scala-cli
   potentially later). The Gradle delivery layer does **not** use this — it keeps its own, already-superior
   `@CacheableTransform`-based cache; there was no extractable duplicate cache-key logic to replace there.
 
@@ -246,13 +246,14 @@ never reaches this plugin's own meta-build classpath.
 
 **Not in `settings.gradle.kts`.** This is deliberate, not an oversight: an sbt plugin publishes under sbt's
 own Ivy cross-version convention (a `_2.12_1.0`-style suffix — sbt 1.x plugins compile against Scala 2.12
-regardless of the *consumer* project's own Scala version), which has no Gradle-buildable equivalent. It is built and published only with the real `sbt` launcher
+regardless of the *consumer* project's own Scala version — and `_sbt2_3` for sbt 2.x, which compiles plugins
+against Scala 3), which has no Gradle-buildable equivalent. It is built and published only with the real `sbt` launcher
 (`kettle-sbt-plugin/build.sbt`'s own `publish`/`publishTo`), currently to the same local
 `build/kettle-test-repo` the Gradle modules publish into — **not yet to Maven Central or an sbt plugin
 registry** (an explicitly deferred distribution concern, not a delivery-correctness gap — see
-`feature-parity.md`). `kettleVersion` in `build.sbt` is a hand-maintained literal kept in sync with the root
-Gradle build's own `version` — there is no automated single source of truth across the Gradle/sbt boundary
-today.
+`feature-parity.md`). The snapshot version in `build.sbt` is a hand-maintained literal kept in sync with the root
+Gradle build's own `version` (a release replaces it with `-DreleaseVersion`) — there is no automated single
+source of truth across the Gradle/sbt boundary today.
 
 ## `kettle-mill-plugin`
 
@@ -272,12 +273,12 @@ coordinate resolved at derivation time, never a build dependency of the plugin i
 **Not in `settings.gradle.kts`.** This repo's Gradle build has no Scala-compilation support, and a Mill
 plugin publishes under Mill's own cross-version convention — one suffix per Mill major line
 (`platformSuffix = "_mill1"`) plus the Scala binary suffix, so the published artifact is
-`kettle-mill-plugin_mill1_3`. It is built and published only with a real self-bootstrapped Mill 1.0.6
+`kettle-mill-plugin_mill1_3`. It is built and published only with a real self-bootstrapped Mill 1.1.10
 launcher (`kettle-mill-plugin/build.mill`), currently into the same local `build/kettle-test-repo` the
 Gradle modules publish to — **not yet to Maven Central or any public registry** (a distribution gap, not a
-delivery-correctness one — see `feature-parity.md`). `kettleVersion` in `build.mill` is a hand-maintained
-literal kept in sync with the root Gradle build's own `version`; there is no automated single source of
-truth across the Gradle/Mill boundary.
+delivery-correctness one — see `feature-parity.md`). `snapshotVersion` in `build.mill` is a hand-maintained
+literal kept in sync with the root Gradle build's own `version` (a release replaces it with
+`-DreleaseVersion`); there is no automated single source of truth across the Gradle/Mill boundary.
 
 The published coordinates of every module and both plugins are listed in [`publishing.md`](publishing.md).
 

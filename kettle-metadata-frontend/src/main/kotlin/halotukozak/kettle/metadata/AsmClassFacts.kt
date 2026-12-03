@@ -9,6 +9,7 @@ import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.toNonEmptyOrNull
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
 import org.objectweb.asm.signature.SignatureReader
 import org.objectweb.asm.signature.SignatureVisitor
 import org.objectweb.asm.tree.AbstractInsnNode
@@ -21,6 +22,7 @@ import org.objectweb.asm.tree.LdcInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.MethodNode
 import org.objectweb.asm.tree.TypeInsnNode
+import org.objectweb.asm.tree.VarInsnNode
 
 /**
  * The one place this module reads a JVM-level fact that `@Metadata` genuinely does not carry: `SourceFile`,
@@ -79,7 +81,7 @@ internal object AsmClassFacts {
 
     /**
      * Whether every `reifiedOperationMarker` in the host method [jvmName]`[descriptor]` is an is-check, as-cast
-     * or class-literal marker (kinds 3, 1, 4) and uses no `invokedynamic` other than string concatenation, in the
+     * or class-literal marker (kinds 3, 1, 4) and uses no `invokedynamic` other than string concatenation and a `typeSwitch` over classes, in the
      * host and in every `$default` sibling; `false` when the method is not in the class.
      *
      * A class of the host's own that the host instantiates (a regenerated object or crossinline lambda) must be
@@ -100,11 +102,12 @@ internal object AsmClassFacts {
             node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
                 ?: return false
         val variants = node.methods.filter { it.name == "$jvmName\$default" }
-        return (listOf(host) + variants).all { method ->
+        val methods = listOf(host) + variants
+        return methods.all { method ->
             method.instructions.all { insn ->
                 insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes)
             }
-        } && host.suspendCallsOnlyInTailPosition()
+        } && (!host.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || methods.all { it.suspendCallsOnlyInTailPosition() })
     }
 
     /**
@@ -154,15 +157,40 @@ internal object AsmClassFacts {
 
     /**
      * A suspend host is rewritable only when it has no state machine: an `inline` suspend function compiles to a
-     * plain body, so a suspend call whose result is used again would carry `COROUTINE_SUSPENDED` into the code
-     * after it. At most one call that takes the trailing `Continuation` is accepted, and it must be followed by
-     * `areturn` (inline markers aside), as in a function that forwards to another suspend function.
+     * plain body that the variant replays with its own `Continuation`. That is sound when every suspension point (a
+     * call taking the trailing `Continuation`, or a call kotlinc brackets with the before-suspend inline marker)
+     * passes the host's own, never reassigned `Continuation`, returns its result straight away, so a
+     * `COROUTINE_SUSPENDED` goes up unchanged and the callee later resumes the caller with the host's own result,
+     * and lies outside every `try` range, whose handler a failure delivered on resumption would bypass.
      */
     private fun MethodNode.suspendCallsOnlyInTailPosition(): Boolean {
-        if (!desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)) return true
-        val calls = instructions.filterIsInstance<MethodInsnNode>().filter { it.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) }
-        return calls.size <= 1 && calls.all { it.nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.ARETURN }
+        val continuationSlot = continuationSlot()
+        val suspensionPoints = instructions.filterIsInstance<MethodInsnNode>().filter { it.isSuspensionPoint() }
+        if (suspensionPoints.isEmpty()) return true
+        val guarded = tryCatchBlocks.map { instructions.indexOf(it.start) until instructions.indexOf(it.end) }
+        val continuationReassigned = instructions.any {
+            it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
+        }
+        return !continuationReassigned && suspensionPoints.all { call ->
+            val index = instructions.indexOf(call)
+            call.nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.ARETURN &&
+                call.previousRealInsnSkippingInlineMarkers().let {
+                    it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
+                } &&
+                guarded.none { index in it }
+        }
     }
+
+    /** The local slot of the last `Continuation` parameter, which a `$default` sibling follows with its mask. */
+    private fun MethodNode.continuationSlot(): Int {
+        val arguments = Type.getArgumentTypes(desc)
+        val leading = if (access and Opcodes.ACC_STATIC == 0) 1 else 0
+        val continuation = arguments.indexOfLast { it.descriptor == CONTINUATION_DESCRIPTOR }
+        return leading + arguments.take(continuation).sumOf { it.size }
+    }
+
+    private fun MethodInsnNode.isSuspensionPoint(): Boolean =
+        desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || previousRealInsn().isInlineMarkerCall(BEFORE_SUSPEND_MARKER)
 
     private fun MethodInsnNode.nextRealInsnSkippingInlineMarkers(): AbstractInsnNode? {
         var next = this.next
@@ -172,8 +200,7 @@ internal object AsmClassFacts {
 
                 next is MethodInsnNode && next.owner == INLINE_MARKER -> next = next.next
 
-                (next is InsnNode && next.opcode in Opcodes.ICONST_0..Opcodes.ICONST_5) ||
-                    (next is IntInsnNode && next.opcode == Opcodes.BIPUSH) ->
+                next.isMarkerArgument() ->
                     if (next.next.isInlineMarkerCall()) next = next.next else return next
 
                 else -> return next
@@ -181,6 +208,22 @@ internal object AsmClassFacts {
         }
         return null
     }
+
+    private fun MethodInsnNode.previousRealInsnSkippingInlineMarkers(): AbstractInsnNode? {
+        var previous = previousRealInsn()
+        while (previous is MethodInsnNode && previous.owner == INLINE_MARKER) {
+            val argument = previous.previousRealInsn()
+            previous = if (argument?.isMarkerArgument() == true) argument.previousRealInsn() else return argument
+        }
+        return previous
+    }
+
+    private fun AbstractInsnNode.isMarkerArgument(): Boolean =
+        (this is InsnNode && opcode in Opcodes.ICONST_0..Opcodes.ICONST_5) ||
+            (this is IntInsnNode && opcode == Opcodes.BIPUSH)
+
+    private fun AbstractInsnNode?.isInlineMarkerCall(kind: Int): Boolean =
+        isInlineMarkerCall() && this?.previousRealInsn().let { it is InsnNode && it.opcode == Opcodes.ICONST_0 + kind }
 
     private fun AbstractInsnNode?.isInlineMarkerCall(): Boolean = this is MethodInsnNode && owner == INLINE_MARKER
 
@@ -197,7 +240,7 @@ internal object AsmClassFacts {
         classBytes: (JvmInternalName) -> ByteArray?,
     ): Boolean = when (this) {
         is InvokeDynamicInsnNode -> {
-            isStringConcat()
+            isReplayable()
         }
 
         is TypeInsnNode -> {
@@ -304,8 +347,15 @@ internal object AsmClassFacts {
         return visitor.found
     }
 
-    private fun InvokeDynamicInsnNode.isStringConcat(): Boolean =
-        bsm.owner == STRING_CONCAT_FACTORY && bsmArgs.all { it is String || it is Int }
+    /**
+     * A string concatenation, or the `typeSwitch` over class labels kotlinc emits for a `when` with several `is`
+     * branches on a Java 21+ target.
+     */
+    private fun InvokeDynamicInsnNode.isReplayable(): Boolean = when (bsm.owner) {
+        STRING_CONCAT_FACTORY -> bsmArgs.all { it is String || it is Int }
+        SWITCH_BOOTSTRAPS -> bsm.name == TYPE_SWITCH && bsmArgs.all { it is Type && it.sort == Type.OBJECT }
+        else -> false
+    }
 
     private fun MethodInsnNode.isReifiedMarker(): Boolean = owner == INTRINSICS && name == REIFIED_MARKER
 
@@ -339,8 +389,12 @@ internal object AsmClassFacts {
 
     private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
     private const val STRING_CONCAT_FACTORY = "java/lang/invoke/StringConcatFactory"
+    private const val SWITCH_BOOTSTRAPS = "java/lang/runtime/SwitchBootstraps"
+    private const val TYPE_SWITCH = "typeSwitch"
     private const val REIFIED_MARKER = "reifiedOperationMarker"
     private const val INLINE_MARKER = "kotlin/jvm/internal/InlineMarker"
+    private const val BEFORE_SUSPEND_MARKER = 0
+    private const val CONTINUATION_DESCRIPTOR = "Lkotlin/coroutines/Continuation;"
     private const val SUSPEND_DESCRIPTOR_TAIL = "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
     private const val INSTANCE_FIELD = "INSTANCE"
     private const val NEED_CLASS_REIFICATION = "needClassReification"

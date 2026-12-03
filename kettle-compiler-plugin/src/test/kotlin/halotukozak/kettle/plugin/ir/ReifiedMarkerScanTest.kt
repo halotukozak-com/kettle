@@ -1,0 +1,577 @@
+package halotukozak.kettle.plugin.ir
+
+import halotukozak.kettle.plugin.support.KettleCompilation
+import io.kotest.assertions.withClue
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
+import org.jetbrains.kotlin.ir.declarations.IrClass
+import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.junit.jupiter.api.Test
+
+class ReifiedMarkerScanTest {
+    private data class Verdict(val holdsMarker: Boolean?, val simple: Boolean)
+
+    /** The verdicts are read inside the IR callback: lowering rewrites the bodies once generation returns. */
+    private fun verdicts(source: String): Map<String, Verdict> {
+        var captured: Map<String, Verdict>? = null
+        val _ = KettleCompilation.compile(
+            "Reified.kt" to source.trimIndent(),
+            onIrModule = { module -> captured = module.reifiedFunctions() },
+        )
+        return withClue("onIrModule never fired") { captured.shouldNotBeNull() }
+    }
+
+    private data class TypeOfVerdict(val simple: Boolean, val typeOfNames: List<String>)
+
+    private fun typeOfNames(source: String): Map<String, TypeOfVerdict> {
+        var captured: Map<String, TypeOfVerdict>? = null
+        val _ = KettleCompilation.compile(
+            "Reified.kt" to source.trimIndent(),
+            onIrModule = { module ->
+                captured = module.reifiedFunctionDecls().associate { function ->
+                    function.name.asString() to TypeOfVerdict(
+                        function.reifiedMarkersAreSimple,
+                        function.reifiedTypeOfParameterNames.map { it.toString() },
+                    )
+                }
+            },
+        )
+        return withClue("onIrModule never fired") { captured.shouldNotBeNull() }
+    }
+
+    private fun IrModuleFragment.reifiedFunctions(): Map<String, Verdict> = reifiedFunctionDecls()
+        .associate { it.name.asString() to Verdict(it.hostHoldsReifiedMarker, it.reifiedMarkersAreSimple) }
+
+    private fun IrModuleFragment.reifiedFunctionDecls(): List<IrSimpleFunction> = files
+        .flatMap { file -> file.declarations.flatMap { it.withNestedFunctions() } }
+        .filter { function -> function.typeParameters.any { it.isReified } }
+
+    private fun IrDeclaration.withNestedFunctions(): List<IrSimpleFunction> = when (this) {
+        is IrSimpleFunction -> [this]
+        is IrClass -> declarations.flatMap { it.withNestedFunctions() }
+        else -> []
+    }
+
+    @Test
+    fun `a cast or class reference mentioning the type parameter only in a type argument leaves no marker`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            inline fun <reified T> safeList(x: Any?): List<T>? = x as? List<T>
+
+            inline fun <reified T> castArray(x: Any?): Array<T> = x as Array<T>
+
+            inline fun <reified T> arrayClass(): Any = Array<T>::class
+
+            inline fun <reified T> safeBare(x: Any?): T? = x as? T
+
+            inline fun <reified T> listAndBare(x: Any?): Pair<List<T>?, T?> = (x as? List<T>) to (x as? T)
+            """,
+        )
+        verdicts["safeList"] shouldEqual Verdict(holdsMarker = false, simple = false)
+        verdicts["castArray"] shouldEqual Verdict(holdsMarker = false, simple = false)
+        verdicts["arrayClass"] shouldEqual Verdict(holdsMarker = false, simple = false)
+        verdicts["safeBare"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["listAndBare"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
+
+    @Test
+    fun `delegation to a same-module reified function with a simple body is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            inline fun <reified T> isInstance(x: Any?): Boolean = x is T
+
+            inline fun <reified T> viaIsInstance(x: Any?): Boolean = isInstance<T>(x)
+
+            inline fun <reified T> twoLevels(x: Any?): Boolean = viaIsInstance<T>(x)
+            """,
+        )
+        verdicts["viaIsInstance"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["twoLevels"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
+
+    @Test
+    fun `a catchOrThrow-shaped companion member delegating with a lambda and constructor references is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            open class Outcome<out E, out A> {
+                companion object {
+                    @JvmStatic
+                    inline fun <reified T : Throwable, R> catchOrThrow(f: () -> R): Outcome<T, R> =
+                        catching<T, R, Outcome<T, R>>(f, ::Done, ::Failed)
+                }
+            }
+
+            class Done<out A>(val value: A) : Outcome<Nothing, A>()
+
+            class Failed<out E>(val error: E) : Outcome<E, Nothing>()
+
+            inline fun <A, B> catchAll(block: () -> A, transform: (A) -> B, catch: (Throwable) -> B): B =
+                try { transform(block()) } catch (e: Throwable) { catch(e) }
+
+            inline fun <reified T : Throwable, A, B> catching(block: () -> A, transform: (A) -> B, catch: (T) -> B): B =
+                catchAll(block, transform) { t: Throwable -> if (t is T) catch(t) else throw t }
+            """,
+        )
+        verdicts["catchOrThrow"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
+
+    @Test
+    fun `delegation the scan cannot follow stays unclassifiable`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            inline fun <reified T> isInstance(x: Any?): Boolean = x is T
+
+            inline fun <reified T> viaNestedArgument(x: Any?): Boolean = isInstance<List<T>>(x)
+
+            inline fun <reified T> viaNullableArgument(x: Any?): Boolean = isInstance<T?>(x)
+
+            inline fun <reified T> viaOtherModule(xs: List<Any?>): List<T> = xs.filterIsInstance<T>()
+
+            fun <R> plainRun(f: () -> R): R = f()
+
+            inline fun <reified T> checkedLater(x: Any?): Boolean = plainRun { x is T }
+
+            inline fun <reified T> viaRegeneratedLambda(x: Any?): Boolean = checkedLater<T>(x)
+            """,
+        )
+        verdicts["viaNestedArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
+        verdicts["viaNullableArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
+        verdicts["viaOtherModule"] shouldEqual Verdict(holdsMarker = true, simple = false)
+        verdicts["viaRegeneratedLambda"]?.simple shouldEqual false
+    }
+
+    @Test
+    fun `typeOf reached through a same-module reified function is simple and names the caller's parameters`() {
+        val names = typeOfNames(
+            """
+            package kettle.sample
+
+            import kotlin.reflect.typeOf
+
+            inline fun <reified U> typeName(): String = typeOf<U>().toString()
+
+            inline fun <reified K, reified V> pairName(): String = typeOf<Map<K, V?>>().toString()
+
+            inline fun <reified T> viaTypeOf(): String = typeName<T>()
+
+            inline fun <reified T> viaListArgument(): String = typeName<List<T>>()
+
+            inline fun <reified T> twoLevels(): String = viaListArgument<T?>()
+
+            inline fun <reified A, reified B> swapped(x: Any?): String = if (x is A) pairName<B, List<A>>() else ""
+            """,
+        )
+        names["viaTypeOf"] shouldEqual TypeOfVerdict(simple = true, typeOfNames = ["T"])
+        names["viaListArgument"] shouldEqual TypeOfVerdict(simple = true, typeOfNames = ["T"])
+        names["twoLevels"] shouldEqual TypeOfVerdict(simple = true, typeOfNames = ["T"])
+        names["swapped"] shouldEqual TypeOfVerdict(simple = true, typeOfNames = ["B", "A"])
+    }
+
+    @Test
+    fun `an object expression with interface supertypes and simple operators is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            interface Matcher<A> {
+                fun matches(value: Any?): Boolean
+
+                fun cast(value: Any?): A
+            }
+
+            inline fun <reified T> matcher(): Matcher<T> = object : Matcher<T> {
+                override fun matches(value: Any?): Boolean = value is T && value !is Unit
+
+                override fun cast(value: Any?): T = (value as? T) ?: value as T
+            }
+
+            inline fun <reified T : Any> named(): Any = object {
+                val label = T::class.simpleName
+
+                override fun toString(): String = label ?: "?"
+            }
+
+            inline fun <reified T> switchInside(): Matcher<Int> = object : Matcher<Int> {
+                override fun matches(value: Any?): Boolean = when (value as? Int) {
+                    1 -> value is T
+                    2 -> true
+                    3 -> false
+                    else -> false
+                }
+
+                override fun cast(value: Any?): Int = value as Int
+            }
+
+            enum class Color { RED, GREEN, BLUE }
+
+            inline fun <reified T> enumSwitchInside(color: Color): Matcher<Int> = object : Matcher<Int> {
+                override fun matches(value: Any?): Boolean = when (color) {
+                    Color.RED -> value is T
+                    Color.GREEN -> true
+                    Color.BLUE -> false
+                }
+
+                override fun cast(value: Any?): Int = value as Int
+            }
+
+            inline fun <reified T> memberCall(x: Any?): Boolean = object { fun test(): Boolean = x is T }.test()
+            """,
+        )
+        verdicts["matcher"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["named"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["switchInside"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["enumSwitchInside"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["memberCall"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
+
+    @Test
+    fun `an object expression the post-compile clone cannot rebuild stays unclassifiable`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            import kotlin.reflect.typeOf
+
+            interface Check {
+                fun test(value: Any?): Boolean
+            }
+
+            abstract class TypeRef<A> : Check
+
+            open class Base : Check {
+                override fun test(value: Any?): Boolean = false
+            }
+
+            private fun hidden(value: Any?): Boolean = value != null
+
+            fun <R> plainRun(f: () -> R): R = f()
+
+            inline fun <reified T> keptInVariable(): Check {
+                val check = object : Check {
+                    override fun test(value: Any?): Boolean = value is T
+                }
+                return check
+            }
+
+            inline fun <reified T> genericSuper(): Check = object : TypeRef<T>() {
+                override fun test(value: Any?): Boolean = value is T
+            }
+
+            inline fun <reified T> plainSuper(): Check = object : Base() {
+                override fun test(value: Any?): Boolean = value is T
+            }
+
+            private inline fun <reified T> privateCall(): Check = object : Check {
+                override fun test(value: Any?): Boolean = value is T && hidden(value)
+            }
+
+            inline fun <reified T> typeOfInside(): Check = object : Check {
+                override fun test(value: Any?): Boolean = value is T && typeOf<T>().isMarkedNullable
+            }
+
+            inline fun <reified T> lambdaInside(): Check = object : Check {
+                override fun test(value: Any?): Boolean = plainRun { value is T }
+            }
+
+            inline fun <reified T> nestedObject(): Check = object : Check {
+                override fun test(value: Any?): Boolean = object : Check {
+                    override fun test(value: Any?): Boolean = value is T
+                }.test(value)
+            }
+
+            inline fun <reified T> defaultInside(): Check = object : Check {
+                fun probe(value: Any?, strict: Boolean = value is T): Boolean = strict
+
+                override fun test(value: Any?): Boolean = probe(value)
+            }
+            """,
+        )
+        val refused = listOf(
+            "keptInVariable",
+            "genericSuper",
+            "plainSuper",
+            "privateCall",
+            "typeOfInside",
+            "lambdaInside",
+            "nestedObject",
+            "defaultInside",
+        )
+        for (name in refused) {
+            withClue(name) { verdicts[name]?.simple shouldEqual false }
+        }
+    }
+
+    @Test
+    fun `a lambda compiled into a class of the host's own is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            fun <R> plainRun(f: () -> R): () -> R = f
+
+            inline fun <R> keep(noinline f: () -> R): () -> R = f
+
+            inline fun <reified T> isInstance(x: Any?): Boolean = x is T
+
+            inline fun <reified T> viaPlain(x: Any?): () -> Boolean = plainRun { x is T }
+
+            inline fun <reified T> viaNoinline(x: Any?): () -> Boolean = keep { isInstance<T>(x) }
+
+            inline fun <reified T : Throwable, A> (() -> A).catching(crossinline recover: (T) -> A): () -> A =
+                { try { this() } catch (t: Throwable) { if (t is T) recover(t) else throw t } }
+            """,
+        )
+        verdicts["viaPlain"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["viaNoinline"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["catching"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
+
+    @Test
+    fun `a lambda kotlinc regenerates or runs as a coroutine stays unclassifiable`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            import kotlin.reflect.typeOf
+
+            fun <R> plainRun(f: () -> R): () -> R = f
+
+            fun <R> suspendRun(f: suspend () -> R): suspend () -> R = f
+
+            inline fun <R> inlineRun(f: () -> R): R = f()
+
+            inline fun <R> splitRun(crossinline f: () -> R): R = Runnable { f() }.let { f() }
+
+            inline fun <reified T> viaCrossinline(x: Any?): Boolean = splitRun { x is T }
+
+            inline fun <reified T> viaSam(x: Any?): Runnable = Runnable { check(x is T) }
+
+            inline fun <reified T> viaSuspend(x: Any?): suspend () -> Boolean = suspendRun { x is T }
+
+            inline fun <reified T> nestedInInlined(x: Any?): () -> Boolean = inlineRun { plainRun { x is T } }
+
+            inline fun <reified T> nestedLambda(x: Any?): () -> () -> Boolean = plainRun { plainRun { x is T } }
+
+            inline fun <reified T> typeOfInside(): () -> String = plainRun { typeOf<T>().toString() }
+
+            inline fun <reified U> typeName(): String = typeOf<U>().toString()
+
+            inline fun <reified T> typeOfThroughCallee(): () -> String = plainRun { typeName<List<T>>() }
+            """,
+        )
+        val refused = listOf(
+            "viaCrossinline",
+            "viaSam",
+            "viaSuspend",
+            "nestedInInlined",
+            "nestedLambda",
+            "typeOfInside",
+            "typeOfThroughCallee",
+        )
+        for (name in refused) {
+            withClue(name) { verdicts[name]?.simple shouldEqual false }
+        }
+    }
+
+    @Test
+    fun `a suspend host is simple when every suspend call is a tail call that kotlinc returns unchanged`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            class Service {
+                suspend fun fetch(v: String): String = v
+            }
+
+            suspend fun respond(v: String): String = v
+
+            suspend fun <R> echo(v: R): R = v
+
+            suspend fun length(v: String): Int = v.length
+
+            suspend fun present(v: Any?): Boolean = v != null
+
+            inline fun <R> inlineRun(f: () -> R): R = f()
+
+            suspend inline fun <reified T> ifElse(x: Any?): String = if (x is T) respond("a") else respond("b")
+
+            suspend inline fun <reified T> earlyReturn(x: Any?): String {
+                if (x is T) return respond("a")
+                return respond("b")
+            }
+
+            suspend inline fun <reified T> whenBranches(x: Any?, n: Int): String = when {
+                x is T -> respond("a")
+                n > 0 -> echo("b")
+                else -> respond("c")
+            }
+
+            suspend inline fun <reified T> blockBranch(x: Any?): String = if (x is T) {
+                val label = x.toString()
+                respond(label)
+            } else {
+                respond("b")
+            }
+
+            suspend inline fun <reified T> logical(x: Any?): Boolean = x is T && present(x)
+
+            suspend inline fun <reified T> member(x: Any?, service: Service): String = service.fetch((x is T).toString())
+
+            suspend inline fun <reified T> boxed(x: Any?): Int = length((x is T).toString())
+
+            suspend inline fun <reified T> lambdaCall(x: Any?, block: suspend (Boolean) -> String): String = block(x is T)
+
+            suspend inline fun <reified T> defaulted(x: Any?, label: String = "l"): String =
+                if (x is T) respond(label) else respond("b")
+            """,
+        )
+        val simple = listOf(
+            "ifElse",
+            "earlyReturn",
+            "whenBranches",
+            "blockBranch",
+            "logical",
+            "member",
+            "boxed",
+            "lambdaCall",
+            "defaulted",
+        )
+        for (name in simple) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
+        }
+    }
+
+    @Test
+    fun `a suspend call kotlinc does not return unchanged with the host's continuation stays unclassifiable`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            @JvmInline
+            value class Tag(val value: String)
+
+            suspend fun respond(v: String): String = v
+
+            suspend fun record(v: String) {}
+
+            suspend fun fail(v: String): Nothing = error(v)
+
+            suspend fun tag(v: String): Tag = Tag(v)
+
+            suspend fun padded(v: String, pad: String = " "): String = v + pad
+
+            suspend fun present(v: Any?): Boolean = v != null
+
+            suspend inline fun inlined(v: String): String = respond(v)
+
+            inline fun <R> inlineRun(f: () -> R): R = f()
+
+            suspend inline fun <reified T> unitResult(x: Any?) = record((x is T).toString())
+
+            suspend inline fun <reified T> nothingResult(x: Any?): String = fail((x is T).toString())
+
+            suspend inline fun <reified T> valueClassResult(x: Any?): Tag = tag((x is T).toString())
+
+            suspend inline fun <reified T> omittedDefault(x: Any?): String = padded((x is T).toString())
+
+            suspend inline fun <reified T> inlineCallee(x: Any?): String = inlined((x is T).toString())
+
+            suspend inline fun <reified T> usedResult(x: Any?): String = respond(respond((x is T).toString()))
+
+            suspend inline fun <reified T> storedResult(x: Any?): String {
+                val result = respond((x is T).toString())
+                return result
+            }
+
+            suspend inline fun <reified T> inCondition(x: Any?): String = if (present(x) && x is T) respond("a") else "b"
+
+            suspend inline fun <reified T> inTry(x: Any?): String = try {
+                respond((x is T).toString())
+            } catch (e: IllegalStateException) {
+                "failed"
+            }
+
+            suspend inline fun <reified T> elvis(x: Any?): String = (x as? T)?.let { respond(it.toString()) } ?: respond("n")
+
+            suspend inline fun <reified T> inLambda(x: Any?): String {
+                inlineRun { if (x is T) return respond("a") }
+                return respond("b")
+            }
+            """,
+        )
+        val refused = listOf(
+            "unitResult",
+            "nothingResult",
+            "valueClassResult",
+            "omittedDefault",
+            "inlineCallee",
+            "usedResult",
+            "storedResult",
+            "inCondition",
+            "inTry",
+            "elvis",
+            "inLambda",
+        )
+        for (name in refused) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = false) }
+        }
+    }
+
+    @Test
+    fun `a when inside an inlined lambda stays simple whatever switch kotlinc compiles it to`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            enum class Color { RED, GREEN, BLUE }
+
+            inline fun <R> inlineRun(f: () -> R): R = f()
+
+            inline fun <reified T> intSwitch(x: Any?, n: Int): String = inlineRun {
+                if (x is T) when (n) { 1 -> "one"; 2 -> "two"; 3 -> "three"; else -> "many" } else "no"
+            }
+
+            inline fun <reified T> stringSwitch(x: Any?, s: String): Int = inlineRun {
+                if (x is T) when (s) { "a" -> 1; "b" -> 2; "c" -> 3; else -> 0 } else -1
+            }
+
+            inline fun <reified T> multiConstantSwitch(x: Any?, n: Int): Int = inlineRun {
+                if (x is T) when (n) { 1, 2 -> 1; 3 -> 2; 4 -> 3; else -> 0 } else -1
+            }
+
+            inline fun <reified T> enumSwitch(x: Any?, c: Color): Int = inlineRun {
+                if (x is T) when (c) { Color.RED -> 1; Color.GREEN -> 2; Color.BLUE -> 3 } else -1
+            }
+
+            inline fun <reified T> shortSwitch(x: Any?, n: Int): Int = inlineRun {
+                if (x is T) when (n) { 1 -> 1; else -> 0 } else -1
+            }
+
+            inline fun <reified T> conditionChain(x: Any?, n: Int): String = inlineRun {
+                if (x is T) when { n < 0 -> "neg"; n == 0 -> "zero"; n < 10 -> "small"; else -> "big" } else "no"
+            }
+
+            inline fun <reified T> typeChain(x: Any?, y: Any?): String = inlineRun {
+                if (x is T) when (y) { is String -> "s"; is Int -> "i"; is Long -> "l"; else -> "o" } else "no"
+            }
+            """,
+        )
+        verdicts["intSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["stringSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["multiConstantSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["enumSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["shortSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["conditionChain"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["typeChain"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
+}

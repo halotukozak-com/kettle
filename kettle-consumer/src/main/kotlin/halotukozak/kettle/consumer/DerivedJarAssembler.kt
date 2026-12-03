@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.Scala3TastyEmitter
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.TastyAttributionPass
 import halotukozak.kettle.emitter.classfile.allFor
+import halotukozak.kettle.emitter.classfile.refusingReifiedVariants
 import halotukozak.kettle.mapper.KotlinToScala3Mapper
 import halotukozak.kettle.mapper.MappedUnit
 import halotukozak.kettle.mapper.mapped
@@ -103,17 +104,29 @@ public object DerivedJarAssembler {
     ): DerivedJar {
         val extracted = MetadataModuleExtractor.extractFrom(plainJar, classpath)
         val classpathIndex = ClasspathIndex.of(classpath)
-        return assembleFromModule(
+
+        fun assembleFrom(module: KModule, root: Path) = assembleFromModule(
             plainJar,
-            extracted.module,
+            module,
             extracted.diagnostics,
-            workRoot,
+            root,
             outJar,
             classpathIndex::bytesOf,
             specsFor,
             emissionWorkers,
             beforeEmission,
         )
+
+        val derived = assembleFrom(extracted.module, workRoot)
+        val refused = derived.report.runtimeBacking.refusedReifiedHosts
+        if (refused.isEmpty()) return derived
+        val rederived = assembleFrom(extracted.module.refusingReifiedVariants(refused), workRoot.resolve("rederived"))
+        val stillRefused = rederived.report.runtimeBacking.refusedReifiedHosts
+        check(stillRefused.isEmpty()) {
+            "kettle: reified functions still declared without their evidence-taking variant: " +
+                stillRefused.joinToString { "${it.owner}.${it.name}" }
+        }
+        return rederived.copy(skipped = rederived.skipped + refused.map { it.reason })
     }
 
     private fun assembleFromModule(

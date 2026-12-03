@@ -20,7 +20,7 @@ import java.nio.file.attribute.PosixFilePermissions
  *
  * Correction to an "the ./mill wrapper can fetch any version" assumption: the Homebrew-installed launcher
  * (`/opt/homebrew/bin/mill`, 0.12.5) is NOT a self-bootstrapping wrapper -- with a `.mill-version` pinning
- * 1.0.6 it prints "Mill version 0.12.5 is different than configured for this directory!" and then keeps
+ * 1.1.10 it prints "Mill version 0.12.5 is different than configured for this directory!" and then keeps
  * running 0.12.5 itself, where `mvnDeps`/`mvn"..."` do not exist. The genuine self-bootstrapping launcher
  * is the `mill-dist-<v>-mill.sh` script published to Maven Central (`com.lihaoyi:mill-dist`); this probe
  * installs it and points `kettle.millLauncher` at it for the run.

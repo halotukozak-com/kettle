@@ -58,12 +58,14 @@ import org.objectweb.asm.Label
  */
 internal object ModuleFacadeRuntimeBacking {
     /** [apply]'s payload. [moduleBytes] is the freshly built module class; [skippedMembers] names every
-     *  forwarder that was NOT emitted; [extraClasses] are the classes the emitted forwarders instantiate, by
+     *  forwarder that was NOT emitted, and [refusedReifiedHosts] the reified hosts among them whose variant the
+     *  bytecode rewrite refused; [extraClasses] are the classes the emitted forwarders instantiate, by
      *  internal name, that the caller must write next to the module class. */
     class Applied(
         val moduleBytes: ByteArray,
         val skippedMembers: List<String>,
         val extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
+        val refusedReifiedHosts: List<RuntimeBackingPass.RefusedReifiedHost> = [],
     )
 
     /**
@@ -653,11 +655,31 @@ internal object ModuleFacadeRuntimeBacking {
         }
 
         val skippedMembers = mutableListOf<String>()
+        val refusedReifiedHosts = mutableListOf<RuntimeBackingPass.RefusedReifiedHost>()
         val extraClasses = linkedMapOf<JvmInternalName, ByteArray>()
 
         context(_: BreakContext)
         fun skip(reason: String): Nothing {
             skippedMembers += reason
+            abort()
+        }
+
+        fun refuseReified(
+            owner: JvmInternalName,
+            hostName: NonEmptyString,
+            reason: String
+        ) {
+            skippedMembers += reason
+            refusedReifiedHosts += RuntimeBackingPass.RefusedReifiedHost(owner, hostName, reason, spec.rootInternalName)
+        }
+
+        context(_: BreakContext)
+        fun skipReified(
+            owner: JvmInternalName,
+            hostName: NonEmptyString,
+            reason: String
+        ): Nothing {
+            refuseReified(owner, hostName, reason)
             abort()
         }
 
@@ -774,12 +796,14 @@ internal object ModuleFacadeRuntimeBacking {
                             )
                         ) {
                             is ReifiedClassVariantRewriter.Result.Ok -> {
-                                kTypeMismatch(result, forwarder.reifiedKTypeParams, forwarder.name)?.let { skip(it) }
+                                kTypeMismatch(result, forwarder.reifiedKTypeParams, forwarder.name)
+                                    ?.let { skipReified(hostInternalName, hostName, it) }
                                 extraClasses.putAll(result.extraClasses)
                                 result.ops
                             }
 
-                            is ReifiedClassVariantRewriter.Result.Skip -> skip(result.reason)
+                            is ReifiedClassVariantRewriter.Result.Skip ->
+                                skipReified(hostInternalName, hostName, result.reason)
                         }
 
                         actualAccess.isPublic -> null
@@ -928,8 +952,12 @@ internal object ModuleFacadeRuntimeBacking {
                             }
 
                             hostBytes == null -> {
-                                skippedMembers += "kettle: $moduleInternalName.${forwarder.name}: no bytes for " +
-                                    "${forwarder.hostInternalName}; skipped"
+                                refuseReified(
+                                    forwarder.hostInternalName,
+                                    forwarder.hostName,
+                                    "kettle: $moduleInternalName.${forwarder.name}: no bytes for " +
+                                        "${forwarder.hostInternalName}; skipped",
+                                )
                                 null
                             }
 
@@ -950,13 +978,13 @@ internal object ModuleFacadeRuntimeBacking {
                                         extraClasses.putAll(result.extraClasses)
                                         result.ops
                                     } else {
-                                        skippedMembers += mismatch
+                                        refuseReified(forwarder.hostInternalName, forwarder.hostName, mismatch)
                                         null
                                     }
                                 }
 
                                 is ReifiedClassVariantRewriter.Result.Skip -> {
-                                    skippedMembers += result.reason
+                                    refuseReified(forwarder.hostInternalName, forwarder.hostName, result.reason)
                                     null
                                 }
                             }
@@ -1058,9 +1086,10 @@ internal object ModuleFacadeRuntimeBacking {
                         val mismatch = (rewritten as? ReifiedClassVariantRewriter.Result.Ok)
                             ?.let { kTypeMismatch(it, forwarder.reifiedKTypeParams, forwarder.name) }
                         when {
-                            mismatch != null -> skippedMembers += mismatch
+                            mismatch != null -> refuseReified(forwarder.hostInternalName, forwarder.hostName, mismatch)
 
-                            rewritten is ReifiedClassVariantRewriter.Result.Skip -> skippedMembers += rewritten.reason
+                            rewritten is ReifiedClassVariantRewriter.Result.Skip ->
+                                refuseReified(forwarder.hostInternalName, forwarder.hostName, rewritten.reason)
 
                             rewritten is ReifiedClassVariantRewriter.Result.Ok -> {
                                 extraClasses.putAll(rewritten.extraClasses)
@@ -1191,7 +1220,12 @@ internal object ModuleFacadeRuntimeBacking {
         }
 
         return BackingResult.Backed(
-            Applied(moduleBytes, skippedMembers + spec.facade.varargCollisionDiagnostics, extraClasses),
+            Applied(
+                moduleBytes,
+                skippedMembers + spec.facade.varargCollisionDiagnostics,
+                extraClasses,
+                refusedReifiedHosts,
+            ),
         )
     }
 }

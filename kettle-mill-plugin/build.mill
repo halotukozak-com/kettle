@@ -1,25 +1,45 @@
+//| mvnDeps:
+//| - org.bouncycastle:bcpg-jdk18on:1.87
 // kettle-mill-plugin lives OUTSIDE settings.gradle.kts's include(...) list -- deliberately.
 // This repo's Gradle build has no Scala-compilation support at all; Mill plugins are ordinary JVM
 // libraries built by dogfooding Mill itself (Mill's own extending/writing-plugins.html). Built and
-// published with a real self-bootstrapped Mill 1.0.6 launcher only, never via Gradle.
+// published with a real self-bootstrapped Mill 1.1.10 launcher only, never via Gradle.
 //
-// VERSION DRIFT: `kettleVersion` below MUST stay in sync BY HAND with root build.gradle.kts's
+// VERSION DRIFT: `snapshotVersion` below MUST stay in sync BY HAND with root build.gradle.kts's
 // `allprojects { version = "0.1.0-SNAPSHOT" }`. There is no automatic single source of truth across
-// the Gradle/Mill boundary. It is declared ONCE here and code-generated into KettleBuildInfo.scala so
-// KettleModule.scala never repeats it. Same discipline kettle-sbt-plugin/build.sbt already uses.
+// the Gradle/Mill boundary. `-DreleaseVersion=<version>` replaces it, as `-PreleaseVersion` does in Gradle. The
+// version is code-generated into KettleBuildInfo.scala so KettleModule.scala never repeats it. Same discipline
+// kettle-sbt-plugin/build.sbt already uses.
 package build
 
+import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
+import java.nio.charset.StandardCharsets.UTF_8
+import java.security.MessageDigest
+
+import scala.jdk.CollectionConverters.*
+
 import mill.*, scalalib.*, publish.*
+import org.bouncycastle.bcpg.{ArmoredOutputStream, HashAlgorithmTags}
+import org.bouncycastle.openpgp.{PGPSecretKey, PGPSecretKeyRingCollection, PGPSignature, PGPSignatureGenerator, PGPUtil}
+import org.bouncycastle.openpgp.operator.bc.{
+  BcKeyFingerprintCalculator,
+  BcPBESecretKeyDecryptorBuilder,
+  BcPGPContentSignerBuilder,
+  BcPGPDigestCalculatorProvider,
+}
 
 object `package` extends ScalaModule, PublishModule {
 
-  def millVersion    = "1.0.6"
-  def scalaVersion   = "3.7.4"
-  def jvmVersion     = "11"
+  def millVersion    = "1.1.10"
+  // Mill 1.1.x libraries are compiled by Scala 3.8 (TASTy 28.8), which a 3.7 compiler refuses to read.
+  def scalaVersion   = "3.8.2"
 
-  def scalacOptions = super.scalacOptions() ++ Seq("-deprecation", "-feature", "-unchecked", "-Werror")
+  // No `jvmVersion`: it makes Mill download a JDK through coursier's JVM index. The build runs on the JDK
+  // named by `.mill-jvm-version` (`system`) and targets Java 17, the floor of both Scala 3.8 and Mill 1.1.
+  def scalacOptions = super.scalacOptions() ++
+    Seq("-deprecation", "-feature", "-unchecked", "-Werror", "-java-output-version", "17")
 
-  // MEASURED CORRECTION (real Mill 1.0.6 `publishM2Local`): the root `object \`package\`` form's DEFAULT
+  // MEASURED CORRECTION (real Mill 1.1.10 `publishM2Local`): the root `object \`package\`` form's DEFAULT
   // `artifactName` is the empty string (derived from `millModuleSegments`, which is empty at the build
   // root) -- an un-overridden publish landed at .../com/halotukozak/_mill1_3/0.1.0-SNAPSHOT/, NOT
   // kettle-mill-plugin. `def artifactName` must be set explicitly, exactly parallel to
@@ -30,7 +50,35 @@ object `package` extends ScalaModule, PublishModule {
   // per-minor _2.12_1.0 suffix). Source: Mill extending/writing-plugins.html.
   def platformSuffix = "_mill1"
 
-  def publishVersion = kettleVersion
+  def releaseVersion: T[Option[String]] = Task.Input { KettleRelease.releaseVersion }
+
+  def publishVersion = Task { releaseVersion().getOrElse(snapshotVersion) }
+
+  // A release build adds a signature (key from the environment) and md5/sha1 checksums for the jar, sources jar,
+  // javadoc jar and POM, so `publishM2Local` writes the complete Maven Central layout.
+  def extraPublish = Task {
+    if (releaseVersion().isEmpty) super.extraPublish()
+    else {
+      val files = Seq(
+        (jar(), None, "jar"),
+        (sourceJar(), Some("sources"), "jar"),
+        (docJar(), Some("javadoc"), "jar"),
+        (pom(), None, "pom"),
+      )
+      super.extraPublish() ++ files.flatMap { (file, classifier, ext) =>
+        val bytes = os.read.bytes(file.path)
+        Seq(
+          "asc" -> KettleRelease.sign(bytes),
+          "md5" -> KettleRelease.hex("MD5", bytes).getBytes(UTF_8),
+          "sha1" -> KettleRelease.hex("SHA-1", bytes).getBytes(UTF_8),
+        ).map { (suffix, content) =>
+          val out = Task.dest / s"${classifier.getOrElse("main")}.$ext.$suffix"
+          os.write.over(out, content)
+          PublishInfo(PathRef(out), classifier, s"$ext.$suffix", ivyConfig = "compile", ivyType = suffix)
+        }
+      }
+    }
+  }
 
   // <repo-root>/build/kettle-test-repo -- the SAME local Maven-format repo every other com.halotukozak
   // module publishes to (root build.gradle.kts's kettleTestRepoDir). Overridable for CI with
@@ -39,22 +87,24 @@ object `package` extends ScalaModule, PublishModule {
     sys.props.get("kettle.repo.dir").map(os.Path(_))
       .getOrElse(moduleDir / os.up / "build" / "kettle-test-repo")
 
-  def mvnDeps = Seq(
-    // Compile-time API surface a Mill plugin author declares (ScalaModule, PublishModule, Task,
-    // PathRef, CoursierModule, Jvm). The ONLY Mill-provided dependency.
-    mvn"com.lihaoyi::mill-libs:$millVersion",
-    // kettle-consumer-support IS a genuine compile dependency: KotlinJarClassifier/DerivedJarCache are
-    // called IN-PROCESS from the classpath-override Task. Its only transitive is kotlin-stdlib, which
-    // is NOT on the tool-leak denylist. (sbt's answer was the same -- 27-GATE-EVIDENCE.md §3's
-    // KETTLE-FORK-PROOF line reads consumerSupport=present, by design.)
-    //
-    // com.halotukozak:kettle-consumer is deliberately ABSENT here. It is carried purely as a coordinate
-    // STRING and resolved lazily, at consumer-build time, by defaultResolver() into an isolated
-    // classpath value (see KettleModule.scala) -- it must never reach this plugin's own classpath.
-    mvn"com.halotukozak:kettle-consumer-support:$kettleVersion",
-  )
+  def mvnDeps = Task {
+    Seq(
+      // Compile-time API surface a Mill plugin author declares (ScalaModule, PublishModule, Task,
+      // PathRef, CoursierModule, Jvm). The ONLY Mill-provided dependency.
+      mvn"com.lihaoyi::mill-libs:$millVersion",
+      // kettle-consumer-support IS a genuine compile dependency: KotlinJarClassifier/DerivedJarCache are
+      // called IN-PROCESS from the classpath-override Task. Its only transitive is kotlin-stdlib, which
+      // is NOT on the tool-leak denylist. (sbt's answer was the same -- 27-GATE-EVIDENCE.md §3's
+      // KETTLE-FORK-PROOF line reads consumerSupport=present, by design.)
+      //
+      // com.halotukozak:kettle-consumer is deliberately ABSENT here. It is carried purely as a coordinate
+      // STRING and resolved lazily, at consumer-build time, by defaultResolver() into an isolated
+      // classpath value (see KettleModule.scala) -- it must never reach this plugin's own classpath.
+      mvn"com.halotukozak:kettle-consumer-support:${publishVersion()}",
+    )
+  }
 
-  // FALLBACK LADDER RUNG 2 (measured): the real Mill 1.0.6 `CoursierModule.repositories` signature is
+  // FALLBACK LADDER RUNG 2 (measured): the real Mill 1.1.10 `CoursierModule.repositories` signature is
   // `Task[Seq[String]]` (a list of repository URL/coordinate strings), NOT `Seq[coursier.Repository]` as
   // 28-RESEARCH's skeleton assumed -- `super.repositories() ++ Seq(coursier.maven.MavenRepository(...))`
   // failed real compilation with "Found: Seq[String | coursier.maven.MavenRepository] / Required:
@@ -80,7 +130,7 @@ object `package` extends ScalaModule, PublishModule {
          |
          |/** Generated by build.mill -- do not edit. */
          |private[mill] object KettleBuildInfo {
-         |  val kettleVersion: String = "$kettleVersion"
+         |  val kettleVersion: String = "${publishVersion()}"
          |  val defaultToolRepo: String = "${kettleRepoDir.toNIO.toUri.toString}"
          |}
          |""".stripMargin,
@@ -90,4 +140,61 @@ object `package` extends ScalaModule, PublishModule {
   }
 }
 
-val kettleVersion = "0.1.0-SNAPSHOT"
+val snapshotVersion = "0.1.0-SNAPSHOT"
+
+/** Release version and signing, read from the same names as the Gradle build. */
+object KettleRelease {
+  val KeyEnv = "ORG_GRADLE_PROJECT_signingInMemoryKey"
+  val PasswordEnv = "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword"
+
+  private val ReleasePattern = """\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?""".r
+
+  /** `-DreleaseVersion`, validated like the Gradle build's `-PreleaseVersion`. */
+  def releaseVersion: Option[String] = sys.props.get("releaseVersion").map { version =>
+    require(!version.endsWith("-SNAPSHOT"), s"releaseVersion must not be a snapshot: $version")
+    require(ReleasePattern.matches(version), s"releaseVersion must be MAJOR.MINOR.PATCH[-prerelease]: $version")
+    version
+  }
+
+  def hex(algorithm: String, bytes: Array[Byte]): String =
+    MessageDigest.getInstance(algorithm).digest(bytes).map(b => f"${b & 0xff}%02x").mkString
+
+  /** An armored detached signature of `bytes`, made with the key from the environment. */
+  def sign(bytes: Array[Byte]): Array[Byte] = {
+    val (key, password) = signingKey()
+    val secretKey = signingSecretKey(key)
+    val privateKey = secretKey.extractPrivateKey(
+      BcPBESecretKeyDecryptorBuilder(BcPGPDigestCalculatorProvider()).build(password.toCharArray),
+    )
+    val generator = PGPSignatureGenerator(
+      BcPGPContentSignerBuilder(secretKey.getPublicKey.getAlgorithm, HashAlgorithmTags.SHA512),
+      secretKey.getPublicKey,
+    )
+    generator.init(PGPSignature.BINARY_DOCUMENT, privateKey)
+    generator.update(bytes)
+    val out = ByteArrayOutputStream()
+    val armored = ArmoredOutputStream(out)
+    generator.generate().encode(armored)
+    armored.close()
+    out.toByteArray
+  }
+
+  private def signingKey(): (String, String) = {
+    def env(name: String) = sys.env.get(name).filter(_.trim.nonEmpty)
+    (env(KeyEnv), env(PasswordEnv)) match {
+      case (Some(key), Some(password)) => (key, password)
+      case (key, password) =>
+        val missing = Seq(KeyEnv -> key, PasswordEnv -> password).collect { case (name, None) => name }
+        sys.error(s"Signing a release needs ${missing.mkString(", ")} in the environment")
+    }
+  }
+
+  private def signingSecretKey(armoredKey: String): PGPSecretKey =
+    PGPSecretKeyRingCollection(
+      PGPUtil.getDecoderStream(ByteArrayInputStream(armoredKey.getBytes(UTF_8))),
+      BcKeyFingerprintCalculator(),
+    ).getKeyRings.asScala
+      .flatMap(_.getSecretKeys.asScala)
+      .find(key => key.isSigningKey && !key.isPrivateKeyEmpty)
+      .getOrElse(sys.error(s"$KeyEnv holds no secret signing key"))
+}

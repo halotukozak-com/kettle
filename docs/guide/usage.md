@@ -155,11 +155,11 @@ gap, not a functional one; the plugin itself is proven working end-to-end agains
 ## Mill, consumer-side
 
 Use this for the identical consumer-side scenario as above, from a Mill build instead of Gradle or sbt.
-Targets **Mill 1.0.6** (`.mill-version` → `1.0.6-jvm`).
+Targets **Mill 1.1.10** (`.mill-version` → `1.1.10-jvm`).
 
 Add the plugin as a build-level dependency via two header lines and mix the trait into your module
 (`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/MillPluginFixture.kt`, the real harness every
-`MillPlugin*Test` in that package drives against a real self-bootstrapped Mill 1.0.6):
+`MillPlugin*Test` in that package drives against a real self-bootstrapped Mill 1.1.10):
 
 ```scala
 // build.mill
@@ -238,15 +238,15 @@ cd exported-mill
 
 Then four edits:
 
-1. `.mill-version` → `1.0.6-jvm` (the export's own default is `1.1.7`, a line `kettle-mill-plugin` does not
-   target). The exported `mill` launcher is the generic self-bootstrapping script and picks up whatever
+1. `.mill-version` → `1.1.10-jvm` (the export's own default is `1.1.7`, an older patch than the `1.1.10` that
+   `kettle-mill-plugin` is tested against). The exported `mill` launcher is the generic self-bootstrapping script and picks up whatever
    `.mill-version` names, so no separate launcher download is needed.
 2. add the `//| mvnDeps: [...]` header line, the `import halotukozak.kettle.mill.KettleModule` line and the
    `KettleModule` mixin, per the Mill section above.
 3. rewrite the generated `repositories` override (if the export produced one for a custom
    `//> using repository` directive) to the function-call form with plain URI strings:
    `override def repositories = super.repositories() ++ Seq("<uri>")`. scala-cli's export template emits a
-   `coursier.maven.MavenRepository(...)` form that does not compile against Mill 1.0.6.
+   `coursier.maven.MavenRepository(...)` form that does not compile against Mill 1.1.10.
 4. give the module an explicit `def mainClass = Some("...")` — scala-cli's `@main` top-level function has no
    Mill entry-point wiring.
 

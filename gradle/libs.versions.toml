@@ -25,11 +25,11 @@ tastyCore = "3.8.4"
 # kettle-tasty-emitter reads stdlib symbols through tasty-query, so it must understand the TASTy of every
 # Scala leg in the test matrix (1.10.0 reads the 3.10 line; 1.9.0 failed there).
 tastyQuery = "1.10.0"
-junit = "5.14.4"
-junitPlatform = "1.14.4"
+junit = "5.14.5"
+junitPlatform = "1.14.5"
 # Test-assertion library for the test sources; independent of kettle-testkit's hard-coded kotestAssertionsCoreProbe derivation probe.
 kotestAssertions = "6.2.6"
-kctfork = "0.14.0"
+kctfork = "0.15.0"
 asm = "9.11.1"
 # The compiler-free Kotlin @Metadata reader for kettle-metadata-frontend. Pinned here (unlike
 # kettleKotlinVersion) because it is a real RUNTIME dependency of a Kettle module, not a test-matrix
@@ -65,7 +65,7 @@ kctfork-core-kt20 = { module = "dev.zacsweers.kctfork:core", version = "0.6.0" }
 kctfork-core-kt21 = { module = "dev.zacsweers.kctfork:core", version = "0.7.1" }
 kctfork-core-kt22 = { module = "dev.zacsweers.kctfork:core", version = "0.9.0" }
 kctfork-core-kt23 = { module = "dev.zacsweers.kctfork:core", version = "0.12.1" }
-kctfork-core-kt24 = { module = "dev.zacsweers.kctfork:core", version = "0.14.0" }
+kctfork-core-kt24 = { module = "dev.zacsweers.kctfork:core", version = "0.15.0" }
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlinMetadataJvm" }
 asm-tree = { module = "org.ow2.asm:asm-tree", version.ref = "asm" }
@@ -73,3 +73,7 @@ asm-util = { module = "org.ow2.asm:asm-util", version.ref = "asm" }
 
 [plugins]
 detekt = { id = "dev.detekt", version = "2.0.0-alpha.6" }
+# Uploads the release publications to the Central Publisher Portal as one bundle; applied only to a release build.
+nmcp-aggregation = { id = "com.gradleup.nmcp.aggregation", version = "1.6.2" }
+# Publishes kettle-gradle-plugin to the Gradle plugin portal; applied only to a release build.
+plugin-publish = { id = "com.gradle.plugin-publish", version = "2.2.1" }

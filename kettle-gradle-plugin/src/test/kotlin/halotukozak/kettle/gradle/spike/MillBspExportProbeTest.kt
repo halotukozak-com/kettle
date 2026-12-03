@@ -12,7 +12,7 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /**
- * Does a real Mill 1.0.6 BSP server report Kettle's classpath substitution -- or
+ * Does a real Mill 1.1.10 BSP server report Kettle's classpath substitution -- or
  * the ORIGINAL, unmodified jar? A positive control from the SAME project (`show probe.compileClasspath`)
  * proves any NOT_VISIBLE finding is attributable to the BSP path itself, not a broken plugin. The primary
  * observable is a real BSP JSON-RPC session over `mill --bsp`'s stdio -- `mill.bsp.BSP/install`/

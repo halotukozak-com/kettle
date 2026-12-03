@@ -257,8 +257,23 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
-    fun `a suspend host that asks for typeOf is still refused`() {
-        val fn = isA(simple = true, isSuspend = true).copy(reifiedKTypeParameterNames = [NES("T")])
+    fun `a suspend host that asks for typeOf maps with a KTypeOf evidence parameter`() {
+        val result = mapTop(isA(simple = true, isSuspend = true).copy(reifiedKTypeParameterNames = [NES("T")]))
+
+        result.unsupported.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+        method.reifiedKTypeParams shouldEqual [NES("T")]
+        method.suspendClause.shouldNotBeNull()
+    }
+
+    @Test
+    fun `a suspend host that asks for typeOf and is not simple is still refused`() {
+        val fn = isA(simple = false, isSuspend = true).copy(reifiedKTypeParameterNames = [NES("T")])
 
         mapTop(fn).unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
     }

@@ -14,9 +14,9 @@ enum entry — not a planning document.
 | Kotlin → TASTy, author-side compiler plugin                | **Shipped, validated** | Real Arrow validation; `examples/feature-showcase/`                                                                                                                                                                                                                                                            |
 | Kotlin → TASTy, consumer-side (plain published jar)        | **Shipped, validated** | `kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/DifferentialEquivalenceTest.kt`; real published `io.arrow-kt:arrow-core:2.2.3` (zero Kettle in Arrow's own build), on the 3.9.0 and 3.3 floor legs, `-Ycheck:all` clean                                                                                                                 |
 | Shared classifier/cache module (`kettle-consumer-support`) | **Shipped, validated** | `kettle-consumer-support/src/test/kotlin/halotukozak/kettle/consumer/support/DerivedJarCacheTest.kt` — zero regression in `kettle-gradle-plugin`'s own test suite after the Gradle path was switched to delegate to it                                                                                                                             |
-| sbt/Mill scope-lock spikes                                 | **Shipped, validated** | `kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtMajorVersionSplitProbeTest.kt`, `ShadowMavenRepoProbeTest.kt` — real sbt 1.10.7/2.0.4 + real Mill 0.12.5/1.0.6 measured                                                                                                                                                   |
+| sbt/Mill scope-lock spikes                                 | **Shipped, validated** | `kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/SbtMajorVersionSplitProbeTest.kt`, `ShadowMavenRepoProbeTest.kt` — real sbt 1.10.7/2.0.4 + real Mill 0.12.5/1.1.10 measured                                                                                                                                                   |
 | sbt consumer-side delivery (`kettle-sbt-plugin`)           | **Shipped, validated** | `SbtPluginSubstitutionTest.kt`, `SbtPluginCacheNoOpTest.kt`, `SbtPluginHostileNeighborTest.kt`, `SbtPluginArrowValidationTest.kt` — real sbt 1.10.7, both `Compile`/`Runtime` scopes, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof, real published Arrow executed on a real forked JVM                                   |
-| Mill consumer-side delivery (`kettle-mill-plugin`)         | **Shipped, validated** | `MillPluginSubstitutionTest.kt`, `MillPluginCacheNoOpTest.kt`, `MillPluginHostileNeighborTest.kt`, `MillPluginArrowValidationTest.kt` — real self-bootstrapped Mill 1.0.6, both `compileClasspath`/`runClasspath` targets, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof across a persistent daemon, real published Arrow |
+| Mill consumer-side delivery (`kettle-mill-plugin`)         | **Shipped, validated** | `MillPluginSubstitutionTest.kt`, `MillPluginCacheNoOpTest.kt`, `MillPluginHostileNeighborTest.kt`, `MillPluginArrowValidationTest.kt` — real self-bootstrapped Mill 1.1.10, both `compileClasspath`/`runClasspath` targets, 3-run cache no-op proof, hostile-neighbor + genuine-fork proof across a persistent daemon, real published Arrow |
 | scala-cli — honest documented answer                       | **Shipped, validated** | [`usage.md`](usage.md) § "scala-cli" + `ScalaCliExportSbtTest.kt`/`ScalaCliExportMillTest.kt` — real `scala-cli export --sbt` and `--mill`, each retrofitted with the corresponding Kettle plugin, compiling a TASTy-only construct and executing on a real JVM                                                                            |
 
 (All test paths above are under `kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/spike/` unless
@@ -146,6 +146,74 @@ capabilities that exist only on the consumer path.
 | Real published Arrow consumed with zero Kettle in Arrow's own build | Compiles under `-Werror`, executes, and passes `-Ycheck:all` on 3.9.0 and runs on the 3.3 floor leg (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/ArrowConsumerProofTest.kt`)                                                                                                |
 | Automatic substitution of derived jars at build time                | A Gradle artifact transform swaps in the derived jar before `scalac` runs, cached by the build tool's own transform cache (`kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/ConsumerTransformAcceptanceTest.kt`)                                                          |
 
+### Compiler-plugin mode and derived-jar mode
+
+Both modes feed the same mapper and emitter. Plugin mode reads kotlinc's IR before JVM code generation, so the
+class files do not exist yet; derived-jar mode reads `@Metadata` and the compiled class files. Fixture names below
+are folders under `kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/`; a name ending in `-jar` runs
+the same Kotlin source in derived-jar mode, and a `-control` fixture pins a refusal.
+
+Derived the same way in both modes, each pinned by a plugin fixture and its `-jar` twin:
+
+- `@JvmName` on an extension-property accessor and on renamed overloads, including a suspend function-typed one
+  (Arrow's `curried`/`curriedEffect`): `extprop-renamed-accessor`, `jvmname-renamed-overload-target-name`,
+  `jvmname-renamed-suspend-function-overload`, `jvmname-renamed-class-member-target-name`,
+  `jvmname-renamed-companion-member-target-name`.
+- A suspend function-typed parameter, as the `FunctionN+1` kotlinc compiles it to: `suspend-function-typed-parameter`.
+- Interface delegation over a primitive-bound generic, `CharSequence`, `Function1`, `List` and `Map`, and
+  `@JvmStatic` functions in objects: `ifacedelegmeta-*` (here the plugin twin ends in `-plugin`),
+  `jvmstatic-functions-ir-plugin` with `jvmstatic-functions-derived-jar`.
+- Reified functions whose only mention of `T` is a type argument (`as? List<T>`, `as? Array<T>`), object
+  expressions with interface supertypes, lambdas compiled into the function's own class, `is`-chains and
+  `when` if-chains: `reified-safe-cast-type-argument`, `reified-safe-cast-array`,
+  `reified-safe-cast-object-expression`, `reified-crossinline-catch`, `reified-lambda-own-class-delegation`,
+  `reified-is-chain`, `reified-inline-lambda-when-chain`.
+- `typeOf` reached through another reified function of the same module, also when the call passes `List<T>`:
+  `reified-delegation-type-argument`.
+- A `when` on three or more Int or String constants, which kotlinc compiles to a switch, directly or inside an
+  inlined lambda, a lambda or an object: `reified-inline-lambda-switch`, `reified-when-switch-shapes`.
+- A `when` on three or more enum entries inside an inlined lambda or an object, which kotlinc compiles to an
+  ordinal switch through a `$WhenMappings` class: `reified-when-enum-switch`, `reified-when-enum-switch-jar`.
+- A suspend reified function whose suspend calls are all tail calls outside `try`, one or several:
+  `reified-typeof-suspend-tail`, `reified-typeof-suspend`.
+- A reified function that reads or writes a `@JvmField` instance field of a public class:
+  `reified-jvmfield-instance-read`, `reified-jvmfield-instance-read-jar`.
+- An object expression whose own member the reified function calls: `reified-object-expression-member-call`.
+- A reified `is` check in a multi-file facade, and a reified function that hands its type parameter to another
+  reified function of the same module for an `is` check: `unsup151-65-multifile-reified`, `reified-delegation-is-check`.
+
+Different by design, because the IR does not show what the rewrite needs:
+
+| Shape | Plugin mode | Derived-jar mode | Why | Fixtures |
+|---|---|---|---|---|
+| A reified check or `typeOf` inside a suspend lambda (arrow-core's `Effect.catch`, the routing helpers of arrow-raise-ktor-server) | Refused | Derived | kotlinc builds the lambda's coroutine class (`SuspendLambda` subclass, `create`, state fields) during JVM code generation; the clone must match that class exactly | `reified-crossinline-catch-suspend-control`, `reified-crossinline-catch-suspend-jar`, `reified-typeof-suspend-lambda-control`, `reified-typeof-suspend-lambda-jar` |
+| A lambda passed to a `crossinline` parameter of another inline function | Refused | Derived | kotlinc regenerates the callee's class for each call site during code generation | `reified-inline-lambda-control-regenerated`, `reified-inline-lambda-crossinline-callee-jar` |
+| Delegation to an inline reified function of another module (kotlin-stdlib's `filterIsInstance`) | Refused | Derived | The callee's body is not in the module's IR; the compiled host already holds it inlined | `reified-delegation-other-module-control`, `reified-delegation-other-module-jar` |
+
+No plugin-only gap remains apart from the by-design differences above.
+
+Refused in both modes: a suspend reified function that uses the result of a suspend call or calls one inside
+`try` (arrow-raise-ktor-server's `respondOrRaise`), which needs a coroutine state machine per variant
+(`reified-suspend-state-machine-control`, `reified-suspend-state-machine-control-jar`,
+`reified-typeof-suspend-try-control`, `reified-typeof-suspend-try-control-jar`). A suspend reified function whose
+tail call returns `Unit` is refused in both modes too, because kotlinc drops the callee's result, a
+`COROUTINE_SUSPENDED` included (`reified-suspend-unit-tail-control`, `reified-suspend-unit-tail-control-jar`).
+A reified function that reaches a JDK class outside `java` and `javax` (`org.w3c.dom.Node`) is refused in both modes,
+because the rewrite cannot confirm the copied body may still access it; in plugin mode the unit falls back to a
+declaration without the variant (`reified-rewrite-refused-control`, `reified-rewrite-refused-control-jar`).
+Also refused in both modes, each by a control and its `-jar` twin: a reified function with a `vararg` parameter
+(`reified-default-parameters-control-vararg`), a reified check inside an object expression whose superclass is
+generic in the type parameter (`reified-object-expression-generic-superclass-control`), and a reified member of an
+enum or of a plain nested class (`unsup151-17-control-enum-reified-member`,
+`unsup151-19-control-nested-class-reified-member`).
+
+Model differences, pinned by
+`kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/DifferentialEquivalenceTest.kt` and
+`kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/support/KModuleNormalizer.kt`: the IR path groups
+the parts of a multi-file facade per source file where the metadata path merges them per facade; `@Metadata` has no
+source line numbers, so a diagnostic from a jar names only the file; and only the class-file reader fills
+`permittedSubclasses`.
+
 ### Kotlin Multiplatform (`expect`/`actual`, JVM `actual` target only)
 
 Kettle reads the already-resolved JVM `actual` target of a multiplatform library (the `-jvm` jar, or the
@@ -178,9 +246,10 @@ Limits measured along the way, none of them specific to `expect`/`actual`:
   `kotlinx-datetime`'s `UtcOffset` (the declared `UtcOffset()` and the 1-, 2- and 3-argument forms all run on
   a real JVM; the zero-argument overload synthesized from the other file's all-defaulted factory is the one
   skipped) and for `ktor-client-core`'s `HttpClient(engineFactory) { ... }`, which compiles. Its
-  `HttpClient(block)` and `HttpClient(engine, block)` overloads are merged too but do not compile: their
-  block takes `HttpClientConfig<*>` of an invariant type parameter; a star projection without a sound
-  substitute is now emitted as a wildcard argument, so these overloads compile too. A top-level property and a same-named top-level function from different files now share one
+  `HttpClient(block)` and `HttpClient(engine, block)` overloads are merged too; their block takes
+  `HttpClientConfig<*>` of an invariant type parameter, which derives as `HttpClientConfig[?]`, and
+  `HttpClient(engine, block)` compiles (consumer fixture `ktor-client-core-httpclient-engine-block-star-projection-gap`).
+  A top-level property and a same-named top-level function from different files now share one
   package object too (the property's
   getter erases to `name()`, so it sits beside every function overload that takes arguments); only a
   function overload that also takes no arguments, declared or synthesized for its default arguments, has
@@ -188,7 +257,7 @@ Limits measured along the way, none of them specific to `expect`/`actual`:
   skipped with a located diagnostic and the property is kept.
 - An extension property with a receiver type is derived as an `extension` getter (and a `value_=` setter for a
   `var`); the earlier refusal of `ktor-client-core`'s `ProxyConfig.type` is lifted. An extension property with context
-  parameters is still skipped, and in compiler-plugin (IR) mode so is one whose accessor carries `@JvmName`.
+  parameters is still skipped. An accessor renamed with `@JvmName` is linked under its real name in both modes.
 - Only a class's primary constructor is exposed, so a public secondary `actual constructor` behind an
   `internal` primary one (`kotlinx-datetime`'s `FixedOffsetTimeZone`) is unreachable from Scala.
 - Every measurement is pinned to Kotlin 2.4.0, the Kotlin Gradle plugin 2.4.0 and Gradle 9.6.1.
@@ -455,13 +524,19 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   `TagConsumer[String]` satisfies. `createHTML`'s Boolean
   defaults and `TagConsumer`'s plain interface members work correctly, bypassing the sugar entirely. Measured.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/KotlinxHtmlRealLibraryConsumerProofTest.kt`)
-- **A star-projected type argument (`Box<*>`) keeps its slot only for a covariant or contravariant parameter
-  of a non-stdlib class.** It derives as `Any` for an `out` parameter bounded only by `Any` and as `Nothing`
-  for an `in` parameter. It is still dropped, leaving a bare unapplied type a real value cannot satisfy, for
-  an invariant parameter (no single sound type exists), an `out` parameter with a real upper bound, any
-  `kotlin`/`kotlin.*` type (for example `List<*>`, `Comparable<*>`, `KClass<*>`), and every argument of a
-  reference in which any one star falls in those cases. Measured.
-  (`kettle-metadata-frontend/src/test/kotlin/halotukozak/kettle/metadata/MetadataTypeMappingTest.kt`)
+- **A star-projected type argument (`Box<*>`) keeps its slot, except when every argument of a
+  `kotlin`/`kotlin.*` type is a star.** Against a non-stdlib class it derives as `Any` for an `out` parameter
+  bounded only by `Any`, as `Nothing` for an `in` parameter, and as the wildcard `?` for an invariant
+  parameter or an `out` parameter with a real upper bound. Every star of a Java class becomes `?`. A star next
+  to a concrete argument of a `kotlin`/`kotlin.*` type also becomes `?` (`Map<String, *>` keeps both
+  arguments), but when all of that type's arguments are stars (`List<*>`, `Map<*, *>`) they are all dropped
+  and the reference carries no type arguments. Both front ends follow these rules. A local alias of a Java class used with
+  only stars (`typealias Props<K, V> = java.util.HashMap<K, V>`, written `Props<*, *>`) keeps both slots
+  as `?` on the alias name, and a Scala call passing a `java.util.HashMap` compiles and runs (consumer fixture
+  `alias-star-star-projection-jar`). An alias of a Kotlin type (`typealias Props<A, B> = Map<A, B>`) is
+  expanded, so `Props<*, *>` follows the all-stars rule for `Map`. Measured.
+  (`kettle-metadata-frontend/src/test/kotlin/halotukozak/kettle/metadata/MetadataTypeMappingTest.kt`,
+  `kettle-compiler-plugin/src/test/kotlin/halotukozak/kettle/plugin/IrModuleExtractorTest.kt`)
 - **koin-core's entire registration/retrieval reified-generics family is unreachable from Scala, with no
   non-reified public twin for registration at all** (`io.insert-koin:koin-core-jvm:4.2.2`). Seven call
   sites are refused against Kettle's `REIFIED_TYPE_PARAMETER` boundary (measured before the `using ClassTag` variants), confirmed by exact

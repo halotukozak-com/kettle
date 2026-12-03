@@ -20,6 +20,8 @@ kotlin {
 }
 
 gradlePlugin {
+    website = KETTLE_PROJECT_URL
+    vcsUrl = KETTLE_PROJECT_URL
     plugins {
         create("kettle") {
             // Must equal KettlePluginCoordinates.GRADLE_PLUGIN_ID — a build script cannot read that
@@ -28,13 +30,32 @@ gradlePlugin {
             implementationClass = "halotukozak.kettle.gradle.KettleGradlePlugin"
             displayName = "Kettle"
             description = "Emits Scala 3 TASTy alongside the normal Kotlin .class output"
+            tags = listOf("kotlin", "scala", "scala3", "tasty", "interop")
         }
         create("kettleConsumer") {
             id = "com.halotukozak.kettle.consumer"
             implementationClass = "halotukozak.kettle.gradle.KettleConsumerGradlePlugin"
             displayName = "Kettle Consumer"
             description = "Delivers Kettle-derived TASTy to a Scala 3 project via a Gradle artifact transform"
+            tags = listOf("kotlin", "scala", "scala3", "tasty", "interop")
         }
+    }
+}
+
+// A release build can publish both plugins to the Gradle plugin portal. The portal has no staging and keeps every
+// version, so publishPlugins uploads only with the remote flag and the portal key and secret; --validate-only
+// uploads nothing and always runs.
+if (findTypedProperty<String>("releaseVersion") != null) {
+    apply(plugin = "com.gradle.plugin-publish")
+    // The plugin reads each credential from a Gradle property or from its environment variable.
+    fun credential(property: String, variable: String): String? =
+        providers.gradleProperty(property).orElse(providers.environmentVariable(variable)).orNull
+    val credentials = mapOf(
+        "gradle.publish.key" to credential("gradle.publish.key", "GRADLE_PUBLISH_KEY"),
+        "gradle.publish.secret" to credential("gradle.publish.secret", "GRADLE_PUBLISH_SECRET"),
+    )
+    tasks.named<com.gradle.publish.PublishTask>("publishPlugins") {
+        guardRemoteUpload(this, credentials) { (it as com.gradle.publish.PublishTask).validateOnly.getOrElse(false) }
     }
 }
 
@@ -62,11 +83,7 @@ val kettleVersionResource = tasks.register<WriteProperties>("kettleVersionResour
 }
 
 sourceSets.named("main") {
-    resources.srcDir(kettleVersionResourceDir)
-}
-
-tasks.named<ProcessResources>("processResources") {
-    dependsOn(kettleVersionResource)
+    resources.srcDir(kettleVersionResource.map { kettleVersionResourceDir })
 }
 
 // Which Scala 3 version the acceptance oracle runs with (mirrored verbatim from

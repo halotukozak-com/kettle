@@ -206,6 +206,28 @@ public data class KTypeRef(
         public fun arrayStarProjection(targetPackageName: NonEmptyString, targetSimpleName: NonEmptyString): KTypeRef? =
             if (targetPackageName == kotlinPkg && targetSimpleName == NES("Array")) STAR_PROJECTION else null
 
+        /**
+         * The type kotlinc compiles a `suspend (P1, ..., Pn) -> R` to: `kotlin.FunctionN+1` over the parameters, a
+         * `kotlin.coroutines.Continuation<R>` and `Any?`. The metadata front end reads this shape from the class
+         * file; the IR front end builds it here, since its `kotlin.coroutines.SuspendFunctionN` has no class file.
+         */
+        public fun suspendFunction(
+            parameterTypes: List<KTypeRef>,
+            returnType: KTypeRef,
+            isNullable: Boolean,
+        ): KTypeRef = KTypeRef(
+            Named(kotlinPkg),
+            NES("Function${parameterTypes.size + 1}"),
+            parameterTypes + KTypeRef(
+                Named(NES("kotlin.coroutines")),
+                NES("Continuation"),
+                [returnType],
+                isInterface = true,
+            ) + ANY.copy(isNullable = true),
+            isNullable,
+            isInterface = true,
+        )
+
         /** Reference to the type parameter named [name] of an enclosing declaration. */
         public fun typeParameter(name: NonEmptyString): KTypeRef = KTypeRef(TypeParam, name)
 
@@ -230,8 +252,8 @@ public data class KTypeRef(
          * The argument one star-projected slot (`Box<*>`) keeps at a use site: the [starProjectionSubstitute] when a
          * single type is sound, otherwise [STAR_PROJECTION], so the applied type keeps its arity instead of
          * decaying into a bare unapplied type. Null only for a `kotlin`/`kotlin.*` target, whose Scala-side mapping
-         * does not carry the declared variance; the whole star list is then dropped. [variance] is null when the
-         * target's own parameter is unknown (a Java class carries no Kotlin metadata).
+         * does not carry the declared variance; see [starProjectedArguments]. [variance] is null when the target's
+         * own parameter is unknown (a Java class carries no Kotlin metadata).
          */
         public fun starProjectionArgument(
             targetPackageName: NonEmptyString,
@@ -242,6 +264,14 @@ public data class KTypeRef(
             variance == null -> STAR_PROJECTION
             else -> starProjectionSubstitute(targetPackageName, variance, boundedOnlyByAny) ?: STAR_PROJECTION
         }
+
+        /**
+         * A use site's argument list from its [slots], where a null slot is a star with no [starProjectionArgument].
+         * When every slot is null the list is empty, so `List<*>` stays the bare type. Otherwise a null slot becomes
+         * [STAR_PROJECTION], so `Map<String, *>` keeps both of its arguments.
+         */
+        public fun starProjectedArguments(slots: List<KTypeRef?>): List<KTypeRef> =
+            if (slots.all { it == null }) [] else slots.map { it ?: STAR_PROJECTION }
     }
 }
 

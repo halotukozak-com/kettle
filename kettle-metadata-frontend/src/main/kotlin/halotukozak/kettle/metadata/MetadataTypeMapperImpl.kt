@@ -294,8 +294,8 @@ internal class MetadataTypeMapperImpl(
      * A type's own argument list, with every star projection (`KmTypeProjection.STAR`, a null `.type`) kept in
      * its slot as the argument [KTypeRef.starProjectionArgument] picks against [target]'s own declared type
      * parameter at that slot: the sound substitute when there is one, the wildcard otherwise. [target] is null
-     * for a Java class or an unresolved classifier, so every slot of it gets the wildcard. If a slot has no
-     * argument at all (a built-in `kotlin`/`kotlin.*` target), the whole list drops every star.
+     * for a Java class or an unresolved classifier, so every slot of it gets the wildcard. A star of a built-in
+     * `kotlin`/`kotlin.*` target has no such argument; [KTypeRef.starProjectedArguments] settles those slots.
      */
     private val typeArgumentsOfFunction:
         DeepRecursiveFunction3<KmType, ResolvedTarget, TypeMappingContext, List<KTypeRef>> =
@@ -303,9 +303,14 @@ internal class MetadataTypeMapperImpl(
             val packageName = resolvedTarget.packageName
             val simpleName = resolvedTarget.simpleName
             val target = resolvedTarget.kmClass
-            val substitutes = type.arguments.mapIndexed { index, projection ->
-                ifOrNull(projection.type == null && packageName != null) {
-                    KTypeRef.arrayStarProjection(packageName, simpleName)
+            val slots = type.arguments.mapIndexed { index, projection ->
+                val argument = projection.type
+                when {
+                    argument != null -> callRecursive(toKotlinFunction, argument, bundle)
+
+                    packageName == null -> null
+
+                    else -> KTypeRef.arrayStarProjection(packageName, simpleName)
                         ?: target?.typeParameters?.getOrNull(index).let { parameter ->
                             KTypeRef.starProjectionArgument(
                                 packageName,
@@ -315,19 +320,7 @@ internal class MetadataTypeMapperImpl(
                         }
                 }
             }
-            val everyStarSubstituted = type.arguments.indices.all {
-                type.arguments[it].type != null || substitutes[it] != null
-            }
-            if (everyStarSubstituted) {
-                type.arguments.mapIndexed { index, projection ->
-                    projection.type?.let { callRecursive(toKotlinFunction, it, bundle) }
-                        ?: checkNotNull(substitutes[index])
-                }
-            } else {
-                type.arguments.mapNotNull { projection ->
-                    projection.type?.let { callRecursive(toKotlinFunction, it, bundle) }
-                }
-            }
+            KTypeRef.starProjectedArguments(slots)
         }
 
     private val classifierRefFunction: DeepRecursiveFunction3<ClassName, KmType, TypeMappingContext, KTypeRef> =
@@ -425,9 +418,8 @@ internal class MetadataTypeMapperImpl(
                 return@DeepRecursiveFunction KTypeAbbreviation(
                     packageName = packageName.nn(),
                     simpleName = simpleName,
-                    // Same star-projection-drop rule as classifierRef's own typeArguments.
-                    typeArguments = abbreviated.arguments.mapNotNull { projection ->
-                        projection.type?.let { callRecursive(toKotlinFunction, it, bundle) }
+                    typeArguments = abbreviated.arguments.map { projection ->
+                        projection.type?.let { callRecursive(toKotlinFunction, it, bundle) } ?: KTypeRef.STAR_PROJECTION
                     },
                     facadeBaseName = facadeBaseName,
                 )

@@ -53,7 +53,7 @@ trait KettleModule extends ScalaModule {
    * parallel to kettle-sbt-plugin's `resolvers ++=` (a replacing assignment
    * would break Maven Central resolution for the consumer's own dependencies).
    *
-   * FALLBACK LADDER RUNG 2 (measured against real Mill 1.0.6): `CoursierModule.repositories`'s real
+   * FALLBACK LADDER RUNG 2 (measured against real Mill 1.1.10): `CoursierModule.repositories`'s real
    * signature is `Task[Seq[String]]` (repository URL strings), NOT `Task[Seq[coursier.Repository]]` as
    * initially assumed -- the primary-rung form failed real compilation with "Found:
    * Seq[String | coursier.maven.MavenRepository] / Required: Task.Simple[Seq[String]]". build.mill's own

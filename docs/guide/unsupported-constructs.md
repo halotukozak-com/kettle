@@ -63,7 +63,7 @@ are refused by design or because of a platform limit.
 | `NESTED_TYPE_REFERENCE` | nested-class type reference | A reference to a nested class that was itself refused, or whose name is not a plain identifier, cannot be written on the Scala side. |
 | `INNER_CLASS` | inner class | An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so this is not applicable to real input; only hand-built input reaches this refusal. |
 | `REIFIED_TYPE_PARAMETER` | reified type parameter | Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time. |
-| `VALUE_CLASS` | @JvmInline value class | A generic value class is refused where no bridge exists (constructor, supertype, var, abstract, nullable reference, suspend, defaulted parameter, context); a non-public constructor is deliberate. |
+| `VALUE_CLASS` | @JvmInline value class | A generic value class is refused where no bridge exists (constructor, supertype, var, abstract property, nullable or receiver, suspend, default, context); a non-public constructor is deliberate. |
 | `DEFAULT_ARGUMENT` | default argument | Two overloads with one JVM-erased signature cannot coexist, and secondary constructors with defaults are not modelled; a trailing or non-trailing default elsewhere ships. |
 | `SEALED_HIERARCHY_NOT_EMITTABLE` | sealed hierarchy with an unemittable child | A sealed Scala type whose child was never emitted would claim exhaustiveness and fail at run time, so the hierarchy ships as an open type instead. |
 | `MEMBER_NAME_COLLISION` | member name collision with a synthesized member | One Scala object or package cannot hold two members with the same name or erased signature, so the colliding member is skipped and its neighbors ship. |
@@ -88,32 +88,50 @@ fixed; what Kettle can still do is derive a different method.
   Kettle derives a variant that takes `using ClassTag[T]` and rewrites the markers to read it. The rewrite covers
   bounded parameters, multi-file facades, `try`/`catch` bodies, marker-bearing anonymous classes and lambdas,
   default-valued parameters, and string concatenation; targets must be public on the classpath. A `suspend`
-  function takes the variant too when its body is a tail call to another suspend function (arrow-resilience's
-  `retry`); the tag clause follows the `Continuation` clause. When Kettle
+  function takes the variant too when every suspend call in its body is a tail call outside `try`, one or several
+  in `if`/`when` branches (arrow-resilience's `retry`); the tag clause follows the `Continuation` clause. A tail call
+  whose result kotlinc does not hand back unchanged (a `Unit`, `Nothing` or value-class result, an omitted default
+  argument, an inline suspend callee) is not one. When Kettle
   derives from Kotlin source (plugin mode), a type check inside a lambda passed to a plain parameter of an inline
-  function (`flatMap { it is B }`) counts as part of the body, because kotlinc inlines that lambda. A lambda of a
-  non-inline function, a `noinline` or `crossinline` parameter, an object expression, a call that delegates to
-  another reified function, and a lambda holding a `when` with three or more branches (which may compile to a
-  switch the rewrite cannot replay) stay refused in plugin mode; derived-jar mode reads the compiled bytes and
-  decides those exactly. An object expression whose method holds `as?` (arrow-optics-reflect's
-  `Reflection.instance`, a `Prism` over a reified subtype) is therefore derived from a jar only; the same body
-  as a direct host or inside an inlined lambda derives in both modes. A cast to `T?` (`as T?`, `as? T?`) and an
+  function (`flatMap { it is B }`) counts as part of the body, because kotlinc inlines that lambda. So does a call
+  that delegates to another inline reified function of the same module (arrow-core's `Either.catchOrThrow`, which
+  calls `catch<T, _, _>(f, ::Right, ::Left)`): the callee body is checked by the same rules, with its reified
+  parameters bound to the caller's. An object expression derives in plugin mode too (arrow-optics-reflect's
+  `Reflection.instance`, a `Prism` whose `getOrModify` uses `as?`) when its supertypes are interfaces, its body
+  uses only `is`, `!is`, `as`, `as?` and class literals of `T`, reaches only public or internal members outside
+  itself, and the function returns the object, passes it on or calls its members without keeping it in a local. A
+  non-suspend lambda that kotlinc compiles into a class of the function's own, because it is passed to a non-inline
+  function or a `noinline` parameter or kept as a value (arrow-core's `EagerEffect.catch`), derives in plugin mode
+  under the same rules, and may also delegate to an inline reified function as above. A lambda passed to a
+  `crossinline` parameter or converted to a SAM interface, a suspend lambda (arrow-core's `Effect.catch`), a lambda
+  nested in an inlined lambda, an object expression outside those rules (a superclass, `typeOf`,
+  a nested lambda or object, a suspend member, a default value, a call to its own member), delegation to a reified
+  function from another module, and delegation that passes `List<T>` or `T?` to a callee using it in anything but
+  `typeOf` stay refused in plugin mode. A `when` in an inlined lambda or an object over three or more Int, String
+  or enum constants derives in both modes; the rewrite replays the switch kotlinc compiles it to, including the
+  ordinal switch through `$WhenMappings` for enum entries. Derived-jar mode reads the compiled bytes and refuses a function whose bytes the rewrite cannot replay,
+  so it never declares a variant without a body. When plugin mode accepts a function whose bytes the rewrite
+  then refuses, the post-compile pass swaps in a version of that file or class with no evidence-taking variant for
+  any of its reified functions and prints which function was refused. The plugin-mode section of
+  [`feature-parity.md`](feature-parity.md) says which of these follow from what the IR cannot show. A cast to `T?` (`as T?`, `as? T?`) and an
   is-check against `T?` (`x is T?`, `x !is T?`, a `when` branch) derive; the nullable is-check answers true for null
-  and `isInstance` otherwise, as kotlinc's own inlining does. A safe cast to a type that mentions `T` only as a type
-  argument (`as? List<T>`, `as? Array<T>`) leaves no marker, because kotlinc checks the erased class; plugin mode
-  still refuses it, and derived-jar mode treats it as an ordinary generic function.
-- When the body of a static, non-suspend function asks for `typeOf<T>()` (directly, or `typeOf<T?>()`,
+  and `isInstance` otherwise, as kotlinc's own inlining does. A cast or class reference to a type that mentions `T` only
+  as a type argument (`as? List<T>`, `as? Array<T>`, `Array<T>::class`) leaves no marker, because kotlinc uses the
+  erased class; both modes treat such a function as an ordinary generic function.
+- When the body of a static function asks for `typeOf<T>()` (directly, or `typeOf<T?>()`,
   `typeOf<List<T>>()`), Kettle derives a variant that takes `using KTypeOf[T]` from `kettle-runtime-reflect` in the
   place of the `ClassTag`; it erases to `kotlin.reflect.KType`. A consumer needs `kettle-runtime-reflect` on the
-  classpath, and `-Yexplicit-nulls` to ask for a nullable `T`. In plugin mode only a direct `typeOf` call is seen; a
-  `typeOf` reached through another reified function is derived from a jar only. A `typeOf` held by a suspend lambda
+  classpath, and `-Yexplicit-nulls` to ask for a nullable `T`. A `typeOf` reached through another reified function
+  of the same module derives too, also when the call passes `List<T>` or `T?`. A `typeOf` held by a suspend lambda
   or another class that the function instantiates (the routing helpers of arrow-raise-ktor-server) is also derived
-  from a jar only: the class is cloned with the `KType` as an extra constructor argument.
+  from a jar only: the class is cloned with the `KType` as an extra constructor argument. A suspend function takes the
+  same variant, in both modes, when every suspend call passes its own continuation, returns its result directly and
+  lies outside every `try` block.
 - A function with a Kotlin context parameter takes the same variants: the context parameters stay a leading `using`
   clause and the `ClassTag` or `KTypeOf` evidence follows the own parameters in a trailing `using` clause
   (arrow-raise-ktor-server's `raise`).
 - The whole function is still refused, on both front ends and before any other mapping, when it keeps a marker
-  that a `ClassTag` cannot answer: `typeOf` in a `suspend` function or in a member, member functions, a `vararg` parameter, a superclass generic in a
+  that a `ClassTag` cannot answer: `typeOf` in a member, member functions, a `vararg` parameter, a superclass generic in a
   type variable (Jackson's `TypeReference<T>`), a coroutine state machine that is not a plain suspend lambda, a
   `suspend` function that uses the result of a suspend call, a nullable is-check, and a singleton lambda
   reached by instantiation. These are deferred to a later `KType`-based design; they are not shown to be
@@ -229,7 +247,7 @@ keeps its own Scala type at a direct parameter, receiver or return position of a
 with defaulted parameters, whose default-argument overloads take the value class too. A `suspend` function
 with defaulted parameters keeps it at its parameter and receiver positions as well, unless it returns a value
 class. A defaulted non-suspend member of a value class keeps a value-class parameter or return too. A `vararg`
-of one stays the array wrapper, and other `suspend`, abstract and `kotlin.Result` shapes stay erased, as does a
+of one stays the array wrapper, and other `suspend`, abstract non-generic and `kotlin.Result` shapes stay erased, as does a
 defaulted `suspend` member of a value class. The
 unsigned types are not constructible from Scala (`UInt(5)` is rejected); a consumer obtains one from
 `kotlin.text.toUInt("5")()`, and a property such as `UInt.MAX_VALUE` stays an erased `Int`. A generic value class (`Box<T>`, also `Box<Box<String>>` and a bounded `Box<T : CharSequence>`)
@@ -247,13 +265,16 @@ kotlinc, so it needs no bridge and ships as the plain `Box[...]` type. Over a no
 
 1. A value class that declares its own type parameter (`Box<T>`) in a position that has no bridge, except
    `kotlin.Result`: a constructor parameter, a supertype, a `var` or abstract or overriding property, a
-   `suspend` or abstract function, a function with a defaulted parameter, or a `vararg` parameter in a member of a
-   value class (a nullable generic value class in those shapes included), a nullable generic value class in a member
-   of a value class, a nullable generic value class over a reference underlying type in a parameter or receiver
-   position, and a function with a context parameter. An abstract method that takes a generic value class parameter
-   (`fun accumulateAll(items: Nel<Item>)` in an interface, as arrow-core's `Accumulate.accumulateAll`) is a known
-   gap: a Scala implementor would compile to the boxed signature, not the mangled one kotlinc declares, so a Kotlin
-   caller would fail at runtime with `AbstractMethodError`. It stays refused on purpose. Construction, member
+   `suspend` function, an abstract function with a receiver, context parameter or `vararg`, a function with a
+   defaulted parameter, or a `vararg` parameter in a member of a value class (a nullable generic value class in
+   those shapes included), a nullable generic value class in an abstract function or in a member of a value class,
+   a nullable generic value class over a reference underlying type in a parameter or receiver position, and a
+   function with a context parameter. An abstract method that takes or returns a non-null generic value class
+   (`fun accumulateAll(items: Nel<Item>)` in an interface, as arrow-core's `Accumulate.accumulateAll`) ships with
+   its boxed signature, although kotlinc declares it under a mangled name over the erased type. The derived
+   interface gets a typed default method that calls the mangled one, so a Scala caller reaches a Kotlin implementor,
+   and the mangled method becomes a default that boxes its arguments and calls the typed one, so a Kotlin caller
+   reaches a Scala implementor. Both are measured by `abstract-generic-vc-interface-member`. Construction, member
    access and use as a type argument ship. SQLDelight's `QueryResult.Value<T>` and `QueryResult.Unit` are no longer
    refused; `Value` is still not constructible from Scala, because a value class nested in a companion gets no `apply`.
 2. A `vararg` parameter whose element type erases to a value class. kotlinc itself rejects such source
@@ -378,8 +399,9 @@ overload but differs from it in the receiver or in a parameter type (Arrow's `cu
 `flattenOrAccumulate` beside `flattenNelOrAccumulate`, the `bindAll` members of its `Raise` classes and
 `Companion.zipOrAccumulate`) is not refused. Both overloads keep the Kotlin name, and the renamed one carries
 `@targetName` with its real JVM name, so Scala sees two ordinary overloads and each call reaches its own body
-(fixtures `jvmname-renamed-overload-target-name-jar`, `jvmname-renamed-suspend-function-overload-jar`,
-`jvmname-renamed-class-member-target-name-jar` and `jvmname-renamed-companion-member-target-name-jar`). The real
+(fixtures `jvmname-renamed-overload-target-name`, `jvmname-renamed-suspend-function-overload`,
+`jvmname-renamed-class-member-target-name` and `jvmname-renamed-companion-member-target-name`, each also with a
+`-jar` twin). The real
 JVM name is then no longer a Scala member of its own, so Scala code calls the renamed overload by its Kotlin name,
 and the renamed overload's operator alias is not emitted. Kotlin rejects `@JvmName` on an open, abstract or
 overriding member, so a renamed member is never one that must repeat an inherited `@targetName`; such a member
@@ -414,8 +436,7 @@ cannot be lifted; the others describe what the derived surface does not do today
 | Limit | What happens |
 |-------|--------------|
 | Reified markers that a `ClassTag` cannot answer (`typeOf`, delegation to a marker-bearing callee, a `vararg` parameter, members of an enum body entry or of a nested object) | The function is refused with a located, categorised warning; koin-core's five remaining reified registrations behave this way |
-| A value class declaring its own type parameter | Refused at the reference level and in the positions listed under `@JvmInline value class` above (abstract parameter, constructor parameter, `var`, suspend, defaulted parameter, context parameter); bridged in plain direct parameter, return, receiver and read-only property positions, and representable as a type argument |
-| An invariant star projection | Dropped for a stdlib type on the IR path; `HttpClient(block)` and the Ktor server suspend helper do not compile because the wildcard cannot be matched to the derived invariant parameter |
+| A value class declaring its own type parameter | Refused at the reference level and in the positions listed under `@JvmInline value class` above (abstract receiver or nullable position, constructor parameter, `var`, suspend, defaulted parameter, context parameter); bridged in plain and abstract direct parameter and return positions, plain receiver and read-only property positions, and representable as a type argument |
 | Default omission beyond the supported subsets | Omitting a leading and a trailing default at once through a companion `apply`, a defaulted argument of a nested-class constructor, and class-member extension functions get no reduced-arity overload |
 | kotlinx-html reduced forms | The block form works; `div(null)` is ambiguous, and `body(null) { ... }` needs a genuinely curried method |
 | Interface order of an intersection bound | A Scala-side construction whose interface order differs from the compiler's choice fails to link |

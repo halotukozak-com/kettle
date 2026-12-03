@@ -104,8 +104,14 @@ object ExternalLauncher {
         commands: List<String>,
         timeoutMinutes: Long = DEFAULT_TIMEOUT_MINUTES,
         extraEnv: Map<String, String> = emptyMap(),
+        sbtVersion: String? = null,
     ): LaunchResult {
         val launcher = requireLauncherPresent(SBT_LAUNCHER_PROPERTY)
+        val isSbt2 = (sbtVersion ?: pinnedSbtVersion(projectDir))?.startsWith("2.") == true
+        // sbt 2 defaults to a thin client that joins its arguments with spaces and hides a forked run's output;
+        // --server keeps a plain batch run, and the server socket path must stay short.
+        val sbt2Args = if (isSbt2) listOf("--server") else emptyList()
+        val versionArgs = if (sbtVersion != null) listOf("-Dsbt.version=$sbtVersion") else emptyList()
         val command = listOf(
             launcher.toString(),
             "-Dsbt.color=false",
@@ -114,10 +120,14 @@ object ExternalLauncher {
             "-Dsbt.global.base=${isolation.resolve("gb")}",
             "-Dsbt.boot.directory=${isolation.resolve("boot")}",
             "-Dsbt.ivy.home=${isolation.resolve("ivy")}",
-        ) + ciSbtLauncherArgs(isolation) + listOf("-batch") + commands
+        ) + versionArgs + sbt2Args + ciSbtLauncherArgs(isolation) + listOf("-batch") + commands
         val builder = ProcessBuilder(command)
             .directory(projectDir.toFile())
             .redirectErrorStream(true)
+        if (isSbt2) {
+            val serverDir = Files.createTempDirectory(Path.of("/tmp"), "ks2-")
+            builder.environment()["SBT_GLOBAL_SERVER_DIR"] = serverDir.toString()
+        }
         builder.environment()["COURSIER_CACHE"] = isolation.resolve("csr").toString()
         builder.environment().putAll(ciSeededCoursierEnv(isolation))
         builder.environment().remove("SBT_OPTS")
@@ -131,6 +141,16 @@ object ExternalLauncher {
         return launch(command, builder, timeoutMinutes)
     }
 
+    private fun pinnedSbtVersion(projectDir: Path): String? {
+        val properties = projectDir.resolve("project/build.properties")
+        if (!Files.isRegularFile(properties)) return null
+        return Files
+            .readAllLines(properties)
+            .firstOrNull { it.startsWith("sbt.version=") }
+            ?.substringAfter('=')
+            ?.trim()
+    }
+
     fun runMill(
         projectDir: Path,
         isolation: Path,
@@ -138,7 +158,7 @@ object ExternalLauncher {
         extraFlags: List<String> = [],
         timeoutMinutes: Long = DEFAULT_TIMEOUT_MINUTES,
         // When non-null, used INSTEAD of requireLauncherPresent(MILL_LAUNCHER_PROPERTY) -- lets
-        // MillPluginFixture point at a real self-bootstrapped Mill 1.0.6 launcher rather than the installed
+        // MillPluginFixture point at a real self-bootstrapped Mill 1.1.10 launcher rather than the installed
         // Homebrew 0.12.5 (which does not self-bootstrap other pinned versions).
         launcher: Path? = null,
         // Per-run overrides (e.g. KETTLE_CACHE_DIR) supplied as ENVIRONMENT, never as a build setting --

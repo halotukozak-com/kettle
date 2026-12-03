@@ -153,10 +153,10 @@ class IrExtensionPropertyExtractionTest {
     }
 
     @Test
-    fun `an extension property with a renamed JVM getter is skipped`() {
+    fun `an extension property with a renamed JVM getter is extracted under its real accessor name`() {
         val file = extract(source)
 
-        file.topLevelFunctions.map { it.name } shouldNotContain NES("thrice")
+        file.topLevelFunctions.single { it.name == NES("thrice") }.jvmMethodName shouldEqual NES("fetchThrice")
         file.topLevelProperties.map { it.name } shouldNotContain NES("thrice")
     }
 

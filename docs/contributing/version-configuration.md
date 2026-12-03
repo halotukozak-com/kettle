@@ -60,7 +60,7 @@ moves again.
 | tasty-core                     | 3.8.4                                                                     | `tastyCore` in `gradle/libs.versions.toml` |
 | JUnit Jupiter                  | 5.14.4                                                                    | `junit` in `gradle/libs.versions.toml` |
 | kctfork                        | 0.14.0 (0.4.1 / 0.6.0 / 0.7.1 / 0.9.0 / 0.12.1 / 0.14.0 for the 1.9 / 2.0 / 2.1 / 2.2 / 2.3 / 2.4 test lines) | `kctfork` and the per-line `kctfork-core-ktNN` entries in `gradle/libs.versions.toml` |
-| sbt (`kettle-sbt-plugin` target) | 1.10.7 (sbt 1.x line; sbt 2.x is out of scope, see `docs/guide/feature-parity.md`) | `kettle-sbt-plugin/project/build.properties` |
+| sbt (`kettle-sbt-plugin` target) | 1.10.7 (sbt 1.x line) and 2.0.4 (sbt 2.x line, selected with `-Dsbt.version=2.0.4`) | `kettle-sbt-plugin/project/build.properties` |
 
 `tasty-core` is Kettle's own production compile dependency and stays at `3.8.4` although the Scala 3 LTS leg is
 `3.9.0`. The two are independent pins, not a typo (see "Deliberately NOT a knob" above).
@@ -198,10 +198,10 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
 - The `matrix` job validates the leg keys in `gradle.properties` with `.github/scripts/scala_legs.py` (a malformed
   list fails the whole run), resolves `next` and emits the legs.
 - `lint` and `build` run once, on the LTS leg. The six `plugin on Kotlin <x.y>` jobs (job id `test-kt`), `test-plugin`, `test-rest`,
-  `test-gradle-plugin`, `showcase` and `collect-reports` run once per leg, each with
+  `test-gradle-plugin` and `showcase` run once per leg, each with
   `-PscalaTestVersion=<version>`.
 - Legs listed in `kettleScalaNonBlockingLegs` run with `continue-on-error`: their jobs may fail without failing
-  the run; the list is empty today, so every leg blocks. The artifact `test-reports-scala-<version>` (merged JUnit XML results) is produced per leg.
+  the run; the list is empty today, so every leg blocks.
 - Maven Central rate-limits heavy consumers with HTTP 429. Two different exposures exist here:
   1. `kettle-gradle-plugin:test` runs nested Gradle TestKit/sbt/Mill/scala-cli builds as subprocesses; those
      subprocesses resolve their own dependencies, ignoring the outer build's cache and `--offline`, so a 429

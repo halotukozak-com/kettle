@@ -4,7 +4,7 @@ package kettle.sample
 value class Box<T>(val v: T)
 
 interface Sink {
-    fun put(b: Box<String>): String
+    fun Box<String>.put(): String
 }
 
 fun sanity(n: Int): Int = n + 1

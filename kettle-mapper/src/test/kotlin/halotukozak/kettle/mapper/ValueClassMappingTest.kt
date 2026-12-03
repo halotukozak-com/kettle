@@ -1956,6 +1956,67 @@ class ValueClassMappingTest {
         }
     }
 
+    private fun mapInterfaceMember(function: KFunctionDecl): Pair<MappedModule, Scala3DefDef?> {
+        val result = mapModuleWithClass(
+            KClassDecl(packageName = PKG, simpleName = NES("Sink"), shape = KInterface(), functions = [function]),
+        )
+        val def = result.units
+            .singleOrNull()
+            ?.unit
+            ?.classDef
+            ?.methods
+            ?.singleOrNull { it.name == function.name }
+        return result to def
+    }
+
+    @Test
+    fun `an abstract interface member taking a generic value class keeps its Scala view and ships bridge-marked`() {
+        val (result, def) = mapInterfaceMember(
+            KFunctionDecl(
+                NES("put"),
+                KTypeRef.STRING,
+                isAbstract = true,
+                valueParameters = [KValueParam(NES("b"), boxOfStringRef)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val put = def.shouldNotBeNull()
+        put.isAbstract.shouldBeTrue()
+        put.params.single().type shouldEqual boxOfStringRef.toScala3()
+        put.directBridgeParamIndices shouldEqual setOf(0)
+        put.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `an abstract interface member returning a generic value class keeps its Scala view and ships bridge-marked`() {
+        val (result, def) = mapInterfaceMember(
+            KFunctionDecl(
+                NES("make"),
+                boxOfStringRef,
+                isAbstract = true,
+                valueParameters = [KValueParam(NES("s"), KTypeRef.STRING)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val make = def.shouldNotBeNull()
+        make.returnType shouldEqual boxOfStringRef.toScala3()
+        make.directBridgeReturn.shouldBeTrue()
+    }
+
+    @Test
+    fun `an abstract interface member with a generic value class receiver stays refused`() {
+        val (result, def) = mapInterfaceMember(
+            KFunctionDecl(
+                NES("peek"),
+                KTypeRef.STRING,
+                isAbstract = true,
+                extensionReceiver = KValueParam(NES("receiver"), boxOfStringRef),
+            ),
+        )
+        def.shouldBeNull()
+        result.diagnostics.shouldHaveDiagnosticContaining("peek", "direct parameter, return, receiver and property")
+    }
+
     @Test
     fun `a non-Result receiver stays unmarked`() {
         val result = mapTopLevel(

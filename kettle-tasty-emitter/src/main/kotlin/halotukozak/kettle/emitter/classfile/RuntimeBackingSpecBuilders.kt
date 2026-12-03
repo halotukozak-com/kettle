@@ -187,10 +187,14 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         classDef
             ?.methods
             ?.asSequence()
-            // An abstract member has no root-class method body to patch a forwarder onto, and a default-argument
-            // overload is backed by its own DefaultForwarder.
-            ?.filterNot { it.isAbstract || it.valueClassMemberBridge || it.synthesis is Scala3DefaultForward }
-            ?.mapNotNull { def ->
+            // An abstract member is bridged only over a generic value class, where the bridge also turns the real
+            // mangled abstract method into a default over the typed one. A default-argument overload is backed by
+            // its own DefaultForwarder.
+            ?.filterNot {
+                (it.isAbstract && !it.bridgesGenericValueClass()) ||
+                    it.valueClassMemberBridge ||
+                    it.synthesis is Scala3DefaultForward
+            }?.mapNotNull { def ->
                 buildDirectBoxBridge(
                     def,
                     host = rootInternalName,

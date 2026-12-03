@@ -12,9 +12,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * sbt 1.x plugins compile against Scala 2.12 and sbt 2.x plugins against Scala 3.x;
- * earlier research claimed one artifact cannot serve both. This class CONFIRMS or REFUTES that with
- * two real builds of the same source, and captures the cross-suffix evidence verdict.
+ * sbt 1.x plugins compile against Scala 2.12 and sbt 2.x plugins against Scala 3.x, so one artifact cannot serve
+ * both; kettle-sbt-plugin therefore publishes `_2.12_1.0` and `_sbt2_3` side by side. This class measures the split
+ * with two real builds of the same source, shows that a 1.x-only publish does not resolve on sbt 2.x, and checks
+ * that the real plugin publishes both suffixes.
  */
 @Tag("external-launcher")
 class SbtMajorVersionSplitProbeTest {
@@ -104,7 +105,7 @@ class SbtMajorVersionSplitProbeTest {
     }
 
     @Test
-    fun `an sbt 1_x-published plugin artifact does not resolve on an sbt 2_x consumer build`(
+    fun `a plugin published only by sbt 1_x does not resolve on an sbt 2_x consumer build`(
         @TempDir temp: Path,
     ) {
         ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
@@ -211,6 +212,25 @@ class SbtMajorVersionSplitProbeTest {
 
         evidence.append(outcomeLine).appendLine()
         ExternalLauncher.recordEvidence("26-03-fc15-cross-major-resolution.txt", evidence.toString())
+    }
+
+    @Test
+    fun `the real plugin publishes both the sbt 1_x and the sbt 2_x artifact`() {
+        ExternalLauncher.requireLauncherPresent(ExternalLauncher.SBT_LAUNCHER_PROPERTY)
+
+        val repo = SbtPluginFixture.publishOnce()
+        SbtPluginFixture.publishOnceSbt2().shouldNotBeNull()
+
+        for (suffix in [SbtPluginFixture.CROSS_SUFFIX, SbtPluginFixture.CROSS_SUFFIX_SBT2]) {
+            val artifact = "${SbtPluginFixture.NAME}$suffix"
+            val jar = repo
+                .resolve(
+                    "com/halotukozak/$artifact/${SbtPluginFixture.VERSION}/$artifact-${SbtPluginFixture.VERSION}.jar",
+                )
+            withClue("no $artifact jar at $jar") {
+                Files.isRegularFile(jar).shouldBeTrue()
+            }
+        }
     }
 }
 

@@ -6,6 +6,8 @@ plugins {
     // Version comes from settings.gradle.kts's pluginManagement block.
     id("org.jetbrains.kotlin.jvm") apply false
     alias(libs.plugins.detekt) apply false
+    alias(libs.plugins.nmcp.aggregation) apply false
+    alias(libs.plugins.plugin.publish) apply false
 }
 
 fun requireReleaseVersion(version: String) {
@@ -15,9 +17,11 @@ fun requireReleaseVersion(version: String) {
     }
 }
 
+val releaseVersion = findTypedProperty<String>("releaseVersion")
+
 allprojects {
     group = "com.halotukozak"
-    version = findTypedProperty<String>("releaseVersion")?.also(::requireReleaseVersion) ?: "0.1.0-SNAPSHOT"
+    version = releaseVersion?.also(::requireReleaseVersion) ?: "0.1.0-SNAPSHOT"
 }
 
 // Tests leak temp directories; give each Test task its own, self-cleaning java.io.tmpdir (see helper).
@@ -100,7 +104,7 @@ val moduleDescriptions = mapOf(
     "kettle-runtime-reflect" to "Scala 3 macro that derives a kotlin.reflect.KType for a Scala type, equal to Kotlin's typeOf.",
 )
 
-val pomUrl = "https://github.com/halotukozak-com/kettle"
+val pomUrl = KETTLE_PROJECT_URL
 val pomScmConnection = "scm:git:https://github.com/halotukozak-com/kettle.git"
 val pomScmDeveloperConnection = "scm:git:ssh://git@github.com/halotukozak-com/kettle.git"
 val licenseName = "Apache-2.0"
@@ -116,6 +120,10 @@ subprojects {
             tasks.named<Jar>("jar") {
                 from(rootProject.layout.projectDirectory.file("LICENSE")) { into("META-INF") }
                 from(rootProject.layout.projectDirectory.file("NOTICE")) { into("META-INF") }
+            }
+            extensions.configure<JavaPluginExtension> {
+                withSourcesJar()
+                withJavadocJar()
             }
             apply(plugin = "maven-publish")
             extensions.configure<PublishingExtension> {
@@ -159,7 +167,54 @@ subprojects {
                     }
                 }
             }
+            configureKettleSigning()
+            if (releaseVersion != null) apply(plugin = "com.gradleup.nmcp")
         }
+    }
+}
+
+// A release build gathers every publication above into one Central Publisher Portal bundle. The upload stays
+// USER_MANAGED (validated, then published by hand in the portal) and runs only with the remote flag and credentials.
+if (releaseVersion != null) {
+    apply(plugin = "com.gradleup.nmcp.aggregation")
+    // Without this the nmcp-tasks classpath is not found on a clean machine, where no mirror init script adds Maven Central.
+    repositories { mavenCentral() }
+    val mavenCentralUsername = findTypedProperty<String>("mavenCentralUsername")
+    val mavenCentralPassword = findTypedProperty<String>("mavenCentralPassword")
+    extensions.configure<nmcp.NmcpAggregationExtension> {
+        centralPortal {
+            // Empty rather than absent, so a missing credential skips the upload through the guard below instead of
+            // failing the whole task graph.
+            username = mavenCentralUsername.orEmpty()
+            password = mavenCentralPassword.orEmpty()
+            publishingType = "USER_MANAGED"
+            publishingTimeout = java.time.Duration.ZERO
+        }
+    }
+    dependencies {
+        for (module in publishableModules) add("nmcpAggregation", project(":$module"))
+    }
+    // The sbt and Mill plugins are built by their own tools, which publish a release signed and with checksums into
+    // kettleTestRepoDir; the bundle takes their release directories from there when they exist.
+    tasks.named<Zip>("nmcpZipAggregation") {
+        from(kettleTestRepoDir) {
+            include(
+                "com/halotukozak/kettle-sbt-plugin_2.12_1.0/$releaseVersion/**",
+                "com/halotukozak/kettle-sbt-plugin_sbt2_3/$releaseVersion/**",
+                "com/halotukozak/kettle-mill-plugin_mill1_3/$releaseVersion/**",
+            )
+        }
+    }
+    val credentials = mapOf(
+        "mavenCentralUsername" to mavenCentralUsername,
+        "mavenCentralPassword" to mavenCentralPassword,
+    )
+    // Every nmcp task that talks to the portal, including the per-module ones the module plugin adds; the module tasks
+    // get no credentials at all, so they can never upload.
+    allprojects {
+        tasks
+            .matching { it.name.startsWith("nmcpPublish") && !it.name.endsWith("ToMavenLocal") }
+            .configureEach { guardRemoteUpload(this, credentials) }
     }
 }
 

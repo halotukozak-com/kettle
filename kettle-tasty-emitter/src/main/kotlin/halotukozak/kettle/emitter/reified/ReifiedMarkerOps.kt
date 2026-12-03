@@ -34,6 +34,7 @@ internal object ReifiedMarkerOps {
     val CLASS = JvmInternalName("java/lang/Class")
     val CLASS_DESCRIPTOR = Descriptor("Ljava/lang/Class;")
     val STRING_CONCAT_FACTORY = JvmInternalName("java/lang/invoke/StringConcatFactory")
+    val SWITCH_BOOTSTRAPS = JvmInternalName("java/lang/runtime/SwitchBootstraps")
 
     /**
      * `x is T`, or with [nullable] `x is T?`: null is an instance, the shape kotlinc inlines

@@ -47,6 +47,7 @@ import org.jetbrains.kotlin.descriptors.Modality
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrEnumEntry
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -337,8 +338,12 @@ internal class IrModuleExtractor {
                         .filterIsInstance<IrSimpleFunction>()
                         .filter { it.isEligibleMember() }
                         .map {
-                            extractFunction(it, file, ownerIsValueClass = irClass.isValue)
-                                .copy(jvmOwnerInternalName = classInternalName)
+                            val function = extractFunction(it, file, ownerIsValueClass = irClass.isValue)
+                            function.copy(
+                                jvmOwnerInternalName = classInternalName,
+                                hasDispatchableTwin = function.hasDispatchableTwin &&
+                                    !(irClass.isPlainObject && it.hasJvmStatic()),
+                            )
                         }.toList() +
                         extractedProperties.flatMap { (_, extraction) ->
                             extraction.functions.map { it.copy(jvmOwnerInternalName = classInternalName) }
@@ -347,8 +352,7 @@ internal class IrModuleExtractor {
                         extraction.properties.map {
                             it.copy(
                                 jvmOwnerInternalName = classInternalName,
-                                jvmGetterIsStatic =
-                                    irClass.kind == ClassKind.OBJECT && !irClass.isCompanion && property.isJvmStatic(),
+                                jvmGetterIsStatic = irClass.isPlainObject && property.isJvmStatic(),
                             )
                         }
                     },
@@ -459,15 +463,7 @@ internal class IrModuleExtractor {
         // above. The raw IR name is used DIRECTLY -- ContextParameterIrProbeTest verified it is already a legal identifier (e.g.
         // "logger"), so no receiverName()-style synthesis is needed.
         val contextParams = function.contextParameters()
-        val rawReturnType = function.returnType.toKotlin()
-        val returnType = if (
-            rawReturnType.dottedName in PRIMITIVE_BACKED_BUILTINS &&
-            function.overridesBareGenericSupertypeReturn()
-        ) {
-            rawReturnType.copy(overridesPrimitiveGenericSupertypeMember = true)
-        } else {
-            rawReturnType
-        }
+        val returnType = function.returnType.toKotlin().markedIfBoxedOverrideOf(function)
         return KFunctionDecl(
             name = NES(function.name.asString()),
             returnType = returnType,
@@ -489,6 +485,7 @@ internal class IrModuleExtractor {
             location = function.locationIn(file),
             isOperator = function.isOperator,
             isSuspend = function.isSuspend,
+            jvmMethodName = function.jvmNameAnnotation()?.takeIf { it != function.name.asString() }?.toNonEmptyOrNull(),
             // Only a value class's own member can compile static-only (measured: an ordinary interface
             // override or an Any member like equals/hashCode/toString always has a real instance twin) --
             // every other function keeps the default `true` unconditionally.
@@ -498,6 +495,13 @@ internal class IrModuleExtractor {
             reifiedKTypeParameterNames = function.reifiedTypeOfParameterNames,
         )
     }
+
+    private fun KTypeRef.markedIfBoxedOverrideOf(accessor: IrSimpleFunction?): KTypeRef =
+        if (dottedName in PRIMITIVE_BACKED_BUILTINS && accessor?.overridesBareGenericSupertypeReturn() == true) {
+            copy(overridesPrimitiveGenericSupertypeMember = true)
+        } else {
+            this
+        }
 
     /**
      * True when [this@overridesBareGenericSupertypeReturn] overrides a member whose own DECLARED return
@@ -538,8 +542,7 @@ internal class IrModuleExtractor {
      * An ordinary property becomes a [KPropertyDecl]. An extension property has no property shape, so it becomes
      * the getter, and for a `var` the setter, it compiles to (see [extensionPropertyAccessors]); its own type
      * parameters live on those accessor functions in IR, so they stay on the declaration and never need an
-     * enclosing class to be qualified against. An extension property whose accessor carries `@JvmName` is
-     * skipped: the real name is not read from IR here.
+     * enclosing class to be qualified against. An accessor's `@JvmName` supplies its real compiled name.
      */
     private fun extractProperty(property: IrProperty, file: IrFile): PropertyExtraction =
         if (property.hasExtensionReceiver()) {
@@ -552,15 +555,14 @@ internal class IrModuleExtractor {
         val getter = property.getter ?: return []
         val receiver = getter.extensionReceiver() ?: return []
         val setter = property.setter
-        if (getter.hasJvmName() || setter?.hasJvmName() == true) return []
         val name = property.name.asString()
         return extensionPropertyAccessors(
             name = NES(name),
             receiver = KValueParam(name = receiverName(receiver, []), type = receiver.type.toKotlin()),
             typeParameters = getter.typeParameters.map { it.toKotlin() },
             type = getter.returnType.toKotlin(),
-            getterJvmName = JvmAbi.getterName(name).toNonEmpty(),
-            setterJvmName = setter?.let { JvmAbi.setterName(name).toNonEmpty() },
+            getterJvmName = (getter.jvmNameAnnotation() ?: JvmAbi.getterName(name)).toNonEmpty(),
+            setterJvmName = setter?.let { (it.jvmNameAnnotation() ?: JvmAbi.setterName(name)).toNonEmpty() },
             isAbstract = property.modality == Modality.ABSTRACT,
             visibility = property.visibility.toKVisibility(),
             location = property.locationIn(file),
@@ -574,7 +576,13 @@ internal class IrModuleExtractor {
             ?: error("${property.name}: property has neither a getter nor a backing field to read a type from")
         return KPropertyDecl(
             name = NES(property.name.asString()),
-            type = type.toKotlin(),
+            type = type.toKotlin().let {
+                if (property.origin == IrDeclarationOrigin.DELEGATED_MEMBER) {
+                    it.markedIfBoxedOverrideOf(property.getter)
+                } else {
+                    it
+                }
+            },
             isMutable = property.isVar,
             isAbstract = property.modality == Modality.ABSTRACT,
             visibility = property.visibility.toKVisibility(),
@@ -607,9 +615,12 @@ internal class IrModuleExtractor {
 
     private fun IrProperty.hasExtensionReceiver(): Boolean = (getter ?: setter)?.extensionReceiver() != null
 
-    /** True when this accessor carries `@kotlin.jvm.JvmName`, so its real compiled name differs from the default. */
-    private fun IrSimpleFunction.hasJvmName(): Boolean =
-        annotations.any { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
+    /** The name given by `@kotlin.jvm.JvmName` on this function, or null when it carries none. */
+    private fun IrSimpleFunction.jvmNameAnnotation(): String? = annotations
+        .firstOrNull { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
+        ?.firstConstantString()
+
+    private val IrClass.isPlainObject: Boolean get() = kind == ClassKind.OBJECT && !isCompanion
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
     private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic() || getter?.hasJvmStatic() == true
@@ -713,9 +724,14 @@ internal class IrModuleExtractor {
             // rule the metadata front end applies, so both producer paths agree on the same reference's arity.
             val arguments = (this as? IrSimpleType)?.arguments.orEmpty()
             val ownParameters = classSymbol.owner.typeParameters
-            val substitutes = arguments.mapIndexed { index, argument ->
-                ifOrNull(argument.typeOrNull == null && ownPackage != null) {
-                    KTypeRef.arrayStarProjection(ownPackage, NES(classId.relativeClassName.asString()))
+            val slots = arguments.mapIndexed { index, argument ->
+                val argumentType = argument.typeOrNull
+                when {
+                    argumentType != null -> callRecursive(argumentType)
+
+                    ownPackage == null -> null
+
+                    else -> KTypeRef.arrayStarProjection(ownPackage, NES(classId.relativeClassName.asString()))
                         ?: ownParameters.getOrNull(index).let { parameter ->
                             KTypeRef.starProjectionArgument(
                                 ownPackage,
@@ -725,15 +741,15 @@ internal class IrModuleExtractor {
                         }
                 }
             }
-            val everyStarSubstituted = arguments.indices.all {
-                arguments[it].typeOrNull != null || substitutes[it] != null
-            }
-            val typeArguments = if (everyStarSubstituted) {
-                arguments.mapIndexed { index, argument ->
-                    argument.typeOrNull?.let { callRecursive(it) } ?: checkNotNull(substitutes[index])
-                }
-            } else {
-                arguments.mapNotNull { argument -> argument.typeOrNull?.let { callRecursive(it) } }
+            val typeArguments = KTypeRef.starProjectedArguments(slots)
+            val isSuspendFunction = ownPackage?.toString() == "kotlin.coroutines" &&
+                classId.relativeClassName.asString().startsWith("SuspendFunction")
+            if (isSuspendFunction) {
+                return@DeepRecursiveFunction KTypeRef.suspendFunction(
+                    parameterTypes = typeArguments.dropLast(1),
+                    returnType = typeArguments.last(),
+                    isNullable = isNullable(),
+                )
             }
             return@DeepRecursiveFunction KTypeRef(
                 packageName = ownPackage,
@@ -790,12 +806,6 @@ internal class IrModuleExtractor {
         (classifierOrNull as? IrClassSymbol)?.owner?.classIdOrFail?.asString() == "kotlin/Any"
 
     /**
-     * Named distinctly from Kotlin's own `IrUtilsKt.isInterface(IrClass)` extension so an accidental
-     * import of that extension cannot silently shadow this one.
-     */
-    private fun IrType.isInterfaceType(): Boolean = classOrNull?.owner?.kind == ClassKind.INTERFACE
-
-    /**
      * Safe here: `IrGenerationExtension.generate` runs after IR construction is complete, and every symbol
      * in `sealedSubclasses` was bound during Fir2Ir.
      */
@@ -823,3 +833,9 @@ internal class IrModuleExtractor {
         else -> KVisibility.PUBLIC // local/synthetic/inherited visibilities: default conservatively
     }
 }
+
+/**
+ * Named distinctly from Kotlin's own `IrUtilsKt.isInterface(IrClass)` extension so an accidental
+ * import of that extension cannot silently shadow this one.
+ */
+internal fun IrType.isInterfaceType(): Boolean = classOrNull?.owner?.kind == ClassKind.INTERFACE

@@ -177,8 +177,7 @@ private fun KotlinToScala3Mapper.refuseErasedVararg(fullName: NonEmptyString, pa
  * facade forwarder replays the host body against the object's instance) whose compiled signature the forwarder can
  * extend. A member of an ordinary class stays refused: it may be overridden. A context parameter is a leading
  * parameter of the host descriptor and stays a leading `using` clause ahead of the evidence. Everything that would
- * change the host descriptor (vararg, suspend, value classes) stays refused, and so does a suspend
- * host that asks for `typeOf`. A defaulted parameter is accepted: its `$default` sibling is rewritten the same way.
+ * change the host descriptor (vararg, suspend, value classes) stays refused. A defaulted parameter is accepted: its `$default` sibling is rewritten the same way.
  * The evidence is a `ClassTag`, except for the parameters [reifiedKTypeVariantParams] names.
  */
 internal fun KFunctionDecl.reifiedClassVariantParams(
@@ -189,7 +188,7 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
     val hostIsReachable = jvmOwnerIsStatic || (ownerIsObject && !isSuspend)
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
         !ownerIsValueClass && !isAbstract &&
-        valueParameters.none { it.isVararg } && (reifiedKTypeParameterNames.isEmpty() || !isSuspend)
+        valueParameters.none { it.isVararg }
     return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
 }
 
@@ -213,24 +212,16 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
     // Result position (kotlinc already boxes those itself) deliberately stays unmarked. Result
     // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
     // always null for it), so no interaction with the value-class erase path exists here.
-    // Scoped to concrete members only -- an abstract member has no forwarder to bridge.
-    val directBridgeReturn = !isAbstract &&
-        (
-            returnType.isDirectResult ||
-                bridgesReturn(returnType, ownerIsValueClass) ||
-                returnType.isNullableBridgedGenericValueClass
-        )
+    // An abstract member is bridged only at a generic value class position; `Result` has no forwarder there.
+    val directBridgeReturn = bridgesReturn(returnType, ownerIsValueClass) ||
+        (!isAbstract && (returnType.isDirectResult || returnType.isNullableBridgedGenericValueClass))
     val directBridgeReturnNullable = directBridgeReturn && returnType.isNullableBridgedGenericValueClass
-    val directBridgeParamIndices = if (isAbstract) {
-        []
-    } else {
-        valueParameters
-            .asSequence()
-            .withIndex()
-            .filter { [_, vp] -> vp.type.isDirectResult || bridgesParameter(vp, ownerIsValueClass) }
-            .map { it.index }
-            .toSet()
-    }
+    val directBridgeParamIndices = valueParameters
+        .asSequence()
+        .withIndex()
+        .filter { [_, vp] -> (!isAbstract && vp.type.isDirectResult) || bridgesParameter(vp, ownerIsValueClass) }
+        .map { it.index }
+        .toSet()
     // The receiver is the same direct position, checked against the ORIGINAL extensionReceiver's
     // KTypeRef for the identical reason: a nullable or generic-argument-nested receiver is already
     // boxed by kotlinc itself. Scoped to concrete members only, same as the return/param siblings

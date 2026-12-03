@@ -98,10 +98,9 @@ class ArrowModuleCompileSmokeTest {
         // interface itself, and several $package facades whose non-function-typed members survive -- and
         // ARE representable, so their .tasty genuinely exists (arrow/core/raise/Raise.tasty among them).
         // What "excluding Raise" actually rests on is narrower than "no raise .tasty at all": it
-        // is that every raise-DSL member whose signature carries a Raise-context function-typed parameter
-        // (the actual mechanism a caller invokes the DSL through, e.g. `SingletonRaise.recover`,
-        // `ResultRaise.invoke`) is refused via the registry -- proven below by a real, located warning
-        // naming one -- rather than pickled as broken TASTY.
+        // is that the raise-DSL members Kettle cannot represent are refused via the registry -- proven below
+        // by a real, located warning naming one (`ErrorHandlers.catch`, whose reified type parameter is only
+        // reachable through kotlinc's own source inlining) -- rather than pickled as broken TASTY.
         val raiseTastyFiles = out.files.filter { it.startsWith("arrow/core/raise/") && it.endsWith(".tasty") }
         withClue(
             "expected SOME arrow/core/raise/*.tasty (plain, function-type-free raise declarations, e.g. the " +
@@ -109,10 +108,12 @@ class ArrowModuleCompileSmokeTest {
         ) {
             raiseTastyFiles.shouldNotBeEmpty()
         }
-        val raiseWarnings = out.kettleWarnings.filter { ".raise." in it || "/raise/" in it }
+        val raiseWarnings = out.kettleWarnings.filter {
+            "ErrorHandlers.catch" in it && "[reified type parameter]" in it
+        }
         withClue(
-            "expected at least one located, categorised warning naming an arrow.core.raise declaration " +
-                "Kettle refused -- the actual mechanism the 'excluding Raise' behaviour rests on; found none. " +
+            "expected a located, categorised warning for the refused reified `ErrorHandlers.catch` -- the " +
+                "actual mechanism the 'excluding Raise' behaviour rests on; found none. " +
                 "warnings were: ${out.kettleWarnings}",
         ) {
             raiseWarnings.shouldNotBeEmpty()

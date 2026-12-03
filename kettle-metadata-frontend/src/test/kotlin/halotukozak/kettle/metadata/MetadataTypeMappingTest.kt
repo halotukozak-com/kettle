@@ -1,6 +1,7 @@
 package halotukozak.kettle.metadata
 
 import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.model.intermediate.KTypeAbbreviation
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KVariance
 import halotukozak.kettle.model.intermediate.KVisibility
@@ -167,6 +168,75 @@ class MetadataTypeMappingTest {
         val ref = starProbeParamType("list")
 
         ref.typeArguments shouldEqual emptyList<KTypeRef>()
+    }
+
+    private fun mapOf(vararg arguments: KmTypeProjection) = KmType().apply {
+        classifier = KmClassifier.Class("kotlin/collections/Map")
+        this.arguments.addAll(arguments)
+    }
+
+    private fun stringProjection() = KmTypeProjection(KmVariance.INVARIANT, classType("kotlin/String"))
+
+    @Test
+    fun `a star next to a concrete argument of a kotlin stdlib type keeps its slot as a wildcard`() {
+        val trailing = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            mapper.run { mapOf(stringProjection(), KmTypeProjection.STAR).toKotlin() }
+        }
+        val leading = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            mapper.run { mapOf(KmTypeProjection.STAR, stringProjection()).toKotlin() }
+        }
+
+        trailing.typeArguments shouldEqual listOf(KTypeRef.STRING, KTypeRef.STAR_PROJECTION)
+        leading.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION, KTypeRef.STRING)
+    }
+
+    @Test
+    fun `a kotlin stdlib type whose every argument is a star drops them all`() {
+        val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            mapper.run { mapOf(KmTypeProjection.STAR, KmTypeProjection.STAR).toKotlin() }
+        }
+
+        ref.typeArguments shouldEqual emptyList<KTypeRef>()
+    }
+
+    private val propsAliasMapper =
+        MetadataTypeMapperImpl(index, diagnostics, kotlin.collections.mapOf("kettle/sample/Props" to NES("Stars")))
+
+    private fun starStarAliasUse(expansion: String) = KmType().apply {
+        classifier = KmClassifier.Class(expansion)
+        arguments.addAll([KmTypeProjection.STAR, KmTypeProjection.STAR])
+        abbreviatedType = KmType().apply {
+            classifier = KmClassifier.TypeAlias("kettle/sample/Props")
+            arguments.addAll([KmTypeProjection.STAR, KmTypeProjection.STAR])
+        }
+    }
+
+    @Test
+    fun `an alias of a kotlin Map used with two stars maps to the expanded bare Map and records no alias`() {
+        val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            propsAliasMapper.run { starStarAliasUse("kotlin/collections/Map").toKotlin() }
+        }
+
+        ref.packageName shouldEqual NES("kotlin.collections")
+        ref.simpleName shouldEqual NES("Map")
+        ref.typeArguments shouldEqual emptyList<KTypeRef>()
+        ref.abbreviation.shouldBeNull()
+    }
+
+    @Test
+    fun `an alias of a java class used with two stars keeps both slots as wildcards on the alias`() {
+        val ref = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            propsAliasMapper.run { starStarAliasUse("java/util/HashMap").toKotlin() }
+        }
+
+        ref.simpleName shouldEqual NES("HashMap")
+        ref.typeArguments shouldEqual listOf(KTypeRef.STAR_PROJECTION, KTypeRef.STAR_PROJECTION)
+        ref.abbreviation shouldEqual KTypeAbbreviation(
+            packageName = NES("kettle.sample"),
+            simpleName = NES("Props"),
+            typeArguments = [KTypeRef.STAR_PROJECTION, KTypeRef.STAR_PROJECTION],
+            facadeBaseName = NES("Stars"),
+        )
     }
 
     private fun classType(name: String) = KmType().apply { classifier = KmClassifier.Class(name) }

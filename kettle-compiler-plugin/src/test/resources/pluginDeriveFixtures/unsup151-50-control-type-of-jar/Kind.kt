@@ -2,4 +2,9 @@ package kettle.sample
 
 import kotlin.reflect.typeOf
 
-suspend inline fun <reified T> typeName(): String = typeOf<T>().toString()
+suspend fun settle(): Int = 1
+
+suspend inline fun <reified T> typeName(): String {
+    val settled = settle()
+    return typeOf<T>().toString() + settled
+}
