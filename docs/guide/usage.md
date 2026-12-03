@@ -117,6 +117,7 @@ name := "my-consumer"
 
 libraryDependencies ++= Seq(
   "io.arrow-kt" % "arrow-core-jvm" % "2.2.3",
+  "org.http4k" % "http4k-core" % "6.58.0.0",
   "org.jetbrains.kotlin" % "kotlin-stdlib" % "2.4.0"
 )
 ```

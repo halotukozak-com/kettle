@@ -100,7 +100,7 @@ export function promotedPairs() {
       scalaFile: 'NonZeroArity.scala',
       scala: excerpt(`${suspendFixture}/NonZeroArity.scala`, '  def run: Int = Await.result(Future.fromSuspend(triple(7)), Duration.Inf)', '  def run: Int = Await.result(Future.fromSuspend(triple(7)), Duration.Inf)').replace('def run: Int = ', '') +
         '\n\n' +
-        excerpt(flowBridgeTest, '      flowOf(1, 2, 3)', '        })'),
+        excerpt(flowBridgeTest, '      flowOf(1, 2, 3).onEach(suspend { (v: Int) =>', '      }).collect(collector)'),
       result: {
         lines: [readRepoFile(`${suspendFixture}/expected.check`).trim()],
       },

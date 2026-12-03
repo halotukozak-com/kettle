@@ -56,7 +56,7 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/ContextParams.kt', 'context(logger: Logger)'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  given Logger = new Logger()'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/Suspend.kt', 'suspend fun triple(x: Int): Int = x * 3'],
-    ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '      flowOf(1, 2, 3)'],
+    ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '      flowOf(1, 2, 3).onEach(suspend { (v: Int) =>'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-ktype-argument/Probe.kt', 'inline fun <reified T> isA(value: Any?): Boolean = value is T'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-ktype-argument/Consumer.scala', '    println(isA[String]("x"))'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/generic-vc-top-level-defaults/Box.kt', '@JvmInline'],
@@ -64,7 +64,6 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy/Fixture.kt', 'data class Point(val x: Int, val y: Int)'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy/Consumer.scala', '    given Show[Point] = Show.derived'],
     ['kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/EitherSwapConsumer.scala', '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()'],
-    ['kettle-testkit/src/test/resources/consumerFixtures/arrow-raise-ktor-reified-raise-typeinfo/ReifiedRaiseConsumer.scala', '    given Raise[Response] = new Raise[Response] {'],
     ['kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/Sc1RoutesVarargProbe.scala', '    val h1 = "/r1".bind(Method.GET).to(req => Response(Status.OK, "HTTP/1.1"))'],
     ['examples/consumer-showcase/project/plugins.sbt', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")'],
   ];
@@ -171,7 +170,6 @@ test('the run blocks carry no commit sentence', { skip }, () => {
 test('the library samples show an asserted value with a label', { skip }, () => {
   const expected = [
     'kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/expected.check',
-    'kettle-testkit/src/test/resources/consumerFixtures/arrow-raise-ktor-reified-raise-typeinfo/expected.check',
     'kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/expected.check',
     'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/expected.check',
     'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-ktype-argument/expected.check',
@@ -179,7 +177,7 @@ test('the library samples show an asserted value with a label', { skip }, () => 
     'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy/expected.check',
   ].map((path) => readFileSync(join(REPO, path), 'utf8').trim());
   const blocks = (body().match(/<div class="run"[\s\S]*?<\/figure>/g) ?? []).filter((block) => block.includes('aria-label="Asserted value"'));
-  assert.equal(blocks.length, 8);
+  assert.equal(blocks.length, 7);
   for (const block of blocks) assert.match(block, /<details\b/);
   const text = blocks.map((block) => decode(block.match(/<pre[\s\S]*?<\/pre>/)[0]).trim());
   for (const value of expected) assert.ok(text.some((shown) => shown.endsWith(value)), `expected.check value ${value} is not shown`);

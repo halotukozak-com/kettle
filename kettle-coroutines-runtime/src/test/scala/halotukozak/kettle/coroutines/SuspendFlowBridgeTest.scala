@@ -42,17 +42,16 @@ class SuspendFlowBridgeTest:
   def `suspend fits the Flow onEach extension too, with a plain Scala unit result`(): Unit = {
     val seen = ListBuffer[Int]()
     val received = ListBuffer[Int]()
+    val collector = new FlowCollector[Int]:
+      override def emit(value: Int)(using Continuation[Unit]): Unit | CoroutineSuspended = {
+        received += value
+        ()
+      }
     val future = Future.fromSuspend[Unit]:
-      flowOf(1, 2, 3)
-        .onEach(suspend { (v: Int) =>
-          seen += v
-          ()
-        })
-        .collect(new FlowCollector[Int]:
-          override def emit(value: Int)(using Continuation[Unit]): Unit | CoroutineSuspended = {
-            received += value
-            ()
-          })
+      flowOf(1, 2, 3).onEach(suspend { (v: Int) =>
+        seen += v
+        ()
+      }).collect(collector)
     Await.result(future, 5.seconds)
     assertEquals(List(1, 2, 3), seen.toList)
     assertEquals(List(1, 2, 3), received.toList)

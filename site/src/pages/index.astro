@@ -79,20 +79,6 @@ const libraries = [
     },
   },
   {
-    name: 'Arrow Raise',
-    file: 'ReifiedRaiseConsumer.scala',
-    code:
-      excerpt(
-        `${fixtures}/arrow-raise-ktor-reified-raise-typeinfo/ReifiedRaiseConsumer.scala`,
-        '    given Raise[Response] = new Raise[Response] {',
-        '      case c: Captured => c.response.toString',
-      ) + '\n}',
-    proof: 'the arrow-raise-ktor-reified-raise-typeinfo fixture of the kettle-testkit module',
-    result: {
-      line: readRepoFile(`${fixtures}/arrow-raise-ktor-reified-raise-typeinfo/expected.check`).trim(),
-    },
-  },
-  {
     name: 'http4k',
     file: 'Sc1RoutesVarargProbe.scala',
     code: excerpt(
@@ -173,7 +159,7 @@ const head = [
 
     <section aria-labelledby="libs-title">
       <h2 id="libs-title">Published libraries</h2>
-      <p class="lead">Arrow, Arrow Raise with Ktor, and http4k called from Scala, with the sbt files that wire Kettle in.</p>
+      <p class="lead">Arrow and http4k called from Scala, with the sbt files that wire Kettle in.</p>
       <div class="mini">
         <div class="libs">
         <Seam name="libs" kotlinHeading="Build file" level={4}>
