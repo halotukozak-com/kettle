@@ -66,7 +66,6 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/EitherSwapConsumer.scala', '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()'],
     ['kettle-testkit/src/test/resources/consumerFixtures/arrow-raise-ktor-reified-raise-typeinfo/ReifiedRaiseConsumer.scala', '    given Raise[Response] = new Raise[Response] {'],
     ['kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/Sc1RoutesVarargProbe.scala', '    val h1 = "/r1".bind(Method.GET).to(req => Response(Status.OK, "HTTP/1.1"))'],
-    ['kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleConsumerSampleProject.kt', '                id("com.halotukozak.kettle.consumer") version "$kettleVersion"'],
     ['examples/consumer-showcase/project/plugins.sbt', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")'],
   ];
   const text = decode(body());
@@ -124,9 +123,11 @@ test('a Kotlin line without consumer-side coverage is shown as not tested', { sk
   assert.equal(text.split('not tested').length - 1 >= uncovered, true);
 });
 
-test('the library block shows build files, not scala-cli ones', { skip }, () => {
+test('the library block shows the sbt plugin line, not a Gradle or scala-cli file', { skip }, () => {
   const text = decode(body());
-  assert.ok(text.includes('build.gradle.kts'));
+  const block = text.slice(text.indexOf('Published libraries'), text.indexOf('Two ways in'));
+  assert.ok(block.includes('project/plugins.sbt') && block.includes('kettle-sbt-plugin'));
+  assert.ok(!block.includes('build.gradle.kts'));
   assert.ok(!/using dep .*kettle/i.test(text));
 });
 

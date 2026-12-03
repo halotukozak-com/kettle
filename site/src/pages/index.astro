@@ -27,7 +27,6 @@ const kotlinDir = `${showcase}/kotlin-lib/src/main/kotlin/com/example/features`;
 const scalaSource = `${showcase}/scala-consumer/Main.scala`;
 const scalaFile = 'Main.scala';
 const fixtures = 'kettle-testkit/src/test/resources/consumerFixtures';
-const gradleSample = 'kettle-gradle-plugin/src/test/kotlin/halotukozak/kettle/gradle/support/KettleConsumerSampleProject.kt';
 const sbtPlugins = 'examples/consumer-showcase/project/plugins.sbt';
 
 // Six pairs for the features that tend to impress a Scala developer most: sealed hierarchies matched exhaustively, context
@@ -64,9 +63,8 @@ const authorBuild = excerpt('docs/guide/usage.md', 'plugins {', '}');
 const e2eKotlin = excerpt(`${kotlinDir}/Shapes.kt`, 'data class Point(val x: Int, val y: Int)', 'data class Point(val x: Int, val y: Int)');
 const e2eScala = excerpt(scalaSource, ...scalaRanges.dataClass);
 
-// Build files for the library block: the Gradle consumer plugin as the sample project of the Gradle plugin tests writes it,
-// and the sbt plugin line of the consumer showcase. There is no scala-cli file on purpose: it has no Kettle integration.
-const gradleBuild = excerpt(gradleSample, '            plugins {', '            }');
+// The sbt plugin line for the library block, as the consumer showcase writes it. There is no scala-cli file on purpose: it has no
+// Kettle integration.
 const millBuild = excerpt('docs/guide/usage.md', '// build.mill', '}');
 const sbtBuild = excerpt(sbtPlugins, 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")');
 const libraries = [
@@ -174,14 +172,11 @@ const head = [
 
     <section aria-labelledby="libs-title">
       <h2 id="libs-title">Published libraries</h2>
-      <p class="lead">Arrow, Arrow Raise with Ktor, and http4k called from Scala, with the build files that wire Kettle in.</p>
+      <p class="lead">Arrow, Arrow Raise with Ktor, and http4k called from Scala, with the sbt line that wires Kettle in.</p>
       <div class="mini">
         <div class="libs">
         <Seam name="libs" kotlinHeading="Build file" level={4}>
           <Fragment slot="kotlin">
-            <div class="panel" tabindex="0" role="region" aria-label="Gradle build file sample, build.gradle.kts">
-              <Code code={gradleBuild} lang="kotlin" title="build.gradle.kts" />
-            </div>
             <div class="panel" tabindex="0" role="region" aria-label="sbt plugin file sample, project/plugins.sbt">
               <Code code={sbtBuild} lang="scala" title="project/plugins.sbt" />
             </div>
