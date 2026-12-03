@@ -60,7 +60,7 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-ktype-argument/Probe.kt', 'inline fun <reified T> isA(value: Any?): Boolean = value is T'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-ktype-argument/Consumer.scala', '    val tagged = isA[String]("x")'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/generic-vc-top-level-defaults/Box.kt', '@JvmInline'],
-    ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/generic-vc-top-level-defaults/Consumer.scala', '    greet(Box("a"), 2),'],
+    ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/generic-vc-top-level-defaults/Consumer.scala', '    val greeted = greet(Box("a"), 2)'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy/Fixture.kt', 'data class Point(val x: Int, val y: Int)'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy/Consumer.scala', '    given Show[Point] = Show.derived'],
     ['kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/EitherSwapConsumer.scala', '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()'],

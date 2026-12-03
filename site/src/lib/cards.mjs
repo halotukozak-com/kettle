@@ -124,7 +124,7 @@ export function promotedPairs() {
       kotlinFile: 'Box.kt',
       kotlin: excerpt(`${valueClassFixture}/Box.kt`, '@JvmInline', 'fun Box<String>.shout(n: Int = 1): String = v.uppercase() + n'),
       scalaFile: 'Consumer.scala',
-      scala: excerpt(`${valueClassFixture}/Consumer.scala`, '    greet(Box("a"), 2),', '    Box("e").shout(3)'),
+      scala: excerpt(`${valueClassFixture}/Consumer.scala`, '    val greeted = greet(Box("a"), 2)', '    List(greeted, greetedByDefault, wrapped, wrappedByDefault, shouted).mkString("|")'),
       result: {
         lines: [readRepoFile(`${valueClassFixture}/expected.check`).trim()],
       },
