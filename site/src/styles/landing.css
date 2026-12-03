@@ -960,7 +960,7 @@ body {
   margin-top: 3rem;
 }
 
-/* A println line reports a value the sample already computed, so it is drawn quieter than the code that does the work. */
-.panel .expressive-code .ec-line.println-line {
-  opacity: 0.6;
+/* The println call itself (`println(` and its closing parenthesis) is drawn quieter than the argument inside it. */
+.panel .expressive-code .println-dim {
+  opacity: 0.55;
 }
