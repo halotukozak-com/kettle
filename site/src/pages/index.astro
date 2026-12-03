@@ -82,7 +82,7 @@ const libraries = [
     file: 'Sc1RoutesVarargProbe.scala',
     code: excerpt(
       `${fixtures}/http4k-routes-vararg-handler-count/Sc1RoutesVarargProbe.scala`,
-      '    val h1 = "/r1".bind(Method.GET).to((req: Request) => Response(Status.OK, "HTTP/1.1"))',
+      '    val h1 = "/r1".bind(Method.GET).to(req => Response(Status.OK, "HTTP/1.1"))',
       '    routes(h1, h2).routes.size()',
     ),
     proof: 'the http4k-routes-vararg-handler-count fixture of the kettle-testkit module',

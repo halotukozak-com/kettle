@@ -2,7 +2,8 @@ package halotukozak.kettle.coroutines
 
 import halotukozak.kettle.runtime.*
 import kotlin.coroutines.Continuation
-import kotlinx.coroutines.flow.{Flow, FlowCollector, FlowKt}
+import kotlinx.coroutines.flow.FlowKt.*
+import kotlinx.coroutines.flow.{Flow, FlowCollector}
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
@@ -16,9 +17,9 @@ class SuspendFlowBridgeTest:
 
   @Test
   def `suspend bridges a Scala function into FlowKt onEach's raw suspend action, with no caller-side cast`(): Unit = {
-    val flow: Flow[Int] = FlowKt.flowOf(1, 2, 3)
+    val flow: Flow[Int] = flowOf(1, 2, 3)
     val seen = ListBuffer[Int]()
-    val decorated: Flow[Int] = FlowKt.onEach(
+    val decorated: Flow[Int] = onEach(
       flow,
       suspend { v =>
         seen += v
