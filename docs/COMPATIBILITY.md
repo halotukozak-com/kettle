@@ -63,4 +63,4 @@ Kettle is validated against real Arrow on both delivery paths:
 - **Author-side**: a pinned subset of real `arrow-core` source (28 files), fetched at test time and compiled with the Kettle plugin. Nothing is redistributed.
 - **Consumer-side**: real `io.arrow-kt:arrow-core` from Maven Central, with no Kettle anywhere in Arrow's own build, consumed through the Gradle `com.halotukozak.kettle.consumer` plugin and through `kettle-sbt-plugin`. Both compile with `-Werror` and execute `Either`, `Option`, `Ior`, extension-function and variance usage on a real JVM on the `3.9.0` leg, the `3.3.9` floor leg and the newest release leg.
 
-What a Scala 3 consumer can do is listed in [Features](features.md), and what it cannot in [Unsupported features](unsupported-constructs.md).
+What a Scala 3 consumer can do is listed in [Features](guide/features.md), and what it cannot in [Unsupported features](guide/unsupported-constructs.md).

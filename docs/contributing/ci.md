@@ -7,7 +7,7 @@ workflow runs; copy it to reproduce a job locally.
 |----------|----------|---------|
 | [`ci.yml`](../../.github/workflows/ci.yml) | push to `main`, pull requests, nightly schedule, manual | The main gate: lint, detekt, build, every test suite and the feature showcase. |
 | [`external-tools.yml`](../../.github/workflows/external-tools.yml) | nightly schedule, manual | The `kettle-gradle-plugin` tests that shell out to a real sbt, Mill and scala-cli. |
-| [`publish-dry-run.yml`](../../.github/workflows/publish-dry-run.yml) | pull requests touching build or publishing files, manual | Rehearses publishing with a throwaway signing key; nothing is uploaded. See [`publishing.md`](publishing.md). |
+| [`publish-dry-run.yml`](../../.github/workflows/publish-dry-run.yml) | pull requests touching build or publishing files, manual | Rehearses publishing with a throwaway signing key; nothing is uploaded. See [`release.md`](release.md). |
 | [`scala-nightly.yml`](../../.github/workflows/scala-nightly.yml) | manual only | Runs the tests against unreleased Scala 3 nightlies. Informational, never gating. |
 
 ## `ci.yml`

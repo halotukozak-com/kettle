@@ -188,7 +188,7 @@ Most builds need no settings. The Gradle plugins have none: the author-side plug
 | `kettleCacheRoot` setting (Mill: on the module), `KETTLE_CACHE_DIR` environment variable, `-Dkettle.cache.dir` system property | the directory of the on-disk cache of derived jars | `<user.home>/.kettle/consumer-cache` |
 | `kettleToolRepo` setting (Mill: on the module), `KETTLE_TOOL_REPO` environment variable, `-Dkettle.tool.repo` system property | the repository URL the `kettle-consumer` tool artifact resolves from; an empty value adds none | a default built into the plugin |
 
-The environment variable wins over the system property, which wins over the default. The Kotlin and Scala versions are yours: Kettle reads the Kotlin jars on your classpath and the Scala 3 version your build already uses. The tested combinations are in [Compatibility](compatibility.md).
+The environment variable wins over the system property, which wins over the default. The Kotlin and Scala versions are yours: Kettle reads the Kotlin jars on your classpath and the Scala 3 version your build already uses. The tested combinations are in [Compatibility](../COMPATIBILITY.md).
 
 ## Troubleshooting
 

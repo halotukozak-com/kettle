@@ -13,7 +13,7 @@ Kettle: function Box.of: <reason>
 
 The author-side compiler plugin reports it as a compiler warning; the consumer-side path lists it in the derivation result. Both front ends feed the same mapper, so the categories below apply to both. The bracketed label names the kind of construct, and the section below with the same heading explains it. Most refusals are one corner of a feature that otherwise ships; each section says which corner.
 
-*Not supported* means the construct exists and Kettle cannot handle it. *Not applicable* means it cannot occur in real input, for example because kotlinc rejects it or it does not exist on a Kotlin line or Scala version. A not-applicable row is not a hole in support; [Compatibility](compatibility.md) uses the same words.
+*Not supported* means the construct exists and Kettle cannot handle it. *Not applicable* means it cannot occur in real input, for example because kotlinc rejects it or it does not exist on a Kotlin line or Scala version. A not-applicable row is not a hole in support; [Compatibility](../COMPATIBILITY.md) uses the same words.
 
 ## Categories
 
