@@ -223,7 +223,10 @@ class SbtMajorVersionSplitProbeTest {
 
         for (suffix in [SbtPluginFixture.CROSS_SUFFIX, SbtPluginFixture.CROSS_SUFFIX_SBT2]) {
             val artifact = "${SbtPluginFixture.NAME}$suffix"
-            val jar = repo.resolve("com/halotukozak/$artifact/${SbtPluginFixture.VERSION}/$artifact-${SbtPluginFixture.VERSION}.jar")
+            val jar = repo
+                .resolve(
+                    "com/halotukozak/$artifact/${SbtPluginFixture.VERSION}/$artifact-${SbtPluginFixture.VERSION}.jar",
+                )
             withClue("no $artifact jar at $jar") {
                 Files.isRegularFile(jar).shouldBeTrue()
             }
