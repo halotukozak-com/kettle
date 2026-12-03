@@ -23,6 +23,9 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
     - `expect`: one of
         - `success` -- compiles clean, `entryPoint` is invoked, and its return value's `toString()` must equal
           `expected.check`'s content exactly (trimmed).
+        - `output` -- compiles clean, `entryPoint` is invoked, and what it prints to standard output (trimmed, line
+          endings normalised to `\n`) must equal `expected.check`'s content exactly; the return value is ignored. Use
+          it for a consumer written with `println`, exercised by `output-println-entry-point`.
         - `compile-error` -- compilation must fail on a plain diagnostic (not a crash); `expected.check`'s
           content must appear as a substring of the compiler's output.
         - `crash` -- compilation itself must throw (a real scalac internal-compiler-assertion escaping as

@@ -318,6 +318,57 @@ class PluginDeriveEmitChecksTest {
         runFixture(negative, tmp).passed.shouldBeFalse()
     }
 
+    private val printingScala = """
+        package kettle.consumer.checks
+
+        object Run {
+          def run: Unit = {
+            println("first " + new kettle.sample.Fx().v())
+            println("second")
+          }
+        }
+    """.trimIndent()
+
+    @Test
+    fun `output needs an entry point and an expected check`(
+        @TempDir dir: Path
+    ) {
+        val spec = PluginDeriveFixtureSpec.parse(setup(dir, "expect=output"))
+        spec.expect shouldEqual PluginDeriveExpect.OUTPUT
+        spec.entryPointFqn shouldEqual "a.B"
+        shouldThrow<AssertionError> { PluginDeriveFixtureSpec.parse(rawSetup(dir, "expect=output")) }
+    }
+
+    @Test
+    fun `the runner compares what the entry point prints with the expected check`(
+        @TempDir tmp: Path
+    ) {
+        val entry = "entryPoint=kettle.consumer.checks.Run.run"
+        val positive = fixtureDir(tmp, "pos", printingScala, entry, "expect=output", check = "first ok\nsecond")
+        runFixture(positive, tmp).passed.shouldBeTrue()
+        val wrong = fixtureDir(tmp, "wrong", printingScala, entry, "expect=output", check = "first ok")
+        val failure = runFixture(wrong, tmp)
+        failure.passed.shouldBeFalse()
+        failure.failureMessage shouldContain "actual output did not match expected.check"
+    }
+
+    @Test
+    fun `the runner restores standard output after an entry point that prints`(
+        @TempDir tmp: Path
+    ) {
+        val before = System.out
+        val dir = fixtureDir(
+            tmp,
+            "restore",
+            printingScala,
+            "entryPoint=kettle.consumer.checks.Run.run",
+            "expect=output",
+            check = "first ok\nsecond",
+        )
+        runFixture(dir, tmp).passed.shouldBeTrue()
+        (System.out === before).shouldBeTrue()
+    }
+
     @Test
     fun `no-derived-skips passes on none, fails on a skip and throws without the channel`(
         @TempDir dir: Path
