@@ -976,10 +976,3 @@ body {
 .scala-build-title {
   margin-top: 4rem;
 }
-
-/* The headline word explains itself on hover, like the abbreviation in the promise below it. */
-.hero h1 abbr.tasty {
-  text-decoration-color: var(--kettle-stop-2);
-  text-decoration-thickness: 0.03em;
-  text-underline-offset: 0.12em;
-}
