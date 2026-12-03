@@ -4,9 +4,8 @@ import { scalaRanges, scalaSourcePath, showcaseDir } from './showcase.mjs';
 const kotlinDir = `${showcaseDir}/kotlin-lib/src/main/kotlin/com/example/features`;
 const mirrorFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/mirror-a-mirror-driven-show-derivation-for-a-data-class-and-a-sealed-hierarchy';
 const flowBridgeTest = 'kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala';
-const reifiedFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-companion-member';
-const valueClassFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/generic-vc-default-parameter';
-const kTypeTest = 'kettle-runtime-reflect/src/test/scala/halotukozak/kettle/runtime/reflect/KTypeOfTest.scala';
+const reifiedFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-ktype-argument';
+const valueClassFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/generic-vc-top-level-defaults';
 const suspendFixture = 'kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a';
 
 const scala = (range) => excerpt(scalaSourcePath, ...scalaRanges[range], { dropNoise: true });
@@ -109,13 +108,11 @@ export function promotedPairs() {
     {
       name: 'reified',
       title: 'Reified type parameters and KType',
-      text: 'An inline function with a reified type parameter derives as a method that takes the type as a ClassTag, and KTypeOf gives a Scala type the same KType that typeOf returns in Kotlin.',
-      kotlinFile: 'Envelope.kt',
-      kotlin: excerpt(`${reifiedFixture}/Envelope.kt`, '        inline fun <reified T> payload(value: T, status: Int = 200): Envelope =', '            Envelope("${T::class.simpleName}:${value is T}:${typeOf<T>().isMarkedNullable}:${statusText(status)}")'),
+      text: 'An inline function with a reified type parameter derives as a method that takes the type as a ClassTag, and a Kotlin function that takes a KType accepts the KTypeOf given of a Scala type.',
+      kotlinFile: 'Probe.kt',
+      kotlin: excerpt(`${reifiedFixture}/Probe.kt`, 'inline fun <reified T> isA(value: Any?): Boolean = value is T', 'fun describe(type: KType): String = "${type.arguments.size} type argument, nullable=${type.isMarkedNullable}"'),
       scalaFile: 'Consumer.scala',
-      scala: excerpt(`${reifiedFixture}/Consumer.scala`, '    val defaulted = Envelope.payload[String]("x").description', '    val explicit = Envelope.payload[String]("y", 201).description') +
-        '\n\n' +
-        excerpt(kTypeTest, '  def `a nested map equals typeOf`(): Unit =', '    assertEqualKType(KTypeFixtureKt.expectedMapStringListInt(), of[JMap[String, JList[Int]]])'),
+      scala: excerpt(`${reifiedFixture}/Consumer.scala`, '    val tagged = isA[String]("x")', '    s"$tagged|$described"'),
       result: {
         lines: [readRepoFile(`${reifiedFixture}/expected.check`).trim()],
       },
@@ -125,9 +122,9 @@ export function promotedPairs() {
       title: 'Value classes',
       text: 'A Kotlin value class keeps its own Scala type as a parameter, a return value and a receiver, defaulted parameters included.',
       kotlinFile: 'Box.kt',
-      kotlin: excerpt(`${valueClassFixture}/Box.kt`, '@JvmInline', '}'),
+      kotlin: excerpt(`${valueClassFixture}/Box.kt`, '@JvmInline', 'fun Box<String>.shout(n: Int = 1): String = v.uppercase() + n'),
       scalaFile: 'Consumer.scala',
-      scala: excerpt(`${valueClassFixture}/Consumer.scala`, '    val g = new Greeter()', '    ).mkString("|")'),
+      scala: excerpt(`${valueClassFixture}/Consumer.scala`, '    greet(Box("a"), 2),', '    Box("e").shout(3)'),
       result: {
         lines: [readRepoFile(`${valueClassFixture}/expected.check`).trim()],
       },
