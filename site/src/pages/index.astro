@@ -65,6 +65,7 @@ const e2eScala = excerpt(scalaSource, ...scalaRanges.dataClass);
 
 // The sbt plugin line for the library block, as the consumer showcase writes it. There is no scala-cli file on purpose: it has no
 // Kettle integration.
+const sbtProject = excerpt('docs/guide/usage.md', 'ThisBuild / scalaVersion := "3.9.0"', ')');
 const millBuild = excerpt('docs/guide/usage.md', '// build.mill', '}');
 const sbtBuild = excerpt(sbtPlugins, 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")');
 const libraries = [
@@ -172,13 +173,16 @@ const head = [
 
     <section aria-labelledby="libs-title">
       <h2 id="libs-title">Published libraries</h2>
-      <p class="lead">Arrow, Arrow Raise with Ktor, and http4k called from Scala, with the sbt line that wires Kettle in.</p>
+      <p class="lead">Arrow, Arrow Raise with Ktor, and http4k called from Scala, with the sbt files that wire Kettle in.</p>
       <div class="mini">
         <div class="libs">
         <Seam name="libs" kotlinHeading="Build file" level={4}>
           <Fragment slot="kotlin">
             <div class="panel" tabindex="0" role="region" aria-label="sbt plugin file sample, project/plugins.sbt">
               <Code code={sbtBuild} lang="scala" title="project/plugins.sbt" />
+            </div>
+            <div class="panel" tabindex="0" role="region" aria-label="sbt build file sample, build.sbt">
+              <Code code={sbtProject} lang="scala" title="build.sbt" />
             </div>
           </Fragment>
           <Fragment slot="scala">

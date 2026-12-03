@@ -116,12 +116,17 @@ published-library scenario the way `SbtPluginArrowValidationTest` exercises agai
 ThisBuild / scalaVersion := "3.9.0"
 name := "my-consumer"
 
-libraryDependencies += "io.arrow-kt" % "arrow-core-jvm" % "2.2.3"
+libraryDependencies ++= Seq(
+  "io.arrow-kt" % "arrow-core-jvm" % "2.2.3",
+  "org.jetbrains.kotlin" % "kotlin-stdlib" % "2.4.0"
+)
 ```
 
 (`arrow-core-jvm` rather than the plain `arrow-core` coordinate: sbt/Ivy has no Gradle-style variant
 selection, so an sbt consumer names the JVM artifact directly — the same published jar Gradle's own variant
-resolution selects to automatically.)
+resolution selects to automatically. `kotlin-stdlib` is listed because Arrow declares it as a runtime-only
+dependency, so it is absent from the compile classpath, while Arrow's derived TASTy refers to
+`kotlin.jvm.functions.FunctionN`, which scalac must see; the Gradle sample project adds it for the same reason.)
 
 The plugin (`allRequirements`-triggered, so applying it needs nothing beyond the one `addSbtPlugin` line
 above) substitutes the derived jar on both `Compile` and `Runtime` classpaths automatically. Derivation runs

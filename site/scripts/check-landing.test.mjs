@@ -123,10 +123,11 @@ test('a Kotlin line without consumer-side coverage is shown as not tested', { sk
   assert.equal(text.split('not tested').length - 1 >= uncovered, true);
 });
 
-test('the library block shows the sbt plugin line, not a Gradle or scala-cli file', { skip }, () => {
+test('the library block shows the sbt plugin and build files, not a Gradle or scala-cli file', { skip }, () => {
   const text = decode(body());
   const block = text.slice(text.indexOf('Published libraries'), text.indexOf('Two ways in'));
   assert.ok(block.includes('project/plugins.sbt') && block.includes('kettle-sbt-plugin'));
+  assert.ok(block.includes('build.sbt') && block.includes('arrow-core-jvm') && block.includes('kotlin-stdlib'));
   assert.ok(!block.includes('build.gradle.kts'));
   assert.ok(!/using dep .*kettle/i.test(text));
 });
@@ -324,7 +325,7 @@ test('there is no font switcher', { skip }, () => {
 });
 
 test('landing code windows have no copy button; documentation code blocks keep theirs', { skip }, () => {
-  assert.equal((html().match(/class="copy"/g) ?? []).length, 4, 'only the build-file snippets keep a copy button');
+  assert.equal((html().match(/class="copy"/g) ?? []).length, 5, 'only the build-file snippets keep a copy button');
   assert.match(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8'), /class="copy"/);
 });
 
