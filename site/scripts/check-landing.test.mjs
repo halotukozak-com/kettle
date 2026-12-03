@@ -56,7 +56,7 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/ContextParams.kt', 'context(logger: Logger)'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  given Logger = new Logger()'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/Suspend.kt', 'suspend fun triple(x: Int): Int = x * 3'],
-    ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '    val decorated: Flow[Int] = flowOf(1, 2, 3).onEach(suspend { (v: Int) =>'],
+    ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '      flowOf(1, 2, 3)'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-ktype-argument/Probe.kt', 'inline fun <reified T> isA(value: Any?): Boolean = value is T'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-ktype-argument/Consumer.scala', '    val tagged = isA[String]("x")'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/generic-vc-top-level-defaults/Box.kt', '@JvmInline'],
