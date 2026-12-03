@@ -9,7 +9,7 @@ import kettle.ktorglue.KtorGlueKt
 object EndpointProbe:
   def install(app: Application): Unit =
     routing(app)((root: Route) =>
-      val handler = suspend[RoutingContext, Unit](ctx => ctx.call.respondText("hello from scala"))
+      val handler = suspend[RoutingContext, Unit]((ctx: RoutingContext) => ctx.call.respondText("hello from scala"))
       get(root)("/hello", handler)
       ())
     ()

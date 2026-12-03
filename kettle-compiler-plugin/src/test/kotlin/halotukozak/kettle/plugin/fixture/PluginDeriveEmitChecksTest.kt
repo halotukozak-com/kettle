@@ -208,11 +208,16 @@ class PluginDeriveEmitChecksTest {
                 """
                 package kettle.sample
 
-                class Labeled(val tag: String) {
-                    constructor(tag: String, count: Int = 7) : this(tag + ":" + count)
+                import kotlin.time.Duration
+                import kotlin.time.Duration.Companion.seconds
 
+                class Labeled(val tag: String) {
                     fun render(): String = tag
                 }
+
+                fun runIt(timeout: Duration = 10.seconds, block: () -> String): String = block()
+
+                fun runIt(timeoutMillis: Long = 60_000L, block: () -> String): String = block()
                 """.trimIndent(),
             )
             Files.writeString(
@@ -221,11 +226,11 @@ class PluginDeriveEmitChecksTest {
                 package kettle.consumer.checks
 
                 object Run {
-                  def run: String = new kettle.sample.Labeled("x", 2).render()
+                  def run: String = new kettle.sample.Labeled("x").render()
                 }
                 """.trimIndent(),
             )
-            Files.writeString(dir.resolve("expected.check"), "x:2")
+            Files.writeString(dir.resolve("expected.check"), "x")
             setup(dir, *extra)
             Files.writeString(
                 dir.resolve("setup.properties"),
@@ -241,7 +246,7 @@ class PluginDeriveEmitChecksTest {
         negative.passed.shouldBeFalse()
 
         val positiveDir = fixture("positive")
-        Files.writeString(positiveDir.resolve("expected.warnings"), "Labeled")
+        Files.writeString(positiveDir.resolve("expected.warnings"), "runIt")
         val positive = PluginDeriveFixtureRunner.run(positiveDir, Files.createDirectories(tmp.resolve("positive-tmp")))
         positive.shouldHavePassed()
     }
