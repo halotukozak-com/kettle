@@ -971,3 +971,8 @@ body {
   border: 0;
   border-top: 1px solid var(--kettle-rule);
 }
+
+/* Room between the Gradle example above and the Scala build example, as between the other sections. */
+.scala-build-title {
+  margin-top: 4rem;
+}
