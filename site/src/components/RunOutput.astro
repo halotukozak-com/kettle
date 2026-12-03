@@ -33,6 +33,8 @@ const note = 'Shows the output recorded when CI ran this example; nothing runs i
     // output sits over the Scala panel itself, so pressing Run moves nothing. Lines still to be shown carry the pending class.
     const panel = root.closest('.scala')?.querySelector<HTMLElement>('.panel');
     (panel ?? root).append(figure);
+    // The panel only has to be tall enough for its own output: padding plus one line height per row (and the prompt).
+    panel?.style.setProperty('--run-lines', String(rows.length + (figure.querySelector('pre[data-prompt]') ? 1 : 0)));
     figure.classList.toggle('overlay', Boolean(panel));
     details.remove();
     root.dataset.ready = '';

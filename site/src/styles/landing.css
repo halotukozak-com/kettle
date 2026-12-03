@@ -695,7 +695,8 @@ body {
 }
 
 .card .scala > .panel:has(.run-out) {
-  min-height: 11rem;
+  /* 0.85rem font x 1.55 line height per row, 0.85rem padding above and below, 2px edge. */
+  min-height: min(11rem, calc(var(--run-lines, 1) * 1.3175rem + 1.7rem + 4px));
 }
 
 .run-out pre[data-prompt]::before {
