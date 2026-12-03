@@ -53,6 +53,27 @@ that. What each one accepts and refuses is listed under [Runtime helpers](featur
 
 ## Getting it onto the classpath
 
-The sbt, Mill and Gradle plugins substitute the derived jars of your Kotlin dependencies. They do not add the runtime
-artifacts for you, and the artifacts are not published yet. Code that uses one of the features above needs the artifact on the
-compile and runtime classpath of the Scala project; code that does not use them compiles without it.
+The sbt, Mill and Gradle plugins substitute the derived jars of your Kotlin dependencies. They do not add the runtime artifacts
+for you, so a project that uses one of the features above declares the artifact itself. Code that does not use them compiles
+without it.
+
+The artifacts use the group `com.halotukozak`. On sbt, `kettle-runtime` goes on the compile and runtime classpath, and its
+`derived-stdlib` variant on the runtime classpath only:
+
+```scala
+libraryDependencies ++= Seq(
+  "com.halotukozak" % "kettle-runtime" % "1.0.0",
+  ("com.halotukozak" % "kettle-runtime" % "1.0.0" % Runtime).classifier("derived-stdlib"),
+)
+```
+
+The `derived-stdlib` variant holds the derived Kotlin standard library that `kettle-runtime` was compiled against. Gradle picks it
+up on its own through variant-aware resolution; sbt has to ask for it by name. Without it a run fails with
+`NoClassDefFoundError: kotlin/coroutines/EmptyCoroutineContext$`, not at compile time. Keep it off the compile classpath, or Scala
+resolves `kotlin.Unit` against the derived view instead of the plain one.
+
+`kettle-runtime-reflect` is a plain dependency, `"com.halotukozak" % "kettle-runtime-reflect" % "1.0.0"`.
+`kettle-coroutines-runtime` is not published yet; whether it will be is still open.
+
+Nothing is on Maven Central yet. These are the coordinates a release will carry; see
+[`publishing.md`](../contributing/publishing.md) for how the artifacts are built and resolved today.
