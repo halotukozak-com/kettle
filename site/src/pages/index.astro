@@ -216,7 +216,6 @@ const head = [
 
     <section class="e2e" aria-labelledby="e2e-title">
       <h2 id="e2e-title">From build file to output</h2>
-      <p class="lead">One Kotlin library, one Scala caller, nothing Kettle-specific in the Scala.</p>
       <ol class="steps-caption">
         <li>Apply the plugin to the Kotlin library.</li>
         <li>Write ordinary Kotlin.</li>
@@ -252,14 +251,6 @@ const head = [
 
     <section aria-labelledby="versions-title">
       <h2 id="versions-title">Supported versions</h2>
-      <p class="lead">
-        The oldest Scala 3 line Kettle targets is 3.3, tested on 3.3.9, where the build also checks that Scala 3.3
-        accepts the TASTy Kettle writes. Every push runs all Kotlin lines on 3.3.9, on 3.9.0 and on the newest Scala 3
-        release; pull requests run 3.9.0 only. Only the current line's
-        compiler plugin is published.
-        The current line's plugin tests compile in-process with Kotlin 2.4.20 through kctfork, one minor behind the pin;
-        <a href={`${base}/compatibility/`}>the compatibility page</a> explains why.
-      </p>
       <VersionMatrix />
     </section>
 

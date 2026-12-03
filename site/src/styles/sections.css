@@ -417,7 +417,7 @@
 }
 
 .vlegend {
-  margin: 0.9rem 0 0;
+  margin: 1.6rem 0 1.2rem;
   font-size: 0.85rem;
   color: var(--sl-color-gray-2);
 }
