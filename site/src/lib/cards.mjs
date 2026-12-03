@@ -112,9 +112,9 @@ export function promotedPairs() {
       kotlinFile: 'Probe.kt',
       kotlin: excerpt(`${reifiedFixture}/Probe.kt`, 'inline fun <reified T> isA(value: Any?): Boolean = value is T', 'fun describe(type: KType): String = "${type.arguments.size} type argument, nullable=${type.isMarkedNullable}"'),
       scalaFile: 'Consumer.scala',
-      scala: excerpt(`${reifiedFixture}/Consumer.scala`, '    val tagged = isA[String]("x")', '    s"$tagged|$described"'),
+      scala: excerpt(`${reifiedFixture}/Consumer.scala`, '    println(isA[String]("x"))', '    println(describe(summon[KTypeOf[java.util.List[String]]]))'),
       result: {
-        lines: [readRepoFile(`${reifiedFixture}/expected.check`).trim()],
+        lines: readRepoFile(`${reifiedFixture}/expected.check`).trim().split('\n'),
       },
     },
     {
@@ -124,9 +124,9 @@ export function promotedPairs() {
       kotlinFile: 'Box.kt',
       kotlin: excerpt(`${valueClassFixture}/Box.kt`, '@JvmInline', 'fun Box<String>.shout(n: Int = 1): String = v.uppercase() + n'),
       scalaFile: 'Consumer.scala',
-      scala: excerpt(`${valueClassFixture}/Consumer.scala`, '    val greeted = greet(Box("a"), 2)', '    List(greeted, greetedByDefault, wrapped, wrappedByDefault, shouted).mkString("|")'),
+      scala: excerpt(`${valueClassFixture}/Consumer.scala`, '    println(greet(Box("a"), 2))', '    println(Box("e").shout(3))'),
       result: {
-        lines: [readRepoFile(`${valueClassFixture}/expected.check`).trim()],
+        lines: readRepoFile(`${valueClassFixture}/expected.check`).trim().split('\n'),
       },
     },
     {
@@ -136,7 +136,7 @@ export function promotedPairs() {
       kotlinFile: 'Fixture.kt',
       kotlin: excerpt(`${mirrorFixture}/Fixture.kt`, 'data class Point(val x: Int, val y: Int)', 'data class Square(val side: Double) : Shape'),
       scalaFile: 'Consumer.scala',
-      scala: excerpt(`${mirrorFixture}/Consumer.scala`, '    given Show[Point] = Show.derived', '    (Point(3, 4).show +: shapes.map(_.show)).mkString("\\n")'),
+      scala: excerpt(`${mirrorFixture}/Consumer.scala`, '    given Show[Point] = Show.derived', '    shapes.foreach(shape => println(shape.show))'),
       result: {
         lines: readRepoFile(`${mirrorFixture}/expected.check`).trim().split('\n'),
       },

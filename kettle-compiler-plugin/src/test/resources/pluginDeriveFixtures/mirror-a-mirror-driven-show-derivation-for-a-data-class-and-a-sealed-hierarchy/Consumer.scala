@@ -40,9 +40,10 @@ object Show:
         (t: T) => shows(s.ordinal(t)).asInstanceOf[Show[Any]].show(t)
 
 object ShowDemo:
-  def run: String =
+  def run: Unit =
     given Show[Point] = Show.derived
     given Show[Shape] = Show.derived
 
     val shapes: List[Shape] = List(Circle(1.5), Square(2.0))
-    (Point(3, 4).show +: shapes.map(_.show)).mkString("\n")
+    println(Point(3, 4).show)
+    shapes.foreach(shape => println(shape.show))

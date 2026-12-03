@@ -959,3 +959,8 @@ body {
 .how-detail {
   margin-top: 3rem;
 }
+
+/* A println line reports a value the sample already computed, so it is drawn quieter than the code that does the work. */
+.panel .expressive-code .ec-line.println-line {
+  opacity: 0.6;
+}
