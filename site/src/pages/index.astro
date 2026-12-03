@@ -77,6 +77,19 @@ const libraries = [
     },
   },
   {
+    name: 'kotlinx collections',
+    file: 'GrownListProbe.scala',
+    code: excerpt(
+      `${fixtures}/kotlinx-collections-immutable-persistent-list-grown/GrownListProbe.scala`,
+      '    import kotlinx.collections.immutable.persistentListOf',
+      '    grown.toString()',
+    ),
+    proof: 'the kotlinx-collections-immutable-persistent-list-grown fixture of the kettle-testkit module',
+    result: {
+      line: readRepoFile(`${fixtures}/kotlinx-collections-immutable-persistent-list-grown/expected.check`).trim(),
+    },
+  },
+  {
     name: 'http4k',
     file: 'Sc1RoutesVarargProbe.scala',
     code: excerpt(
