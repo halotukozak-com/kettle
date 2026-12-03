@@ -77,18 +77,6 @@ const libraries = [
     },
   },
   {
-    name: 'Kotlin stdlib',
-    file: 'ExtensionImportProbe.scala',
-    code:
-      excerpt(`${fixtures}/sequence-extension-import-map-toList/ExtensionImportProbe.scala`, '  def numbers: Sequence[Integer] = () => java.util.List.of[Integer](1, 2, 3).iterator()', '  def numbers: Sequence[Integer] = () => java.util.List.of[Integer](1, 2, 3).iterator()') +
-      '\n' +
-      excerpt(`${fixtures}/sequence-extension-import-map-toList/ExtensionImportProbe.scala`, '    val doubled = for x <- numbers yield x * 2', '    doubled.toList().toString'),
-    proof: 'the sequence-extension-import-map-toList fixture of the kettle-testkit module',
-    result: {
-      line: readRepoFile(`${fixtures}/sequence-extension-import-map-toList/expected.check`).trim(),
-    },
-  },
-  {
     name: 'http4k',
     file: 'Sc1RoutesVarargProbe.scala',
     code: excerpt(
