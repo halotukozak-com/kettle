@@ -324,7 +324,7 @@ test('there is no font switcher', { skip }, () => {
 });
 
 test('landing code windows have no copy button; documentation code blocks keep theirs', { skip }, () => {
-  assert.equal((html().match(/class="copy"/g) ?? []).length, 5, 'only the build-file snippets keep a copy button');
+  assert.equal((html().match(/class="copy"/g) ?? []).length, 4, 'only the build-file snippets keep a copy button');
   assert.match(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8'), /class="copy"/);
 });
 
