@@ -66,7 +66,7 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['kettle-testkit/src/test/resources/consumerFixtures/arrow-either-swap/EitherSwapConsumer.scala', '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()'],
     ['kettle-testkit/src/test/resources/consumerFixtures/sequence-extension-import-map-toList/ExtensionImportProbe.scala', '  def numbers: Sequence[Integer] = () => java.util.List.of[Integer](1, 2, 3).iterator()'],
     ['kettle-testkit/src/test/resources/consumerFixtures/http4k-routes-vararg-handler-count/Sc1RoutesVarargProbe.scala', '    val h1 = "/r1".bind(Method.GET).to(req => Response(Status.OK, "HTTP/1.1"))'],
-    ['examples/consumer-showcase/project/plugins.sbt', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")'],
+    ['docs/guide/usage.md', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")'],
   ];
   const text = decode(body());
   for (const [path, firstLine] of samples) {

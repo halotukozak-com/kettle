@@ -9,12 +9,12 @@ already-published Kotlin jar. Either way, Scala sees real TASTy — not a Java-i
 
 ```kotlin
 // build.gradle.kts, Kotlin side
-plugins { id("com.halotukozak.kettle") version "<kettle-version>" }
+plugins { id("com.halotukozak.kettle") version "1.0.0" }
 ```
 
 ```scala
 // build.sbt / Mill, Scala side — consuming an already-published jar
-addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "<kettle-version>")
+addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")
 ```
 
 One line. No producer-side step needed to consume a plain Maven Central jar.

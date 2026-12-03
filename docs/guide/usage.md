@@ -27,7 +27,7 @@ Apply the `com.halotukozak.kettle` plugin alongside the ordinary Kotlin Gradle p
 // build.gradle.kts
 plugins {
     kotlin("jvm") version "2.4.0"
-    id("com.halotukozak.kettle") version "<kettle-version>"
+    id("com.halotukozak.kettle") version "1.0.0"
 }
 
 kotlin {
@@ -60,7 +60,7 @@ the real fixture `ArrowTransformAcceptanceTest` builds and runs against real pub
 // build.gradle.kts
 plugins {
     scala
-    id("com.halotukozak.kettle.consumer") version "<kettle-version>"
+    id("com.halotukozak.kettle.consumer") version "1.0.0"
 }
 
 repositories {
@@ -103,7 +103,7 @@ Add exactly one line to `project/plugins.sbt`
 
 ```scala
 // project/plugins.sbt
-addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "<kettle-version>")
+addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")
 ```
 
 Then depend on the Kotlin library as an ordinary `libraryDependencies` entry — no other Kettle-specific
@@ -168,7 +168,7 @@ Add the plugin as a build-level dependency via two header lines and mix the trai
 
 ```scala
 // build.mill
-//| mvnDeps: ["com.halotukozak:kettle-mill-plugin_mill1_3:<kettle-version>"]
+//| mvnDeps: ["com.halotukozak:kettle-mill-plugin_mill1_3:1.0.0"]
 package build
 
 import mill.*
@@ -227,7 +227,7 @@ Then three edits:
    incompatible, so the Kettle plugin cannot resolve under sbt 2.x. This is an sbt-major mismatch to fix by
    hand, not a Kettle bug.
 2. create `project/plugins.sbt` (the export does not produce one) containing
-   `addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "<kettle-version>")`.
+   `addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")`.
 3. append `Compile / run / fork := true` to `build.sbt` — required for the classpath substitution to reach
    `run`'s forked JVM, and not something the export carries over.
 

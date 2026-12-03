@@ -61,7 +61,7 @@ Gradle `publishAllPublicationsToKettleTestRepoRepository` task of each module it
 
 - Group `com.halotukozak`, version `0.1.0-SNAPSHOT`.
 - Gradle plugins: `com.halotukozak.kettle` (author-side) and `com.halotukozak.kettle.consumer` (consumer-side).
-- sbt plugin: `addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "<kettle-version>")`.
+- sbt plugin: `addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")`.
 - Mill: `kettle-mill-plugin`; the build snippet is in the [usage guide](docs/guide/usage.md).
 
 Per-build-tool setup is in the [usage guide](docs/guide/usage.md).

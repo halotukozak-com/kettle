@@ -27,7 +27,6 @@ const kotlinDir = `${showcase}/kotlin-lib/src/main/kotlin/com/example/features`;
 const scalaSource = `${showcase}/scala-consumer/Main.scala`;
 const scalaFile = 'Main.scala';
 const fixtures = 'kettle-testkit/src/test/resources/consumerFixtures';
-const sbtPlugins = 'examples/consumer-showcase/project/plugins.sbt';
 
 // Six pairs for the features that tend to impress a Scala developer most: sealed hierarchies matched exhaustively, context
 // parameters, coroutines, reified type parameters with KType, value classes and Mirror derivation. The first two come from the showcase, the rest from plugin-derive fixtures. Published libraries follow in their own block below.
@@ -67,7 +66,7 @@ const e2eScala = excerpt(scalaSource, ...scalaRanges.dataClass);
 // Kettle integration.
 const sbtProject = excerpt('docs/guide/usage.md', 'ThisBuild / scalaVersion := "3.9.0"', ')');
 const millBuild = excerpt('docs/guide/usage.md', '// build.mill', '}');
-const sbtBuild = excerpt(sbtPlugins, 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "0.1.0-SNAPSHOT")');
+const sbtBuild = excerpt('docs/guide/usage.md', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")');
 const libraries = [
   {
     name: 'Arrow',
