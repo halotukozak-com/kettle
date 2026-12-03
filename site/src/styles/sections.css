@@ -302,6 +302,7 @@
 }
 
 .landing .vnote {
+  max-width: none;
   margin: 0.5rem 0 0;
   font-size: 0.85rem;
   color: var(--sl-color-gray-2);
@@ -416,6 +417,7 @@
 }
 
 .landing .vlegend {
+  max-width: none;
   margin: 1.6rem 0 1.2rem;
   font-size: 0.85rem;
   color: var(--sl-color-gray-2);
