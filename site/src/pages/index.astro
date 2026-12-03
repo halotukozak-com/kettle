@@ -72,7 +72,7 @@ const libraries = [
   {
     name: 'Arrow',
     file: 'EitherSwapConsumer.scala',
-    code: excerpt(`${fixtures}/arrow-either-swap/EitherSwapConsumer.scala`, '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()', '    }'),
+    code: excerpt(`${fixtures}/arrow-either-swap/EitherSwapConsumer.scala`, '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()', '      case Either.Right(_) => -1'),
     proof: 'the arrow-either-swap fixture of the kettle-testkit module',
     result: {
       line: readRepoFile(`${fixtures}/arrow-either-swap/expected.check`).trim(),
