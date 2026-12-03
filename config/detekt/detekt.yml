@@ -15,14 +15,15 @@ potential-bugs:
   UnsafeCallOnNullableType:
     active: true
     excludes: []
-style:
-  MayBeConstant:
-    active: true
+standard-library:
   UnnecessaryAny:
     active: true
   UseSumOfInsteadOfFlatMapSize:
     active: true
   UseEmptyCounterpart:
+    active: true
+style:
+  MayBeConstant:
     active: true
   UnusedParameter:
     active: true
