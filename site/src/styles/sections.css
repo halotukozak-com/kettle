@@ -422,3 +422,16 @@
   font-size: 0.85rem;
   color: var(--sl-color-gray-2);
 }
+
+/* Highlighted Kotlin in a limit's example: an inline chip that wraps like text instead of scrolling. */
+.landing .limits code.astro-code {
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.3rem;
+  overflow-x: visible !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.landing .limits code.astro-code .line {
+  display: inline;
+}
