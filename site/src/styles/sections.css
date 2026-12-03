@@ -1,4 +1,4 @@
-/* Landing page only: the pipeline figure, the four-step diagram, the feature cards and the limitations. */
+/* Landing page only: the pipeline figure, the four-step diagram, and the feature cards. */
 
 /* Hero pipeline */
 .pipeline {
@@ -343,62 +343,6 @@
   }
 }
 
-/* Limitations */
-.limits {
-  display: grid;
-  gap: 1rem;
-  margin: 1.5rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.limits li {
-  min-width: 0;
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--kettle-rule);
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
-}
-
-.limit-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem 0.75rem;
-  margin-bottom: 0.5rem;
-}
-
-.limit-head h3 {
-  margin: 0;
-}
-
-.limits p {
-  margin: 0 0 0.5rem;
-  font-size: 0.95rem;
-  color: var(--sl-color-gray-2);
-}
-
-.limits .limit-example {
-  margin: 0;
-  font-size: 0.85rem;
-}
-
-.landing .limits code {
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
-@media (min-width: 48rem) {
-  .limits {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .limits li:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-}
-
 .tag {
   display: inline-block;
   margin: 0.3rem 0.35rem 0 0;
@@ -421,17 +365,4 @@
   margin: 1.6rem 0 1.2rem;
   font-size: 0.85rem;
   color: var(--sl-color-gray-2);
-}
-
-/* Highlighted Kotlin in a limit's example: an inline chip that wraps like text instead of scrolling. */
-.landing .limits code.astro-code {
-  padding: 0.1rem 0.4rem;
-  border-radius: 0.3rem;
-  overflow-x: visible !important;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.landing .limits code.astro-code .line {
-  display: inline;
 }

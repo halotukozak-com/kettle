@@ -242,7 +242,6 @@ test('the landing sections come in order, with one merged derive section and one
     'From build file to output',
     'The pipeline in detail',
     'Supported versions',
-    'Known limits',
   ]);
   const text = decode(body());
   for (const gone of ['Deeper examples', 'What can be derived', 'The numbers', 'you did not write']) assert.ok(!text.includes(gone), gone);
@@ -411,7 +410,7 @@ test('the later feature groups sit in a closed More features disclosure and the 
   assert.match(cta, /Get started/);
   assert.match(cta, /Gradle usage/);
   assert.match(cta, /sbt usage/);
-  assert.ok(page.indexOf('class="cta"') > page.indexOf('Known limits'));
+  assert.ok(page.indexOf('class="cta"') > page.indexOf('Supported versions'));
   const script = page.slice(page.indexOf('const openFor'), page.indexOf('const openFor') + 400);
   assert.match(script, /closest\('details'\)/);
   assert.match(script, /holder\.open = true/);

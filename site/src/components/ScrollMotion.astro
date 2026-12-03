@@ -21,7 +21,7 @@
     if (quiet || !('IntersectionObserver' in window)) return;
     document.documentElement.classList.add('reveal-on');
     const targets =
-      '.landing section > h2, .landing section > .lead, .mini, .cards > .card, .ways > li, .limits > li, .vdetail, .e2e .steps-caption';
+      '.landing section > h2, .landing section > .lead, .mini, .cards > .card, .ways > li, .vdetail, .e2e .steps-caption';
     document.addEventListener('DOMContentLoaded', () => {
       const hero = document.querySelector('.hero');
       if (hero) {
