@@ -168,11 +168,11 @@ idLens.extract(req)      // real http4k Lens, real extraction
 ```
 
 ```scala
-import kotlinx.coroutines.flow.FlowKt
+import kotlinx.coroutines.flow.{flowOf, onEach}
 import halotukozak.kettle.runtime.suspend
 
-// real suspend-shaped Flow.onEach, driven from a plain Scala function via kettle-runtime's bridge
-val decorated = FlowKt.onEach(flow, suspend[Int, Unit] { v => println(v) })
+// Flow.onEach takes a suspend action; suspend turns a plain Scala function into one
+val decorated = flowOf(1, 2, 3).onEach(suspend { (v: Int) => println(v) })
 ```
 
 ## Runtime helpers
