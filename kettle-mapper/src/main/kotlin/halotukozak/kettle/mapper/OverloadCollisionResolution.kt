@@ -7,7 +7,6 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
-import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -126,8 +125,8 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
  *   ([sameScalaCallShape]), so omitting the parameter reaches that declared overload, as it does in Kotlin
  *   where a candidate that needs no default wins;
  * - refused with a located diagnostic -- skip with warning, never abort: an earlier synthesized overload
- *   occupies the key, a declared one does with different Scala parameter types, or the overload is a
- *   constructor (constructor omissions always refuse).
+ *   occupies the key, or a declared one does with different Scala parameter types. Constructors follow the
+ *   same rules: `constructor(a, b = 0)` beside a primary `(a)` drops the omission, as Kotlin resolves `C(1)`.
  *
  * A declared overload always wins over a synthesized one with the same erasure, regardless of declaration
  * order; two declared overloads are both kept.
@@ -153,7 +152,7 @@ internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: 
                     this += def
                 }
 
-                declared == null || def.name.isConstructor || declared.none { it.sameScalaCallShape(def) } ->
+                declared == null || declared.none { it.sameScalaCallShape(def) } ->
                     mapper.refuseDefaultCollision(ownerFullName, def, key)
             }
         }

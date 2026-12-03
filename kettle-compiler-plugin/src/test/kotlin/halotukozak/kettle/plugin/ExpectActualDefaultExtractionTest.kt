@@ -10,6 +10,7 @@ import halotukozak.kettle.plugin.support.shouldCompile
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
+import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.equals.shouldEqual
@@ -291,7 +292,7 @@ class ExpectActualDefaultExtractionTest {
     }
 
     @Test
-    fun `refusal parity for scale and Conn's secondary constructor, and lifted fetch, matches between the multiplatform and plain compiles`(
+    fun `Conn's secondary constructor omission, scale and fetch derive silently in both the multiplatform and plain compiles`(
         @TempDir tmp: Path,
     ) {
         val compiled = compileBoth(tmp)
@@ -308,8 +309,9 @@ class ExpectActualDefaultExtractionTest {
         withClue("mpp Kettle lines: $mppLines\nplain Kettle lines: $plainLines") {
             mppConnRefused shouldEqual plainConnRefused
         }
-        withClue("expected a Kettle refusal for Conn containing '$connReason'; mpp lines: $mppLines") {
-            mppConnRefused.shouldBeTrue()
+        // The omission of Conn's secondary constructor erases like the primary one, which wins silently.
+        withClue("expected no Kettle refusal for Conn containing '$connReason'; mpp lines: $mppLines") {
+            mppConnRefused.shouldBeFalse()
         }
 
         // A non-suspend value-class function with a default parameter is lifted, so neither compile refuses it.

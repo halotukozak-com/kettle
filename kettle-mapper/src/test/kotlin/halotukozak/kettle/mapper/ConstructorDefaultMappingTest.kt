@@ -289,7 +289,7 @@ class ConstructorDefaultMappingTest {
     }
 
     @Test
-    fun `a secondary-constructor omission that erases like the primary constructor is still refused`() {
+    fun `a secondary-constructor omission that erases like the primary constructor is dropped silently`() {
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Folded"),
@@ -307,10 +307,7 @@ class ConstructorDefaultMappingTest {
         )
         val result = mapModule(decl)
 
-        val rendered = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }.render()
-        rendered shouldContain "kettle.sample.Folded"
-        rendered shouldContain "JVM signature"
-        rendered shouldContain "[default argument]"
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
         result.ctorOverloads().map { it.params.map { p -> p.name.toString() } } shouldEqual [["a", "b"]]
     }
 
