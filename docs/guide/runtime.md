@@ -42,7 +42,8 @@ Limits of `KTypeOf`:
 - Nullable types (`T?`) need `-Yexplicit-nulls` in the consumer. Without the flag `X | Null` collapses to `X` before the macro runs, so the result is the non-null `KType`.
 - `java.util.List`, `Collection`, `Set` and `Map` give the read-only Kotlin view (`List<T>`, not `MutableList<T>`).
 - Type arguments are invariant unless a Scala wildcard bound says otherwise; `?` is a star projection.
-- A Scala-only type (`scala.Option`, `scala.collection.immutable.List`, tuples, `Unit`), an intersection type, a union that is not `X | Null`, a bounded wildcard with both bounds, and an abstract type parameter without its own `KTypeOf` given are compile errors that name the type.
+- A Scala class (`scala.Option`, `scala.collection.immutable.List`, a tuple) is described by its own class and type arguments, as any JVM class is. Kotlin code that decodes by `KType` (a serialization library, say) knows nothing of such a class and fails when it runs.
+- A type with no class (`Unit`, `Nothing`, `Null`, `AnyVal`, `Matchable`), an intersection type, a union that is not `X | Null`, a bounded wildcard with both bounds, and an abstract type parameter without its own `KTypeOf` given are compile errors that name the type.
 
 Limits of `KClassOf`:
 
