@@ -91,7 +91,7 @@ Fires when a class type parameter has several bounds, or a bound that names a di
 
 ## F-bounded method type parameter
 
-Fires only for a method type parameter with several bounds, one naming itself (`fun <T> pick(a: T): T where T : Comparable<T>, T : Serializable`), when no overload can reconcile the two erasures: kotlinc erases to the first bound, while Scala picks by its own rule. Top-level functions and object members ship through a facade forwarder. A concrete class member ships too: the class gets an overload with Scala's descriptor that casts and calls the Kotlin method, so overrides still dispatch. An abstract, `suspend`, `vararg`, defaulted or reified member of this shape stays refused. A single self-referencing bound (`fun <T : Comparable<T>> maxOf`) and a sibling bound (`<V, U : V>`) ship. Calling kotlin-stdlib's own `sorted` and `maxOf` through their `@JvmMultifileClass` facades is a separate matter: an upstream scalac limitation on inherited static members blocks it, and Kettle does not work around it.
+Fires only for a method type parameter with several bounds, one naming itself (`fun <T> pick(a: T): T where T : Comparable<T>, T : Serializable`), when no overload can reconcile the two erasures: kotlinc erases to the first bound, while Scala picks by its own rule. Top-level functions and object members ship through a facade forwarder. A concrete class member ships too: the class gets an overload with Scala's descriptor that casts and calls the Kotlin method, so overrides still dispatch. An abstract, `suspend`, `vararg`, defaulted or reified member of this shape stays refused. A single self-referencing bound (`fun <T : Comparable<T>> maxOf`) and a sibling bound (`<V, U : V>`) ship. Calling kotlin-stdlib's own `sorted` and `maxOf` through their `@JvmMultifileClass` facades is a separate matter: scalac before 3.10.1 cannot reach static members inherited from a superclass ([scala/scala3#27176](https://github.com/scala/scala3/issues/27176)), so it works only from Scala 3.10.1, and Kettle does not work around it.
 
 ## Limits that follow from a JVM or Scala rule
 
@@ -132,7 +132,6 @@ Fires only for a method type parameter with several bounds, one naming itself (`
 | Function-literal-with-receiver DSL ergonomics | Functional use ships; there is no matching Scala syntax. `kotlinx.html` shows the limit: `div(null)` is ambiguous and `body(null) { ... }` needs a genuinely curried method |
 | `kotlin-reflect` rich surface (`.call`, `.members`) | Needs the consumer's own `kotlin-reflect` jar |
 | Metals and BSP-visible symbols (sbt, Mill) | Unverified |
-| sbt 2.x | The plugin cross-suffix is incompatible |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or a different packaging model |
 
 ## Known rough edges

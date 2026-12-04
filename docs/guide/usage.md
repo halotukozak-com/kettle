@@ -90,7 +90,7 @@ The plugin substitutes the derived jar on the `Compile` and `Runtime` classpaths
 Compile / run / fork := true
 ```
 
-It targets sbt 1.x only: sbt 1.x and 2.x plugin artifacts use different cross-suffixes, so the plugin does not resolve under sbt 2.x.
+It works under sbt 1.x and sbt 2.x. The two lines need different plugin artifacts, and Kettle publishes both under the same `addSbtPlugin` coordinate, so sbt picks the right one.
 
 ## Mill, consumer-side
 
@@ -126,7 +126,7 @@ cd exported-sbt
 
 Then three edits:
 
-1. If `project/build.properties` names sbt 2, set `sbt.version` to a 1.x release, because the plugin does not resolve under sbt 2.
+1. If `project/build.properties` names sbt 2, set `sbt.version` to a 1.x release. The plugin itself works under sbt 2, but this redirect is tested on sbt 1.x only.
 2. Create `project/plugins.sbt` (the export does not produce one) with the `addSbtPlugin` line from the sbt section.
 3. Append `Compile / run / fork := true` to `build.sbt`.
 
