@@ -1,6 +1,6 @@
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
-import { GROUPS, TABLE } from './scripts/sync-docs.mjs';
+import { TABLE } from './scripts/sync-docs.mjs';
 
 const plugins = [];
 if (process.env.CHECK_LINKS) {
@@ -8,12 +8,7 @@ if (process.env.CHECK_LINKS) {
   plugins.push(starlightLinksValidator());
 }
 
-const sidebar = GROUPS.map((group) => ({
-  label: group,
-  items: TABLE.filter((row) => row.group === group)
-    .sort((a, b) => a.order - b.order)
-    .map(({ slug, label }) => ({ slug, label })),
-}));
+const sidebar = [...TABLE].sort((a, b) => a.order - b.order).map(({ slug, label }) => ({ slug, label }));
 
 export default defineConfig({
   site: process.env.SITE_URL,

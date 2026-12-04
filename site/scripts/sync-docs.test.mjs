@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { GROUPS, TABLE as REAL_TABLE, syncDocs, transform } from './sync-docs.mjs';
+import { TABLE as REAL_TABLE, syncDocs, transform } from './sync-docs.mjs';
 
 const dirs = [];
 
@@ -117,9 +117,9 @@ function fixture(files) {
 }
 
 const TABLE = [
-  { file: 'guide/usage.md', slug: 'usage', order: 1, group: 'Guide', label: 'Usage' },
-  { file: 'guide/overview.md', slug: 'overview', order: 2, group: 'Guide', label: 'Overview' },
-  { file: 'COMPATIBILITY.md', slug: 'compatibility', order: 3, group: 'Reference', label: 'Compatibility', description: 'Tested versions.' },
+  { file: 'guide/usage.md', slug: 'usage', order: 1, label: 'Usage' },
+  { file: 'guide/overview.md', slug: 'overview', order: 2, label: 'Overview' },
+  { file: 'COMPATIBILITY.md', slug: 'compatibility', order: 3, label: 'Compatibility', description: 'Tested versions.' },
 ];
 
 const SOURCES = {
@@ -178,7 +178,7 @@ test('a table row without a page fails the sync', () => {
 
 test('a table row with the slug index is rejected', () => {
   const { srcDir, outDir } = fixture(SOURCES);
-  const table = [...TABLE.slice(1), { file: 'guide/usage.md', slug: 'index', order: 1, group: 'Guide' }];
+  const table = [...TABLE.slice(1), { file: 'guide/usage.md', slug: 'index', order: 1 }];
   assert.throws(() => syncDocs({ srcDir, outDir, table }), /index/);
 });
 
@@ -198,19 +198,18 @@ test('the real table covers every guide page plus the compatibility page, and no
   assert.deepEqual(files, [...pages, 'COMPATIBILITY.md'].sort());
 });
 
-test('every row has a group from the sidebar, a label of at most three words, and unique order', () => {
+test('every row has a label of at most three words and a unique order', () => {
   const orders = new Set();
-  for (const { file, group, label, order } of REAL_TABLE) {
-    assert.ok(GROUPS.includes(group), `${file}: unknown group ${group}`);
+  for (const { file, label, order } of REAL_TABLE) {
     assert.ok(label && label.trim().split(/\s+/).length <= 3, `${file}: label needs at most 3 words`);
     assert.ok(!orders.has(order), `${file}: duplicate order ${order}`);
     orders.add(order);
   }
 });
 
-test('the groups are in the documented order and each is used', () => {
-  assert.deepEqual(GROUPS, ['Start here', 'Using Kettle', 'Reference']);
-  for (const group of GROUPS) assert.ok(REAL_TABLE.some((row) => row.group === group), `unused group ${group}`);
+test('the sidebar reads in the order Features, Usage, How it works, Runtime, Unsupported, Compatibility', () => {
+  const slugs = [...REAL_TABLE].sort((a, b) => a.order - b.order).map(({ slug }) => slug);
+  assert.deepEqual(slugs, ['features', 'usage', 'overview', 'runtime', 'unsupported-constructs', 'compatibility']);
 });
 
 test('every real page gets a description of at most 160 characters', () => {
