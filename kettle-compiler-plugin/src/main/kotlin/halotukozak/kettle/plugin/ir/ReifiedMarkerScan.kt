@@ -33,7 +33,6 @@ import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isAny
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
-import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.isAnonymousObject
 import org.jetbrains.kotlin.ir.util.kotlinFqName
@@ -171,12 +170,13 @@ private class ReifiedUseScan(
     /**
      * kotlinc passes the host's continuation straight to the callee and returns its result unchanged only for a
      * non-inline callee that takes every argument: an inline one is inlined with a placeholder continuation and an
-     * omitted argument routes the call through `$default`. A `Unit` result is popped and replaced by `Unit`, a
-     * `Nothing` result is followed by a throw, and a value class result is unboxed and boxed again.
+     * omitted argument routes the call through `$default`. A `Unit` result is popped and replaced by `Unit`, which the
+     * variant undoes by returning the callee's result; a `Nothing` result is followed by a throw, and a value class
+     * result is unboxed and boxed again.
      */
     private val IrCall.isPlainTailCall: Boolean
         get() = this in tailCalls && !symbol.owner.isInline &&
-            argumentsByParameter().none { (_, argument) -> argument == null } && !type.isUnit() &&
+            argumentsByParameter().none { (_, argument) -> argument == null } &&
             !type.isNothing() && type.classOrNull?.owner?.isValue != true
 
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {

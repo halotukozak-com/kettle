@@ -418,6 +418,10 @@ class ReifiedMarkerScanTest {
 
             inline fun <R> inlineRun(f: () -> R): R = f()
 
+            suspend fun record(v: String) {}
+
+            suspend inline fun <reified T> unitResult(x: Any?) = record((x is T).toString())
+
             suspend inline fun <reified T> ifElse(x: Any?): String = if (x is T) respond("a") else respond("b")
 
             suspend inline fun <reified T> earlyReturn(x: Any?): String {
@@ -460,6 +464,7 @@ class ReifiedMarkerScanTest {
             "boxed",
             "lambdaCall",
             "defaulted",
+            "unitResult",
         )
         for (name in simple) {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
@@ -477,8 +482,6 @@ class ReifiedMarkerScanTest {
 
             suspend fun respond(v: String): String = v
 
-            suspend fun record(v: String) {}
-
             suspend fun fail(v: String): Nothing = error(v)
 
             suspend fun tag(v: String): Tag = Tag(v)
@@ -490,8 +493,6 @@ class ReifiedMarkerScanTest {
             suspend inline fun inlined(v: String): String = respond(v)
 
             inline fun <R> inlineRun(f: () -> R): R = f()
-
-            suspend inline fun <reified T> unitResult(x: Any?) = record((x is T).toString())
 
             suspend inline fun <reified T> nothingResult(x: Any?): String = fail((x is T).toString())
 
@@ -525,7 +526,6 @@ class ReifiedMarkerScanTest {
             """,
         )
         val refused = listOf(
-            "unitResult",
             "nothingResult",
             "valueClassResult",
             "omittedDefault",

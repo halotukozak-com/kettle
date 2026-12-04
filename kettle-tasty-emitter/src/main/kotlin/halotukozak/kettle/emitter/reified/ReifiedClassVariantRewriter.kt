@@ -116,6 +116,9 @@ internal object ReifiedClassVariantRewriter {
     private val METHOD_TYPE = JvmInternalName("java/lang/invoke/MethodType")
     private val INIT = NES("<init>")
     private val INSTANCE_FIELD = NES("INSTANCE")
+    private val UNIT = JvmInternalName("kotlin/Unit")
+    private val INLINE_MARKER = JvmInternalName("kotlin/jvm/internal/InlineMarker")
+    private const val SUSPEND_DESCRIPTOR_TAIL = "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
     private const val DEFAULT_SUFFIX = "\$default"
     private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
     private const val DEFAULT_TAIL_SLOTS = 2
@@ -242,6 +245,11 @@ internal object ReifiedClassVariantRewriter {
         private var pendingParameter = 0
         private var pendingNullable = false
         private var lastReturnIndex = -1
+
+        /** The ops index of the last suspend call, of a `pop` of its result, and of a `Unit` pushed after that pop. */
+        private var suspendCallIndex = -1
+        private var poppedSuspendResultIndex = -1
+        private var unitAfterPopIndex = -1
         private var instructionCount = 0
         private var loadCount = 0
         private val staticCalls = mutableListOf<MethodRef>()
@@ -429,6 +437,22 @@ internal object ReifiedClassVariantRewriter {
                     ops += { it.typeOfValue(nullable) { visitVarInsn(Opcode.ALOAD, kTypeSlot(i)) } }
                 }
 
+                opcode == Opcode.POP && suspendCallIndex == ops.lastIndex && suspendCallIndex >= 0 -> {
+                    add { it.visitInsn(opcode) }
+                    poppedSuspendResultIndex = ops.lastIndex
+                }
+
+                opcode == Opcode.ARETURN && unitAfterPopIndex == ops.lastIndex && unitAfterPopIndex >= 0 -> {
+                    // kotlinc drops a `Unit` callee's result, COROUTINE_SUSPENDED included, and returns `Unit`; the
+                    // variant returns the callee's result instead, which is `Unit` whenever the callee did not suspend.
+                    ops.removeAt(unitAfterPopIndex)
+                    ops.removeAt(poppedSuspendResultIndex)
+                    unitAfterPopIndex = -1
+                    poppedSuspendResultIndex = -1
+                    add { it.visitInsn(opcode) }
+                    lastReturnIndex = ops.lastIndex
+                }
+
                 opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> {
                     add { it.visitInsn(opcode) }
                     lastReturnIndex = ops.lastIndex
@@ -534,7 +558,10 @@ internal object ReifiedClassVariantRewriter {
             }
             val target = cloner.retarget(owner)
             val targetDescriptor = cloner.retarget(descriptor)
+            val unitAfterPop = opcode == Opcode.GETSTATIC && owner == UNIT && name == INSTANCE_FIELD &&
+                poppedSuspendResultIndex == ops.lastIndex && poppedSuspendResultIndex >= 0
             add { it.visitFieldInsn(opcode, target, name, targetDescriptor) }
+            if (unitAfterPop) unitAfterPopIndex = ops.lastIndex
         }
 
         override fun visitMethodInsn(
@@ -566,8 +593,18 @@ internal object ReifiedClassVariantRewriter {
             if (opcode == Opcode.INVOKESTATIC) staticCalls += MethodRef(owner, name, descriptor)
             val target = cloner.retarget(owner)
             val targetDescriptor = cloner.retarget(descriptor)
+            val extendsSuspendCall = isSuspendCallOrItsMarker(owner, descriptor)
             add { it.visitMethodInsn(opcode, target, name, targetDescriptor, isInterface) }
+            if (extendsSuspendCall) suspendCallIndex = ops.lastIndex
         }
+
+        /**
+         * Whether a call is a suspend call, or the after-suspend inline marker (`iconst_1; InlineMarker.mark`) that
+         * kotlinc puts between a suspend call and the `pop` of its result. Read before the call's op is added.
+         */
+        private fun isSuspendCallOrItsMarker(owner: JvmInternalName, descriptor: Descriptor): Boolean =
+            descriptor.toString().endsWith(SUSPEND_DESCRIPTOR_TAIL) ||
+                (owner == INLINE_MARKER && suspendCallIndex >= 0 && suspendCallIndex == ops.lastIndex - 1)
 
         /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
         private fun replayClonedSingleton(owner: JvmInternalName) {
