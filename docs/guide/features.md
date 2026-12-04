@@ -27,7 +27,7 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 | Nullable types (`T?`) | plain `T`, or the boxed `java.lang` wrapper for a primitive |
 | Delegated properties | ordinary properties |
 | Companion factory (`operator fun invoke`) | `apply`, so `Coord(7, 8)` reads like a constructor |
-| `internal` visibility | left out of the emitted TASTy |
+| `internal` visibility | left out of the emitted TASTy, so Scala cannot call it; an `internal` value class constructor ships as `private[<package>]` |
 | `@JvmInline value class` | its own Scala type at direct, generic, nullable and `Any` positions, constructed with the companion `apply`; [limits](unsupported-constructs.md#jvminline-value-class) |
 | Reified type parameters (`inline fun <reified T>`) | an unused parameter becomes an ordinary generic function; a body that needs the class takes `using ClassTag[T]`, and one that needs `typeOf` takes `using KTypeOf[T]`; [limits](unsupported-constructs.md#reified-type-parameter) |
 | Unsigned primitives (`UInt`, ...) | their own Scala type at direct non-null positions; not constructible from Scala |
