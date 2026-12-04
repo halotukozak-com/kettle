@@ -93,30 +93,16 @@ class ArrowModuleCompileSmokeTest {
         ) {
             raiseClassFiles.shouldNotBeEmpty()
         }
-        // MEASURED (real run, not a hand-built expectation): the raise package is NOT wholesale absent from
-        // TASTY. Some of its declarations have no function-typed member of their own -- the bare `Raise`
-        // interface itself, and several $package facades whose non-function-typed members survive -- and
-        // ARE representable, so their .tasty genuinely exists (arrow/core/raise/Raise.tasty among them).
-        // What "excluding Raise" actually rests on is narrower than "no raise .tasty at all": it
-        // is that the raise-DSL members Kettle cannot represent are refused via the registry -- proven below
-        // by a real, located warning naming one (`ErrorHandlers.catch`, whose reified type parameter is only
-        // reachable through kotlinc's own source inlining) -- rather than pickled as broken TASTY.
+        // `ErrorHandlers.catch` has a reified `T : Throwable`, a `crossinline` suspend lambda and a suspend lambda of
+        // its own; the clone of that lambda's state machine rewrites the `is T` marker, so the function ships
+        // instead of being refused.
         val raiseTastyFiles = out.files.filter { it.startsWith("arrow/core/raise/") && it.endsWith(".tasty") }
-        withClue(
-            "expected SOME arrow/core/raise/*.tasty (plain, function-type-free raise declarations, e.g. the " +
-                "bare Raise interface, are representable); files: ${out.files}",
-        ) {
+        withClue("expected arrow/core/raise/*.tasty; files: ${out.files}") {
             raiseTastyFiles.shouldNotBeEmpty()
         }
-        val raiseWarnings = out.kettleWarnings.filter {
-            "ErrorHandlers.catch" in it && "[reified type parameter]" in it
-        }
-        withClue(
-            "expected a located, categorised warning for the refused reified `ErrorHandlers.catch` -- the " +
-                "actual mechanism the 'excluding Raise' behaviour rests on; found none. " +
-                "warnings were: ${out.kettleWarnings}",
-        ) {
-            raiseWarnings.shouldNotBeEmpty()
+        val reifiedRefusals = out.kettleWarnings.filter { "[reified type parameter]" in it }
+        withClue("no reified refusal is expected in arrow-core any more; warnings were: ${out.kettleWarnings}") {
+            reifiedRefusals.shouldBeEmpty()
         }
     }
 

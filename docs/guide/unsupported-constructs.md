@@ -90,7 +90,7 @@ fixed; what Kettle can still do is derive a different method.
   default-valued parameters, and string concatenation; targets must be public on the classpath. A `suspend`
   function takes the variant too when every suspend call in its body is a tail call outside `try`, one or several
   in `if`/`when` branches (arrow-resilience's `retry`); the tag clause follows the `Continuation` clause. A tail call
-  whose result kotlinc does not hand back unchanged (a `Unit`, `Nothing` or value-class result, an omitted default
+  whose result kotlinc does not hand back unchanged (a `Nothing` or value-class result, an omitted default
   argument, an inline suspend callee) is not one. When Kettle
   derives from Kotlin source (plugin mode), a type check inside a lambda passed to a plain parameter of an inline
   function (`flatMap { it is B }`) counts as part of the body, because kotlinc inlines that lambda. So does a call
@@ -100,11 +100,11 @@ fixed; what Kettle can still do is derive a different method.
   `Reflection.instance`, a `Prism` whose `getOrModify` uses `as?`) when its supertypes are interfaces, its body
   uses only `is`, `!is`, `as`, `as?` and class literals of `T`, reaches only public or internal members outside
   itself, and the function returns the object, passes it on or calls its members without keeping it in a local. A
-  non-suspend lambda that kotlinc compiles into a class of the function's own, because it is passed to a non-inline
-  function or a `noinline` parameter or kept as a value (arrow-core's `EagerEffect.catch`), derives in plugin mode
+  lambda that kotlinc compiles into a class of the function's own, because it is passed to a non-inline function or
+  a `noinline` parameter or kept as a value (arrow-core's `EagerEffect.catch`, and the suspend lambda of
+  `Effect.catch`), derives in plugin mode
   under the same rules, and may also delegate to an inline reified function as above. A lambda passed to a
-  `crossinline` parameter or converted to a SAM interface, a suspend lambda (arrow-core's `Effect.catch`), a lambda
-  nested in an inlined lambda, an object expression outside those rules (a superclass, `typeOf`,
+  `crossinline` parameter or converted to a SAM interface, a lambda nested in an inlined lambda, an object expression outside those rules (a superclass, `typeOf`,
   a nested lambda or object, a suspend member, a default value, a call to its own member), delegation to a reified
   function from another module, and delegation that passes `List<T>` or `T?` to a callee using it in anything but
   `typeOf` stay refused in plugin mode. A `when` in an inlined lambda or an object over three or more Int, String
