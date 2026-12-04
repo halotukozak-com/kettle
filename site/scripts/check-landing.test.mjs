@@ -363,7 +363,7 @@ test('the hero no longer carries the Java interop sentence', { skip }, () => {
 
 test('the landing header is a slim bar with a nav of Docs and GitHub links, and no search or theme select', { skip }, () => {
   const header = /<header class="header[^>]*>([\s\S]*?)<\/header>/.exec(html())[1];
-  assert.match(header, /<nav aria-label="Site"><a href="[^"]*\/usage\/">Docs<\/a><a href="https:\/\/github\.com\/[^"]+">GitHub<\/a><\/nav>/);
+  assert.match(header, /<nav aria-label="Site"><a href="[^"]*\/features\/">Docs<\/a><a href="https:\/\/github\.com\/[^"]+">GitHub<\/a><\/nav>/);
   assert.ok(!/site-search|starlight-theme-select/.test(header));
   const docsHeader = /<header class="header[^>]*>([\s\S]*?)<\/header>/.exec(readFileSync(join(DIST, 'usage', 'index.html'), 'utf8'))[1];
   assert.ok(/site-search/.test(docsHeader) && !/<nav aria-label="Site"/.test(docsHeader));
