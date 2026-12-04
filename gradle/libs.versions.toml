@@ -4,23 +4,10 @@
 # TOML-parse time and cannot be overridden with -P. `tastyCore` is Kettle's OWN production dependency and is
 # intentionally pinned here, independent of the test matrix.
 [versions]
-# Kettle's OWN production compile dependency (kettle-tasty-emitter's buffer/tag/hash pickler primitives),
-# deliberately pinned INDEPENDENTLY of the configurable test-matrix Scala version. Changing which Scala 3
-# the oracle runs must never silently change what Kettle itself compiles against. Bump this only as a
-# deliberate production-dependency decision, never as a side effect of a CI/test change.
-#
-# tastyCore NO-BUMP DECISION: kettleScalaLatestVersion moved to 3.9.0 while tastyCore
-# stays 3.8.4 -- the coincidence of the two sharing a value has ENDED, which is exactly what this
-# independent tastyCore pin was for. tastyCore's own upstream artifact (org.scala-lang:tasty-core_3)
-# tastyCore version 3.9.0 DOES exist on Maven Central (verified against repo1.maven.org/maven2/org/
-# scala-lang/tasty-core_3/maven-metadata.xml, not a search index), so this is a deliberate tastyCore
-# decision not to adopt, not an availability constraint. tastyCore is not bumped because Kettle emits
-# TASTY 28.3-0 (TastyVersionTarget.kt), matching Scala's 3.3.8 LTS floor, NOT tastyCore's own 3.8.4 pin --
-# tastyCore itself is unaffected by that floor -- and consumes only tastyCore's buffer/tag/hash
-# PRIMITIVES, whose values and meanings tastyCore's own TASTY compatibility contract holds stable across
-# minor versions. Scala 3.9.0 (tastyCore unchanged) stamps 28.9-0; nothing Kettle writes needs a tastyCore
-# tag introduced after 28.3. Bumping tastyCore purely for currency would violate this pin's own policy
-# above ("never as a side effect of a CI/test change").
+# Kettle's own production dependency (kettle-tasty-emitter's buffer/tag/hash pickler primitives), pinned
+# independently of the test-matrix Scala versions so that changing the oracle never changes what Kettle compiles
+# against. It is not bumped for currency: Kettle emits TASTy 28.3-0 (TastyVersionTarget.kt), the format of the
+# Scala 3.3 line, and uses only primitives that the TASTy compatibility contract keeps stable across minor versions.
 tastyCore = "3.8.4"
 # kettle-tasty-emitter reads stdlib symbols through tasty-query, so it must understand the TASTy of every
 # Scala leg in the test matrix (1.10.0 reads the 3.10 line; 1.9.0 failed there).
