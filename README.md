@@ -21,10 +21,6 @@ The full list is in [Features](docs/guide/features.md). What Kettle leaves out, 
 
 Derived `suspend` functions and `KType`-taking reified functions need the small [Kettle runtime](docs/guide/runtime.md) on the classpath.
 
-## Real libraries
-
-Published libraries such as Arrow, http4k, kotlinx-coroutines, kotlinx-datetime, kotlinx collections and OkHttp derive and run from Scala 3. They are covered by tests against the real jars; see [Real libraries](docs/guide/features.md#real-libraries) and [Real-world validation](docs/COMPATIBILITY.md#real-world-validation).
-
 ## How it works
 
 Kettle reads Kotlin declarations from your sources through a compiler plugin, or from a published jar through its Kotlin metadata. It translates them into Scala 3 trees and writes one `.tasty` file per class. Method bodies still run the bytecode kotlinc produced. The details are in [How it works](docs/guide/overview.md).

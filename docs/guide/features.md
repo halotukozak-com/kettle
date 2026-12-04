@@ -76,35 +76,6 @@ Kettle reads the compiled `-jvm` jar. `expect`, JS and Native output never reach
 | `expect class` with an `actual companion object` | as in the plain case |
 | Two files declaring the same top-level function name | co-located into one package object; [limits](unsupported-constructs.md#member-name-collision-with-a-synthesized-member) |
 
-## Real libraries
-
-Each of these is consumed from Maven Central with a consumer fixture that compiles and runs real Scala against the derived jar.
-
-| Library | Coordinate | Covers |
-|---|---|---|
-| [Arrow](https://arrow-kt.io/) | `io.arrow-kt:arrow-core-jvm` | `Either`, `Option`, `Ior`, extensions, generics with variance |
-| [http4k](https://http4k.org/) | `org.http4k:http4k-core` | routing DSL, `Status` and `Response` factories, typed `Lens` |
-| [kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime) | `org.jetbrains.kotlinx:kotlinx-datetime-jvm` | multi-file-class merging, default-parameter bridge |
-| [OkHttp](https://square.github.io/okhttp/) | `com.squareup.okhttp3:okhttp-jvm` | `RequestBody` construction |
-| [kotlinx-coroutines](https://github.com/Kotlin/kotlinx.coroutines) | `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` | `Flow` and `suspend` through `kettle-runtime` |
-
-Fixtures also cover kotlinx-serialization, kotlinx-atomicfu, ktor-client-core, Koin, Moshi, Jackson and Exposed.
-
-```scala
-import arrow.core.*
-
-val r: Either[String, Int] = Either.Right(42)
-r.swap()                 // Left(42), real arrow-core-jvm, pattern-matchable
-```
-
-```scala
-import org.http4k.core.{Method, Request}
-import org.http4k.lens.Query
-
-val name = Query.required("name")
-name.extract(Request(Method.GET, "/greet?name=kettle", "HTTP/1.1"))   // "kettle"
-```
-
 ## Delivery
 
 | Build tool | Status |
