@@ -3,7 +3,7 @@ import { parseCompatibility } from '../lib/compatibility.mjs';
 import { readRepoFile } from '../lib/samples.mjs';
 
 // Kotlin line by Scala 3 version. Every push runs the same jobs on every leg; only the not-supported count is recorded, on the Scala version named in docs/COMPATIBILITY.md.
-const { kotlin, measuredOn, legs } = parseCompatibility(
+const { kotlin, staticsGapLegs, legs } = parseCompatibility(
   readRepoFile('docs/COMPATIBILITY.md'),
   readRepoFile('gradle.properties'),
 );
@@ -54,7 +54,7 @@ function cell(line, leg) {
                 <code>{name}</code>
                 <small>
                   {version}
-                  {measuredOn.includes(leg.label) && <span class="star" title="Java statics inherited from a superclass are not reachable on this Scala version, see the note below the table">*</span>}
+                  {staticsGapLegs.includes(leg.leg) && <span class="star" title="Java statics inherited from a superclass are not reachable on this Scala version, see the note below the table">*</span>}
                 </small>
               </th>
             );
@@ -100,7 +100,7 @@ function cell(line, leg) {
     The compiler plugin and jar derivation are both tested.
   </p>
   <p class="vnote">
-    <span class="star">*</span> Scala 3.9.0 cannot reach Java statics inherited from a superclass, which multi-file facades rely on.
-    Scala 3.3.9 and 3.10.1 already have the fix (<a href="https://github.com/scala/scala3/issues/27176">scala/scala3#27176</a>), and it is expected in 3.9.1.
+    <span class="star">*</span> Scala 3.3.9 and 3.9.0 cannot reach Java statics inherited from a superclass, which multi-file facades rely on.
+    Only Scala 3.10.1 has the fix (<a href="https://github.com/scala/scala3/issues/27176">scala/scala3#27176</a>). The backport to the 3.9 LTS was declined, and none is open for 3.3.
   </p>
 </div>

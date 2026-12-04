@@ -43,6 +43,11 @@ test('the table measurement version is read from the table', () => {
   assert.deepEqual(parseCompatibility(DOC, GRADLE).measuredOn, ['3.9.0']);
 });
 
+test('the legs without inherited Java statics are read from the fixture gating table', () => {
+  const doc = `${DOC}\n| Fixture group | Behaviour | Not applicable on |\n|---|---|---|\n| Multi-file facade statics reachable (1 fixture) | x | \`3.3.9\` and \`3.9.0\` |\n`;
+  assert.deepEqual(parseCompatibility(doc, GRADLE).staticsGapLegs, ['3.3.9', '3.9.0']);
+});
+
 test('Scala legs come from the push legs, with roles from the document and blocking from gradle properties', () => {
   const { legs } = parseCompatibility(DOC, GRADLE);
   assert.deepEqual(

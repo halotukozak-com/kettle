@@ -61,5 +61,8 @@ export function parseCompatibility(markdown, gradleProperties) {
     return { leg, label: found.label, role: found.role, blocking: !nonBlocking.has(leg) };
   });
   const nightly = lines.find((line) => line.startsWith('Manually triggered nightly builds')) ?? '';
-  return { kotlin, measuredOn, legs, nightly };
+  // The legs where the fixture for inherited Java statics is not applicable, read from the gating table.
+  const staticsRow = lines.find((line) => line.startsWith('| Multi-file facade statics reachable')) ?? '';
+  const staticsGapLegs = [...(staticsRow.split('|')[3] ?? '').matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+  return { kotlin, measuredOn, staticsGapLegs, legs, nightly };
 }
