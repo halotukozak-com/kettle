@@ -4,7 +4,7 @@ Most Kotlin code is called from Scala with nothing but the derived jar. A few Ko
 
 | Artifact | What it gives you | Needed for |
 |---|---|---|
-| `kettle-runtime` | the bridge to Kotlin `suspend` functions, the `Unit` conversions and the derived Kotlin standard library | calling a `suspend fun`, passing a Scala function where Kotlin expects a suspend lambda, `kotlin.sequences` extensions, Arrow `either { ... bind() }` |
+| `kettle-runtime` | the bridge to Kotlin `suspend` functions, the `Unit` conversions and the derived Kotlin standard library | calling a `suspend fun`, passing a Scala function where Kotlin expects a suspend lambda, `kotlin.sequences` extensions, and Kotlin functions whose derived signature mentions a runtime type, such as Arrow's `bind()` |
 | `kettle-runtime-reflect` | `KTypeOf[T]` and `KClassOf[T]` | Kotlin functions that take a `KType` or a `KClass`, and the `typeOf` variants of reified functions |
 
 ## kettle-runtime
