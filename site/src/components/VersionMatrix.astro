@@ -54,7 +54,6 @@ function cell(line, leg) {
                 <code>{name}</code>
                 <small>
                   {version}
-                  {staticsGapLegs.includes(leg.leg) && <span class="star" title="Java statics inherited from a superclass are not reachable on this Scala version, see the note below the table">*</span>}
                 </small>
               </th>
             );
@@ -75,11 +74,14 @@ function cell(line, leg) {
             {
               legs.map((leg) => {
                 const { full, state, text } = cell(line, leg);
+                const partial = full && staticsGapLegs.includes(leg.leg);
                 return (
                   <td data-label={leg.label}>
                     <span class="cellmark">
                       {
-                        full ? (
+                        partial ? (
+                          <svg class="tick tick-partial" viewBox="0 0 24 24" role="img" aria-label="Tested, except Java statics inherited from a superclass" focusable="false"><title>Tested, except Java statics inherited from a superclass</title><circle cx="12" cy="12" r="11" /><path d="M6.5 12.8l3.7 3.7 7.3-8" /></svg>
+                        ) : full ? (
                           <svg class="tick" viewBox="0 0 24 24" role="img" aria-label="Compiler plugin and jar derivation tested" focusable="false"><title>Compiler plugin and jar derivation tested</title><circle cx="12" cy="12" r="11" /><path d="M6.5 12.8l3.7 3.7 7.3-8" /></svg>
                         ) : (
                           <span class={`pill ${state}`}><span class="dot" aria-hidden="true" />{text}</span>
@@ -100,7 +102,8 @@ function cell(line, leg) {
     The compiler plugin and jar derivation are both tested.
   </p>
   <p class="vnote">
-    <span class="star">*</span> Scala 3.3.9 and 3.9.0 cannot reach Java statics inherited from a superclass, which multi-file facades rely on.
+    <svg class="tick tick-sm tick-partial" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" /><path d="M6.5 12.8l3.7 3.7 7.3-8" /></svg>
+    Tested, except that Scala 3.3.9 and 3.9.0 cannot reach Java statics inherited from a superclass, which multi-file facades rely on.
     Only Scala 3.10.1 has the fix (<a href="https://github.com/scala/scala3/issues/27176">scala/scala3#27176</a>). The backport to the 3.9 LTS was declined, and none is open for 3.3.
   </p>
 </div>

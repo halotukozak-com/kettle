@@ -283,6 +283,19 @@
   stroke-linejoin: round;
 }
 
+.tick-partial circle {
+  fill: color-mix(in srgb, var(--sl-color-orange-high) 18%, transparent);
+  stroke: var(--sl-color-orange-high);
+}
+
+.tick-partial path {
+  stroke: var(--sl-color-orange-high);
+}
+
+.landing .vnote .tick-sm {
+  vertical-align: -0.2rem;
+}
+
 .tick-sm {
   width: 1.1rem;
   height: 1.1rem;
