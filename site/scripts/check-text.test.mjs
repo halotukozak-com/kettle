@@ -84,9 +84,15 @@ test('checkMarkdownSources reads the front-page files and the docs and examples 
   writeFileSync(join(repo, 'docs', 'guide', 'usage.md'), 'Added in Phase 12.\n');
   writeFileSync(join(repo, 'examples', 'demo', 'README.md'), 'Runs on a self-hosted runner.\n');
   writeFileSync(join(repo, 'examples', 'demo', 'build', 'notes.md'), 'Phase 3\n');
+  mkdirSync(join(repo, 'docs', 'contributing'));
+  writeFileSync(join(repo, 'docs', 'contributing', 'release.md'), 'Builds 0.1.0-SNAPSHOT locally.\n');
+  writeFileSync(join(repo, 'docs', 'guide', 'runtime.md'), 'Use 0.1.0-SNAPSHOT, see unsup151 and the GSD plan.\n');
   const { violations, markdownFiles } = checkMarkdownSources(repo);
-  assert.equal(markdownFiles, 3);
+  assert.equal(markdownFiles, 5);
   assert.deepEqual(violations.sort(), [
+    'docs/guide/runtime.md: fixture-id "unsup151"',
+    'docs/guide/runtime.md: planning-tool "GSD"',
+    'docs/guide/runtime.md: snapshot-version "0.1.0-SNAPSHOT"',
     'docs/guide/usage.md: phase-reference "Phase 12"',
     'examples/demo/README.md: self-hosted "self-hosted"',
   ]);

@@ -55,6 +55,19 @@ export function checkTextDir(dir) {
 }
 
 const SOURCE_DIRS = ['docs', 'examples'];
+const MARKDOWN_RULES = [
+  { rule: 'planning-tool', pattern: /\bGSD\b/g },
+  { rule: 'fixture-id', pattern: /\bunsup\d+/g },
+  // Only the release guide may name the development version; user docs name the release.
+  { rule: 'snapshot-version', pattern: /0\.1\.0-SNAPSHOT/g, allowedIn: 'docs/contributing/release.md' },
+];
+
+function checkMarkdown(path, text) {
+  const extra = MARKDOWN_RULES.filter(({ allowedIn }) => allowedIn !== path).flatMap(({ rule, pattern }) =>
+    [...text.matchAll(pattern)].map((match) => ({ rule, match: match[0] })),
+  );
+  return [...checkText(text), ...extra];
+}
 const SOURCE_FILES = ['README.md', 'CONTRIBUTING.md'];
 
 function markdownFiles(dir) {
@@ -72,7 +85,9 @@ export function checkMarkdownSources(repo) {
     ...SOURCE_DIRS.map((name) => join(repo, name)).filter((path) => existsSync(path)).flatMap(markdownFiles),
   ];
   const violations = files.flatMap((file) =>
-    checkText(readFileSync(file, 'utf8')).map(({ rule, match }) => `${relative(repo, file)}: ${rule} "${match}"`),
+    checkMarkdown(relative(repo, file), readFileSync(file, 'utf8')).map(
+      ({ rule, match }) => `${relative(repo, file)}: ${rule} "${match}"`,
+    ),
   );
   return { violations, markdownFiles: files.length };
 }
