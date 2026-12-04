@@ -1,47 +1,41 @@
 # Kettle
 
-Kettle generates Scala 3 TASTy from Kotlin JVM libraries, so a Scala 3 project can depend on Kotlin code and have `scalac` typecheck it directly. Scala sees real case classes with `copy` and `unapply`, exhaustive `match` over sealed hierarchies, extension-method dot syntax, and named and default arguments, not a Java-interop view.
+**Write it in Kotlin, call it from Scala.** Kettle generates Scala 3 TASTy from Kotlin JVM libraries, so `scalac` typechecks Kotlin code as if it had been written in Scala 3, not through a Java-interop view.
 
-There are two ways in:
+## What Scala sees
 
-- **Author-side**: you build the Kotlin library and apply Kettle's compiler plugin in its Gradle build. The TASTy is baked into the jar; consumers need nothing from Kettle.
-- **Consumer-side**: you depend on an already-published, plain Kotlin jar. Your Gradle, sbt or Mill build substitutes a Kettle-derived jar for it, with no cooperation from the library author.
+- **Data classes** become case classes with `copy`, `unapply` and a `Mirror.Product`, so `derives` works.
+- **Sealed hierarchies** are matched exhaustively, and **enum classes** become Scala 3 enums.
+- **Context parameters** become `using` clauses.
+- **`suspend` functions** take a trailing `using Continuation` clause.
+- **Reified type parameters** take a `ClassTag` or a `KTypeOf` given.
+- **Value classes** keep their own type as parameters, returns and receivers.
+- **Default and named arguments**, **extension functions**, **operators**, **companion factories**, **delegated properties** and **declaration-site variance** read like ordinary Scala.
 
-```kotlin
-// Kotlin
-data class Point(val x: Int, val y: Int)
-```
+The full list is in [Features](docs/guide/features.md). What Kettle leaves out, and why, is in [Unsupported features](docs/guide/unsupported-constructs.md).
 
-```scala
-// Scala 3
-val p = Point(3, 4)
-p.copy(x = 10, y = p.y)          // Point(x=10, y=4)
-p match case Point(x, y) => x + y
-```
+## Two ways in
 
-## Install
+- **[Author-side](docs/guide/usage.md#gradle-author-side):** apply the Gradle plugin to your own Kotlin library. The TASTy ships in the jar you publish, and consumers need nothing from Kettle.
+- **Consumer-side:** depend on a plain, already-published Kotlin jar, and your build substitutes a Kettle-derived jar for it. Plugins exist for [Gradle](docs/guide/usage.md#gradle-consumer-side), [sbt](docs/guide/usage.md#sbt-consumer-side) and [Mill](docs/guide/usage.md#mill-consumer-side), and a [scala-cli project can be exported](docs/guide/usage.md#scala-cli) to either of the latter two.
 
-Gradle, author-side:
+Derived `suspend` functions and `KType`-taking reified functions need the small [Kettle runtime](docs/guide/runtime.md) on the classpath.
 
-```kotlin
-plugins { id("com.halotukozak.kettle") version "1.0.0" }
-```
+## Real libraries
 
-sbt, consumer-side, in `project/plugins.sbt`:
+Published libraries such as Arrow, http4k, kotlinx-coroutines, kotlinx-datetime, kotlinx collections and OkHttp derive and run from Scala 3. They are covered by tests against the real jars; see [Real libraries](docs/guide/features.md#real-libraries) and [Real-world validation](docs/COMPATIBILITY.md#real-world-validation).
 
-```scala
-addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")
-```
+## How it works
 
-Mill, the Gradle consumer plugin and scala-cli are covered in the [usage guide](docs/guide/usage.md).
+Kettle reads Kotlin declarations from your sources through a compiler plugin, or from a published jar through its Kotlin metadata. It translates them into Scala 3 trees and writes one `.tasty` file per class. Method bodies still run the bytecode kotlinc produced. The details are in [How it works](docs/guide/overview.md).
 
-## Compatibility
+## Versions
 
-Kettle reads Kotlin 1.9 through 2.5 and writes TASTy for Scala 3.3 and later; the tested combinations are in [Compatibility](docs/COMPATIBILITY.md). It does not translate every Kotlin construct: unsupported ones are refused with a diagnostic, listed in [Unsupported features](docs/guide/unsupported-constructs.md).
+Kettle reads Kotlin 1.9 through 2.5 and writes TASTy for Scala 3.3 and later. The tested combinations of Kotlin line and Scala 3 version are in [Compatibility](docs/COMPATIBILITY.md).
 
-## Documentation
+## More
 
-- [Features](docs/guide/features.md), [Unsupported features](docs/guide/unsupported-constructs.md), [How it works](docs/guide/overview.md), [Usage](docs/guide/usage.md), [Runtime](docs/guide/runtime.md), [Compatibility](docs/COMPATIBILITY.md)
+- [Usage](docs/guide/usage.md): setup for every build tool, [configuration](docs/guide/usage.md#configuration) and [troubleshooting](docs/guide/usage.md#troubleshooting)
 - [Examples](examples/README.md): runnable projects that use Kettle from Scala 3
 - [Contributing](CONTRIBUTING.md)
 
