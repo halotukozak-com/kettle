@@ -277,8 +277,10 @@ private class ReifiedUseScan(
         if (clonedScope != null) {
             val local = declaration.parent !is IrClass &&
                 declaration.origin != IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA
+            val ownSuspendLambda = declaration.isSuspend && declaration == clonedScope
             markUnclassifiable(
-                local || declaration.isSuspend || declaration.regularParameters().any { it.defaultValue != null },
+                local || (declaration.isSuspend && !ownSuspendLambda) ||
+                    declaration.regularParameters().any { it.defaultValue != null },
             )
         }
         return super.visitSimpleFunction(declaration)

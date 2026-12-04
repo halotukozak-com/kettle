@@ -337,7 +337,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a lambda kotlinc regenerates or runs as a coroutine stays unclassifiable`() {
+    fun `a lambda kotlinc regenerates stays unclassifiable`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -346,8 +346,6 @@ class ReifiedMarkerScanTest {
 
             fun <R> plainRun(f: () -> R): () -> R = f
 
-            fun <R> suspendRun(f: suspend () -> R): suspend () -> R = f
-
             inline fun <R> inlineRun(f: () -> R): R = f()
 
             inline fun <R> splitRun(crossinline f: () -> R): R = Runnable { f() }.let { f() }
@@ -355,8 +353,6 @@ class ReifiedMarkerScanTest {
             inline fun <reified T> viaCrossinline(x: Any?): Boolean = splitRun { x is T }
 
             inline fun <reified T> viaSam(x: Any?): Runnable = Runnable { check(x is T) }
-
-            inline fun <reified T> viaSuspend(x: Any?): suspend () -> Boolean = suspendRun { x is T }
 
             inline fun <reified T> nestedInInlined(x: Any?): () -> Boolean = inlineRun { plainRun { x is T } }
 
@@ -372,7 +368,6 @@ class ReifiedMarkerScanTest {
         val refused = listOf(
             "viaCrossinline",
             "viaSam",
-            "viaSuspend",
             "nestedInInlined",
             "nestedLambda",
             "typeOfInside",
@@ -381,6 +376,26 @@ class ReifiedMarkerScanTest {
         for (name in refused) {
             withClue(name) { verdicts[name]?.simple shouldEqual false }
         }
+    }
+
+    @Test
+    fun `a suspend lambda of the host is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            fun <R> suspendRun(f: suspend () -> R): suspend () -> R = f
+
+            suspend fun respond(v: String): String = v
+
+            inline fun <reified T> viaSuspend(x: Any?): suspend () -> Boolean = suspendRun { x is T }
+
+            inline fun <reified T> suspendCallInside(x: Any?): suspend () -> String = suspendRun { respond((x is T).toString()) }
+
+            """,
+        )
+        verdicts["viaSuspend"]?.simple shouldEqual true
+        verdicts["suspendCallInside"]?.simple shouldEqual true
     }
 
     @Test
