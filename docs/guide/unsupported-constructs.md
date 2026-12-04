@@ -28,7 +28,7 @@ The author-side compiler plugin reports it as a compiler warning; the consumer-s
 | `SEALED_HIERARCHY_NOT_EMITTABLE` | sealed hierarchy with an unemittable child | A sealed Scala type whose child was never emitted would claim exhaustiveness and fail at run time, so the hierarchy ships as an open type instead. |
 | `MEMBER_NAME_COLLISION` | member name collision with a synthesized member | One Scala object or package cannot hold two members with the same name or erased signature, so the colliding member is skipped and its neighbors ship. |
 | `CLASS_LEVEL_APPLIED_FBOUND` | class-level applied type-parameter bound | With several interface bounds kotlinc and Scala erase a type parameter to different bounds, so the host class would lack the expected descriptors; this shape is not handled yet. |
-| `FBOUNDED_METHOD_TYPE_PARAMETER` | f-bounded method type parameter | A class member with several bounds, one naming itself, erases differently in kotlinc and Scala and has no forwarder to reconcile them; this shape is not handled yet. |
+| `FBOUNDED_METHOD_TYPE_PARAMETER` | f-bounded method type parameter | A member with several bounds, one naming itself, erases differently in kotlinc and Scala; an abstract, suspend, vararg, defaulted or reified class member of this shape has no overload to reconcile them. |
 <!-- kettle-docs:constructs:end -->
 
 ## Reified type parameter
@@ -91,7 +91,7 @@ Fires when a class type parameter has several bounds, or a bound that names a di
 
 ## F-bounded method type parameter
 
-Fires only for a method type parameter with several bounds, one naming itself (`fun <T> pick(a: T): T where T : Comparable<T>, T : Serializable`). kotlinc erases to the first bound; Scala picks by lexicographic order, so the forwarder descriptor would not match kotlinc's method. A single self-referencing bound (`fun <T : Comparable<T>> maxOf`) and a sibling bound (`<V, U : V>`) ship. Calling kotlin-stdlib's own `sorted` and `maxOf` through their `@JvmMultifileClass` facades is a separate matter: an upstream scalac limitation on inherited static members blocks it, and Kettle does not work around it.
+Fires only for a method type parameter with several bounds, one naming itself (`fun <T> pick(a: T): T where T : Comparable<T>, T : Serializable`), when no overload can reconcile the two erasures: kotlinc erases to the first bound, while Scala picks by its own rule. Top-level functions and object members ship through a facade forwarder. A concrete class member ships too: the class gets an overload with Scala's descriptor that casts and calls the Kotlin method, so overrides still dispatch. An abstract, `suspend`, `vararg`, defaulted or reified member of this shape stays refused. A single self-referencing bound (`fun <T : Comparable<T>> maxOf`) and a sibling bound (`<V, U : V>`) ship. Calling kotlin-stdlib's own `sorted` and `maxOf` through their `@JvmMultifileClass` facades is a separate matter: an upstream scalac limitation on inherited static members blocks it, and Kettle does not work around it.
 
 ## Limits that follow from a JVM or Scala rule
 

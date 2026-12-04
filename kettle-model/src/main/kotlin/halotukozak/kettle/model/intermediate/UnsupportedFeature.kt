@@ -162,13 +162,14 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
     /**
      * A CLASS-MEMBER method type parameter with MULTIPLE upper bounds one of which references the
      * parameter itself. A single self-referencing bound ships, and so does the multi-bound form on a
-     * top-level or object function (a facade forwarder carries the Scala erasure). A class
-     * member has no forwarder to reconcile kotlinc's first-bound erasure with dotc's `erasedGlb`. Distinct from
+     * top-level or object function (a facade forwarder carries the Scala erasure) and on a concrete class
+     * member (an overload with dotc's `erasedGlb` descriptor). An abstract, suspend, vararg, defaulted or
+     * reified class member has neither. Distinct from
      * [CLASS_LEVEL_APPLIED_FBOUND], which is the class-level shape.
      */
     FBOUNDED_METHOD_TYPE_PARAMETER(
         "f-bounded method type parameter",
-        "A class member with several bounds, one naming itself, erases differently in kotlinc and Scala and has no forwarder to reconcile them; this shape is not handled yet.",
+        "A member with several bounds, one naming itself, erases differently in kotlinc and Scala; an abstract, suspend, vararg, defaulted or reified class member of this shape has no overload to reconcile them.",
     ),
 }
 
