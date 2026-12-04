@@ -60,7 +60,13 @@ object KTypeOf:
       defn.DoubleClass,
       defn.FloatClass,
     )
-    val scalaTypesWithKotlinCounterpart = scalaPrimitives ++ Set(defn.ArrayClass, defn.AnyClass, defn.ObjectClass)
+    val typesWithoutClass = Set(
+      defn.UnitClass,
+      defn.NothingClass,
+      defn.NullClass,
+      defn.AnyValClass,
+      Symbol.requiredClass("scala.Matchable"),
+    )
 
     def classLiteral(tpe: TypeRepr): Expr[Class[?]] =
       val erased = tpe match
@@ -68,11 +74,10 @@ object KTypeOf:
         case _ => tpe
       Literal(ClassOfConstant(erased)).asExprOf[Class[?]]
 
-    def requireKotlinCounterpart(tpe: TypeRepr): Unit =
+    def requireClass(tpe: TypeRepr): Unit =
       val symbol = tpe.dealias.typeSymbol
-      val name = symbol.fullName
-      if name.startsWith("scala.") && !scalaTypesWithKotlinCounterpart(symbol) then
-        report.errorAndAbort(s"KTypeOf: Scala-only type $name has no Kotlin counterpart")
+      if typesWithoutClass(symbol) then
+        report.errorAndAbort(s"KTypeOf: Scala type ${symbol.fullName} has no class to describe")
 
     def projection(argument: TypeRepr): Expr[KTypeProjection] = argument match
       case TypeBounds(low, high) if low =:= nothingType && high =:= anyType => '{ star }
@@ -95,7 +100,7 @@ object KTypeOf:
           if constructor.typeSymbol == defn.ArrayClass && scalaPrimitives(element.dealias.typeSymbol) =>
         build(classLiteral(primitiveArray), Nil, isNullable)
       case applied @ AppliedType(constructor, arguments) =>
-        requireKotlinCounterpart(constructor)
+        requireClass(constructor)
         build(classLiteral(applied), arguments.map(projection), isNullable)
       case abstractTpe if abstractTpe.typeSymbol.isTypeParam || abstractTpe.typeSymbol.isAbstractType =>
         abstractTpe.asType match
@@ -106,7 +111,7 @@ object KTypeOf:
 
             if isNullable then '{ nullable($evidence) } else '{ $evidence: KType }
       case other =>
-        requireKotlinCounterpart(other)
+        requireClass(other)
         build(classLiteral(other), Nil, isNullable)
     }
 

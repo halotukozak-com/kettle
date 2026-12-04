@@ -70,9 +70,23 @@ class KTypeOfTest:
     assertEqualKType(KTypeFixtureKt.expectedListOfUser(), forwarded[JList[User]])
 
   @Test
-  def `a Scala-only type is a compile error naming the type`(): Unit =
-    val errors = typeCheckErrors("summon[KTypeOf[scala.Option[String]]]").map(_.message)
-    assertTrue(errors.exists(_.contains("scala.Option")), errors.toString)
+  def `a Scala class is described by its own class and type arguments`(): Unit =
+    val option = of[Option[String]]
+    assertEquals(kotlin.jvm.internal.Reflection.getOrCreateKotlinClass(classOf[Option[?]]), option.getClassifier)
+    assertEquals(of[String], option.getArguments.get(0).getType)
+    val list = of[scala.collection.immutable.List[User]]
+    assertEquals(
+      kotlin.jvm.internal.Reflection.getOrCreateKotlinClass(classOf[scala.collection.immutable.List[?]]),
+      list.getClassifier,
+    )
+    assertEquals(KTypeFixtureKt.expectedUser(), list.getArguments.get(0).getType)
+    assertEquals(of[(Int, String)].getClassifier, kotlin.jvm.internal.Reflection.getOrCreateKotlinClass(classOf[Tuple2[?, ?]]))
+    assertTrue(of[Option[String | Null]].getArguments.get(0).getType.isMarkedNullable)
+
+  @Test
+  def `Unit and Nothing have no class and are a compile error naming the type`(): Unit =
+    val errors = typeCheckErrors("summon[KTypeOf[Unit]]").map(_.message)
+    assertTrue(errors.exists(_.contains("scala.Unit")), errors.toString)
 
   @Test
   def `a union that is not a nullable type is a compile error naming the union`(): Unit =
