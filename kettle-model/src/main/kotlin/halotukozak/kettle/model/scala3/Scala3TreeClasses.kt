@@ -261,11 +261,12 @@ public data class Scala3ObjectDef(
         // Every nestedObjects entry is EITHER (a) a nested class's own companion (paired with a same-named
         // nestedClasses entry, ALWAYS carrying a synthesised `apply`) OR (b) a standalone nested singleton
         // (NEVER carrying a GENUINE `apply` — see [nestedObjects]'s own KDoc above for why
-        // "synthesis is not a Scala3OperatorAlias" rather than mere method-name is the safe discriminator).
+        // "no synthesis marker" rather than mere method-name is the safe discriminator: an operator alias or a
+        // default-omitting overload of an `invoke` is also named `apply` but carries a marker).
         val nestedClassNames = nestedClasses.map { it.simpleName }.toSet()
         val unpaired = nestedObjects.filterNot { it.simpleName in nestedClassNames }
         val unpairedLooksLikeOrphanedCompanion = unpaired.filter {
-            it.methods.any { m -> m.name == NES("apply") && m.synthesis !is Scala3OperatorAlias }
+            it.methods.any { m -> m.name == NES("apply") && m.synthesis == null }
         }
         require(unpairedLooksLikeOrphanedCompanion.isEmpty()) {
             "$simpleName has a nestedObjects entry with no matching nestedClasses entry, but it carries a " +
