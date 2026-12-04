@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, test } from 'node:test';
-import { checkText, checkTextDir } from './check-text.mjs';
+import { checkMarkdownSources, checkText, checkTextDir } from './check-text.mjs';
 
 const dirs = [];
 
@@ -73,4 +74,26 @@ test('checkTextDir reports the page of each violation and ignores clean pages', 
 
 test('a missing directory is a violation', () => {
   assert.equal(checkTextDir(join(tmpdir(), 'no-such-dir-for-check-text')).violations.length, 1);
+});
+
+test('checkMarkdownSources reads the front-page files and the docs and examples trees', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'check-text-md-'));
+  mkdirSync(join(repo, 'docs', 'guide'), { recursive: true });
+  mkdirSync(join(repo, 'examples', 'demo', 'build'), { recursive: true });
+  writeFileSync(join(repo, 'README.md'), '# Kettle\n');
+  writeFileSync(join(repo, 'docs', 'guide', 'usage.md'), 'Added in Phase 12.\n');
+  writeFileSync(join(repo, 'examples', 'demo', 'README.md'), 'Runs on a self-hosted runner.\n');
+  writeFileSync(join(repo, 'examples', 'demo', 'build', 'notes.md'), 'Phase 3\n');
+  const { violations, markdownFiles } = checkMarkdownSources(repo);
+  assert.equal(markdownFiles, 3);
+  assert.deepEqual(violations.sort(), [
+    'docs/guide/usage.md: phase-reference "Phase 12"',
+    'examples/demo/README.md: self-hosted "self-hosted"',
+  ]);
+  rmSync(repo, { recursive: true, force: true });
+});
+
+test('the repository markdown sources pass', () => {
+  const { violations } = checkMarkdownSources(fileURLToPath(new URL('../..', import.meta.url)));
+  assert.deepEqual(violations, []);
 });

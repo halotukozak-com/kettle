@@ -54,12 +54,37 @@ export function checkTextDir(dir) {
   return { violations, htmlFiles: files.length };
 }
 
+const SOURCE_DIRS = ['docs', 'examples'];
+const SOURCE_FILES = ['README.md', 'CONTRIBUTING.md'];
+
+function markdownFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return ['node_modules', 'build', '.gradle'].includes(entry.name) ? [] : markdownFiles(path);
+    return entry.name.endsWith('.md') ? [path] : [];
+  });
+}
+
+// The markdown the site and the repository front page are built from, so a violation fails before any build.
+export function checkMarkdownSources(repo) {
+  const files = [
+    ...SOURCE_FILES.map((name) => join(repo, name)).filter((path) => existsSync(path)),
+    ...SOURCE_DIRS.map((name) => join(repo, name)).filter((path) => existsSync(path)).flatMap(markdownFiles),
+  ];
+  const violations = files.flatMap((file) =>
+    checkText(readFileSync(file, 'utf8')).map(({ rule, match }) => `${relative(repo, file)}: ${rule} "${match}"`),
+  );
+  return { violations, markdownFiles: files.length };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2] ?? fileURLToPath(new URL('../dist', import.meta.url));
-  const { violations, htmlFiles: count } = checkTextDir(dir);
+  const html = checkTextDir(dir);
+  const markdown = checkMarkdownSources(fileURLToPath(new URL('../..', import.meta.url)));
+  const violations = [...html.violations, ...markdown.violations];
   if (violations.length > 0) {
     for (const violation of violations) console.error(violation);
     process.exit(1);
   }
-  console.log(`ok: ${count} html files, no identifiers or exposure claims`);
+  console.log(`ok: ${html.htmlFiles} html files and ${markdown.markdownFiles} markdown sources, no identifiers or exposure claims`);
 }
