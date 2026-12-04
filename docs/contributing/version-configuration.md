@@ -51,7 +51,7 @@ moves again.
 | Component                      | Version                                                                   | Where it is pinned |
 |--------------------------------|---------------------------------------------------------------------------|--------------------|
 | Gradle                         | 9.9.1 (wrapper)                                                           | `gradle/wrapper/gradle-wrapper.properties` |
-| JDK (toolchain)                | 21                                                                        | `jvmToolchain(21)` in the module build scripts |
+| JDK (toolchain)                | 25                                                                        | `jvmToolchain(25)` in the module build scripts |
 | Kotlin                         | 2.5.0-Beta2 (build; tested Kotlin lines: see `docs/COMPATIBILITY.md`)     | `kettleKotlinVersion` in `gradle.properties` |
 | Scala 3, floor leg             | 3.3.9 (TASTy 28.3-0 acceptance)                                           | `kettleScalaPushLegs` |
 | Scala 3, LTS leg               | 3.9.0                                                                     | `kettleScalaLtsVersion` |
@@ -82,7 +82,7 @@ Kotlin and Scala 3 versions live in `gradle.properties` as Gradle properties; ev
 
 The Gradle daemon needs a supported JDK to run on. If your `JAVA_HOME` points at an unsupported JDK, set it
 explicitly before invoking the wrapper, for example `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` on macOS.
-Compilation and tests themselves always run on the JDK 21 toolchain regardless of which JDK launches Gradle.
+Compilation and tests themselves always run on the JDK 25 toolchain regardless of which JDK launches Gradle.
 
 `kettle-sbt-plugin` is intentionally not part of this Gradle build (it is not in the `include(...)` list of
 `settings.gradle.kts`): it is built and published only through the real `sbt` launcher, because sbt plugins publish

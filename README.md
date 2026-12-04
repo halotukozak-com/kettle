@@ -20,7 +20,7 @@ Both paths share one pipeline: Kotlin extraction, `kettle-model` IR, `kettle-map
 
 ## 5-minute example
 
-Prerequisites: JDK 21 and [scala-cli](https://scala-cli.virtuslab.org/install). From a checkout of this
+Prerequisites: JDK 25 and [scala-cli](https://scala-cli.virtuslab.org/install). From a checkout of this
 repository:
 
 ```bash

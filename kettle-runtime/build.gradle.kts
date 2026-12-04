@@ -6,7 +6,7 @@ plugins {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
     compilerOptions {
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use
         // bracket-literal [...] syntax for List/MutableList construction.
@@ -62,7 +62,7 @@ val deriveStdlibJar = tasks.register("deriveStdlibJar", DeriveKettleJar::class) 
             cp.filter { it.name.startsWith("kotlin-stdlib-") && "-jdk" !in it.name }
         },
     )
-    launcher.set(jdk21Launcher())
+    launcher.set(jdk25Launcher())
     derivedJar.set(layout.buildDirectory.file("kettle-derived/kotlin-stdlib-derived.jar"))
     report.set(layout.buildDirectory.file("kettle-derived/derivation-report.txt"))
 }

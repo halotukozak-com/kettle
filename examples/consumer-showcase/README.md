@@ -54,7 +54,7 @@ cd examples/consumer-showcase
 ./run.sh
 ```
 
-Requires a JDK (21 recommended) and `sbt` on `PATH`. No Kotlin toolchain is invoked anywhere in this
+Requires a JDK (25 recommended) and `sbt` on `PATH`. No Kotlin toolchain is invoked anywhere in this
 example. `run.sh` does exactly three things:
 
 1. `./gradlew publishAllPublicationsToKettleTestRepoRepository` at the repo root — publishes Kettle's own

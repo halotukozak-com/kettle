@@ -80,9 +80,9 @@ fun Project.enableJUnit5ClassLevelParallelism() {
     }
 }
 
-/** The JDK 21 launcher [DeriveKettleJar] runs `ConsumerMain` under. */
-fun Project.jdk21Launcher(): Provider<JavaLauncher> =
-    extensions.getByType<JavaToolchainService>().launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
+/** The JDK 25 launcher [DeriveKettleJar] runs `ConsumerMain` under. */
+fun Project.jdk25Launcher(): Provider<JavaLauncher> =
+    extensions.getByType<JavaToolchainService>().launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
 
 /**
  * Gives every `Test` task of this project its own `java.io.tmpdir` and empties it before the task runs and

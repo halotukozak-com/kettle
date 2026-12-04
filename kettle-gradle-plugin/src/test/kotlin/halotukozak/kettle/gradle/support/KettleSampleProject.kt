@@ -87,7 +87,7 @@ object KettleSampleProject {
             }
 
             kotlin {
-                jvmToolchain(21)
+                jvmToolchain(25)
             }
 
             // com.halotukozak:* are -SNAPSHOT, i.e. changing modules, republished by every outer build. Without
