@@ -169,7 +169,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      */
     FBOUNDED_METHOD_TYPE_PARAMETER(
         "f-bounded method type parameter",
-        "A member with several bounds, one naming itself, erases differently in kotlinc and Scala; an abstract, suspend, vararg, defaulted or reified class member of this shape has no overload to reconcile them.",
+        "Several bounds, one naming itself, erase differently in kotlinc and Scala; an abstract, suspend, vararg, defaulted or reified class member has no overload to reconcile them.",
     ),
 }
 

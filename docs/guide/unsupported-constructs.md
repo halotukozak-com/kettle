@@ -28,7 +28,7 @@ The author-side compiler plugin reports it as a compiler warning; the consumer-s
 | `SEALED_HIERARCHY_NOT_EMITTABLE` | sealed hierarchy with an unemittable child | A sealed Scala type whose child was never emitted would claim exhaustiveness and fail at run time, so the hierarchy ships as an open type instead. |
 | `MEMBER_NAME_COLLISION` | member name collision with a synthesized member | One Scala object or package cannot hold two members with the same name or erased signature, so the colliding member is skipped and its neighbors ship. |
 | `CLASS_LEVEL_APPLIED_FBOUND` | class-level applied type-parameter bound | With several interface bounds kotlinc and Scala erase a type parameter to different bounds, so the host class would lack the expected descriptors; this shape is not handled yet. |
-| `FBOUNDED_METHOD_TYPE_PARAMETER` | f-bounded method type parameter | A member with several bounds, one naming itself, erases differently in kotlinc and Scala; an abstract, suspend, vararg, defaulted or reified class member of this shape has no overload to reconcile them. |
+| `FBOUNDED_METHOD_TYPE_PARAMETER` | f-bounded method type parameter | Several bounds, one naming itself, erase differently in kotlinc and Scala; an abstract, suspend, vararg, defaulted or reified class member has no overload to reconcile them. |
 <!-- kettle-docs:constructs:end -->
 
 ## Reified type parameter
@@ -65,7 +65,7 @@ Unsigned types cannot be constructed from Scala (`UInt(5)` is rejected); obtain 
 
 ## Default argument
 
-Defaults ship for functions, methods and primary constructors, including any omittable subset of non-trailing defaults. One case is refused: when the overload synthesized for an omitted subset has the same JVM erasure as another overload of that name (in `fun clash(a: Int, b: Int = 1, c: Int, d: Int = 2)` dropping `b` and dropping `d` both give `(III)`), that overload is skipped and the caller passes the parameter. A declared overload always wins over a synthesized one, and when it has the same Scala parameter types the synthesized one is dropped silently, as Kotlin would resolve the call to the declared one. A secondary constructor whose omission erases like the primary constructor is dropped silently for the same reason; secondary constructors without defaults are not derived and not reported.
+Defaults ship for functions, methods and primary constructors, including any omittable subset of non-trailing defaults, and through an operator's Scala name (`Request(Method.GET, "/x")` for a companion `operator fun invoke` with a defaulted `version`). One case is refused: when the overload synthesized for an omitted subset has the same JVM erasure as another overload of that name (in `fun clash(a: Int, b: Int = 1, c: Int, d: Int = 2)` dropping `b` and dropping `d` both give `(III)`), that overload is skipped and the caller passes the parameter. A declared overload always wins over a synthesized one, and when it has the same Scala parameter types the synthesized one is dropped silently, as Kotlin would resolve the call to the declared one. A secondary constructor whose omission erases like the primary constructor is dropped silently for the same reason; secondary constructors without defaults are not derived and not reported.
 
 Also without a reduced-arity overload, and not reported: class-member extension functions with defaults, signatures with more candidate overloads than the mapper's budget (they fall back to the trailing set plus single drops), and omitting a leading and a trailing default at once through a companion `apply`.
 
@@ -136,7 +136,6 @@ Fires only for a method type parameter with several bounds, one naming itself (`
 ## Known rough edges
 
 - A `Nothing`-typed class or interface member, including Arrow's `Raise.raise`, has no forwarder.
-- A `None` built in Scala and passed into Arrow's Kotlin code (`Option.fold`) throws `NoWhenBranchMatchedException`: the Kotlin `when` does not recognise it. A `Some`, `Either.Left` and `Either.Right` built in Scala are handled correctly.
-- A defaulted parameter of a companion factory such as http4k's `Request(Method.GET, "/x")` cannot be omitted from Scala; pass the value (`"HTTP/1.1"`).
+- A Kotlin `object` seen from Scala is Kettle's forwarding singleton, not Kotlin's own instance. Arrow's `None` is `arrow.core.None$` in Scala and `arrow.core.None` in Kotlin, so a `None` built in Scala and passed into Kotlin code that matches on it (`Option.fold`) throws `NoWhenBranchMatchedException`. `Some`, `Either.Left` and `Either.Right` are real classes and work.
 - Multi-file facades on the IR path emit one `$package` object per source file where the metadata path emits one per package.
 - A stale derived-jar cache can hide a fix; see [Troubleshooting](usage.md#troubleshooting).
