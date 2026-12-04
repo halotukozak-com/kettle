@@ -81,7 +81,6 @@ One Scala object or package cannot hold two members with the same name or erased
 - A top-level function named like a class with a companion becomes the companion's `apply`; refused when it is an extension, `suspend`, has context parameters, or would duplicate an existing `apply`.
 - Two operators aliasing to one Scala name (`get(Int)` and `invoke(Int)` both become `apply(Int)`).
 - A synthesized companion member (`apply`, `copy`) colliding with one the companion declares.
-- An extension whose receiver name equals one of its parameter names.
 - A function taking a value class (`Duration`) beside an overload taking its underlying type (`Long`) where the value-class parameter cannot keep its own type, such as `delay(Long)` beside `delay(Duration)` in a `suspend` function. The `Long` overload is kept, the other is skipped with one warning.
 - Overloads renamed with `@JvmName` that differ only in the result type of a function-typed parameter (`debounce((T) -> Long)` beside `debounceDuration`): the unrenamed one keeps its name, the renamed one stays reachable under its real JVM name. A `@JvmName` overload that differs in receiver or parameter type is not a collision: both keep the Kotlin name and the renamed one carries `@targetName`.
 
@@ -103,7 +102,7 @@ Fires only for a method type parameter with several bounds, one naming itself (`
 | A Scala class overriding a member whose signature names a Kotlin `object` | Callable from Scala; Kotlin code calling it through the original descriptor throws `AbstractMethodError`, and the object returned is the Scala singleton, not the Kotlin instance |
 | Overloads differing only by `vararg` element types sharing a simple name | Both keep their array descriptors and a diagnostic is reported |
 | A primitive Scala array passed as a Kotlin `Array<T>` | `firstOf(Array(1, 2))` does not compile; pass `Array[Integer](1, 2)`, because a Kotlin `Array<T>` takes `Object[]` |
-| Comparing two unsigned values in Scala | The Scala comparison is signed; use the Kotlin-side operators |
+| Unsigned values in Scala | Not constructible (`UInt(5)` is rejected; use `toUInt`); `compareTo`, division and remainder run through Kotlin's own functions and are unsigned-correct |
 | Interface order of an intersection bound | A Scala-side construction whose order differs from the compiler's choice fails to link |
 
 ## Not supported, by design
@@ -115,7 +114,6 @@ Fires only for a method type parameter with several bounds, one naming itself (`
 | `expect` declarations, JS and Native facades | Only the compiled JVM `actual` is ever read |
 | The javac-facing reasons for `@JvmStatic` and `@JvmName` (JavaBean naming, Java overload rules) | The bytecode effect already derives; the Java-side motivation is out of scope |
 | Byte-for-byte `lazy val` reconstruction | A forwarding getter is functionally equivalent |
-| Unsigned-arithmetic semantics | Only the raw value round-trips |
 | A consumer-side `dotc` plugin reading `@Metadata` | The classpath is already fixed when a compiler plugin runs |
 | scala-cli-native in-process integration | No extension point; use `scala-cli export` |
 
@@ -132,11 +130,13 @@ Fires only for a method type parameter with several bounds, one naming itself (`
 | Function-literal-with-receiver DSL ergonomics | Functional use ships; there is no matching Scala syntax. `kotlinx.html` shows the limit: `div(null)` is ambiguous and `body(null) { ... }` needs a genuinely curried method |
 | `kotlin-reflect` rich surface (`.call`, `.members`) | Needs the consumer's own `kotlin-reflect` jar |
 | Metals and BSP-visible symbols (sbt, Mill) | Unverified |
+| Extension property with context parameters | Skipped with a diagnostic; the Scala caller sees `value tagged is not a member of Int` |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or a different packaging model |
 
 ## Known rough edges
 
 - A `Nothing`-typed class or interface member, including Arrow's `Raise.raise`, has no forwarder.
-- A Scala-constructed `Option` or `Either` passed into Kotlin code that tests `is None` or `is Left` does not match: the real class is final and privately constructed, so no forwarder can fix it. Only the reverse direction is proven.
+- A `None` built in Scala and passed into Arrow's Kotlin code (`Option.fold`) throws `NoWhenBranchMatchedException`: the Kotlin `when` does not recognise it. A `Some`, `Either.Left` and `Either.Right` built in Scala are handled correctly.
+- A defaulted parameter of a companion factory such as http4k's `Request(Method.GET, "/x")` cannot be omitted from Scala; pass the value (`"HTTP/1.1"`).
 - Multi-file facades on the IR path emit one `$package` object per source file where the metadata path emits one per package.
 - A stale derived-jar cache can hide a fix; see [Troubleshooting](usage.md#troubleshooting).

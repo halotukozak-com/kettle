@@ -23,6 +23,7 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 |---|---|
 | Default and named parameters | default and named arguments, including any omittable subset of non-trailing defaults; [limits](unsupported-constructs.md#default-argument) |
 | Operator overloading | `+`, `-`, `*`, `apply`, `update` and the other operators |
+| Extension properties | an `extension` getter `def value` and, for a `var`, a setter `def value_=`; [limits](unsupported-constructs.md#not-supported-yet-could-change) |
 | Operator on a member extension (`operator fun Recv.get(i)`) | `recv(i)` and `a + b` after importing the owner |
 | Nullable types (`T?`) | plain `T`, or the boxed `java.lang` wrapper for a primitive |
 | Delegated properties | ordinary properties |
@@ -60,7 +61,7 @@ No compiler plugin and no Kotlin toolchain: any published jar works.
 | Capability | In Scala |
 |---|---|
 | Derivation from a plain published jar | no kotlinc dependency |
-| Metadata version skew | jars built by kotlinc 1.9, 2.0, 2.1, 2.4 and the current 2.5 line are consumed |
+| Metadata version skew | jars built by kotlinc 1.9 through 2.5 are consumed |
 | Automatic jar substitution at build time | a Gradle artifact transform, an sbt or Mill classpath override |
 
 ## Kotlin Multiplatform, JVM `actual` target only
@@ -73,16 +74,13 @@ Kettle reads the compiled `-jvm` jar. `expect`, JS and Native output never reach
 | `actual annotation class` | no `.tasty`, as for a plain JVM annotation |
 | `actual typealias`, monomorphic or to a generic platform class | the aliased type |
 | `expect class` with an `actual companion object` | as in the plain case |
-| Extension property with a receiver type | an `extension` getter `def value` and, for a `var`, a setter `def value_=`; proven on the published `arrow-atomic` and `arrow-fx-stm` jars |
 | Two files declaring the same top-level function name | co-located into one package object; [limits](unsupported-constructs.md#member-name-collision-with-a-synthesized-member) |
-
-An extension property that declares context parameters is skipped with a diagnostic; the Scala caller sees `value tagged is not a member of Int`.
 
 ## Real libraries
 
 Each of these is consumed from Maven Central with a consumer fixture that compiles and runs real Scala against the derived jar.
 
-| Library | Coordinate | Proven via |
+| Library | Coordinate | Covers |
 |---|---|---|
 | [Arrow](https://arrow-kt.io/) | `io.arrow-kt:arrow-core-jvm` | `Either`, `Option`, `Ior`, extensions, generics with variance |
 | [http4k](https://http4k.org/) | `org.http4k:http4k-core` | routing DSL, `Status` and `Response` factories, typed `Lens` |
@@ -100,10 +98,11 @@ r.swap()                 // Left(42), real arrow-core-jvm, pattern-matchable
 ```
 
 ```scala
-import org.http4k.lens.Path
+import org.http4k.core.{Method, Request}
+import org.http4k.lens.Query
 
-val idLens = Path.of("id", "", java.util.Collections.emptyMap())
-idLens.extract(req)      // real http4k Lens, real extraction
+val name = Query.required("name")
+name.extract(Request(Method.GET, "/greet?name=kettle", "HTTP/1.1"))   // "kettle"
 ```
 
 ## Delivery
