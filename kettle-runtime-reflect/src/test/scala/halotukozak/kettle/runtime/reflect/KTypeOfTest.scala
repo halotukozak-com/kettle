@@ -80,7 +80,10 @@ class KTypeOfTest:
       list.getClassifier,
     )
     assertEquals(KTypeFixtureKt.expectedUser(), list.getArguments.get(0).getType)
-    assertEquals(of[(Int, String)].getClassifier, kotlin.jvm.internal.Reflection.getOrCreateKotlinClass(classOf[Tuple2[?, ?]]))
+    assertEquals(
+      of[(Int, String)].getClassifier,
+      kotlin.jvm.internal.Reflection.getOrCreateKotlinClass(classOf[Tuple2[?, ?]]),
+    )
     assertTrue(of[Option[String | Null]].getArguments.get(0).getType.isMarkedNullable)
 
   @Test
