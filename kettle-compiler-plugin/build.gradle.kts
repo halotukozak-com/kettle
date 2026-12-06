@@ -9,7 +9,7 @@ plugins {
 kotlin {
     jvmToolchain(25)
     compilerOptions {
-                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use bracket-literal
         // [...] syntax for List/MutableList construction.
         freeCompilerArgs.add("-Xcollection-literals")
@@ -285,7 +285,7 @@ fun Test.configureKettlePluginTest() {
     }
 }
 
-tasks.withType<JavaCompile>().configureEach { options.release.set(21) }
+tasks.withType<JavaCompile>().configureEach { options.release.set(17) }
 
 tasks.test {
     configureKettlePluginTest()

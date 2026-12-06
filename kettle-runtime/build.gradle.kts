@@ -7,7 +7,7 @@ plugins {
 
 kotlin {
     jvmToolchain(25)
-    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     compilerOptions {
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use
         // bracket-literal [...] syntax for List/MutableList construction.
@@ -19,8 +19,8 @@ kotlin {
     }
 }
 
-// Built on JDK 25, emitting Java 21 bytecode.
-tasks.withType<JavaCompile>().configureEach { options.release.set(21) }
+// Built on JDK 25, emitting Java 17 bytecode.
+tasks.withType<JavaCompile>().configureEach { options.release.set(17) }
 
 // Production sources are Scala 3; Kotlin is applied only to compile the tests.
 // Defaults to the LTS floor so the jar stays usable by every supported Scala 3 consumer; -PscalaTestVersion

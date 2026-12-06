@@ -6,7 +6,7 @@ plugins {
 
 kotlin {
     jvmToolchain(25)
-    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     compilerOptions {
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use
         // bracket-literal [...] syntax for List/MutableList construction.
@@ -18,8 +18,8 @@ kotlin {
     }
 }
 
-// Built on JDK 25, emitting Java 21 bytecode.
-tasks.withType<JavaCompile>().configureEach { options.release.set(21) }
+// Built on JDK 25, emitting Java 17 bytecode.
+tasks.withType<JavaCompile>().configureEach { options.release.set(17) }
 
 dependencies {
     // `api`, not `implementation`: this module's public surface returns halotukozak.kettle.model.scala3 types.
