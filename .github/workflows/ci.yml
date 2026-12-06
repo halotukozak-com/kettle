@@ -492,7 +492,10 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          # 8 is for the test that builds a project on a Java 8 toolchain; the last version listed is the default.
+          java-version: |
+            8
+            21
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5

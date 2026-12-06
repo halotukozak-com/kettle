@@ -47,6 +47,7 @@ object KettleSampleProject {
         ) {
             System.getProperty("kettle.version").shouldNotBeNull()
         },
+        jvmToolchain: Int = 21,
     ): Path {
         val repoUri = Path.of(testRepo).toUri().toString()
 
@@ -87,7 +88,7 @@ object KettleSampleProject {
             }
 
             kotlin {
-                jvmToolchain(21)
+                jvmToolchain($jvmToolchain)
             }
 
             // com.halotukozak:* are -SNAPSHOT, i.e. changing modules, republished by every outer build. Without
