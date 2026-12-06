@@ -173,13 +173,28 @@ internal object AsmClassFacts {
         }
         return !continuationReassigned && suspensionPoints.all { call ->
             val index = instructions.indexOf(call)
-            call.nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.ARETURN &&
+            call.returnsResultOrUnit() &&
                 call.previousRealInsnSkippingInlineMarkers().let {
                     it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
                 } &&
                 guarded.none { index in it }
         }
     }
+
+    /**
+     * Whether the call's result is returned straight away, or popped and replaced by `Unit` right before the return;
+     * the variant turns the second shape into the first, so a `COROUTINE_SUSPENDED` from a `Unit` callee goes up too.
+     */
+    private fun MethodInsnNode.returnsResultOrUnit(): Boolean {
+        val next = nextRealInsnSkippingInlineMarkers()
+        if (next?.opcode == Opcodes.ARETURN) return true
+        if (next?.opcode != Opcodes.POP || !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)) return false
+        val unit = next.nextRealInsn()
+        return unit is FieldInsnNode && unit.isUnitInstance() && unit.nextRealInsn()?.opcode == Opcodes.ARETURN
+    }
+
+    private fun FieldInsnNode.isUnitInstance(): Boolean =
+        opcode == Opcodes.GETSTATIC && owner == UNIT_OWNER && name == INSTANCE_FIELD && desc == "L$UNIT_OWNER;"
 
     /** The local slot of the last `Continuation` parameter, which a `$default` sibling follows with its mask. */
     private fun MethodNode.continuationSlot(): Int {
@@ -373,6 +388,12 @@ internal object AsmClassFacts {
         }
     }
 
+    private fun AbstractInsnNode.nextRealInsn(): AbstractInsnNode? {
+        var next = this.next
+        while (next != null && next.opcode < 0) next = next.next
+        return next
+    }
+
     private fun AbstractInsnNode.previousRealInsn(): AbstractInsnNode? {
         var previous = this.previous
         while (previous != null && previous.opcode < 0) previous = previous.previous
@@ -400,6 +421,7 @@ internal object AsmClassFacts {
     private const val NEED_CLASS_REIFICATION = "needClassReification"
     private const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
     private const val SUSPEND_LAMBDA = "kotlin/coroutines/jvm/internal/SuspendLambda"
+    private const val UNIT_OWNER = "kotlin/Unit"
 
     /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
     private const val TYPE_OF_MARKER_KIND = 6
