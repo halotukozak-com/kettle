@@ -12,6 +12,7 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVariance
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.BreakContext
@@ -306,13 +307,29 @@ private fun KFunctionDecl.mapErased(
         } else {
             []
         }
-        val forwarders = synthesizeDefaultOverloads(
+        val defaultOverloads = synthesizeDefaultOverloads(
             primary,
             signature.params,
             signature.receiverParam,
             jvmOwnerIsStatic,
             bridges.directBridgeParamIndices,
-        ) + aliases
+        )
+        // A reduced-arity overload of an operator is reachable under the operator's Scala name too
+        // (`Request(Method.GET, "/x")` for an `operator fun invoke` with a defaulted `version`); it still
+        // forwards to the real method's own `$default` bridge, so it keeps the Kotlin name as its host name.
+        val operatorAlias = aliases.firstOrNull { it.synthesis is Scala3OperatorAlias }
+        val aliasedDefaultOverloads = if (operatorAlias == null || primary.valueClassMangledHost) {
+            []
+        } else {
+            defaultOverloads.map {
+                it.copy(
+                    name = operatorAlias.name,
+                    jvmMethodName = it.jvmMethodName ?: name,
+                    hasParamClause = operatorAlias.hasParamClause,
+                )
+            }
+        }
+        val forwarders = defaultOverloads + aliases + aliasedDefaultOverloads
 
         // Refuse any synthesized overload whose JVM-erased signature collides with an earlier
         // entry of the same name (e.g. `fun clash(a, b = 1, c, d = 2)` -- drop-d and drop-b both erase to
