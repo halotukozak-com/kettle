@@ -11,6 +11,7 @@ plugins {
 
 kotlin {
     jvmToolchain(25)
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     compilerOptions {
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use
         // bracket-literal [...] syntax for List/MutableList construction.
@@ -21,6 +22,9 @@ kotlin {
         freeCompilerArgs.add("-Xreturn-value-checker=full")
     }
 }
+
+// Built on JDK 25, emitting Java 21 bytecode.
+tasks.withType<JavaCompile>().configureEach { options.release.set(21) }
 
 // Which Scala 3 version the acceptance oracle runs with. The default and both matrix legs live in
 // gradle.properties (kettleScalaLatestVersion / kettleScalaLtsVersion); -PscalaTestVersion=<X> overrides
@@ -511,6 +515,7 @@ fun registerRealKotlincSkewBuild(
     stdlib: Configuration,
     kotlinVersion: String,
     languageVersion: String?,
+    runsOnJdk21: Boolean = false,
 ): TaskProvider<Jar> {
     val outDir = layout.buildDirectory.dir("skew-${label.lowercase()}/classes")
     val commonDir = file("src/skewFixture/common")
@@ -532,6 +537,8 @@ fun registerRealKotlincSkewBuild(
 
             classpath(compiler)
             mainClass.set("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
+            // The Kotlin 1.9 and 2.0 compilers cannot parse a JDK 25 version string.
+            if (runsOnJdk21) javaLauncher.set(jdk21Launcher())
             // An explicit, reasonable ceiling -- a hung second-kotlinc JavaExec must fail, not stall the build.
             timeout.set(Duration.ofSeconds(180))
             doFirst {
@@ -605,10 +612,12 @@ val skewFixtureKt25Jar = registerRealKotlincSkewBuild(
 val skewFixtureKt19Jar = registerRealKotlincSkewBuild(
     "Kt19", kotlin19Compiler, kotlin19Stdlib, kettleKotlinLine19Version,
     languageVersion = kettleKotlinLine19Version.split('.').take(2).joinToString("."),
+    runsOnJdk21 = true,
 )
 val skewFixtureKt20Jar = registerRealKotlincSkewBuild(
     "Kt20", kotlin20Compiler, kotlin20Stdlib, kettleKotlinLine20Version,
     languageVersion = kettleKotlinLine20Version.split('.').take(2).joinToString("."),
+    runsOnJdk21 = true,
 )
 val skewFixtureKt22Jar = registerRealKotlincSkewBuild(
     "Kt22", kotlin22Compiler, kotlin22Stdlib, kettleKotlinLine22Version,

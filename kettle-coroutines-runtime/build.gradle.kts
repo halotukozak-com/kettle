@@ -7,6 +7,7 @@ plugins {
 
 kotlin {
     jvmToolchain(25)
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     compilerOptions {
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use
         // bracket-literal [...] syntax for List/MutableList construction.
@@ -17,6 +18,9 @@ kotlin {
         freeCompilerArgs.add("-Xreturn-value-checker=full")
     }
 }
+
+// Built on JDK 25, emitting Java 21 bytecode.
+tasks.withType<JavaCompile>().configureEach { options.release.set(21) }
 
 val runtimeScalaVersion: String = findTypedProperty<String>("scalaTestVersion")
     ?: findTypedProperty<String>("kettleScalaLtsVersion")

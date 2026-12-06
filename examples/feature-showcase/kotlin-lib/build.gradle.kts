@@ -24,6 +24,9 @@ kotlin {
     }
 }
 
+// Built on JDK 25, emitting Java 21 bytecode: Kotlin and Java targets must agree.
+tasks.withType<JavaCompile>().configureEach { options.release.set(21) }
+
 // com.halotukozak:* are -SNAPSHOT, i.e. Gradle "changing modules" -- without this, a Gradle user home that has
 // already resolved them once would keep serving a cached copy instead of picking up a freshly
 // `publishAllPublicationsToKettleTestRepoRepository`-ed jar.

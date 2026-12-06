@@ -9,6 +9,7 @@ plugins {
 kotlin {
     jvmToolchain(25)
     compilerOptions {
+                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use bracket-literal
         // [...] syntax for List/MutableList construction.
         freeCompilerArgs.add("-Xcollection-literals")
@@ -284,6 +285,8 @@ fun Test.configureKettlePluginTest() {
     }
 }
 
+tasks.withType<JavaCompile>().configureEach { options.release.set(21) }
+
 tasks.test {
     configureKettlePluginTest()
 }
@@ -311,6 +314,7 @@ fun registerKotlinLineTestTask(
     embeddableCompilerOnlyAtTestRuntime: Boolean = false,
     contextParametersNeedFlag: Boolean = false,
     holdsInContractNeedsFlag: Boolean = false,
+    runsOnJdk21: Boolean = false,
 ) {
     val versionProperty = "kettleKotlinLine${line}Version"
     val lineVersion: String = findTypedProperty<String>(versionProperty)
@@ -399,6 +403,8 @@ fun registerKotlinLineTestTask(
         testClassesDirs = testSourceSet.output.classesDirs
         classpath = testSourceSet.runtimeClasspath
         configureKettlePluginTest()
+        // The Kotlin 1.9 and 2.0 compilers cannot parse a JDK 25 version string.
+        if (runsOnJdk21) javaLauncher.set(jdk21Launcher())
         filter {
             for (target in runtimeExcluded) {
                 excludeTestsMatching("halotukozak.kettle.plugin." + target.replace('#', '.'))
@@ -435,12 +441,14 @@ registerKotlinLineTestTask(
     compatSeamDirs = listOf("compatPre22", "compatIrTypeLegacy", "compatKt19", "compatPluginIdDirect"),
     mainOptIns = emptyList(),
     testOptIns = emptyList(),
+    runsOnJdk21 = true,
 )
 registerKotlinLineTestTask(
     line = "20",
     compatSeamDirs = listOf("compatPre22", "compatIrTypeLegacy", "compatKt20", "compatPluginIdDirect"),
     mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
+    runsOnJdk21 = true,
 )
 // 2.1.x keeps 2.0.x's CommonConfigurationKeys message collector, so it shares compatKt20.
 registerKotlinLineTestTask(
