@@ -108,6 +108,8 @@ internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
             it.languageVersion.set(JavaLanguageVersion.of(JavaVersion.current().majorVersion))
         }
 
+        val dependencies = kotlinCompilation.compileDependencyFiles
+
         val attribution = project.tasks.register(taskName, JavaExec::class.java) { task ->
             task.group = "kettle"
             task.description = "Attaches TASTy attributes to the class files beside Kettle-emitted .tasty output"
@@ -115,8 +117,14 @@ internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
             task.classpath = toolClasspath
             task.javaLauncher.set(gradleJavaLauncher)
             task.mainClass.set(TASTY_ATTRIBUTION_MAIN_CLASS)
+            // The dependencies go through a file: a real project's classpath does not fit on a command line.
+            val classpathFile = task.temporaryDir.resolve("dependencies.txt")
+            task.inputs.files(dependencies).withPropertyName("dependencies")
+            task.doFirst { classpathFile.writeText(dependencies.joinToString("\n") { it.absolutePath }) }
             task.argumentProviders.add(
-                CommandLineArgumentProvider { [destinationDir.get().asFile.absolutePath] },
+                CommandLineArgumentProvider {
+                    ["--classpath-file", classpathFile.absolutePath, destinationDir.get().asFile.absolutePath]
+                },
             )
             // The pass is idempotent by construction (it skips already-attributed class files), so always
             // running it is cheap and it must run even when the compile task was UP-TO-DATE or restored
