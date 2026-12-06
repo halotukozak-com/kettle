@@ -87,11 +87,6 @@ class KTypeOfTest:
     assertTrue(of[Option[String | Null]].getArguments.get(0).getType.isMarkedNullable)
 
   @Test
-  def `Unit and Nothing have no class and are a compile error naming the type`(): Unit =
-    val errors = typeCheckErrors("summon[KTypeOf[Unit]]").map(_.message)
-    assertTrue(errors.exists(_.contains("scala.Unit")), errors.toString)
-
-  @Test
   def `a union that is not a nullable type is a compile error naming the union`(): Unit =
     val errors = typeCheckErrors("summon[KTypeOf[String | Int]]").map(_.message)
     assertTrue(errors.exists(_.contains("union")), errors.toString)

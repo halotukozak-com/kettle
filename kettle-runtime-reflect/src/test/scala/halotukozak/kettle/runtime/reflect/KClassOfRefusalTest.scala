@@ -16,11 +16,6 @@ class KClassOfRefusalTest:
     assertTrue(messages.exists(_.contains(expectedMessage)), s"$code -> $messages")
 
   @Test
-  def `types without a class are refused with the KTypeOf message`(): Unit =
-    refusedWith("KClassOf.kClassOf[Unit]", "KTypeOf: Scala type scala.Unit has no class to describe")
-    refusedWith("KClassOf.kClassOf[Nothing]", "KTypeOf: Scala type scala.Nothing has no class to describe")
-
-  @Test
   def `unions other than a nullable type are refused with the KTypeOf message`(): Unit =
     refusedWith("KClassOf.kClassOf[String | Int]", "KTypeOf: union")
     refusedWith("KClassOf.kClassOf[User | Null | Int]", "KTypeOf: union")

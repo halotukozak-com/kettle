@@ -39,18 +39,6 @@ class KTypeOfRefusalTest:
   private def kotlinRow(rows: java.util.Map[String, KType], name: String): KType = rows.get(name)
 
   @Test
-  def `Scala types without a class name themselves in the macro message`(): Unit =
-    refusedWith("KTypeOf.kTypeOf[Unit]", "KTypeOf: Scala type scala.Unit has no class to describe")
-    refusedWith("KTypeOf.kTypeOf[Nothing]", "KTypeOf: Scala type scala.Nothing has no class to describe")
-    refusedWith("KTypeOf.kTypeOf[Null]", "KTypeOf: Scala type scala.Null has no class to describe")
-    refusedWith("KTypeOf.kTypeOf[AnyVal]", "KTypeOf: Scala type scala.AnyVal has no class to describe")
-    refusedWith("KTypeOf.kTypeOf[Matchable]", "KTypeOf: Scala type scala.Matchable has no class to describe")
-
-  @Test
-  def `a type without a class is refused by plain summon as a missing given naming the type`(): Unit =
-    refusedByImplicitSearch("summon[KTypeOf[Unit]]", "Unit")
-
-  @Test
   def `unions other than a nullable type are refused`(): Unit =
     refusedWith("KTypeOf.kTypeOf[String | Int]", "KTypeOf: union scala.Predef.String | scala.Int has no Kotlin type")
     refusedWith("KTypeOf.kTypeOf[User | Null | Int]", "KTypeOf: union")
@@ -81,6 +69,18 @@ class KTypeOfRefusalTest:
   @Test
   def `a higher-kinded type is forwarded when the applied type has its own given`(): Unit =
     assertEquals(kotlinRow(KTypeMatrixFixtureKt.collectionRows(), "List[User]"), forwardedHigherKinded[JList])
+
+  @Test
+  def `Scala bottom, top and unit types map to the class a value of that type has`(): Unit =
+    assertEquals(classType(classOf[scala.runtime.Nothing$]), of[Nothing])
+    assertEquals(classType(classOf[scala.runtime.Null$]), of[Null])
+    assertEquals(classType(classOf[Object]), of[AnyVal])
+    assertEquals(classType(classOf[Object]), of[Matchable])
+    assertEquals(classType(classOf[scala.runtime.BoxedUnit]), of[Unit])
+    assertEquals(
+      Reflection.typeOf(classOf[JList[?]], KTypeProjection.Companion.invariant(classType(classOf[scala.runtime.BoxedUnit]))),
+      of[JList[Unit]],
+    )
 
   @Test
   def `Scala-defined classes map to their own class`(): Unit =
