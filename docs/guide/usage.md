@@ -110,6 +110,8 @@ The Gradle plugins have no settings. The sbt plugin and the Mill module have one
 
 The environment variable wins over the system property.
 
+Kettle has no setting for the language versions. The Scala version is the `scalaVersion` your Scala build already sets. The Kotlin version is the one your dependencies were compiled with, or, for the author-side plugin, the version of `kotlin("jvm")`. The tested combinations are in [Compatibility](../COMPATIBILITY.md).
+
 ## kettleDoctor
 
 `kettleDoctor` shows what Kettle will do with your dependencies, without deriving anything. Use it when a Kotlin library does not behave as you expect on the Scala side: for every jar on the compile and runtime classpaths it prints whether Kettle substitutes a derived jar or passes the original through, and why. Run `./gradlew kettleDoctor`, `sbt kettleDoctor` or `mill <module>.kettleDoctor`.
