@@ -547,7 +547,7 @@ Kettle reads Kotlin declarations, translates them and writes a TASTy file for ea
 
 Which part of Kettle is tested on each Kotlin line and Scala 3 version:
 
-| Kotlin line | 3.3.9 (TASTy floor) | 3.9.0 (LTS) | 3.10.1 (newest release) |
+| Kotlin line | 3.3.9 (oldest supported, LTS) | 3.9.0 (current LTS) | 3.10.1 (newest release) |
 |---|---|---|---|
 | 1.9 (`1.9.25`) | ✓ (see note) | ✓ (see note) | ✓ |
 | 2.0 (`2.0.21`) | ✓ (see note) | ✓ (see note) | ✓ |

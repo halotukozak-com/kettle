@@ -1,8 +1,4 @@
 const ROW = /^\| `\d/;
-const BULLET = /^- \*\*`([^`]+)`([^*]*)\*\*\s*(.*)$/;
-/** Sum of every "N <label>" figure in a cell; a missing figure counts as zero. */
-const total = (text, label) =>
-  [...text.matchAll(new RegExp(`(\\d+) ${label}`, 'g'))].reduce((sum, match) => sum + Number(match[1]), 0);
 const unquote = (cell) => cell.replaceAll('`', '');
 const cells = (line) => line.replace(/^\||\|\s*$/g, '').split('|').map((cell) => cell.trim());
 
@@ -12,57 +8,37 @@ function property(properties, name) {
   return line.slice(name.length + 1).split(',').map((value) => value.trim()).filter(Boolean);
 }
 
-/** Bullets of the Scala 3 legs section, each joined with its continuation lines, keyed by the gradle leg name. */
-function documentedLegs(lines) {
-  const bullets = [];
-  for (const line of lines) {
-    if (line.startsWith('- **`')) bullets.push(line);
-    else if (bullets.length > 0 && line.startsWith('  ')) bullets[bullets.length - 1] += ` ${line.trim()}`;
-  }
-  return new Map(
-    bullets.flatMap((bullet) => {
-      const match = BULLET.exec(bullet);
-      if (match === null) return [];
-      const [, name, boldRest, rest] = match;
-      const bold = boldRest.replace(/^[,.]\s*/, '').replace(/^the\s+/, '').replace(/\s+leg\.?$/, '').replace(/[.\s]+$/, '');
-      const sentence = rest.split(/\.\s/)[0].replace(/\.$/, '');
-      return [[name.replace(/^\d+-/, ''), { label: name, role: bold || sentence }]];
-    }),
-  );
+/** Cells of the version rows of one `##` section. */
+function table(markdown, heading) {
+  const section = markdown.split(/^## /m).find((part) => part.startsWith(`${heading}\n`)) ?? '';
+  const rows = section.split('\n').filter((line) => ROW.test(line)).map(cells);
+  if (rows.length === 0) throw new Error(`docs/COMPATIBILITY.md has no version rows under "## ${heading}"`);
+  return rows;
 }
 
 export function parseCompatibility(markdown, gradleProperties) {
-  const lines = markdown.split('\n');
-  const rows = lines.filter((line) => ROW.test(line)).map(cells);
-  if (rows.length === 0) throw new Error('docs/COMPATIBILITY.md has no table row starting with a Kotlin line');
-
-  const kotlin = rows.map(([line, kind, , consumer, plugin]) => {
+  const [currentKotlin] = property(gradleProperties, 'kettleKotlinVersion');
+  const kotlin = table(markdown, 'Kotlin').map(([line, consumer, plugin]) => {
     const version = unquote(line);
-    const runs = /(\d+) run/.exec(plugin) ?? /full suite \((\d+)\)/.exec(plugin);
     return {
       line: version,
       label: /^\d+\.\d+/.exec(version)[0],
-      current: kind.startsWith('current'),
+      current: version === currentKotlin,
       consumerTested: consumer.startsWith('tested'),
       pluginTested: plugin.startsWith('tested'),
-      pluginRuns: runs === null ? null : Number(runs[1]),
-      knownFailures: total(plugin, '(?:known )?failures?'),
-      notApplicable: total(plugin, 'not applicable'),
-      notSupported: total(plugin, 'not supported'),
     };
   });
-  const measuredOn = [...new Set(rows.flatMap(([, , versions]) => unquote(versions).split(/[,\s]+/).filter(Boolean)))];
 
-  const documented = documentedLegs(lines);
+  const scala = table(markdown, 'Scala 3');
+  // A `3-next` row documents the `next` leg, which CI resolves when a run starts.
+  const documented = new Map(scala.map(([version, role]) => [unquote(version).replace(/^\d+-/, ''), { label: unquote(version), role }]));
   const nonBlocking = new Set(property(gradleProperties, 'kettleScalaNonBlockingLegs'));
   const legs = property(gradleProperties, 'kettleScalaPushLegs').map((leg) => {
     const found = documented.get(leg);
     if (found === undefined) throw new Error(`docs/COMPATIBILITY.md does not describe the Scala leg ${leg}`);
     return { leg, label: found.label, role: found.role, blocking: !nonBlocking.has(leg) };
   });
-  const nightly = lines.find((line) => line.startsWith('Manually triggered nightly builds')) ?? '';
-  // The legs where the fixture for inherited Java statics is not applicable, read from the gating table.
-  const staticsRow = lines.find((line) => line.startsWith('| Multi-file facade statics reachable')) ?? '';
-  const staticsGapLegs = [...(staticsRow.split('|')[3] ?? '').matchAll(/`([^`]+)`/g)].map((match) => match[1]);
-  return { kotlin, measuredOn, staticsGapLegs, legs, nightly };
+  // The legs that cannot reach Java statics inherited from a superclass.
+  const staticsGapLegs = scala.filter(([, , statics]) => statics.startsWith('no')).map(([version]) => unquote(version));
+  return { kotlin, staticsGapLegs, legs };
 }

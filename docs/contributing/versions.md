@@ -41,6 +41,17 @@ Do not copy version numbers into prose or build scripts; refer to the property n
 - kctfork supports one `kotlin-compiler-embeddable` version per release. Bumping `kettleKotlinVersion` therefore
   normally needs a matching `kctfork` bump in `gradle/libs.versions.toml`; when the current Kotlin line is newer than
   any kctfork release, the gap is disclosed in [`COMPATIBILITY.md`](../COMPATIBILITY.md).
+- A test that does not run on a frozen line is listed with a category and a reason in
+  `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` to `kt24.txt`:
+
+| Category | Meaning |
+|---|---|
+| `CONSTRUCT-ABSENT` | not applicable: the construct does not exist on the line, or only behind a flag the line does not enable |
+| `API-ABSENT` | not applicable: the compiler API the test probes does not exist on the line, so its file is not compiled |
+| `K1-BEHAVIOURAL` | not supported: a front-end behaviour difference Kettle does not reconcile |
+| `OTHER` | not supported: an environment gap, such as a compiler flag the harness does not pass |
+| `CEILING` | not supported: a measured upper limit of the line or tooling |
+| `FIXTURE-CLASSPATH` | neither: a test-harness classpath matter |
 
 ## The Scala legs
 

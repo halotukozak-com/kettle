@@ -77,15 +77,13 @@ test('each code sample starts with a line that exists verbatim in its named sour
 
 test('the versions strip lists every Kotlin line and Scala version of the compatibility table', { skip }, () => {
   const text = decode(body());
-  const rows = readFileSync(join(REPO, 'docs/COMPATIBILITY.md'), 'utf8')
-    .split('\n')
-    .filter((line) => /^\| `\d/.test(line))
-    .map((line) => line.split('|').map((cell) => cell.trim().replaceAll('`', '')));
-  assert.ok(rows.length >= 7);
-  for (const [, kotlin, , scala] of rows) {
-    assert.ok(text.includes(kotlin), `missing Kotlin line ${kotlin}`);
-    assert.ok(text.includes(scala), `missing Scala version ${scala}`);
-  }
+  const { kotlin, legs } = parseCompatibility(
+    readFileSync(join(REPO, 'docs/COMPATIBILITY.md'), 'utf8'),
+    readFileSync(join(REPO, 'gradle.properties'), 'utf8'),
+  );
+  assert.ok(kotlin.length >= 7);
+  for (const { line } of kotlin) assert.ok(text.includes(line), `missing Kotlin line ${line}`);
+  for (const { label } of legs) assert.ok(text.includes(label), `missing Scala version ${label}`);
 });
 
 test('the versions matrix is a semantic table with a caption and scoped headers', { skip }, () => {

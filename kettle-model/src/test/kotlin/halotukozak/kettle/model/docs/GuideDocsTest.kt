@@ -40,14 +40,6 @@ class GuideDocsTest {
         }.map { it.name }
         .sorted()
 
-    private fun ledgerCount(line: Int, category: String): Int = repo
-        .resolve("kettle-compiler-plugin/kotlin-line-exclusions/kt$line.txt")
-        .readLines()
-        .count { !it.startsWith("#") && " | $category | " in it }
-
-    private fun compatibilityRows() =
-        docs.resolve("COMPATIBILITY.md").readLines().filter { Regex("""^\| `\d""").containsMatchIn(it) }
-
     @Test
     fun `every repository path named in backticks on a guide page exists`() {
         val pathToken = Regex("`([A-Za-z0-9_./-]+/[A-Za-z0-9_.-]+\\.(?:kt|kts|scala|md|txt|properties|toml|yml|sh))`")
@@ -142,39 +134,6 @@ class GuideDocsTest {
         page("features.md") shouldContain "JVM `actual` target only"
         fixtureNames { it["skipKotlinLines"] == "19" }
             .filter { it.startsWith("actual") || it.startsWith("expectactual") } shouldEqual emptyList()
-    }
-
-    @Test
-    fun `the files not compiled counts in the compatibility table match the API-ABSENT ledger entries`() {
-        val rows = compatibilityRows()
-        val lines = mapOf(
-            "1.9.25" to 19,
-            "2.0.21" to 20,
-            "2.1.21" to 21,
-            "2.2.21" to 22,
-            "2.3.21" to 23,
-            "2.4.21" to 24,
-        )
-        lines.forEach { (version, kt) ->
-            val row = rows.single { it.startsWith("| `$version`") }
-            val count = Regex("(\\d+) files? not (?:applicable|compiled)")
-                .find(row)
-                ?.groupValues
-                ?.get(1)
-                ?.toInt()
-            withClue(version) { count shouldEqual ledgerCount(kt, "API-ABSENT") }
-        }
-    }
-
-    @Test
-    fun `the K1 behavioural counts of the 2_0 to 2_2 lines match their ledgers`() {
-        val rows = compatibilityRows()
-        mapOf("2.0.21" to 20, "2.1.21" to 21, "2.2.21" to 22).forEach { (version, kt) ->
-            val row = rows.single { it.startsWith("| `$version`") }
-            withClue(
-                version,
-            ) { row shouldContain "${ledgerCount(kt, "K1-BEHAVIOURAL")} not supported (K1 behavioural)" }
-        }
     }
 
     private val exampleReadmes = repo.resolve("examples").let { examples ->
