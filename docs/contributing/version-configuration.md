@@ -145,7 +145,7 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
    | `2.1.21` | `testKt21` | `0.7.1` | compat band `K20` | `embeddableCompilerOnlyAtTestRuntime` |
    | `2.2.21` | `testKt22` | `0.9.0` | compat band `K20` | `embeddableCompilerOnlyAtTestRuntime`, `contextParametersNeedFlag` |
    | `2.3.21` | `testKt23` | `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch) | compat band `K23` | `contextParametersNeedFlag` |
-   | `2.4.21` | `testKt24` | `0.14.0` (forced to the exact `2.4.21` patch) | the shared code (`CurrentCompat`) | none |
+   | `2.4.21` | `testKt24` | `0.14.0` (forced to the exact `2.4.21` patch) | compat band `K24` | none |
    | `2.5.0-Beta2` (current) | `test` | `0.14.0` | the shared code (`CurrentCompat`) | none |
 
    The kctfork pin column reads each line's `gradle/libs.versions.toml` catalog alias, named
@@ -172,13 +172,16 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
    |---|---|---|---|---|
    | `K20Compat` | `src/compatK20` | `kettleKotlinLine20Version` | 2.0.0 | 2.0 to 2.2 |
    | `K23Compat` | `src/compatK23` | `kettleKotlinLine23Version` | 2.3.0 | 2.3 |
-   | `CurrentCompat` | `src/main/.../compat` | `kettleKotlinVersion` | 2.4.0 | 2.4 and newer |
+   | `K24Compat` | `src/compatK24` | `kettleKotlinLine24Version` | 2.4.0 | 2.4 |
+   | `CurrentCompat` | `src/main/.../compat` | `kettleKotlinVersion` | 2.5.0 | 2.5 and newer |
 
-   Both bands are source sets of `kettle-compiler-plugin` whose classes the `jar` task adds to the jar; the factories are
+   The bands are source sets of `kettle-compiler-plugin` whose classes the `jar` task adds to the jar; the factories are
    listed in `META-INF/services/halotukozak.kettle.plugin.compat.KettleCompat$Factory`. The plugin refuses to start on a
    compiler older than the oldest factory, naming it. A new Kotlin line that breaks the shared code at run time (a
    `NoSuchMethodError` or `NoSuchFieldError` from inside the plugin) gets a new band, or a new method on `KettleCompat`;
-   `KettleCompatsTest` pins which band serves which line.
+   `KettleCompatsTest` pins which band serves which line. `CurrentCompat` starts at 2.5 because from 2.5 an annotation list
+   holds `IrAnnotation`, a class older compilers do not have: code compiled against 2.5 that reads annotations fails to load
+   on 2.4, so 2.4 has a band of its own that is compiled against it.
 
    Line 1.9 keeps the older seam directories, each a handful of lines: `compatPre22` (`ir/IrCompat.kt`, the
    pre-parameters-unification IR accessors and the two `IrDeclarationOrigin` checks), `compatKt19`

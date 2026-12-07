@@ -1,3 +1,4 @@
 halotukozak.kettle.plugin.compat.CurrentCompat$Factory
+halotukozak.kettle.plugin.compat.K24Compat$Factory
 halotukozak.kettle.plugin.compat.K23Compat$Factory
 halotukozak.kettle.plugin.compat.K20Compat$Factory

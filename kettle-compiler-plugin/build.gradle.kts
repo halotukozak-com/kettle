@@ -31,8 +31,13 @@ kotlin {
 
 // Older Kotlin lines are served from the same jar. Each band is compiled against the compiler of its own line and holds one
 // KettleCompat implementation (src/main/.../compat); the jar carries all of them and the loader picks one at run time.
-// Bands: K20 serves 2.0 to 2.2, K23 serves 2.3, and the shared code itself (CurrentCompat) serves 2.4 and newer.
-val compatBands = mapOf("K20" to "kettleKotlinLine20Version", "K23" to "kettleKotlinLine23Version")
+// Bands: K20 serves 2.0 to 2.2, K23 serves 2.3, K24 serves 2.4, and the shared code itself (CurrentCompat) serves 2.5 and
+// newer: from 2.5 an annotation list holds IrAnnotation, a class older compilers do not have.
+val compatBands = mapOf(
+    "K20" to "kettleKotlinLine20Version",
+    "K23" to "kettleKotlinLine23Version",
+    "K24" to "kettleKotlinLine24Version",
+)
 for ((band, versionProperty) in compatBands) {
     val bandVersion: String = findTypedProperty<String>(versionProperty) ?: error("$versionProperty (gradle.properties) is not set")
     val bandName = "compat$band"

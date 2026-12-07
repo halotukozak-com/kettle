@@ -8,6 +8,7 @@ import org.jetbrains.kotlin.config.CompilerConfigurationKey
 import org.jetbrains.kotlin.ir.declarations.IrAnnotationContainer
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
@@ -56,6 +57,9 @@ public interface KettleCompat {
     public fun isNullable(type: IrType): Boolean
 
     public fun firstConstantString(call: IrConstructorCall): String?
+
+    /** The name `@kotlin.jvm.JvmName` gives the function, or `null` when it has none. */
+    public fun jvmNameOf(function: IrSimpleFunction): String?
 
     /** Registered in `META-INF/services`; the loader takes the one with the highest [minVersion] the compiler reaches. */
     public interface Factory {

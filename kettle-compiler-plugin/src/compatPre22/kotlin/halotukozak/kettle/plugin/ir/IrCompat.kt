@@ -6,6 +6,7 @@ import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.resolve.annotations.JVM_STATIC_ANNOTATION_FQ_NAME
 
@@ -35,3 +36,8 @@ internal fun org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.isDelegate
 
 internal fun org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.isLocalFunctionForLambda(): Boolean =
     this == org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA
+
+/** The name given by `@kotlin.jvm.JvmName` on this function, or null when it carries none. */
+internal fun org.jetbrains.kotlin.ir.declarations.IrSimpleFunction.jvmNameAnnotation(): String? = annotations
+    .firstOrNull { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
+    ?.firstConstantString()

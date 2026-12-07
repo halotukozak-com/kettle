@@ -4,6 +4,7 @@ import halotukozak.kettle.plugin.compat.KettleCompats
 import org.jetbrains.kotlin.ir.declarations.IrAnnotationContainer
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
@@ -36,5 +37,7 @@ internal fun IrCall.typeArgumentList(): List<IrType?> = KettleCompats.current.ty
 internal fun IrAnnotationContainer.hasJvmStatic(): Boolean = KettleCompats.current.hasJvmStatic(this)
 
 internal fun IrType.isNullable(): Boolean = KettleCompats.current.isNullable(this)
+
+internal fun IrSimpleFunction.jvmNameAnnotation(): String? = KettleCompats.current.jvmNameOf(this)
 
 internal fun IrConstructorCall.firstConstantString(): String? = KettleCompats.current.firstConstantString(this)

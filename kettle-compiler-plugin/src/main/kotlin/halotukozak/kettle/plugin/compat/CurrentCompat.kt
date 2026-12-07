@@ -11,20 +11,22 @@ import org.jetbrains.kotlin.ir.declarations.IrAnnotationContainer
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.isNullable
 import org.jetbrains.kotlin.name.JvmStandardClassIds
 
-/** Kotlin 2.4 and newer, the line the plugin's own code is compiled against. */
+/** Kotlin 2.5 and newer, the line the plugin's own code is compiled against. */
 internal object CurrentCompat : KettleCompat {
     class Factory : KettleCompat.Factory {
-        override val minVersion: CompilerVersion = CompilerVersion(2, 4, 0)
+        override val minVersion: CompilerVersion = CompilerVersion(2, 5, 0)
 
         override fun create(): KettleCompat = CurrentCompat
     }
@@ -82,4 +84,8 @@ internal object CurrentCompat : KettleCompat {
 
     override fun firstConstantString(call: IrConstructorCall): String? =
         (call.arguments.firstOrNull() as? IrConst)?.value as? String
+
+    override fun jvmNameOf(function: IrSimpleFunction): String? = function.annotations
+        .firstOrNull { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
+        ?.let(::firstConstantString)
 }

@@ -2,6 +2,7 @@ package halotukozak.kettle.plugin.compat
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import java.util.ServiceLoader
@@ -15,8 +16,10 @@ class KettleCompatsTest {
 
     private val loaded = ServiceLoader.load(KettleCompat.Factory::class.java).toList()
 
-    private fun band(version: String): String =
-        KettleCompats.resolve(CompilerVersion.parse(version)!!, loaded)::class.java.enclosingClass.simpleName
+    private fun band(version: String): String {
+        val parsed = CompilerVersion.parse(version).shouldNotBeNull()
+        return KettleCompats.resolve(parsed, loaded)::class.java.enclosingClass.simpleName
+    }
 
     @Test
     fun `versions read as their release numbers whatever follows`() {
@@ -59,12 +62,15 @@ class KettleCompatsTest {
             CompilerVersion(2, 0, 0),
             CompilerVersion(2, 3, 0),
             CompilerVersion(2, 4, 0),
+            CompilerVersion(2, 5, 0),
         )
         band("2.0.21") shouldEqual "K20Compat"
         band("2.1.21") shouldEqual "K20Compat"
         band("2.2.21") shouldEqual "K20Compat"
         band("2.3.21") shouldEqual "K23Compat"
-        band("2.4.21") shouldEqual "CurrentCompat"
+        band("2.4.21") shouldEqual "K24Compat"
+        band("2.4.99") shouldEqual "K24Compat"
+        band("2.5.0") shouldEqual "CurrentCompat"
         band("2.5.0-Beta2") shouldEqual "CurrentCompat"
     }
 }

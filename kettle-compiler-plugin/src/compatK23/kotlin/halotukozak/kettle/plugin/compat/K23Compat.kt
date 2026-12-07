@@ -9,12 +9,14 @@ import org.jetbrains.kotlin.config.CompilerConfigurationKey
 import org.jetbrains.kotlin.ir.declarations.IrAnnotationContainer
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.resolve.annotations.JVM_STATIC_ANNOTATION_FQ_NAME
 import org.jetbrains.kotlin.ir.util.isNullable as irIsNullable
@@ -77,4 +79,8 @@ public object K23Compat : KettleCompat {
 
     override fun firstConstantString(call: IrConstructorCall): String? =
         ((call.getValueArgument(0) as? IrConst))?.value as? String
+
+    override fun jvmNameOf(function: IrSimpleFunction): String? = function.annotations
+        .firstOrNull { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
+        ?.let(::firstConstantString)
 }

@@ -615,11 +615,6 @@ internal class IrModuleExtractor {
 
     private fun IrProperty.hasExtensionReceiver(): Boolean = (getter ?: setter)?.extensionReceiver() != null
 
-    /** The name given by `@kotlin.jvm.JvmName` on this function, or null when it carries none. */
-    private fun IrSimpleFunction.jvmNameAnnotation(): String? = annotations
-        .firstOrNull { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
-        ?.firstConstantString()
-
     private val IrClass.isPlainObject: Boolean get() = kind == ClassKind.OBJECT && !isCompanion
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
