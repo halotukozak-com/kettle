@@ -27,7 +27,7 @@ concurrency:
 env:
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=4"
   # scala-cli resolves its own dependencies; Maven Central answers 429 to the shared runner addresses.
-  COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
+  COURSIER_REPOSITORIES: ivy2Local|https://cache-redirector.jetbrains.com/maven-central
 
 jobs:
   libraries:
@@ -67,7 +67,7 @@ jobs:
     name: ${{ matrix.library }}
     needs: libraries
     if: ${{ fromJson(needs.libraries.outputs.matrix).library[0] != null }}
-    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -75,11 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       # Java 8 is for libraries whose own build asks for a Java 8 toolchain (Arrow); the last version listed runs Gradle.
       - name: Set up JDK
@@ -88,12 +84,11 @@ jobs:
           distribution: temurin
           java-version: |
             8
-            21
+            25
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
       - name: Publish Kettle to a local repository
