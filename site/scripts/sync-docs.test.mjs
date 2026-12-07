@@ -192,10 +192,10 @@ test('duplicate slugs and unsafe slugs are rejected', () => {
 
 const GUIDE_DIR = fileURLToPath(new URL('../../docs/guide/', import.meta.url));
 
-test('the real table covers every guide page plus the compatibility page, and nothing else', () => {
+test('the real table covers every guide page and nothing else', () => {
   const pages = readdirSync(GUIDE_DIR).filter((name) => name.endsWith('.md')).map((name) => `guide/${name}`);
   const files = REAL_TABLE.map(({ file }) => file).sort();
-  assert.deepEqual(files, [...pages, 'COMPATIBILITY.md'].sort());
+  assert.deepEqual(files, [...pages].sort());
 });
 
 test('every row has a label of at most three words and a unique order', () => {
@@ -209,7 +209,7 @@ test('every row has a label of at most three words and a unique order', () => {
 
 test('the sidebar reads in the order Features, Usage, How it works, Runtime, Unsupported, Compatibility', () => {
   const slugs = [...REAL_TABLE].sort((a, b) => a.order - b.order).map(({ slug }) => slug);
-  assert.deepEqual(slugs, ['features', 'usage', 'overview', 'runtime', 'unsupported-constructs', 'compatibility']);
+  assert.deepEqual(slugs, ['features', 'usage', 'overview', 'runtime', 'unsupported-constructs']);
 });
 
 test('every real page gets a description of at most 160 characters', () => {

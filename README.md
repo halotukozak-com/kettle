@@ -557,7 +557,7 @@ Which part of Kettle is tested on each Kotlin line and Scala 3 version:
 | 2.4 (`2.4.21`) | ✓ (see note) | ✓ (see note) | ✓ |
 | 2.5 (`2.5.0-Beta2`) | ✓ (see note) | ✓ (see note) | ✓ |
 
-✓ means the compiler plugin and jar derivation are both tested. Note: Scala 3.3.9 and 3.9.0 cannot reach Java statics inherited from a superclass, which multi-file facades rely on. Only Scala 3.10.1 has the fix ([scala/scala3#27176](https://github.com/scala/scala3/issues/27176)). The backport to the 3.9 LTS was declined, and none is open for 3.3. Details in [Compatibility](docs/COMPATIBILITY.md).
+✓ means the compiler plugin and jar derivation are both tested. Note: Scala 3.3.9 and 3.9.0 cannot reach Java statics inherited from a superclass, which multi-file facades rely on. Only Scala 3.10.1 has the fix ([scala/scala3#27176](https://github.com/scala/scala3/issues/27176)). The backport to the 3.9 LTS was declined, and none is open for 3.3.
 
 ## Get started
 

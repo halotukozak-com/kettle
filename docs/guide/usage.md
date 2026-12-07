@@ -11,6 +11,10 @@ One section per build tool that has a working delivery path. The snippets come f
 
 Calling a derived `suspend` function, or a reified function that takes `KTypeOf` or `KClassOf`, needs the Kettle runtime on the classpath. See [Runtime](runtime.md).
 
+## Requirements
+
+Scala 3.3 or newer, and Kotlin jars built with Kotlin 1.9 or newer. The author-side plugin needs Kotlin 2.0 or newer.
+
 ## Gradle, author-side
 
 Use this when you write the Kotlin library. Apply the `com.halotukozak.kettle` plugin alongside the ordinary Kotlin Gradle plugin:
@@ -110,7 +114,7 @@ The Gradle plugins have no settings. The sbt plugin and the Mill module have one
 
 The environment variable wins over the system property.
 
-Kettle has no setting for the language versions. The Scala version is the `scalaVersion` your Scala build already sets. The Kotlin version is the one your dependencies were compiled with, or, for the author-side plugin, the version of `kotlin("jvm")`. The tested combinations are in [Compatibility](../COMPATIBILITY.md).
+Kettle has no setting for the language versions. The Scala version is the `scalaVersion` your Scala build already sets. The Kotlin version is the one your dependencies were compiled with, or, for the author-side plugin, the version of `kotlin("jvm")`.
 
 ## kettleDoctor
 

@@ -28,7 +28,7 @@ Docs describe how Kettle works today: no history, roadmap, dated measurements or
 
 - A new `UnsupportedConstruct` gets a section in `docs/guide/unsupported-constructs.md`, headed by its label.
 - Versions in install snippets come from `kettleDocsReleaseVersion` in `gradle.properties`; a test checks them.
-- `docs/COMPATIBILITY.md` feeds the version matrix on the landing page, so keep its table format.
+- `docs/COMPATIBILITY.md` is not a page of the site. It feeds the version matrix on the landing page, so keep its table format.
 
 ## Where things are
 

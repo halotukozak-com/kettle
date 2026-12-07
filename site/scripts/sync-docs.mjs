@@ -8,13 +8,6 @@ export const TABLE = [
   { file: 'guide/usage.md', slug: 'usage', order: 2, label: 'Usage' },
   { file: 'guide/runtime.md', slug: 'runtime', order: 4, label: 'Runtime' },
   { file: 'guide/unsupported-constructs.md', slug: 'unsupported-constructs', order: 5, label: 'Unsupported features' },
-  {
-    file: 'COMPATIBILITY.md',
-    slug: 'compatibility',
-    order: 6,
-    label: 'Compatibility',
-    description: 'Which Kotlin and Scala 3 versions Kettle is tested against, on the consumer side and the author side.',
-  },
 ];
 
 const MAX_DESCRIPTION = 160;
