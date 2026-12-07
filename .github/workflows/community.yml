@@ -1,0 +1,112 @@
+name: Community build
+
+# Builds real Kotlin libraries from source with Kettle's Gradle plugin applied, and fails when Kettle reports a declaration it
+# cannot derive or when a Scala consumer of the result does not compile and run. Each library is a directory under community/,
+# so adding a library to the list is adding a directory (see community/README.md). It stays out of the pull-request gate of the
+# engine: it fetches third-party sources and takes minutes per library. A pull request that changes the list builds only the
+# libraries it touches.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  pull_request:
+    paths: ['community/**', '.github/workflows/community.yml']
+  workflow_dispatch:
+    inputs:
+      library:
+        description: One library directory under community/ (all of them when empty)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: community-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=4"
+
+jobs:
+  libraries:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: list
+        env:
+          EVENT: ${{ github.event_name }}
+          ONE: ${{ inputs.library }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          all=$(ls -d community/*/ | xargs -n1 basename)
+          if [ -n "$ONE" ]; then
+            [ -d "community/$ONE" ] || { echo "no library community/$ONE" >&2; exit 1; }
+            chosen="$ONE"
+          elif [ "$EVENT" = pull_request ]; then
+            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -E '^community/[^/]+/' | cut -d/ -f2 | sort -u || true)
+            # The runner script and the workflow serve every library.
+            if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qE '^(community/[^/]+$|\.github/workflows/community\.yml$)'; then
+              chosen="$all"
+            else
+              chosen="$changed"
+            fi
+          else
+            chosen="$all"
+          fi
+          python3 -I -c 'import json,sys; print("matrix=" + json.dumps({"library": sys.argv[1].split()}))' "$chosen" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    name: ${{ matrix.library }}
+    needs: libraries
+    if: ${{ fromJson(needs.libraries.outputs.matrix).library[0] != null }}
+    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.libraries.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-home
+
+      - uses: ./.github/actions/maven-mirror
+        with:
+          url: ${{ vars.MAVEN_MIRROR_URL }}
+
+      # Java 8 is for libraries whose own build asks for a Java 8 toolchain (Arrow); the last version listed runs Gradle.
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-disabled: ${{ runner.environment == 'self-hosted' }}
+          cache-read-only: true
+
+      - name: Publish Kettle to a local repository
+        run: >-
+          ./gradlew
+          :kettle-model:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-util:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-mapper:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-tasty-emitter:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-compiler-plugin:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-gradle-plugin:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-consumer:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-metadata-frontend:publishAllPublicationsToKettleTestRepoRepository
+          :kettle-consumer-support:publishAllPublicationsToKettleTestRepoRepository
+          --console=plain
+
+      - name: Build ${{ matrix.library }} with Kettle and run its Scala consumer
+        run: community/run.sh '${{ matrix.library }}'
