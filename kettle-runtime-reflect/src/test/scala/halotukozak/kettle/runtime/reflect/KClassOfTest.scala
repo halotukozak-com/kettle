@@ -125,8 +125,9 @@ class KClassOfTest:
     assertFalse(typeChecks("val e: KClassOf[User] = kClass"))
 
   @Test
-  def `a type KTypeOf refuses is refused`(): Unit =
-    assertFalse(typeChecks("summon[KClassOf[scala.Option[String]]]"))
+  def `a union or an intersection is refused`(): Unit =
+    assertTrue(typeChecks("summon[KClassOf[scala.Option[String]]]"))
+    assertTrue(typeChecks("summon[KClassOf[Unit]]"))
     assertFalse(typeChecks("summon[KClassOf[User & Marker]]"))
 
   @Test

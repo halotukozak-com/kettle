@@ -1,15 +1,15 @@
 pin: 2.2.3:5b3db44c73ff1cda844e02828427b6b5b000fee4
 emittedTastyCount: 39
-unsupportedCount: 50
+unsupportedCount: 0
 
 | UnsupportedConstruct                                               | count |
 |--------------------------------------------------------------------|-------|
 | nested-class type reference                                        | 0     |
 | inner class                                                        | 0     |
-| reified type parameter                                             | 9     |
-| @JvmInline value class                                             | 40    |
+| reified type parameter                                             | 0     |
+| @JvmInline value class                                             | 0     |
 | default argument                                                   | 0     |
-| sealed hierarchy with an unemittable child                         | 1     |
+| sealed hierarchy with an unemittable child                         | 0     |
 | member name collision with a synthesized member                    | 0     |
 | class-level applied type-parameter bound                           | 0     |
 | f-bounded method type parameter                                    | 0     |
@@ -170,3 +170,11 @@ no longer a vendored copy but the unmodified upstream files at commit `5b3db44c7
 39 emitted and 50 refusals, so the change comes from earlier mapper fixes (for example, generic value classes are derivable now) that had not been written into this file, not from the
 switch to raw upstream. Per-construct rows: reified type parameter 9, `@JvmInline value class` 40, sealed hierarchy with an unemittable child 1, member name
 collision 0, every other row 0; they sum to `unsupportedCount` (9 + 40 + 1 = 50).
+
+**Re-measured 2026-12-04 (unsupportedCount 50 -> 1, emittedTastyCount unchanged at 39)**: the pipeline run over the same 28 files at the same pin now reports a single refusal,
+`ErrorHandlers.catch` (reified type parameter, `ErrorHandlers.kt:88`). The 40 `@JvmInline value class` refusals and the sealed-hierarchy refusal are gone, and the other eight reified
+declarations no longer refuse. The per-construct rows sum to `unsupportedCount` (1).
+
+**Suspend lambda in a cloned scope, 2026-12-04 (unsupportedCount 1 -> 0, emittedTastyCount unchanged at 39)**: the scan accepts a suspend lambda that kotlinc compiles into a `SuspendLambda` class of
+the host's own, as the derived-jar front end already did, so `ErrorHandlers.catch` (reified `T : Throwable`, a `crossinline` suspend lambda, `ErrorHandlers.kt:88`) derives a `ClassTag` variant.
+No row remains.

@@ -17,6 +17,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.appendText
+import kotlin.io.path.writeText
 
 /**
  * Running a Gradle build on a Kotlin module with the plugin applied produces a `.tasty` file alongside the
@@ -48,6 +50,52 @@ class KettleGradlePluginFunctionalTest {
         produced shouldContain "com/example/Solo.tasty"
         // Kettle authors the module class kotlinc never emits.
         produced shouldContain $$"com/example/Solo$.class"
+    }
+
+    @Test
+    fun `a project on an older Java toolchain still gets its class files attributed`(
+        @TempDir projectDir: Path,
+    ) {
+        KettleSampleProject.write(projectDir, jvmToolchain = 8)
+
+        val result = runner(projectDir).build()
+
+        result shouldHaveSucceeded ":kettleAttachTastyMain"
+        val widgetClass = Files.readAllBytes(
+            projectDir
+                .resolve(KettleSampleProject.CLASSES_DIR)
+                .resolve(KettleSampleProject.PACKAGE_DIR)
+                .resolve("Widget.class"),
+        )
+        widgetClass.toString(StandardCharsets.ISO_8859_1) shouldContain "TASTY"
+    }
+
+    @Test
+    fun `a reified function calling into another module still gets its evidence variant`(
+        @TempDir projectDir: Path,
+    ) {
+        KettleSampleProject.write(projectDir)
+        projectDir.resolve("settings.gradle.kts").appendText("\ninclude(\"util\")\n")
+        projectDir.resolve("build.gradle.kts").appendText("\ndependencies { implementation(project(\":util\")) }\n")
+        Files.createDirectories(projectDir.resolve("util/src/main/kotlin/com/example/util"))
+        projectDir
+            .resolve("util/build.gradle.kts")
+            .writeText("plugins { kotlin(\"jvm\") }\nkotlin { jvmToolchain(21) }\n")
+        projectDir.resolve("util/src/main/kotlin/com/example/util/Names.kt").writeText(
+            "package com.example.util\n\nfun simpleNameOf(type: Class<*>): String = type.simpleName\n",
+        )
+        projectDir.resolve("src/main/kotlin").resolve(KettleSampleProject.PACKAGE_DIR).resolve("Reified.kt").writeText(
+            "package com.example\n\nimport com.example.util.simpleNameOf\n\n" +
+                "inline fun <reified T> nameOf(): String = simpleNameOf(T::class.java)\n",
+        )
+
+        val result = runner(projectDir).build()
+
+        result shouldHaveSucceeded ":kettleAttachTastyMain"
+        result.output
+            .lines()
+            .filter { "Kettle:" in it && "Kettle: attributed" !in it }
+            .shouldBeEmpty()
     }
 
     @Test

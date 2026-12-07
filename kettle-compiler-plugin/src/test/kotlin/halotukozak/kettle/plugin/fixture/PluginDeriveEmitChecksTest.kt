@@ -208,11 +208,16 @@ class PluginDeriveEmitChecksTest {
                 """
                 package kettle.sample
 
-                class Labeled(val tag: String) {
-                    constructor(tag: String, count: Int = 7) : this(tag + ":" + count)
+                import kotlin.time.Duration
+                import kotlin.time.Duration.Companion.seconds
 
+                class Labeled(val tag: String) {
                     fun render(): String = tag
                 }
+
+                fun runIt(timeout: Duration = 10.seconds, block: () -> String): String = block()
+
+                fun runIt(timeoutMillis: Long = 60_000L, block: () -> String): String = block()
                 """.trimIndent(),
             )
             Files.writeString(
@@ -221,11 +226,11 @@ class PluginDeriveEmitChecksTest {
                 package kettle.consumer.checks
 
                 object Run {
-                  def run: String = new kettle.sample.Labeled("x", 2).render()
+                  def run: String = new kettle.sample.Labeled("x").render()
                 }
                 """.trimIndent(),
             )
-            Files.writeString(dir.resolve("expected.check"), "x:2")
+            Files.writeString(dir.resolve("expected.check"), "x")
             setup(dir, *extra)
             Files.writeString(
                 dir.resolve("setup.properties"),
@@ -241,7 +246,7 @@ class PluginDeriveEmitChecksTest {
         negative.passed.shouldBeFalse()
 
         val positiveDir = fixture("positive")
-        Files.writeString(positiveDir.resolve("expected.warnings"), "Labeled")
+        Files.writeString(positiveDir.resolve("expected.warnings"), "runIt")
         val positive = PluginDeriveFixtureRunner.run(positiveDir, Files.createDirectories(tmp.resolve("positive-tmp")))
         positive.shouldHavePassed()
     }
@@ -311,6 +316,57 @@ class PluginDeriveEmitChecksTest {
         val broken = okScala.replace("new kettle.sample.Fx().v()", "new kettle.sample.Fx().missing()")
         val negative = fixtureDir(tmp, "neg", broken, "expect=compile-success", check = null)
         runFixture(negative, tmp).passed.shouldBeFalse()
+    }
+
+    private val printingScala = """
+        package kettle.consumer.checks
+
+        object Run {
+          def run: Unit = {
+            println("first " + new kettle.sample.Fx().v())
+            println("second")
+          }
+        }
+    """.trimIndent()
+
+    @Test
+    fun `output needs an entry point and an expected check`(
+        @TempDir dir: Path
+    ) {
+        val spec = PluginDeriveFixtureSpec.parse(setup(dir, "expect=output"))
+        spec.expect shouldEqual PluginDeriveExpect.OUTPUT
+        spec.entryPointFqn shouldEqual "a.B"
+        shouldThrow<AssertionError> { PluginDeriveFixtureSpec.parse(rawSetup(dir, "expect=output")) }
+    }
+
+    @Test
+    fun `the runner compares what the entry point prints with the expected check`(
+        @TempDir tmp: Path
+    ) {
+        val entry = "entryPoint=kettle.consumer.checks.Run.run"
+        val positive = fixtureDir(tmp, "pos", printingScala, entry, "expect=output", check = "first ok\nsecond")
+        runFixture(positive, tmp).passed.shouldBeTrue()
+        val wrong = fixtureDir(tmp, "wrong", printingScala, entry, "expect=output", check = "first ok")
+        val failure = runFixture(wrong, tmp)
+        failure.passed.shouldBeFalse()
+        failure.failureMessage shouldContain "actual output did not match expected.check"
+    }
+
+    @Test
+    fun `the runner restores standard output after an entry point that prints`(
+        @TempDir tmp: Path
+    ) {
+        val before = System.out
+        val dir = fixtureDir(
+            tmp,
+            "restore",
+            printingScala,
+            "entryPoint=kettle.consumer.checks.Run.run",
+            "expect=output",
+            check = "first ok\nsecond",
+        )
+        runFixture(dir, tmp).passed.shouldBeTrue()
+        (System.out === before).shouldBeTrue()
     }
 
     @Test
