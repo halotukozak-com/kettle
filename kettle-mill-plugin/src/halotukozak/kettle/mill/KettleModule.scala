@@ -2,7 +2,7 @@ package halotukozak.kettle.mill
 
 import mill.*
 import mill.scalalib.*
-import halotukozak.kettle.consumer.support.{DerivedJarCache, KettleDoctorReport}
+import halotukozak.kettle.consumer.support.{DerivedJarCache, KettleDoctorReport, MissingRuntimeWarning}
 
 import scala.jdk.CollectionConverters.*
 
@@ -112,7 +112,7 @@ trait KettleModule extends ScalaModule {
    * ever routes one target's output through the other.
    */
   override def compileClasspath: T[Seq[PathRef]] = Task {
-    KettleClasspathOverride.substitute(
+    val substituted = KettleClasspathOverride.substitute(
       entries = kettleRawCompileClasspath(),
       toolClasspath = kettleToolClasspath().map(_.path),
       kettleVersion = KettleBuildInfo.kettleVersion,
@@ -123,6 +123,9 @@ trait KettleModule extends ScalaModule {
       log = Task.log,
       ctx = Task.ctx(),
     )
+    val files = substituted.map(_.path.toIO).asJava
+    Option(MissingRuntimeWarning.of(files, KettleBuildInfo.kettleVersion)).foreach(Task.log.warn(_))
+    substituted
   }
 
   override def runClasspath: T[Seq[PathRef]] = Task {
