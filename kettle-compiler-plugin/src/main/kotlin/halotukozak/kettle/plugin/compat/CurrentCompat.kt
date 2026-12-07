@@ -50,8 +50,7 @@ internal object CurrentCompat : KettleCompat {
         with(storage) { IrGenerationExtension.registerExtension(extension) }
     }
 
-    override fun isDelegatedMember(origin: IrDeclarationOrigin): Boolean =
-        origin.toString() == "DELEGATED_MEMBER"
+    override fun isDelegatedMember(origin: IrDeclarationOrigin): Boolean = origin.toString() == "DELEGATED_MEMBER"
 
     override fun isLocalFunctionForLambda(origin: IrDeclarationOrigin): Boolean =
         origin.toString() == "LOCAL_FUNCTION_FOR_LAMBDA"
