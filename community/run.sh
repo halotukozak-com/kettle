@@ -37,7 +37,7 @@ git clone --quiet --depth 1 --branch "$release" "$(prop repository)" "$work/src"
 
 (
   cd "$work/src"
-  ./gradlew --no-scan --no-build-cache --no-configuration-cache --console=plain \
+  ./gradlew -I "$root/community/community.init.gradle" --no-scan --no-build-cache --no-configuration-cache --console=plain \
     "$(prop project):jvmJar"
 ) 2>&1 | tee "$work/build.log"
 

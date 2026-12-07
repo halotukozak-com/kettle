@@ -1,0 +1,14 @@
+// Applied to every library build (-I). A library that compiles with allWarningsAsErrors would fail on the warnings
+// Kettle prints about declarations it cannot derive; run.sh counts those itself, so they must not stop the build.
+// Included builds and buildSrc (build logic) are not the library and are left alone.
+allprojects { project ->
+    if (project.gradle.parent != null) return
+    project.afterEvaluate {
+        project.tasks.configureEach { task ->
+            if (task.hasProperty('compilerOptions') && task.compilerOptions.hasProperty('allWarningsAsErrors')
+                    && task.compilerOptions.allWarningsAsErrors instanceof org.gradle.api.provider.Property) {
+                task.compilerOptions.allWarningsAsErrors.set(false)
+            }
+        }
+    }
+}
