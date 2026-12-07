@@ -1,10 +1,13 @@
 package halotukozak.kettle.gradle
 
 import halotukozak.kettle.model.KettlePluginCoordinates
+import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.api.file.Directory
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.JavaExec
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.jvm.toolchain.JavaToolchainService
 import org.gradle.process.CommandLineArgumentProvider
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilerPluginSupportPlugin
@@ -99,14 +102,29 @@ internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
             ),
         )
 
+        // The project's toolchain may be older than the Java Kettle is built for (a library targeting Java 8, say),
+        // so the tool runs on the Java version that runs Gradle itself, not on the toolchain JavaExec would pick.
+        val gradleJavaLauncher = project.extensions.getByType(JavaToolchainService::class.java).launcherFor {
+            it.languageVersion.set(JavaLanguageVersion.of(JavaVersion.current().majorVersion))
+        }
+
+        val dependencies = kotlinCompilation.compileDependencyFiles
+
         val attribution = project.tasks.register(taskName, JavaExec::class.java) { task ->
             task.group = "kettle"
             task.description = "Attaches TASTy attributes to the class files beside Kettle-emitted .tasty output"
             task.dependsOn(kotlinCompilation.compileTaskProvider)
             task.classpath = toolClasspath
+            task.javaLauncher.set(gradleJavaLauncher)
             task.mainClass.set(TASTY_ATTRIBUTION_MAIN_CLASS)
+            // The dependencies go through a file: a real project's classpath does not fit on a command line.
+            val classpathFile = task.temporaryDir.resolve("dependencies.txt")
+            task.inputs.files(dependencies).withPropertyName("dependencies")
+            task.doFirst { classpathFile.writeText(dependencies.joinToString("\n") { it.absolutePath }) }
             task.argumentProviders.add(
-                CommandLineArgumentProvider { [destinationDir.get().asFile.absolutePath] },
+                CommandLineArgumentProvider {
+                    ["--classpath-file", classpathFile.absolutePath, destinationDir.get().asFile.absolutePath]
+                },
             )
             // The pass is idempotent by construction (it skips already-attributed class files), so always
             // running it is cheap and it must run even when the compile task was UP-TO-DATE or restored
