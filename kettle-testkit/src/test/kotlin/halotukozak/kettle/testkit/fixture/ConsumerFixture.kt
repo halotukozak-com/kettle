@@ -352,7 +352,8 @@ object ConsumerFixtureRunner {
                 // writer, not from anything Kettle derives; trim it the same way expected.check's own file
                 // content is already trimmed on read, so an exact-value probe compares like for like.
                 val actual = if (expect == Expect.OUTPUT) {
-                    ConsumerJarOracle.runCapturingStdout(derivedResult, outDir, spec.entryPointFqn, spec.entryPointMethod)
+                    ConsumerJarOracle
+                        .runCapturingStdout(derivedResult, outDir, spec.entryPointFqn, spec.entryPointMethod)
                 } else {
                     ConsumerJarOracle.run(derivedResult, outDir, spec.entryPointFqn, spec.entryPointMethod).toString()
                 }.trim()

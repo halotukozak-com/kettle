@@ -4,7 +4,6 @@ import halotukozak.kettle.util.NES
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.equals.shouldEqual
-import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldNotBeBlank
@@ -49,35 +48,10 @@ class UnsupportedFeatureTest {
     }
 
     @Test
-    fun `every UnsupportedConstruct entry has a non-blank reason of at most 200 characters`() {
-        UnsupportedConstruct.entries.forAll { construct ->
-            construct.reason.shouldNotBeBlank()
-            construct.reason.length shouldBeLessThanOrEqual 200
-        }
-    }
-
-    @Test
-    fun `no two UnsupportedConstruct entries share a reason`() {
-        val reasons = UnsupportedConstruct.entries.map { it.reason }
-        reasons.distinct() shouldEqual reasons
-    }
-
-    @Test
-    fun `no reason carries a planning identifier or a phase number`() {
-        val planningId = Regex("""\b[A-Z]{2,}(-[A-Z]+)*-\d+\b""")
-        val phaseNumber = Regex("""\b(Phase|plan)\s+\d+""", RegexOption.IGNORE_CASE)
-        UnsupportedConstruct.entries.forAll { construct ->
-            planningId.containsMatchIn(construct.reason) shouldEqual false
-            phaseNumber.containsMatchIn(construct.reason) shouldEqual false
-        }
-    }
-
-    @Test
-    fun `every label and reason appears on the unsupported constructs guide page`() {
+    fun `every label heads a section of the unsupported constructs guide page`() {
         val page = Files.readString(Path.of("..", "docs", "guide", "unsupported-constructs.md"))
         UnsupportedConstruct.entries.forAll { construct ->
-            page shouldContain construct.label
-            page shouldContain construct.reason
+            page shouldContain "\n## ${construct.label.replaceFirstChar { it.uppercase() }}\n"
         }
     }
 

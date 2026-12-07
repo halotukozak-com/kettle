@@ -160,7 +160,6 @@ jobs:
         if: matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0]
         working-directory: site
         run: |
-          npm run docs:check
           npm test
 
       - name: Suppresses are justified and never grow

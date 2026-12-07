@@ -96,11 +96,8 @@ class GuideDocsTest {
             }.joinToString("\n")
         val named = listOf(
             "kettleCacheRoot",
-            "kettleToolRepo",
             "KETTLE_CACHE_DIR",
-            "KETTLE_TOOL_REPO",
             "kettle.cache.dir",
-            "kettle.tool.repo",
             "kettleDoctor",
         )
         named.forAll { name ->

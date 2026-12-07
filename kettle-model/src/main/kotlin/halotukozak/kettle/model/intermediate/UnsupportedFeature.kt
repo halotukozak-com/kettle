@@ -25,13 +25,11 @@ public data class KSourceLocation(val fileName: NonEmptyString, val line: Int) {
  * The categories of Kotlin construct Kettle deliberately does not represent.
  *
  * This is the registry: adding a row here is how a gap gets declared. Categories are about the CONSTRUCT,
- * never about a particular library. [label] is printed at the end of every diagnostic (`[<label>]`);
- * [reason] is one public-readable sentence on why the construct is refused (by design, an upstream limit, or
- * pending), shown on the guide page.
+ * never about a particular library. [label] is printed at the end of every diagnostic (`[<label>]`).
  * `docs/guide/unsupported-constructs.md` explains, per category, what is refused today, why, and what would
  * allow supporting it.
  */
-public enum class UnsupportedConstruct(public val label: String, public val reason: String) {
+public enum class UnsupportedConstruct(public val label: String) {
     /**
      * A nested class that cannot be emitted, or a reference to one: its target was refused, a path segment of the
      * reference is not a plain identifier, or the class's own name is not a plain identifier. The last two are a
@@ -39,10 +37,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * reference reaches the real Kotlin class. Such a class is refused with a diagnostic and is not emitted under
      * another name, which would break binary compatibility with the Kotlin class.
      */
-    NESTED_TYPE_REFERENCE(
-        "nested-class type reference",
-        "A reference to a nested class that was itself refused, or whose name is not a plain identifier, cannot be written on the Scala side.",
-    ),
+    NESTED_TYPE_REFERENCE("nested-class type reference"),
 
     /**
      * A Kotlin `inner class` sub-case Kettle does not represent. This category is
@@ -53,10 +48,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * companion or `object`. Multi-level chains are hosted level by level. No committed (c) proof exists for
      * the remaining shapes; they are lift candidates.
      */
-    INNER_CLASS(
-        "inner class",
-        "An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so this is not applicable to real input; only hand-built input reaches this refusal.",
-    ),
+    INNER_CLASS("inner class"),
 
     /**
      * A `reified` type parameter on a function that still keeps a marker (`is`, `as`, `::class.java`,
@@ -75,10 +67,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * `vararg` parameters, superclasses generic in a type variable, a coroutine state machine that is not a
      * plain suspend lambda and singleton lambdas reached by instantiation.
      */
-    REIFIED_TYPE_PARAMETER(
-        "reified type parameter",
-        "Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time.",
-    ),
+    REIFIED_TYPE_PARAMETER("reified type parameter"),
 
     /**
      * A `@JvmInline value class` shape that is still refused. A generic value class (other than `kotlin.Result`)
@@ -95,10 +84,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * by kotlinc, so only non-kotlinc input reaches those guards. Non-generic value classes, including defaulted
      * parameters, a bare type-parameter return and use as a type argument, are supported.
      */
-    VALUE_CLASS(
-        "@JvmInline value class",
-        "A generic value class is refused where no bridge exists (constructor, supertype, var, abstract property, nullable or receiver, suspend, default, context); a non-public constructor is deliberate.",
-    ),
+    VALUE_CLASS("@JvmInline value class"),
 
     /**
      * Raised at two sites. `resolveDefaultOverloadCollisions`: a synthesized non-trailing default-argument
@@ -109,10 +95,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * value-class or unrepresentable parameter type. Other secondary constructors with defaults derive,
      * as do interface, abstract and top-level extension members.
      */
-    DEFAULT_ARGUMENT(
-        "default argument",
-        "Two overloads with one JVM-erased signature cannot coexist, and secondary constructors with defaults are not modelled; a trailing or non-trailing default elsewhere ships.",
-    ),
+    DEFAULT_ARGUMENT("default argument"),
 
     /**
      * A sealed hierarchy with a child Kettle cannot emit (for example a `Nothing`-typed or otherwise
@@ -123,10 +106,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * `PermittedSubclassesDisagreementTest`. The other triggers (hidden child with an unrepresentable
      * supertype, no committed (c) proof) are lift candidates.
      */
-    SEALED_HIERARCHY_NOT_EMITTABLE(
-        "sealed hierarchy with an unemittable child",
-        "A sealed Scala type whose child was never emitted would claim exhaustiveness and fail at run time, so the hierarchy ships as an open type instead.",
-    ),
+    SEALED_HIERARCHY_NOT_EMITTABLE("sealed hierarchy with an unemittable child"),
 
     /**
      * A member whose Scala name or erased signature would clash with another declaration in the same
@@ -141,10 +121,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * and the property-named-like-a-companion guard are unreachable (kotlinc rejects the source). The
      * `reason` text says which.
      */
-    MEMBER_NAME_COLLISION(
-        "member name collision with a synthesized member",
-        "One Scala object or package cannot hold two members with the same name or erased signature, so the colliding member is skipped and its neighbors ship.",
-    ),
+    MEMBER_NAME_COLLISION("member name collision with a synthesized member"),
 
     /**
      * A class-level (or trait/enum-class-level) type parameter with SEVERAL interface-only bounds, one of
@@ -154,10 +131,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * and a class-led multi-bound ship. Not a (c): reconciling it needs overloads on the host class, so
      * it stays open as a (b) lift.
      */
-    CLASS_LEVEL_APPLIED_FBOUND(
-        "class-level applied type-parameter bound",
-        "With several interface bounds kotlinc and Scala erase a type parameter to different bounds, so the host class would lack the expected descriptors; this shape is not handled yet.",
-    ),
+    CLASS_LEVEL_APPLIED_FBOUND("class-level applied type-parameter bound"),
 
     /**
      * A CLASS-MEMBER method type parameter with MULTIPLE upper bounds one of which references the
@@ -167,10 +141,7 @@ public enum class UnsupportedConstruct(public val label: String, public val reas
      * reified class member has neither. Distinct from
      * [CLASS_LEVEL_APPLIED_FBOUND], which is the class-level shape.
      */
-    FBOUNDED_METHOD_TYPE_PARAMETER(
-        "f-bounded method type parameter",
-        "Several bounds, one naming itself, erase differently in kotlinc and Scala; an abstract, suspend, vararg, defaulted or reified class member has no overload to reconcile them.",
-    ),
+    FBOUNDED_METHOD_TYPE_PARAMETER("f-bounded method type parameter"),
 }
 
 /**

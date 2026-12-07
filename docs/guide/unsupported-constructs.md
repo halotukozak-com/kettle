@@ -11,25 +11,9 @@ Kettle: function Box.of: <reason>
   [at Box.kt:3] [<category label>]
 ```
 
-The author-side compiler plugin reports it as a compiler warning; the consumer-side path lists it in the derivation result. Both front ends feed the same mapper, so the categories below apply to both. The bracketed label names the kind of construct, and the section below with the same heading explains it. Most refusals are one corner of a feature that otherwise ships; each section says which corner.
+The author-side compiler plugin reports it as a compiler warning; the consumer-side path lists it in the derivation result. Both front ends feed the same mapper, so the sections below apply to both. The bracketed label names the kind of construct, and the section with the same heading explains it. Most refusals are one corner of a feature that otherwise ships; each section says which corner.
 
 *Not supported* means the construct exists and Kettle cannot handle it. *Not applicable* means it cannot occur in real input, for example because kotlinc rejects it or it does not exist on a Kotlin line or Scala version. A not-applicable row is not a hole in support; [Compatibility](../COMPATIBILITY.md) uses the same words.
-
-## Categories
-
-<!-- kettle-docs:constructs:start -->
-| Category | Label | Reason |
-|---|---|---|
-| `NESTED_TYPE_REFERENCE` | nested-class type reference | A reference to a nested class that was itself refused, or whose name is not a plain identifier, cannot be written on the Scala side. |
-| `INNER_CLASS` | inner class | An inner data class, or an inner class inside an object or companion, is rejected by kotlinc, so this is not applicable to real input; only hand-built input reaches this refusal. |
-| `REIFIED_TYPE_PARAMETER` | reified type parameter | Reification is kotlinc inlining the source at each call site; the compiled method carries no type information and would fail at run time. |
-| `VALUE_CLASS` | @JvmInline value class | A generic value class is refused where no bridge exists (constructor, supertype, var, abstract property, nullable or receiver, suspend, default, context); a non-public constructor is deliberate. |
-| `DEFAULT_ARGUMENT` | default argument | Two overloads with one JVM-erased signature cannot coexist, and secondary constructors with defaults are not modelled; a trailing or non-trailing default elsewhere ships. |
-| `SEALED_HIERARCHY_NOT_EMITTABLE` | sealed hierarchy with an unemittable child | A sealed Scala type whose child was never emitted would claim exhaustiveness and fail at run time, so the hierarchy ships as an open type instead. |
-| `MEMBER_NAME_COLLISION` | member name collision with a synthesized member | One Scala object or package cannot hold two members with the same name or erased signature, so the colliding member is skipped and its neighbors ship. |
-| `CLASS_LEVEL_APPLIED_FBOUND` | class-level applied type-parameter bound | With several interface bounds kotlinc and Scala erase a type parameter to different bounds, so the host class would lack the expected descriptors; this shape is not handled yet. |
-| `FBOUNDED_METHOD_TYPE_PARAMETER` | f-bounded method type parameter | Several bounds, one naming itself, erase differently in kotlinc and Scala; an abstract, suspend, vararg, defaulted or reified class member has no overload to reconcile them. |
-<!-- kettle-docs:constructs:end -->
 
 ## Reified type parameter
 
