@@ -80,7 +80,7 @@ class KettleGradlePluginFunctionalTest {
         Files.createDirectories(projectDir.resolve("util/src/main/kotlin/com/example/util"))
         projectDir
             .resolve("util/build.gradle.kts")
-            .writeText("plugins { kotlin(\"jvm\") }\nkotlin { jvmToolchain(21) }\n")
+            .writeText("plugins { kotlin(\"jvm\") }\nkotlin { jvmToolchain(25) }\n")
         projectDir.resolve("util/src/main/kotlin/com/example/util/Names.kt").writeText(
             "package com.example.util\n\nfun simpleNameOf(type: Class<*>): String = type.simpleName\n",
         )

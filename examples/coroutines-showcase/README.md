@@ -29,7 +29,7 @@ cd examples/coroutines-showcase
 ./run.sh
 ```
 
-Requires a JDK (21 recommended) and `sbt` on `PATH`. No Kotlin toolchain is invoked anywhere in this
+Requires a JDK (25 recommended) and `sbt` on `PATH`. No Kotlin toolchain is invoked anywhere in this
 example. `build.sbt` pins `scalaVersion := "3.9.0"` -- the single Scala 3 version `kettle-runtime` is built
 against now that `kettleScalaLtsVersion`/`kettleScalaLatestVersion` are collapsed (see `gradle.properties`).
 Pinning a different version here would make Ivy's conflict resolution pick `kettle-runtime`'s transitive

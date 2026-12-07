@@ -47,7 +47,7 @@ object KettleSampleProject {
         ) {
             System.getProperty("kettle.version").shouldNotBeNull()
         },
-        jvmToolchain: Int = 21,
+        jvmToolchain: Int = 25,
     ): Path {
         val repoUri = Path.of(testRepo).toUri().toString()
 

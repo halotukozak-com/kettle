@@ -8,7 +8,7 @@
 #      scalac against kettle-runtime's own suspend[T,R]/Future.fromSuspend, and executes it on a real
 #      forked JVM.
 #
-# Requires: a JDK (21 recommended) and `sbt` on PATH. No Kotlin toolchain is invoked anywhere here --
+# Requires: a JDK (25 recommended) and `sbt` on PATH. No Kotlin toolchain is invoked anywhere here --
 # kotlinx-coroutines-core is an ordinary, already-published jar, exactly like ../consumer-showcase's
 # Arrow/http4k/etc.
 set -euo pipefail
