@@ -102,27 +102,15 @@ scala-cli has no hook that runs after dependency resolution and before compilati
 
 ## Configuration
 
-Most builds need no settings. The Gradle plugins have none: the author-side plugin has no configuration block, and the consumer-side plugin keeps derived jars in Gradle's transform cache. The sbt plugin and the Mill module take two:
+The Gradle plugins have no settings. The sbt plugin and the Mill module have two:
 
-| Name | What it controls | Default |
-|---|---|---|
-| `kettleCacheRoot` setting (Mill: on the module), `KETTLE_CACHE_DIR` environment variable, `-Dkettle.cache.dir` system property | the directory of the on-disk cache of derived jars | `<user.home>/.kettle/consumer-cache` |
-| `kettleToolRepo` setting (Mill: on the module), `KETTLE_TOOL_REPO` environment variable, `-Dkettle.tool.repo` system property | the repository URL the `kettle-consumer` tool artifact resolves from; an empty value adds none | a default built into the plugin |
+| Setting | Environment variable | System property | What it sets | Default |
+|---|---|---|---|---|
+| `kettleCacheRoot` | `KETTLE_CACHE_DIR` | `kettle.cache.dir` | where derived jars are cached | `~/.kettle/consumer-cache` |
+| `kettleToolRepo` | `KETTLE_TOOL_REPO` | `kettle.tool.repo` | the repository the `kettle-consumer` tool resolves from | built into the plugin |
 
-The environment variable wins over the system property, which wins over the default. The Kotlin and Scala versions are yours: Kettle reads the Kotlin jars on your classpath and the Scala 3 version your build already uses. The tested combinations are in [Compatibility](../COMPATIBILITY.md).
+The environment variable wins over the system property.
 
-## Troubleshooting
+## kettleDoctor
 
-**A declaration is missing from the Scala side.** Kettle leaves out a construct it cannot translate and reports one located line; the rest of the module still derives. The author-side plugin reports a compiler warning, and the consumer-side path lists it in the `mapperUnsupported` list of the derivation result. [Unsupported features](unsupported-constructs.md) shows the line for each category.
-
-**Which dependencies Kettle would substitute.** `kettleDoctor` prints, for the compile and runtime classpaths, what Kettle would substitute and skip, and why. It is read-only and derives nothing.
-
-| Build tool | Command | Applies to |
-|---|---|---|
-| Gradle | `./gradlew kettleDoctor` | projects with `com.halotukozak.kettle.consumer` |
-| sbt | `sbt kettleDoctor` | projects with the sbt plugin |
-| Mill | `mill <module>.kettleDoctor` | modules that mix in `KettleModule` |
-
-**A fix does not show up.** A stale derived-jar cache can hide a fix that has already landed. Clear `~/.kettle/consumer-cache` (or the directory `kettleCacheRoot` names) and build again. sbt and Mill use this cache; Gradle keeps derived jars in its own transform cache.
-
-**Rough edges.** See [Known rough edges](unsupported-constructs.md#known-rough-edges).
+`kettleDoctor` shows what Kettle will do with your dependencies, without deriving anything. Use it when a Kotlin library does not behave as you expect on the Scala side: for every jar on the compile and runtime classpaths it prints whether Kettle substitutes a derived jar or passes the original through, and why. Run `./gradlew kettleDoctor`, `sbt kettleDoctor` or `mill <module>.kettleDoctor`.

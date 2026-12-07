@@ -138,4 +138,4 @@ Fires only for a method type parameter with several bounds, one naming itself (`
 - A `Nothing`-typed class or interface member, including Arrow's `Raise.raise`, has no forwarder.
 - A Kotlin `object` seen from Scala is Kettle's forwarding singleton, not Kotlin's own instance. Arrow's `None` is `arrow.core.None$` in Scala and `arrow.core.None` in Kotlin, so a `None` built in Scala and passed into Kotlin code that matches on it (`Option.fold`) throws `NoWhenBranchMatchedException`. `Some`, `Either.Left` and `Either.Right` are real classes and work.
 - Multi-file facades on the IR path emit one `$package` object per source file where the metadata path emits one per package.
-- A stale derived-jar cache can hide a fix; see [Troubleshooting](usage.md#troubleshooting).
+- A stale derived-jar cache can hide a fix; delete the [cache directory](usage.md#configuration) and build again.
