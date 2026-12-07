@@ -51,6 +51,24 @@ class KettleGradlePluginFunctionalTest {
     }
 
     @Test
+    fun `a project on an older Java toolchain still gets its class files attributed`(
+        @TempDir projectDir: Path,
+    ) {
+        KettleSampleProject.write(projectDir, jvmToolchain = 8)
+
+        val result = runner(projectDir).build()
+
+        result shouldHaveSucceeded ":kettleAttachTastyMain"
+        val widgetClass = Files.readAllBytes(
+            projectDir
+                .resolve(KettleSampleProject.CLASSES_DIR)
+                .resolve(KettleSampleProject.PACKAGE_DIR)
+                .resolve("Widget.class"),
+        )
+        widgetClass.toString(StandardCharsets.ISO_8859_1) shouldContain "TASTY"
+    }
+
+    @Test
     fun `the emitted tasty is a real TASTY file and its class file was attributed`(
         @TempDir projectDir: Path,
     ) {
