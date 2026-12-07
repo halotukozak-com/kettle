@@ -1,7 +1,6 @@
 package halotukozak.kettle.plugin
 
 import halotukozak.kettle.model.intermediate.KModule
-import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 
@@ -37,8 +36,6 @@ internal class KettlePluginRegistrar(
 
     override fun ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {
         configure(configuration)
-        IrGenerationExtension.registerExtension(
-            KettleIrGenerationExtension(configuration, onModuleExtracted, onIrModule),
-        )
+        registerKettleIr(KettleIrGenerationExtension(configuration, onModuleExtracted, onIrModule))
     }
 }

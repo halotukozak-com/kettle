@@ -56,7 +56,7 @@ test('each code sample starts with a line that exists verbatim in its named sour
     ['examples/feature-showcase/kotlin-lib/src/main/kotlin/com/example/features/ContextParams.kt', 'context(logger: Logger)'],
     ['examples/feature-showcase/scala-consumer/Main.scala', '  given Logger = new Logger()'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/Suspend.kt', 'suspend fun triple(x: Int): Int = x * 3'],
-    ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '      flowOf(1, 2, 3).onEach(suspend: (v: Int) =>'],
+    ['kettle-coroutines-runtime/src/test/scala/halotukozak/kettle/coroutines/SuspendFlowBridgeTest.scala', '      flowOf(1, 2, 3)'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-ktype-argument/Probe.kt', 'inline fun <reified T> isA(value: Any?): Boolean = value is T'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/reified-ktype-argument/Consumer.scala', '    println(isA[String]("x"))'],
     ['kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures/generic-vc-top-level-defaults/Box.kt', '@JvmInline'],
@@ -421,7 +421,7 @@ test('the feature titles carry no rule above them', { skip }, () => {
 
 test('the matrix names the 3.3 and 3.9 legs as LTS lines and explains the 3.3 one', { skip }, () => {
   const text = /<table class="vmatrix[\s\S]*?<\/table>/.exec(html())[0];
-  assert.ok(text.includes('3.3 LTS') && text.includes('3.9 LTS') && !text.includes('TASTy floor'));
+  assert.ok(text.includes('3.3 LTS') && text.includes('3.9 LTS') && !text.includes('3.10 LTS') && !text.includes('TASTy floor'));
   assert.match(text, /title="The oldest Scala 3 line Kettle targets\. This leg checks that scalac 3\.3 accepts the TASTy output\."/);
 });
 

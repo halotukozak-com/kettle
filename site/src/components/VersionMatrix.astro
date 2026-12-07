@@ -26,7 +26,8 @@ const newest = await newestRelease();
 
 function heading(leg) {
   if (leg.leg === 'next') return { name: 'next', version: newest };
-  return { name: `${/^\d+\.\d+/.exec(leg.label)[0]} LTS`, version: leg.label };
+  const line = /^\d+\.\d+/.exec(leg.label)[0];
+  return { name: leg.role.includes('LTS') ? `${line} LTS` : line, version: leg.label };
 }
 
 function cell(line, leg) {

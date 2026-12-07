@@ -48,10 +48,11 @@ class SuspendFlowBridgeTest:
         ()
       }
     val future = Future.fromSuspend[Unit]:
-      flowOf(1, 2, 3).onEach(suspend: (v: Int) =>
-        seen += v
-        ()
-      ).collect(collector)
+      flowOf(1, 2, 3)
+        .onEach(suspend: (v: Int) =>
+          seen += v
+          ())
+        .collect(collector)
     Await.result(future, 5.seconds)
     assertEquals(List(1, 2, 3), seen.toList)
     assertEquals(List(1, 2, 3), received.toList)

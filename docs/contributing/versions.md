@@ -32,8 +32,8 @@ Do not copy version numbers into prose or build scripts; refer to the property n
 - Kettle's own modules always build with `kettleKotlinVersion`.
 - `kettle-compiler-plugin` runs the same `src/test/kotlin` suite once per Kotlin line, selected by task name, never by a
   `-P` flag: `test` runs the current line, `testKt19` to `testKt24` run each frozen line. One
-  `registerKotlinLineTestTask(...)` helper in `kettle-compiler-plugin/build.gradle.kts` defines all of them, with each
-  line's own compat source directories and kctfork version.
+  `registerKotlinLineTestTask(...)` helper in `kettle-compiler-plugin/build.gradle.kts` defines all of them. Lines 2.0 to
+  2.4 run the one published jar; only 1.9 builds its own `mainKt19`, because the shared code does not load there.
 - `kettle-testkit` compiles one fixture tree with each line's real `kotlinc` (`skewFixtureKt19Jar` to
   `skewFixtureKt25Jar`, the last being the current line), then compiles and runs Scala 3 against each jar.
 - Every Scala leg runs `./gradlew build`, which includes `:kettle-testkit:test`, so each fixture line is crossed with
@@ -52,6 +52,23 @@ Do not copy version numbers into prose or build scripts; refer to the property n
 | `OTHER` | not supported: an environment gap, such as a compiler flag the harness does not pass |
 | `CEILING` | not supported: a measured upper limit of the line or tooling |
 | `FIXTURE-CLASSPATH` | neither: a test-harness classpath matter |
+
+## One plugin jar for several Kotlin lines
+
+The shared code is compiled once, against the current line, and reaches the compiler's version-dependent API only through
+the `KettleCompat` interface (`src/main/.../plugin/compat`). Each implementation is compiled against the compiler of the
+line it serves, and `KettleCompats` picks the one with the highest `minVersion` the running compiler reaches.
+
+| Implementation | Source | `minVersion` | Serves |
+|---|---|---|---|
+| `K20Compat` | `src/compatK20` | 2.0.0 | 2.0 to 2.3 |
+| `K24Compat` | `src/compatK24` | 2.4.0 | 2.4 |
+| `CurrentCompat` | `src/main/.../compat` | 2.5.0 | 2.5 and newer |
+
+The factories are listed in `META-INF/services/halotukozak.kettle.plugin.compat.KettleCompat$Factory`. A Kotlin line that
+breaks the shared code at run time (`NoSuchMethodError` from inside the plugin) needs a new band or a new method on
+`KettleCompat`. After bumping `kettleKotlinVersion`, run `testKt20` to `testKt24` too. Line 1.9 keeps the seam
+directories `compatPre22`, `compatKt19`, `compatIrTypeLegacy` and `compatPluginIdDirect`.
 
 ## The Scala legs
 

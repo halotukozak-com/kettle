@@ -153,7 +153,7 @@ internal class IrModuleExtractor {
 
                 is IrFunction if declaration.isExpect ->
                     declaration
-                        .regularParameters()
+                        .regularParameters
                         .filter { it.defaultValue != null }
                         .mapTo(keys) { it.parameterKey(declaration) }
 
@@ -165,7 +165,7 @@ internal class IrModuleExtractor {
 
     private fun IrValueParameter.parameterKey(function: IrFunction): ParameterKey = ParameterKey(
         owner = function.fqNameWhenAvailable?.asString().orEmpty(),
-        parameterTypes = function.regularParameters().map { it.type.toKotlin() },
+        parameterTypes = function.regularParameters.map { it.type.toKotlin() },
         name = name.asString(),
     )
 
@@ -342,7 +342,7 @@ internal class IrModuleExtractor {
                             function.copy(
                                 jvmOwnerInternalName = classInternalName,
                                 hasDispatchableTwin = function.hasDispatchableTwin &&
-                                    !(irClass.isPlainObject && it.hasJvmStatic()),
+                                    !(irClass.isPlainObject && it.hasJvmStatic),
                             )
                         }.toList() +
                         extractedProperties.flatMap { (_, extraction) ->
@@ -393,7 +393,7 @@ internal class IrModuleExtractor {
         // Extracted for every class, not just data classes — sealed subtypes need primary-constructor
         // parameters too, and a non-data class's parameters are otherwise unreachable.
         val declaredCtorParams = irClass.primaryConstructor
-            ?.regularParameters()
+            ?.regularParameters
             ?.asSequence()
             ?.map { it.toKotlin() }
             ?.toList()
@@ -410,7 +410,7 @@ internal class IrModuleExtractor {
         // synthesized from OUTER_BASE_NAME exactly as receiverName() does from RECEIVER_BASE_NAME.
         val outerParam = ifOrNull(irClass.isInner) {
             irClass.primaryConstructor
-                ?.dispatchReceiver()
+                ?.dispatchReceiver
                 ?.let { dispatch ->
                     KValueParam(
                         name = freshName(OUTER_BASE_NAME, declaredCtorParams.map { it.name }),
@@ -430,7 +430,7 @@ internal class IrModuleExtractor {
             .filter { !it.isPrimary }
             .map { ctor ->
                 KSecondaryConstructor(
-                    params = ctor.regularParameters().map { it.toKotlin() },
+                    params = ctor.regularParameters.map { it.toKotlin() },
                     location = ctor.locationIn(file),
                     visibility = ctor.visibility.toKVisibility(),
                 )
@@ -457,12 +457,12 @@ internal class IrModuleExtractor {
         file: IrFile,
         ownerIsValueClass: Boolean = false,
     ): KFunctionDecl {
-        val regular = function.regularParameters()
-        val receiver = function.extensionReceiver()
+        val regular = function.regularParameters
+        val receiver = function.extensionReceiver
         // Kotlin context parameters (`context(name: Type)`) are represented here, like the ExtensionReceiver
         // above. The raw IR name is used DIRECTLY -- ContextParameterIrProbeTest verified it is already a legal identifier (e.g.
         // "logger"), so no receiverName()-style synthesis is needed.
-        val contextParams = function.contextParameters()
+        val contextParams = function.contextParameters
         val returnType = function.returnType.toKotlin().markedIfBoxedOverrideOf(function)
         return KFunctionDecl(
             name = NES(function.name.asString()),
@@ -485,7 +485,7 @@ internal class IrModuleExtractor {
             location = function.locationIn(file),
             isOperator = function.isOperator,
             isSuspend = function.isSuspend,
-            jvmMethodName = function.jvmNameAnnotation()?.takeIf { it != function.name.asString() }?.toNonEmptyOrNull(),
+            jvmMethodName = function.jvmNameAnnotation?.takeIf { it != function.name.asString() }?.toNonEmptyOrNull(),
             // Only a value class's own member can compile static-only (measured: an ordinary interface
             // override or an Any member like equals/hashCode/toString always has a real instance twin) --
             // every other function keeps the default `true` unconditionally.
@@ -553,7 +553,7 @@ internal class IrModuleExtractor {
 
     private fun extractExtensionAccessors(property: IrProperty, file: IrFile): List<KFunctionDecl> {
         val getter = property.getter ?: return []
-        val receiver = getter.extensionReceiver() ?: return []
+        val receiver = getter.extensionReceiver ?: return []
         val setter = property.setter
         val name = property.name.asString()
         return extensionPropertyAccessors(
@@ -561,8 +561,8 @@ internal class IrModuleExtractor {
             receiver = KValueParam(name = receiverName(receiver, []), type = receiver.type.toKotlin()),
             typeParameters = getter.typeParameters.map { it.toKotlin() },
             type = getter.returnType.toKotlin(),
-            getterJvmName = (getter.jvmNameAnnotation() ?: JvmAbi.getterName(name)).toNonEmpty(),
-            setterJvmName = setter?.let { (it.jvmNameAnnotation() ?: JvmAbi.setterName(name)).toNonEmpty() },
+            getterJvmName = (getter.jvmNameAnnotation ?: JvmAbi.getterName(name)).toNonEmpty(),
+            setterJvmName = setter?.let { (it.jvmNameAnnotation ?: JvmAbi.setterName(name)).toNonEmpty() },
             isAbstract = property.modality == Modality.ABSTRACT,
             visibility = property.visibility.toKVisibility(),
             location = property.locationIn(file),
@@ -577,7 +577,7 @@ internal class IrModuleExtractor {
         return KPropertyDecl(
             name = NES(property.name.asString()),
             type = type.toKotlin().let {
-                if (property.origin == IrDeclarationOrigin.DELEGATED_MEMBER) {
+                if (property.origin.isDelegatedMember) {
                     it.markedIfBoxedOverrideOf(property.getter)
                 } else {
                     it
@@ -613,17 +613,12 @@ internal class IrModuleExtractor {
         if (startOffset < 0) 0 else file.fileEntry.getLineNumber(startOffset) + 1,
     )
 
-    private fun IrProperty.hasExtensionReceiver(): Boolean = (getter ?: setter)?.extensionReceiver() != null
-
-    /** The name given by `@kotlin.jvm.JvmName` on this function, or null when it carries none. */
-    private fun IrSimpleFunction.jvmNameAnnotation(): String? = annotations
-        .firstOrNull { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
-        ?.firstConstantString()
+    private fun IrProperty.hasExtensionReceiver(): Boolean = (getter ?: setter)?.extensionReceiver != null
 
     private val IrClass.isPlainObject: Boolean get() = kind == ClassKind.OBJECT && !isCompanion
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
-    private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic() || getter?.hasJvmStatic() == true
+    private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic || getter?.hasJvmStatic == true
 
     /**
      * A Kotlin PROPERTY may itself declare context parameters (`context(l: Logger) val summary: String`).
@@ -632,7 +627,7 @@ internal class IrModuleExtractor {
      * NoSuchMethodError waiting to happen. Context parameters are only handled for functions; a contextual
      * property is skipped here.
      */
-    private fun IrProperty.hasContextParameters(): Boolean = getter?.contextParameters().orEmpty().isNotEmpty()
+    private fun IrProperty.hasContextParameters(): Boolean = getter?.contextParameters.orEmpty().isNotEmpty()
 
     /**
      * Excludes compiler-generated members this extractor does not model: fake overrides (a member
@@ -748,7 +743,7 @@ internal class IrModuleExtractor {
                 return@DeepRecursiveFunction KTypeRef.suspendFunction(
                     parameterTypes = typeArguments.dropLast(1),
                     returnType = typeArguments.last(),
-                    isNullable = isNullable(),
+                    isNullable = isNullable,
                 )
             }
             return@DeepRecursiveFunction KTypeRef(
@@ -757,7 +752,7 @@ internal class IrModuleExtractor {
                 typeArguments = typeArguments,
                 isTypeParameterRef = false,
                 inEmptyPackage = ownPackage == null,
-                isNullable = isNullable(),
+                isNullable = isNullable,
                 isInterface = classSymbol.owner.kind == ClassKind.INTERFACE,
                 isValueClass = classSymbol.owner.isValue,
                 isObject = classSymbol.owner.kind == ClassKind.OBJECT && !classSymbol.owner.isCompanion,
@@ -769,7 +764,7 @@ internal class IrModuleExtractor {
                 // value class recurses once and is then rejected by the mapper's allowlist.
                 valueClassUnderlying = ifOrNull(classSymbol.owner.isValue) {
                     classSymbol.owner.primaryConstructor
-                        ?.regularParameters()
+                        ?.regularParameters
                         ?.singleOrNull()
                         ?.type
                         ?.let { callRecursive(it) }

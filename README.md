@@ -90,10 +90,11 @@ Scala 3, `NonZeroArity.scala`:
 ```scala
 println(Await.result(Future.fromSuspend(triple(7)), Duration.Inf))
 
-flowOf(1, 2, 3).onEach(suspend: (v: Int) =>
-  seen += v
-  ()
-).collect(collector)
+flowOf(1, 2, 3)
+  .onEach(suspend: (v: Int) =>
+    seen += v
+    ())
+  .collect(collector)
 ```
 
 ```text

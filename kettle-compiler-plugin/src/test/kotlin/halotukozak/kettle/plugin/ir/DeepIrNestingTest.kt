@@ -44,7 +44,7 @@ class DeepIrNestingTest {
             .declarations
             .filterIsInstance<IrSimpleFunction>()
             .single { it.name.asString() == "probe" }
-        val parameter = probe.regularParameters().single()
+        val parameter = probe.regularParameters.single()
         val innermost = (parameter.type as IrSimpleType)
             .arguments
             .single()

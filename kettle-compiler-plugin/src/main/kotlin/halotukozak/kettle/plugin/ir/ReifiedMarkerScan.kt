@@ -6,7 +6,6 @@ import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
-import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithVisibility
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -176,7 +175,7 @@ private class ReifiedUseScan(
      */
     private val IrCall.isPlainTailCall: Boolean
         get() = this in tailCalls && !symbol.owner.isInline &&
-            argumentsByParameter().none { (_, argument) -> argument == null } &&
+            argumentsByParameter.none { (_, argument) -> argument == null } &&
             !type.isNothing() && type.classOrNull?.owner?.isValue != true
 
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
@@ -201,7 +200,7 @@ private class ReifiedUseScan(
     override fun visitCall(expression: IrCall): IrExpression {
         val callee = expression.symbol.owner
         when {
-            callee.kotlinFqName == TYPE_OF -> expression.firstTypeArgument()?.let { addTypeOf(it.reifiedMentions()) }
+            callee.kotlinFqName == TYPE_OF -> expression.firstTypeArgument?.let { addTypeOf(it.reifiedMentions()) }
             callee.hasReifiedTypeParameter && clonedScope is IrClass -> markReifiedCallee(true)
             callee.hasReifiedTypeParameter -> followDelegation(expression, callee)
         }
@@ -276,11 +275,11 @@ private class ReifiedUseScan(
     override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement {
         if (clonedScope != null) {
             val local = declaration.parent !is IrClass &&
-                declaration.origin != IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA
+                !declaration.origin.isLocalFunctionForLambda
             val ownSuspendLambda = declaration.isSuspend && declaration == clonedScope
             markUnclassifiable(
                 local || (declaration.isSuspend && !ownSuspendLambda) ||
-                    declaration.regularParameters().any { it.defaultValue != null },
+                    declaration.regularParameters.any { it.defaultValue != null },
             )
         }
         return super.visitSimpleFunction(declaration)
@@ -316,14 +315,14 @@ private class ReifiedUseScan(
 
     private fun IrCall.inlinedLambdaArguments(): List<IrFunctionExpression> {
         if (!symbol.owner.isInline) return emptyList()
-        return argumentsByParameter().mapNotNull { (parameter, argument) ->
+        return argumentsByParameter.mapNotNull { (parameter, argument) ->
             (argument as? IrFunctionExpression)?.takeUnless { parameter.isNoinline || parameter.isCrossinline }
         }
     }
 
     private fun IrCall.crossinlineLambdaArguments(): List<IrFunctionExpression> {
         if (!symbol.owner.isInline) return emptyList()
-        return argumentsByParameter().mapNotNull { (parameter, argument) ->
+        return argumentsByParameter.mapNotNull { (parameter, argument) ->
             (argument as? IrFunctionExpression)?.takeIf { parameter.isCrossinline }
         }
     }
@@ -356,7 +355,7 @@ private class ReifiedUseScan(
     /** The callee's reified parameters whose type argument mentions one of this scan's reified parameters. */
     private fun IrCall.boundReifiedArguments(callee: IrSimpleFunction): Map<IrTypeParameterSymbol, IrType> =
         callee.typeParameters
-            .zip(typeArgumentList())
+            .zip(typeArgumentList)
             .mapNotNull { (parameter, argument) ->
                 argument?.takeIf { parameter.isReified && it.mentionsReified }?.let { parameter.symbol to it }
             }.toMap()
