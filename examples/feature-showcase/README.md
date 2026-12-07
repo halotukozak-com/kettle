@@ -28,7 +28,7 @@ The supported and unsupported lists are in [`docs/guide/features.md`](../../docs
 
 ## Prerequisites
 
-A JDK (21 recommended) and [scala-cli](https://scala-cli.virtuslab.org/install) on `PATH`. `kotlin-lib` has its own
+A JDK (25 recommended) and [scala-cli](https://scala-cli.virtuslab.org/install) on `PATH`. `kotlin-lib` has its own
 Gradle wrapper.
 
 ## Run it

@@ -25,7 +25,7 @@ import java.nio.file.Path
  * and proves:
  *  - the derived MRJAR assembles with zero front-end diagnostics and zero runtime-backing skips;
  *  - a real Scala 3 consumer compiles `-Werror` and a real JVM EXECUTES `Coupon("SAVE10").codeLength()` to
- *    `6`, both matrix legs, run strictly sequentially -- on this project's JDK 21 toolchain the
+ *    `6`, both matrix legs, run strictly sequentially -- on this project's JDK 25 toolchain the
  *    `META-INF/versions/9/` copy (NOT the base) is the one a real JVM resolves (JEP 238), so this execution
  *    naturally exercises the versioned copy and proves it is correctly TASTY-attributed;
  *  - reading the FINAL derived jar's real ZIP bytes (not the work dir), BOTH `kettle/mrjar/Coupon.class`

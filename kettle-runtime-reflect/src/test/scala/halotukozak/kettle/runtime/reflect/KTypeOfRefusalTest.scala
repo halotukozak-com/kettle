@@ -39,37 +39,6 @@ class KTypeOfRefusalTest:
   private def kotlinRow(rows: java.util.Map[String, KType], name: String): KType = rows.get(name)
 
   @Test
-  def `Scala-only types name themselves in the macro message`(): Unit =
-    refusedWith(
-      "KTypeOf.kTypeOf[scala.Option[String]]",
-      "KTypeOf: Scala-only type scala.Option has no Kotlin counterpart",
-    )
-    refusedWith("KTypeOf.kTypeOf[(Int, String)]", "KTypeOf: Scala-only type scala.Tuple2 has no Kotlin counterpart")
-    refusedWith("KTypeOf.kTypeOf[Unit]", "KTypeOf: Scala-only type scala.Unit has no Kotlin counterpart")
-    refusedWith("KTypeOf.kTypeOf[Nothing]", "KTypeOf: Scala-only type scala.Nothing has no Kotlin counterpart")
-    refusedWith("KTypeOf.kTypeOf[Null]", "KTypeOf: Scala-only type scala.Null has no Kotlin counterpart")
-    refusedWith("KTypeOf.kTypeOf[AnyVal]", "KTypeOf: Scala-only type scala.AnyVal has no Kotlin counterpart")
-    refusedWith("KTypeOf.kTypeOf[Matchable]", "KTypeOf: Scala-only type scala.Matchable has no Kotlin counterpart")
-    refusedWith(
-      "KTypeOf.kTypeOf[Either[String, Int]]",
-      "KTypeOf: Scala-only type scala.util.Either has no Kotlin counterpart",
-    )
-    refusedWith(
-      "KTypeOf.kTypeOf[scala.collection.immutable.List[String]]",
-      "KTypeOf: Scala-only type scala.collection.immutable.List has no Kotlin counterpart",
-    )
-    refusedWith(
-      "KTypeOf.kTypeOf[scala.collection.immutable.Map[String, Int]]",
-      "KTypeOf: Scala-only type scala.collection.immutable.Map has no Kotlin counterpart",
-    )
-    refusedWith("KTypeOf.kTypeOf[Int => String]", "KTypeOf: Scala-only type scala.Function1 has no Kotlin counterpart")
-    refusedWith("KTypeOf.kTypeOf[() => Int]", "KTypeOf: Scala-only type scala.Function0 has no Kotlin counterpart")
-
-  @Test
-  def `Scala-only types are refused by plain summon as a missing given naming the type`(): Unit =
-    refusedByImplicitSearch("summon[KTypeOf[scala.Option[String]]]", "Option[String]")
-
-  @Test
   def `unions other than a nullable type are refused`(): Unit =
     refusedWith("KTypeOf.kTypeOf[String | Int]", "KTypeOf: union scala.Predef.String | scala.Int has no Kotlin type")
     refusedWith("KTypeOf.kTypeOf[User | Null | Int]", "KTypeOf: union")
@@ -100,6 +69,18 @@ class KTypeOfRefusalTest:
   @Test
   def `a higher-kinded type is forwarded when the applied type has its own given`(): Unit =
     assertEquals(kotlinRow(KTypeMatrixFixtureKt.collectionRows(), "List[User]"), forwardedHigherKinded[JList])
+
+  @Test
+  def `Scala bottom, top and unit types map to the class a value of that type has`(): Unit =
+    assertEquals(classType(classOf[scala.runtime.Nothing$]), of[Nothing])
+    assertEquals(classType(classOf[scala.runtime.Null$]), of[Null])
+    assertEquals(classType(classOf[Object]), of[AnyVal])
+    assertEquals(classType(classOf[Object]), of[Matchable])
+    assertEquals(classType(classOf[scala.runtime.BoxedUnit]), of[Unit])
+    assertEquals(
+      Reflection.typeOf(classOf[JList[?]], KTypeProjection.Companion.invariant(classType(classOf[scala.runtime.BoxedUnit]))),
+      of[JList[Unit]],
+    )
 
   @Test
   def `Scala-defined classes map to their own class`(): Unit =

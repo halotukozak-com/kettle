@@ -60,19 +60,15 @@ object KTypeOf:
       defn.DoubleClass,
       defn.FloatClass,
     )
-    val scalaTypesWithKotlinCounterpart = scalaPrimitives ++ Set(defn.ArrayClass, defn.AnyClass, defn.ObjectClass)
+    // Unit is void only as a return type; as a type argument it is the boxed unit, which is the class a value has.
+    val boxedUnit = Symbol.requiredClass("scala.runtime.BoxedUnit")
 
     def classLiteral(tpe: TypeRepr): Expr[Class[?]] =
       val erased = tpe match
         case AppliedType(constructor, _) if constructor.typeSymbol != defn.ArrayClass => constructor
+        case unit if unit.dealias.typeSymbol == defn.UnitClass => boxedUnit.typeRef
         case _ => tpe
       Literal(ClassOfConstant(erased)).asExprOf[Class[?]]
-
-    def requireKotlinCounterpart(tpe: TypeRepr): Unit =
-      val symbol = tpe.dealias.typeSymbol
-      val name = symbol.fullName
-      if name.startsWith("scala.") && !scalaTypesWithKotlinCounterpart(symbol) then
-        report.errorAndAbort(s"KTypeOf: Scala-only type $name has no Kotlin counterpart")
 
     def projection(argument: TypeRepr): Expr[KTypeProjection] = argument match
       case TypeBounds(low, high) if low =:= nothingType && high =:= anyType => '{ star }
@@ -95,7 +91,6 @@ object KTypeOf:
           if constructor.typeSymbol == defn.ArrayClass && scalaPrimitives(element.dealias.typeSymbol) =>
         build(classLiteral(primitiveArray), Nil, isNullable)
       case applied @ AppliedType(constructor, arguments) =>
-        requireKotlinCounterpart(constructor)
         build(classLiteral(applied), arguments.map(projection), isNullable)
       case abstractTpe if abstractTpe.typeSymbol.isTypeParam || abstractTpe.typeSymbol.isAbstractType =>
         abstractTpe.asType match
@@ -106,7 +101,6 @@ object KTypeOf:
 
             if isNullable then '{ nullable($evidence) } else '{ $evidence: KType }
       case other =>
-        requireKotlinCounterpart(other)
         build(classLiteral(other), Nil, isNullable)
     }
 

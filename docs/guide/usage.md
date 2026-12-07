@@ -13,7 +13,7 @@ Calling a derived `suspend` function, or a reified function that takes `KTypeOf`
 
 ## Requirements
 
-Scala 3.3 or newer, and Kotlin jars built with Kotlin 1.9 or newer. The author-side plugin needs Kotlin 2.0 or newer.
+Java 17 or newer, Scala 3.3 or newer, and Kotlin jars built with Kotlin 1.9 or newer. The author-side plugin needs Kotlin 2.0 or newer.
 
 ## Gradle, author-side
 

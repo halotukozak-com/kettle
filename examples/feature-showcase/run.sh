@@ -10,7 +10,7 @@
 #
 # SHOWCASE_MAIN, when set, replaces the Scala file that is run (site/scripts/record-showcase-output.mjs uses it).
 #
-# Requires: a JDK (21 recommended), and scala-cli on PATH (https://scala-cli.virtuslab.org/install).
+# Requires: a JDK (25 recommended), and scala-cli on PATH (https://scala-cli.virtuslab.org/install).
 # No local Scala/Kotlin toolchain installation is otherwise needed -- kotlin-lib carries its own Gradle
 # wrapper, and scala-cli resolves the Scala 3 compiler and kotlin-stdlib itself.
 set -euo pipefail

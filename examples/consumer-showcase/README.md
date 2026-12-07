@@ -38,7 +38,7 @@ unmanaged jar, so the sbt plugin does not rewrite it.
 
 ## Prerequisites
 
-A JDK (21 recommended) and `sbt` on `PATH`. No Kotlin toolchain is needed.
+A JDK (25 recommended) and `sbt` on `PATH`. No Kotlin toolchain is needed.
 
 ## Run it
 

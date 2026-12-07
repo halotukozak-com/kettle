@@ -8,7 +8,7 @@
 #      substitutes Kettle-derived jars on BOTH classpaths via the one plugin line, compiles Main.scala
 #      with a real scalac, and executes it on a real forked JVM.
 #
-# Requires: a JDK (21 recommended) and `sbt` on PATH. No Kotlin toolchain is invoked anywhere -- unlike
+# Requires: a JDK (25 recommended) and `sbt` on PATH. No Kotlin toolchain is invoked anywhere -- unlike
 # feature-showcase, this example has NO kotlin-lib module: every Kotlin dependency here is
 # an ordinary, already-published jar Kettle has never seen before.
 set -euo pipefail

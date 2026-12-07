@@ -13,6 +13,7 @@ import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.paths.shouldBeADirectory
 import io.kotest.matchers.paths.shouldBeAFile
+import io.kotest.matchers.string.shouldContain
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -65,6 +66,8 @@ class ArrowTransformAcceptanceTest {
             .build()
 
         result shouldHaveSucceeded ":compileScala"
+        // Arrow declares suspend functions and this project does not depend on kettle-runtime.
+        result.output shouldContain "Add com.halotukozak:kettle-runtime:"
 
         val resolved = KettleConsumerSampleProject.resolvedRuntimeClasspathDir(projectDir)
         val files = Files.list(resolved).use { it.sorted().toList() }

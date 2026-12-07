@@ -230,7 +230,10 @@ subprojects {
         }
     }
     tasks.withType<ScalaCompile>().configureEach {
-        scalaCompileOptions.additionalParameters = (scalaCompileOptions.additionalParameters ?: emptyList()) + "-Werror"
+        // scalac emits the class version of the JDK it runs on unless told otherwise, which would make the Scala
+        // modules (kettle-runtime, kettle-runtime-reflect) need Java 25; the Kotlin and Java ones target 17.
+        scalaCompileOptions.additionalParameters =
+            (scalaCompileOptions.additionalParameters ?: emptyList()) + listOf("-Werror", "-release", "17")
     }
 }
 

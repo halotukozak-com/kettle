@@ -24,7 +24,7 @@ Without that artifact the run fails with `NoClassDefFoundError: kotlin/coroutine
 
 ## Prerequisites
 
-A JDK (21 recommended) and `sbt` on `PATH`. No Kotlin toolchain is needed. Keep `scalaVersion` in `build.sbt` equal to
+A JDK (25 recommended) and `sbt` on `PATH`. No Kotlin toolchain is needed. Keep `scalaVersion` in `build.sbt` equal to
 the Scala 3 version `kettle-runtime` is built against.
 
 ## Run it

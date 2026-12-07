@@ -256,9 +256,10 @@ private fun encodedNameForwardDescriptor(def: Scala3DefDef): Descriptor? = nulla
 /**
  * Builds the [RuntimeBackingSpec.ObjectTypeOverload] for [def], an ordinary member of a class or interface whose
  * Scala-visible descriptor names the module class of a Kotlin object (`LX$;`) where the real host member names the
- * object's own class (`LX;`). Null for every other def: a synthesized one, a constructor, a suspend, vararg,
- * reified, value-class or direct-box shape (each has its own backing and its own descriptor rules), and a def whose
- * two descriptors agree. Never throws: a type that has no descriptor drops just this one entry.
+ * object's own class (`LX;`), or whose type parameter erases to a different bound in Scala than in kotlinc
+ * ([halotukozak.kettle.model.scala3.Scala3TypeParam.scalaErasure]). Null for every other def: a synthesized one,
+ * a constructor, a suspend, vararg, reified, value-class or direct-box shape (each has its own backing and its own
+ * descriptor rules), and a def whose two descriptors agree. Never throws: a type that has no descriptor drops just this one entry.
  */
 internal fun buildObjectTypeOverload(def: Scala3DefDef): RuntimeBackingSpec.ObjectTypeOverload? = nullable {
     assume(def.synthesis == null && def.name != CONSTRUCTOR_NAME && def.suspendClause == null)
@@ -267,7 +268,10 @@ internal fun buildObjectTypeOverload(def: Scala3DefDef): RuntimeBackingSpec.Obje
     assume(!def.directBridgeReturn && def.directBridgeParamIndices.isEmpty() && !def.directBridgeReceiver)
     val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
     assume(descriptors.varargElementInternalName == null)
-    assume(ObjectTypeOverloadRuntimeBacking.objectPositions(descriptors.facade, descriptors.host).isNotEmpty())
+    assume(
+        ObjectTypeOverloadRuntimeBacking.objectPositions(descriptors.facade, descriptors.host).isNotEmpty() ||
+            def.typeParams.any { it.scalaErasure != null },
+    )
     RuntimeBackingSpec.ObjectTypeOverload(
         name = scalaJvmName(def.name),
         descriptor = descriptors.facade,

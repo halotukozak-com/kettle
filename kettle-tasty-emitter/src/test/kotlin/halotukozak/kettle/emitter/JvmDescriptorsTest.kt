@@ -418,8 +418,15 @@ class JvmDescriptorsTest {
             .single { it.name == NES("pick") }
         val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
         descriptors?.host shouldEqual Descriptor(expected)
-        withClue("no vararg in this shape -- facade must equal host") {
-            descriptors?.facade shouldEqual descriptors?.host
+        val erasure = def.typeParams.single().scalaErasure
+        if (erasure == null) {
+            withClue("no vararg and one erasure in this shape -- facade must equal host") {
+                descriptors?.facade shouldEqual descriptors?.host
+            }
+        } else {
+            // Scala erases the intersection to the lexicographically smallest interface, kotlinc to the first.
+            val internalName = JvmDescriptors.descriptorOf(erasure).toString()
+            descriptors?.facade shouldEqual Descriptor("($internalName)$internalName")
         }
     }
 
