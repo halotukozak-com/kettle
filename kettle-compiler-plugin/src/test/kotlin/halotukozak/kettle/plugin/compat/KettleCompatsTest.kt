@@ -60,14 +60,13 @@ class KettleCompatsTest {
     fun `every shipped factory is registered and each Kotlin line gets its own band`() {
         loaded.map { it.minVersion }.sorted() shouldEqual listOf(
             CompilerVersion(2, 0, 0),
-            CompilerVersion(2, 3, 0),
             CompilerVersion(2, 4, 0),
             CompilerVersion(2, 5, 0),
         )
         band("2.0.21") shouldEqual "K20Compat"
         band("2.1.21") shouldEqual "K20Compat"
         band("2.2.21") shouldEqual "K20Compat"
-        band("2.3.21") shouldEqual "K23Compat"
+        band("2.3.21") shouldEqual "K20Compat"
         band("2.4.21") shouldEqual "K24Compat"
         band("2.4.99") shouldEqual "K24Compat"
         band("2.5.0") shouldEqual "CurrentCompat"

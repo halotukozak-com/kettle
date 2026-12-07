@@ -18,7 +18,7 @@ public data class CompilerVersion(
 
         /** `2.3.21`, `2.5.0-Beta2` and `2.4.20-dev-1234` read as their release numbers; anything else is `null`. */
         public fun parse(text: String): CompilerVersion? =
-            NUMBERS.find(text.trim())?.destructured?.let { (major, minor, patch) ->
+            NUMBERS.find(text.trim())?.destructured?.let { [major, minor, patch] ->
                 CompilerVersion(major.toInt(), minor.toInt(), patch.ifEmpty { "0" }.toInt())
             }
     }

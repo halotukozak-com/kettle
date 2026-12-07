@@ -6,7 +6,9 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.isNullable as irIsNullable
 
 // 1.9.x-2.0.x: isNullable lives in org.jetbrains.kotlin.ir.types.
-internal fun IrType.isNullable(): Boolean = irIsNullable()
+internal val IrType.isNullable: Boolean
+    get() = irIsNullable()
 
 // 1.9.x-2.0.x: IrConst is generic.
-internal fun IrConstructorCall.firstConstantString(): String? = (getValueArgument(0) as? IrConst<*>)?.value as? String
+internal val IrConstructorCall.firstConstantString: String?
+    get() = (getValueArgument(0) as? IrConst<*>)?.value as? String
