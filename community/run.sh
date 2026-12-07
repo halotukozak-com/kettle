@@ -22,7 +22,7 @@ prop() { sed -n "s/^$1=//p" "$dir/library.properties"; }
 
 [ -d "$repo" ] || { echo "Kettle is not published to $repo" >&2; exit 2; }
 
-kotlin="$(sed -n 's/^kettleKotlinVersion=//p' "$root/gradle.properties")"
+kotlin="$(prop kotlinVersion)"
 scala="$(sed -n 's/^kettleScalaLatestVersion=//p' "$root/gradle.properties")"
 
 rm -rf "$work"
@@ -33,13 +33,12 @@ release="$(git ls-remote --tags --refs --sort=-v:refname "$(prop repository)" \
 [ -n "$release" ] || { echo "== $library: no release tag matches $(prop releaseTagPattern)" >&2; exit 1; }
 echo "== $library: building release $release"
 git clone --quiet --depth 1 --branch "$release" "$(prop repository)" "$work/src"
-"$dir/prepare.sh" "$work/src" "$(printf 'file://%s' "$repo")" "$kotlin"
+"$dir/prepare.sh" "$work/src" "$(printf 'file://%s' "$repo")"
 
 (
   cd "$work/src"
-  versionProperty="$(prop kotlinVersionProperty)"
   ./gradlew --no-scan --no-build-cache --no-configuration-cache --console=plain \
-    ${versionProperty:+"-P$versionProperty=$kotlin"} $(prop gradleArgs) "$(prop project):jvmJar"
+    "$(prop project):jvmJar"
 ) 2>&1 | tee "$work/build.log"
 
 diagnostics="$(grep '^Kettle:' "$work/build.log" | grep -v '^Kettle: attributed' || true)"
