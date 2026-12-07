@@ -21,10 +21,6 @@ plugins {
     kotlin("jvm") version "2.4.0"
     id("com.halotukozak.kettle") version "1.0.0"
 }
-
-kotlin {
-    jvmToolchain(21)
-}
 ```
 
 There is no other configuration. Every JVM Kotlin compilation in the project now also emits a `.tasty` file next to each `.class` file, and a post-compile task patches the class files with the attributes scalac's TASTy loader needs. `./gradlew jar` produces a jar a Scala 3 project can depend on directly, with no plugin on the consumer's side: the TASTy is in the jar you publish.
@@ -40,14 +36,6 @@ plugins {
     id("com.halotukozak.kettle.consumer") version "1.0.0"
 }
 
-repositories {
-    mavenCentral()
-}
-
-java {
-    toolchain { languageVersion.set(JavaLanguageVersion.of(21)) }
-}
-
 scala {
     scalaVersion = "3.9.0"
 }
@@ -56,6 +44,8 @@ dependencies {
     implementation("io.arrow-kt:arrow-core:2.2.3")
 }
 ```
+
+Kettle derives each jar for the Scala version set in `scala { scalaVersion }`.
 
 The plugin registers a Gradle artifact transform on both `compileClasspath` and `runtimeClasspath`. It substitutes a Kettle-derived jar, carrying TASTy, for every jar that has Kotlin `@Metadata` and is not itself a Kotlin runtime jar (`kotlin-stdlib` and friends pass through). `./gradlew compileScala` and normal execution just work, and derived jars are cached in Gradle's transform cache, keyed on the jar content, the Kettle version and the Scala version. In a project that never applies `scala` the plugin does nothing, so it is safe in a multi-module build where only some subprojects are Scala.
 
