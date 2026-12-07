@@ -6,9 +6,10 @@ if (mirror) {
     beforeSettings { settings ->
         settings.pluginManagement.repositories {
             maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(com\\.halotukozak|com\\.example)(\\..*)?') } }
-            // declaring any plugin repository drops the implicit portal; buildSrc declares none, and a nested test
-            // project declares its own (after its local plugin repo, which the portal must not precede)
-            if (settings.settingsDir.name == 'buildSrc') gradlePluginPortal()
+            // declaring any plugin repository drops the implicit portal; buildSrc and other included builds (build-logic)
+            // declare none, and a nested test project declares its own (after its local plugin repo, which the portal
+            // must not precede)
+            if (settings.gradle.parent != null) gradlePluginPortal()
         }
         settings.dependencyResolutionManagement.repositories { maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(com\\.halotukozak|com\\.example)(\\..*)?') } } }
     }

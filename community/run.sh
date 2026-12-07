@@ -39,7 +39,7 @@ git clone --quiet --depth 1 --branch "$release" "$(prop repository)" "$work/src"
   cd "$work/src"
   versionProperty="$(prop kotlinVersionProperty)"
   ./gradlew --no-scan --no-build-cache --no-configuration-cache --console=plain \
-    ${versionProperty:+"-P$versionProperty=$kotlin"} "$(prop project):jvmJar"
+    ${versionProperty:+"-P$versionProperty=$kotlin"} $(prop gradleArgs) "$(prop project):jvmJar"
 ) 2>&1 | tee "$work/build.log"
 
 diagnostics="$(grep '^Kettle:' "$work/build.log" | grep -v '^Kettle: attributed' || true)"

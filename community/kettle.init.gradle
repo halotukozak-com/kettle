@@ -1,0 +1,12 @@
+// Applies Kettle's Gradle plugin to every Kotlin JVM or multiplatform project of the build it is passed to (-I), so a
+// library needs no edit of its build files. KETTLE_COMMUNITY_REPO is the Maven repository Kettle was published into.
+def repo = System.getenv('KETTLE_COMMUNITY_REPO')
+def version = System.getenv('KETTLE_COMMUNITY_VERSION') ?: '0.1.0-SNAPSHOT'
+
+allprojects { project ->
+    project.buildscript.repositories { maven { url = repo } }
+    project.buildscript.dependencies { classpath "com.halotukozak:kettle-gradle-plugin:$version" }
+    ['org.jetbrains.kotlin.jvm', 'org.jetbrains.kotlin.multiplatform'].each { id ->
+        project.plugins.withId(id) { project.pluginManager.apply('com.halotukozak.kettle') }
+    }
+}
