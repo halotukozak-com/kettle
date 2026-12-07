@@ -1,0 +1,19 @@
+name: sbt, Mill and scala-cli launchers
+description: >-
+  Installs the launchers the external-launcher tests and the showcases run, as /usr/local/bin/sbt, /usr/local/bin/mill and
+  /usr/local/bin/scala-cli. The sbt and Mill versions a test uses come from the project it builds.
+
+runs:
+  using: composite
+  steps:
+    - uses: sbt/setup-sbt@v1
+
+    - shell: bash
+      run: |
+        set -euo pipefail
+        sudo ln -sf "$(command -v sbt)" /usr/local/bin/sbt
+        curl -fsSL -o "$RUNNER_TEMP/mill" https://github.com/com-lihaoyi/mill/releases/download/0.12.5/0.12.5
+        sudo install -m 755 "$RUNNER_TEMP/mill" /usr/local/bin/mill
+        curl -fsSL https://github.com/VirtusLab/scala-cli/releases/download/v1.19.0/scala-cli-x86_64-pc-linux.gz \
+          | gunzip > "$RUNNER_TEMP/scala-cli"
+        sudo install -m 755 "$RUNNER_TEMP/scala-cli" /usr/local/bin/scala-cli
