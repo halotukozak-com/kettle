@@ -45,7 +45,7 @@ class VarargIrProbeTest {
         val param = module
             .allFunctions()
             .named("echo")
-            .regularParameters()
+            .regularParameters
             .single { it.name.asString() == "parts" }
         val elementType = param.varargElementType.shouldNotBeNull()
         // MEASURED against the pinned kotlin-compiler:2.4.0.
@@ -59,7 +59,7 @@ class VarargIrProbeTest {
         val param = module
             .allFunctions()
             .named("echoPairs")
-            .regularParameters()
+            .regularParameters
             .single { it.name.asString() == "pairs" }
         val elementType = param.varargElementType.shouldNotBeNull()
         // MEASURED: kotlin.Pair, not kotlin.Pair<String, Int> -- IrType itself still carries the generic
@@ -75,7 +75,7 @@ class VarargIrProbeTest {
         val param = module
             .allFunctions()
             .named("echoInts")
-            .regularParameters()
+            .regularParameters
             .single { it.name.asString() == "ns" }
         val elementType = param.varargElementType.shouldNotBeNull()
         // MEASURED: the element type IR reports is kotlin.Int -- the parameter's own `type` is the
@@ -91,7 +91,7 @@ class VarargIrProbeTest {
         val param = module
             .allFunctions()
             .named("countArray")
-            .regularParameters()
+            .regularParameters
             .single { it.name.asString() == "parts" }
         param.varargElementType.shouldBeNull()
     }
@@ -102,7 +102,7 @@ class VarargIrProbeTest {
         val param = module
             .allFunctions()
             .named("plain")
-            .regularParameters()
+            .regularParameters
             .single { it.name.asString() == "name" }
         param.varargElementType.shouldBeNull()
     }

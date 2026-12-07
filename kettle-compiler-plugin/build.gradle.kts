@@ -31,11 +31,10 @@ kotlin {
 
 // Older Kotlin lines are served from the same jar. Each band is compiled against the compiler of its own line and holds one
 // KettleCompat implementation (src/main/.../compat); the jar carries all of them and the loader picks one at run time.
-// Bands: K20 serves 2.0 to 2.2, K23 serves 2.3, K24 serves 2.4, and the shared code itself (CurrentCompat) serves 2.5 and
+// Bands: K20 serves 2.0 to 2.3, K24 serves 2.4, and the shared code itself (CurrentCompat) serves 2.5 and
 // newer: from 2.5 an annotation list holds IrAnnotation, a class older compilers do not have.
 val compatBands = mapOf(
     "K20" to "kettleKotlinLine20Version",
-    "K23" to "kettleKotlinLine23Version",
     "K24" to "kettleKotlinLine24Version",
 )
 for ((band, versionProperty) in compatBands) {
@@ -51,8 +50,6 @@ for ((band, versionProperty) in compatBands) {
     kotlin.target.compilations.named(bandName) {
         compileTaskProvider.configure {
             compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
-            // The marker on the old accessors is an opt-in-required error from 2.2 on; it does not exist on 2.0.
-            if (band == "K23") compilerOptions.optIn.add("org.jetbrains.kotlin.DeprecatedForRemovalCompilerApi")
         }
     }
 }
@@ -478,7 +475,7 @@ registerKotlinLineTestTask(
     compatSeamDirs = listOf("compatPre22", "compatIrTypeLegacy", "compatKt19", "compatPluginIdDirect"),
     testOptIns = emptyList(),
 )
-// 2.0 to 2.4 run the one jar: K20 serves 2.0 to 2.2, K23 serves 2.3, the shared code serves 2.4 and newer.
+// 2.0 to 2.4 run the one jar: K20 serves 2.0 to 2.3, K24 serves 2.4, the shared code serves 2.5 and newer.
 registerKotlinLineTestTask(
     line = "20",
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),

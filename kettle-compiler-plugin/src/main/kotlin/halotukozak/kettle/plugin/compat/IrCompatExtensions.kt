@@ -14,30 +14,41 @@ import org.jetbrains.kotlin.ir.types.IrType
 // The IR extractor reads the compiler's IR through these names; each forwards to the KettleCompat implementation for the
 // running compiler.
 
-internal fun IrDeclarationOrigin.isDelegatedMember(): Boolean = KettleCompats.current.isDelegatedMember(this)
+internal val IrDeclarationOrigin.isDelegatedMember: Boolean
+    get() = KettleCompats.current.isDelegatedMember(this)
 
-internal fun IrDeclarationOrigin.isLocalFunctionForLambda(): Boolean =
-    KettleCompats.current.isLocalFunctionForLambda(this)
+internal val IrDeclarationOrigin.isLocalFunctionForLambda: Boolean
+    get() = KettleCompats.current.isLocalFunctionForLambda(this)
 
-internal fun IrFunction.regularParameters(): List<IrValueParameter> = KettleCompats.current.regularParameters(this)
+internal val IrFunction.regularParameters: List<IrValueParameter>
+    get() = KettleCompats.current.regularParameters(this)
 
-internal fun IrFunction.contextParameters(): List<IrValueParameter> = KettleCompats.current.contextParameters(this)
+internal val IrFunction.contextParameters: List<IrValueParameter>
+    get() = KettleCompats.current.contextParameters(this)
 
-internal fun IrFunction.extensionReceiver(): IrValueParameter? = KettleCompats.current.extensionReceiver(this)
+internal val IrFunction.extensionReceiver: IrValueParameter?
+    get() = KettleCompats.current.extensionReceiver(this)
 
-internal fun IrFunction.dispatchReceiver(): IrValueParameter? = KettleCompats.current.dispatchReceiver(this)
+internal val IrFunction.dispatchReceiver: IrValueParameter?
+    get() = KettleCompats.current.dispatchReceiver(this)
 
-internal fun IrCall.argumentsByParameter(): List<Pair<IrValueParameter, IrExpression?>> =
-    KettleCompats.current.argumentsByParameter(this)
+internal val IrCall.argumentsByParameter: List<Pair<IrValueParameter, IrExpression?>>
+    get() = KettleCompats.current.argumentsByParameter(this)
 
-internal fun IrCall.firstTypeArgument(): IrType? = KettleCompats.current.firstTypeArgument(this)
+internal val IrCall.firstTypeArgument: IrType?
+    get() = KettleCompats.current.firstTypeArgument(this)
 
-internal fun IrCall.typeArgumentList(): List<IrType?> = KettleCompats.current.typeArgumentList(this)
+internal val IrCall.typeArgumentList: List<IrType?>
+    get() = KettleCompats.current.typeArgumentList(this)
 
-internal fun IrAnnotationContainer.hasJvmStatic(): Boolean = KettleCompats.current.hasJvmStatic(this)
+internal val IrAnnotationContainer.hasJvmStatic: Boolean
+    get() = KettleCompats.current.hasJvmStatic(this)
 
-internal fun IrType.isNullable(): Boolean = KettleCompats.current.isNullable(this)
+internal val IrType.isNullable: Boolean
+    get() = KettleCompats.current.isNullable(this)
 
-internal fun IrSimpleFunction.jvmNameAnnotation(): String? = KettleCompats.current.jvmNameOf(this)
+internal val IrSimpleFunction.jvmNameAnnotation: String?
+    get() = KettleCompats.current.jvmNameOf(this)
 
-internal fun IrConstructorCall.firstConstantString(): String? = KettleCompats.current.firstConstantString(this)
+internal val IrConstructorCall.firstConstantString: String?
+    get() = KettleCompats.current.firstConstantString(this)
