@@ -93,6 +93,8 @@ Separately, kotlin-stdlib's `sorted` and `maxOf` work only from Scala 3.10.1 ([s
 
 | Construct | State |
 |---|---|
+| Passing a Kotlin `object` from Scala into Kotlin | Compiles, but Kotlin does not see its own instance: `===` is false and a `when` can throw `NoWhenBranchMatchedException` ([#381](https://github.com/halotukozak-com/kettle/issues/381)) |
+| A Scala override of a member that takes a Kotlin `object` | Compiles, but a call from Kotlin throws `AbstractMethodError` ([#380](https://github.com/halotukozak-com/kettle/issues/380)) |
 | Extension property with context parameters | Skipped with a diagnostic |
 | Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` needs a curried method that Kettle does not derive |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |
