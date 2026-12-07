@@ -145,7 +145,7 @@ const head = [
                   <Code code={scala} lang="scala" meta="nocopy" />
                 </div>
                 {result ? (
-                  <RunOutput id={`${name}-run`} lines={result.lines} label="Asserted value" />
+                  <RunOutput id={`${name}-run`} lines={result.lines} prompt={`$ scala-cli run ${scalaName}`} label="Asserted value" />
                 ) : (
                   <RunOutput
                     id={`${name}-run`}
@@ -240,7 +240,7 @@ const head = [
                 <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${file}, ${name}`}>
                   <Code code={code} lang="scala" title={name} meta="nocopy" />
                 </div>
-                <RunOutput id={`${name.replaceAll(' ', '-')}-run`} lines={[result.line]} label="Asserted value" />
+                <RunOutput id={`${name.replaceAll(' ', '-')}-run`} lines={[result.line]} prompt={`$ scala-cli run ${file}`} label="Asserted value" />
               </>
             ))
           }

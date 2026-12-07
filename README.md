@@ -97,6 +97,7 @@ flowOf(1, 2, 3).onEach(suspend: (v: Int) =>
 ```
 
 ```text
+$ scala-cli run NonZeroArity.scala
 21
 ```
 
@@ -120,6 +121,7 @@ println(describe(summon[KTypeOf[java.util.List[String]]]))
 ```
 
 ```text
+$ scala-cli run Consumer.scala
 true
 1 type argument, nullable=false
 ```
@@ -152,6 +154,7 @@ println(Box("e").shout(3))
 ```
 
 ```text
+$ scala-cli run Consumer.scala
 a2
 b1
 c2
@@ -185,6 +188,7 @@ shapes.foreach(shape => println(shape.show))
 ```
 
 ```text
+$ scala-cli run Consumer.scala
 Point(x=3,y=4)
 Circle(radius=1.5)
 Square(side=2.0)
@@ -503,6 +507,7 @@ swapped match
 ```
 
 ```text
+$ scala-cli run EitherSwapConsumer.scala
 99
 ```
 
@@ -516,6 +521,7 @@ grown.toString()
 ```
 
 ```text
+$ scala-cli run GrownListProbe.scala
 [1, 2, 3, 4]
 ```
 
@@ -528,6 +534,7 @@ routes(h1, h2).routes.size()
 ```
 
 ```text
+$ scala-cli run Sc1RoutesVarargProbe.scala
 2
 ```
 
