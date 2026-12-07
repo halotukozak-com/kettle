@@ -9,7 +9,7 @@ One section per build tool that has a working delivery path. The snippets come f
 | Same, from sbt or Mill | sbt, Mill | [sbt](#sbt-consumer-side), [Mill](#mill-consumer-side) |
 | Same, from scala-cli | scala-cli | [scala-cli](#scala-cli) |
 
-Calling a derived `suspend` function, or a reified function that takes `KTypeOf` or `KClassOf`, needs the Kettle runtime on the classpath. No plugin adds it for you; see [Runtime](runtime.md).
+Calling a derived `suspend` function, or a reified function that takes `KTypeOf` or `KClassOf`, needs the Kettle runtime on the classpath. See [Runtime](runtime.md).
 
 ## Gradle, author-side
 
