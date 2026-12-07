@@ -2,7 +2,7 @@ package halotukozak.kettle.sbt
 
 import sbt._
 import sbt.Keys._
-import halotukozak.kettle.consumer.support.{DerivedJarCache, KettleDoctorReport}
+import halotukozak.kettle.consumer.support.{DerivedJarCache, KettleDoctorReport, MissingRuntimeWarning}
 
 /**
  * A Scala 3 sbt project adds ONE `addSbtPlugin(...)` line and its plain Kotlin
@@ -69,6 +69,7 @@ object KettlePlugin extends AutoPlugin {
   private def scopedOverride(config: Configuration): SbtCompat.AnySetting =
     config / managedClasspath := SbtCompat.uncached {
       val converter = fileConverter.value
+      val log = streams.value.log
       val raw = SbtCompat.managedJars(config, classpathTypes.value, update.value, converter)
       val substituted = KettleClasspathOverride.substitute(
         entries = raw,
@@ -77,9 +78,13 @@ object KettlePlugin extends AutoPlugin {
         scalaVersion = scalaVersion.value,
         cacheRoot = kettleCacheRoot.value,
         workDir = target.value / "kettle-derived",
-        log = streams.value.log,
+        log = log,
         scopeName = config.name,
       )
+      if (config == Compile) {
+        val files = SbtCompat.javaList(substituted.map(_.data))
+        Option(MissingRuntimeWarning.of(files, KettleBuildInfo.kettleVersion)).foreach(log.warn(_))
+      }
       SbtCompat.toClasspath(substituted, converter)
     }
 

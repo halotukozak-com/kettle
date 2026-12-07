@@ -1,5 +1,6 @@
 package halotukozak.kettle.gradle
 
+import halotukozak.kettle.consumer.support.MissingRuntimeWarning
 import halotukozak.kettle.gradle.consumer.KettleDerivedJarTransform
 import halotukozak.kettle.gradle.consumer.KettleDoctorTask
 import halotukozak.kettle.model.KettlePluginCoordinates
@@ -8,6 +9,7 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.plugins.scala.ScalaPluginExtension
+import org.gradle.api.tasks.scala.ScalaCompile
 import java.util.Properties
 
 /**
@@ -78,6 +80,12 @@ internal class KettleConsumerGradlePlugin : Plugin<Project> {
         // ever applied, this callback simply never fires (inert, not an error) -- withId is lazy regardless
         // of apply order.
         project.plugins.withId("scala") {
+            project.tasks.withType(ScalaCompile::class.java).configureEach { task ->
+                task.doFirst {
+                    val files = (it as ScalaCompile).classpath.files.toList()
+                    MissingRuntimeWarning.of(files, KETTLE_VERSION)?.let(it.logger::warn)
+                }
+            }
             for (name in ["compileClasspath", "runtimeClasspath"]) {
                 project.configurations.named(name) { config ->
                     config.attributes { it.attribute(kettleDerived, true) }
