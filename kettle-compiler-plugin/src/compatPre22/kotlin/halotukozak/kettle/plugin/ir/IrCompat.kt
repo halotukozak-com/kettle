@@ -29,3 +29,9 @@ internal fun IrCall.firstTypeArgument(): IrType? = if (typeArgumentsCount > 0) g
 internal fun IrCall.typeArgumentList(): List<IrType?> = List(typeArgumentsCount, ::getTypeArgument)
 
 internal fun IrAnnotationContainer.hasJvmStatic(): Boolean = hasAnnotation(JVM_STATIC_ANNOTATION_FQ_NAME)
+
+internal fun org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.isDelegatedMember(): Boolean =
+    this == org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.DELEGATED_MEMBER
+
+internal fun org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.isLocalFunctionForLambda(): Boolean =
+    this == org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA

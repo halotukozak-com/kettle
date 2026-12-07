@@ -577,7 +577,7 @@ internal class IrModuleExtractor {
         return KPropertyDecl(
             name = NES(property.name.asString()),
             type = type.toKotlin().let {
-                if (property.origin == IrDeclarationOrigin.DELEGATED_MEMBER) {
+                if (property.origin.isDelegatedMember()) {
                     it.markedIfBoxedOverrideOf(property.getter)
                 } else {
                     it

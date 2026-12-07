@@ -6,7 +6,6 @@ import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
-import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithVisibility
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -276,7 +275,7 @@ private class ReifiedUseScan(
     override fun visitSimpleFunction(declaration: IrSimpleFunction): IrStatement {
         if (clonedScope != null) {
             val local = declaration.parent !is IrClass &&
-                declaration.origin != IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA
+                !declaration.origin.isLocalFunctionForLambda()
             val ownSuspendLambda = declaration.isSuspend && declaration == clonedScope
             markUnclassifiable(
                 local || (declaration.isSuspend && !ownSuspendLambda) ||

@@ -10,3 +10,13 @@ internal var CompilerConfiguration.kettleMessageCollector: MessageCollector
     set(value) {
         put(CLIConfigurationKeys.MESSAGE_COLLECTOR_KEY, value)
     }
+
+// The shared code registers its IR extension through this name; on 1.9 the plugin is not served by the compat bands.
+internal fun org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar.ExtensionStorage.registerKettleIr(
+    extension: org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension,
+) {
+    with(this) {
+        org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
+            .registerExtension(extension)
+    }
+}

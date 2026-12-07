@@ -132,17 +132,21 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
    against the current line (`kettleKotlinVersion`) with kctfork `0.14.0`; `testKt19` through `testKt24` run
    the IDENTICAL shared suite in-process against each frozen older line. All seven tasks (`test` plus the
    six `testKtNN` tasks) are produced by one `registerKotlinLineTestTask(...)` Gradle helper, called once per
-   older line with that line's own compat-seam directories, opt-ins and flags:
+   older line with that line's opt-ins and flags.
 
-   | Kotlin line | Task | kctfork pin | Compat-seam directories | Per-line flags |
+   Lines 2.0 to 2.4 run the one plugin jar: the shared `src/main` classes plus every compat band (see below), exactly as
+   the published jar ships them. Only line 1.9 keeps a `main` source set of its own (`mainKt19`), built from the shared
+   source without `compat/` plus the seam directories listed below, because the shared code does not load on 1.9.
+
+   | Kotlin line | Task | kctfork pin | Served by | Per-line flags |
    |---|---|---|---|---|
-   | `1.9.25` | `testKt19` | `0.4.1` | `compatPre22`, `compatKt19`, `compatPluginIdDirect` | none |
-   | `2.0.21` | `testKt20` | `0.6.0` | `compatPre22`, `compatKt20`, `compatPluginIdDirect` | none |
-   | `2.1.21` | `testKt21` | `0.7.1` | `compatPre22`, `compatKt20`, `compatPluginIdDirect` | `embeddableCompilerOnlyAtTestRuntime` |
-   | `2.2.21` | `testKt22` | `0.9.0` | `compatPre22`, `compatKt20`, `compatPluginIdDirect` | `embeddableCompilerOnlyAtTestRuntime`, `contextParametersNeedFlag` |
-   | `2.3.21` | `testKt23` | `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch) | `compatPre22`, `compatKt20`, `compatPluginIdOverride` | `contextParametersNeedFlag` |
-   | `2.4.21` | `testKt24` | `0.14.0` (forced to the exact `2.4.21` patch) | `compatKt24`, `compatPluginIdOverride` | none |
-   | `2.5.0-Beta2` (current) | `test` | `0.14.0` | `compatKt24`, `compatPluginIdOverride` | none |
+   | `1.9.25` | `testKt19` | `0.4.1` | `mainKt19` with `compatPre22`, `compatKt19`, `compatPluginIdDirect`, `compatIrTypeLegacy` | none |
+   | `2.0.21` | `testKt20` | `0.6.0` | compat band `K20` | none |
+   | `2.1.21` | `testKt21` | `0.7.1` | compat band `K20` | `embeddableCompilerOnlyAtTestRuntime` |
+   | `2.2.21` | `testKt22` | `0.9.0` | compat band `K20` | `embeddableCompilerOnlyAtTestRuntime`, `contextParametersNeedFlag` |
+   | `2.3.21` | `testKt23` | `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch) | compat band `K23` | `contextParametersNeedFlag` |
+   | `2.4.21` | `testKt24` | `0.14.0` (forced to the exact `2.4.21` patch) | the shared code (`CurrentCompat`) | none |
+   | `2.5.0-Beta2` (current) | `test` | `0.14.0` | the shared code (`CurrentCompat`) | none |
 
    The kctfork pin column reads each line's `gradle/libs.versions.toml` catalog alias, named
    `kctfork-core-kt19` through `kctfork-core-kt24` (the default `test` task uses the plain `kctfork-core`
@@ -159,16 +163,28 @@ this repo's `org.gradle.parallel=true`) and reports what it actually found.
    kctfork's own bundled `kotlin-compiler-embeddable`, so (for example) kctfork `0.12.1`'s bundled `2.3.0` is
    forced up to `2.3.21` at test time.
 
-   The compat-seam directories themselves:
+   How one jar serves several lines: the shared code is compiled once, against the current line, and reaches the
+   compiler's version-dependent API only through the `KettleCompat` interface (`src/main/.../plugin/compat`). Each
+   implementation is compiled against the compiler of the line it serves, and `KettleCompats` picks the one with the
+   highest `minVersion` that the running compiler's version (read from `META-INF/compiler.version`) reaches:
 
-   | Seam directory | Contents | Compiled into |
-   |---|---|---|
-   | `compatPre22` | `ir/IrCompat.kt` only (pre-parameters-unification IR accessors; the name predates `2.3.x` reusing it) | lines 19, 20, 21, 22, 23 |
-   | `compatKt19` | `MessageCollectorCompat.kt` | line 19 |
-   | `compatKt20` | `MessageCollectorCompat.kt` | lines 20, 21, 22, 23 |
-   | `compatKt24` | `MessageCollectorCompat.kt` + `ir/IrCompat.kt` (unified IR shape) | line 24 and the default `main` (current line) |
-   | `compatPluginIdDirect` | `KettleCompilerPluginRegistrarBase.kt` (non-override `pluginId`) | lines 19, 20, 21, 22 |
-   | `compatPluginIdOverride` | `KettleCompilerPluginRegistrarBase.kt` (override `pluginId`; `CompilerPluginRegistrar.getPluginId` is abstract from 2.3.0) | line 23, line 24, default `main` |
+   | Implementation | Source | Compiled against | `minVersion` | Serves |
+   |---|---|---|---|---|
+   | `K20Compat` | `src/compatK20` | `kettleKotlinLine20Version` | 2.0.0 | 2.0 to 2.2 |
+   | `K23Compat` | `src/compatK23` | `kettleKotlinLine23Version` | 2.3.0 | 2.3 |
+   | `CurrentCompat` | `src/main/.../compat` | `kettleKotlinVersion` | 2.4.0 | 2.4 and newer |
+
+   Both bands are source sets of `kettle-compiler-plugin` whose classes the `jar` task adds to the jar; the factories are
+   listed in `META-INF/services/halotukozak.kettle.plugin.compat.KettleCompat$Factory`. The plugin refuses to start on a
+   compiler older than the oldest factory, naming it. A new Kotlin line that breaks the shared code at run time (a
+   `NoSuchMethodError` or `NoSuchFieldError` from inside the plugin) gets a new band, or a new method on `KettleCompat`;
+   `KettleCompatsTest` pins which band serves which line.
+
+   Line 1.9 keeps the older seam directories, each a handful of lines: `compatPre22` (`ir/IrCompat.kt`, the
+   pre-parameters-unification IR accessors and the two `IrDeclarationOrigin` checks), `compatKt19`
+   (`MessageCollectorCompat.kt`, the 1.9 message-collector key, plus the IR-extension registration and the configuration key),
+   `compatIrTypeLegacy` (`isNullable`, generic `IrConst`) and `compatPluginIdDirect` (`KettleCompilerPluginRegistrarBase.kt`,
+   a non-override `pluginId`).
 
    `:kettle-compiler-plugin:testAllKotlinLines` runs `test` plus all six `testKtNN` tasks in one invocation;
    it is a convenience aggregate, not wired into `check`. Each of these tasks honours `-PscalaTestVersion`
@@ -283,12 +299,11 @@ per-line golden files), unlike the Kotlin lines' `kotlin-line-exclusions/` ledge
 To add or bump one of the six OLDER matrix lines instead, see point 5 of "The Kotlin test matrix: what runs
 where" above.
 
-- A `kettleKotlinVersion` (current-line) bump can only ever break `src/compatKt24` and
-  `src/compatPluginIdOverride`, the one-file-per-symbol-family seams behind `kettle-compiler-plugin`'s shared
-  `src/main/kotlin` that the default `main` compilation also compiles. `compatPluginIdOverride` is shared
-  with lines 23 and 24, so a change there must be re-checked with `testKt23`/`testKt24` too, not only the
-  default `test` task. The older-line seams (`compatPre22`, `compatKt19`, `compatKt20`,
-  `compatPluginIdDirect`) and their kctfork aliases stay frozen and are unaffected by a current-line bump.
+- A `kettleKotlinVersion` (current-line) bump can only ever break `CurrentCompat` (`src/main/.../compat`), the one file that
+  calls the compiler's version-dependent API from the shared code's own compilation, and anything in the shared code that
+  the bump makes uncompilable. After a bump, run `testKt20` through `testKt24` too: the older bands run the same shared
+  classes, so a call the bump changes shows up there as a `NoSuchMethodError` or `NoSuchFieldError`. The older bands and the
+  1.9 seams, and their kctfork aliases, stay frozen.
 
 **Known ceiling:** kctfork (`dev.zacsweers.kctfork:core`) can, per its own README, only support one
 `kotlin-compiler-embeddable` version at a time. The practically selectable Kotlin range is therefore bounded

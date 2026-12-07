@@ -27,10 +27,32 @@ kotlin {
             }
         }
     }
-    sourceSets.named("main") {
-        kotlin.srcDir("src/compatKt24/kotlin")
-        kotlin.srcDir("src/compatPluginIdOverride/kotlin")
+}
+
+// Older Kotlin lines are served from the same jar. Each band is compiled against the compiler of its own line and holds one
+// KettleCompat implementation (src/main/.../compat); the jar carries all of them and the loader picks one at run time.
+// Bands: K20 serves 2.0 to 2.2, K23 serves 2.3, and the shared code itself (CurrentCompat) serves 2.4 and newer.
+val compatBands = mapOf("K20" to "kettleKotlinLine20Version", "K23" to "kettleKotlinLine23Version")
+for ((band, versionProperty) in compatBands) {
+    val bandVersion: String = findTypedProperty<String>(versionProperty) ?: error("$versionProperty (gradle.properties) is not set")
+    val bandName = "compat$band"
+    sourceSets.create(bandName)
+    kotlin.sourceSets.named(bandName) { kotlin.setSrcDirs(listOf("src/$bandName/kotlin")) }
+    dependencies {
+        add("${bandName}CompileOnly", "org.jetbrains.kotlin:kotlin-compiler:$bandVersion")
+        // The classes directory, not the jar: the jar contains this band.
+        add("${bandName}CompileOnly", sourceSets["main"].output)
     }
+    kotlin.target.compilations.named(bandName) {
+        compileTaskProvider.configure {
+            compilerOptions.optIn.add("org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI")
+            // The marker on the old accessors is an opt-in-required error from 2.2 on; it does not exist on 2.0.
+            if (band == "K23") compilerOptions.optIn.add("org.jetbrains.kotlin.DeprecatedForRemovalCompilerApi")
+        }
+    }
+}
+tasks.jar {
+    for (band in compatBands.keys) from(sourceSets["compat$band"].output)
 }
 
 // The current line's `IrBindableSymbol.getOwner()` opt-in moved off individual declarations (see
@@ -153,6 +175,8 @@ dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-compiler:$kotlinVersion") // tests need the compiler on the runtime classpath
     testImplementation(libs.kctfork.core)
     kettlePluginTestDeps("testImplementation", "testRuntimeOnly")
+    // The jar carries every compat band; the loader lists them all, so a test run needs them on its classpath too.
+    for (band in compatBands.keys) add("testRuntimeOnly", sourceSets["compat$band"].output)
 
     add("scalaOracle", "org.scala-lang:scala3-compiler_3:$scalaTestVersion")
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
@@ -305,9 +329,9 @@ tasks.test {
 // behind -Xallow-holdsin-contract; KettleCompilation.compileFiles then adds it. 2.3.x accepts it unflagged.
 fun registerKotlinLineTestTask(
     line: String,
-    compatSeamDirs: List<String>,
-    mainOptIns: List<String>,
     testOptIns: List<String>,
+    compatSeamDirs: List<String> = emptyList(),
+    mainOptIns: List<String> = emptyList(),
     embeddableCompilerOnlyAtTestRuntime: Boolean = false,
     contextParametersNeedFlag: Boolean = false,
     holdsInContractNeedsFlag: Boolean = false,
@@ -319,6 +343,9 @@ fun registerKotlinLineTestTask(
     val kctforkCore = extensions.getByType<VersionCatalogsExtension>().named("libs")
         .findLibrary("kctfork-core-kt$line")
         .orElseThrow { IllegalStateException("kctfork-core-kt$line is missing from gradle/libs.versions.toml") }
+    // Without seam directories the line is served by the default main and the compat bands in the jar. Only a line
+    // whose compiler the shared code cannot run on at all keeps a main source set of its own.
+    val ownMain = compatSeamDirs.isNotEmpty()
     val mainName = "mainKt$line"
     val testName = "testKt$line"
 
@@ -339,13 +366,17 @@ fun registerKotlinLineTestTask(
         }
     }
 
-    val mainSourceSet = sourceSets.create(mainName)
-    kotlin.sourceSets.named(mainName) {
-        kotlin.setSrcDirs(listOf("src/main/kotlin") + compatSeamDirs.map { "src/$it/kotlin" })
-    }
-    mainSourceSet.resources.setSrcDirs(listOf("src/main/resources"))
-    kotlin.target.compilations.named(mainName) {
-        compileTaskProvider.configure { compilerOptions.optIn.addAll(mainOptIns) }
+    if (ownMain) {
+        val mainSourceSet = sourceSets.create(mainName)
+        kotlin.sourceSets.named(mainName) {
+            kotlin.setSrcDirs(listOf("src/main/kotlin") + compatSeamDirs.map { "src/$it/kotlin" })
+            // The seam directories stand in for the compat package of the shared code.
+            kotlin.exclude("**/compat/**")
+        }
+        mainSourceSet.resources.setSrcDirs(listOf("src/main/resources"))
+        kotlin.target.compilations.named(mainName) {
+            compileTaskProvider.configure { compilerOptions.optIn.addAll(mainOptIns) }
+        }
     }
 
     // API-ABSENT entries drop the source file from this line's test source set; every other category is
@@ -372,7 +403,7 @@ fun registerKotlinLineTestTask(
     }
     // The shared test suite uses `internal` members of main (the compat seam, resolveOutputDir()).
     kotlin.target.compilations.named(testName) {
-        associateWith(kotlin.target.compilations.getByName(mainName))
+        associateWith(kotlin.target.compilations.getByName(if (ownMain) mainName else "main"))
         compileTaskProvider.configure { compilerOptions.optIn.addAll(testOptIns) }
     }
 
@@ -381,8 +412,14 @@ fun registerKotlinLineTestTask(
     val kctforkFixture = detachedJarProbe("kctforkFixtureKt$line")
 
     dependencies {
-        add("${mainName}CompileOnly", "org.jetbrains.kotlin:kotlin-compiler:$lineVersion")
-        kettlePluginMainDeps("${mainName}Implementation")
+        if (ownMain) {
+            add("${mainName}CompileOnly", "org.jetbrains.kotlin:kotlin-compiler:$lineVersion")
+            kettlePluginMainDeps("${mainName}Implementation")
+        } else {
+            add("${testName}Implementation", sourceSets["main"].output)
+            for (band in compatBands.keys) add("${testName}Implementation", sourceSets["compat$band"].output)
+            kettlePluginMainDeps("${testName}Implementation")
+        }
         add("${testName}Implementation", "org.jetbrains.kotlin:kotlin-compiler:$lineVersion")
         addProvider("${testName}Implementation", kctforkCore)
         kettlePluginTestDeps("${testName}Implementation", "${testName}RuntimeOnly")
@@ -429,53 +466,38 @@ fun registerKotlinLineTestTask(
     }
 }
 
-// The 1.9 line has neither opt-in marker; only the 2.4 line's compiler has CompilerConfiguration.Internals.
+// The 1.9 line has neither opt-in marker; only the 2.4 line's compiler has CompilerConfiguration.Internals. It keeps its
+// own main source set: the shared code does not load on 1.9 (IrDeclarationOrigin is shaped differently there).
 registerKotlinLineTestTask(
     line = "19",
     compatSeamDirs = listOf("compatPre22", "compatIrTypeLegacy", "compatKt19", "compatPluginIdDirect"),
-    mainOptIns = emptyList(),
     testOptIns = emptyList(),
 )
+// 2.0 to 2.4 run the one jar: K20 serves 2.0 to 2.2, K23 serves 2.3, the shared code serves 2.4 and newer.
 registerKotlinLineTestTask(
     line = "20",
-    compatSeamDirs = listOf("compatPre22", "compatIrTypeLegacy", "compatKt20", "compatPluginIdDirect"),
-    mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
 )
-// 2.1.x keeps 2.0.x's CommonConfigurationKeys message collector, so it shares compatKt20.
 registerKotlinLineTestTask(
     line = "21",
-    compatSeamDirs = listOf("compatPre22", "compatIrTypeUtil", "compatKt20", "compatPluginIdDirect"),
-    mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
     contextParametersNeedFlag = true,
 )
-// 2.2.x has 2.1.x's compat-seam shape (checked against the line-22 compiler jar), but mainKt22 also needs
-// deprecatedForRemovalCompilerApiOptIn: the line-22 jar escalates the old-accessor shape in compatPre22's
-// IrCompat.kt from a plain deprecation warning (still true on the 2.1.x line) to an opt-in-required error.
 registerKotlinLineTestTask(
     line = "22",
-    compatSeamDirs = listOf("compatPre22", "compatIrTypeUtil", "compatKt20", "compatPluginIdDirect"),
-    mainOptIns = listOf(unsafeDuringIrConstructionOptIn, deprecatedForRemovalCompilerApiOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     embeddableCompilerOnlyAtTestRuntime = true,
     contextParametersNeedFlag = true,
     holdsInContractNeedsFlag = true,
 )
-// 2.3.x needs the override pluginId registrar (CompilerPluginRegistrar.getPluginId is abstract from 2.3.0) but
-// keeps 2.2.x's ungated message collector and pre-unification IR accessors, checked against the line-23 compiler jar.
 registerKotlinLineTestTask(
     line = "23",
-    compatSeamDirs = listOf("compatPre22", "compatIrTypeUtil", "compatKt20", "compatPluginIdOverride"),
-    mainOptIns = listOf(unsafeDuringIrConstructionOptIn, deprecatedForRemovalCompilerApiOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
     contextParametersNeedFlag = true,
 )
 registerKotlinLineTestTask(
     line = "24",
-    compatSeamDirs = listOf("compatKt24", "compatPluginIdOverride"),
-    mainOptIns = listOf(unsafeDuringIrConstructionOptIn),
     testOptIns = listOf(unsafeDuringIrConstructionOptIn, compilerConfigurationInternalsOptIn),
 )
 

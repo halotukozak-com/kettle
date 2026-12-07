@@ -10,11 +10,11 @@ which line it is testing against.
 | Kotlin line | Kind | Scala 3 versions | Consumer-side (derive from a published jar) | Author-side compiler plugin |
 |---|---|---|---|---|
 | `1.9.25` | representative line (1.9.x) | `3.9.0` | tested: all seven construct categories | tested in this repository via kctfork `0.4.1`: 596 run, 0 failures, 57 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published, see below |
-| `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 593 run, 0 failures, 57 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); not yet published |
-| `2.1.21` | representative line (2.1.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.7.1`: 598 run, 65 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 0 files not compiled; not yet published |
-| `2.2.21` | representative line (2.2.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.9.0`, with `-Xcontext-parameters` passed: 629 run, 1 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 33 not supported (vendored Arrow's `holdsIn` contract needs a compiler flag the harness does not thread), 0 files not compiled; not yet published |
-| `2.3.21` | representative line (2.3.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch), with `-Xcontext-parameters` passed: 665 run, 1 not applicable (construct absent on this line), 0 files not compiled; not yet published |
-| `2.4.21` | representative line (2.4.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0` (forced to the exact `2.4.21` patch): 666 run, nothing not applicable, nothing not supported, 0 files not compiled; not yet published |
+| `2.0.21` | representative line (2.0.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.6.0`: 593 run, 0 failures, 57 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 2 files not applicable (API absent, not compiled); served by the same plugin jar as the current line, through its compat bands |
+| `2.1.21` | representative line (2.1.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.7.1`: 598 run, 65 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 0 files not compiled; served by the same plugin jar as the current line, through its compat bands |
+| `2.2.21` | representative line (2.2.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.9.0`, with `-Xcontext-parameters` passed: 629 run, 1 not applicable (construct absent on this line), 0 not supported (K1 behavioural), 33 not supported (vendored Arrow's `holdsIn` contract needs a compiler flag the harness does not thread), 0 files not compiled; served by the same plugin jar as the current line, through its compat bands |
+| `2.3.21` | representative line (2.3.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.12.1` (bundles 2.3.0, forced to the exact `2.3.21` patch), with `-Xcontext-parameters` passed: 665 run, 1 not applicable (construct absent on this line), 0 files not compiled; served by the same plugin jar as the current line, through its compat bands |
+| `2.4.21` | representative line (2.4.x) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0` (forced to the exact `2.4.21` patch): 666 run, nothing not applicable, nothing not supported, 0 files not compiled; served by the same plugin jar as the current line, through its compat bands |
 | `2.5.0-Beta2` | current line (Kettle's own build version) | `3.9.0` | tested: all seven construct categories | tested via kctfork `0.14.0`: full suite (666), nothing not applicable, nothing not supported; published (see the in-process compiler note below) |
 
 ## "Not supported" versus "not applicable"
@@ -109,9 +109,10 @@ Closing this gap waits on an upstream kctfork release that supports 2.5.x; see
 
 ## Not covered
 
-- The published `com.halotukozak:kettle-compiler-plugin` artifact is built for the current Kotlin line only — the
-  older-line (1.9–2.4) plugin builds are compiled and tested in this repository but not published, so an
-  author-side build on any older line does not get a matching published plugin yet.
+- The published `com.halotukozak:kettle-compiler-plugin` jar serves Kotlin 2.0 and newer: the plugin's own code is
+  compiled once against the current line, and one small compat band per older line (2.0 to 2.2, and 2.3) carries the
+  compiler calls whose binary shape differs. Kotlin 1.9 is not served by it; a 1.9 plugin build is compiled and tested
+  in this repository but not published, so an author-side build on 1.9 does not get a matching published plugin yet.
 - The compiler-plugin tests that do not run on older lines are listed with a category and reason in
   `kettle-compiler-plugin/kotlin-line-exclusions/kt19.txt` through `kt24.txt`. Only the "not supported" entries
   (K1 behavioural, harness gaps) are limitations; the "not applicable" entries are constructs that do not exist on
