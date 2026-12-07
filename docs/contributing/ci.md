@@ -2,8 +2,7 @@
 
 `.github/workflows/ci.yml` runs on every push to `main`, on every pull request, on a nightly schedule (03:17 UTC) and on manual `workflow_dispatch`. One run per ref is in flight at a time (a newer push cancels the older run on pull requests and work branches; on `main` a run in progress always finishes and only the newest waiting run is kept). The Gradle JVM runs with `-Xmx4g` and no daemon (`GRADLE_OPTS`).
 
-The repository lives at `halotukozak-com/kettle`; the self-hosted runners `ubuntu-1..4` and the repository variable
-`MAVEN_MIRROR_URL` are registered on it. Every push to `main` that changes more than Markdown starts a run; it skips `test-kt` and `test-gradle-plugin`, which the nightly and manual runs cover (see Selective test execution). Pushes and pull requests that touch only `*.md` files skip the workflow; `docs/COMPATIBILITY.md` is the exception because the lint job checks it against the pinned versions.
+The repository lives at `halotukozak-com/kettle`, and every job runs on a GitHub-hosted `ubuntu-latest` runner. Every push to `main` that changes more than Markdown starts a run; it skips `test-kt` and `test-gradle-plugin`, which the nightly and manual runs cover (see Selective test execution). Pushes and pull requests that touch only `*.md` files skip the workflow; `docs/COMPATIBILITY.md` is the exception because the lint job checks it against the pinned versions.
 
 ## Scala matrix
 
@@ -21,61 +20,39 @@ Two things stop work early. First, the `lint` and `build` gate above: a red `lin
 |-----|--------------|------------|
 | `matrix` | runs `unittest discover` over `.github/scripts`, generates the Scala version list and runs the changed-path selector | none |
 | `lint` | the guard steps: no Kotlin or Scala version literal outside `gradle.properties`, `COMPATIBILITY.md` lists every tested version, the requested Scala 3 version and the requested Kotlin version are actually resolved (Gradle dependency reports); plus `Kotlin style (ktlint)`: `./gradlew ktlintCheck`, Kotlin sources checked against `.editorconfig`, run in the first leg of the lint matrix only, not per leg; and `Scala style (scalafmt)`: `./gradlew scalafmtCheck`, same single leg. No tests. | read-only |
-| `build` | `./gradlew assemble testClasses` plus `testKt19Classes` to `testKt24Classes` of `:kettle-compiler-plugin`, `--continue`. A fast compile signal; no tests run. | writer on `main` (hosted runners only) |
+| `build` | `./gradlew assemble testClasses` plus `testKt19Classes` to `testKt24Classes` of `:kettle-compiler-plugin`, `--continue`. A fast compile signal; no tests run. | writer on `main` |
 | `plugin on Kotlin <x.y>` (job id `test-kt`; Gradle task keeps `Kt<N>`) | one leg per frozen Kotlin line (1.9, 2.0 to 2.4; `<N>` = 19 to 24): `./gradlew :kettle-compiler-plugin:testKt<N> --continue`. Runs the compiler-plugin suite against that older Kotlin compiler; CI-only, not part of `check`. | read-only |
-| `test-plugin` | `./gradlew :kettle-compiler-plugin:test --continue`: the compiler-plugin suite on the default Kotlin line, the longest single task, alone on its runner. | writer on `main` (hosted runners only) |
-| `test-rest` | `./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test`: assemble plus every other module's `test` and `check` on the default Kotlin line. | writer on `main` (hosted runners only) |
-| `test-gradle-plugin` | `./gradlew :kettle-gradle-plugin:test --continue`: the sbt/Mill spike tests, runs only the primary Scala leg on pull requests and every leg on every other event; the longest single task on a cold run (about 13 minutes of summed test time). | writer on `main` (hosted runners only) |
-| `test-launchers` | `./gradlew :kettle-gradle-plugin:test --continue -PexternalLaunchers=only` with the launcher paths below: only the `external-launcher` classes (about half an hour), primary Scala leg, on `vars.CI_LONG_RUNNER`. Pull requests that change `kettle-sbt-plugin`, `kettle-mill-plugin` or the prefetch inputs select it; nothing else does. | read-only |
+| `test-plugin` | `./gradlew :kettle-compiler-plugin:test --continue`: the compiler-plugin suite on the default Kotlin line, the longest single task, alone on its runner. | writer on `main` |
+| `test-rest` | `./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test`: assemble plus every other module's `test` and `check` on the default Kotlin line. | writer on `main` |
+| `test-gradle-plugin` | `./gradlew :kettle-gradle-plugin:test --continue`: the sbt/Mill spike tests, runs only the primary Scala leg on pull requests and every leg on every other event; the longest single task on a cold run (about 13 minutes of summed test time). | writer on `main` |
+| `test-launchers` | `./gradlew :kettle-gradle-plugin:test --continue -PexternalLaunchers=only` with the launcher paths below: only the `external-launcher` classes (about half an hour), primary Scala leg. Pull requests that change `kettle-sbt-plugin`, `kettle-mill-plugin` or the prefetch inputs select it; nothing else does. | read-only |
 | `showcase` | publishes the plugin modules to the job-local test repository (`build/kettle-test-repo`), then builds `examples/feature-showcase/kotlin-lib` and runs the Scala consumer with `scala-cli`. Uploads nothing. | read-only |
 
 Every Gradle test invocation passes `--continue` (one failing module does not hide the others) and `-PscalaTestVersion=<ver>`.
 
-Gradle caching: the self-hosted runners keep a persistent `~/.gradle` with the local build cache, so setup-gradle's Actions cache is switched off there (`cache-disabled: runner.environment == 'self-hosted'`); measured 2026-11-13 it never restored or saved on these runners. Cacheable tasks are served from the local build cache, shared by the runners on one machine: `:kettle-compiler-plugin:test` and the `testKt<NN>` tasks are, and their cache keys do not depend on the checkout path (fixture directories use relative, jars name-only path sensitivity), so an entry stored by one runner serves the others. This pays off on a re-run of an identical tree (rerun of failed jobs, the push after a merge of an unchanged pull request head); a change to compiler-plugin sources still re-executes them. A hit shows as `FROM-CACHE` in the Gradle log. `:kettle-gradle-plugin:test` is not relied on for hits: it shells out to the sbt, Mill and scala-cli launchers and the dependency mirror, which Gradle cannot see, so a hit could hide a real failure. The configuration cache is not reused between jobs (the checkout clean removes `.gradle/configuration-cache`); it saves only a few seconds per job. On a GitHub-hosted runner the Actions cache is on again and the writer jobs are `build`, `test-plugin` and `test-rest` on `main`.
+Gradle caching: `setup-gradle` restores the Actions cache in every job, and `build`, `test-plugin` and `test-rest` write it on `main`. Cacheable tasks are served from the build cache: `:kettle-compiler-plugin:test` and the `testKt<NN>` tasks are, and their cache keys do not depend on the checkout path. `:kettle-gradle-plugin:test` is not relied on for hits: it shells out to the sbt, Mill and scala-cli launchers, which Gradle cannot see, so a hit could hide a real failure.
 
-## Runner pool and queue control
+## Runners and queue control
 
-The four self-hosted runners `ubuntu-1..4` share one machine. They are split by label, in addition to the implicit `self-hosted`: `ubuntu-1` and `ubuntu-2` carry `ci-long`, `ubuntu-4` carries `ci-fast`, and `ubuntu-3` carries both, so it serves the short and the long pool. The short jobs (`matrix`, `lint`, `build`) take their runner from the repository variable `CI_FAST_RUNNER`, the jobs that run a test suite (`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin`, `showcase`) from `CI_LONG_RUNNER`. A new job is classed by whether it runs a test suite: if it does, it is long.
-
-Both variables default to `self-hosted` (`runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}`), so with no variable set the workflow behaves exactly as before, and it still works on a fork or a fresh runner. Apply the labels to the runners first, then set the variables, so no job ever asks for a label that no runner carries:
-
-```
-gh variable set CI_FAST_RUNNER --body ci-fast
-gh variable set CI_LONG_RUNNER --body ci-long
-```
-
-To roll back, `gh variable delete CI_FAST_RUNNER` and `gh variable delete CI_LONG_RUNNER`.
-
-`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` set `max-parallel: 2` on their matrices. This bounds the legs of one job only; it does not cap how many runners different jobs or different runs occupy together. Its use is that the short `test-kt` legs hand runners to the suites queued behind them.
+`test-kt`, `test-plugin`, `test-rest`, `test-gradle-plugin` and `showcase` set `max-parallel: 2` on their matrices. This bounds the legs of one job only.
 
 Concurrency allows one run per ref and event kind (the nightly `schedule` run has its own group, so a push run never replaces a pending nightly): a newer push cancels the run in progress on every ref except `main`, where a run in progress finishes and only the newest waiting run is kept.
 
-Queue wait is measured as `created_at` to `started_at` of each job from `gh api repos/halotukozak-com/kettle/actions/runs/<id>/jobs`. Such samples are small and overlap each other, so they indicate, not benchmark.
-
-### Self-hosted runner notes
-
-- **Visible note.** The `matrix` job prints a notice and a step summary line on every self-hosted run saying the results are not from the clean GitHub-hosted Linux image: the machine keeps a persistent `~/.gradle`, local build cache and installed launchers that a fresh hosted image does not have.
-- **Maven mirror.** The `maven-mirror` composite action installs a Gradle init script that resolves from a Maven Central mirror first, because Maven Central answers HTTP 429 to rate-limited runner addresses and all runners share one. The default is JetBrains' caching proxy. The repository variable `MAVEN_MIRROR_URL` points it at another Maven Central mirror, and the value `off` disables it. Artifacts of the project's own groups are never taken from the mirror.
-- **Capacity.** One Gradle job runs with `-Xmx4g` and `workers.max=4`, and the runners share one machine, so memory and cores bound the concurrency, not the number of registered runners.
-- **Gradle home.** The persistent `~/.gradle` and local build cache are shared by all runners; who cleans them and when is to be confirmed by the owner.
-- **Cost metric.** Self-hosted minutes are not billed, so the figure that matters is the wall-clock time of a run, not job minutes.
-- **Trust boundary.** CI runs repository code on the owner's machine. The runners must never serve a public repository or run pull requests from forks. The repository is private; that it stays private is to be confirmed by the owner.
-
-### Scheduler decision
-
-Whether to adopt actions-runner-controller or another autoscaler was considered. Inputs: three runners on one machine, 70 to 89 percent utilised, no job priority in Actions, and runner groups unavailable on the Free plan. Outcome: not worth it now. actions-runner-controller needs a Kubernetes cluster that does not exist, and the machine, not the runner count, is the capacity limit: an autoscaler would add pods onto the same cores and the shared `~/.gradle`. Revisit if a second machine or a hosted pool is added, or if the p90 queue wait of short jobs stays above two minutes after the label split. No scheduler is implemented.
+The `maven-mirror` composite action installs a Gradle init script that resolves from a Maven Central mirror first, because Maven Central answers HTTP 429 to rate-limited runner addresses. The mirror is JetBrains' caching proxy. Artifacts of the project's own groups are never taken from the mirror.
 
 ### Build-tool launchers
 
 The `kettle-gradle-plugin` test classes tagged `external-launcher` shell out to a real sbt, Mill and scala-cli. They are left out of a plain `:kettle-gradle-plugin:test` and run with `-PexternalLaunchers=true`. A launcher that is missing or not executable fails those tests; they are never skipped.
 
-| tool | path | version on the runners |
+The `.github/actions/launchers` action installs them.
+
+| tool | path | version |
 |------|------|------------------------|
-| sbt | `/usr/local/bin/sbt` (link to `/opt/sbt-1.10.7/bin/sbt`) | script 1.10.7 |
-| Mill | `/usr/local/bin/mill` (wrapper script) | 0.12.5, selected with `MILL_VERSION=0.12.5`; the tests assume this version |
+| sbt | `/usr/local/bin/sbt` (link to the `sbt/setup-sbt` script) | the project's `sbt.version` |
+| Mill | `/usr/local/bin/mill` (launcher script) | 0.12.5, selected with `MILL_VERSION=0.12.5`; the tests assume this version |
 | scala-cli | `/usr/local/bin/scala-cli` | 1.19.0 |
 
-The runners are ARM64 Linux with OpenJDK 21. Every runner that can receive a long job (`ci-long`) must carry the three launchers at these paths; `ubuntu-1..4` share one machine, so one set of files serves all four. Nothing in CI installs them: whoever maintains the runner machine installs them by hand and updates this table when a version changes. The first sbt or Mill start downloads its toolchain from Maven Central and can hit HTTP 429 from the shared address, so warm each launcher once after installing it, through the Maven mirror if one is set. The Kotlin/Native probe is separate and needs no launcher.
+The Kotlin/Native probe is separate and needs no launcher.
 
 #### sbt closure seed
 
@@ -87,9 +64,9 @@ To refresh the manifest after the tests start needing other artifacts, record th
 
 #### Mill distribution and toolchain seed
 
-The Mill launcher classes need three things from the network: the `mill-dist-1.1.10-mill.sh` launcher script, the Mill distribution that script downloads, and the Mill 1.1.10 toolchain (`mill-libs` and the libraries a plugin build resolves). The `mill-prefetch` composite action fetches all three into the same Maven-layout directory the sbt action fills, so one `KETTLE_MAVEN_SEED_REPO` serves both tools, and it verifies every file against a committed sha256: `.github/tool-pins/mill-dist.tsv` (the launcher script and the distribution, `mill-dist-1.1.10.exe`, the JVM assembly) and `.github/tool-pins/mill.tsv` (the toolchain). The action runs no Mill; the wrapper installed on the runner is never asked to download anything.
+The Mill launcher classes need three things from the network: the `mill-dist-1.1.10-mill.sh` launcher script, the Mill distribution that script downloads, and the Mill 1.1.10 toolchain (`mill-libs` and the libraries a plugin build resolves). The `mill-prefetch` composite action fetches all three into the same Maven-layout directory the sbt action fills, so one `KETTLE_MAVEN_SEED_REPO` serves both tools, and it verifies every file against a committed sha256: `.github/tool-pins/mill-dist.tsv` (the launcher script and the distribution, `mill-dist-1.1.10.exe`, the JVM assembly) and `.github/tool-pins/mill.tsv` (the toolchain). The action runs no Mill; the installed launcher is never asked to download anything.
 
-The tests use the seed in three places. `MillPluginFixture` and `MillClasspathOverrideProbeTest` read the launcher script from the seed instead of downloading it, and fail naming the file if the seed lacks it. `ExternalLauncher.millProcessBuilder` points `MILL_FINAL_DOWNLOAD_FOLDER` (read by the Mill 1.1 script) and `MILL_DOWNLOAD_PATH` (read by the older script installed on the runner) at a directory built from the seed's distributions, so either launcher script finds the distribution and does not download it, and copies the toolchain into the run's own coursier cache with `COURSIER_MODE=offline`, as for sbt. The distribution is the JVM assembly (`.mill-version` is `1.1.10-jvm` everywhere), which is the same file for every architecture, so its rows say `any`; a pin for a native, architecture-specific file would need one row per architecture, and a manifest with no row for the runner's architecture fails the step naming it. A launcher run in a directory without a `.mill-version` would make the wrapper pick and download a default Mill version, so the tests write one before the first launcher call. They also write `.mill-jvm-version` with `system` (and `kettle-mill-plugin` commits one), so Mill runs on the runner's JDK; without it Mill 1.1 resolves a JDK through coursier's JVM index and downloads it, which the seed does not hold. For the same reason `kettle-mill-plugin/build.mill` sets no `jvmVersion` and targets Java 17 with `-java-output-version`.
+The tests use the seed in three places. `MillPluginFixture` and `MillClasspathOverrideProbeTest` read the launcher script from the seed instead of downloading it, and fail naming the file if the seed lacks it. `ExternalLauncher.millProcessBuilder` points `MILL_FINAL_DOWNLOAD_FOLDER` (read by the Mill 1.1 script) and `MILL_DOWNLOAD_PATH` (read by the older installed script) at a directory built from the seed's distributions, so either launcher script finds the distribution and does not download it, and copies the toolchain into the run's own coursier cache with `COURSIER_MODE=offline`, as for sbt. The distribution is the JVM assembly (`.mill-version` is `1.1.10-jvm` everywhere), which is the same file for every architecture, so its rows say `any`; a pin for a native, architecture-specific file would need one row per architecture, and a manifest with no row for the runner's architecture fails the step naming it. A launcher run in a directory without a `.mill-version` would make the wrapper pick and download a default Mill version, so the tests write one before the first launcher call. They also write `.mill-jvm-version` with `system` (and `kettle-mill-plugin` commits one), so Mill runs on the runner's JDK; without it Mill 1.1 resolves a JDK through coursier's JVM index and downloads it, which the seed does not hold. For the same reason `kettle-mill-plugin/build.mill` sets no `jvmVersion` and targets Java 17 with `-java-output-version`.
 
 The provenance header of each file says where its digests came from; see the sbt section for what `mirror-served, NOT independent` means. Refresh the files with the command above, `--out` pointing at the Mill manifest. The cache key of the action includes both manifests, so a changed pin never restores an old seed.
 
@@ -97,7 +74,7 @@ The provenance header of each file says where its digests came from; see the sbt
 
 `ScalaCliDerivedJarProbeTest` starts scala-cli, which resolves the Scala compiler of the run's Scala leg and, for the BSP session, starts a Bloop server and downloads `bloop-frontend_2.12` with about sixty other artifacts. Against a slow mirror that stalled `build/initialize` for ten minutes. The `scala-cli-prefetch` composite action fetches the closure into the same Maven-layout directory the other two actions fill and verifies it against `.github/tool-pins/scala-cli.tsv`. The test passes its coursier environment through `ciSeededCoursierEnv`: the seed is copied into the run's own cache and `COURSIER_MODE=offline` is set for every scala-cli call and for the BSP server, so a file the seed lacks fails the resolution instead of being downloaded.
 
-The pins cover scala-cli 1.19.0 (the version installed on the runner; its Bloop is 2.1.3) and Scala 3.9.0, the only leg the launcher job and the nightly run. The header lines `# scala-cli:`, `# bloop:` and `# scala:` record what the digests belong to; a test reads the Scala versions from `gradle.properties` and the scala-cli version from the workflows, so bumping any of them without refreshing the pins fails. The rows were recorded by running scala-cli against an empty coursier cache and listing the files it fetched; every file is architecture-neutral, so each row says `any`. `maven-metadata.xml` files are not pinned because the repository rewrites them in place; scala-cli resolves without them in offline mode. Coursier stores a `+` in a version directory (Bloop's `directory-watcher`, for example) as `%2B`, and the seed copy does the same.
+The pins cover scala-cli 1.19.0 (the version the `launchers` action installs; its Bloop is 2.1.3) and Scala 3.9.0, the only leg the launcher job and the nightly run. The header lines `# scala-cli:`, `# bloop:` and `# scala:` record what the digests belong to; a test reads the Scala versions from `gradle.properties` and the scala-cli version from the workflows, so bumping any of them without refreshing the pins fails. The rows were recorded by running scala-cli against an empty coursier cache and listing the files it fetched; every file is architecture-neutral, so each row says `any`. `maven-metadata.xml` files are not pinned because the repository rewrites them in place; scala-cli resolves without them in offline mode. Coursier stores a `+` in a version directory (Bloop's `directory-watcher`, for example) as `%2B`, and the seed copy does the same.
 
 Network access the test still has besides this seed: the nested Gradle build that resolves the Kettle tool classpath goes through the Gradle mirror, and scala-cli itself may contact GitHub to check whether a newer release exists. Neither downloads a tool or a library the probe uses.
 
@@ -113,13 +90,13 @@ The manifests were recorded by running the thirteen Gradle plugin test classes t
 
 ### External tools workflow
 
-`.github/workflows/external-tools.yml` runs the `external-launcher` classes (about half an hour, serial) on `vars.CI_LONG_RUNNER`, nightly at 02:41 UTC and on demand: `gh workflow run external-tools.yml`. It first checks the three launchers at the paths above and names every missing one before Gradle starts, then runs `./gradlew :kettle-gradle-plugin:test --continue -PexternalLaunchers=true` with the launcher overrides. The `test-gradle-plugin` job and a plain test run exclude the tag; `-PexternalLaunchers=only` runs just the tagged classes, which the pull-request `test-launchers` job uses when a pull request changes `kettle-sbt-plugin` or `kettle-mill-plugin`. A nightly failure shows in the Actions tab under the workflow `External tools`; the report artifact is `reports-external-tools`. Locally, run the same Gradle command; add `-PsbtLauncher`, `-PmillLauncher` and `-PscalaCliLauncher` when the launchers are not under `/opt/homebrew/bin`.
+`.github/workflows/external-tools.yml` runs the `external-launcher` classes (about half an hour, serial) on `ubuntu-latest`, nightly at 02:41 UTC and on demand: `gh workflow run external-tools.yml`. It first checks the three launchers at the paths above and names every missing one before Gradle starts, then runs `./gradlew :kettle-gradle-plugin:test --continue -PexternalLaunchers=true` with the launcher overrides. The `test-gradle-plugin` job and a plain test run exclude the tag; `-PexternalLaunchers=only` runs just the tagged classes, which the pull-request `test-launchers` job uses when a pull request changes `kettle-sbt-plugin` or `kettle-mill-plugin`. A nightly failure shows in the Actions tab under the workflow `External tools`; the report artifact is `reports-external-tools`. Locally, run the same Gradle command; add `-PsbtLauncher`, `-PmillLauncher` and `-PscalaCliLauncher` when the launchers are not under `/opt/homebrew/bin`.
 
 The workflow is triggered only by `schedule` and `workflow_dispatch`, never by a pull request.
 
 #### Kotlin/Native probe
 
-The probe runs only with `-PkmpNativeProbe=true`. It needs a host Kotlin/Native supports (x86_64 Linux, macOS or Windows). The workflow adds the flag when the dispatch input `native-probe` is true or the repository variable `KMP_NATIVE_PROBE` is `true`. It stays off on the current ARM64 Linux runners.
+The probe runs only with `-PkmpNativeProbe=true`. It needs a host Kotlin/Native supports (x86_64 Linux, macOS or Windows). The workflow adds the flag when the dispatch input `native-probe` is true or the repository variable `KMP_NATIVE_PROBE` is `true`. It is off unless one of the two is set.
 
 ### Network blocked during the launcher suites
 
