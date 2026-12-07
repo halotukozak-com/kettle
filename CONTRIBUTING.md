@@ -26,7 +26,7 @@ Detekt runs as its own CI job, not as part of `check`. Pull requests are checked
 
 Docs describe how Kettle works today: no history, roadmap, dated measurements or hand-copied counts. Each fact has one home, and other pages link to it or are checked against it by a test.
 
-- Every `UnsupportedConstruct` label heads a section of `docs/guide/unsupported-constructs.md`.
+- A new `UnsupportedConstruct` gets a section in `docs/guide/unsupported-constructs.md`, headed by its label.
 - Versions in install snippets come from `kettleDocsReleaseVersion` in `gradle.properties`; a test checks them.
 - `docs/COMPATIBILITY.md` feeds the version matrix on the landing page, so keep its table format.
 

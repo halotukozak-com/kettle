@@ -38,28 +38,42 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 | `typealias` | a Scala 3 `type` alias |
 | Interface delegation (`by`) | forwarding members |
 | Generic-constructor type inference | the same inference as for a Scala class |
-| `inner class` (one level or nested chains) | an inner class; [limits](unsupported-constructs.md#inner-class) |
+| `inner class` (one level or nested chains) | an inner class that takes the outer instance as its first constructor parameter, not Scala's `outer.Inner` |
 | F-bounds (`Sorter<T : Comparable<T>>`) | class level with a single self-referencing bound; [limits](unsupported-constructs.md#f-bounded-method-type-parameter) |
 | `suspend fun` and `Flow` | a `Future` through `kettle-runtime`; see [Runtime](runtime.md) |
 | `typeOf<T>()` and `T::class` | `KTypeOf[T]` and `KClassOf[T]` from `kettle-runtime-reflect`; see [Runtime](runtime.md) |
 
 ### Calling builder lambdas from Scala
 
-Builder-style Kotlin APIs whose callback is typed with declaration-site variance, such as Arrow's `Raise` DSL (`either`, `recover`, `eagerEffect`), need three things from a Scala 3 caller:
-
-1. **Pass an un-annotated lambda literal.** kotlinc emits a doubly wildcarded signature such as `Function1<? super Raise<? super Error>, ? extends A>`. Scala 3's SAM conversion accepts a bare `raise => ...` against it and rejects one with an explicit parameter type.
-2. **Give explicit type arguments to an overloaded builder family.** `recover` spans sync, suspend and curried variants; without `recover[String, Int](...)` overload resolution can pick the wrong candidate.
-3. **Call the derived package member, never a bare `XxxKt` class.** The derived jar keeps the real `RaiseKt.class` next to the new `RaiseKt$package$.class` facade. Importing `RaiseKt` resolves to the original class and bypasses Kettle, which matters most for a `kotlin.Result` return.
+Arrow's `Raise` builders (`either`, `recover`, `eagerEffect`) take a lambda with a receiver, which Scala gets as an ordinary parameter. Import its members to call them:
 
 ```scala
-import arrow.core.raise.ensure
+import arrow.core.raise.either
 
-val positive: Either[String, Int] =
-  arrow.core.raise.either(raise => {
-    raise.ensure(n >= 0, () => "negative: " + n)
-    n
-  })
-val recovered: Int = arrow.core.raise.recover[String, Int](raise => { raise.ensure(false, () => "boom"); 1 }, e => e.length)
+val sum = either[String, Int] { raise =>
+  import raise.*
+  parse("20").bind() + parse("22").bind()
+}
+```
+
+`bind()` needs `kettle-runtime`; see [Runtime](runtime.md). Two more things to watch:
+
+- **Give explicit type arguments to an overloaded builder.** `recover` has sync, suspend and curried variants; without `recover[String, Int](...)` overload resolution can pick the wrong one.
+- **Call the derived package member, never an `XxxKt` class.** The jar keeps the original `RaiseKt` class next to the derived one, and importing it bypasses Kettle.
+
+### Kotlin reflection
+
+Kotlin's reflection API works from Scala as it does from Java. `KClass`, property references and function references need only `kotlin-stdlib`. `members`, `parameters`, `returnType`, `call` and `callBy` also need `org.jetbrains.kotlin:kotlin-reflect` at run time: without it they compile, then throw `KotlinReflectionNotSupportedError`.
+
+A function reference appears in Scala as `kotlin.reflect.KFunction[R]`. Cast it to call it:
+
+```kotlin
+val squareRef: KFunction1<Int, Int> = ::square
+```
+
+```scala
+val square = squareRef.asInstanceOf[kotlin.jvm.functions.Function1[Int, Int]]
+square.invoke(7) // 49
 ```
 
 ## Context parameters and Mirror

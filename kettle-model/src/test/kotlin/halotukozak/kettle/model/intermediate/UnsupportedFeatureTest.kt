@@ -48,9 +48,12 @@ class UnsupportedFeatureTest {
     }
 
     @Test
-    fun `every label heads a section of the unsupported constructs guide page`() {
+    fun `every category the guide explains heads a section of the unsupported constructs page`() {
         val page = Files.readString(Path.of("..", "docs", "guide", "unsupported-constructs.md"))
-        UnsupportedConstruct.entries.forAll { construct ->
+        // Left out: INNER_CLASS covers only shapes kotlinc rejects, and the sealed-hierarchy diagnostic says by itself
+        // what happens.
+        val unexplained = setOf(UnsupportedConstruct.INNER_CLASS, UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE)
+        (UnsupportedConstruct.entries - unexplained).forAll { construct ->
             page shouldContain "\n## ${construct.label.replaceFirstChar { it.uppercase() }}\n"
         }
     }
