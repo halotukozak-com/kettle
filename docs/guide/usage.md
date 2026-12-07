@@ -102,12 +102,11 @@ scala-cli has no hook that runs after dependency resolution and before compilati
 
 ## Configuration
 
-The Gradle plugins have no settings. The sbt plugin and the Mill module have two:
+The Gradle plugins have no settings. The sbt plugin and the Mill module have one:
 
 | Setting | Environment variable | System property | What it sets | Default |
 |---|---|---|---|---|
 | `kettleCacheRoot` | `KETTLE_CACHE_DIR` | `kettle.cache.dir` | where derived jars are cached | `~/.kettle/consumer-cache` |
-| `kettleToolRepo` | `KETTLE_TOOL_REPO` | `kettle.tool.repo` | the repository the `kettle-consumer` tool resolves from | built into the plugin |
 
 The environment variable wins over the system property.
 
