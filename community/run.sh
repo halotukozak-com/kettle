@@ -16,6 +16,12 @@ dir="$root/community/$library"
 work="${2:-$root/build/community}/$library"
 repo="$root/build/kettle-test-repo"
 
+# scala-cli resolves the Scala compiler and the consumer's dependencies itself, and Maven Central answers 429 to CI runners;
+# it goes through the mirror CI names, like the Gradle build does.
+if [ -n "${KETTLE_MAVEN_MIRROR_URL:-}" ] && [ "${KETTLE_MAVEN_MIRROR_URL}" != off ] && [ -z "${COURSIER_REPOSITORIES:-}" ]; then
+  export COURSIER_REPOSITORIES="ivy2Local|${KETTLE_MAVEN_MIRROR_URL}"
+fi
+
 prop() { sed -n "s/^$1=//p" "$dir/library.properties"; }
 
 [ -d "$repo" ] || { echo "Kettle is not published to $repo" >&2; exit 2; }
