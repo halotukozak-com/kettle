@@ -68,3 +68,17 @@ libraryDependencies ++= Seq(
 The `derived-stdlib` variant holds the derived Kotlin standard library that `kettle-runtime` was compiled against. Without it a run fails with `NoClassDefFoundError: kotlin/coroutines/EmptyCoroutineContext$`, not at compile time. Keep it off the compile classpath, or Scala resolves `kotlin.Unit` against the derived view instead of the plain one.
 
 `kettle-runtime-reflect` is a plain dependency, `"com.halotukozak" % "kettle-runtime-reflect" % "1.0.0"`. In Gradle and Mill, declare the same coordinates as ordinary dependencies; the sbt form above is the tested one.
+
+## Kotlin reflection from Scala
+
+Kettle patches class files in place and never touches `@kotlin.Metadata`, so Kotlin's reflection API works from Scala as it does from Java. Kettle adds no reflection layer of its own.
+
+- **Works with the `kotlin-stdlib` already on the classpath:** `KClass` (`simpleName`, `qualifiedName`, `.java`, `isInstance`), property references (`.get`, `.name`) and function references (a direct `.invoke`).
+- **Needs `kotlin-reflect` on the runtime classpath:** `KClass.members`, `KCallable.parameters`, `KCallable.returnType`, `.call` and `.callBy`. These compile without the jar but throw `KotlinReflectionNotSupportedError` at run time. Add `org.jetbrains.kotlin:kotlin-reflect` as an ordinary runtime dependency at the same version as your `kotlin-stdlib`; the plugins pass it through unchanged.
+
+From Scala, Kotlin properties appear as Java-style getters (`getSimpleName`, `getMembers`). `KFunction0`, `KFunction1` and so on exist only inside the Kotlin compiler, so a member declared `KFunction1<Int, Int>` appears as the arity-less `kotlin.reflect.KFunction[Int]`. Cast it to the matching function interface to call it:
+
+```scala
+val f1: kotlin.reflect.KFunction[Int] = FunctionHandles.squareRef
+val r1 = f1.asInstanceOf[kotlin.jvm.functions.Function1[Int, Int]].invoke(7)
+```

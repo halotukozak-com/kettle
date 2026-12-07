@@ -100,39 +100,6 @@ object myConsumer extends ScalaModule, KettleModule {
 
 scala-cli has no hook that runs after dependency resolution and before compilation, which is the point every other delivery path uses, so Kettle cannot ship a scala-cli plugin. Export the project to sbt or Mill instead, then apply the plugin as above.
 
-## Kotlin reflection from Scala
-
-Kettle patches class files in place and never touches `@kotlin.Metadata`, so Kotlin's reflection API works from Scala as it does from Java. Kettle adds no reflection layer of its own.
-
-- **Works with the `kotlin-stdlib` already on the classpath:** `KClass` (`simpleName`, `qualifiedName`, `.java`, `isInstance`), property references (`.get`, `.name`) and function references (a direct `.invoke`).
-- **Needs `kotlin-reflect` on the runtime classpath:** `KClass.members`, `KCallable.parameters`, `KCallable.returnType`, `.call` and `.callBy`. These compile without the jar but throw `KotlinReflectionNotSupportedError` at run time. Add `org.jetbrains.kotlin:kotlin-reflect` as an ordinary runtime dependency at the same version as your `kotlin-stdlib`; the plugins pass it through unchanged.
-
-From Scala, Kotlin properties appear as Java-style getters (`getSimpleName`, `getMembers`). `KFunction0`, `KFunction1` and so on exist only inside the Kotlin compiler, so a member declared `KFunction1<Int, Int>` appears as the arity-less `kotlin.reflect.KFunction[Int]`. Cast it to the matching function interface to call it:
-
-```scala
-val f1: kotlin.reflect.KFunction[Int] = FunctionHandles.squareRef
-val r1 = f1.asInstanceOf[kotlin.jvm.functions.Function1[Int, Int]].invoke(7)
-```
-
-## Calling Kotlin builder lambdas from Scala
-
-Builder-style Kotlin APIs whose callback is typed with declaration-site variance, such as Arrow's `Raise` DSL (`either`, `recover`, `eagerEffect`), need three things from a Scala 3 caller:
-
-1. **Pass an un-annotated lambda literal.** kotlinc emits a doubly wildcarded signature such as `Function1<? super Raise<? super Error>, ? extends A>`. Scala 3's SAM conversion accepts a bare `raise => ...` against it and rejects one with an explicit parameter type.
-2. **Give explicit type arguments to an overloaded builder family.** `recover` spans sync, suspend and curried variants; without `recover[String, Int](...)` overload resolution can pick the wrong candidate.
-3. **Call the derived package member, never a bare `XxxKt` class.** The derived jar keeps the real `RaiseKt.class` next to the new `RaiseKt$package$.class` facade. Importing `RaiseKt` resolves to the original class and bypasses Kettle, which matters most for a `kotlin.Result` return.
-
-```scala
-import arrow.core.raise.ensure
-
-val positive: Either[String, Int] =
-  arrow.core.raise.either(raise => {
-    raise.ensure(n >= 0, () => "negative: " + n)
-    n
-  })
-val recovered: Int = arrow.core.raise.recover[String, Int](raise => { raise.ensure(false, () => "boom"); 1 }, e => e.length)
-```
-
 ## Configuration
 
 Most builds need no settings. The Gradle plugins have none: the author-side plugin has no configuration block, and the consumer-side plugin keeps derived jars in Gradle's transform cache. The sbt plugin and the Mill module take two:
