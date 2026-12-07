@@ -86,6 +86,18 @@ object ConsumerJarOracle {
         methodName,
     )
 
+    /** Like [run], but returns what the entry point printed to standard output and ignores its return value. */
+    fun runCapturingStdout(
+        derived: DerivedJarResult,
+        outDir: Path,
+        objectFqn: String,
+        methodName: String,
+    ): String = ScalaOracle.invokeObjectMethodCapturingStdout(
+        listOf(outDir, derived.derivedJar, kotlinStdlibJar) + derived.extraRuntimeJars,
+        objectFqn,
+        methodName,
+    )
+
     /**
      * A single round-trip assertion: `skipped` empty, `-Werror` compile succeeds, real JVM execution returns
      * [expected]. Throws IllegalStateException with the compiler output on any failure.

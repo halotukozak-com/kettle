@@ -31,6 +31,15 @@ class ConsumerFixtureScalaExpectationTest {
     }
 
     @Test
+    fun `output is a spelling of the expectation that compares what the entry point prints`(
+        @TempDir root: Path,
+    ) {
+        Expect.parse("output") shouldEqual Expect.OUTPUT
+        Expect.parse("OUTPUT") shouldEqual Expect.OUTPUT
+        spec(root, "expectFromScala=3.10:output").expectFor("3.10.1") shouldEqual Expect.OUTPUT
+    }
+
+    @Test
     fun `expectFromScala changes the expectation and the check file from that Scala line on`(
         @TempDir root: Path,
     ) {

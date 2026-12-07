@@ -24,7 +24,7 @@ import kotlin.io.path.readText
 /**
  * One folder-per-test consumer fixture: a real library jar is derived through the production
  * [DerivedJarAssembler], a real `.scala` consumer file in the same folder is compiled against the derived
- * jar and (for [Expect.SUCCESS]/[Expect.RUNTIME_ERROR]) executed on a real JVM, and the result is compared
+ * jar and (for [Expect.SUCCESS]/[Expect.OUTPUT]/[Expect.RUNTIME_ERROR]) executed on a real JVM, and the result is compared
  * against the folder's own `expected.check` file -- replacing the pattern of embedding Scala source as a
  * Kotlin triple-quoted string plus hand-written `assertEquals`/`println` calls per probe. This is the
  * preferred shape for every new real-library consumer-proof test, not only a migration of existing ones.
@@ -32,6 +32,10 @@ import kotlin.io.path.readText
 enum class Expect {
     /** Compiles and runs clean; the entry point's return value (via `toString()`) must equal `expected.check`'s content. */
     SUCCESS,
+
+    /** Compiles and runs clean; what the entry point prints to standard output must equal `expected.check`'s content.
+     *  The consumer is then an ordinary program that prints its result, the way the landing page and README show it. */
+    OUTPUT,
 
     /** Compilation itself must fail (a plain `-Werror` diagnostic, not a compiler crash); `expected.check`'s
      *  content must appear as a substring of the compiler's diagnostic output. */
@@ -53,6 +57,7 @@ enum class Expect {
         /** The expectation spelled [text] in a `setup.properties` (case-insensitive), or null. */
         fun parse(text: String): Expect? = when (text.lowercase()) {
             "success" -> SUCCESS
+            "output" -> OUTPUT
             "compile-error" -> COMPILE_ERROR
             "crash" -> CRASH
             "runtime-error" -> RUNTIME_ERROR
@@ -203,7 +208,7 @@ data class ScalaExpectation(val from: ScalaVersions.Version, val expect: Expect)
     companion {
         fun parse(props: java.util.Properties, setupFile: Path): ScalaExpectation? {
             val raw = props.getProperty("expectFromScala")?.trim() ?: return null
-            val match = Regex("""^(\d+)\.(\d+):(success|compile-error|crash|runtime-error)$""").matchEntire(raw)
+            val match = Regex("""^(\d+)\.(\d+):(success|output|compile-error|crash|runtime-error)$""").matchEntire(raw)
             checkNotNull(match) { "$setupFile's expectFromScala must read '<major>.<minor>:<expect>', got '$raw'" }
             val [major, minor, expect] = match.destructured
             val from = ScalaVersions.Version(major.toInt(), minor.toInt())
@@ -331,7 +336,7 @@ object ConsumerFixtureRunner {
         fun pass() = ConsumerFixtureResult(true, "", diagnostics.toString())
 
         return when (expect) {
-            Expect.SUCCESS -> {
+            Expect.SUCCESS, Expect.OUTPUT -> {
                 val compileResult = ConsumerJarOracle.compileAgainst(
                     scalaSources,
                     outDir,
@@ -346,14 +351,11 @@ object ConsumerFixtureRunner {
                 // A pretty-printed top-level render carries a real trailing newline from the library's own
                 // writer, not from anything Kettle derives; trim it the same way expected.check's own file
                 // content is already trimmed on read, so an exact-value probe compares like for like.
-                val actual = ConsumerJarOracle
-                    .run(
-                        derivedResult,
-                        outDir,
-                        spec.entryPointFqn,
-                        spec.entryPointMethod,
-                    ).toString()
-                    .trim()
+                val actual = if (expect == Expect.OUTPUT) {
+                    ConsumerJarOracle.runCapturingStdout(derivedResult, outDir, spec.entryPointFqn, spec.entryPointMethod)
+                } else {
+                    ConsumerJarOracle.run(derivedResult, outDir, spec.entryPointFqn, spec.entryPointMethod).toString()
+                }.trim()
                 log("[${dir.name}] actual: $actual")
                 log("[${dir.name}] expected: $expectedCheck")
                 if (actual != expectedCheck) {
