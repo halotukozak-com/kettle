@@ -88,7 +88,7 @@ suspend fun triple(x: Int): Int = x * 3
 Scala 3, `NonZeroArity.scala`:
 
 ```scala
-Await.result(Future.fromSuspend(triple(7)), Duration.Inf)
+println(Await.result(Future.fromSuspend(triple(7)), Duration.Inf))
 
 flowOf(1, 2, 3).onEach(suspend: (v: Int) =>
   seen += v
@@ -501,9 +501,10 @@ Published libraries, called from Scala 3 with the value each fixture of the `ket
 
 ```scala
 val swapped: Either[Int, String] = Either.Right[Int](99).swap()
-swapped match
+val result = swapped match
   case Either.Left(v) => v
   case Either.Right(_) => -1
+println(result)
 ```
 
 ```text
@@ -517,7 +518,7 @@ $ scala-cli run EitherSwapConsumer.scala
 import kotlinx.collections.immutable.persistentListOf
 val base = persistentListOf(1, 2, 3)
 val grown = base.add(4)
-grown.toString()
+println(grown)
 ```
 
 ```text
@@ -530,7 +531,7 @@ $ scala-cli run GrownListProbe.scala
 ```scala
 val h1 = "/r1".bind(Method.GET).to(req => Response(Status.OK, "HTTP/1.1"))
 val h2 = "/r2".bind(Method.GET).to(req => Response(Status.CREATED, "HTTP/1.1"))
-routes(h1, h2).routes.size()
+println(routes(h1, h2).routes.size())
 ```
 
 ```text

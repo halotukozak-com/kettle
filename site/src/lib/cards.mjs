@@ -98,7 +98,7 @@ export function promotedPairs() {
       kotlinFile: 'Suspend.kt',
       kotlin: excerpt(`${suspendFixture}/Suspend.kt`, 'suspend fun triple(x: Int): Int = x * 3', 'suspend fun triple(x: Int): Int = x * 3'),
       scalaFile: 'NonZeroArity.scala',
-      scala: excerpt(`${suspendFixture}/NonZeroArity.scala`, '  def run: Int = Await.result(Future.fromSuspend(triple(7)), Duration.Inf)', '  def run: Int = Await.result(Future.fromSuspend(triple(7)), Duration.Inf)').replace('def run: Int = ', '') +
+      scala: excerpt(`${suspendFixture}/NonZeroArity.scala`, '  def run: Unit = println(Await.result(Future.fromSuspend(triple(7)), Duration.Inf))', '  def run: Unit = println(Await.result(Future.fromSuspend(triple(7)), Duration.Inf))').replace('def run: Unit = ', '') +
         '\n\n' +
         excerpt(flowBridgeTest, '      flowOf(1, 2, 3).onEach(suspend: (v: Int) =>', '      ).collect(collector)'),
       result: {
