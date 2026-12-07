@@ -65,7 +65,7 @@ cd examples/feature-showcase
    to a build-local Maven repo (`build/kettle-test-repo`).
 2. `kotlin-lib/gradlew publishIvyPublicationToIvyLocalRepository` -- builds the jar with the real Kettle plugin AND
    publishes it to `~/.ivy2/local` (`sbt publishLocal`'s own layout). `kotlin-lib` carries its own copy of the Gradle
-   wrapper, so this step needs nothing beyond a JDK (21 recommended).
+   wrapper, so this step needs nothing beyond a JDK (25 recommended).
 3. `scala-cli run scala-consumer/Main.scala` -- compiles and runs the consumer with a real `scalac`. Its
    `//> using` directives declare the Scala version, the `kotlin-stdlib` dependency, and the `kotlin-lib`
    dependency itself; Coursier already searches `~/.ivy2/local` by default. Needs

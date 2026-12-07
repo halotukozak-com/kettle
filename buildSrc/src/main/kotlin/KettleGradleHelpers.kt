@@ -80,9 +80,16 @@ fun Project.enableJUnit5ClassLevelParallelism() {
     }
 }
 
-/** The JDK 21 launcher [DeriveKettleJar] runs `ConsumerMain` under. */
+/**
+ * The JDK 21 launcher for the Kotlin 1.9 and 2.0 compilers: they cannot parse a JDK 25 version string, so anything that
+ * runs one of them in a JVM (the version-skew fixture builds, the per-line compiler-plugin tests) runs on 21.
+ */
 fun Project.jdk21Launcher(): Provider<JavaLauncher> =
     extensions.getByType<JavaToolchainService>().launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
+
+/** The JDK 25 launcher [DeriveKettleJar] runs `ConsumerMain` under. */
+fun Project.jdk25Launcher(): Provider<JavaLauncher> =
+    extensions.getByType<JavaToolchainService>().launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
 
 /**
  * Gives every `Test` task of this project its own `java.io.tmpdir` and empties it before the task runs and

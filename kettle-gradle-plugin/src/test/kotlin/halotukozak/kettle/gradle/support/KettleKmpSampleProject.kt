@@ -66,7 +66,7 @@ object KettleKmpSampleProject {
             }
 
             kotlin {
-                jvmToolchain(21)
+                jvmToolchain(25)
                 jvm()
                 $nonJvmLine
             }
@@ -124,7 +124,7 @@ object KettleKmpSampleProject {
             }
 
             kotlin {
-                jvmToolchain(21)
+                jvmToolchain(25)
             }
 
             configurations.all {

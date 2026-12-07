@@ -703,7 +703,7 @@ and [`usage.md`](usage.md), not a Kotlin construct).
   are not refused. With the sibling left as the plain jar, a Scala consumer builds a mock of
   `java.util.function.Supplier`, stubs it with `internalEvery(...).returns(...)`, reads the stubbed value back and
   verifies calls (a wrong expected count fails as it should), all inside the derived `MockK.useImpl`. Inline mock
-  maker self-attach works on JDK 21 without an extra JVM flag (it only prints the dynamic-agent-load warning).
+  maker self-attach works on JDK 25 without an extra JVM flag (it only prints the dynamic-agent-load warning).
   Confirmed boundary, same family as the reified-generics and default-argument entries above. Measured, not yet
   fixed; the `mockkClass` vararg-not-last part is lifted since and was not re-measured.
   (`kettle-testkit/src/test/kotlin/halotukozak/kettle/testkit/consumer/MockkRealLibraryConsumerProofTest.kt`)

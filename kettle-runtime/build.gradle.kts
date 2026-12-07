@@ -6,7 +6,8 @@ plugins {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     compilerOptions {
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use
         // bracket-literal [...] syntax for List/MutableList construction.
@@ -17,6 +18,9 @@ kotlin {
         freeCompilerArgs.add("-Xreturn-value-checker=full")
     }
 }
+
+// Built on JDK 25, emitting Java 17 bytecode.
+tasks.withType<JavaCompile>().configureEach { options.release.set(17) }
 
 // Production sources are Scala 3; Kotlin is applied only to compile the tests.
 // Defaults to the LTS floor so the jar stays usable by every supported Scala 3 consumer; -PscalaTestVersion
@@ -62,7 +66,7 @@ val deriveStdlibJar = tasks.register("deriveStdlibJar", DeriveKettleJar::class) 
             cp.filter { it.name.startsWith("kotlin-stdlib-") && "-jdk" !in it.name }
         },
     )
-    launcher.set(jdk21Launcher())
+    launcher.set(jdk25Launcher())
     derivedJar.set(layout.buildDirectory.file("kettle-derived/kotlin-stdlib-derived.jar"))
     report.set(layout.buildDirectory.file("kettle-derived/derivation-report.txt"))
 }

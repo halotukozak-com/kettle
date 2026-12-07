@@ -7,8 +7,9 @@ plugins {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
     compilerOptions {
+                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         // Experimental since Kotlin 2.4.0 (KEEP-0416) -- lets this module's own source use bracket-literal
         // [...] syntax for List/MutableList construction.
         freeCompilerArgs.add("-Xcollection-literals")
@@ -313,6 +314,8 @@ fun Test.configureKettlePluginTest() {
     }
 }
 
+tasks.withType<JavaCompile>().configureEach { options.release.set(17) }
+
 tasks.test {
     configureKettlePluginTest()
 }
@@ -340,6 +343,7 @@ fun registerKotlinLineTestTask(
     embeddableCompilerOnlyAtTestRuntime: Boolean = false,
     contextParametersNeedFlag: Boolean = false,
     holdsInContractNeedsFlag: Boolean = false,
+    runsOnJdk21: Boolean = false,
 ) {
     val versionProperty = "kettleKotlinLine${line}Version"
     val lineVersion: String = findTypedProperty<String>(versionProperty)
@@ -441,6 +445,8 @@ fun registerKotlinLineTestTask(
         testClassesDirs = testSourceSet.output.classesDirs
         classpath = testSourceSet.runtimeClasspath
         configureKettlePluginTest()
+        // The Kotlin 1.9 and 2.0 compilers cannot parse a JDK 25 version string.
+        if (runsOnJdk21) javaLauncher.set(jdk21Launcher())
         filter {
             for (target in runtimeExcluded) {
                 excludeTestsMatching("halotukozak.kettle.plugin." + target.replace('#', '.'))
@@ -477,11 +483,13 @@ registerKotlinLineTestTask(
     line = "19",
     compatSeamDirs = listOf("compatPre22", "compatIrTypeLegacy", "compatKt19", "compatPluginIdDirect"),
     testOptIns = emptyList(),
+    runsOnJdk21 = true,
 )
 // 2.0 to 2.4 run the one jar: K20 serves 2.0 to 2.2, K23 serves 2.3, the shared code serves 2.4 and newer.
 registerKotlinLineTestTask(
     line = "20",
     testOptIns = listOf(unsafeDuringIrConstructionOptIn),
+    runsOnJdk21 = true,
 )
 registerKotlinLineTestTask(
     line = "21",

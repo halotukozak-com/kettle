@@ -10,7 +10,7 @@ package kettle.mrjar
  *
  * The toy multi-release jar built from this fixture duplicates this class's compiled `.class` bytes
  * byte-for-byte into `META-INF/versions/9/kettle/mrjar/Coupon.class` (API-identical by construction),
- * and declares `Multi-Release: true`. On this project's JDK 21 toolchain the versioned copy
+ * and declares `Multi-Release: true`. On this project's JDK 25 toolchain the versioned copy
  * is the one a real JVM actually loads.
  *
  * Plain-kotlinc, no Kettle plugin, no `halotukozak.kettle` dependency -- `MrjarFixtureHygieneTest` asserts that.
