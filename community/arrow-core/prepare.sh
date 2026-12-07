@@ -4,9 +4,9 @@ set -euo pipefail
 cd "$1"
 repo="$2"   # the build-local Maven repository Kettle was published into
 
-python3 - "$repo" "${KETTLE_MAVEN_MIRROR_URL:-}" <<'PY'
+python3 - "$repo" <<'PY'
 import re, sys
-repo, mirror = sys.argv[1], sys.argv[2]
+repo = sys.argv[1]
 
 # Arrow publishes a Build Scan from every build and accepts the terms of use for the runner. Nothing from this build
 # should leave the machine.
@@ -23,24 +23,6 @@ p = "buildSrc/src/main/kotlin/arrow.kotlin.gradle.kts"
 s = open(p).read()
 s = "\n".join(l for l in s.split("\n") if "watchosArm32()" not in l)
 open(p, "w").write(s)
-
-# Maven Central answers 429 to CI runners, and Arrow's buildSrc and plugin portal lookups go straight to it. The mirror
-# is tried first when CI names one.
-if mirror:
-    # Google Maven first: the Android Gradle plugin lives only there, and a 429 from the portal fails the lookup instead
-    # of falling through. The JetBrains mirror serves the plugin portal beside Maven Central; plugin marker artifacts live there.
-    portal = mirror.replace("/maven-central", "/plugins.gradle.org/m2")
-    mirror_repos = 'google()\n  maven("%s")\n' % mirror + ('  maven("%s")\n' % portal if portal != mirror else '')
-    p = "buildSrc/build.gradle.kts"
-    s = open(p).read()
-    s = s.replace('repositories {\n', 'repositories {\n  ' + mirror_repos, 1)
-    open(p, "w").write(s)
-    p = "settings.gradle.kts"
-    s = open(p).read()
-    s = s.replace('pluginManagement {\n  repositories { maven("%s") }\n' % repo,
-                  'pluginManagement {\n  repositories { maven("%s") }\n  repositories { %s }\n' % (repo, mirror_repos), 1)
-    s = s.replace('dependencyResolutionManagement {\n  repositories {\n', 'dependencyResolutionManagement {\n  repositories {\n    ' + mirror_repos, 1)
-    open(p, "w").write(s)
 
 # Apply Kettle to the module, and resolve its artifacts from the local repository only.
 p = "arrow-libs/core/arrow-core/build.gradle.kts"

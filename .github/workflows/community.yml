@@ -26,6 +26,8 @@ concurrency:
 
 env:
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=4"
+  # scala-cli resolves its own dependencies; Maven Central answers 429 to the shared runner addresses.
+  COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
 
 jobs:
   libraries:

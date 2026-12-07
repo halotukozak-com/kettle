@@ -7,6 +7,8 @@
 # Kettle prints about a declaration it could not derive starts with "Kettle:"), and the Scala consumer in
 # <library>/Use.scala compiles with -Werror and runs.
 #
+# The library is built at its newest release, not at a pinned commit.
+#
 # Needs Kettle published to build/kettle-test-repo first (see the community workflow) and scala-cli on the PATH.
 set -euo pipefail
 
@@ -15,12 +17,6 @@ library="${1:?usage: community/run.sh <library> [workdir]}"
 dir="$root/community/$library"
 work="${2:-$root/build/community}/$library"
 repo="$root/build/kettle-test-repo"
-
-# scala-cli resolves the Scala compiler and the consumer's dependencies itself, and Maven Central answers 429 to CI runners;
-# it goes through the mirror CI names, like the Gradle build does.
-if [ -n "${KETTLE_MAVEN_MIRROR_URL:-}" ] && [ "${KETTLE_MAVEN_MIRROR_URL}" != off ] && [ -z "${COURSIER_REPOSITORIES:-}" ]; then
-  export COURSIER_REPOSITORIES="ivy2Local|${KETTLE_MAVEN_MIRROR_URL}"
-fi
 
 prop() { sed -n "s/^$1=//p" "$dir/library.properties"; }
 
@@ -31,8 +27,12 @@ scala="$(sed -n 's/^kettleScalaLatestVersion=//p' "$root/gradle.properties")"
 
 rm -rf "$work"
 mkdir -p "$work"
-git clone --quiet --filter=blob:none "$(prop repository)" "$work/src"
-git -C "$work/src" checkout --quiet "$(prop commit)"
+# The newest release is the newest tag the library's pattern matches, so a new release is built as soon as it exists.
+release="$(git ls-remote --tags --refs --sort=-v:refname "$(prop repository)" \
+  | sed 's#.*refs/tags/##' | grep -E "$(prop releaseTagPattern)" | head -1)"
+[ -n "$release" ] || { echo "== $library: no release tag matches $(prop releaseTagPattern)" >&2; exit 1; }
+echo "== $library: building release $release"
+git clone --quiet --depth 1 --branch "$release" "$(prop repository)" "$work/src"
 "$dir/prepare.sh" "$work/src" "$(printf 'file://%s' "$repo")"
 
 (

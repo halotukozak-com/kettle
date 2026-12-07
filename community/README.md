@@ -8,6 +8,8 @@ Real Kotlin libraries, built from source with Kettle's Gradle plugin applied. A 
 - the Scala consumer in `Use.scala` compiles with `-Werror` and runs against the derived jar.
 
 A library goes on the list once it passes. Whatever stops a library from passing is fixed in Kettle, not hidden here.
+The library is built at its newest release, not at a pinned commit, so a failure after a new release is a finding: either Kettle
+meets something new, or the library changed its build and `prepare.sh` needs the matching edit.
 
 ```bash
 ./gradlew :kettle-model:publishAllPublicationsToKettleTestRepoRepository  # and the other publishing modules, see community.yml
@@ -20,7 +22,7 @@ Create `community/<name>/` with
 
 | File | Content |
 |---|---|
-| `library.properties` | `repository`, `commit` (pinned, never a branch), `project` and `projectDir` of the module, `kotlinVersionProperty` (the property the library's build reads its Kotlin version from), `consumerJars` (globs of the jars the consumer links against) |
+| `library.properties` | `repository`, `releaseTagPattern` (a regular expression; the library is built at the newest tag it matches), `project` and `projectDir` of the module, `kotlinVersionProperty` (the property the library's build reads its Kotlin version from), `consumerJars` (globs of the jars the consumer links against) |
 | `prepare.sh` | edits the throwaway checkout so Kettle's plugin is applied and resolved from the local repository; one comment per edit saying why |
 | `Use.scala` | a short Scala program that calls the library for real and exits non-zero when anything is wrong |
 
