@@ -51,10 +51,10 @@ public object K24Compat : KettleCompat {
     }
 
     override fun isDelegatedMember(origin: IrDeclarationOrigin): Boolean =
-        origin == IrDeclarationOrigin.DELEGATED_MEMBER
+        origin.toString() == "DELEGATED_MEMBER"
 
     override fun isLocalFunctionForLambda(origin: IrDeclarationOrigin): Boolean =
-        origin == IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA
+        origin.toString() == "LOCAL_FUNCTION_FOR_LAMBDA"
 
     // 2.2+: the unified IrFunction.parameters list, discriminated by IrParameterKind.
     override fun regularParameters(function: IrFunction): List<IrValueParameter> =

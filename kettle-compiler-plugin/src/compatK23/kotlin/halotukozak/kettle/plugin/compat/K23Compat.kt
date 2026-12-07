@@ -47,10 +47,10 @@ public object K23Compat : KettleCompat {
     }
 
     override fun isDelegatedMember(origin: IrDeclarationOrigin): Boolean =
-        origin == IrDeclarationOrigin.DELEGATED_MEMBER
+        origin.toString() == "DELEGATED_MEMBER"
 
     override fun isLocalFunctionForLambda(origin: IrDeclarationOrigin): Boolean =
-        origin == IrDeclarationOrigin.LOCAL_FUNCTION_FOR_LAMBDA
+        origin.toString() == "LOCAL_FUNCTION_FOR_LAMBDA"
 
     // Before the parameters unification: context parameters are the leading entries of valueParameters, in source order.
     override fun regularParameters(function: IrFunction): List<IrValueParameter> =
