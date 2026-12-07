@@ -468,9 +468,6 @@ addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")
 
 ```scala
 // build.sbt
-ThisBuild / scalaVersion := "3.9.0"
-name := "my-consumer"
-
 libraryDependencies ++= Seq(
   "io.arrow-kt" % "arrow-core-jvm" % "2.2.3",
   "org.http4k" % "http4k-core" % "6.58.0.0",
@@ -483,14 +480,10 @@ Or with Mill:
 ```scala
 // build.mill
 //| mvnDeps: ["com.halotukozak:kettle-mill-plugin_mill1_3:1.0.0"]
-package build
 
-import mill.*
-import mill.scalalib.*
 import halotukozak.kettle.mill.KettleModule
 
 object myConsumer extends ScalaModule, KettleModule {
-  def scalaVersion = "3.9.0"
   def mvnDeps = Seq(mvn"io.arrow-kt:arrow-core-jvm:2.2.3")
 }
 ```

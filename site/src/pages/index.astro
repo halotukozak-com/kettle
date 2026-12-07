@@ -63,7 +63,7 @@ const e2eScala = excerpt(scalaSource, ...scalaRanges.dataClass);
 
 // The sbt plugin line for the library block, as the consumer showcase writes it. There is no scala-cli file on purpose: it has no
 // Kettle integration.
-const sbtProject = excerpt('docs/guide/usage.md', 'ThisBuild / scalaVersion := "3.9.0"', ')');
+const sbtProject = excerpt('docs/guide/usage.md', 'libraryDependencies ++= Seq(', ')');
 const millBuild = excerpt('docs/guide/usage.md', '// build.mill', '}');
 const sbtBuild = excerpt('docs/guide/usage.md', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")');
 const libraries = [
