@@ -98,36 +98,7 @@ object myConsumer extends ScalaModule, KettleModule {
 
 ## scala-cli
 
-scala-cli has no hook that runs after dependency resolution and before compilation, which is the point every other delivery path uses, so Kettle cannot ship a scala-cli plugin. Export the project to sbt or Mill instead, then apply the plugin as above. `scala-cli export` is experimental in scala-cli itself, so the exact output may change between releases. Both redirects below are exercised by tests against a real `scala-cli export`.
-
-### Through sbt
-
-```bash
-scala-cli export --power --sbt -o exported-sbt .
-cd exported-sbt
-```
-
-Then three edits:
-
-1. If `project/build.properties` names sbt 2, set `sbt.version` to a 1.x release. The plugin itself works under sbt 2, but this redirect is tested on sbt 1.x only.
-2. Create `project/plugins.sbt` (the export does not produce one) with the `addSbtPlugin` line from the sbt section.
-3. Append `Compile / run / fork := true` to `build.sbt`.
-
-`sbt compile run` then works. Your `//> using dep` Kotlin dependencies and any `//> using repository` directive survive the export unchanged.
-
-### Through Mill
-
-```bash
-scala-cli export --power --mill -o exported-mill .
-cd exported-mill
-```
-
-Then four edits:
-
-1. Set `.mill-version` to `1.1.10-jvm` if the export names an older Mill; the exported launcher picks up whatever `.mill-version` says.
-2. Add the `//| mvnDeps: [...]` header, the `import halotukozak.kettle.mill.KettleModule` line and the `KettleModule` mixin, as in the Mill section.
-3. If the export wrote a `repositories` override for a custom `//> using repository`, rewrite it as `override def repositories = super.repositories() ++ Seq("<uri>")` with plain URI strings; the `coursier.maven.MavenRepository(...)` form the export emits does not compile against Mill 1.1.10.
-4. Give the module an explicit `def mainClass = Some("...")`, because scala-cli's `@main` function has no Mill entry-point wiring.
+scala-cli has no hook that runs after dependency resolution and before compilation, which is the point every other delivery path uses, so Kettle cannot ship a scala-cli plugin. Export the project to sbt or Mill instead, then apply the plugin as above.
 
 ## Kotlin reflection from Scala
 
