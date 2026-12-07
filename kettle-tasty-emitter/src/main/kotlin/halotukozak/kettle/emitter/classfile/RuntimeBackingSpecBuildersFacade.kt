@@ -236,7 +236,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
     // setter method -- the field itself may not even be stably visible/named across kotlinc
     // versions).
     val setterForwarders = objectDef.values.mapNullable { value ->
-        assume(value.isMutable)
+        assume(value.isMutable && value.directBridgeUnderlying == null)
         val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
         val descriptor = catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT) }.nn()
         Forwarder(
@@ -344,6 +344,22 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             companionFieldName = companionFieldNameFor(host),
         )
     }
+    val setterBridges = objectDef.values.mapNullable { value ->
+        assume(value.directBridgeUnderlying != null)
+        val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
+        val receiverSource = when {
+            value.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
+            companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+            else -> DefaultReceiverSource.GETSTATIC_INSTANCE
+        }
+        buildSetterBridge(
+            value,
+            host = host,
+            receiverSource = receiverSource,
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldNameFor(host),
+        )
+    }
     val directBoxBridges = objectDef.methods.mapNullable { def ->
         assume(def.synthesis == null || def.isBackedLikePrimary)
         assume(def.suspendClause == null || def.bridgesGenericValueClass())
@@ -406,7 +422,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         fieldForwarders = fieldForwarders,
         varargCollisionDiagnostics = collisionsResolved.varargCollisionDiagnostics,
         suspendForwarders = suspendForwarders,
-        directBoxBridges = directBoxBridges + getterBridges,
+        directBoxBridges = directBoxBridges + getterBridges + setterBridges,
     )
 }
 

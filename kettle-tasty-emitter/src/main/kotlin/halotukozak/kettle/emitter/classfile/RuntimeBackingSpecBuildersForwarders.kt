@@ -270,7 +270,9 @@ internal fun buildObjectTypeOverload(def: Scala3DefDef): RuntimeBackingSpec.Obje
     assume(descriptors.varargElementInternalName == null)
     assume(
         ObjectTypeOverloadRuntimeBacking.objectPositions(descriptors.facade, descriptors.host).isNotEmpty() ||
-            def.typeParams.any { it.scalaErasure != null },
+            def.typeParams.any { it.scalaErasure != null } ||
+            // kotlinc compiles `Nothing` to `Void`, scalac calls it as `scala.runtime.Nothing$`.
+            "Lscala/runtime/Nothing$;" in descriptors.facade.toString(),
     )
     RuntimeBackingSpec.ObjectTypeOverload(
         name = scalaJvmName(def.name),
@@ -383,9 +385,9 @@ internal fun buildValueClassMemberBridge(
 }
 
 /**
- * Builds the bridge for a read-only property of a generic value class ([value]`.directBridgeGetter`; null when
- * unmarked or not descriptor-representable): a getter named like the property that returns the box class, calling
- * the real getter -- `getName` or `getName-<hash>`, returning the erased underlying type -- and boxing its result.
+ * Builds the bridge for a property of a value class ([value]`.directBridgeGetter`; null when unmarked or not
+ * descriptor-representable): a getter named like the property that returns the box class, calling the real getter
+ * -- `getName` or `getName-<hash>`, returning the erased underlying type -- and boxing its result.
  */
 internal fun buildGetterBridge(
     value: Scala3ValDef,
@@ -400,8 +402,34 @@ internal fun buildGetterBridge(
             descriptor = JvmDescriptors.methodDescriptor([], value.type),
             hostInternalName = host,
             hostName = value.jvmGetterName ?: kotlinGetterName(value.name),
-            hostDescriptor = Descriptor("()Ljava/lang/Object;"),
+            hostDescriptor = value.directBridgeUnderlying
+                ?.let { JvmDescriptors.methodDescriptor([], it) }
+                ?: Descriptor("()Ljava/lang/Object;"),
             returnBridged = true,
+            receiverSource = receiverSource,
+            companionOuterInternalName = companionOuterInternalName,
+            companionFieldName = companionFieldName,
+        )
+    }
+}
+
+/** [buildGetterBridge]'s write side for a `var`: unboxes the value and calls the real, name-mangled setter. */
+internal fun buildSetterBridge(
+    value: Scala3ValDef,
+    host: JvmInternalName,
+    receiverSource: DefaultReceiverSource,
+    companionOuterInternalName: JvmInternalName? = null,
+    companionFieldName: NonEmptyString? = null,
+): DirectBoxBridge? = value.directBridgeUnderlying?.takeIf { value.isMutable }?.let { underlying ->
+    catchToNull {
+        DirectBoxBridge(
+            name = scalaJvmName(NES("${value.name}_=")),
+            descriptor = JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT),
+            hostInternalName = host,
+            hostName = kotlinSetterName(value.name),
+            hostDescriptor = JvmDescriptors.methodDescriptor([underlying], Scala3TypeRef.UNIT),
+            returnBridged = false,
+            paramBridgedIndices = setOf(0),
             receiverSource = receiverSource,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldName,

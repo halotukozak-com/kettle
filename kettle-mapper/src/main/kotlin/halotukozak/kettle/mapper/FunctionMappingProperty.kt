@@ -36,8 +36,11 @@ internal fun KPropertyDecl.toScala3(
     context(location) {
         // kotlinc erases a table-stakes value class at a class property's field and accessors.
         val erased = ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }
-        val bridgedGetter = erased == null && !isMutable && !isAbstract && !isOverride && !ownerIsValueClass &&
-            (jvmGetterName != null || jvmFieldName == null) && type.isBridgedGenericValueClass
+        val hasOwnAccessor = erased == null && !isAbstract && !isOverride && !ownerIsValueClass &&
+            (jvmGetterName != null || jvmFieldName == null)
+        // kotlinc's accessors of a value class property take and return the underlying type.
+        val underlying = ifOrNull(hasOwnAccessor && type.isBridgedNonGenericValueClass) { type.bridgedUnderlying }
+        val bridgedGetter = underlying != null || (hasOwnAccessor && !isMutable && type.isBridgedGenericValueClass)
         if (erased == null) {
             val boxedGetter =
                 !isMutable && !isAbstract && !isOverride && !ownerIsValueClass && type.isBoxedGenericValueClass
@@ -77,6 +80,7 @@ internal fun KPropertyDecl.toScala3(
             targetName = ifOrNull((isAbstract && !abstractAccessorBridged) || isOverride) { jvmGetterName },
             valueClassMemberBridge = ownerIsValueClass && !hasDispatchableTwin,
             directBridgeGetter = bridgedGetter,
+            directBridgeUnderlying = underlying,
         )
     }
 }
