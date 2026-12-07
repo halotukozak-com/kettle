@@ -32,6 +32,8 @@ public interface KettleCompat {
 
     public fun registerIrExtension(storage: CompilerPluginRegistrar.ExtensionStorage, extension: IrGenerationExtension)
 
+    // Origins are compared by name: the IrDeclarationOrigin constants changed shape inside one line (2.3.0 to 2.3.20),
+    // so a reference compiled against one patch fails to link on another.
     public fun isDelegatedMember(origin: IrDeclarationOrigin): Boolean
 
     public fun isLocalFunctionForLambda(origin: IrDeclarationOrigin): Boolean
