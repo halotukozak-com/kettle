@@ -22,7 +22,7 @@ Create `community/<name>/` with
 
 | File | Content |
 |---|---|
-| `library.properties` | `repository`, `releaseTagPattern` (a regular expression; the library is built at the newest tag it matches), `project` and `projectDir` of the module, `kotlinVersionProperty` (the property the library's build reads its Kotlin version from), `consumerJars` (globs of the jars the consumer links against) |
+| `library.properties` | `repository`, `releaseTagPattern` (a regular expression; the library is built at the newest tag it matches), `project` and `projectDir` of the module, `kotlinVersionProperty` (optional: a property the library's build reads its Kotlin version from; otherwise `prepare.sh`, which receives the Kotlin version as its third argument, sets it), `consumerJars` (globs of the jars the consumer links against) |
 | `prepare.sh` | edits the throwaway checkout so Kettle's plugin is applied and resolved from the local repository; one comment per edit saying why |
 | `Use.scala` | a short Scala program that calls the library for real and exits non-zero when anything is wrong |
 

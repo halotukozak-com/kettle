@@ -33,12 +33,13 @@ release="$(git ls-remote --tags --refs --sort=-v:refname "$(prop repository)" \
 [ -n "$release" ] || { echo "== $library: no release tag matches $(prop releaseTagPattern)" >&2; exit 1; }
 echo "== $library: building release $release"
 git clone --quiet --depth 1 --branch "$release" "$(prop repository)" "$work/src"
-"$dir/prepare.sh" "$work/src" "$(printf 'file://%s' "$repo")"
+"$dir/prepare.sh" "$work/src" "$(printf 'file://%s' "$repo")" "$kotlin"
 
 (
   cd "$work/src"
+  versionProperty="$(prop kotlinVersionProperty)"
   ./gradlew --no-scan --no-build-cache --no-configuration-cache --console=plain \
-    "-P$(prop kotlinVersionProperty)=$kotlin" "$(prop project):jvmJar"
+    ${versionProperty:+"-P$versionProperty=$kotlin"} "$(prop project):jvmJar"
 ) 2>&1 | tee "$work/build.log"
 
 diagnostics="$(grep '^Kettle:' "$work/build.log" | grep -v '^Kettle: attributed' || true)"
