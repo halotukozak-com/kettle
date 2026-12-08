@@ -1,7 +1,35 @@
 # Releasing Kettle
 
-Releases are made by hand: there is no release workflow. The only publishing workflow is
-`.github/workflows/publish-dry-run.yml`, which rehearses the whole path with a throwaway key and uploads nothing.
+A release is made by `.github/workflows/release.yml`; `.github/workflows/publish-dry-run.yml` rehearses the same path
+with a throwaway key on pull requests and uploads nothing. The commands below are what the workflow runs, so a release
+can also be made by hand.
+
+## The release workflow
+
+It starts when a `v*` tag is pushed, or by hand with `gh workflow run release.yml -f version=<version> -f upload=<bool>`.
+
+| Job       | What it does |
+|-----------|--------------|
+| `gate`    | Takes the version from the tag (or the `version` input) and requires `MAJOR.MINOR.PATCH[-prerelease]`. The commit must be on `main`, `kettleDocsReleaseVersion` must equal the version, and `ci.yml` must have a successful run on that commit. Reads no secret. |
+| `publish` | Waits for approval of the `release` environment, then runs the commands in "Command order", uploads, and creates the GitHub release with generated notes (marked pre-release when the version has a suffix). The only job that reads a secret. |
+
+A tag push always uploads. A manual run uploads only with `upload=true`; with `upload=false` it builds, signs and checks
+everything and stops before the two uploads, which rehearses a release with the real key. The Central deployment is of
+type `USER_MANAGED`, so the maintainer still publishes it in the portal.
+
+Repository secrets, all read by `publish` only:
+
+| Secret                   | Used for                                 |
+|--------------------------|------------------------------------------|
+| `PGP_PRIVATE_KEY`        | ASCII-armored secret key (signing)       |
+| `PGP_PASSPHRASE`         | passphrase of that key                   |
+| `SONATYPE_USERNAME`      | Central Portal user token name           |
+| `SONATYPE_PASSWORD`      | Central Portal user token password       |
+| `GRADLE_PUBLISH_KEY`     | Gradle plugin portal key                 |
+| `GRADLE_PUBLISH_SECRET`  | Gradle plugin portal secret              |
+
+Create the `release` environment with required reviewers before the first run. `check_workflows.py` keeps the rules: no
+secret outside `publish`, no self-hosted runner for a job with an environment, every action pinned to a commit SHA.
 
 ## Coordinates
 
@@ -113,7 +141,6 @@ self-bootstrapping Mill 1.1.10, pinned in `.github/tool-pins/mill-dist.tsv`.
    Kettle coordinate in `README.md`, `docs/guide/usage.md`, `docs/guide/runtime.md` and `docs/guide/features.md` to
    equal it; update those snippets and run `npm test` in `site/`.
 3. Merge to `main` with CI and the publishing dry run green.
-4. Run the commands above with the real signing key and Central credentials; publish the validated deployment in the
-   Central Publisher Portal.
-5. Publish the Gradle plugins to the plugin portal.
-6. Publish the docs site (build it in `site/` with `npm run build`), so the docs and the release appear together.
+4. Push the tag `v<version>` on that commit and approve the `release` environment. The workflow uploads to Central and
+   the plugin portal and creates the GitHub release; publish the validated deployment in the Central Publisher Portal.
+5. Publish the docs site (build it in `site/` with `npm run build`), so the docs and the release appear together.
