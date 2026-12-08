@@ -1,0 +1,381 @@
+/* Landing page only: the pipeline figure, the four-step diagram, and the feature cards. */
+
+/* Hero pipeline */
+.pipeline {
+  max-width: 20rem;
+  margin: 2.5rem 0 0;
+  color: var(--sl-color-gray-3);
+}
+
+.pipeline svg,
+.flow svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pl-node,
+.flow-node {
+  fill: var(--kettle-surface);
+  stroke-width: 3;
+}
+
+/* The travelling highlight is only drawn when motion is allowed; see landing.css. */
+.pl-glint {
+  display: none;
+}
+
+.pl-name {
+  fill: var(--sl-color-white);
+  font: 700 24px var(--kettle-display);
+}
+
+.pl-label {
+  fill: var(--sl-color-gray-2);
+  font: 600 18px var(--sl-font-mono);
+}
+
+.pl-arrow,
+.flow-arrow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* How it works */
+.how {
+  margin-top: 2rem;
+  color: var(--sl-color-gray-3);
+}
+
+.flow-h {
+  display: none;
+}
+
+.flow-v {
+  max-width: 14rem;
+  margin: 0 0 1.5rem;
+}
+
+.flow-num {
+  fill: var(--kettle-orange);
+  font: 800 30px var(--kettle-display);
+}
+
+.flow-name {
+  fill: var(--sl-color-white);
+  font: 700 22px var(--kettle-display);
+}
+
+.how-steps {
+  display: grid;
+  gap: 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.how-steps li {
+  counter-increment: step;
+  padding-top: 0.9rem;
+  border-top: 3px solid;
+  border-image: var(--seam-across) 1;
+}
+
+.how-steps h3::before {
+  content: counter(step) '. ';
+  color: var(--kettle-orange);
+}
+
+.how-steps p {
+  margin: 0 0 0.5rem;
+  color: var(--sl-color-gray-2);
+}
+
+@media (min-width: 48rem) {
+  .flow-h {
+    display: block;
+    margin-bottom: 2rem;
+  }
+
+  .flow-v {
+    display: none;
+  }
+
+  .how-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem;
+  }
+}
+
+/* Feature cards: one column, each card full width. Kotlin and Scala sit side by side inside a card when there is room,
+   with the Run area under the Scala panel. A card without Kotlin gives the Scala panel the whole width. */
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.card > * {
+  min-width: 0;
+}
+
+.card h3 {
+  margin: 0;
+  padding-top: 0.9rem;
+}
+
+.card > p {
+  margin: 0;
+  color: var(--sl-color-gray-2);
+}
+
+.card .kotlin {
+  display: flex;
+}
+
+.card .kotlin .panel {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The Scala wrapper dissolves so its panel and Run area become grid items of the card. */
+.card .scala {
+  display: contents;
+}
+
+.card .scala > .panel,
+.card .scala > .run {
+  min-width: 0;
+}
+
+.card .scala > .run {
+  margin-top: 0;
+}
+
+.card .kotlin .panel,
+.card .scala .panel {
+  --ec-frm-frameBoxShdCssVal: none;
+}
+
+.card .kotlin .panel {
+  box-shadow: 0 0 40px -16px var(--kettle-glow-kotlin);
+}
+
+.card .scala .panel {
+  box-shadow: 0 0 40px -16px var(--kettle-glow-scala);
+}
+
+.card .proof {
+  margin: 0;
+}
+
+@media (min-width: 56rem) {
+  .card.has-kotlin {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+
+  .card.has-kotlin > h3,
+  .card.has-kotlin > p,
+  .card.has-kotlin > .proof {
+    grid-column: 1 / -1;
+  }
+
+  .card.has-kotlin .kotlin {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .card.has-kotlin .scala > .panel {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .card.has-kotlin .scala > .run {
+    grid-column: 2;
+    grid-row: 4;
+  }
+}
+
+/* End to end */
+.steps-caption {
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: e2e;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.steps-caption li {
+  counter-increment: e2e;
+  color: var(--sl-color-gray-1);
+}
+
+.steps-caption li::before {
+  content: counter(e2e);
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-right: 0.6rem;
+  border-radius: 50%;
+  background: var(--kettle-gradient);
+  color: var(--kettle-on-gradient);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.e2e .side {
+  gap: 1.5rem;
+}
+
+/* The same air between the steps and the pair as between a section intro and its first example. */
+.e2e .pair {
+  margin-top: 2.5rem;
+}
+
+/* Version matrix */
+.vgrid {
+  margin: 1.5rem 0 2.5rem;
+  padding: 1.25rem 1.25rem 1rem;
+  border: 1px solid var(--kettle-rule);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--sl-color-gray-6) 70%, transparent);
+}
+
+.vmatrix-grid th small {
+  display: block;
+  font-weight: 500;
+  color: var(--sl-color-gray-3);
+}
+
+.tick {
+  width: 1.6rem;
+  height: 1.6rem;
+  vertical-align: middle;
+}
+
+.tick circle {
+  fill: color-mix(in srgb, var(--sl-color-green-high) 18%, transparent);
+  stroke: var(--sl-color-green-high);
+  stroke-width: 1.5;
+}
+
+.tick path {
+  fill: none;
+  stroke: var(--sl-color-green-high);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tick-partial circle {
+  fill: color-mix(in srgb, var(--sl-color-orange-high) 18%, transparent);
+  stroke: var(--sl-color-orange-high);
+}
+
+.tick-partial path {
+  stroke: var(--sl-color-orange-high);
+}
+
+.landing .vnote .tick-sm {
+  vertical-align: -0.2rem;
+}
+
+.tick-sm {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-right: 0.3rem;
+}
+
+.cellmark {
+  position: relative;
+  display: inline-block;
+}
+
+.star {
+  margin-left: 0.2rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--sl-color-orange-high);
+}
+
+.landing .vnote {
+  max-width: none;
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--sl-color-gray-2);
+}
+
+.vmatrix-grid .pill {
+  align-items: flex-start;
+  border-radius: 0.7rem;
+  padding-block: 0.2rem;
+}
+
+.vmatrix-grid .pill .dot {
+  flex: none;
+  margin-top: 0.4rem;
+}
+
+.pill.none,
+.pill.track {
+  border-style: dashed;
+  border-color: var(--sl-color-gray-4);
+  color: var(--sl-color-gray-2);
+}
+
+.pill.none .dot,
+.pill.track .dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.pill.stop {
+  border-color: var(--kettle-red);
+  color: var(--kettle-red);
+}
+
+@media (max-width: 40rem) {
+  .vgrid {
+    padding: 1rem 0.9rem 0.75rem;
+  }
+}
+
+.tag {
+  display: inline-block;
+  margin: 0.3rem 0.35rem 0 0;
+  padding: 0 0.55rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.tag.warn {
+  border-color: var(--sl-color-orange-high);
+  color: var(--sl-color-orange-high);
+}
+
+.landing .vlegend {
+  max-width: none;
+  margin: 1.6rem 0 1.2rem;
+  font-size: 0.85rem;
+  color: var(--sl-color-gray-2);
+}

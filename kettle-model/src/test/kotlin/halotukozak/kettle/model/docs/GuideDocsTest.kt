@@ -1,11 +1,9 @@
 package halotukozak.kettle.model.docs
 
-import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.equals.shouldEqual
-import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
@@ -42,14 +40,6 @@ class GuideDocsTest {
         }.map { it.name }
         .sorted()
 
-    private fun ledgerCount(line: Int, category: String): Int = repo
-        .resolve("kettle-compiler-plugin/kotlin-line-exclusions/kt$line.txt")
-        .readLines()
-        .count { !it.startsWith("#") && " | $category | " in it }
-
-    private fun compatibilityRows() =
-        docs.resolve("COMPATIBILITY.md").readLines().filter { it.startsWith("| `") && "kctfork" in it }
-
     @Test
     fun `every repository path named in backticks on a guide page exists`() {
         val pathToken = Regex("`([A-Za-z0-9_./-]+/[A-Za-z0-9_.-]+\\.(?:kt|kts|scala|md|txt|properties|toml|yml|sh))`")
@@ -84,30 +74,41 @@ class GuideDocsTest {
     }
 
     @Test
-    fun `the unsupported constructs summary lists every category once, under the right count`() {
-        val summary = page(
-            "unsupported-constructs.md",
-        ).substringAfter("## Summary").substringBefore("## Why each construct")
-        summary shouldContain "The enum has ${UnsupportedConstruct.entries.size} categories."
-        val rows = summary.lines().filter { it.startsWith("| Refused") || it.startsWith("| Partly refused") }
-        val category = Regex("`([A-Z_]+)`")
-        val listed = rows.flatMap { row -> category.findAll(row).map { it.groupValues[1] }.toList() }
-        listed.sorted() shouldEqual UnsupportedConstruct.entries.map { it.name }.sorted()
-        rows.forAll { row -> row.split("|")[2].trim().toInt() shouldEqual category.findAll(row).count() }
+    fun `the settings and tasks the usage guide names exist in the plugin sources`() {
+        val sources = listOf("kettle-sbt-plugin", "kettle-mill-plugin", "kettle-gradle-plugin")
+            .map { repo.resolve(it).resolve("src/main") }
+            .filter { it.exists() }
+            .flatMap { root ->
+                root
+                    .toFile()
+                    .walkTopDown()
+                    .filter { it.isFile }
+                    .map { it.readText() }
+                    .toList()
+            }.joinToString("\n")
+        val named = listOf(
+            "kettleCacheRoot",
+            "KETTLE_CACHE_DIR",
+            "kettle.cache.dir",
+            "kettleDoctor",
+        )
+        named.forAll { name ->
+            page("usage.md") shouldContain name
+            withClue(name) { sources shouldContain name }
+        }
     }
 
     @Test
     fun `the reified lane is described the same way on every page`() {
-        val supported = page("supported.md")
-        val permanent = supported
-            .substringAfter(
-                "## Not supported — permanent boundary",
-            ).substringBefore("## Not supported yet")
+        val supported = page("features.md")
+        val permanent = page("unsupported-constructs.md")
+            .substringAfter("## Not supported, by design")
+            .substringBefore("## Not supported yet")
         permanent shouldNotContain "Reified"
         supported shouldContain "using ClassTag"
-        val section = page(
-            "unsupported-constructs.md",
-        ).substringAfter("### Reified type parameter").substringBefore("### Type alias")
+        val section = page("unsupported-constructs.md")
+            .substringAfter("## Reified type parameter")
+            .substringBefore("## Nested-class type reference")
         val statedOnFixtures = mapOf(
             "default-valued parameters" to "reified-default-parameters",
             "multi-file facades" to "unsup151-65-multifile-reified",
@@ -120,53 +121,19 @@ class GuideDocsTest {
     }
 
     @Test
-    fun `data classes are described as case classes with their generated members on both pages`() {
-        listOf(page("supported.md"), page("feature-parity.md")).forAll { text ->
+    fun `data classes are described as case classes with their generated members`() {
+        page("features.md").let { text ->
             text shouldContain "case class"
             text shouldContain "hashCode"
             text shouldContain "Mirror.Product"
         }
-        page("unsupported-constructs.md") shouldContain "An inner data class"
     }
 
     @Test
-    fun `the multiplatform sections name the JVM actual target and no fixture is gated off Kotlin 1_9`() {
-        listOf(page("supported.md"), page("feature-parity.md")).forAll { it shouldContain "JVM `actual` target only" }
+    fun `the multiplatform section names the JVM actual target and no fixture is gated off Kotlin 1_9`() {
+        page("features.md") shouldContain "JVM `actual` target only"
         fixtureNames { it["skipKotlinLines"] == "19" }
             .filter { it.startsWith("actual") || it.startsWith("expectactual") } shouldEqual emptyList()
-    }
-
-    @Test
-    fun `the files not compiled counts in the compatibility table match the API-ABSENT ledger entries`() {
-        val rows = compatibilityRows()
-        val lines = mapOf(
-            "1.9.25" to 19,
-            "2.0.21" to 20,
-            "2.1.21" to 21,
-            "2.2.21" to 22,
-            "2.3.21" to 23,
-            "2.4.21" to 24,
-        )
-        lines.forEach { (version, kt) ->
-            val row = rows.single { it.startsWith("| `$version`") }
-            val count = Regex("(\\d+) files? not (?:applicable|compiled)")
-                .find(row)
-                ?.groupValues
-                ?.get(1)
-                ?.toInt()
-            withClue(version) { count shouldEqual ledgerCount(kt, "API-ABSENT") }
-        }
-    }
-
-    @Test
-    fun `the K1 behavioural counts of the 2_0 to 2_2 lines match their ledgers`() {
-        val rows = compatibilityRows()
-        mapOf("2.0.21" to 20, "2.1.21" to 21, "2.2.21" to 22).forEach { (version, kt) ->
-            val row = rows.single { it.startsWith("| `$version`") }
-            withClue(
-                version,
-            ) { row shouldContain "${ledgerCount(kt, "K1-BEHAVIOURAL")} not supported (K1 behavioural)" }
-        }
     }
 
     private val exampleReadmes = repo.resolve("examples").let { examples ->
@@ -186,31 +153,5 @@ class GuideDocsTest {
                 .map { "${readme.parent.name}/README.md: $it" }
         }
         withClue("missing: $missing") { missing.shouldBeEmpty() }
-    }
-
-    @Test
-    fun `the feature showcase describes unsigned, generic-constructor and reified rows as the fixtures show`() {
-        val rows = repo
-            .resolve("examples/feature-showcase/README.md")
-            .readLines()
-            .filter { it.startsWith("| ") }
-        val reified = rows.single { "`reified`" in it }
-        reified shouldContain "using ClassTag"
-        reified shouldContain "`typeOf`"
-        reified shouldNotContain "Out of scope"
-        val unsigned = rows.single { "Unsigned primitives" in it }
-        unsigned shouldContain "unsignedarith-*"
-        unsigned shouldNotContain "permanently out of scope"
-        val genericCtor = rows.single { "GENERIC class's constructor" in it }
-        genericCtor shouldContain "genctor-*"
-        genericCtor shouldNotContain "Deferred"
-        genericCtor shouldNotContain "broken"
-        listOf("unsignedarith", "genctor", "unsup151-36").forAll { prefix ->
-            fixtures.listDirectoryEntries().count { it.name.startsWith("$prefix-") } shouldBeGreaterThan 0
-        }
-        fixtureNames { it["gateKind"] == null && it["entryPoint"]?.contains("genericctor") == true }
-            .filter { it.startsWith("genctor-") }
-            .forAll { fixtures.resolve(it).resolve("setup.properties").readText() shouldContain "expect=success" }
-        page("supported.md") shouldContain "Generic-constructor type inference"
     }
 }

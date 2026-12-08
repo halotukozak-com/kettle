@@ -1,0 +1,26 @@
+---
+// The Kettle logo slot, shown left of the wordmark in the landing and documentation headers.
+// To add the logo, drop one file at src/assets/kettle-logo.svg: a square SVG (a viewBox such as 0 0 32 32), a few KB at most,
+// drawn with `currentColor` to follow the header text colour or with its own colours. It renders at 28px (24px on phones).
+// Without the file nothing is rendered, so the wordmark simply sits at the left edge and the build does not break.
+const files = import.meta.glob<string>('../assets/kettle-logo.svg', { eager: true, query: '?url', import: 'default' });
+const [src] = Object.values(files);
+---
+
+{src && <img class="kettle-logo" src={src} alt="" width="28" height="28" />}
+
+<style is:global>
+  .kettle-logo {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin-inline-end: 0.6rem;
+  }
+
+  @media (max-width: 40rem) {
+    .kettle-logo {
+      width: 24px;
+      height: 24px;
+    }
+  }
+</style>

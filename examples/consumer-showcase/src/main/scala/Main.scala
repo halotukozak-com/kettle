@@ -4,9 +4,7 @@ package kettle.consumer.showcase
 // OkHttp), consumed from Scala 3 with ZERO Kettle involvement anywhere in how they were built -- no vendored
 // source, no producer-side step, no custom Kotlin module of our own. The ONE line in project/plugins.sbt is
 // the entire "Kettle" footprint of this project. EventApi below dispatches through the real
-// `org.http4k.routing.{bind, routes}` DSL. See README.md "What this found" for the real engine gaps this
-// example surfaced and fixed, and the separate, still-residual constraints it navigates around rather than
-// hits (disclosed per section below, never hidden).
+// `org.http4k.routing.{bind, routes}` DSL.
 //
 // Arrow's Option/Some/None are ALIASED (not imported bare) because plain scala.Option/Some/None is used
 // pervasively below (JSON field extraction, map lookups, String.toIntOption) -- aliasing avoids silently
@@ -206,7 +204,7 @@ object BodyModeDemo:
  *  `statusLens`/`lensProof` below exercise it for real. The `/events/{id}` route extracts through a real
  *  typed `Path` lens too -- `idLens`/`pathLensProof` below exercise it for real.
  *  `Body.auto()` is not used: it is excluded from the derived facade entirely by Kettle's own
- *  `REIFIED_TYPE_PARAMETER` mapper refusal (see `docs/guide/feature-parity.md`) -- a permanent Kotlin
+ *  `REIFIED_TYPE_PARAMETER` mapper refusal (see `docs/guide/unsupported-constructs.md`) -- a permanent Kotlin
  *  inline/reified language boundary, not a Kettle engine gap (see the comment above `router` below for the
  *  full disposition). This file still never references http4k's own catch-all wildcard-matching route type
  *  either: that type compiles, but still fails at real JVM execution time with its own separate, unrelated,
@@ -240,7 +238,7 @@ object EventApi:
 
   // `Body.auto()` does not exist as a callable member on the derived facade at all: Kettle's own existing
   // `REIFIED_TYPE_PARAMETER` mapper refusal (`KotlinToScala3Mapper.kt`'s `KFunctionDecl.map`; see
-  // `docs/guide/feature-parity.md`) excludes any function carrying a `reified` type parameter before any other
+  // `docs/guide/unsupported-constructs.md`) excludes any function carrying a `reified` type parameter before any other
   // mapping step -- compile-time exclusion, not a runtime `Intrinsics.needClassReification()` throw, but a
   // permanent Kotlin inline/reified language boundary either way, not a Kettle engine gap. The `json(...)`
   // overload-group any-candidate-completion crash is fixed and proven end to end against the real jars.
@@ -386,7 +384,7 @@ object HttpSection:
       def post(path: String, jsonBody: String): (Int, String) =
         // Exercises the ByteArray overload plus the contentLength/isDuplex/isOneShot methods (real, not
         // abstract) on a real `okhttp3.RequestBody`. The MediaType-first, bare-`null` overload deliberately
-        // never touches `okhttp3/MediaType.tasty` (see README.md "What this found").
+        // never touches `okhttp3/MediaType.tasty`.
         val okBody = okhttp3.RequestBody.create(null, jsonBody)
         val okBodyProof = s"cl=${okBody.contentLength()} duplex=${okBody.isDuplex()} oneShot=${okBody.isOneShot()}"
         if !okBodyProofPrinted then
@@ -459,6 +457,4 @@ object Main:
     HttpSection.run(8089).foreach(println)
     println()
     println("Done -- all four libraries above are real, unmodified jars straight from Maven Central,")
-    println("substituted with Kettle-derived TASTY-carrying jars by ONE addSbtPlugin line. See README.md")
-    println("\"What this found\" for the real Kettle engine gaps this example found and the separate,")
-    println("still-residual constraints navigated around above.")
+    println("substituted with Kettle-derived TASTY-carrying jars by ONE addSbtPlugin line.")

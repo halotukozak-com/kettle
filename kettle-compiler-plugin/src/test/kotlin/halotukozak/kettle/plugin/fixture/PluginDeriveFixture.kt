@@ -52,7 +52,7 @@ enum class PluginDeriveMode {
     }
 }
 
-/** Why a `skipKotlinLines` gate exists, spelled in the skip message with the vocabulary of `docs/COMPATIBILITY.md`. */
+/** Why a `skipKotlinLines` gate exists, spelled in the skip message with the vocabulary of `docs/contributing/versions.md`. */
 enum class PluginDeriveGateKind(val key: String, val wording: String) {
     /** The construct does not exist on the gated Kotlin line. */
     NOT_APPLICABLE("not-applicable", "not applicable (construct absent on this line)"),

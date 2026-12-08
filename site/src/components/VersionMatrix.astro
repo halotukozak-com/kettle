@@ -1,0 +1,110 @@
+---
+import { parseCompatibility } from '../lib/compatibility.mjs';
+import { readRepoFile } from '../lib/samples.mjs';
+
+// Kotlin line by Scala 3 version. Every push runs the same jobs on every leg; only the not-supported count is recorded, on the Scala version named in docs/COMPATIBILITY.md.
+const { kotlin, staticsGapLegs, legs } = parseCompatibility(
+  readRepoFile('docs/COMPATIBILITY.md'),
+  readRepoFile('gradle.properties'),
+);
+const [floor] = legs;
+
+// `next` is resolved by CI when a run starts; the page shows the release it would resolve to now and falls back to the bare name offline.
+async function newestRelease() {
+  const lts = legs.find((leg) => leg.leg !== floor.leg && /^\d+\.\d+\.\d+$/.test(leg.label)).label;
+  const parts = (version) => version.split('.').map(Number);
+  const compare = (a, b) => parts(a).reduce((result, part, index) => result || part - parts(b)[index], 0);
+  try {
+    const response = await fetch('https://repo1.maven.org/maven2/org/scala-lang/scala3-compiler_3/maven-metadata.xml', { signal: AbortSignal.timeout(5000) });
+    const versions = [...(await response.text()).matchAll(/<version>(\d+\.\d+\.\d+)<\/version>/g)].map((match) => match[1]);
+    return versions.filter((version) => compare(version, lts) > 0).sort(compare).at(-1) ?? 'next';
+  } catch {
+    return 'next';
+  }
+}
+const newest = await newestRelease();
+
+function heading(leg) {
+  if (leg.leg === 'next') return { name: 'next', version: newest };
+  const line = /^\d+\.\d+/.exec(leg.label)[0];
+  return { name: leg.role.includes('LTS') ? `${line} LTS` : line, version: leg.label };
+}
+
+function cell(line, leg) {
+  const parts = [line.pluginTested ? 'compiler plugin' : null, line.consumerTested ? 'jar derivation' : null].filter(Boolean);
+  if (line.current && !leg.blocking) return { state: 'track', text: 'tracked, non-blocking, not a support claim' };
+  return {
+    full: line.pluginTested && line.consumerTested,
+    state: parts.length > 0 ? 'ok' : 'off',
+    text: parts.length > 0 ? parts.join(' and ') : 'not tested',
+  };
+}
+---
+
+<div class="vgrid">
+  <table class="vmatrix vmatrix-grid">
+    <caption>Which part of Kettle is tested on each Kotlin line and Scala 3 version</caption>
+    <thead>
+      <tr>
+        <th scope="col">Kotlin line</th>
+        {
+          legs.map((leg) => {
+            const { name, version } = heading(leg);
+            return (
+              <th scope="col" title={leg.leg === floor.leg ? 'The oldest Scala 3 line Kettle targets. This leg checks that scalac 3.3 accepts the TASTy output.' : undefined}>
+                <code>{name}</code>
+                <small>
+                  {version}
+                </small>
+              </th>
+            );
+          })
+        }
+      </tr>
+    </thead>
+    <tbody>
+      {
+        kotlin.map((line) => (
+          <tr>
+            <th scope="row" class="kline">
+              <div class="kwrap">
+                <span class="klabel">{line.label}</span>
+                <code class="kpatch">{line.line}</code>
+              </div>
+            </th>
+            {
+              legs.map((leg) => {
+                const { full, state, text } = cell(line, leg);
+                const partial = full && staticsGapLegs.includes(leg.leg);
+                return (
+                  <td data-label={leg.label}>
+                    <span class="cellmark">
+                      {
+                        partial ? (
+                          <svg class="tick tick-partial" viewBox="0 0 24 24" role="img" aria-label="Tested, except Java statics inherited from a superclass" focusable="false"><title>Tested, except Java statics inherited from a superclass</title><circle cx="12" cy="12" r="11" /><path d="M6.5 12.8l3.7 3.7 7.3-8" /></svg>
+                        ) : full ? (
+                          <svg class="tick" viewBox="0 0 24 24" role="img" aria-label="Compiler plugin and jar derivation tested" focusable="false"><title>Compiler plugin and jar derivation tested</title><circle cx="12" cy="12" r="11" /><path d="M6.5 12.8l3.7 3.7 7.3-8" /></svg>
+                        ) : (
+                          <span class={`pill ${state}`}><span class="dot" aria-hidden="true" />{text}</span>
+                        )
+                      }
+                    </span>
+                  </td>
+                );
+              })
+            }
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  <p class="vlegend">
+    <svg class="tick tick-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" /><path d="M6.5 12.8l3.7 3.7 7.3-8" /></svg>
+    The compiler plugin and jar derivation are both tested.
+  </p>
+  <p class="vnote">
+    <svg class="tick tick-sm tick-partial" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11" /><path d="M6.5 12.8l3.7 3.7 7.3-8" /></svg>
+    Tested, except that Scala 3.3.9 and 3.9.0 cannot reach Java statics inherited from a superclass, which multi-file facades rely on.
+    Only Scala 3.10.1 has the fix (<a href="https://github.com/scala/scala3/issues/27176">scala/scala3#27176</a>). The backport to the 3.9 LTS was declined, and none is open for 3.3.
+  </p>
+</div>

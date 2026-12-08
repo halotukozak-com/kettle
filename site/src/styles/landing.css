@@ -1,0 +1,1010 @@
+/* Landing page only: imported by src/pages/index.astro, never loaded on guide pages. */
+:root {
+  color-scheme: dark;
+  --sl-content-width: 72rem;
+
+  /* Decorative fills (never used for text): the Kotlin side runs violet to orange, the Scala side is red. */
+  --kotlin-fill: linear-gradient(135deg, #7f52ff, #c711e1 45%, #e44857 75%, #f88909);
+  --kotlin-fill-down: linear-gradient(180deg, #7f52ff, #c711e1 45%, #e44857 75%, #f88909);
+  --scala-fill: linear-gradient(135deg, #ff5a52, #dc322f 55%, #8f1d1b);
+  --scala-fill-down: linear-gradient(180deg, #ff5a52, #dc322f 55%, #8f1d1b);
+  --seam-across: linear-gradient(90deg, #7f52ff, #c711e1 22%, #e44857 40%, #f88909 49%, #ff5a52 51%, #dc322f 80%, #8f1d1b);
+}
+
+/* A violet glow top left and a red glow top right: the two languages lighting the page from either side. */
+body {
+  background-image:
+    radial-gradient(56rem 34rem at 8% -6%, var(--kettle-mesh-1), transparent 65%),
+    radial-gradient(48rem 32rem at 96% 4%, var(--kettle-mesh-2), transparent 65%);
+  background-repeat: no-repeat;
+}
+
+.landing {
+  --gap: 4.5rem;
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  color: var(--sl-color-gray-2);
+  line-height: 1.68;
+}
+
+/* A faint grid that fades out below the hero. */
+.landing::before {
+  content: '';
+  position: absolute;
+  inset: -6rem 0 auto;
+  height: 40rem;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--kettle-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--kettle-grid) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(180deg, #000 20%, transparent);
+}
+
+.landing > * + * {
+  margin-top: var(--gap);
+}
+
+@media (min-width: 64rem) {
+  .landing {
+    --gap: 7rem;
+  }
+}
+
+.landing h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+  line-height: 1.12;
+  color: var(--sl-color-white);
+}
+
+.landing h2::before {
+  content: '';
+  display: block;
+  width: 3.5rem;
+  height: 5px;
+  margin-bottom: 1rem;
+  border-radius: 3px;
+  background: var(--seam-across);
+}
+
+.landing h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.3;
+  color: var(--sl-color-white);
+}
+
+.landing p {
+  margin: 0 0 1rem;
+  max-width: 62ch;
+}
+
+.landing a:not(.button) {
+  color: var(--sl-color-accent-high);
+  text-underline-offset: 0.2em;
+}
+
+.landing a:focus-visible,
+.landing .panel:focus-visible {
+  outline: 3px solid var(--kettle-orange);
+  outline-offset: 3px;
+}
+
+/* Hero */
+.hero {
+  position: relative;
+  padding: 2rem 0 0;
+}
+
+.hero h1 {
+  margin: 0 0 1.5rem;
+  max-width: 11ch;
+  font-size: clamp(3.25rem, 11vw, 8rem);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+  color: var(--sl-color-white);
+}
+
+/* The one gradient word. The solid colour is the fallback; the gradient stops are contrast-checked as large text. */
+.tasty {
+  display: inline-block;
+  padding-bottom: 0.08em;
+  color: var(--kettle-stop-2);
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .tasty {
+    background-image: var(--kettle-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+.hero .promise {
+  max-width: 48ch;
+  font-size: clamp(1.1rem, 1.8vw, 1.3rem);
+  color: var(--sl-color-gray-1);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.8rem 1.5rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    box-shadow 150ms,
+    transform 150ms,
+    filter 150ms;
+}
+
+.button.primary {
+  background: var(--kettle-gradient);
+  color: var(--kettle-on-gradient);
+}
+
+.button:not(.primary) {
+  background:
+    linear-gradient(var(--sl-color-black), var(--sl-color-black)) padding-box,
+    var(--kettle-gradient) border-box;
+  color: var(--sl-color-white);
+}
+
+.button:hover {
+  box-shadow: 0 0 32px -4px var(--kettle-glow-kotlin);
+  filter: brightness(1.08);
+}
+
+.button:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--kettle-orange);
+  outline-offset: 3px;
+}
+
+/* Wide screens: the pipeline takes the right column, centred against the heading block. */
+@media (min-width: 64rem) {
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+    column-gap: 3rem;
+    align-items: center;
+  }
+
+  .hero h1 {
+    grid-column: 1;
+    font-size: clamp(3.25rem, 8vw, 6.5rem);
+  }
+
+  .hero .promise,
+  .hero .actions {
+    grid-column: 1;
+  }
+
+  .hero .pipeline {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin: 0;
+    max-width: 20rem;
+    justify-self: center;
+  }
+
+  .hero-seam {
+    grid-column: 1 / -1;
+  }
+
+}
+
+/* The seam, here as a horizontal rule: Kotlin colours on the left meet Scala red on the right. */
+.hero-seam {
+  position: relative;
+  height: 5px;
+  margin-top: 3.5rem;
+  border-radius: 3px;
+  background: var(--seam-across);
+}
+
+.hero-seam::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  filter: blur(14px);
+  opacity: 0.75;
+}
+
+/* Side-by-side examples with the vertical seam */
+.lead {
+  color: var(--sl-color-gray-1);
+}
+
+.pair {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 2.5rem minmax(0, 1fr);
+  margin-top: 1.5rem;
+}
+
+.side {
+  min-width: 0;
+}
+
+.side-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+  line-height: 1.3;
+  color: var(--sl-color-white);
+  font-weight: 700;
+}
+
+.side.kotlin .side-title {
+  color: var(--kettle-violet);
+}
+
+.side.scala .side-title {
+  color: var(--kettle-red);
+}
+
+/* Each panel is lit by its own colour: a gradient edge and a glow. */
+.panel {
+  --ec-brdWd: 0px;
+  --ec-brdRad: 0.55rem;
+  padding: 2px;
+  border-radius: 0.7rem;
+  background: var(--kotlin-fill);
+  --edge-glow: var(--kettle-glow-kotlin);
+  box-shadow: 0 0 56px -14px var(--edge-glow);
+}
+
+.scala .panel {
+  --edge-glow: var(--kettle-glow-scala);
+  background: var(--scala-fill);
+}
+
+.panel .expressive-code {
+  margin-top: 0;
+}
+
+/* One surface from the file tab down to the code: the tab bar and tab take the code background, the tab's own top
+   accent is removed, and the frame clips everything to a single radius, so the gradient edge is the only border. */
+.panel .expressive-code {
+  --ec-frm-edTabBarBg: var(--ec-frm-edBg);
+  --ec-frm-edActTabBg: var(--ec-frm-edBg);
+  --ec-frm-edTabBarBrdCol: transparent;
+  --ec-frm-edActTabBrdCol: transparent;
+  --ec-frm-edActTabIndHt: 0px;
+  --ec-frm-edTabBarBrdBtmCol: var(--kettle-rule);
+  --ec-frm-edTabBrdRad: 0px;
+}
+
+.panel .frame {
+  overflow: hidden;
+  border-radius: 0.55rem;
+}
+
+/* Show the samples exactly as written: no arrow ligatures for -> and =>. */
+.landing pre,
+.landing code {
+  font-variant-ligatures: none;
+}
+
+/* Long lines keep their indent and scroll inside the block, never the page. */
+.landing .expressive-code pre {
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.landing .expressive-code pre code {
+  white-space: inherit;
+}
+
+.seam {
+  position: relative;
+  align-self: stretch;
+  margin-block: 2.2rem 3.25rem;
+}
+
+.mini {
+  margin-top: 2.5rem;
+}
+
+.mini-title {
+  margin-bottom: 0;
+  font-size: 1.05rem;
+  color: var(--sl-color-gray-1);
+}
+
+/* The first pair follows the section intro directly. */
+.landing section > .lead + .mini {
+  margin-top: 2rem;
+}
+
+/* Both panels of a pair share one height, so the seam never overhangs a shorter panel. */
+.side {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel,
+.panel .expressive-code,
+.panel .frame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panel .frame pre {
+  flex: 1;
+}
+
+@media (max-width: 40rem) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .seam {
+    height: 3rem;
+    margin-block: 0;
+  }
+}
+
+/* Two ways in */
+.ways {
+  display: grid;
+  gap: 2rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ways li {
+  border-top: 3px solid;
+  border-image: var(--seam-across) 1;
+  padding-top: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem;
+  }
+}
+
+/* Tested versions */
+.vdetail {
+  margin-top: 1.5rem;
+}
+
+.vdetail > summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--sl-color-white);
+}
+
+.vdetail > summary:focus-visible {
+  outline: 3px solid var(--kettle-orange);
+  outline-offset: 3px;
+}
+
+.vdetail[open] > summary {
+  margin-bottom: 1rem;
+}
+.vmatrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.vmatrix caption {
+  padding-bottom: 0.75rem;
+  text-align: left;
+  font-weight: 650;
+  color: var(--sl-color-gray-2);
+}
+
+.vmatrix th,
+.vmatrix td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--kettle-rule);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.vmatrix thead th {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
+}
+
+.vmatrix tbody tr:last-child th,
+.vmatrix tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.kwrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-left: 0.6rem;
+  border-left: 4px solid;
+  border-image: var(--kotlin-fill-down) 1;
+}
+
+/* The library block stacks several panels per side; they keep their own height. The shorter build-file column stays in
+   view while the longer Scala column scrolls, and carries the explanatory note under its files. */
+.libs .side {
+  gap: 0.9rem;
+}
+
+.libs .side.kotlin {
+  align-self: start;
+}
+
+@media (min-width: 48rem) {
+  .libs .side.kotlin {
+    position: sticky;
+    top: 5rem;
+  }
+}
+
+.libs .proof {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--sl-color-gray-2);
+}
+
+.libs .side .side-title {
+  margin-bottom: 0;
+}
+
+.libs .panel {
+  flex: 0 0 auto;
+}
+
+.klabel {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+
+.kpatch {
+  font-size: 0.8rem;
+  color: var(--sl-color-gray-2);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.1rem 0.7rem 0.1rem 0.55rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.pill .dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pill.ok {
+  border-color: var(--sl-color-green-high);
+  color: var(--sl-color-green-high);
+}
+
+.pill.off {
+  border-style: dashed;
+  border-color: var(--sl-color-gray-3);
+  color: var(--sl-color-gray-2);
+}
+
+.pill.off .dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.sub {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--sl-color-gray-2);
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--sl-color-gray-3);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--sl-color-gray-1);
+}
+
+.chip.orange {
+  border-color: var(--kettle-orange);
+  background: color-mix(in srgb, var(--kettle-orange) 14%, transparent);
+  color: var(--kettle-orange);
+}
+@media (min-width: 48rem) {
+}
+
+/* Below this width each table row becomes a stacked card instead of scrolling sideways. */
+@media (max-width: 40rem) {
+  .vmatrix thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .vmatrix caption {
+    display: block;
+  }
+
+  .vmatrix,
+  .vmatrix tbody,
+  .vmatrix tr,
+  .vmatrix th,
+  .vmatrix td {
+    display: block;
+  }
+
+  .vmatrix tr {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--kettle-rule);
+  }
+
+  .vmatrix tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .vmatrix th,
+  .vmatrix td {
+    border-bottom: 0;
+    padding: 0.3rem 0.5rem;
+  }
+
+  .vmatrix td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-2);
+  }
+}
+
+.landing .more {
+  margin: 1.5rem 0 0;
+}
+
+.landing .proof {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--sl-color-gray-2);
+}
+
+/* Recorded output under a Scala sample. The terminal look is fixed in both themes. With JavaScript the whole output is
+   laid out from the start and only hidden from view, so pressing Run changes nothing about the page layout. */
+.run {
+  margin-top: 0.75rem;
+}
+
+.run [hidden] {
+  display: none !important;
+}
+
+.run-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.45rem;
+  min-width: 6.5rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--kettle-red);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--sl-color-white);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.run-button:hover {
+  background: color-mix(in srgb, var(--kettle-red) 16%, transparent);
+}
+
+.run-button:focus-visible,
+.run-out pre:focus-visible,
+.run-fallback summary:focus-visible {
+  outline: 3px solid var(--kettle-orange);
+  outline-offset: 2px;
+}
+
+.run-fallback summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.run-out {
+  margin: 0.6rem 0 0;
+}
+
+/* With JavaScript the output is laid over its own Scala panel, inside the gradient edge, so showing it moves nothing. */
+.run-out.overlay {
+  position: absolute;
+  inset: 2px;
+  z-index: 3;
+  display: flex;
+  margin: 0;
+  visibility: hidden;
+}
+
+.run-out.overlay.on {
+  visibility: visible;
+}
+
+.run-out.on .pending {
+  visibility: hidden;
+}
+
+.run-out pre {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: #14111a;
+  color: #e9e6f0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  white-space: pre;
+  max-height: 11rem;
+  overflow: auto;
+}
+
+.run-out.overlay pre {
+  flex: 1;
+  max-height: none;
+  border-radius: 0.55rem;
+}
+
+.panel {
+  position: relative;
+}
+
+.card .scala > .panel:has(.run-out) {
+  /* 0.85rem font x 1.55 line height per row, 0.85rem padding above and below, 2px edge. */
+  min-height: min(11rem, calc(var(--run-lines, 1) * 1.3175rem + 1.7rem + 4px));
+}
+
+.run-out pre[data-prompt]::before {
+  content: attr(data-prompt);
+  white-space: normal;
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #a8a2b8;
+}
+
+/* The "More features" disclosure: a secondary button with a chevron, centred under the pairs. */
+.more-features > summary {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 auto;
+  padding: 0.8rem 1.5rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  background:
+    linear-gradient(var(--sl-color-black), var(--sl-color-black)) padding-box,
+    linear-gradient(var(--sl-color-gray-5), var(--sl-color-gray-5)) border-box;
+  color: var(--sl-color-white);
+  font-weight: 700;
+  list-style: none;
+}
+
+.more-features > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more-features > summary::after {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-top: -0.2rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.more-features[open] > summary::after {
+  margin-top: 0.2rem;
+  transform: rotate(-135deg);
+}
+
+.more-features > summary:hover,
+.more-features > summary:focus-visible {
+  background:
+    linear-gradient(var(--sl-color-black), var(--sl-color-black)) padding-box,
+    var(--kettle-gradient) border-box;
+}
+
+.more-features > summary:hover {
+  box-shadow: 0 0 32px -4px var(--kettle-glow-kotlin);
+}
+
+.more-features[open] > summary {
+  margin-bottom: 2rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .more-features > summary::after {
+    transition: transform 150ms;
+  }
+}
+
+.landing abbr[title] {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+  cursor: help;
+}
+
+#see-it-run {
+  scroll-margin-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* The closing call to action repeats the primary button next to the two usage links. */
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: var(--gap);
+}
+
+.cta a:not(.button) {
+  color: var(--sl-color-gray-1);
+}
+
+/* Scroll motion. Content is visible by default; only .reveal-on (added by script, never with reduced motion) hides it,
+   and it only moves by transform, so layout never shifts and nothing widens the page. */
+.scroll-progress {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-on .rv {
+    transition: opacity 520ms ease-out;
+  }
+
+  .reveal-on .rv:not(.in) {
+    opacity: 0;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      height: 2px;
+      z-index: 30;
+      pointer-events: none;
+      background: var(--seam-across);
+      transform-origin: left;
+      animation: scroll-progress linear both;
+    }
+
+    /* Own rule: the timeline must come after the animation shorthand, and a minifier must not fold it back in. */
+    .scroll-progress {
+      animation-timeline: scroll(root);
+    }
+  }
+
+  @keyframes scroll-progress {
+    from {
+      transform: scale(0, 1);
+    }
+    to {
+      transform: scale(1, 1);
+    }
+  }
+
+}
+
+/* Hero pipeline motion, off with reduced motion. Frames, buttons and cards keep static gradient borders. */
+@media (prefers-reduced-motion: no-preference) {
+  /* One 8 second loop: Kotlin lights up, the first arrow pulses, TASTy lights up, the second arrow pulses, Scala 3 lights up. */
+  .pipeline .pl-glint {
+    display: block;
+    fill: none;
+    stroke: #fff;
+    stroke-linecap: round;
+    stroke-dasharray: var(--l) 800;
+    opacity: 0;
+    animation: glint 8s infinite backwards;
+  }
+
+  .pl-core {
+    --l: 56px;
+    stroke-width: 3.5;
+    stroke-opacity: 1;
+  }
+
+  .pl-tail {
+    --l: 210px;
+    stroke-width: 3;
+    stroke-opacity: 0.4;
+  }
+
+  .pipeline .pl-g1 {
+    filter: drop-shadow(0 0 4px #c711e1);
+  }
+
+  .pipeline .pl-g2 {
+    filter: drop-shadow(0 0 4px #e44857);
+    animation-delay: 2.9s;
+  }
+
+  .pipeline .pl-g3 {
+    filter: drop-shadow(0 0 4px #ff5a52);
+    animation-delay: 5.8s;
+  }
+
+  @keyframes glint {
+    0% {
+      stroke-dashoffset: var(--l);
+      opacity: 0;
+      animation-timing-function: cubic-bezier(0.45, 0.05, 0.4, 1);
+    }
+    3% {
+      opacity: 1;
+    }
+    21% {
+      opacity: 1;
+    }
+    24%,
+    100% {
+      stroke-dashoffset: -640px;
+      opacity: 0;
+    }
+  }
+
+  .pl-arrow {
+    opacity: 0.45;
+    animation: arrow-pulse 8s ease-in-out infinite;
+  }
+
+  .pl-a1 {
+    animation-delay: 1.9s;
+  }
+
+  .pl-a2 {
+    animation-delay: 4.8s;
+  }
+
+  @keyframes arrow-pulse {
+    0%,
+    22%,
+    100% {
+      opacity: 0.45;
+    }
+    9% {
+      opacity: 1;
+    }
+  }
+
+  .hero.offscreen .pl-glint,
+  .hero.offscreen .pl-arrow {
+    animation-play-state: paused;
+  }
+}
+
+.panel {
+  position: relative;
+  overflow: hidden;
+}
+
+.panel .expressive-code {
+  position: relative;
+  z-index: 1;
+}
+
+@media print {
+  .reveal-on .rv:not(.in) {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Starlight always renders a title panel; the landing has no title, so the empty one would only add padding and a hairline. */
+.content-panel:has(> .sl-container:empty) {
+  display: none;
+}
+
+.mini-text {
+  margin: 0.25rem 0 0;
+  color: var(--sl-color-gray-2);
+}
+
+/* The always-visible pipeline detail under the end-to-end example */
+
+/* The println call itself (`println(` and its closing parenthesis) is drawn quieter than the argument inside it. */
+.panel .expressive-code .println-dim {
+  opacity: 0.55;
+}
+
+.build-or {
+  margin: 0.75rem 0;
+  border: 0;
+  border-top: 1px solid var(--kettle-rule);
+}
+
+/* Room between the Gradle example above and the Scala build example, as between the other sections. */
+.landing .scala-build-title {
+  margin-top: 4.5rem;
+}
+
+/* A tooltip that shows at once on hover and on keyboard focus, instead of the browser's delayed title bubble. */
+.landing abbr.tip {
+  position: relative;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+  cursor: help;
+}
+
+.landing abbr.tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.5rem);
+  z-index: 10;
+  width: max-content;
+  max-width: 16rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.5rem;
+  background: #14111a;
+  color: #e9e6f0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 0.25rem);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  pointer-events: none;
+}
+
+.landing abbr.tip:hover::after,
+.landing abbr.tip:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}

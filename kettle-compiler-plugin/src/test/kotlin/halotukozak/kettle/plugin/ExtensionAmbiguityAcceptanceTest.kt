@@ -68,7 +68,7 @@ import java.nio.file.Path
  * resolvable Maven/Coursier/Gradle version coordinates anywhere in the Scala toolchain (verified against
  * scala-lang.org's download page, scala3's own RELEASES.md, and scala-cli's using-directive docs). Tracking
  * the LTS line forward is therefore a deliberate one-line `gradle.properties` bump, documented in
- * `docs/contributing/version-configuration.md`, not an automatic version-string substitution.
+ * `docs/contributing/versions.md`, not an automatic version-string substitution.
  *
  * The very first test below (`out.kettleWarnings`/`out.files`, no scalac consumer involved) is genuinely
  * version-independent — it proves Kettle's OWN mapper/pickler emitted both same-named extension methods

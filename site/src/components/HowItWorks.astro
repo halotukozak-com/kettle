@@ -1,0 +1,82 @@
+---
+// The four stages of the pipeline, as the overview guide describes them.
+const steps = [
+  {
+    name: 'Read',
+    text: 'Declarations come from your sources through a compiler plugin, or from a published jar through its Kotlin metadata. The jar path needs no kotlinc.',
+  },
+  {
+    name: 'Model',
+    text: 'Both readers fill the same language-neutral model, so a fix made once helps both paths.',
+  },
+  {
+    name: 'Translate',
+    text: 'A mapper turns that model into Scala 3 trees: case classes, enums, sealed traits, using clauses.',
+  },
+  {
+    name: 'Emit',
+    text: 'A hand-built pickler writes one .tasty file per class and patches the .class files Scala needs. Method bodies still run the bytecode kotlinc produced.',
+  },
+];
+---
+
+<div class="how">
+  <div class="flow flow-h" aria-hidden="true">
+    <svg viewBox="0 0 880 112">
+      <defs>
+        <linearGradient id="how-h" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#7f52ff" />
+          <stop offset="0.45" stop-color="#e44857" />
+          <stop offset="1" stop-color="#dc322f" />
+        </linearGradient>
+        <marker id="how-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M1 1 L9 5 L1 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </marker>
+      </defs>
+      {
+        steps.map(({ name }, i) => (
+          <>
+            <rect class="flow-node" x={i * 233} y="14" width="180" height="84" rx="12" stroke="url(#how-h)" />
+            <text class="flow-num" x={i * 233 + 24} y="62">{i + 1}</text>
+            <text class="flow-name" x={i * 233 + 52} y="62">{name}</text>
+            {i < steps.length - 1 && <path class="flow-arrow" d={`M${i * 233 + 188} 56 H${i * 233 + 225}`} marker-end="url(#how-arrow)" />}
+          </>
+        ))
+      }
+    </svg>
+  </div>
+  <div class="flow flow-v" aria-hidden="true">
+    <svg viewBox="0 0 220 372">
+      <defs>
+        <linearGradient id="how-v" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#7f52ff" />
+          <stop offset="0.45" stop-color="#e44857" />
+          <stop offset="1" stop-color="#dc322f" />
+        </linearGradient>
+        <marker id="how-arrow-v" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M1 1 L9 5 L1 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </marker>
+      </defs>
+      {
+        steps.map(({ name }, i) => (
+          <>
+            <rect class="flow-node" x="2" y={i * 100 + 2} width="216" height="64" rx="12" stroke="url(#how-v)" />
+            <text class="flow-num" x="26" y={i * 100 + 44}>{i + 1}</text>
+            <text class="flow-name" x="56" y={i * 100 + 44}>{name}</text>
+            {i < steps.length - 1 && <path class="flow-arrow" d={`M110 ${i * 100 + 70} V${i * 100 + 98}`} marker-end="url(#how-arrow-v)" />}
+          </>
+        ))
+      }
+    </svg>
+  </div>
+  <ol class="how-steps">
+    {
+      steps.map(({ name, text }) => (
+        <li>
+          <h3>{name}</h3>
+          <p>{text}</p>
+        </li>
+      ))
+    }
+  </ol>
+</div>

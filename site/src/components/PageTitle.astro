@@ -1,0 +1,8 @@
+---
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+
+// The landing page (the only splash page) renders its own h1 in the hero.
+const isLanding = Astro.locals.starlightRoute.entry.data.template === 'splash';
+---
+
+{isLanding ? null : <Default />}

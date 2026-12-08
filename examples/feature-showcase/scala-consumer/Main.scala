@@ -4,7 +4,7 @@
 //> using dep "com.example.features:feature-showcase-kotlin-lib:0.1.0"
 
 // A real, standalone Scala 3 source file that consumes the `feature-showcase-kotlin-lib` jar Kettle built --
-// exercising every ✅ Complete / 🚧 Partial row of `docs/guide/feature-parity.md`'s Core Shapes and Extended
+// exercising every ✅ Complete / 🚧 Partial row of `docs/guide/features.md`'s Core Shapes and Extended
 // Fidelity tables, real kotlinc -> real Kettle plugin -> real scalac -> real JVM. See README.md (or run.sh)
 // next to this file for build/run instructions, and README.md's own top-level table for what's covered
 // here versus what's deliberately NOT (still Deferred or Out of scope).
@@ -30,6 +30,7 @@ import com.example.features.*
   println(s"describePoint(p1) = ${describePoint(p1)}")
   println(s"defaultOrigin = $defaultOrigin")
   println(s"p1.manhattanDistanceTo(defaultOrigin) = ${p1.manhattanDistanceTo(defaultOrigin)}")
+  println(s"p1.isOrigin = ${p1.isOrigin}, defaultOrigin.isOrigin = ${defaultOrigin.isOrigin}")
   println(s"Registry.describe(a circle) = ${Registry.describe(Circle(1.0))}, Registry.count() = ${Registry.count()}")
 
   // row 26: a class-body `var` is genuinely WRITABLE from Scala, not just readable -- c.value = 5 really
@@ -142,13 +143,12 @@ import com.example.features.*
   println(s"applyRef(6) [built from ::square] = ${applyRef(6)}")
 
   println()
-  println("=== JVM Interop Pain Points row 7: context parameters ===")
+  println("=== Context parameters ===")
 
   // A `context(...)` function -- callable with an implicit `given` in scope.
-  val logger = new Logger()
-  given Logger = logger
+  given Logger = new Logger()
   val greeted = greetWithLog("Grace")
-  println(s"greetWithLog(\"Grace\") = $greeted, logger.seen = ${logger.seen.toString}")
+  println(s"greetWithLog(\"Grace\") = $greeted, logger.seen = ${summon[Logger].seen.toString}")
 
   println()
   println("=== Extended Kotlin Fidelity ===")

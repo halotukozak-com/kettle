@@ -1,0 +1,56 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<header class="hero">
+  <h1 id="_top">Kotlin can be <span class="tasty">TASTy</span></h1>
+  <p class="promise">
+    Call Kotlin from Scala 3 without wrappers or rewrites. Kettle writes the <abbr class="tip" tabindex="0" aria-label="TASTy, Typed Abstract Syntax Trees, the Scala 3 compiler's tree format" data-tip="Typed Abstract Syntax Trees, the Scala 3 compiler's tree format">TASTy</abbr> and .class patches for your Kotlin library, and scalac reads them as if the code were Scala.
+  </p>
+  <p class="actions">
+    <a class="button primary" href={`${base}/usage/`}>Get started</a>
+    <a class="button" href="#see-it-run">See it run</a>
+  </p>
+  <figure class="pipeline">
+    <svg viewBox="0 0 320 392" role="img" aria-labelledby="pipeline-title pipeline-desc">
+      <title id="pipeline-title">Kotlin to TASTy and class files to Scala 3</title>
+      <desc id="pipeline-desc">Kettle turns Kotlin declarations into TASTy files and patched class files, and the Scala 3 compiler reads them.</desc>
+      <defs>
+        <linearGradient id="pl-kotlin" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#7f52ff" />
+          <stop offset="0.5" stop-color="#c711e1" />
+          <stop offset="1" stop-color="#f88909" />
+        </linearGradient>
+        <linearGradient id="pl-tasty" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#c711e1" />
+          <stop offset="0.5" stop-color="#e44857" />
+          <stop offset="1" stop-color="#f88909" />
+        </linearGradient>
+        <linearGradient id="pl-scala" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ff5a52" />
+          <stop offset="1" stop-color="#8f1d1b" />
+        </linearGradient>
+        <marker id="pl-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M1 1 L9 5 L1 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </marker>
+      </defs>
+      <rect class="pl-node" x="30" y="4" width="260" height="72" rx="14" stroke="url(#pl-kotlin)" />
+      <rect class="pl-node" x="30" y="160" width="260" height="72" rx="14" stroke="url(#pl-tasty)" />
+      <rect class="pl-node" x="30" y="316" width="260" height="72" rx="14" stroke="url(#pl-scala)" />
+      <rect class="pl-glint pl-tail pl-g1" x="30" y="4" width="260" height="72" rx="14" />
+      <rect class="pl-glint pl-core pl-g1" x="30" y="4" width="260" height="72" rx="14" />
+      <rect class="pl-glint pl-tail pl-g2" x="30" y="160" width="260" height="72" rx="14" />
+      <rect class="pl-glint pl-core pl-g2" x="30" y="160" width="260" height="72" rx="14" />
+      <rect class="pl-glint pl-tail pl-g3" x="30" y="316" width="260" height="72" rx="14" />
+      <rect class="pl-glint pl-core pl-g3" x="30" y="316" width="260" height="72" rx="14" />
+      <text class="pl-name" x="160" y="48" text-anchor="middle">Kotlin</text>
+      <text class="pl-name" x="160" y="204" text-anchor="middle">TASTy · .class</text>
+      <text class="pl-name" x="160" y="360" text-anchor="middle">Scala 3</text>
+      <path class="pl-arrow pl-a1" d="M110 88 V148" marker-end="url(#pl-arrow)" />
+      <path class="pl-arrow pl-a2" d="M110 244 V304" marker-end="url(#pl-arrow)" />
+      <text class="pl-label" x="130" y="124">Kettle</text>
+      <text class="pl-label" x="130" y="280">scalac</text>
+    </svg>
+  </figure>
+  <div class="hero-seam" aria-hidden="true"></div>
+</header>
