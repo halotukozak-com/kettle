@@ -306,7 +306,12 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
             listOf(plain(buffer { writeNat(names.utf8(CONSTRUCTOR_NAME)) })) + typeParams + listOf(
                 clause,
                 plain(types.typeRef(Scala3TypeRef.UNIT, owner = null)),
-                plain(buffer { writeByte(TastyFormat.STABLE()) }),
+                plain(
+                    buffer {
+                        if (cls.constructorIsPrivate) writeByte(TastyFormat.PRIVATE())
+                        writeByte(TastyFormat.STABLE())
+                    },
+                ),
             ),
         )
         return lengthFramedPicked(TastyFormat.DEFDEF(), content)

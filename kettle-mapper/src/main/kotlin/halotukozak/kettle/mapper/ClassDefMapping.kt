@@ -149,6 +149,7 @@ internal fun KClassDecl.mapClassDef(
             isAbstract = (isAbstract || isValueClass) && !isTrait,
             annotations = sealedAnnotations.annotations,
             owner = owner,
+            hasPrivateConstructor = kind is Scala3PlainClass && primaryConstructorVisibility == KVisibility.PRIVATE,
         )
     }
 }
@@ -312,7 +313,9 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
 ): List<Scala3DefDef> {
     val primary = ctorDefDef(mappedCtorParams)
     val ctorOverloads = buildList {
-        if (!nested && !isValueClass && primaryConstructorParams.any { it.hasDefault }) {
+        if (!nested && !isValueClass && primaryConstructorVisibility != KVisibility.PRIVATE &&
+            primaryConstructorParams.any { it.hasDefault }
+        ) {
             addAll(primary.defaultOverloads(primaryConstructorParams, mappedCtorParams))
         }
         for (secondary in secondaryConstructors.filter {

@@ -13,6 +13,7 @@ import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.scala3.Scala3ConstructorApply
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValRole
+import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -156,6 +157,31 @@ class CompanionHandleMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .isNamespace shouldEqual false
+    }
+
+    @Test
+    fun `a class with a private primary constructor is marked so Scala cannot call it`() {
+        val widget = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Widget"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            primaryConstructorParams = [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)],
+        )
+        val open = widget.copy(
+            simpleName = NES("Open"),
+            primaryConstructorVisibility = KVisibility.PUBLIC,
+        )
+
+        val result = fileWith(PKG, widget, open).mapped()
+        result.diagnostics.shouldBeEmpty()
+
+        val (hidden, visible) = result.units.map { it.unit.classDef.shouldNotBeNull() }
+        hidden.hasPrivateConstructor shouldEqual true
+        hidden.methods.none { it.name.isConstructor } shouldEqual true
+        visible.hasPrivateConstructor shouldEqual false
+        visible.methods.count { it.name.isConstructor } shouldEqual 1
     }
 
     @Test

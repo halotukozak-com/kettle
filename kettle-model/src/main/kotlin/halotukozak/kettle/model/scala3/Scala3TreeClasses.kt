@@ -132,8 +132,16 @@ public data class Scala3ClassDef(
     val isPrivate: Boolean = false,
     /** Type members of the class: the names of the declarations nested in a Kotlin `object`. */
     val typeAliases: List<Scala3TypeAlias> = [],
+    /**
+     * True for a plain class whose Kotlin primary constructor is `private`, so Scala code can neither `new` it nor
+     * extend the class through it. The constructor of a Kotlin object's class is always private, with no flag.
+     */
+    val hasPrivateConstructor: Boolean = false,
 ) {
     init {
+        require(!hasPrivateConstructor || kind is Scala3PlainClass) {
+            "$simpleName: only a plain class carries a private constructor flag; kind=$kind"
+        }
         require(!isPrivate || owner != null) { "$simpleName is private but has no owning companion" }
         require(owner == null || packageName != null || owner.isRootedInEmptyPackage) {
             "$simpleName is owner-qualified but has a blank packageName; a nested class still needs its " +
@@ -179,6 +187,9 @@ public data class Scala3ClassDef(
 
     /** True for the class of a Kotlin `companion object` that has its own instance value. */
     val isKotlinCompanion: Boolean get() = kind is Scala3KotlinCompanion
+
+    /** Whether the pickled primary constructor is `private`. */
+    val constructorIsPrivate: Boolean get() = hasPrivateConstructor || isKotlinObject || isKotlinCompanion
 
     /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
     val caseAccessors: List<Scala3ValDef> get() = (kind as? Scala3CaseClass)?.caseAccessors.orEmpty()
