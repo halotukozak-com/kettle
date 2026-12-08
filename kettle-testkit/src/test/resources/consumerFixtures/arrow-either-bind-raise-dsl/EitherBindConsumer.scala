@@ -1,7 +1,7 @@
 package kettle.consumer.arrow
 
 import arrow.core.Either
-import arrow.core.raise.{either, Raise}
+import arrow.core.raise.either
 
 object EitherBindConsumer {
   def parse(text: String): Either[String, Int] =
@@ -11,14 +11,14 @@ object EitherBindConsumer {
     }
 
   def run(): String = {
-    val sum: Either[String, Int] = either[String, Int]((raise: Raise[String]) => {
+    val sum = either[String, Int] { raise =>
       import raise.*
       parse("20").bind() + parse("22").bind()
-    })
-    val failed: Either[String, Int] = either[String, Int]((raise: Raise[String]) => {
+    }
+    val failed: Either[String, Int] = either[String, Int] { raise =>
       import raise.*
       parse("20").bind() + parse("x").bind()
-    })
+    }
     s"$sum $failed"
   }
 }
