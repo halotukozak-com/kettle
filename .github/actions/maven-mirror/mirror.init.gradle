@@ -6,9 +6,10 @@ if (mirror) {
     beforeSettings { settings ->
         settings.pluginManagement.repositories {
             maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(com\\.halotukozak|com\\.example)(\\..*)?') } }
-            // declaring any plugin repository drops the implicit portal; buildSrc declares none, and a nested test
-            // project declares its own (after its local plugin repo, which the portal must not precede)
-            if (settings.settingsDir.name == 'buildSrc') gradlePluginPortal()
+            // declaring any plugin repository drops the implicit portal; buildSrc and other included builds (build-logic)
+            // declare none, and a nested test project declares its own (after its local plugin repo, which the portal
+            // must not precede)
+            if (settings.gradle.parent != null) gradlePluginPortal()
         }
         settings.dependencyResolutionManagement.repositories { maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(com\\.halotukozak|com\\.example)(\\..*)?') } } }
     }
@@ -22,6 +23,12 @@ if (mirror) {
                 def ciMirror = project.repositories.maven { name = 'ciMirror'; url = mirror; content { excludeGroupByRegex('(com\\.halotukozak|com\\.example)(\\..*)?') } }
                 project.repositories.remove(ciMirror)
                 project.repositories.add(0, ciMirror)
+                // Android Gradle plugin markers live on Google's repository, not Central. A build that lists the plugin
+                // portal ahead of google() (Arrow's buildSrc) gets the portal's proxied Central 429 instead of a 404, and
+                // never reaches google(). Android groups only, so nothing else is redirected.
+                def android = project.repositories.google { content { includeGroupByRegex('(com\\.android|com\\.google\\.android|androidx)(\\..*)?') } }
+                project.repositories.remove(android)
+                project.repositories.add(1, android)
             }
         }
     }

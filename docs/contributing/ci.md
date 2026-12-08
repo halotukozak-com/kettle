@@ -1,12 +1,13 @@
 # CI
 
-Four workflows live in [`.github/workflows`](../../.github/workflows). Every Gradle invocation below is the one the
+Five workflows live in [`.github/workflows`](../../.github/workflows). Every Gradle invocation below is the one the
 workflow runs; copy it to reproduce a job locally. Every job runs on a GitHub-hosted `ubuntu-latest` runner.
 
 | Workflow | Triggers | Purpose |
 |----------|----------|---------|
 | [`ci.yml`](../../.github/workflows/ci.yml) | push to `main`, pull requests, nightly schedule, manual | The main gate: lint, detekt, build, every test suite and the feature showcase. |
 | [`external-tools.yml`](../../.github/workflows/external-tools.yml) | nightly schedule, manual | The `kettle-gradle-plugin` tests that shell out to a real sbt, Mill and scala-cli. |
+| [`community.yml`](../../.github/workflows/community.yml) | nightly schedule, manual, pull requests touching `community/` | Builds real Kotlin libraries from source with Kettle's Gradle plugin applied, one job per directory under `community/`. A library passes when its build succeeds, Kettle reports no declaration it could not derive, and a Scala consumer compiles with `-Werror` and runs. Run one with `gh workflow run community.yml -f library=arrow-core`; see `community/README.md`. |
 | [`publish-dry-run.yml`](../../.github/workflows/publish-dry-run.yml) | pull requests touching build or publishing files, manual | Rehearses publishing with a throwaway signing key; nothing is uploaded. See [`release.md`](release.md). |
 | [`scala-nightly.yml`](../../.github/workflows/scala-nightly.yml) | manual only | Runs the tests against unreleased Scala 3 nightlies. Informational, never gating. |
 
