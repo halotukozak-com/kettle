@@ -5,7 +5,7 @@ status: complete (PR open, CI being watched)
 ---
 # 209-02 SUMMARY: plugin-source reified gate
 
-PR: https://github.com/halotukozak-com/kettle/pull/270 (branch `feat/reified-source-lane-gate`, head 5b5c6a9b0 (after two CI fixes: per-line compiler seam for call arguments, suppress removed from fixtures), worktree `.claude/worktrees/reified-02`). Commits: 5b4e95fd3 red fixtures, d6175ab53 implementation + docs. SCRATCH = /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p209-02 (logs red1-4, green-*, arrow-before/after, guard-off, ktlint).
+PR: https://github.com/halotukozak-com/kettle/pull/270 (branch `feat/reified-source-lane-gate`, head f85ffd2bf (after two CI fixes: per-line compiler seam for call arguments, suppress removed from fixtures), worktree `.claude/worktrees/reified-02`). Commits: 5b4e95fd3 red fixtures, d6175ab53 implementation + docs. SCRATCH = /private/tmp/claude-501/-Users-bartlomiejkozak-IdeaProjects-kettle/5cc20faa-756f-479a-a07b-2e65b3914825/scratchpad/p209-02 (logs red1-4, green-*, arrow-before/after, guard-off, ktlint).
 
 ## Deviations from the plan text (measurement wins)
 - Plan said "lambdas only"; measurement 209-01 showed 5 of 6 are also blocked by IMPLICIT_CAST and Map by a CAST to `Map<K,R>`. Implemented: IMPLICIT_CAST to the reified parameter and explicit CAST to a type that only mentions it in a type argument leave no marker (arrow-core bytes carry only kind 3 markers) so neither sets found nor unclassifiable. Only lambdas bound to inline, non-noinline, non-crossinline parameters are host code.
@@ -24,5 +24,5 @@ PR: https://github.com/halotukozak-com/kettle/pull/270 (branch `feat/reified-sou
 - Gradle/sbt/Mill lanes, full census script, javap parity script.
 - Pre-existing, found: derived-jar signature for `Map<K, *>` receiver is `java.util.Map[K]` (one type argument), uncallable from Scala; worth a separate look. Rewriter/scan disagreement NoSuchMethodError (Q1) still exists in bodies the IR cannot see into.
 
-## CI (PR 270, head 5b5c6a9b0, last poll)
+## CI (PR 270, head f85ffd2bf, last poll)
 Pass: build, detekt, lint, showcase, test-gradle-plugin, test-plugin, plugin on Kotlin 1.9 and 2.0, CodeRabbit. Pending at hand-back: plugin on Kotlin 2.1, 2.2, 2.3, 2.4. Two earlier failures were mine and fixed: (1) first push used the unified parameters API unavailable on old Kotlin lines (now `IrCall.argumentsByParameter()` in both compat seams; all main lines compiled locally); (2) a `@Suppress` without a justification comment in the fixtures (removed).

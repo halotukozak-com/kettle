@@ -3,7 +3,7 @@ phase: 206-arrow-measure-02-surface-and-ratchet
 plan: 03
 subsystem: build-tools
 tags: [gradle, sbt, mill, arrow, measurement]
-requirements: [ARROW-03]
+requirements: [ARROW-02]
 status: pr-open
 ---
 
@@ -15,7 +15,7 @@ PR: halotukozak-com/kettle#180 (open, non-draft). Written by the orchestrator fr
 
 - A recorder that writes one outcome line per tool and module to `kettle-gradle-plugin/build/arrow-build-tools/*.tsv`, and three tests (Gradle, Mill, sbt) that derive and run `arrow-core` and `arrow-fx-coroutines` at the census release (2.3.0).
 - Consumer uses `Either.swap()` and the `ExitCase` subclasses; expected output `99;Failure,Cancelled`. The Gradle test also asserts both `-kettle-derived.jar` files carry TASTY.
-- CI uploads `**/build/arrow-build-tools/*.tsv` (two places in `ci.yml`, one in `external-tools.yml`) so the dashboard step can read them.
+- CI uploaded `**/build/arrow-build-tools/*.tsv` when this plan landed; the upload was removed later because the artifact quota was exhausted, so the outcome files are no longer kept (checked 2026-12-08).
 - Test task passes `kettle.arrowRelease` from `kettleArrowRelease`.
 - Test-first: RED commit e026589a5, then 253473b19, 164a6853a, dffbfe786.
 

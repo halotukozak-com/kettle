@@ -662,7 +662,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 ### Phases carried out of v0.21 (not shipped; details under Phase Details)
 
 - [x] **Phase 151: UNSUP-ZERO-01** (v0.23) — minimize the UnsupportedConstruct registry to zero. Closed PARTIAL 2026-11-17 (user decision `close-partial`): 9 of 18 entries retired, 9 remain (open b lifts, user-deferred reified, unproven c shapes); UNSUP-ZERO-01 NOT ticked; see 151-CLOSURE.md, 151-REGISTRY-AUDIT.md and 151-FOLLOWUPS.md.
-- [~] **Phase 152: CI-COST-01** (v0.29) — closed partial 2026-11-20 (owner closed the milestone): 152-01 (#243), 152-02 (baseline) and 152-03 (#245) done; 152-04 executed then dropped (PR #248 closed unmerged, markdown-read gap in the trigger filter stays known); 152-05 dropped; CI-COST-01 NOT ticked.
+- [~] **Phase 152: CI-COST-01** (v0.29) — closed partial 2026-11-20 (owner closed the milestone): 152-01 (#243), 152-02 (baseline) and 152-03 (#245) done; 152-04 executed then dropped (PR #248 closed unmerged, markdown-read gap in the trigger filter stays known); 152-05 dropped; CI-COST-01 NOT ticked. PARTIAL 2026-12-08: only the push deferral stands (152-VERIFICATION.md).
 
 ### Phases drafted for v0.24 (2026-11-14)
 
@@ -687,9 +687,9 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 189: CLEAN-FILES-01** (v0.27) — remove files without consumers (after Phases 166-167 for docs/).
 - [x] **Phase 190: CLEAN-RESIDUE-01** (v0.27) — planning residue and comment hygiene.
 - [x] **Phase 191: CLEAN-GATE-01** (v0.27) — repository hygiene and the grep gate.
-- [ ] **Phase 195: PUBLISH-01** (v0.28) — release version from a tag, sources and javadoc jars, checker extended.
-- [ ] **Phase 196: PUBLISH-02** (v0.28) — signing, upload mechanism decision, inert remote targets (user checkpoints).
-- [ ] **Phase 197: PUBLISH-03** (v0.28) — workflow safety checker, PR dry run, tag-gated release workflow (user checkpoint).
+- [x] **Phase 195: PUBLISH-01** (v0.28) — release version from a tag, sources and javadoc jars, checker extended.
+- [x] **Phase 196: PUBLISH-02** (v0.28) — signing, upload mechanism decision, inert remote targets (user checkpoints).
+- [x] **Phase 197: PUBLISH-03** (v0.28) — workflow safety checker, PR dry run, tag-gated release workflow (user checkpoint).
 - [ ] **Phase 198: PUBLISH-04** (v0.28) — staged rehearsal and release runbook (user checkpoints).
 - [x] **Phase 199: IDIOM-01** (v0.30) — census script, baseline and ranked list; both plans done, ranked list approved by the user 2026-11-14.
 - [x] **Phase 200: IDIOM-02** (v0.30) — idiom slices per module group; all six plans done, PRs #139, #140 and #142 merged 2026-11-17.
@@ -698,15 +698,15 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 203: IDIOM-05** (v0.30) — value-class and Name batches.
 - [x] **Phase 204: IDIOM-06** (v0.30) — idiom guard, explicit API mode, closing census.
 - [x] **Phase 205: ARROW-MEASURE-01** (v0.32) — extend the census to every `io.arrow-kt` module from Maven metadata.
-- [ ] **Phase 206: ARROW-MEASURE-02** (v0.32) — scalac over the whole derived surface, JVM smoke per module, Gradle/sbt/Mill on Arrow, dashboard JSON as ratchet source.
+- [ ] **Phase 206: ARROW-MEASURE-02** (v0.32) — scalac over the whole derived surface, JVM smoke per module, Gradle/sbt/Mill on Arrow, dashboard JSON as ratchet source. PARTIAL 2026-12-08: surface references, three lanes and a CI-readable ratchet missing (206-VERIFICATION.md).
 - [x] **Phase 207: ARROW-VALUE-01** (v0.32) — value class in direct position (existing plans 151-62, 151-64).
-- [ ] **Phase 208: ARROW-DEFAULT-01** (v0.32) — default-argument JVM-signature collision; plans 208-01..04 (the old plan 151-34 is stale, its default-getter mechanism was proven impossible).
-- [ ] **Phase 209: ARROW-REIFIED-01** (v0.32) — reified type parameters (existing plans 151-65..69, PR #79).
+- [ ] **Phase 208: ARROW-DEFAULT-01** (v0.32) — default-argument JVM-signature collision; plans 208-01..04 (the old plan 151-34 is stale, its default-getter mechanism was proven impossible). PARTIAL 2026-12-08: plan 208-04 not executed (208-VERIFICATION.md).
+- [ ] **Phase 209: ARROW-REIFIED-01** (v0.32) — reified type parameters (existing plans 151-65..69, PR #79). PARTIAL 2026-12-08: three refusals remain, plans 05 and 06 not executed (209-VERIFICATION.md).
 - [ ] **Phase 210: ARROW-ANNOT-01** (v0.32) — Kotlin annotation classes (no plan yet, design first).
 - [ ] **Phase 211: ARROW-CTOR-01** (v0.32) — non-public value-class constructor (151-63, decided 2026-11-15: `private[pkg]`; depends on 207).
 - [ ] **Phase 212: ARROW-SEALED-01** (v0.32) — sealed child declared inside another class.
 - [x] **Phase 213: ARROW-EXTPROP-01** (v0.32) — extension properties in general (getter `def value`, setter `def value_=`, generic receivers such as `Atomic<T>.value`, plus `errorOrNull`), measured first, then derived and callable from Scala.
-- [ ] **Phase 214: ARROW-NEW-01** (v0.32) — PLACEHOLDER: causes the extended census finds (plans after Phases 205-206).
+- [ ] **Phase 214: ARROW-NEW-01** (v0.32) — PLACEHOLDER: causes the extended census finds (plans after Phases 205-206). PARTIAL 2026-12-08: classification only, nothing fixed here (214-VERIFICATION.md).
 - [x] **Phase 235: ARROW-REPAIR-01** (v0.32) — repair the causes found by the first full Arrow surface measurement; plans 235-01..08. — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [ ] **Phase 215: ARROW-CLOSE-01** (v0.32) — zero refusals on every lane, ratchet guard, docs.
 - [x] **Phase 216: PERF-CENSUS-01** (v0.33) — census of recursive sites, collection and string loops, lookups, I/O, memory, parallelism, tool overhead and emitted-code cost, with measurements.
@@ -715,7 +715,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 219: PERF-GUARD-01** (v0.33) — guards for the fixed sites, docs, closure.
 - [x] **Phase 220: RUNTIME-AUDIT-01** (v0.34) — audit of Scala-Kotlin interop friction with real Scala code, gap list with consumer evidence.
 - [x] **Phase 221: RUNTIME-DESIGN-01** (v0.34) — ranked proposals and prior-art review (user checkpoint: which features go in).
-- [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — Flow helpers, collection converters and the narrowed Unit given, each test first against a derived real jar.
+- [ ] **Phase 222: RUNTIME-BUILD-01** (v0.34) — Flow helpers, collection converters and the narrowed Unit given, each test first against a derived real jar. NOT VERIFIED 2026-12-08: the work is in draft PR #137, none of it on main (222-VERIFICATION.md).
 - [x] **Phase 224: IDIOM-07** (v0.30) — split `Scala3SourceUnit` into sealed variants so `RuntimeBackingSpec` needs no `requireNotNull` (user decision 2026-11-17: own phase; about 218 test constructions plus 4 production (measured 2026-11-18; the earlier figure of about 2750 was wrong), not behaviour-neutral; NOT planned yet, check conflicts with Phase 151 first).
   Plans: 5 plans, start only after Phase 203 plans 03, 03b, 03c, 04a, 04 and 05 are merged
   - [ ] 224-01-PLAN.md — sealed `Scala3SourceUnit` with three variants, transitional factory, mapper builds variants (wave 1)
@@ -904,7 +904,7 @@ Plans:
 1. `check_workflows.py [--publishing NAME[,NAME...]]... FILE...` fails on secrets or environments in self-hosted jobs, `pull_request_target` and secrets outside the publish job (all files), and on unpinned actions and missing `permissions` (only files in the publishing list); an empty file set fails; `ci.yml` and `scala-nightly.yml` pass without a publishing list.
 2. `publish-dry-run.yml` is green on GitHub-hosted runners with a throwaway key and no secret, publishing the Gradle modules and the sbt and Mill plugins; it is proven on a draft pull request (workflows trigger on `pull_request`, not on a bare branch push).
 3. `release.yml` runs verify, the CI gate (via `workflow_call`), the approved publish job and the GitHub release; secrets only in `publish`.
-4. `docs/PUBLISHING.md` documents the path and names secrets without values.
+4. `docs/contributing/release.md` documents the path and names secrets without values.
 **Plans:** 3 plans
 
 Plans:
@@ -920,7 +920,7 @@ Plans:
 **Success criteria:**
 1. REHEARSAL.md records run URL, job results, checker output and deployment state; the user dropped the deployment.
 2. The plugin portal step ran only as `--validate-only`; the residual risk is written down.
-3. `docs/RELEASING.md` (or `docs/contributing/releasing.md`) lists release, pre-release and failure steps and open decisions; link check passes; nothing claims a publication.
+3. `docs/contributing/release.md` lists release, pre-release and failure steps and open decisions; link check passes; nothing claims a publication.
 **Plans:** 2 plans
 
 Plans:
@@ -1415,10 +1415,10 @@ Shipped 2026-11-19; PINS-01..08 are archived in [`.planning/milestones/v0.25-REQ
 Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3-SUPPRESS-01 192 (Complete 2026-11-17). CLEAN-01..04 (v0.27, shipped 2026-11-19) are archived in [`.planning/milestones/v0.27-REQUIREMENTS.md`](milestones/v0.27-REQUIREMENTS.md).
 
 
-- [ ] **PUBLISH-01** (Phase 195): A release version is derived from a `vX.Y.Z[-pre]` tag by a tested script and accepted by the build only as an explicit `-PreleaseVersion`; every publishable module produces main, sources and javadoc jars, POM and module metadata, enforced by the publication checker; the default snapshot build is unchanged.
-- [ ] **PUBLISH-02** (Phase 196): Artifacts are signed from an in-memory key in the environment (required only for release versions, verified locally with a throwaway key); the Central Portal upload mechanism and the plugin-portal path are chosen and wired but cannot upload without a release version, credentials and an explicit flag; the sbt and Mill plugins are released the same way (release-aware version, signing, inert publication, covered by the checker); credential creation is a recorded user checkpoint and the namespace, licence-header and security-contact decisions are applied, not re-asked.
-- [ ] **PUBLISH-03** (Phase 197): A tested checker enforces the runner and secret rules; a pull-request dry run on GitHub-hosted runners proves signed publication of the Gradle modules and the sbt and Mill plugins with no real secret (launcher availability on the hosted runner is the proof the plugins' publication is conditional on); a `v*`-tag release workflow runs verify, the full CI gate, an approval-protected `release` environment (deployment policy: `main` and tags `v*`) and a GitHub release, with secrets only in the publish job.
-- [ ] **PUBLISH-04** (Phase 198): One rehearsal with a pre-release version staged and dropped is recorded, and `docs/RELEASING.md` lets a maintainer release `v1.0.0` from the runbook; no document claims anything is published.
+- [x] **PUBLISH-01** (Phase 195): A release version is derived from a `vX.Y.Z[-pre]` tag by a tested script and accepted by the build only as an explicit `-PreleaseVersion`; every publishable module produces main, sources and javadoc jars, POM and module metadata, enforced by the publication checker; the default snapshot build is unchanged.
+- [x] **PUBLISH-02** (Phase 196): Artifacts are signed from an in-memory key in the environment (required only for release versions, verified locally with a throwaway key); the Central Portal upload mechanism and the plugin-portal path are chosen and wired but cannot upload without a release version, credentials and an explicit flag; the sbt and Mill plugins are released the same way (release-aware version, signing, inert publication, covered by the checker); credential creation is a recorded user checkpoint and the namespace, licence-header and security-contact decisions are applied, not re-asked.
+- [x] **PUBLISH-03** (Phase 197): A tested checker enforces the runner and secret rules; a pull-request dry run on GitHub-hosted runners proves signed publication of the Gradle modules and the sbt and Mill plugins with no real secret (launcher availability on the hosted runner is the proof the plugins' publication is conditional on); a `v*`-tag release workflow (a `gate` job that checks the commit is on main and, for a release without a suffix, a green CI run and the docs pin, then a `publish` job in an approval-protected `release` environment (deployment policy: `main` and tags `v*`) and a GitHub release, with secrets only in the publish job.
+- [ ] **PUBLISH-04** (Phase 198): One rehearsal with a pre-release version (`v1.0.0-RC1`, published to Central on 2026-12-08) is recorded, and `docs/contributing/release.md` lets a maintainer release `v1.0.0` from the runbook; no document claims anything is published.
 - [x] **IDIOM-01** (Phase 199): A script-backed census and baseline exist for every idiom lens, inline use and value-class candidate, with one ranked list that the user approved.
 - [x] **IDIOM-02** (Phase 200): The approved idiom rows are applied module by module, each slice behaviour-preserving under proof P1-P4.
 - [x] **IDIOM-03** (Phase 201): Every `inline fun` and higher-order function is judged by a written rule; each added or removed `inline` is backed by a bytecode-size or allocation measurement.
