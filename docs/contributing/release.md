@@ -143,5 +143,5 @@ self-bootstrapping Mill 1.1.10, pinned in `.github/tool-pins/mill-dist.tsv`.
    equal it; update those snippets and run `npm test` in `site/`.
 3. Merge to `main` with CI and the publishing dry run green.
 4. Push the tag `v<version>` on that commit and approve the `release` environment. The workflow uploads to Central and
-   the plugin portal and creates the GitHub release; publish the validated deployment in the Central Publisher Portal.
+   the plugin portal and creates the GitHub release.
 5. Publish the docs site (build it in `site/` with `npm run build`), so the docs and the release appear together.
