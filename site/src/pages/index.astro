@@ -1,0 +1,273 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Code } from '@astrojs/starlight/components';
+import Hero from '../components/Hero.astro';
+import RunOutput from '../components/RunOutput.astro';
+import Seam from '../components/Seam.astro';
+import VersionMatrix from '../components/VersionMatrix.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import DerivedCards from '../components/DerivedCards.astro';
+import { featureCards, promotedPairs } from '../lib/cards.mjs';
+import ScrollMotion from '../components/ScrollMotion.astro';
+import { excerpt, readRepoFile } from '../lib/samples.mjs';
+import { scalaRanges } from '../lib/showcase.mjs';
+import recorded from '../data/showcase-output.json';
+import ogImage from '../assets/og.png';
+import '../styles/landing.css';
+import '../styles/sections.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// Every sample is read verbatim, by whole lines, at build time from the tested feature-showcase fixture, so none can drift
+// or be invented. The Kotlin side is the library Kettle derives; the Scala side is Main.scala, the call site that compiles
+// and runs against the derived jar. Kotlin sources: kotlin-lib/src/main/kotlin/com/example/features/{Shapes,Basics,Variance,ContextParams}.kt.
+const showcase = 'examples/feature-showcase';
+const kotlinDir = `${showcase}/kotlin-lib/src/main/kotlin/com/example/features`;
+const scalaSource = `${showcase}/scala-consumer/Main.scala`;
+const scalaFile = 'Main.scala';
+const fixtures = 'kettle-testkit/src/test/resources/consumerFixtures';
+
+// Six pairs for the features that tend to impress a Scala developer most: sealed hierarchies matched exhaustively, context
+// parameters, coroutines, reified type parameters with KType, value classes and Mirror derivation. The first two come from the showcase, the rest from plugin-derive fixtures. Published libraries follow in their own block below.
+const [coroutines, reified, valueClass, mirrors] = promotedPairs();
+const examples = [
+  {
+    name: 'sealed',
+    label: 'Sealed hierarchies, matched exhaustively',
+    kotlinFile: 'Shapes.kt',
+    kotlin: excerpt(
+      `${kotlinDir}/Shapes.kt`,
+      'sealed class Shape',
+      'data class Triangle(val base: Double, val height: Double) : Shape()',
+    ),
+    scala: excerpt(scalaSource, ...scalaRanges.sealed),
+  },
+  {
+    name: 'context',
+    label: 'Context parameters',
+    kotlinFile: 'ContextParams.kt',
+    kotlin: excerpt(`${kotlinDir}/ContextParams.kt`, 'context(logger: Logger)', '}'),
+    scala: excerpt(scalaSource, ...scalaRanges.context),
+  },
+  { ...coroutines, label: coroutines.title },
+  { ...reified, label: reified.title },
+  { ...valueClass, label: valueClass.title },
+  { ...mirrors, label: mirrors.title },
+];
+
+// The end-to-end example: the author-side plugin block of the usage guide, the data class of the showcase and the Scala
+// range that uses it, with the output recorded from the showcase run.
+const authorBuild = excerpt('docs/guide/usage.md', 'plugins {', '}');
+const e2eKotlin = excerpt(`${kotlinDir}/Shapes.kt`, 'data class Point(val x: Int, val y: Int)', 'data class Point(val x: Int, val y: Int)');
+const e2eScala = excerpt(scalaSource, ...scalaRanges.dataClass);
+
+// The sbt plugin line for the library block, as the consumer showcase writes it. There is no scala-cli file on purpose: it has no
+// Kettle integration.
+const sbtProject = excerpt('docs/guide/usage.md', 'libraryDependencies ++= Seq(', ')');
+const millBuild = excerpt('docs/guide/usage.md', '// build.mill', '}');
+const sbtBuild = excerpt('docs/guide/usage.md', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")', 'addSbtPlugin("com.halotukozak" % "kettle-sbt-plugin" % "1.0.0")');
+const libraries = [
+  {
+    name: 'Arrow',
+    file: 'EitherSwapConsumer.scala',
+    code: excerpt(`${fixtures}/arrow-either-swap/EitherSwapConsumer.scala`, '    val swapped: Either[Int, String] = Either.Right[Int](99).swap()', '    println(result)'),
+    proof: 'the arrow-either-swap fixture of the kettle-testkit module',
+    result: {
+      line: readRepoFile(`${fixtures}/arrow-either-swap/expected.check`).trim(),
+    },
+  },
+  {
+    name: 'kotlinx collections',
+    file: 'GrownListProbe.scala',
+    code: excerpt(
+      `${fixtures}/kotlinx-collections-immutable-persistent-list-grown/GrownListProbe.scala`,
+      '    import kotlinx.collections.immutable.persistentListOf',
+      '    println(grown)',
+    ),
+    proof: 'the kotlinx-collections-immutable-persistent-list-grown fixture of the kettle-testkit module',
+    result: {
+      line: readRepoFile(`${fixtures}/kotlinx-collections-immutable-persistent-list-grown/expected.check`).trim(),
+    },
+  },
+  {
+    name: 'http4k',
+    file: 'Sc1RoutesVarargProbe.scala',
+    code: excerpt(
+      `${fixtures}/http4k-routes-vararg-handler-count/Sc1RoutesVarargProbe.scala`,
+      '    val h1 = "/r1".bind(Method.GET).to(req => Response(Status.OK, "HTTP/1.1"))',
+      '    println(routes(h1, h2).routes.size())',
+    ),
+    proof: 'the http4k-routes-vararg-handler-count fixture of the kettle-testkit module',
+    result: {
+      line: readRepoFile(`${fixtures}/http4k-routes-vararg-handler-count/expected.check`).trim(),
+    },
+  },
+];
+
+// Social card. Without a configured site URL the image address stays relative to the site base.
+const description = 'Kettle turns a Kotlin library into TASTy files and class patches that Scala 3 reads natively.';
+const head = [
+  { tag: 'meta', attrs: { property: 'og:image', content: ogImage.src } },
+  { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+  { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+  { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Kettle: Kotlin can be TASTy' } },
+  { tag: 'meta', attrs: { name: 'description', content: description } },
+  { tag: 'meta', attrs: { property: 'og:description', content: description } },
+  { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+  { tag: 'meta', attrs: { name: 'twitter:image', content: ogImage.src } },
+];
+---
+
+<StarlightPage frontmatter={{ title: 'Kotlin can be TASTy', template: 'splash', head }}>
+  <div class="landing not-content">
+    <ScrollMotion />
+    <Hero />
+
+    <section aria-labelledby="derive-title">
+      <h2 id="derive-title">Write it in Kotlin, call it from Scala</h2>
+      <p class="lead">
+        Real Kotlin on the left, plain Scala 3 calling it on the right. Press Run and see what Kettle can do.
+      </p>
+
+      {
+        examples.map(({ name, label, kotlin, scala, kotlinFile, scalaFile: scalaName = scalaFile, text, run, result }, index) => (
+          <div class="mini" id={index === 0 ? 'see-it-run' : undefined}>
+            <h4 class="mini-title">{label}</h4>
+            {text && <p class="mini-text">{text}</p>}
+            <Seam name={name} level={5}>
+              <Fragment slot="kotlin">
+                <div class="panel" tabindex="0" role="region" aria-label={`Kotlin sample, ${kotlinFile}, ${label}`}>
+                  <Code code={kotlin} lang="kotlin" meta="nocopy" />
+                </div>
+              </Fragment>
+              <Fragment slot="scala">
+                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${scalaName}, ${label}`}>
+                  <Code code={scala} lang="scala" meta="nocopy" />
+                </div>
+                {result ? (
+                  <RunOutput id={`${name}-run`} lines={result.lines} prompt={`$ scala-cli run ${scalaName}`} label="Asserted value" />
+                ) : (
+                  <RunOutput
+                    id={`${name}-run`}
+                    lines={recorded.examples[run ?? name].lines}
+                    prompt="$ scala-cli run Main.scala"
+                  />
+                )}
+              </Fragment>
+            </Seam>
+          </div>
+        ))
+      }
+    </section>
+
+    <section aria-label="More features">
+      <details class="vdetail more-features" id="more-features">
+        <summary>More features</summary>
+        <DerivedCards />
+        <p class="more"><a href={`${base}/supported/`}>The full list of what is supported</a></p>
+      </details>
+    </section>
+
+    <section aria-labelledby="ways-title">
+      <h2 id="ways-title">Two ways in</h2>
+      <ul class="ways">
+        <li>
+          <h3>Gradle plugin</h3>
+          <p>
+            Add the plugin to your own Kotlin library and every build also writes the TASTy and the class patches.
+          </p>
+          <a href={`${base}/usage/`}>Gradle usage</a>
+        </li>
+        <li>
+          <h3>sbt or Mill consumer</h3>
+          <p>
+            Add one plugin line to a Scala 3 build and depend on a plain Kotlin jar. The Kotlin side needs no change. This
+            covers sbt 1.x and 2.x and Mill 1.0. Neither the sbt plugin nor the Mill plugin is on a public registry yet.
+          </p>
+          <a href={`${base}/usage/#sbt-consumer-side`}>sbt usage</a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="e2e" aria-labelledby="e2e-title">
+      <h2 id="e2e-title">From build file to output</h2>
+      <ol class="steps-caption">
+        <li>Apply the plugin to the Kotlin library.</li>
+        <li>Write ordinary Kotlin.</li>
+        <li>The build writes <code>Point.tasty</code> and a companion class <code>Point$</code> next to <code>Point.class</code>.</li>
+        <li>Call it from Scala 3 and run it.</li>
+      </ol>
+      <Seam name="e2e" kotlinHeading="Kotlin library">
+        <Fragment slot="kotlin">
+          <div class="panel" tabindex="0" role="region" aria-label="Gradle build file sample, build.gradle.kts">
+            <Code code={authorBuild} lang="kotlin" title="build.gradle.kts" />
+          </div>
+          <div class="panel" tabindex="0" role="region" aria-label="Kotlin sample, Shapes.kt">
+            <Code code={e2eKotlin} lang="kotlin" meta="nocopy" />
+          </div>
+        </Fragment>
+        <Fragment slot="scala">
+          <div class="panel" tabindex="0" role="region" aria-label="Scala sample, Main.scala, data class">
+            <Code code={e2eScala} lang="scala" meta="nocopy" />
+          </div>
+          <RunOutput id="e2e-run" lines={recorded.examples.dataClass.lines} prompt="$ scala-cli run Main.scala" />
+        </Fragment>
+      </Seam>
+
+      <h3 id="e2e-consumer-title" class="scala-build-title">Or from a Scala build</h3>
+      <ol class="steps-caption">
+        <li>Add the plugin to the sbt or Mill build.</li>
+        <li>Depend on a plain Kotlin jar; the Kotlin side does not change.</li>
+        <li>Call it from Scala 3 and run it.</li>
+      </ol>
+      <Seam name="e2e-consumer" kotlinHeading="Scala build" level={4}>
+        <Fragment slot="kotlin">
+          <div class="panel" tabindex="0" role="region" aria-label="sbt plugin file sample, project/plugins.sbt">
+            <Code code={sbtBuild} lang="scala" title="project/plugins.sbt" />
+          </div>
+          <div class="panel" tabindex="0" role="region" aria-label="sbt build file sample, build.sbt">
+            <Code code={sbtProject} lang="scala" title="build.sbt" />
+          </div>
+          <div class="build-or" aria-hidden="true"></div>
+          <div class="panel" tabindex="0" role="region" aria-label="Mill build file sample, build.mill">
+            <Code code={millBuild} lang="scala" title="build.mill" />
+          </div>
+        </Fragment>
+        <Fragment slot="scala">
+          {
+            libraries.map(({ name, file, code, result }) => (
+              <>
+                <div class="panel" tabindex="0" role="region" aria-label={`Scala sample, ${file}, ${name}`}>
+                  <Code code={code} lang="scala" title={name} meta="nocopy" />
+                </div>
+                <RunOutput id={`${name.replaceAll(' ', '-')}-run`} lines={[result.line]} prompt={`$ scala-cli run ${file}`} label="Asserted value" />
+              </>
+            ))
+          }
+        </Fragment>
+      </Seam>
+    </section>
+
+    <section aria-labelledby="pipeline-title">
+      <h2 id="pipeline-title">The pipeline in detail</h2>
+      <p class="lead">
+        Kettle reads Kotlin declarations, translates them and writes a TASTy file for each class, in the format{' '}
+        <code>scalac</code> itself produces, and patches the class files Scala needs. A Kotlin declaration then typechecks as if someone had written it in Scala 3.
+      </p>
+      <HowItWorks />
+      <p class="more"><a href={`${base}/overview/`}>Read the full overview</a></p>
+    </section>
+
+    <section aria-labelledby="versions-title">
+      <h2 id="versions-title">Supported versions</h2>
+      <VersionMatrix />
+    </section>
+
+    <section class="cta" aria-label="Get started">
+      <a class="button primary" href={`${base}/usage/`}>Get started</a>
+      <a href={`${base}/usage/`}>Gradle usage</a>
+      <a href={`${base}/usage/#sbt-consumer-side`}>sbt usage</a>
+      <a href={`${base}/unsupported-constructs/`}>What is not supported</a>
+    </section>
+  </div>
+</StarlightPage>

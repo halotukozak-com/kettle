@@ -1,0 +1,51 @@
+---
+// Scroll-driven motion. Without JavaScript, or with reduced motion, nothing is hidden and nothing moves: the "reveal-on"
+// class is the only thing that hides content, and the script adds it only when it can also show the content again.
+---
+
+<div class="scroll-progress" aria-hidden="true"></div>
+<script is:inline>
+  (() => {
+    // A link or hash that points into a closed disclosure opens it first, with or without motion.
+    const openFor = () => {
+      const target = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+      const holder = target?.closest('details');
+      if (holder && !holder.open) {
+        holder.open = true;
+        target.scrollIntoView();
+      }
+    };
+    document.addEventListener('DOMContentLoaded', openFor);
+    addEventListener('hashchange', openFor);
+    const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (quiet || !('IntersectionObserver' in window)) return;
+    document.documentElement.classList.add('reveal-on');
+    const targets =
+      '.landing section > h2, .landing section > .lead, .mini, .cards > .card, .ways > li, .vdetail, .e2e .steps-caption';
+    document.addEventListener('DOMContentLoaded', () => {
+      const hero = document.querySelector('.hero');
+      if (hero) {
+        new IntersectionObserver(([entry]) => hero.classList.toggle('offscreen', !entry.isIntersecting)).observe(hero);
+      }
+      const show = (el) => el.classList.add('in');
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            show(entry.target);
+            io.unobserve(entry.target);
+          }
+        },
+        { rootMargin: '0px 0px 15% 0px', threshold: 0 },
+      );
+      const seen = new Map();
+      document.querySelectorAll(targets).forEach((el) => {
+        const n = seen.get(el.parentElement) ?? 0;
+        seen.set(el.parentElement, n + 1);
+        el.classList.add('rv');
+        if (el.getBoundingClientRect().top < 0) show(el);
+        else io.observe(el);
+      });
+    });
+  })();
+</script>

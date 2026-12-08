@@ -1,0 +1,20 @@
+{
+  "name": "kettle-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "sync": "node scripts/sync-docs.mjs",
+    "dev": "astro dev",
+    "build": "node scripts/sync-docs.mjs && astro build",
+    "check": "node scripts/check-dist.mjs && node scripts/check-text.mjs",
+    "test": "node --test \"scripts/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.42.8",
+    "astro": "7.4.1",
+    "starlight-links-validator": "0.27.0"
+  }
+}

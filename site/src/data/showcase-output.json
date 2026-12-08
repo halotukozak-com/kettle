@@ -1,0 +1,81 @@
+{
+  "sourceHash": "f5e04704a30a99c396d134849251a09306669764910caf0fc6dd38273f05ef7e",
+  "commit": "e6b7a1e3e",
+  "recordedOn": "2026-12-03",
+  "examples": {
+    "sealed": {
+      "printlns": 1,
+      "lines": [
+        "  circle -> circle, area = 12.566370614359172",
+        "  rectangle -> rectangle, area = 12.0",
+        "  triangle -> triangle, area = 15.0"
+      ]
+    },
+    "extensions": {
+      "printlns": 4,
+      "lines": [
+        "describePoint(p1) = Point(3, 4)",
+        "defaultOrigin = Point(x=0, y=0)",
+        "p1.manhattanDistanceTo(defaultOrigin) = 7",
+        "p1.isOrigin = false, defaultOrigin.isOrigin = true"
+      ]
+    },
+    "variance": {
+      "printlns": 1,
+      "lines": [
+        "boxedShape.value = Circle(radius=1.0)"
+      ]
+    },
+    "context": {
+      "printlns": 1,
+      "lines": [
+        "greetWithLog(\"Grace\") = hello Grace, logger.seen = greeting Grace"
+      ]
+    },
+    "dataClass": {
+      "printlns": 1,
+      "lines": [
+        "p1 = Point(3, 4), as case class toString: Point(x=3, y=4)",
+        "p1.copy(x = 10, y = p1.y) = Point(x=10, y=4)"
+      ]
+    },
+    "enums": {
+      "printlns": 1,
+      "lines": [
+        "Direction.values.length = 4",
+        "  NORTH -> opposite = SOUTH",
+        "  SOUTH -> opposite = NORTH",
+        "  EAST -> opposite = WEST",
+        "  WEST -> opposite = EAST"
+      ]
+    },
+    "companion": {
+      "printlns": 1,
+      "lines": [
+        "Coord(7, 8).show() = (7, 8)"
+      ]
+    },
+    "defaults": {
+      "printlns": 4,
+      "lines": [
+        "greet(\"Bob\", \"hi\") = hi, Bob",
+        "greet(\"Bob\") [defaulted greeting] = hello, Bob",
+        "describePoint(p = p1) [named] = Point(3, 4)",
+        "r.area() = 12, r.resize(newWidth = 10).area() = 50"
+      ]
+    },
+    "operators": {
+      "printlns": 2,
+      "lines": [
+        "(v1 + v2).show() = 11,22",
+        "(-v1).show() = -1,-2"
+      ]
+    },
+    "delegated": {
+      "printlns": 1,
+      "lines": [
+        "lazyHolder.value [by lazy] = computed-once"
+      ]
+    }
+  }
+}

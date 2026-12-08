@@ -39,4 +39,11 @@ examples/coroutines-showcase/project/project/
 .claude/
 
 .planning
+
+# Documentation site: dependencies, build output and the content generated from docs/
+site/node_modules/
+site/dist/
+site/.astro/
+site/src/content/docs/
+
 .gate-worktrees/

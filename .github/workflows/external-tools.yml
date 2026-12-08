@@ -27,20 +27,15 @@ env:
 jobs:
   launcher-suites:
     name: launcher suites
-    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
       # ivy2Local first, then the mirror: the default Maven Central list answers HTTP 429 on the shared runner IP.
-      COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
+      COURSIER_REPOSITORIES: ivy2Local|https://cache-redirector.jetbrains.com/maven-central
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -51,7 +46,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
       - uses: ./.github/actions/gradle-prefetch
@@ -59,6 +53,8 @@ jobs:
       - uses: ./.github/actions/sbt-prefetch
         with:
           version: '1.10.7'
+
+      - uses: ./.github/actions/launchers
 
       - name: Check launchers
         run: |

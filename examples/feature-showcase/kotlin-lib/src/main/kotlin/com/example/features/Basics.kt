@@ -30,6 +30,9 @@ val defaultOrigin: Point = Point(0, 0)
 /** A Kotlin extension function -> a real Scala 3 extension method, called with dot-syntax. */
 fun Point.manhattanDistanceTo(other: Point): Int = Math.abs(x - other.x) + Math.abs(y - other.y)
 
+/** A Kotlin extension property -> a Scala property on its receiver, read like a field. */
+val Point.isOrigin: Boolean get() = x == 0 && y == 0
+
 /** A plain Kotlin `object` singleton -> a Scala 3 `object`. */
 object Registry {
     private val seen = mutableListOf<String>()

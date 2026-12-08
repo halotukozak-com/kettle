@@ -1,0 +1,17 @@
+---
+// The two named slots are the Kotlin side and the Scala side; the gutter between them is decorative and stays empty.
+const { name, kotlinHeading = 'Kotlin', level = 3 } = Astro.props;
+const Heading = `h${level}`;
+---
+
+<div class="pair">
+  <section class="side kotlin" aria-labelledby={`${name}-kotlin`}>
+    <Heading class="side-title" id={`${name}-kotlin`}>{kotlinHeading}</Heading>
+    <slot name="kotlin" />
+  </section>
+  <div class="seam" aria-hidden="true"></div>
+  <section class="side scala" aria-labelledby={`${name}-scala`}>
+    <Heading class="side-title" id={`${name}-scala`}>Scala 3</Heading>
+    <slot name="scala" />
+  </section>
+</div>

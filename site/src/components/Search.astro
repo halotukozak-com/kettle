@@ -1,0 +1,8 @@
+---
+import Default from '@astrojs/starlight/components/Search.astro';
+
+// The landing has no search; the documentation keeps Starlight's search, restyled as a compact button in theme.css.
+const isLanding = Astro.locals.starlightRoute.entry.data.template === 'splash';
+---
+
+{!isLanding && <Default {...Astro.props}><slot /></Default>}
