@@ -88,7 +88,8 @@ suspend fun triple(x: Int): Int = x * 3
 Scala 3, `NonZeroArity.scala`:
 
 ```scala
-println(Await.result(Future.fromSuspend(triple(7)), Duration.Inf))
+val answer: Future[Int] = Future.fromSuspend(triple(7))
+println(Await.result(answer, Duration.Inf))
 
 flowOf(1, 2, 3)
   .onEach(suspend: (v: Int) =>
