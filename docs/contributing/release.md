@@ -6,16 +6,18 @@ can also be made by hand.
 
 ## The release workflow
 
-It starts when a `v*` tag is pushed, or by hand with `gh workflow run release.yml -f version=<version> -f upload=<bool>`.
+A `v*` tag releases: `git tag v<version> && git push origin v<version>`, or a release made in the GitHub UI, whose notes
+the workflow then keeps. `gh workflow run release.yml --ref v<version>`
+runs it again on the same tag.
 
 | Job       | What it does |
 |-----------|--------------|
-| `gate`    | Takes the version from the tag (or the `version` input) and requires `MAJOR.MINOR.PATCH[-prerelease]`. The commit must be on `main`, `kettleDocsReleaseVersion` must equal the version, and `ci.yml` must have a successful run on that commit. Reads no secret. |
-| `publish` | Waits for approval of the `release` environment, then runs the commands in "Command order", uploads, and creates the GitHub release with generated notes (marked pre-release when the version has a suffix). The only job that reads a secret. |
+| `gate`    | Takes the version from the tag, `vMAJOR.MINOR.PATCH[-prerelease]`. The commit must be on `main`. Without a suffix, `kettleDocsReleaseVersion` must also equal the version and `ci.yml` must have a successful run on that commit. Reads no secret. |
+| `publish` | Waits for approval of the `release` environment, then runs the commands in "Command order", uploads to Central and the Gradle plugin portal, and creates the GitHub release with generated notes (marked pre-release when the version has a suffix). The only job that reads a secret. |
 
-A tag push always uploads. A manual run uploads only with `upload=true`; with `upload=false` it builds, signs and checks
-everything and stops before the two uploads, which rehearses a release with the real key. The Central deployment is of
-type `USER_MANAGED`, so the maintainer still publishes it in the portal.
+A trial run is an ordinary pre-release such as `v1.0.0-RC1`. The Central deployment is of type `USER_MANAGED`, so the
+maintainer publishes or drops it in the portal. The Gradle plugins are public at once, and a tag cannot be moved or
+deleted.
 
 Repository secrets, all read by `publish` only:
 
