@@ -268,7 +268,9 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         FieldForwarder(
             name = value.targetName ?: value.name,
             descriptor = descriptor,
-            fieldOwnerInternalName = companionOuterInternalName?.takeUnless { value.isSingletonCase } ?: host,
+            fieldOwnerInternalName = companionOuterInternalName?.takeUnless {
+                value.jvmFieldName.toString() in ["INSTANCE", "MODULE$"]
+            } ?: host,
             fieldName = value.jvmFieldName.nn(),
         )
     }

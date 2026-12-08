@@ -430,6 +430,11 @@ public data class Scala3ValDef(
     val isAbstract: Boolean = false,
     /** A `CASE`-flagged stable value standing for a Kotlin `object`, so a `@Child` can name it. */
     val isSingletonCase: Boolean = false,
+    /**
+     * The stable value through which scalac reaches a namespace module class. Its declared type is that module
+     * class itself, [type] being the module singleton of it.
+     */
+    val isNamespaceHandle: Boolean = false,
     /** Mirrors [halotukozak.kettle.model.intermediate.KPropertyDecl.jvmGetterName] — null means kotlinc compiled NO
      *  getter (the `@JvmField`-hoisted shape). Read by `RuntimeBackingSpec` to decide whether this value's
      *  facade forwarder reads a real static FIELD or calls a real getter METHOD. */

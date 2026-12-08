@@ -200,10 +200,14 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
             out += ownSpecs
             // A nested class companion that only exists to hold object values still needs its forwarders.
             if (nestedCompanion != null && !cls.isCase && !cls.isEnum &&
-                nestedCompanion.values.any { it.isSingletonCase }
+                (nestedCompanion.isNamespace || nestedCompanion.values.any { it.isSingletonCase })
             ) {
                 out += ModuleFacade(
-                    rootInternalName = nestedRootInternalName,
+                    rootInternalName = if (nestedCompanion.isNamespace) {
+                        JvmInternalName("$nestedRootInternalName\$ns")
+                    } else {
+                        nestedRootInternalName
+                    },
                     moduleInternalName = JvmInternalName("$nestedRootInternalName\$"),
                     simpleName = cls.simpleName,
                     facade = RuntimeBackingSpec.facadeForwarders(

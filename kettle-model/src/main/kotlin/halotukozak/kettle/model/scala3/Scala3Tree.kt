@@ -57,7 +57,7 @@ private val dottedNameFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyStr
 private val withObjectsAsHostClassesFunction: DeepRecursiveFunction<Scala3TypeRef, Scala3TypeRef> =
     DeepRecursiveFunction { ref ->
         when {
-            ref is Scala3TypeRef.ModuleSingleton -> ref.objectRef
+            ref is Scala3TypeRef.ModuleSingleton -> if (ref.isScalaModule) ref else ref.objectRef
 
             ref is Scala3TypeRef.UpperBoundedWildcard ->
                 Scala3TypeRef
@@ -221,7 +221,11 @@ public sealed class Scala3TypeRef {
      * needs that descriptor instead: [withObjectsAsHostClasses] turns every module singleton inside a reference back
      * into the plain object class.
      */
-    public data class ModuleSingleton(val objectRef: Scala3TypeRef) : Scala3TypeRef() {
+    public data class ModuleSingleton(
+        val objectRef: Scala3TypeRef,
+        /** True for the singleton type of a real Scala module (a nested companion), which erases to `X$`. */
+        val isScalaModule: Boolean = false,
+    ) : Scala3TypeRef() {
         init {
             require(objectRef !is ModuleSingleton && !objectRef.isTypeParamRef && objectRef.typeArguments.isEmpty()) {
                 "a module singleton wraps a plain object reference without type arguments; got $objectRef"

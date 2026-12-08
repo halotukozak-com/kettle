@@ -118,6 +118,8 @@ public data class Scala3ClassDef(
     val isPrivate: Boolean = false,
     /** Set when this class is a Kotlin `object`: its members, forwarded onto the real class itself. */
     val singleton: Scala3ObjectDef? = null,
+    /** Type members of the class: the names of the declarations nested in a Kotlin `object`. */
+    val typeAliases: List<Scala3TypeAlias> = [],
 ) {
     init {
         require(!isPrivate || owner != null) { "$simpleName is private but has no owning companion" }
@@ -239,6 +241,11 @@ public data class Scala3ObjectDef(
     val isPrivate: Boolean = false,
     /** True for a Kotlin `object` declaration, as opposed to a companion or facade module. */
     val isKotlinObject: Boolean = false,
+    /**
+     * True for a module class with no module value: it only owns the declarations nested in a Kotlin `object`,
+     * whose name in term position is the singleton value instead.
+     */
+    val isNamespace: Boolean = false,
 ) {
     init {
         require(!isPrivate || !isSynthetic) { "$simpleName is private but is the synthetic file facade" }

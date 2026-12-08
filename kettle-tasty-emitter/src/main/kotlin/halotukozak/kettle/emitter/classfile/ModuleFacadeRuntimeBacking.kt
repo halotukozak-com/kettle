@@ -1177,10 +1177,12 @@ internal object ModuleFacadeRuntimeBacking {
             }
 
             for (forwarder in spec.facade.fieldForwarders) {
-                val reason = CompanionFieldRuntimeBacking.verify(
-                    forwarder,
-                    hostClassBytes(forwarder.fieldOwnerInternalName),
-                )
+                // A `MODULE$` field belongs to a module class this pass writes itself, possibly not yet.
+                val reason = if (forwarder.fieldName == JvmNames.MODULE_FIELD) {
+                    null
+                } else {
+                    CompanionFieldRuntimeBacking.verify(forwarder, hostClassBytes(forwarder.fieldOwnerInternalName))
+                }
                 if (reason != null) {
                     skippedMembers += (reason)
                 } else {

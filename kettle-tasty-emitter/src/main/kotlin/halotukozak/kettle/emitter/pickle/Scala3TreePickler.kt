@@ -101,7 +101,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
         val caseAccessors = cls.caseAccessors.map { caseAccessor(it, cls) }
         val parents = pickleParents(cls)
         val constructor = primaryConstructor(cls)
-        val members = pickleClassMembers(cls)
+        val members = cls.typeAliases.map { typeAlias(it) } + pickleClassMembers(cls)
 
         val template = lengthFramedPicked(
             TastyFormat.TEMPLATE(),
@@ -368,8 +368,28 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
      */
     private fun pickleObject(obj: Scala3ObjectDef): Picked {
         require(!obj.isPrivate) { "${obj.simpleName} is private but is not a member of an owning companion" }
-        return concatPicked([plain(moduleValue(obj, owner = null)), moduleClass(obj, owner = null)])
+        val value = if (obj.isNamespace) namespaceRootValue(obj) else moduleValue(obj, owner = null)
+        return concatPicked([plain(value), moduleClass(obj, owner = null)])
     }
+
+    /**
+     * Next to a top-level namespace `X$`, scalac's loader enters a module `X` for the file. Left without a
+     * definition, a Scala `X` loads `X$.MODULE$`. This `OBJECT` value of the object's own class completes that
+     * symbol, and scalac resolves `X` to the value of the same name in the synthetic `$package` object instead.
+     * A value without the `OBJECT` flag wins that lookup on Scala 3.10.
+     */
+    private fun namespaceRootValue(obj: Scala3ObjectDef): ByteArray {
+        val nameRef = names.utf8(obj.simpleName.toString())
+        return lengthFramed(
+            TastyFormat.VALDEF(),
+            buffer { writeNat(nameRef) } +
+                types.typeRef(Scala3TypeRef.inPackage(obj.packageName, obj.simpleName), owner = null) +
+                buffer { writeByte(TastyFormat.OBJECT()) },
+        )
+    }
+
+    private fun moduleValueUnlessNamespace(obj: Scala3ObjectDef, owner: Scala3TypeRef?): Picked? =
+        if (obj.isNamespace) null else plain(moduleValue(obj, owner))
 
     /**
      * [owner]: non-null only when [obj] is a NESTED companion (one of another object's own
@@ -455,7 +475,13 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
             }
             val template = lengthFramedPicked(
                 TastyFormat.TEMPLATE(),
-                concatPicked(listOf(plain(parents), plain(selfDef), plain(constructor)) + members),
+                concatPicked(
+                    listOfNotNull(
+                        plain(parents),
+                        plain(selfDef),
+                        plain(constructor),
+                    ) + members,
+                ),
             )
             return@DeepRecursiveFunction lengthFramedPicked(
                 TastyFormat.TYPEDEF(),
@@ -467,7 +493,10 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
         DeepRecursiveFunction { (obj, objOwner) ->
             val companionMembers =
                 DeepRecursiveFunction2<Scala3ObjectDef, Scala3TypeRef?, List<Picked>> { (nestedObj, owner) ->
-                    [plain(moduleValue(nestedObj, owner = owner)), callRecursive(moduleClassFunction, nestedObj, owner)]
+                    listOfNotNull(
+                        moduleValueUnlessNamespace(nestedObj, owner),
+                        callRecursive(moduleClassFunction, nestedObj, owner),
+                    )
                 }
 
             // One TYPEDEF/VALDEF/TYPEDEF$ triple per nested case class, in the order TYPEDEF(Inner),
@@ -610,7 +639,8 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
     /** By-name replacement for dotc's `TERMREFsymbol` reference to the module VALUE. See [moduleClassTypeRef]'s KDoc for [owner]. */
     private fun moduleValueTermRef(obj: Scala3ObjectDef, owner: Scala3TypeRef?): ByteArray = buffer {
         writeByte(TastyFormat.TERMREF())
-        writeNat(names.utf8(obj.simpleName.toString()))
+        // A namespace has no module value; its self type is the handle declared next to the object's own value.
+        writeNat(names.utf8(if (obj.isNamespace) "${obj.simpleName}\$ns" else obj.simpleName.toString()))
     } + (
         if (owner != null) {
             types.ownerReference(owner)

@@ -1,3 +1,0 @@
-entry: 1
-identity: false
-parameter: THREW java.lang.NoSuchMethodError: 'int kettle.sample.Hosting$package$.registrySize(kettle.sample.Registry$)'

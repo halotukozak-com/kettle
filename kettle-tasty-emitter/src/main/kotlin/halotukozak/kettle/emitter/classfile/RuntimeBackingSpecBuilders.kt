@@ -65,7 +65,17 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     val moduleInternalName =
         objectDef?.let { KettleClassFileWriter.internalName(unit.packageName, it.moduleClassName) }
 
-    classDef?.singleton?.let { return listOf(singletonSpec(rootInternalName, it)) }
+    classDef?.singleton?.let { singleton ->
+        val namespace = objectDef ?: return listOf(singletonSpec(rootInternalName, singleton))
+        // Its own root name: a sidecar is keyed by root and kind, and the object's class already has one.
+        val namespaceSpec = ModuleFacade(
+            rootInternalName = JvmInternalName("$rootInternalName\$ns"),
+            moduleInternalName = moduleInternalName,
+            simpleName = unit.rootName,
+            facade = facadeForwarders(namespace, companionOuterInternalName = rootInternalName),
+        )
+        return listOf(singletonSpec(rootInternalName, singleton), namespaceSpec) + nestedSpecsFor(namespace)
+    }
 
     val ownSpec = when (unit) {
         is Scala3ObjectUnit -> {

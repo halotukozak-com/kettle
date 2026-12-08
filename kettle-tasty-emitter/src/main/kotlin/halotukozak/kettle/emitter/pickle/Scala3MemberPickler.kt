@@ -405,7 +405,7 @@ internal class Scala3MemberPickler(
      */
     internal fun valDef(value: Scala3ValDef, owner: Scala3ClassDef?): ByteArray = lengthFramed(
         TastyFormat.VALDEF(),
-        buffer { writeNat(names.utf8(value.name.toString())) } + types.tpt(value.type, owner) + buffer {
+        buffer { writeNat(names.utf8(value.name.toString())) } + valueType(value, owner) + buffer {
             if (!value.isAbstract) writeByte(TastyFormat.UNITconst())
         } + buffer {
             if (value.isAbstract) writeByte(TastyFormat.ABSTRACT())
@@ -413,6 +413,18 @@ internal class Scala3MemberPickler(
             if (value.isSingletonCase) writeByte(TastyFormat.CASE())
         } + (value.targetName?.let { targetNameAnnotation(it.toString()) } ?: ByteArray(0)),
     )
+
+    private fun valueType(value: Scala3ValDef, owner: Scala3ClassDef?): ByteArray {
+        val type = value.type
+        return if (value.isNamespaceHandle && type is Scala3TypeRef.ModuleSingleton) {
+            buffer {
+                writeByte(TastyFormat.TYPEREF())
+                writeNat(names.objectClass(names.utf8(type.objectRef.simpleName.toString())))
+            } + types.qualifier(type.objectRef)
+        } else {
+            types.tpt(type, owner)
+        }
+    }
 
     /**
      * The synthetic setter `DEFDEF` a `MUTABLE` (Kotlin `var`) class-body [Scala3ValDef] needs alongside its
