@@ -8,7 +8,10 @@ public class MetadataDiagnostic(
     public val subject: NonEmptyString,
     public val reason: String,
     public val location: KSourceLocation,
-)
+) {
+    /** The line the build tools print for it. */
+    override fun toString(): String = "$subject: $reason [at $location]"
+}
 
 /**
  * The front-end's "skip with warning, never abort" channel.
