@@ -1,10 +1,10 @@
 ---
 gsd_state_version: 1.0
-milestone: v0.29
-milestone_name: CI Speed-Up
-status: planning
-last_updated: "2026-11-18T22:00:00.000Z"
-last_activity: 2026-11-18
+milestone: v0.32
+milestone_name: Full Arrow Support
+status: in_progress
+last_updated: "2026-12-08T14:00:00.000Z"
+last_activity: 2026-12-08
 progress:
   total_phases: 0
   completed_phases: 0
@@ -24,30 +24,19 @@ See: `.planning/PROJECT.md`.
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** v0.26 and v0.30 shipped 2026-11-19 (v0.23 closed PARTIAL 2026-11-17). v0.22 shipped (Phase 158 PARTIAL). Several milestones run in parallel on main: v0.29 CI Speed-Up
-(Phases 160-165), v0.26 refactor/audit (Phases 185-192), v0.32 Full Arrow Support (Phases 205-215), plus follow-ups
-from v0.23 (closed PARTIAL 2026-11-17, Phase 151: all 70 plans have a SUMMARY, UNSUP-ZERO-01 pending). Carry-over requirements (145, 148, 151, 152, 153) are in
-`.planning/milestones/v0.22-ROADMAP.md` and ROADMAP Phase Details.
+**Current focus:** everything ships before the `v1.0.0` tag (user decision 2026-12-08): v0.28 (publishing), v0.32 (full Arrow, with Phase 243 one instance for Kotlin objects), v0.34, v0.35, v0.36 and v0.37. The repository has been public since 2026-12-08.
 
 ## Current Position
 
-Updated 2026-11-20. v0.23 is closed PARTIAL (2026-11-17), v0.29 is closed PARTIAL (2026-11-20, owner decision), v0.25, v0.26, v0.27, v0.30 and v0.33 are shipped (2026-11-19 and 2026-11-20; archives and audits in `milestones/`). The "in progress" wording about v0.26 and v0.30 in the older positions below is historical.
+Updated 2026-12-08.
 
-(Previous position, 2026-11-18, kept below.)
-
-Updated 2026-11-18 (evening). Merged since 2026-11-17: ktlint 2.0 bump and mass format (#200), ktlint docs and list cleanup (#204), detekt rule sets and baseline ratchet (#202), shouldEqual migration (#201), source-unit factory removal (#203, last IDIOM-07 plan), detekt LongMethod fix (#205). Plan summaries written 2026-11-18: 226-02, 226-03, 227-03, 224-04, 224-05, 216-02, 203-04a, 189-03, 190-02 (no change needed), 169-01 (scan, report only). Open: PR #206 (203-04, JvmInternalName as CharSequence, CI running), old drafts #137 and #87. Closed unmerged by the user: #207 and #208 (checkers with no consumer yet; branches `ci/publication-coordinates` and `runner-safety-secret-scope` kept; plans 170-01 and 197-01 wait for a publishing workflow). The main CI run after #205 had not finished at the time of writing, so KTLINT-02, DETEKT-01 and IDIOM-07 are NOT ticked. Milestones added: v0.35 Suppress Removal (228-230) and v0.36 Repository Tidy-Up (231-234), both scope not approved and not planned. Waiting on the user: 204-03, 206-04, 206-05, 162-04, 170-04. Public-readiness scan (169-01): no real secrets; the pushed `origin/planning` branch, the personal author e-mail, runner names in ci docs and process wording in main commit messages go to the history purge.
-
-(Older position, 2026-11-17, kept below.)
-
-Updated 2026-11-17. v0.23 is closed (Phase 151: all 70 plans have a SUMMARY; CLOSED PARTIAL 2026-11-17 by user decision, UNSUP-ZERO-01 pending). Milestones in progress in parallel on main (all still listed PLANNED in ROADMAP): v0.26 (185, 186, 187, 192 done; 188 partly), v0.29 (160, 161, 163 done;
-152, 162, 164 open), v0.30 (199 and 200 done, 201 half), v0.32 (205 done, 206 not started) and v0.34 (220 and 221 done; 222 has
-three plan summaries but is not ticked; its scope is still marked not approved in ROADMAP). Phases whose plans all have a SUMMARY: 145,
-148, 160, 161, 163, 165, 166, 177, 178, 179, 180, 182, 185, 186, 187, 199, 200, 205, 222. Written VERIFICATION.md (status): 145 passed, 148 passed,
-161 partial, 163 partial, 166 partial, 177 partial, 178 passed, 179 partial, 180 passed, 185 partial, 199 partial, 205 partial; the other
-finished phases (160, 165, 182, 186, 187, 200, 222) have none yet. Phase 186 merged as PR #136 on 2026-11-17 10:34Z;
-the CI run on that merge commit was cancelled by newer pushes, and the main run 1d7416d34 (PR #148) failed in
-`test-launchers (Scala 3.9.0)`. Main run 44546793073 on fe2b45727 (2026-11-19, includes the CI Maven mirror change and the nested data class copy fix) passed all 38 jobs, `test-launchers` included; the user decided on 2026-11-19 that this one green run settles the earlier HTTP 429 failures. 151-38: spike done, the user decided variant A on
-2026-11-17 (document only, no context-function mapper). Open PRs are tracked on the dashboard, not here.
+- **Public release:** the repository is public, the site is live at kettle.halotukozak.com, `v1.0.0-RC1` is on Maven Central. `release.yml` publishes on a `v*` tag after approval of the `release` environment; the Central deployment is AUTOMATIC. The first publication of the two Gradle plugin ids waits for approval by Gradle engineers. No `v1.0.0` tag yet.
+- **v0.28:** Phases 195, 196 and 197 verified and ticked. Phase 198 waits for the Gradle approval; PUBLISH-04 stays open until then.
+- **v0.31:** closed PARTIAL 2026-12-08 (SITE-05 and SITE-06 open).
+- **v0.32:** Phase 207 ticked. Verified PARTIAL on 2026-12-08: 206, 208, 209, 214 (see each `*-VERIFICATION.md`); no ARROW requirement is ticked beyond ARROW-01 and ARROW-03. Phases 210, 211, 213 and 215 have no plans. Phase 243 (OBJECT-INSTANCE-01, design B chosen 2026-12-08) has 5 plans; plan 01 is done on a local branch, plan 02 is running.
+- **v0.34:** Phase 222 NOT VERIFIED, its work is in draft PR #137 and not on main. Scope of v0.34, v0.35, v0.36 and v0.37 is not approved.
+- **v0.29:** Phase 152 PARTIAL (only the push deferral stands).
+- Main is protected by the required check `ci`; CI runs on GitHub-hosted runners only.
 
 ## Standing Rules (user decisions)
 
@@ -70,13 +59,12 @@ rename, single force-push, needs explicit user consent); real ktlint wiring; IDE
 
 ## Blockers/Concerns
 
-- Branch protection may reference the old `build (Scala 3 3.9.0)` check; after the 147-01 split that job only compiles.
 - Local branch `wip/main-tree-dirty-2026-11-10` holds unapplied semantic WIP (ScalaVersion rename, AssertThrows deletion).
 - `kt19/kt20/kt21` ledgers carry three stale entries for the deleted `ContextParameterAcceptanceTest` (140-10 reports them).
 
 ## Session Continuity
 
-Last session: 2026-11-18. Resume with `/gsd:progress`; next: write VERIFICATION.md for the fully summarised phases, then close milestones whose phases are all verified.
+Last session: 2026-12-08. Resume by checking the plan 243-02 executor result on branch `feat/kotlin-object-instance`, then plan 243-03. Open: Gradle approval of the plugin ids, the scope decision for v0.34-v0.37, and the 243-01 SUMMARY self-check (file is uncommitted).
 
 ### Roadmap Evolution
 
