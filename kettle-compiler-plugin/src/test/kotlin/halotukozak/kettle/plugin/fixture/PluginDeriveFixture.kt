@@ -135,6 +135,8 @@ class PluginDeriveFixtureSpec(
     val expectConsumerOutputBlank: Boolean = false,
     /** Puts the `consumerClasspath` jars ahead of the real kotlin-stdlib on the scalac compile classpath. */
     val derivedStdlibFirst: Boolean = false,
+    /** Subfolder of Scala sources compiled against the derived output first; the consumer then compiles against that library too. */
+    val scalaLibrary: String? = null,
     /** Kotlin test lines (`19`..`24`, from `-Dkettle.kotlinLine`) on which the fixture is skipped, each with a ledger-style reason in the description or README. */
     val skipKotlinLines: List<String> = [],
     /** What a `skipKotlinLines` gate means (`not-applicable` or `not-supported`); required with it, absent otherwise. */
@@ -157,7 +159,8 @@ class PluginDeriveFixtureSpec(
             "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
             "kotlincArgs", "jvmTarget", "consumerClasspath", "invokeClasspath", "expectFiles",
-            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "derivedStdlibFirst", "skipKotlinLines",
+            "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "derivedStdlibFirst", "scalaLibrary",
+            "skipKotlinLines",
             "minScalaVersion", "knownGapReason", "knownGapUpstreamReason", "maxScalaVersion", "skipReason", "gateKind",
         ]
 
@@ -303,6 +306,7 @@ class PluginDeriveFixtureSpec(
                 invokeClasspath = tokens("invokeClasspath", INVOKE_CLASSPATH_TOKENS),
                 expectConsumerOutputBlank = expectBlank,
                 derivedStdlibFirst = derivedStdlibFirst,
+                scalaLibrary = props.getProperty("scalaLibrary")?.trim()?.ifBlank { null },
                 skipKotlinLines = skipKotlinLines,
                 gateKind = gateKind,
                 minScalaVersion = minScalaVersion,
@@ -649,6 +653,21 @@ object PluginDeriveFixtureRunner {
         }
     }
 
+    /** Compiles the library stage; the failure message, or null when it compiled. */
+    private fun compileScalaLibrary(
+        libraryDir: Path,
+        out: Path,
+        classpath: List<Path>,
+        spec: PluginDeriveFixtureSpec,
+    ): String? {
+        val sources = Files.list(libraryDir).use { stream ->
+            stream.filter { it.extension == "scala" }.toList().associate { it.name to it.readText() }
+        }
+        withClue("$libraryDir has no .scala source files") { sources.shouldNotBeEmpty() }
+        val compiled = ScalaOracle.compile(sources, out, classpath, spec.scalaOptions)
+        return if (compiled.success) null else "the Scala library stage failed to compile:\n${compiled.output}"
+    }
+
     /**
      * Runs the fixture folder at [dir] (must contain exactly one `setup.properties`, one or more `*.kt`
      * files -- unless `arrowCore=true` -- one or more `*.scala` files, and one `expected.check`) and
@@ -685,7 +704,12 @@ object PluginDeriveFixtureRunner {
         } else {
             listOf(derivedMain, ConsumerJarOracle.kotlinStdlibJar) + consumer
         }
-        val invokeClasspath = classpath + consumerJars(spec.invokeClasspath)
+        val libraryOut = tmp.resolve("library-out")
+        val libraryFailure = spec.scalaLibrary?.let { compileScalaLibrary(dir.resolve(it), libraryOut, classpath, spec) }
+        if (libraryFailure != null) return PluginDeriveFixtureResult(false, libraryFailure, diagnostics.toString())
+        val libraryEntries = listOfNotNull(libraryOut.takeIf { spec.scalaLibrary != null })
+        val compileClasspath = classpath + libraryEntries
+        val invokeClasspath = compileClasspath + consumerJars(spec.invokeClasspath)
         val outDir = tmp.resolve("out")
 
         fun fail(message: String) = PluginDeriveFixtureResult(false, message, diagnostics.toString())
@@ -706,7 +730,7 @@ object PluginDeriveFixtureRunner {
 
         return when (spec.expect) {
             PluginDeriveExpect.COMPILE_SUCCESS -> {
-                val compiled = ScalaOracle.compile(scalaSources, outDir, classpath, spec.scalaOptions)
+                val compiled = ScalaOracle.compile(scalaSources, outDir, compileClasspath, spec.scalaOptions)
                 log("[${dir.name}] compile success=${compiled.success}")
                 log("[${dir.name}] compile output:\n${compiled.output}")
                 if (!compiled.success) {
@@ -717,7 +741,7 @@ object PluginDeriveFixtureRunner {
             }
 
             PluginDeriveExpect.SUCCESS, PluginDeriveExpect.OUTPUT -> {
-                val compiled = ScalaOracle.compile(scalaSources, outDir, classpath, spec.scalaOptions)
+                val compiled = ScalaOracle.compile(scalaSources, outDir, compileClasspath, spec.scalaOptions)
                 log("[${dir.name}] compile success=${compiled.success}")
                 log("[${dir.name}] compile output:\n${compiled.output}")
                 if (!compiled.success) {
@@ -742,7 +766,7 @@ object PluginDeriveFixtureRunner {
             }
 
             PluginDeriveExpect.COMPILE_ERROR -> {
-                val compiled = ScalaOracle.compile(scalaSources, outDir, classpath, spec.scalaOptions)
+                val compiled = ScalaOracle.compile(scalaSources, outDir, compileClasspath, spec.scalaOptions)
                 log("[${dir.name}] compile success=${compiled.success}")
                 log("[${dir.name}] compile output:\n${compiled.output}")
                 if (compiled.success) {
@@ -760,7 +784,7 @@ object PluginDeriveFixtureRunner {
 
             PluginDeriveExpect.CRASH -> {
                 val thrown = runCatching {
-                    ScalaOracle.compile(scalaSources, outDir, classpath, spec.scalaOptions)
+                    ScalaOracle.compile(scalaSources, outDir, compileClasspath, spec.scalaOptions)
                 }.exceptionOrNull()
                     ?: return fail(
                         "expected compilation to throw (a real scalac internal-compiler-assertion crash) but it returned normally",
@@ -780,7 +804,7 @@ object PluginDeriveFixtureRunner {
             }
 
             PluginDeriveExpect.RUNTIME_ERROR -> {
-                val compiled = ScalaOracle.compile(scalaSources, outDir, classpath, spec.scalaOptions)
+                val compiled = ScalaOracle.compile(scalaSources, outDir, compileClasspath, spec.scalaOptions)
                 log("[${dir.name}] compile success=${compiled.success}")
                 log("[${dir.name}] compile output:\n${compiled.output}")
                 if (!compiled.success) {

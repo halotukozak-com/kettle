@@ -98,6 +98,9 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
         - `invokeClasspath` -- comma-separated tokens added to the invoke classpath only: `kotlin-reflect`
           (the `kettle.kotlinReflect.jar` system property). For consumers that reach kotlin-reflect reflectively
           at run time.
+        - `scalaLibrary` -- name of a subfolder of `.scala` sources compiled first against the derived output; the
+          consumer sources in the fixture folder then compile against that library as well, and it is on the invoke
+          classpath. Covers a Scala library built on a derived jar and consumed by a second compile.
         - `derivedStdlibFirst` -- `true` puts the `consumerClasspath` jars ahead of the real kotlin-stdlib on the
           scalac compile classpath (needs `kettle-runtime-derived-stdlib`). By default the real stdlib wins, so scalac
           reads a class like `kotlin.time.Duration` from its mangled classfile and sees none of its members; set it
