@@ -29,7 +29,7 @@ Repository secrets, all read by `publish` only:
 | `GRADLE_PUBLISH_SECRET`  | Gradle plugin portal secret              |
 
 Create the `release` environment with required reviewers before the first run. `check_workflows.py` keeps the rules: no
-secret outside `publish`, no self-hosted runner for a job with an environment, every action pinned to a commit SHA.
+secret outside `publish`, GitHub-hosted runners only for a job with an environment, every action pinned to a commit SHA.
 
 ## Coordinates
 
