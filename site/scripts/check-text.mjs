@@ -68,7 +68,7 @@ function checkMarkdown(path, text) {
   );
   return [...checkText(text), ...extra];
 }
-const SOURCE_FILES = ['README.md', 'CONTRIBUTING.md'];
+const SOURCE_FILES = ['README.md'];
 
 function markdownFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

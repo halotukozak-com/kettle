@@ -12,7 +12,6 @@ on:
       - '!**.md'
       - 'docs/**.md'
       - 'README.md'
-      - 'CONTRIBUTING.md'
   # Draft pull requests run nothing: the root jobs skip them, and every other job depends on matrix. ready_for_review starts the run.
   pull_request:
     types: [ opened, synchronize, reopened, ready_for_review ]

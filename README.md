@@ -562,6 +562,6 @@ Which part of Kettle is tested on each Kotlin line and Scala 3 version:
 
 ## Get started
 
-[Get started](docs/guide/usage.md) · [Gradle usage](docs/guide/usage.md#gradle-author-side) · [sbt usage](docs/guide/usage.md#sbt-consumer-side) · [What is not supported](docs/guide/unsupported-constructs.md) · [Examples](examples/README.md) · [Contributing](CONTRIBUTING.md)
+[Get started](docs/guide/usage.md) · [Gradle usage](docs/guide/usage.md#gradle-author-side) · [sbt usage](docs/guide/usage.md#sbt-consumer-side) · [What is not supported](docs/guide/unsupported-constructs.md) · [Examples](examples/README.md) · [Contributing](docs/contributing/README.md)
 
 Licensed under Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
