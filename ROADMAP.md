@@ -727,6 +727,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker.
 - [x] **Phase 236: ARROW-OBJECT-TYPE-01** (v0.32) — Kotlin object used as a type: extension functions and members on objects derive and are callable (user decision 2026-11-20; the refusal PR #251 was closed).
 - [ ] **Phase 242: PARITY-01** (v0.32) — plugin mode and jar mode derive the same surface: `@JvmName` accessors and renamed overloads, `T` inside type arguments, suspend function-typed parameters, delegation and `@JvmStatic` twins, `when` switch heuristic, marker-holding object expressions and suspend lambdas, cross-module reified callees; plan in `phases/242-plugin-jar-parity/242-PLAN.md` (user decision 2026-11-25).
+- [ ] **Phase 243: OBJECT-INSTANCE-01** (v0.32) — a Kotlin object has one instance in Scala and Kotlin (design B, user decision 2026-12-08; #369, #380, #381, #396).
 - [ ] **Phase 228: SUPPRESS-CENSUS-01** (v0.35) — census of every remaining suppress by rule and file, each classified removable by model change, removable by config, or irremovable, with the reason.
 - [ ] **Phase 229: SUPPRESS-REMOVE-01** (v0.35) — removal slices for the removable groups, test first, bytes unchanged, budget lowered with each slice.
 - [ ] **Phase 230: SUPPRESS-CLOSE-01** (v0.35) — closing census, the reason recorded for every suppress that stays, docs, closure.
@@ -1384,6 +1385,11 @@ Closed partial 2026-12-08. Delivered outside the written wording: `docs/COMPATIB
 Shipped 2026-11-20; PERF-01..04 are archived in [`.planning/milestones/v0.33-REQUIREMENTS.md`](milestones/v0.33-REQUIREMENTS.md).
 
 
+- [ ] **OBJ-01** (Phase 243): A Kotlin object passed from Scala is Kotlin's own instance, including objects with nested declarations, and a Scala override taking or returning an object is reached from Kotlin.
+- [ ] **OBJ-02** (Phase 243): Static members of objects and companions, and a bare companion name passed to Kotlin, work.
+- [ ] **OBJ-03** (Phase 243): The remaining object shapes work or are documented limits.
+- [ ] **OBJ-04** (Phase 243): The old second-instance code is gone, the docs say what changed, and main is green on every Scala leg.
+
 ## v0.34 Requirements
 
 - [ ] **RUNTIME-01** (Phase 220): A committed audit lists Scala-Kotlin interop friction per area (collections, nullability, pairs, Result, ranges, lambdas, Unit), each row backed by Scala code that was compiled and, where possible, run.
@@ -1559,3 +1565,15 @@ Plans:
 
 Plans:
 - [ ] TBD (promote with /gsd:review-backlog when ready)
+
+### Phase 243: OBJECT-INSTANCE-01 — Kotlin Object, One Instance
+
+**Milestone**: v0.32
+**Goal:** A Kotlin `object` is one instance for Scala and Kotlin, and pure Kotlin behaves as before.
+**Requirements**: OBJ-01, OBJ-02, OBJ-03, OBJ-04
+**Depends on:** nothing open.
+**Success criteria:**
+1. The cases of #369, #380, #381 and #396 run correctly in both delivery modes on every Scala leg.
+2. `javaClass`, `::class` and kotlinx.serialization of an object are unchanged for Kotlin code.
+**Plans:** 5 plans in 4 waves
+
