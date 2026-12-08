@@ -93,6 +93,10 @@ jobs:
         with:
           cache-read-only: true
 
+      - uses: coursier/setup-action@v3
+        with:
+          apps: scala-cli:1.19.0
+
       - name: Publish Kettle to a local repository
         run: >-
           ./gradlew
