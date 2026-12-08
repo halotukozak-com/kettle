@@ -187,6 +187,8 @@ jobs:
           PRERELEASE: ${{ needs.gate.outputs.prerelease }}
         run: |
           set -euo pipefail
+          # A release made in the GitHub UI creates the tag that started this run; keep it and its notes.
+          if gh release view "$TAG" > /dev/null 2>&1; then echo "release $TAG exists"; exit 0; fi
           flags=()
           if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
           gh release create "$TAG" --verify-tag --title "Kettle $VERSION" --generate-notes "${flags[@]}"

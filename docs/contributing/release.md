@@ -6,7 +6,8 @@ can also be made by hand.
 
 ## The release workflow
 
-A `v*` tag releases: `git tag v<version> && git push origin v<version>`. `gh workflow run release.yml --ref v<version>`
+A `v*` tag releases: `git tag v<version> && git push origin v<version>`, or a release made in the GitHub UI, whose notes
+the workflow then keeps. `gh workflow run release.yml --ref v<version>`
 runs it again on the same tag.
 
 | Job       | What it does |
