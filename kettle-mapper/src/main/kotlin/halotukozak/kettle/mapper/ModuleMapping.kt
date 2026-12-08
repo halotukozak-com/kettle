@@ -33,6 +33,12 @@ context(mapper: KotlinToScala3Mapper)
 internal fun KModule.mapModule(): MappedModule {
     mapper.unsupported.clear()
     mapper.topLevelDeclsByFullName = files.flatMap { it.classes }.associateBy { it.fullName }
+    mapper.topLevelMemberNames = files
+        .flatMap { file ->
+            (file.topLevelFunctions.map { it.name } + file.topLevelProperties.map { it.name }).map {
+                file.packageName dot it
+            }
+        }.toSet()
     val perFile = files.map { file -> MappedFile(file, file.toScala3()) }
     val units = relocateCompanionNamedFactories(mergeCrossFileToplevelCollisions(perFile))
         .map { it.copy(unit = it.unit.withReferenceArrayElements()) }
@@ -310,7 +316,8 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
         .mapIndexedNotNull { i, [_, mappedUnit] ->
             val unit = mappedUnit.unit
             ifOrNull(
-                unit is Scala3ClassAndObjectUnit && !unit.classDef.isEnum && !unit.classDef.isKotlinObject,
+                unit is Scala3ClassAndObjectUnit && !unit.classDef.isEnum && !unit.classDef.isKotlinObject &&
+                    !unit.objectDef.isNamespace,
             ) { unit.fullName to i }
         }.toMap()
 

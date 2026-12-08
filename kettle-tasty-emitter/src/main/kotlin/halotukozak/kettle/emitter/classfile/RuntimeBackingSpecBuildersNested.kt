@@ -154,6 +154,15 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                     [kotlinObjectSpec(nestedRootInternalName, cls)]
                 }
 
+                // The companion's instance is the owner's static `Companion` field, not an `INSTANCE` of its own.
+                cls.isKotlinCompanion -> {
+                    listOfNotNull(
+                        cls.owner?.let {
+                            kotlinObjectSpec(nestedRootInternalName, cls, JvmDescriptors.internalNameOf(it))
+                        },
+                    )
+                }
+
                 cls.isEnum -> {
                     listOfNotNull(
                         nestedCompanion?.let { companion ->

@@ -64,6 +64,13 @@ public object Scala3EnumRoot : Scala3ClassKind
 public object Scala3KotlinObject : Scala3ClassKind
 
 /**
+ * The class of a Kotlin `companion object`, nested in the namespace module of its owner. Its one instance is the
+ * owner's static `Companion` field, and the [Scala3ValRole.OBJECT_INSTANCE] value named after the owner stands for
+ * it, so a bare owner name is Kotlin's own companion instance.
+ */
+public object Scala3KotlinCompanion : Scala3ClassKind
+
+/**
  * A derived `@JvmInline value class` root -- forced [Scala3ClassDef.isAbstract], real `<init>`
  * JVM-private, constructed (if at all) only through a companion `apply` forwarding to the real
  * `box-impl` static factory. `RuntimeBackingSpec.allFor` reads [Scala3ClassDef.isValueClass] to know a
@@ -141,7 +148,8 @@ public data class Scala3ClassDef(
             "$simpleName: case accessors must match constructor parameters one-to-one by name and order; " +
                 "accessors=${caseKind?.caseAccessors?.map { it.name }}, params=${ctorParams.map { it.name }}"
         }
-        require(kind !is Scala3KotlinObject || (isAbstract && ctorParams.isEmpty())) {
+        val isInstanceClass = kind is Scala3KotlinObject || kind is Scala3KotlinCompanion
+        require(!isInstanceClass || (isAbstract && ctorParams.isEmpty())) {
             "$simpleName is a Kotlin object, which Scala must not be able to construct"
         }
         require(caseKind == null || ctorParams.isNotEmpty()) {
@@ -168,6 +176,9 @@ public data class Scala3ClassDef(
 
     /** True for the class of a Kotlin `object`. */
     val isKotlinObject: Boolean get() = kind is Scala3KotlinObject
+
+    /** True for the class of a Kotlin `companion object` that has its own instance value. */
+    val isKotlinCompanion: Boolean get() = kind is Scala3KotlinCompanion
 
     /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
     val caseAccessors: List<Scala3ValDef> get() = (kind as? Scala3CaseClass)?.caseAccessors.orEmpty()

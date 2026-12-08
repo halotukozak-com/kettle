@@ -541,20 +541,24 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
 public companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()
 
 /** A module facade whose module is the Kotlin object's own class: the forwarders are added to that class. */
-internal fun kotlinObjectSpec(internalName: JvmInternalName, classDef: Scala3ClassDef): RuntimeBackingSpec =
-    ModuleFacade(
-        rootInternalName = internalName,
-        moduleInternalName = internalName,
-        simpleName = classDef.simpleName,
-        facade = RuntimeBackingSpec.facadeForwarders(
-            Scala3ObjectDef(
-                classDef.packageName,
-                classDef.simpleName,
-                methods = classDef.methods,
-                values = classDef.values,
-                jvmFacadeInternalName = internalName,
-            ),
+internal fun kotlinObjectSpec(
+    internalName: JvmInternalName,
+    classDef: Scala3ClassDef,
+    companionOuterInternalName: JvmInternalName? = null,
+): RuntimeBackingSpec = ModuleFacade(
+    rootInternalName = internalName,
+    moduleInternalName = internalName,
+    simpleName = classDef.simpleName,
+    facade = RuntimeBackingSpec.facadeForwarders(
+        Scala3ObjectDef(
+            classDef.packageName,
+            classDef.simpleName,
+            methods = classDef.methods,
+            values = classDef.values,
+            jvmFacadeInternalName = internalName,
         ),
-        parentInternalName = null,
-        interfaceInternalNames = [],
-    )
+        companionOuterInternalName = companionOuterInternalName,
+    ),
+    parentInternalName = null,
+    interfaceInternalNames = [],
+)

@@ -6,6 +6,7 @@ import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
+import halotukozak.kettle.model.scala3.Scala3KotlinCompanion
 import halotukozak.kettle.model.scala3.Scala3KotlinObject
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3ObjectUnit
@@ -142,4 +143,61 @@ private fun Scala3ObjectDef.exposedTerms(
         .map { moduleValue(it.simpleName, Scala3TypeRef(null, it.simpleName, owner = selfRef)) }
     val taken = (methods.map { it.name } + members.map { it.name }).toSet()
     return (objectTerms + companionTerms).filterNot { it.name in taken }
+}
+
+/**
+ * A Kotlin class whose companion is represented by its one real instance. [namespace] owns the companion's class
+ * under the `Owner$Companion` JVM name kotlinc gave it, and [holder] declares the value a bare `Owner` stands for.
+ */
+internal class CompanionInstance(val namespace: Scala3ObjectDef, val holder: Scala3ObjectDef)
+
+/**
+ * The companion described by [members] as the class of the owner's static `Companion` field, or null when a member
+ * needs something that class cannot carry: a static or field-backed member lives on the owner, not on the companion.
+ */
+internal fun companionInstance(
+    pkg: NonEmptyString?,
+    ownerName: NonEmptyString,
+    companionName: NonEmptyString,
+    members: Scala3ObjectDef,
+): CompanionInstance? {
+    val ownerRef = Scala3TypeRef.inPackage(pkg, ownerName)
+    val companionRef = Scala3TypeRef(null, companionName, owner = ownerRef)
+    val ownerPath = JvmErasure.internalNameOf(ownerRef)
+    val ownsEverything = members.methods.none { it.jvmOwnerIsStatic } &&
+        members.values.none { it.jvmOwnerIsStatic || it.jvmFieldName != null }
+    if (!ownsEverything) return null
+    val self = Scala3ValDef(
+        companionName,
+        companionRef,
+        jvmOwnerInternalName = ownerPath,
+        jvmGetterName = null,
+        jvmFieldName = companionName,
+    )
+    val classDef = Scala3ClassDef(
+        packageName = pkg,
+        simpleName = companionName,
+        kind = Scala3KotlinCompanion,
+        classParent = members.classParent,
+        traitParents = members.traitParents,
+        methods = members.methods,
+        values = members.values + self,
+        isAbstract = true,
+        owner = ownerRef,
+        typeAliases = [Scala3TypeAlias(companionName, companionRef)],
+    )
+    val namespace = Scala3ObjectDef(pkg, ownerName, isNamespace = true, nestedClasses = [classDef])
+    val instance = self.copy(
+        name = ownerName,
+        jvmOwnerInternalName = ownerPath,
+        role = Scala3ValRole.OBJECT_INSTANCE,
+    )
+    val holderName = NES("$ownerName\$object\$package")
+    val holder = Scala3ObjectDef(
+        packageName = pkg,
+        simpleName = holderName,
+        isSynthetic = true,
+        values = [instance, namespaceHandle(ownerRef, ownerName)],
+    )
+    return CompanionInstance(namespace, holder)
 }
