@@ -24,7 +24,7 @@ env:
 jobs:
   resolve:
     name: resolve nightly versions
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       legs: ${{ steps.gen.outputs.legs }}
@@ -71,7 +71,7 @@ jobs:
   suite:
     name: test (${{ matrix.kind }})
     needs: resolve
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     continue-on-error: true
     strategy:
@@ -81,12 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6

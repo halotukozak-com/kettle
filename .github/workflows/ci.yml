@@ -26,13 +26,10 @@ on:
   workflow_dispatch:
 
 env:
-  # workers.max: several self-hosted runners share one machine, so each Gradle build must not claim every core.
-  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=4"
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
 
 # One in-flight run per ref. A newer push to a pull request or work branch cancels the older run (the runners are scarce).
 # On main a run in progress always finishes; only the newest waiting run is kept, so every run that starts gets a verdict.
-# The runner pool is split by label: matrix, lint, build run on vars.CI_FAST_RUNNER, every job that runs a
-# suite runs on vars.CI_LONG_RUNNER. Both variables default to self-hosted, so with neither set every job runs as before.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'ci' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -48,7 +45,7 @@ jobs:
   matrix:
     name: resolve Scala 3 matrix
     if: ${{ github.event.pull_request.draft != true }}
-    runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       scala3-versions: ${{ steps.gen.outputs.scala3-versions }}
@@ -65,16 +62,6 @@ jobs:
       run-test-launchers: ${{ steps.select.outputs.run-test-launchers }}
       reason: ${{ steps.select.outputs.reason }}
     steps:
-      - name: Note the self-hosted runner
-        if: runner.environment == 'self-hosted'
-        env:
-          FAST_RUNNER: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
-          LONG_RUNNER: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
-        run: |
-          msg="This run executes on self-hosted runners (short jobs: $FAST_RUNNER, suites: $LONG_RUNNER). Results are not from the clean GitHub-hosted Linux image."
-          echo "::notice::$msg"
-          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
-
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -107,18 +94,14 @@ jobs:
             | tee -a "$GITHUB_OUTPUT"
 
 
-  # Cache policy: every job on a self-hosted runner gets its own Gradle user home (gradle-home action) inside the runner's
-  # temp directory, so jobs running at once on one machine never contend for the lock on a shared ~/.gradle. setup-gradle's
-  # Actions cache is disabled there (`cache-disabled`): the Gradle user home is not shared between jobs, so there is nothing
-  # for it to restore or save. On a GitHub-hosted runner it is enabled, and then build, test-plugin and test-rest
-  # write on main and the other jobs only read.
-  # Gate: test-kt, test-plugin, test-rest, test-gradle-plugin and showcase wait for build, which compiles everything once,
-  # so a GitHub-hosted runner reuses the build-cache entries it fills; on a self-hosted runner each job compiles for itself.
+  # Cache policy: build, test-plugin and test-rest write the Gradle cache on main and the other jobs only read it.
+  # Gate: test-kt, test-plugin, test-rest, test-gradle-plugin and showcase wait for build, which compiles everything once
+  # and fills the build cache they reuse.
   lint:
     name: lint (Scala ${{ matrix.scala3-version }})
     needs: matrix
     if: ${{ github.event.pull_request.draft != true }}
-    runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -127,12 +110,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -143,7 +121,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
       - name: Upstream pins name their issue and a flip condition
@@ -259,7 +236,7 @@ jobs:
     name: detekt (Scala ${{ matrix.scala3-version }})
     needs: matrix
     if: ${{ github.event.pull_request.draft != true }}
-    runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -268,12 +245,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -284,7 +256,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
       - name: Conventions (detekt)
@@ -299,7 +270,7 @@ jobs:
     name: build (Scala ${{ matrix.scala3-version }})
     needs: matrix
     if: ${{ needs.matrix.outputs.run-build == 'true' }}
-    runs-on: ${{ vars.CI_FAST_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -308,12 +279,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -324,7 +290,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # Fast compile signal: assemble plus every test source set, including the frozen Kotlin lines' main/test classes. No tests run.
@@ -335,7 +300,7 @@ jobs:
     name: plugin on Kotlin ${{ matrix.kotlin }} (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-test-kt == 'true' }}
-    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     strategy:
@@ -360,12 +325,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -376,7 +336,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
       # testKt19..testKt24 run the compiler-plugin suite against each frozen older Kotlin line (test-plugin
@@ -393,7 +352,7 @@ jobs:
     name: test-plugin (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-test-plugin == 'true' }}
-    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     strategy:
@@ -405,12 +364,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -421,7 +375,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Test compiler plugin
@@ -435,7 +388,7 @@ jobs:
     name: test-rest (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-test-rest == 'true' }}
-    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     strategy:
@@ -447,12 +400,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -463,7 +411,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Build and test everything else
@@ -477,13 +424,13 @@ jobs:
     name: test-gradle-plugin (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-test-gradle-plugin == 'true' }}
-    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     env:
       # The Mill/sbt spike tests resolve with coursier, whose default repositories are ~/.ivy2/local + Maven Central
-      # (HTTP 429 on the shared runner IP). This replaces that list; ivy2Local stays first, then the mirror.
-      COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
+      # (HTTP 429 on a shared runner IP). This replaces that list; ivy2Local stays first, then the mirror.
+      COURSIER_REPOSITORIES: ivy2Local|https://cache-redirector.jetbrains.com/maven-central
       # The `external-launcher` classes run in test-launchers on pull requests that touch the sbt or Mill plugin, and in
       # external-tools.yml; the Kotlin/Native probe runs only in external-tools.yml.
     strategy:
@@ -495,12 +442,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -514,7 +456,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - uses: ./.github/actions/gradle-prefetch
@@ -539,10 +480,10 @@ jobs:
     name: test-launchers (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-test-launchers == 'true' }}
-    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
+      COURSIER_REPOSITORIES: ivy2Local|https://cache-redirector.jetbrains.com/maven-central
     strategy:
       fail-fast: false
       matrix:
@@ -550,12 +491,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -566,8 +502,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
+
+      - uses: ./.github/actions/launchers
 
       - uses: ./.github/actions/gradle-prefetch
 
@@ -631,13 +568,13 @@ jobs:
     name: showcase (Scala ${{ matrix.scala3-version }})
     needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-showcase == 'true' }}
-    runs-on: ${{ vars.CI_LONG_RUNNER || 'self-hosted' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     env:
       # ivy2Local first: this variable replaces coursier's default repositories, and the job resolves the jar it
       # just published to ~/.ivy2/local; the mirror alone would make scala-cli look only there and on the mirror.
-      COURSIER_REPOSITORIES: ivy2Local|${{ vars.MAVEN_MIRROR_URL || 'https://cache-redirector.jetbrains.com/maven-central' }}
+      COURSIER_REPOSITORIES: ivy2Local|https://cache-redirector.jetbrains.com/maven-central
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       max-parallel: 2
@@ -647,12 +584,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/gradle-home
-
-
       - uses: ./.github/actions/maven-mirror
-        with:
-          url: ${{ vars.MAVEN_MIRROR_URL }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -663,21 +595,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          cache-disabled: ${{ runner.environment == 'self-hosted' }}
           cache-read-only: true
 
       - uses: ./.github/actions/gradle-prefetch
 
-      # scala-cli-setup rebinds JAVA_HOME to its own bundled JDK 17, so remember the JDK 25 from setup-java now.
-      # The JAVA_HOME_21_<ARCH> variable setup-java also exports is arch-specific (X64 vs ARM64), so it is not
-      # portable across hosted x64 and self-hosted arm64 runners.
-      - name: Remember the JDK 25 home
-        run: echo "JDK25_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
-
-      # scala-cli is preinstalled on the self-hosted runner (/usr/local/bin/scala-cli, v1.19.0). scala-cli-setup is
-      # not used: its `cs install` hangs there. It reads JAVA_HOME, which setup-java above already points at JDK 25.
-      - name: Check scala-cli
-        run: scala-cli version --cli-version
+      - uses: ./.github/actions/launchers
 
       - name: Publish plugin modules to the test repo
         run: |

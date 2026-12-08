@@ -1,7 +1,7 @@
 # CI
 
 Four workflows live in [`.github/workflows`](../../.github/workflows). Every Gradle invocation below is the one the
-workflow runs; copy it to reproduce a job locally.
+workflow runs; copy it to reproduce a job locally. Every job runs on a GitHub-hosted `ubuntu-latest` runner.
 
 | Workflow | Triggers | Purpose |
 |----------|----------|---------|
