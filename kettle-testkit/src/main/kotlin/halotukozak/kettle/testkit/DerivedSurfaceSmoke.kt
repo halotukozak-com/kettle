@@ -477,10 +477,14 @@ private class CandidateLister(private val context: Contexts.Context) {
                 found,
             )
         } else {
-            topLevelOrNull { context.findTopLevelModuleClass(fqn) }?.let {
-                functions(it, pkg, fqn, fqn, DerivedSurfaceSmoke.Tier.OBJECT_FUNCTION, found)
-            }
-            topLevelOrNull { context.findTopLevelClass(fqn) }?.let { constructors(it, pkg, fqn, found) }
+            val topLevelClass = topLevelOrNull { context.findTopLevelClass(fqn) }
+            // A Kotlin object is a class plus an instance value held by a synthetic holder, not a module class.
+            val objectClass = topLevelOrNull { context.findTopLevelModuleClass(fqn) }
+                ?: topLevelClass?.takeIf {
+                    topLevelOrNull { context.findTopLevelModuleClass($$"$$fqn$object$package") } != null
+                }
+            objectClass?.let { functions(it, pkg, fqn, fqn, DerivedSurfaceSmoke.Tier.OBJECT_FUNCTION, found) }
+            topLevelClass?.let { constructors(it, pkg, fqn, found) }
         }
         return found
     }

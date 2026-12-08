@@ -303,6 +303,6 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
         const val FIXED_RATE_EXPECTED = "duration:3:true|duration-undampened:3:true|long:3:true"
 
         const val EXIT_CASE_EXPECTED =
-            "ExitCase\$Completed\$,Cancelled,Failure,Failure|Cancelled(exception=java.util.concurrent.CancellationException: c)"
+            "Completed,Cancelled,Failure,Failure|Cancelled(exception=java.util.concurrent.CancellationException: c)"
     }
 }

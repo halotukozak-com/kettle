@@ -179,7 +179,7 @@ class KettleTastyPipelineTest {
         )
         result.shouldCompile()
         files shouldContain "a/b/Solo.tasty"
-        files shouldContain "a/b/Solo$.class"
+        files shouldContain "a/b/Solo.class"
     }
 
     @Test

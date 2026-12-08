@@ -705,7 +705,9 @@ object PluginDeriveFixtureRunner {
             listOf(derivedMain, ConsumerJarOracle.kotlinStdlibJar) + consumer
         }
         val libraryOut = tmp.resolve("library-out")
-        val libraryFailure = spec.scalaLibrary?.let { compileScalaLibrary(dir.resolve(it), libraryOut, classpath, spec) }
+        val libraryFailure = spec.scalaLibrary?.let { library ->
+            compileScalaLibrary(dir.resolve(library), libraryOut, classpath, spec)
+        }
         if (libraryFailure != null) return PluginDeriveFixtureResult(false, libraryFailure, diagnostics.toString())
         val libraryEntries = listOfNotNull(libraryOut.takeIf { spec.scalaLibrary != null })
         val compileClasspath = classpath + libraryEntries
