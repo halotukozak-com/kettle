@@ -166,7 +166,7 @@ before any batch is migrated.
   [`.planning/milestones/v0.30-ROADMAP.md`](milestones/v0.30-ROADMAP.md) and [`.planning/MILESTONES.md`](MILESTONES.md).
   <!-- phases: 199, 200, 201, 202, 203, 204, 224, 227 -->
 
-- 📋 **v0.31 Documentation Site (PLANNED, scope approved 2026-11-14 by the user; phases 171-175 drafted 2026-11-14, 11 plans written)** — user request 2026-11-14: a pretty landing page and user-friendly documentation, built from `docs/guide/`. Decisions (user): generator Astro Starlight; hosting: CI builds the site and uploads a preview artifact now, deploy to GitHub Pages only after the repository goes public in v1.0.0 (the repository is private and Pages is unavailable on the Free plan for private repositories; nothing may be exposed meanwhile); licence Apache-2.0. Design: `site/` at the repository root, `docs/guide/` stays the single prose source (a tested sync script turns it into Starlight content, no committed copy), links validated at build time, a text scan keeps planning identifiers and private details out of the site, Lighthouse thresholds measured then enforced, a guarded `if: false` deploy job plus `site/DEPLOY.md` make the v1.0.0 switch-on mechanical. The README (Phase 165 plan 03) becomes short and links to the guide, and later to the site. Blockers: PR #60 (docs split) must be merged before 171-02; Phase 167 content joins the site by one table row once Phase 151 closes; Phase 165-03 and Phase 170 for the final README; the actual deploy is v1.0.0. Decided: contributor pages are NOT on the site; the docs job runs on `ubuntu-latest`. Starts after v0.24 closes its docs part (166), parallel to the engine milestones.
+- ⚠️ **v0.31 Documentation Site (CLOSED PARTIAL 2026-12-08 by the owner: SITE-01..SITE-04 delivered by PR #87 and live at kettle.halotukozak.com; SITE-05 (Lighthouse gate) not done; SITE-06 overtaken by the public release)** — user request 2026-11-14: a pretty landing page and user-friendly documentation, built from `docs/guide/`. Decisions (user): generator Astro Starlight; hosting: CI builds the site and uploads a preview artifact now, deploy to GitHub Pages only after the repository goes public in v1.0.0 (the repository is private and Pages is unavailable on the Free plan for private repositories; nothing may be exposed meanwhile); licence Apache-2.0. Design: `site/` at the repository root, `docs/guide/` stays the single prose source (a tested sync script turns it into Starlight content, no committed copy), links validated at build time, a text scan keeps planning identifiers and private details out of the site, Lighthouse thresholds measured then enforced, a guarded `if: false` deploy job plus `site/DEPLOY.md` make the v1.0.0 switch-on mechanical. The README (Phase 165 plan 03) becomes short and links to the guide, and later to the site. Blockers: PR #60 (docs split) must be merged before 171-02; Phase 167 content joins the site by one table row once Phase 151 closes; Phase 165-03 and Phase 170 for the final README; the actual deploy is v1.0.0. Decided: contributor pages are NOT on the site; the docs job runs on `ubuntu-latest`. Starts after v0.24 closes its docs part (166), parallel to the engine milestones.
   **Drafted phases (2026-11-14):** 171 SITE-SCAFFOLD-01, 172 SITE-CONTENT-01, 173 SITE-LANDING-01, 174 SITE-CI-01, 175 SITE-QUALITY-01; requirements SITE-01..SITE-06 are listed under "v0.31 Requirements".
   Logo chosen 2026-11-16 (DECISIONS-2026-11-16-logo.md); it still has to land in the site (`kettle-logo.svg`, favicon, Open Graph image) and the README.
   <!-- phases: 171, 172, 173, 174, 175 -->
@@ -667,11 +667,11 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 
 - [ ] **Phase 167: DOCS-FEATURES-01** (v0.32) — full Kotlin-feature list and the not-working register; moved from v0.24 on 2026-11-22 (user decision move-out): written last, from the final v0.32 results.
 
-- [ ] **Phase 171: SITE-SCAFFOLD-01** (v0.31) — Astro Starlight scaffold and the docs-to-site sync.
-- [ ] **Phase 172: SITE-CONTENT-01** (v0.31) — guide content, sidebar and the broken-link gate.
-- [ ] **Phase 173: SITE-LANDING-01** (v0.31) — the landing page (design contract, page, visual check).
-- [ ] **Phase 174: SITE-CI-01** (v0.31) — docs-site workflow, preview artifact, guarded deploy job.
-- [ ] **Phase 175: SITE-QUALITY-01** (v0.31) — Lighthouse gate, exposure guard, short README hook-up.
+- [x] **Phase 171: SITE-SCAFFOLD-01** (v0.31) — Astro Starlight scaffold and the docs-to-site sync.
+- [x] **Phase 172: SITE-CONTENT-01** (v0.31) — guide content, sidebar and the broken-link gate.
+- [x] **Phase 173: SITE-LANDING-01** (v0.31) — the landing page (design contract, page, visual check).
+- [x] **Phase 174: SITE-CI-01** (v0.31) — docs-site workflow, preview artifact, guarded deploy job.
+- [~] **Phase 175: SITE-QUALITY-01** (v0.31) — Lighthouse gate, exposure guard, short README hook-up. Closed partial 2026-12-08: README hook-up done, no Lighthouse gate.
 - [x] **Phase 177: PINS-CENSUS-01** - Census refresh and known-gap guard
 - [x] **Phase 178: PINS-IFACE-01** - Interface static forwarders and delegated generic setters
 - [x] **Phase 179: PINS-CTOR-01** - Reduced-arity companion apply
@@ -698,7 +698,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 204: IDIOM-06** (v0.30) — idiom guard, explicit API mode, closing census.
 - [x] **Phase 205: ARROW-MEASURE-01** (v0.32) — extend the census to every `io.arrow-kt` module from Maven metadata.
 - [ ] **Phase 206: ARROW-MEASURE-02** (v0.32) — scalac over the whole derived surface, JVM smoke per module, Gradle/sbt/Mill on Arrow, dashboard JSON as ratchet source.
-- [ ] **Phase 207: ARROW-VALUE-01** (v0.32) — value class in direct position (existing plans 151-62, 151-64).
+- [x] **Phase 207: ARROW-VALUE-01** (v0.32) — value class in direct position (existing plans 151-62, 151-64).
 - [ ] **Phase 208: ARROW-DEFAULT-01** (v0.32) — default-argument JVM-signature collision; plans 208-01..04 (the old plan 151-34 is stale, its default-getter mechanism was proven impossible).
 - [ ] **Phase 209: ARROW-REIFIED-01** (v0.32) — reified type parameters (existing plans 151-65..69, PR #79).
 - [ ] **Phase 210: ARROW-ANNOT-01** (v0.32) — Kotlin annotation classes (no plan yet, design first).
@@ -1350,13 +1350,15 @@ Plans:
 
 ## v0.31 Requirements
 
-- [ ] **SITE-01** (Phase 171): `site/` is an Astro Starlight project that builds reproducibly from a committed lockfile with exact pinned versions, no outbound requests, and a smoke check.
-- [ ] **SITE-02** (Phases 171, 172): the site's prose comes only from `docs/guide/` and `docs/COMPATIBILITY.md` through a tested sync; every guide page has title, description and a place in an ordered sidebar.
-- [ ] **SITE-03** (Phase 173): a designed landing page (hero, real Kotlin to Scala example, three ways in, versions strip from COMPATIBILITY, honest status and limits) in light and dark, accessible, readable without JavaScript, approved by the user.
-- [ ] **SITE-04** (Phases 172, 174): CI builds the site on pull requests and main, fails on broken internal links, and uploads a preview artifact; the deploy job exists but is disabled; the Gradle CI ignores site-only changes.
+- [x] **SITE-01** (Phase 171): `site/` is an Astro Starlight project that builds reproducibly from a committed lockfile with exact pinned versions, no outbound requests, and a smoke check.
+- [x] **SITE-02** (Phases 171, 172): the site's prose comes only from `docs/guide/` and `docs/COMPATIBILITY.md` through a tested sync; every guide page has title, description and a place in an ordered sidebar.
+- [x] **SITE-03** (Phase 173): a designed landing page (hero, real Kotlin to Scala example, three ways in, versions strip from COMPATIBILITY, honest status and limits) in light and dark, accessible, readable without JavaScript, approved by the user.
+- [x] **SITE-04** (Phases 172, 174): CI builds the site on pull requests and main, fails on broken internal links, and uploads a preview artifact; the deploy job exists but is disabled; the Gradle CI ignores site-only changes.
 - [ ] **SITE-05** (Phase 175): Lighthouse thresholds (measured, then enforced) for accessibility, best practices, SEO and performance.
 - [ ] **SITE-06** (Phase 175): nothing is exposed before the public release (machine-checked: no active deploy, no private details, noindex), the deploy switch-on is documented step by step, and the README is short and links to the guide.
 
+
+Closed partial 2026-12-08. Delivered outside the written wording: `docs/COMPATIBILITY.md` is data for the landing page rather than a page, the deploy job is switched by the `DOCS_DEPLOY` variable, and the site is public. SITE-05 is not done.
 
 ## v0.32 Requirements
 
