@@ -204,6 +204,7 @@ before any batch is migrated.
   `uses:`, workflow token permissions); (4) publish tag `v1.0.0` and the first release through the v0.28 publishing CI; (5) post-release checks: clean-clone build from the public URL, CI on
   a first outside-style PR, Renovate and Dependency Dashboard. Dependabot security updates stay off (user decision
   2026-11-13). **Decided 2026-11-15:** scope approved; the pre-public checklist also covers a scrub of internal identifiers in test-resource baseline logs (for example `ARROW-COVERAGE-BASELINE.md`), and the settings that need a public repository stay after the user flips it.
+  **Decided 2026-12-08:** every open milestone (v0.28, v0.32 full Arrow, v0.34, the rest of v0.31, v0.35-v0.37) and the Kotlin `object` bugs are finished before the `v1.0.0` tag. The repository is already public.
   <!-- phases:  -->
 ## Phases
 
