@@ -188,7 +188,6 @@ if (releaseVersion != null) {
             username = mavenCentralUsername.orEmpty()
             password = mavenCentralPassword.orEmpty()
             publishingType = "USER_MANAGED"
-            publishingTimeout = java.time.Duration.ZERO
         }
     }
     dependencies {
