@@ -1,4 +1,6 @@
-# Contributing
+# Working on Kettle
+
+The general rules (formatting, focused pull requests, CI) are in the organization's [contributing guide](https://github.com/halotukozak-com/.github/blob/main/CONTRIBUTING.md). This page is what is specific to this repository.
 
 Kettle turns compiled Kotlin JVM libraries into TASTy that Scala 3 reads natively. This page is the entry point for working on it; the user guide is on the documentation site and in `docs/guide`.
 
@@ -12,14 +14,14 @@ Gradle builds and tests everything except the sbt and Mill plugins.
 cd site && npm test                # documentation checks
 ```
 
-Detekt runs as its own CI job, not as part of `check`. Pull requests are checked by CI; see [CI](docs/contributing/ci.md) for what each job covers and how to reproduce it. The Kotlin lines and Scala 3 versions the repository builds against are described in [Versions](docs/contributing/versions.md).
+Detekt runs as its own CI job, not as part of `check`. Pull requests are checked by CI; see [CI](ci.md) for what each job covers and how to reproduce it. The Kotlin lines and Scala 3 versions the repository builds against are described in [Versions](versions.md).
 
 ## Changes
 
 - A fix or a new construct comes with a real-code fixture: a folder with the Kotlin source, the Scala consumer, `setup.properties` and `expected.check`. The folder layouts are described in the READMEs next to `kettle-testkit/src/test/resources/consumerFixtures` and `kettle-compiler-plugin/src/test/resources/pluginDeriveFixtures`.
 - Tests are deterministic. A flaky test is fixed by removing what makes it flaky, such as a network dependency at test time, never by retrying.
 - Do not test that something is absent, such as a removed enum entry.
-- A behaviour that is not the target is fixed in the same change or filed as an issue. The one exception is a gap only an upstream project can fix; see [Test pins](docs/contributing/test-pins.md).
+- A behaviour that is not the target is fixed in the same change or filed as an issue. The one exception is a gap only an upstream project can fix; see [Test pins](test-pins.md).
 - Keep comments to the non-obvious why. Planning ids, phase numbers and requirement ids do not belong in code, commits, pull requests or docs.
 
 ## Documentation
@@ -32,7 +34,7 @@ Docs describe how Kettle works today: no history, roadmap, dated measurements or
 
 ## Where things are
 
-- [Architecture and modules](docs/contributing/architecture.md): the pipeline and every module.
-- [Release](docs/contributing/release.md): coordinates, guards and the release checklist.
-- [CI](docs/contributing/ci.md), [Versions](docs/contributing/versions.md), [Test pins](docs/contributing/test-pins.md).
-- [Examples](examples/README.md): runnable consumers of Kettle.
+- [Architecture and modules](architecture.md): the pipeline and every module.
+- [Release](release.md): coordinates, guards and the release checklist.
+- [CI](ci.md), [Versions](versions.md), [Test pins](test-pins.md).
+- [Examples](../../examples/README.md): runnable consumers of Kettle.

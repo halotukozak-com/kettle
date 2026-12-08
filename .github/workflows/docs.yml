@@ -7,9 +7,9 @@ name: docs
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'docs/**', 'examples/**', 'README.md', 'CONTRIBUTING.md', 'gradle.properties', '.github/workflows/docs.yml']
+    paths: ['site/**', 'docs/**', 'examples/**', 'README.md', 'gradle.properties', '.github/workflows/docs.yml']
   pull_request:
-    paths: ['site/**', 'docs/**', 'examples/**', 'README.md', 'CONTRIBUTING.md', 'gradle.properties', '.github/workflows/docs.yml']
+    paths: ['site/**', 'docs/**', 'examples/**', 'README.md', 'gradle.properties', '.github/workflows/docs.yml']
   workflow_dispatch:
 
 permissions:
