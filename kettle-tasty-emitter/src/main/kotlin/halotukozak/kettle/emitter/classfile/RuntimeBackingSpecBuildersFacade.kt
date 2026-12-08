@@ -16,6 +16,7 @@ import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.Scala3ValRole
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.util.JvmInternalName
@@ -265,12 +266,12 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         assumeNotNull(value.jvmFieldName)
         val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
         val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type) }.nn()
+        // An object's instance and a namespace handle are not companion properties hoisted onto the outer class.
+        val hoistedOwner = companionOuterInternalName.takeIf { value.role == Scala3ValRole.MEMBER }
         FieldForwarder(
             name = value.targetName ?: value.name,
             descriptor = descriptor,
-            fieldOwnerInternalName = companionOuterInternalName?.takeUnless {
-                value.jvmFieldName.toString() in ["INSTANCE", "MODULE$"]
-            } ?: host,
+            fieldOwnerInternalName = hoistedOwner ?: host,
             fieldName = value.jvmFieldName.nn(),
         )
     }

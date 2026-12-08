@@ -10,6 +10,7 @@ import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.model.scala3.Scala3ValRole
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
@@ -410,13 +411,13 @@ internal class Scala3MemberPickler(
         } + buffer {
             if (value.isAbstract) writeByte(TastyFormat.ABSTRACT())
             if (value.isMutable) writeByte(TastyFormat.MUTABLE())
-            if (value.isSingletonCase) writeByte(TastyFormat.CASE())
+            if (value.role == Scala3ValRole.OBJECT_INSTANCE) writeByte(TastyFormat.CASE())
         } + (value.targetName?.let { targetNameAnnotation(it.toString()) } ?: ByteArray(0)),
     )
 
     private fun valueType(value: Scala3ValDef, owner: Scala3ClassDef?): ByteArray {
         val type = value.type
-        return if (value.isNamespaceHandle && type is Scala3TypeRef.ModuleSingleton) {
+        return if (value.role == Scala3ValRole.NAMESPACE_HANDLE && type is Scala3TypeRef.ModuleSingleton) {
             buffer {
                 writeByte(TastyFormat.TYPEREF())
                 writeNat(names.objectClass(names.utf8(type.objectRef.simpleName.toString())))

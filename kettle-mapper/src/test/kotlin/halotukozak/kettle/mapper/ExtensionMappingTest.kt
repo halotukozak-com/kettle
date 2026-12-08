@@ -1,5 +1,6 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.mapper.support.objectClass
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
@@ -93,11 +94,8 @@ class ExtensionMappingTest {
         val result = KModule([file]).mapped()
 
         result.diagnostics.shouldBeEmpty()
-        val objectDef = result.units
-            .single()
-            .unit.objectDef
-            .shouldNotBeNull()
-        objectDef.methods
+        val objectClass = result.objectClass()
+        objectClass.methods
             .single()
             .receiverParam
             ?.type

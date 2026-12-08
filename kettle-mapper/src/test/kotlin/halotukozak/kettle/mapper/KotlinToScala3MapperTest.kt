@@ -254,15 +254,17 @@ class KotlinToScala3MapperTest {
     // -- objects / companions -----------------------------------------------------------------
 
     @Test
-    fun `standalone object maps to a non-synthetic Scala3ObjectDef`() {
+    fun `standalone object maps to a class of its own, with no module`() {
         val decl = KClassDecl(packageName = PKG, simpleName = NES("Solo"), shape = KObject())
-        val unit = mapOne(PKG, decl)
-        unit.classDef.shouldBeNull()
-        unit.objectDef.shouldNotBeNull().simpleName shouldEqual NES("Solo")
-        unit.objectDef
-            .shouldNotBeNull()
-            .isSynthetic
-            .shouldBeFalse()
+        val unit = fileWith(PKG, decl)
+            .mapped()
+            .units
+            .first()
+            .unit
+        unit.objectDef.shouldBeNull()
+        val cls = unit.classDef.shouldNotBeNull()
+        cls.simpleName shouldEqual NES("Solo")
+        cls.isKotlinObject.shouldBeTrue()
     }
 
     @Test

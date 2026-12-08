@@ -426,7 +426,7 @@ class ObjectTypeOverloadRuntimeBackingTest {
     private val objectType = Scala3TypeRef.ModuleSingleton(registryRef)
 
     @Test
-    fun `the spec builder emits one overload per class member whose signature names an object`() {
+    fun `the spec builder emits no overload for a class member that names an object, which erases to its own class`() {
         val classDef = Scala3ClassDef(
             packageName = pkg,
             simpleName = NES("Holder"),
@@ -448,25 +448,16 @@ class ObjectTypeOverloadRuntimeBackingTest {
                     params = [Scala3Param(NES("n"), Scala3TypeRef.INT)],
                     jvmOwnerIsStatic = false,
                 ),
-                Scala3DefDef(
-                    name = NES("plain"),
-                    returnType = Scala3TypeRef.STRING,
-                    params = [Scala3Param(NES("n"), Scala3TypeRef.INT)],
-                    jvmOwnerIsStatic = false,
-                ),
             ],
         )
-        val spec = RuntimeBackingSpec
+        RuntimeBackingSpec
             .allFor(Scala3ClassUnit(pkg, NES("Holder"), classDef))
             .filterIsInstance<RuntimeBackingSpec.ObjectTypeOverloadRoot>()
-            .single()
-
-        spec.rootInternalName shouldEqual holder
-        spec.objectTypeOverloads shouldEqual [takeOverload, giveOverload]
+            .shouldBeEmpty()
     }
 
     @Test
-    fun `the spec builder gives an interface member the same overload`() {
+    fun `the spec builder emits no overload for an interface member that names an object`() {
         val traitDef = Scala3ClassDef(
             packageName = pkg,
             simpleName = NES("Picker"),
@@ -481,12 +472,10 @@ class ObjectTypeOverloadRuntimeBackingTest {
                 ),
             ],
         )
-        val spec = RuntimeBackingSpec
+        RuntimeBackingSpec
             .allFor(Scala3ClassUnit(pkg, NES("Picker"), traitDef))
             .filterIsInstance<RuntimeBackingSpec.ObjectTypeOverloadRoot>()
-            .single()
-        spec.objectTypeOverloads.single().descriptor shouldEqual
-            Descriptor("(${moduleRegistry}Ljava/lang/String;)Ljava/lang/String;")
+            .shouldBeEmpty()
     }
 
     @Test

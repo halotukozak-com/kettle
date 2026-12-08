@@ -33,7 +33,7 @@ public data class Scala3Annotation(
 )
 
 /**
- * What a [Scala3ClassDef] IS: exactly one of these five shapes. A sealed type makes "exactly one of
+ * What a [Scala3ClassDef] IS: exactly one of these shapes. A sealed type makes "exactly one of
  * these" a property of the type itself rather than four separately-settable boolean flags
  * (`isTrait`/`isCase`/`isEnum`/`isValueClass`) cross-checked by require() -- the same idiom
  * [Scala3DefDefSynthesis] already uses for [Scala3DefDef].
@@ -55,6 +55,13 @@ public class Scala3CaseClass(public val caseAccessors: List<Scala3ValDef>) : Sca
 
 /** An enum root. */
 public object Scala3EnumRoot : Scala3ClassKind
+
+/**
+ * The class of a Kotlin `object`, described as kotlinc compiled it. Its one instance is the
+ * [Scala3ValRole.OBJECT_INSTANCE] value of the same name in the enclosing scope, so Scala never holds a second one;
+ * declarations nested in the object live in a [Scala3ObjectDef.isNamespace] module next to it.
+ */
+public object Scala3KotlinObject : Scala3ClassKind
 
 /**
  * A derived `@JvmInline value class` root -- forced [Scala3ClassDef.isAbstract], real `<init>`
@@ -116,8 +123,6 @@ public data class Scala3ClassDef(
      * class can be private; a top-level one has no JVM-level private form to pickle.
      */
     val isPrivate: Boolean = false,
-    /** Set when this class is a Kotlin `object`: its members, forwarded onto the real class itself. */
-    val singleton: Scala3ObjectDef? = null,
     /** Type members of the class: the names of the declarations nested in a Kotlin `object`. */
     val typeAliases: List<Scala3TypeAlias> = [],
 ) {
@@ -135,6 +140,9 @@ public data class Scala3ClassDef(
         require(caseKind == null || caseKind.caseAccessors.map { it.name } == ctorParams.map { it.name }) {
             "$simpleName: case accessors must match constructor parameters one-to-one by name and order; " +
                 "accessors=${caseKind?.caseAccessors?.map { it.name }}, params=${ctorParams.map { it.name }}"
+        }
+        require(kind !is Scala3KotlinObject || (isAbstract && ctorParams.isEmpty())) {
+            "$simpleName is a Kotlin object, which Scala must not be able to construct"
         }
         require(caseKind == null || ctorParams.isNotEmpty()) {
             "$simpleName is a case class with no constructor parameters; Kettle never emits the arity-0 shape " +
@@ -157,6 +165,9 @@ public data class Scala3ClassDef(
 
     /** True for a derived `@JvmInline value class` root. */
     val isValueClass: Boolean get() = kind is Scala3ValueClassRoot
+
+    /** True for the class of a Kotlin `object`. */
+    val isKotlinObject: Boolean get() = kind is Scala3KotlinObject
 
     /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
     val caseAccessors: List<Scala3ValDef> get() = (kind as? Scala3CaseClass)?.caseAccessors.orEmpty()
@@ -239,11 +250,9 @@ public data class Scala3ObjectDef(
      * Only a member of another object's [nestedObjects] can be private; the pickler rejects a top-level one.
      */
     val isPrivate: Boolean = false,
-    /** True for a Kotlin `object` declaration, as opposed to a companion or facade module. */
-    val isKotlinObject: Boolean = false,
     /**
      * True for a module class with no module value: it only owns the declarations nested in a Kotlin `object`,
-     * whose name in term position is the singleton value instead.
+     * whose name in term position is the object's instance value instead.
      */
     val isNamespace: Boolean = false,
 ) {
@@ -294,8 +303,14 @@ public data class Scala3ObjectDef(
     /** The module class name, e.g. `Solo$` — an OBJECTCLASS name-table entry over [simpleName]. */
     val moduleClassName: NonEmptyString get() = NES("$simpleName$")
 
+    /** The value declared next to a [isNamespace] module's object, through which scalac reaches the module class. */
+    val namespaceHandleName: NonEmptyString get() = namespaceHandleName(simpleName)
+
     val fullName: NonEmptyString get() = packageName dot simpleName
 }
+
+/** See [Scala3ObjectDef.namespaceHandleName]. */
+public fun namespaceHandleName(objectName: NonEmptyString): NonEmptyString = NES("$objectName\$ns")
 
 /**
  * Exactly one emitted `.tasty` file and the class files that must sit beside it.

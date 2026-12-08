@@ -1,5 +1,6 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.mapper.support.objectClass
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KClassShape
 import halotukozak.kettle.model.intermediate.KFileDecl
@@ -102,10 +103,8 @@ class ClassMemberVarargMappingTest {
         val host = KClassDecl(packageName = PKG, simpleName = NES("Registry"), shape = KObject(), functions = [post()])
         val result = KModule([KFileDecl(PKG, NES("Registry.kt"), classes = [host])]).mapped()
         result.diagnostics.shouldBeEmpty()
-        val param = result.units
-            .single()
-            .unit.objectDef
-            .shouldNotBeNull()
+        val param = result
+            .objectClass()
             .methods
             .single { it.name == NES("post") }
             .params

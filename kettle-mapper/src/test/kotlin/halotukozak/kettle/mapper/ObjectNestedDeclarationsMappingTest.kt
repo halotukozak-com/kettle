@@ -14,6 +14,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 
@@ -48,7 +49,7 @@ class ObjectNestedDeclarationsMappingTest {
         .mapped()
         .also { it.unsupported.shouldBeEmpty() }
         .units
-        .single()
+        .first()
         .unit.objectDef
         .shouldNotBeNull()
 
@@ -79,18 +80,24 @@ class ObjectNestedDeclarationsMappingTest {
 
     @Test
     fun `an object with no nested declarations keeps no hosted members`() {
-        val holder = obj("Holder").mappedObject()
+        val units = fileWith(PKG, obj("Holder")).mapped().units
 
-        holder.nestedClasses.shouldBeEmpty()
-        holder.nestedObjects.shouldBeEmpty()
+        units
+            .first()
+            .unit.objectDef
+            .shouldBeNull()
     }
 
     @Test
     fun `an object inside an object keeps its hosting`() {
         val holder = obj("Holder", obj("Inner")).mappedObject()
 
-        holder.nestedObjects.map { it.simpleName } shouldContainExactly [NES("Inner")]
-        holder.nestedClasses.shouldBeEmpty()
+        holder.nestedClasses
+            .single { it.simpleName == NES("Inner") }
+            .isKotlinObject
+            .shouldBeTrue()
+        holder.nestedObjects.shouldBeEmpty()
+        holder.values.map { it.name } shouldContainExactly [NES("Inner")]
     }
 
     @Test

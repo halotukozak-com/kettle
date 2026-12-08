@@ -306,7 +306,7 @@ class ObjectTypeFacadeForwarderTest {
     }
 
     @Test
-    fun `the spec builder gives the facade forwarder the module class descriptor and keeps the host one`() {
+    fun `the spec builder gives an object-typed facade forwarder the object class descriptor, the same as the host`() {
         val pkg = NES("kettle.sample")
         val objectType = Scala3TypeRef.ModuleSingleton(Scala3TypeRef(pkg, NES("Registry")))
         val unit = Scala3ObjectUnit(
@@ -339,9 +339,7 @@ class ObjectTypeFacadeForwarderTest {
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
         val forwarders = spec.facade.forwarders.associateBy { it.name }
 
-        forwarders.getValue(NES("describe")).descriptor shouldEqual describe.descriptor
-        forwarders.getValue(NES("describe")).hostDescriptor shouldEqual describe.hostDescriptor
-        forwarders.getValue(NES("registry")).descriptor shouldEqual registryFn.descriptor
-        forwarders.getValue(NES("registry")).hostDescriptor shouldEqual registryFn.hostDescriptor
+        forwarders.getValue(NES("describe")).descriptor shouldEqual describe.hostDescriptor
+        forwarders.getValue(NES("registry")).descriptor shouldEqual registryFn.hostDescriptor
     }
 }

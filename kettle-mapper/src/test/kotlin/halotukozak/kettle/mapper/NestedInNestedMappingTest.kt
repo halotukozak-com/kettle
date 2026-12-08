@@ -56,6 +56,12 @@ class NestedInNestedMappingTest {
     private fun Scala3ObjectDef.hostedObject(name: String): Scala3ObjectDef =
         nestedObjects.single { it.simpleName == NES(name) }
 
+    @IgnorableReturnValue
+    private fun Scala3ObjectDef.shouldHostObject(name: String) = nestedClasses
+        .single { it.simpleName == NES(name) }
+        .isKotlinObject
+        .shouldBeTrue()
+
     @Test
     fun `an enum inside a static nested class is hosted as a class and companion pair`() {
         val outer = plain("Outer", plain("Mid", enum("Kind")))
@@ -101,14 +107,14 @@ class NestedInNestedMappingTest {
 
         val mid = outer.companionOf().hostedObject("Mid")
 
-        mid.hostedObject("Deep").simpleName shouldEqual NES("Deep")
+        mid.shouldHostObject("Deep")
     }
 
     @Test
     fun `a data object inside a static nested class is hosted in the nested class companion`() {
         val outer = plain("Outer", plain("Mid", obj("Tok", isData = true)))
 
-        outer.companionOf().hostedObject("Mid").hostedObject("Tok")
+        outer.companionOf().hostedObject("Mid").shouldHostObject("Tok")
     }
 
     @Test
@@ -119,7 +125,7 @@ class NestedInNestedMappingTest {
             .companionOf()
             .hostedObject("B")
             .hostedObject("C")
-            .hostedObject("D")
+            .shouldHostObject("D")
     }
 
     @Test
@@ -130,6 +136,6 @@ class NestedInNestedMappingTest {
             .companionOf()
             .hostedObject("Mid")
             .hostedObject("A")
-            .hostedObject("B")
+            .shouldHostObject("B")
     }
 }

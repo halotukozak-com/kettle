@@ -475,13 +475,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
             }
             val template = lengthFramedPicked(
                 TastyFormat.TEMPLATE(),
-                concatPicked(
-                    listOfNotNull(
-                        plain(parents),
-                        plain(selfDef),
-                        plain(constructor),
-                    ) + members,
-                ),
+                concatPicked(listOf(plain(parents), plain(selfDef), plain(constructor)) + members),
             )
             return@DeepRecursiveFunction lengthFramedPicked(
                 TastyFormat.TYPEDEF(),
@@ -640,7 +634,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
     private fun moduleValueTermRef(obj: Scala3ObjectDef, owner: Scala3TypeRef?): ByteArray = buffer {
         writeByte(TastyFormat.TERMREF())
         // A namespace has no module value; its self type is the handle declared next to the object's own value.
-        writeNat(names.utf8(if (obj.isNamespace) "${obj.simpleName}\$ns" else obj.simpleName.toString()))
+        writeNat(names.utf8((if (obj.isNamespace) obj.namespaceHandleName else obj.simpleName).toString()))
     } + (
         if (owner != null) {
             types.ownerReference(owner)

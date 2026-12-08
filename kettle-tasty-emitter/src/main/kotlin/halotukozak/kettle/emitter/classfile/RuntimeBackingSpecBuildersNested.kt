@@ -16,6 +16,7 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.model.scala3.Scala3ValRole
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -148,10 +149,9 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                 Scala3TypeRef(null, cls.simpleName, owner = @Suppress("ForbiddenMethodCall") requireNotNull(cls.owner))
             val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
             val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
-            val singleton = cls.singleton
             val ownSpecs = when {
-                singleton != null -> {
-                    [singletonSpec(nestedRootInternalName, singleton)]
+                cls.isKotlinObject -> {
+                    [kotlinObjectSpec(nestedRootInternalName, cls)]
                 }
 
                 cls.isEnum -> {
@@ -200,7 +200,10 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
             out += ownSpecs
             // A nested class companion that only exists to hold object values still needs its forwarders.
             if (nestedCompanion != null && !cls.isCase && !cls.isEnum &&
-                (nestedCompanion.isNamespace || nestedCompanion.values.any { it.isSingletonCase })
+                (
+                    nestedCompanion.isNamespace ||
+                        nestedCompanion.values.any { it.role == Scala3ValRole.OBJECT_INSTANCE }
+                )
             ) {
                 out += ModuleFacade(
                     rootInternalName = if (nestedCompanion.isNamespace) {

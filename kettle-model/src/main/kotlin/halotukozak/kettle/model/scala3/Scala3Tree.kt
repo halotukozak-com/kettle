@@ -214,12 +214,8 @@ public sealed class Scala3TypeRef {
     /**
      * The singleton type `X.type` of a Kotlin `object` used as a type. [objectRef] names the object itself
      * ([TopLevel], [EmptyPackageTopLevel] or an owner-qualified [Nested] for a nested object) and carries no type
-     * arguments. It pickles as `SINGLETONtpt` over a `TERMREF` of the object, and the Scala-visible erasure is the
-     * object's module class (`Registry$`, `Outer$Inner$`).
-     *
-     * kotlinc compiled the host code against the object's own class (`Registry`), so a call that reaches the host
-     * needs that descriptor instead: [withObjectsAsHostClasses] turns every module singleton inside a reference back
-     * into the plain object class.
+     * arguments. It pickles as `SINGLETONtpt` over a `TERMREF` of the object's instance value, so it erases to the
+     * object's own class, the one kotlinc compiled its signatures against.
      */
     public data class ModuleSingleton(
         val objectRef: Scala3TypeRef,

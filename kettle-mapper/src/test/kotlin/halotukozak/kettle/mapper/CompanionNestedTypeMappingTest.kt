@@ -92,7 +92,7 @@ class CompanionNestedTypeMappingTest {
         result.diagnostics.shouldBeEmpty()
 
         val objectDef = result.units
-            .single()
+            .first()
             .unit.objectDef
             .shouldNotBeNull()
         objectDef.nestedClasses.map { it.simpleName } shouldEqual listOf(NES("Row"))

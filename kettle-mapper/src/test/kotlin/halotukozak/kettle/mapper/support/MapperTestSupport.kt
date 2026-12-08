@@ -6,6 +6,7 @@ import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KTypeAliasDecl
+import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -32,3 +33,8 @@ internal fun mapAlias(vararg aliases: KTypeAliasDecl): MappedModule = KModule(
         ),
     ],
 ).mapped()
+
+/** The class mapped for the module's one top-level Kotlin object, or for the one called [name]. */
+internal fun MappedModule.objectClass(name: String? = null): Scala3ClassDef = units
+    .mapNotNull { it.unit.classDef }
+    .single { it.isKotlinObject && (name == null || it.simpleName == NES(name)) }

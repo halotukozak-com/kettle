@@ -1,5 +1,6 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.mapper.support.objectClass
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
@@ -45,10 +46,8 @@ class JvmStaticObjectMemberMappingTest {
         val result = KModule(listOf(file)).mapped()
 
         result.diagnostics.shouldBeEmpty()
-        val value = result.units
-            .single()
-            .unit.objectDef
-            .shouldNotBeNull()
+        val value = result
+            .objectClass()
             .values
             .single { it.name == NES("answer") }
         value.jvmOwnerIsStatic.shouldBeTrue()
@@ -72,10 +71,8 @@ class JvmStaticObjectMemberMappingTest {
         val result = KModule([file]).mapped()
 
         result.diagnostics.shouldBeEmpty()
-        val value = result.units
-            .single()
-            .unit.objectDef
-            .shouldNotBeNull()
+        val value = result
+            .objectClass()
             .values
             .single { it.name == NES("plain") }
         value.jvmOwnerIsStatic.shouldBeFalse()
@@ -132,10 +129,8 @@ class JvmStaticObjectMemberMappingTest {
         val result = KModule([file]).mapped()
 
         result.diagnostics.shouldBeEmpty()
-        val methods = result.units
-            .single()
-            .unit.objectDef
-            .shouldNotBeNull()
+        val methods = result
+            .objectClass()
             .methods
             .filter { it.name == NES("get") }
         methods.size shouldBeGreaterThanOrEqual 2

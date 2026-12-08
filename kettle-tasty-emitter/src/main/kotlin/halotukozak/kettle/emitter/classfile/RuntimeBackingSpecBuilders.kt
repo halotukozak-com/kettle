@@ -65,16 +65,17 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     val moduleInternalName =
         objectDef?.let { KettleClassFileWriter.internalName(unit.packageName, it.moduleClassName) }
 
-    classDef?.singleton?.let { singleton ->
-        val namespace = objectDef ?: return listOf(singletonSpec(rootInternalName, singleton))
-        // Its own root name: a sidecar is keyed by root and kind, and the object's class already has one.
+    if (classDef?.isKotlinObject == true) {
+        val objectSpec = kotlinObjectSpec(rootInternalName, classDef)
+        val namespace = objectDef ?: return [objectSpec]
+        // A root name of its own: a sidecar is keyed by root and kind, and the object's class already has one.
         val namespaceSpec = ModuleFacade(
             rootInternalName = JvmInternalName("$rootInternalName\$ns"),
             moduleInternalName = moduleInternalName,
             simpleName = unit.rootName,
             facade = facadeForwarders(namespace, companionOuterInternalName = rootInternalName),
         )
-        return listOf(singletonSpec(rootInternalName, singleton), namespaceSpec) + nestedSpecsFor(namespace)
+        return [objectSpec, namespaceSpec] + nestedSpecsFor(namespace)
     }
 
     val ownSpec = when (unit) {
@@ -539,12 +540,21 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
  */
 public companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()
 
-/** A module facade whose module is the object's own class: the forwarders are added to that class. */
-internal fun singletonSpec(internalName: JvmInternalName, objectDef: Scala3ObjectDef): RuntimeBackingSpec = ModuleFacade(
-    rootInternalName = internalName,
-    moduleInternalName = internalName,
-    simpleName = objectDef.simpleName,
-    facade = RuntimeBackingSpec.facadeForwarders(objectDef),
-    parentInternalName = null,
-    interfaceInternalNames = [],
-)
+/** A module facade whose module is the Kotlin object's own class: the forwarders are added to that class. */
+internal fun kotlinObjectSpec(internalName: JvmInternalName, classDef: Scala3ClassDef): RuntimeBackingSpec =
+    ModuleFacade(
+        rootInternalName = internalName,
+        moduleInternalName = internalName,
+        simpleName = classDef.simpleName,
+        facade = RuntimeBackingSpec.facadeForwarders(
+            Scala3ObjectDef(
+                classDef.packageName,
+                classDef.simpleName,
+                methods = classDef.methods,
+                values = classDef.values,
+                jvmFacadeInternalName = internalName,
+            ),
+        ),
+        parentInternalName = null,
+        interfaceInternalNames = [],
+    )

@@ -17,6 +17,7 @@ import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.model.scala3.Scala3ValRole
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.util.NES
@@ -35,7 +36,6 @@ internal fun KModule.mapModule(): MappedModule {
     val perFile = files.map { file -> MappedFile(file, file.toScala3()) }
     val units = relocateCompanionNamedFactories(mergeCrossFileToplevelCollisions(perFile))
         .map { it.copy(unit = it.unit.withReferenceArrayElements()) }
-        .flatMap { it.withSingletonObjects() }
     return MappedModule(units, mapper.unsupported.toList())
 }
 
@@ -50,8 +50,12 @@ internal fun KModule.mapModule(): MappedModule {
  * moves the same way; its getter erases to `name()`, which a zero-argument overload would share, so the
  * property is aliased to its real getter name instead (a getter-less property skips that overload).
  */
-private fun Scala3SourceUnit.asFacadeUnit(): Scala3ObjectUnit? =
-    (this as? Scala3ObjectUnit)?.takeIf { it.objectDef.isSynthetic && it.objectDef.simpleName.endsWith($$"$package") }
+private fun Scala3SourceUnit.asFacadeUnit(): Scala3ObjectUnit? = (this as? Scala3ObjectUnit)?.takeIf { unit ->
+    val facade = unit.objectDef
+    // The other synthetic package object holds a Kotlin object's instance, not a file's top-level members.
+    facade.isSynthetic && facade.simpleName.endsWith($$"$package") &&
+        facade.values.none { it.role == Scala3ValRole.OBJECT_INSTANCE }
+}
 
 context(mapper: KotlinToScala3Mapper)
 internal fun mergeCrossFileToplevelCollisions(perFile: List<MappedFile>): List<MappedFile> {
@@ -305,7 +309,9 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
     val companionIndex = flat
         .mapIndexedNotNull { i, [_, mappedUnit] ->
             val unit = mappedUnit.unit
-            ifOrNull(unit is Scala3ClassAndObjectUnit && !unit.classDef.isEnum) { unit.fullName to i }
+            ifOrNull(
+                unit is Scala3ClassAndObjectUnit && !unit.classDef.isEnum && !unit.classDef.isKotlinObject,
+            ) { unit.fullName to i }
         }.toMap()
 
     val removedIndices = flat.mapIndexedNotNull { i, [file, mappedUnit] ->
