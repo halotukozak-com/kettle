@@ -12,7 +12,7 @@ Most Kotlin code is called from Scala with nothing but the derived jar. A few Ko
 A derived `suspend fun` has the shape kotlinc compiles it to: a trailing `Continuation` parameter, and a result that is either the value or a marker that the call suspended. `kettle-runtime` turns that into ordinary Scala.
 
 ```scala
-import halotukozak.kettle.runtime.*
+import halotukozak.kettle.runtime.fromSuspend
 import scala.concurrent.Future
 
 val answer: Future[Int] = Future.fromSuspend(triple(7))
@@ -23,12 +23,15 @@ val answer: Future[Int] = Future.fromSuspend(triple(7))
 Where Kotlin expects a suspend lambda, `suspend` turns a Scala function into one:
 
 ```scala
-import kotlinx.coroutines.flow.{flowOf, onEach}
-import halotukozak.kettle.runtime.suspend
+import halotukozak.kettle.runtime.*
+import kotlinx.coroutines.flow.{Flow, flowOf, onEach}
+import scala.collection.mutable.ListBuffer
 
-flowOf(1, 2, 3).onEach(suspend: (v: Int) =>
-  println(v)
-)
+val seen = ListBuffer[Int]()
+val decorated: Flow[Int] = flowOf(1, 2, 3).onEach(suspend { (v: Int) =>
+  seen += v
+  ()
+})
 ```
 
 The same artifact holds two more things. The `Unit` conversions let a Scala function that returns `()` stand in for one that returns `kotlin.Unit`. And the derived Kotlin standard library lets Scala see extension functions such as `map` and `toList` on `kotlin.sequences.Sequence`, after `import kotlin.sequences.{map, toList}`.
