@@ -74,7 +74,9 @@ jobs:
             [ "$pinned" = "$VERSION" ] || { echo "::error::kettleDocsReleaseVersion is '$pinned', the release is '$VERSION'"; exit 1; }
           fi
 
+      # A rehearsal publishes nothing, so only a run that can publish waits for a green main.
       - name: Check CI passed on this commit
+        if: github.ref_type == 'tag' || inputs.upload == 'all'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

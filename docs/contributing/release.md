@@ -10,7 +10,7 @@ It starts when a `v*` tag is pushed, or by hand with `gh workflow run release.ym
 
 | Job       | What it does |
 |-----------|--------------|
-| `gate`    | Takes the version from the tag (or the `version` input) and requires `MAJOR.MINOR.PATCH[-prerelease]`. The commit must be on `main`, `kettleDocsReleaseVersion` must equal the version unless it is a pre-release, and `ci.yml` must have a successful run on that commit. Reads no secret. |
+| `gate`    | Takes the version from the tag (or the `version` input) and requires `MAJOR.MINOR.PATCH[-prerelease]`. The commit must be on `main`, `kettleDocsReleaseVersion` must equal the version unless it is a pre-release, and, for a tag or `upload=all`, `ci.yml` must have a successful run on that commit. Reads no secret. |
 | `publish` | Waits for approval of the `release` environment, then runs the commands in "Command order", uploads, and creates the GitHub release with generated notes (marked pre-release when the version has a suffix). The only job that reads a secret. |
 
 A tag push uploads everything. A manual run does what `upload` says:
