@@ -4,7 +4,7 @@ Call Kotlin from Scala 3 without wrappers or rewrites. Kettle writes the TASTy (
 
 ```mermaid
 flowchart LR
-    K["<b>Kotlin</b><br/>your library"] -->|"Kettle"| T["<b>TASTy + .class patches</b><br/>one .tasty per class"]
+    K["<b>Kotlin</b><br/>your library"] -->|"Kettle"| T["<b>TASTy + .class patches</b>"]
     T -->|"scalac"| S["<b>Scala 3</b><br/>typechecks it as Scala"]
     style K fill:transparent,stroke:#7f52ff,stroke-width:3px
     style T fill:transparent,stroke:#e44857,stroke-width:3px
@@ -88,7 +88,8 @@ suspend fun triple(x: Int): Int = x * 3
 Scala 3, `NonZeroArity.scala`:
 
 ```scala
-println(Await.result(Future.fromSuspend(triple(7)), Duration.Inf))
+val answer: Future[Int] = Future.fromSuspend(triple(7))
+println(Await.result(answer, Duration.Inf))
 
 flowOf(1, 2, 3)
   .onEach(suspend: (v: Int) =>

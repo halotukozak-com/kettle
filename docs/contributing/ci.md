@@ -15,8 +15,8 @@ workflow runs; copy it to reproduce a job locally. Every job runs on a GitHub-ho
 
 ## `ci.yml`
 
-Pushes and pull requests that change only Markdown skip the workflow; `docs/COMPATIBILITY.md` is the exception because
-`lint` checks it. Draft pull requests run nothing until they are marked ready for review. Scheduled and manual runs
+Pushes to `main` that change only Markdown skip the workflow, except for `docs/` and `README.md`, which the
+documentation checks read. Every pull request runs it, because branch protection requires its `ci` job. Draft pull requests run nothing until they are marked ready for review. Scheduled and manual runs
 take no path filter and run every job.
 
 | Job | What it checks |
@@ -31,6 +31,7 @@ take no path filter and run every job.
 | `test-gradle-plugin` | `:kettle-gradle-plugin:test`. |
 | `test-launchers` | The launcher classes against real sbt, Mill and scala-cli; selected only when `kettle-sbt-plugin` or `kettle-mill-plugin` changes. |
 | `showcase` | Builds and runs `examples/feature-showcase`. |
+| `ci` | Fails when any job above failed or was cancelled, and on drafts, where nothing was checked. The only required check on `main`. |
 
 Every job except `matrix`, `lint`, `detekt` and `build` waits for `build` and `lint`, so a red `lint` or `build`
 means the test jobs never started. The `test-kt` and `test-gradle-plugin` jobs are skipped on pushes to `main`; the
