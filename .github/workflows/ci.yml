@@ -621,12 +621,16 @@ jobs:
   ci:
     name: ci
     needs: [ matrix, lint, detekt, build, test-kt, test-plugin, test-rest, test-gradle-plugin, test-launchers, showcase ]
-    if: ${{ always() && github.event.pull_request.draft != true }}
+    # Runs on drafts too and fails there: a skipped required check counts as passed, and it would stay in place after
+    # ready_for_review until the new run reached this job.
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
-      - name: Require that no job failed
+      - name: Require that every selected job passed
         env:
+          MATRIX: ${{ needs.matrix.result }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "$RESULTS"
+          if [ "$MATRIX" != success ]; then echo "::error::nothing was checked (draft pull request, or matrix failed)"; exit 1; fi
           case "$RESULTS" in *failure*|*cancelled*) exit 1 ;; esac
