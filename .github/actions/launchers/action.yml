@@ -12,11 +12,20 @@ runs:
       with:
         apps: scala-cli:1.19.0
 
-    # Mill has no official action. The tests take launcher paths, so all three are linked where they expect them.
+    # Mill has no official action: the launcher is the pinned self-bootstrapping script, the one the Mill version of the
+    # tests ships. coursier's scala-cli is a script that finds its binary next to itself, so it is called, not linked.
     - shell: bash
       run: |
         set -euo pipefail
         sudo ln -sf "$(command -v sbt)" /usr/local/bin/sbt
-        sudo ln -sf "$(command -v scala-cli)" /usr/local/bin/scala-cli
-        curl -fsSL -o "$RUNNER_TEMP/mill" https://github.com/com-lihaoyi/mill/releases/download/0.12.5/0.12.5
-        sudo install -m 755 "$RUNNER_TEMP/mill" /usr/local/bin/mill
+        printf '#!/bin/sh\nexec "%s" "$@"\n' "$(command -v scala-cli)" > "$RUNNER_TEMP/scala-cli"
+        sudo install -m 755 "$RUNNER_TEMP/scala-cli" /usr/local/bin/scala-cli
+        seed="$RUNNER_TEMP/mill-launcher"
+        base="${KETTLE_MAVEN_MIRROR_URL:-https://repo1.maven.org/maven2}"
+        python3 -I .github/scripts/prefetch_pins.py fetch \
+          --manifest .github/tool-pins/mill-dist.tsv \
+          --base "${base%/}" \
+          --dest "$seed" \
+          --arch "$RUNNER_ARCH"
+        sudo install -m 755 "$seed/com/lihaoyi/mill-dist/1.1.10/mill-dist-1.1.10-mill.sh" /usr/local/bin/mill
+        /usr/local/bin/scala-cli --version
