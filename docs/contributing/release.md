@@ -138,10 +138,10 @@ self-bootstrapping Mill 1.1.10, pinned in `.github/tool-pins/mill-dist.tsv`.
 ## Release checklist
 
 1. Choose the version `X.Y.Z[-prerelease]`.
-2. Set `kettleDocsReleaseVersion` in `gradle.properties` to it. `site/scripts/docs-release-pin.test.mjs` requires every
+2. For a release without a suffix, set `kettleDocsReleaseVersion` in `gradle.properties` to it. `site/scripts/docs-release-pin.test.mjs` requires every
    Kettle coordinate in `README.md`, `docs/guide/usage.md`, `docs/guide/runtime.md` and `docs/guide/features.md` to
-   equal it; update those snippets and run `npm test` in `site/`.
+   equal it; update those snippets and run `npm test` in `site/`. A pre-release leaves the pin alone.
 3. Merge to `main` with CI and the publishing dry run green.
 4. Push the tag `v<version>` on that commit and approve the `release` environment. The workflow uploads to Central and
    the plugin portal and creates the GitHub release.
-5. Publish the docs site (build it in `site/` with `npm run build`), so the docs and the release appear together.
+5. The docs site is deployed by `docs.yml` on every merge to `main` while the repository variable `DOCS_DEPLOY` is `true`.
