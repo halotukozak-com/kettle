@@ -65,6 +65,8 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     val moduleInternalName =
         objectDef?.let { KettleClassFileWriter.internalName(unit.packageName, it.moduleClassName) }
 
+    classDef?.singleton?.let { return listOf(singletonSpec(rootInternalName, it)) }
+
     val ownSpec = when (unit) {
         is Scala3ObjectUnit -> {
             val facadeObject = unit.objectDef
@@ -526,3 +528,13 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
  * [KettleClassFileWriter.emptyClass]'s zero-member stub.
  */
 public companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()
+
+/** A module facade whose module is the object's own class: the forwarders are added to that class. */
+internal fun singletonSpec(internalName: JvmInternalName, objectDef: Scala3ObjectDef): RuntimeBackingSpec = ModuleFacade(
+    rootInternalName = internalName,
+    moduleInternalName = internalName,
+    simpleName = objectDef.simpleName,
+    facade = RuntimeBackingSpec.facadeForwarders(objectDef),
+    parentInternalName = null,
+    interfaceInternalNames = [],
+)

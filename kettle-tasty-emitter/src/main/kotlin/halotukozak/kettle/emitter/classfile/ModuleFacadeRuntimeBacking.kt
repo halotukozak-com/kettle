@@ -685,13 +685,9 @@ internal object ModuleFacadeRuntimeBacking {
 
         val superInit = resolveSuperInit(spec.parentInternalName, spec.rootInternalName, hostClassBytes)
 
-        val moduleBytes = ClassFileEditor.moduleClass(
-            moduleInternalName,
-            interfaces = spec.interfaceInternalNames.map { it },
-            superInternalName = superInit.internalName,
-            superInitDescriptor = superInit.descriptor,
-            superInitArgs = superInit.args,
-        ) {
+        // A module that is its own root is a Kotlin object's real class: add the forwarders to it.
+        val augmentsObjectClass = moduleInternalName == spec.rootInternalName
+        val build: ClassFileEditor.Emitter.() -> Unit = {
             // hostName: the REAL Kotlin method name on the host -- equal to `name` for a Kotlin `fun`,
             // but a `get<Name>` getter for a `val` property. For a value-class-erased `fun`, the real
             // host method carries kotlinc's undocumented `-<hash>` name-mangle -- resolved by scanning
@@ -1203,7 +1199,7 @@ internal object ModuleFacadeRuntimeBacking {
             //
             // Doesn't fix the reverse direction: a facade instance passed into real Kotlin `is Off` is a
             // hard JVM `instanceof`, unaffected by this override. Still open.
-            if (hostClassBytes(spec.rootInternalName) != null) {
+            if (!augmentsObjectClass && hostClassBytes(spec.rootInternalName) != null) {
                 method(NES("equals"), Descriptor("(Ljava/lang/Object;)Z")) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitVarInsn(Opcode.ALOAD, 1)
@@ -1217,6 +1213,21 @@ internal object ModuleFacadeRuntimeBacking {
                     visitInsn(Opcode.IRETURN)
                 }
             }
+        }
+
+        val moduleBytes = if (augmentsObjectClass) {
+            val objectBytes = hostClassBytes(spec.rootInternalName)
+                ?: return BackingResult.Skipped("kettle: $moduleInternalName has no compiled class file")
+            ClassFileEditor.augment(objectBytes, build = build)
+        } else {
+            ClassFileEditor.moduleClass(
+                moduleInternalName,
+                interfaces = spec.interfaceInternalNames.map { it },
+                superInternalName = superInit.internalName,
+                superInitDescriptor = superInit.descriptor,
+                superInitArgs = superInit.args,
+                build = build,
+            )
         }
 
         return BackingResult.Backed(

@@ -148,7 +148,12 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                 Scala3TypeRef(null, cls.simpleName, owner = @Suppress("ForbiddenMethodCall") requireNotNull(cls.owner))
             val nestedRootInternalName = JvmDescriptors.internalNameOf(nestedRef)
             val nestedCompanion = objectDef.nestedObjects.firstOrNull { it.simpleName == cls.simpleName }
+            val singleton = cls.singleton
             val ownSpecs = when {
+                singleton != null -> {
+                    [singletonSpec(nestedRootInternalName, singleton)]
+                }
+
                 cls.isEnum -> {
                     listOfNotNull(
                         nestedCompanion?.let { companion ->
@@ -193,6 +198,20 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                 }
             }
             out += ownSpecs
+            // A nested class companion that only exists to hold object values still needs its forwarders.
+            if (nestedCompanion != null && !cls.isCase && !cls.isEnum &&
+                nestedCompanion.values.any { it.isSingletonCase }
+            ) {
+                out += ModuleFacade(
+                    rootInternalName = nestedRootInternalName,
+                    moduleInternalName = JvmInternalName("$nestedRootInternalName\$"),
+                    simpleName = cls.simpleName,
+                    facade = RuntimeBackingSpec.facadeForwarders(
+                        nestedCompanion,
+                        companionOuterInternalName = nestedRootInternalName,
+                    ),
+                )
+            }
             if (nestedCompanion != null) callRecursive(NestedWalk(nestedCompanion, cls.owner, null, out))
         }
         standaloneNestedModuleSpecsForFunction.callRecursive(walk)

@@ -116,6 +116,8 @@ public data class Scala3ClassDef(
      * class can be private; a top-level one has no JVM-level private form to pickle.
      */
     val isPrivate: Boolean = false,
+    /** Set when this class is a Kotlin `object`: its members, forwarded onto the real class itself. */
+    val singleton: Scala3ObjectDef? = null,
 ) {
     init {
         require(!isPrivate || owner != null) { "$simpleName is private but has no owning companion" }
@@ -235,6 +237,8 @@ public data class Scala3ObjectDef(
      * Only a member of another object's [nestedObjects] can be private; the pickler rejects a top-level one.
      */
     val isPrivate: Boolean = false,
+    /** True for a Kotlin `object` declaration, as opposed to a companion or facade module. */
+    val isKotlinObject: Boolean = false,
 ) {
     init {
         require(!isPrivate || !isSynthetic) { "$simpleName is private but is the synthetic file facade" }

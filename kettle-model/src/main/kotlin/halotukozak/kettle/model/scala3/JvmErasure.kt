@@ -85,7 +85,7 @@ public object JvmErasure {
 
                 is Scala3TypeRef.UpperBoundedWildcard -> callRecursive(ref.upperBound)
 
-                is Scala3TypeRef.ModuleSingleton -> JvmInternalName("${callRecursive(ref.objectRef)}$")
+                is Scala3TypeRef.ModuleSingleton -> callRecursive(ref.objectRef)
 
                 is Scala3TypeRef.TopLevel ->
                     JvmInternalName("${ref.packageName.replace('.', '/')}/${ref.simpleName}")

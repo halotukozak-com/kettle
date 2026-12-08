@@ -410,6 +410,7 @@ internal class Scala3MemberPickler(
         } + buffer {
             if (value.isAbstract) writeByte(TastyFormat.ABSTRACT())
             if (value.isMutable) writeByte(TastyFormat.MUTABLE())
+            if (value.isSingletonCase) writeByte(TastyFormat.CASE())
         } + (value.targetName?.let { targetNameAnnotation(it.toString()) } ?: ByteArray(0)),
     )
 

@@ -35,6 +35,7 @@ internal fun KModule.mapModule(): MappedModule {
     val perFile = files.map { file -> MappedFile(file, file.toScala3()) }
     val units = relocateCompanionNamedFactories(mergeCrossFileToplevelCollisions(perFile))
         .map { it.copy(unit = it.unit.withReferenceArrayElements()) }
+        .flatMap { it.withSingletonObjects() }
     return MappedModule(units, mapper.unsupported.toList())
 }
 

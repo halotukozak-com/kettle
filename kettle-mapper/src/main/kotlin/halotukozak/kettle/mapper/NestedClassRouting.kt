@@ -122,7 +122,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit>
     when (kind) {
         KDeclKind.OBJECT -> {
             val objectDef = withHostedDeclarations(
-                mapObjectDef(pkg, simpleName, this, isSynthetic = false).nn(),
+                mapObjectDef(pkg, simpleName, this, isSynthetic = false).nn().copy(isKotlinObject = true),
                 pkg,
                 Scala3TypeRef.inPackage(pkg, simpleName),
             )
@@ -301,7 +301,7 @@ private fun KClassDecl.hostNestedObjects(
     .mapNotNull { objectDecl ->
         val objectRef = Scala3TypeRef(null, objectDecl.simpleName, owner = ownerRef)
         mapObjectDef(pkg, objectDecl.simpleName, objectDecl, isSynthetic = false)
-            ?.copy(jvmFacadeInternalName = JvmErasure.internalNameOf(objectRef))
+            ?.copy(jvmFacadeInternalName = JvmErasure.internalNameOf(objectRef), isKotlinObject = true)
             ?.let { objectDecl.withHostedDeclarations(it, pkg, objectRef) }
             .also {
                 when (it) {
