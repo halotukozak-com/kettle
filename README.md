@@ -4,7 +4,7 @@ Call Kotlin from Scala 3 without wrappers or rewrites. Kettle writes the TASTy (
 
 ```mermaid
 flowchart LR
-    K["<b>Kotlin</b><br/>your library"] -->|"Kettle"| T["<b>TASTy + .class patches</b><br/>one .tasty per class"]
+    K["<b>Kotlin</b><br/>your library"] -->|"Kettle"| T["<b>TASTy + .class patches</b>"]
     T -->|"scalac"| S["<b>Scala 3</b><br/>typechecks it as Scala"]
     style K fill:transparent,stroke:#7f52ff,stroke-width:3px
     style T fill:transparent,stroke:#e44857,stroke-width:3px
