@@ -6,22 +6,17 @@ can also be made by hand.
 
 ## The release workflow
 
-It starts when a `v*` tag is pushed, or by hand with `gh workflow run release.yml -f version=<version> -f upload=<none|central|all>`.
+A `v*` tag releases: `git tag v<version> && git push origin v<version>`. `gh workflow run release.yml --ref v<version>`
+runs it again on the same tag.
 
 | Job       | What it does |
 |-----------|--------------|
-| `gate`    | Takes the version from the tag (or the `version` input) and requires `MAJOR.MINOR.PATCH[-prerelease]`. The commit must be on `main`, `kettleDocsReleaseVersion` must equal the version unless it is a pre-release, and, for a tag or `upload=all`, `ci.yml` must have a successful run on that commit. Reads no secret. |
-| `publish` | Waits for approval of the `release` environment, then runs the commands in "Command order", uploads, and creates the GitHub release with generated notes (marked pre-release when the version has a suffix). The only job that reads a secret. |
+| `gate`    | Takes the version from the tag, `vMAJOR.MINOR.PATCH[-prerelease]`. The commit must be on `main`. Without a suffix, `kettleDocsReleaseVersion` must also equal the version and `ci.yml` must have a successful run on that commit. Reads no secret. |
+| `publish` | Waits for approval of the `release` environment, then runs the commands in "Command order", uploads to Central and the Gradle plugin portal, and creates the GitHub release with generated notes (marked pre-release when the version has a suffix). The only job that reads a secret. |
 
-A tag push uploads everything. A manual run does what `upload` says:
-
-| `upload`  | Effect |
-|-----------|--------|
-| `none`    | Builds, signs and checks, then stops. |
-| `central` | Also stages the bundle on Central. The rehearsal: run it with a pre-release such as `1.0.0-rc.1` and drop the deployment in the portal. |
-| `all`     | Also publishes the Gradle plugins, which the plugin portal does at once. |
-
-The Central deployment is of type `USER_MANAGED`, so the maintainer still publishes or drops it in the portal.
+A trial run is an ordinary pre-release such as `v1.0.0-RC1`. The Central deployment is of type `USER_MANAGED`, so the
+maintainer publishes or drops it in the portal. The Gradle plugins are public at once, and a tag cannot be moved or
+deleted.
 
 Repository secrets, all read by `publish` only:
 

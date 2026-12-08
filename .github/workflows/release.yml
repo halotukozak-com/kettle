@@ -1,5 +1,6 @@
-# Publishes a release: Gradle libraries and plugins, the sbt and Mill plugins, the GitHub release. Starts from a `v*` tag
-# or by hand. The only job that reads a secret is `publish`, and it waits for approval of the `release` environment.
+# Publishes a release: Gradle libraries and plugins, the sbt and Mill plugins, the GitHub release. A `v*` tag releases;
+# `workflow_dispatch` on a tag runs it again. The only job that reads a secret is `publish`, and it waits for approval of
+# the `release` environment.
 name: Release
 
 on:
@@ -7,17 +8,6 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
-    inputs:
-      version:
-        description: Version to release, MAJOR.MINOR.PATCH[-prerelease], without the leading v
-        required: true
-        type: string
-      upload:
-        description: none builds and checks; central also stages on Central (drop it there); all also publishes the Gradle plugins
-        required: true
-        type: choice
-        options: [ none, central, all ]
-        default: none
 
 permissions:
   contents: read
@@ -52,15 +42,16 @@ jobs:
         id: version
         env:
           REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          INPUT_VERSION: ${{ inputs.version }}
+          TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          if [ "$REF_TYPE" = "tag" ]; then tag="$REF_NAME"; else tag="v$INPUT_VERSION"; fi
+          [ "$REF_TYPE" = tag ] || { echo "::error::run the release on a v* tag"; exit 1; }
+          tag="$TAG"
           version="$(python3 -I .github/scripts/release_version.py "$tag")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "prerelease=$(python3 -I .github/scripts/release_version.py --is-prerelease "$tag")" >> "$GITHUB_OUTPUT"
 
+      # A pre-release is a trial: it needs only to be on main. A release also needs matching docs and a green main.
       - name: Check the commit is on main and the docs pin matches
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -68,15 +59,13 @@ jobs:
         run: |
           set -euo pipefail
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_SHA is not on main"; exit 1; }
-          # The docs describe releases only, so a pre-release has no pin to match.
           if [ "$PRERELEASE" = false ]; then
             pinned="$(sed -n 's/^kettleDocsReleaseVersion=//p' gradle.properties)"
             [ "$pinned" = "$VERSION" ] || { echo "::error::kettleDocsReleaseVersion is '$pinned', the release is '$VERSION'"; exit 1; }
           fi
 
-      # A rehearsal publishes nothing, so only a run that can publish waits for a green main.
       - name: Check CI passed on this commit
-        if: github.ref_type == 'tag' || inputs.upload == 'all'
+        if: steps.version.outputs.prerelease == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -94,7 +83,6 @@ jobs:
       contents: write
     env:
       VERSION: ${{ needs.gate.outputs.version }}
-      UPLOAD: ${{ github.ref_type == 'tag' && 'all' || inputs.upload }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -177,7 +165,6 @@ jobs:
           --require-artifact kettle-sbt-plugin_2.12_1.0 --require-artifact kettle-sbt-plugin_sbt2_3
 
       - name: Upload to Maven Central
-        if: env.UPLOAD != 'none'
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SONATYPE_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SONATYPE_PASSWORD }}
@@ -186,7 +173,6 @@ jobs:
           nmcpPublishAggregationToCentralPortal
 
       - name: Publish the Gradle plugins to the plugin portal
-        if: env.UPLOAD == 'all'
         env:
           GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
           GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
@@ -195,7 +181,6 @@ jobs:
           :kettle-gradle-plugin:publishPlugins
 
       - name: Create the GitHub release
-        if: env.UPLOAD == 'all' && github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
