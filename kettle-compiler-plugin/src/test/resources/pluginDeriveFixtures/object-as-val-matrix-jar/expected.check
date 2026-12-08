@@ -18,7 +18,7 @@
 9 match: case-empty case-full 2 case-none case-some 1
 10 companion: companion false true
 10 named: fac false true
-10 bare companion: false false
+10 bare companion: true true
 11 names: kettle.sample.Marker, Marker, kettle.sample.Marker
 11 sameClass: true
 11 objectInstance: true

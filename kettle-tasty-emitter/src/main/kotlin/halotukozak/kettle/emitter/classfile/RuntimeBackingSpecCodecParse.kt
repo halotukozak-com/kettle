@@ -37,6 +37,8 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
     val objectTypeOverloads = mutableListOf<ObjectTypeOverload>()
     val varargCollisionDiagnostics = mutableListOf<String>()
     val interfaceInternalNames = mutableListOf<JvmInternalName>()
+    var owner: JvmInternalName? = null
+    val creators = mutableListOf<Descriptor>()
     var parent: JvmInternalName? = null
     var erasedCtorDescriptor: Descriptor? = null
 
@@ -59,6 +61,10 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             }
 
             line.startsWith("entry ") -> entries += NES(line.removePrefix("entry "))
+
+            line.startsWith("owner ") -> owner = JvmInternalName(line.removePrefix("owner "))
+
+            line.startsWith("creator ") -> creators += line.removePrefix("creator ").toDescriptor()
 
             line.startsWith("parent ") -> parent = JvmInternalName(line.removePrefix("parent "))
 
@@ -397,6 +403,14 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             operatorAliases = operatorAliases,
+        )
+
+        KIND_COMPANION_CREATORS -> CompanionCreators(
+            rootInternalName = requiredRoot,
+            moduleInternalName = moduleInternalName,
+            simpleName = requiredSimple,
+            ownerInternalName = requireNotNull(owner) { "kettle-backing text is missing an 'owner' line" },
+            constructorDescriptors = creators,
         )
 
         KIND_CTOR_DEFAULT_FORWARD -> CtorDefaultForward(

@@ -125,6 +125,13 @@ public object Scala3ValueClassConstructor : Scala3DefDefSynthesis
 public class Scala3CtorDefaultApply(public val forward: Scala3DefaultForward) : Scala3DefDefSynthesis
 
 /**
+ * Marks a [Scala3DefDef] as a SYNTHESIZED `apply` on the class of a Kotlin companion object whose bare owner name is
+ * a value: `Owner(...)` then resolves to this `apply`, and its runtime body allocates the owner through the
+ * constructor with the same parameter list.
+ */
+public object Scala3ConstructorApply : Scala3DefDefSynthesis
+
+/**
  * Marks a [Scala3DefDef] as a SYNTHESIZED PARTIAL-`copy` overload.
  *
  * [suppliedIndices] are the 0-indexed positions, in `Scala3ClassDef.ctorParams` order, of the constructor

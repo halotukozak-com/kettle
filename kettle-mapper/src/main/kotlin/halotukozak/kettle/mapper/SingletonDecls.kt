@@ -4,6 +4,7 @@ import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3ClassUnit
+import halotukozak.kettle.model.scala3.Scala3ConstructorApply
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3KotlinCompanion
@@ -14,6 +15,8 @@ import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.Scala3ValRole
+import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
+import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.model.scala3.namespaceHandleName
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -152,6 +155,31 @@ private fun Scala3ObjectDef.exposedTerms(
 internal class CompanionInstance(val namespace: Scala3ObjectDef, val holder: Scala3ObjectDef)
 
 /**
+ * One `apply` per constructor of [classDef], so `Owner(...)` keeps working on a value named after the owner. The
+ * constructors are the primary one and the overloads Scala sees next to it. Null when the primary constructor is not
+ * public, since the owner then keeps a module whose creator application the Scala compiler derives itself.
+ */
+internal fun constructorApplies(classDef: Scala3ClassDef, primaryIsPublic: Boolean): List<Scala3DefDef>? {
+    if (!primaryIsPublic) return null
+    val selfType = Scala3TypeRef.inPackage(
+        classDef.packageName,
+        classDef.simpleName,
+        typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name) },
+    )
+    val overloads = classDef.methods.filter { it.name.isConstructor }
+    val parameterLists = listOf(classDef.ctorParams) + overloads.map { it.params }
+    return parameterLists.map {
+        Scala3DefDef(
+            name = ScalaRuntimeMemberNames.APPLY,
+            returnType = selfType,
+            typeParams = classDef.typeParams,
+            params = it,
+            synthesis = Scala3ConstructorApply,
+        )
+    }
+}
+
+/**
  * The companion described by [members] as the class of the owner's static `Companion` field, or null when a member
  * needs something that class cannot carry: a static or field-backed member lives on the owner, not on the companion.
  */
@@ -160,13 +188,15 @@ internal fun companionInstance(
     ownerName: NonEmptyString,
     companionName: NonEmptyString,
     members: Scala3ObjectDef,
+    creators: List<Scala3DefDef> = [],
 ): CompanionInstance? {
     val ownerRef = Scala3TypeRef.inPackage(pkg, ownerName)
     val companionRef = Scala3TypeRef(null, companionName, owner = ownerRef)
     val ownerPath = JvmErasure.internalNameOf(ownerRef)
     val ownsEverything = members.methods.none { it.jvmOwnerIsStatic } &&
         members.values.none { it.jvmOwnerIsStatic || it.jvmFieldName != null }
-    if (!ownsEverything) return null
+    val clashesWithCreator = creators.isNotEmpty() && members.methods.any { it.name == ScalaRuntimeMemberNames.APPLY }
+    if (!ownsEverything || clashesWithCreator) return null
     val self = Scala3ValDef(
         companionName,
         companionRef,
@@ -180,7 +210,7 @@ internal fun companionInstance(
         kind = Scala3KotlinCompanion,
         classParent = members.classParent,
         traitParents = members.traitParents,
-        methods = members.methods,
+        methods = members.methods + creators,
         values = members.values + self,
         isAbstract = true,
         owner = ownerRef,

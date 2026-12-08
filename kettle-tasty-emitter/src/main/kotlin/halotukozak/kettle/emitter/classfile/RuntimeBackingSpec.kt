@@ -118,6 +118,17 @@ public sealed interface RuntimeBackingSpec {
         val accessors: List<Accessor> = [],
     ) : RuntimeBackingSpec
 
+    /** The `apply` members of a companion class that stands for its owner's bare name: each allocates
+     *  [ownerInternalName] through the constructor whose descriptor is one of [constructorDescriptors], and is added
+     *  to [rootInternalName], the companion's own class. Applied after every spec that adds constructors to the owner. */
+    public data class CompanionCreators(
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
+        override val simpleName: NonEmptyString,
+        val ownerInternalName: JvmInternalName,
+        val constructorDescriptors: List<Descriptor>,
+    ) : RuntimeBackingSpec
+
     /** A derived interface's concrete members, each given the `<name>$` static a Scala implementor's mixin
      *  forwarder calls. Always applied after every other spec that adds members to the same interface, so it
      *  sees the final member set. */

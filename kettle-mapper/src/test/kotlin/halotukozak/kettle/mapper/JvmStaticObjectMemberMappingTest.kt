@@ -8,8 +8,10 @@ import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KPropertyDecl
+import halotukozak.kettle.model.intermediate.KSecondaryConstructor
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
@@ -98,6 +100,8 @@ class JvmStaticObjectMemberMappingTest {
             simpleName = NES("Holder"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            secondaryConstructors = [KSecondaryConstructor(params = [])],
             nested = listOf(companion),
         )
         val file = KFileDecl(PKG, NES("Holder.kt"), classes = listOf(holder))

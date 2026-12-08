@@ -8,8 +8,10 @@ import halotukozak.kettle.model.intermediate.KInterface
 import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KSealedSubclass
+import halotukozak.kettle.model.intermediate.KSecondaryConstructor
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.scala3.Scala3Annotation
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.TermPackageArg
@@ -358,6 +360,8 @@ class SealedMappingTest {
             simpleName = NES("Foo"),
             shape = KPlainClass(),
             superClass = KTypeRef(PKG, NES("SomeBase")),
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            secondaryConstructors = [KSecondaryConstructor(params = [])],
             nested = listOf(companion),
         )
         val mapped = fileWith(PKG, foo).mapped()

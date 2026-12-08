@@ -42,6 +42,8 @@ internal companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpe
     is ObjectTypeOverloadRoot -> "object_type_overload"
 
     is InterfaceStaticForwarders -> "interface_static_forwarders"
+
+    is CompanionCreators -> "companion_creators"
 }
 
 private companion fun RuntimeBackingSpec.valueClassKindTag(spec: RuntimeBackingSpec): String = when (spec) {
@@ -70,6 +72,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         is ValueClassErasureBridge -> KIND_VALUE_CLASS_ERASURE_BRIDGE
         is ObjectTypeOverloadRoot -> KIND_OBJECT_TYPE_OVERLOAD
         is InterfaceStaticForwarders -> KIND_INTERFACE_STATIC_FORWARDERS
+        is CompanionCreators -> KIND_COMPANION_CREATORS
     }
     this += "root ${spec.rootInternalName}"
     // Written even when null -- an empty-after-prefix "module " line round-trips as null in
@@ -103,6 +106,13 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         spec.parentInternalName?.let { this += "parent $it" }
         for (iface in spec.interfaceInternalNames) {
             this += "interface $iface"
+        }
+    }
+
+    if (spec is CompanionCreators) {
+        this += "owner ${spec.ownerInternalName}"
+        for (descriptor in spec.constructorDescriptors) {
+            this += "creator $descriptor"
         }
     }
 

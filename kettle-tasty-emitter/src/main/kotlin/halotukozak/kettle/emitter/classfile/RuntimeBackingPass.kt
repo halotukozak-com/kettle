@@ -58,6 +58,7 @@ public object RuntimeBackingPass {
                     Files.deleteIfExists(sidecar)
                 }
             }
+            application.applyCompanionCreators()
             application.applyInterfaceStaticForwarders()
         } finally {
             store.flush()
@@ -84,6 +85,7 @@ public object RuntimeBackingPass {
         private val verifiedMembers = mutableListOf<String>()
         private val refusedReifiedHosts = mutableListOf<RefusedReifiedHost>()
         private val interfaceStaticForwarders = mutableListOf<RuntimeBackingSpec.InterfaceStaticForwarders>()
+        private val companionCreators = mutableListOf<RuntimeBackingSpec.CompanionCreators>()
 
         fun report() = Report(backedFiles, skippedReasons, verifiedMembers, refusedReifiedHosts)
 
@@ -113,6 +115,25 @@ public object RuntimeBackingPass {
                 is RuntimeBackingSpec.ObjectTypeOverloadRoot -> applyObjectTypeOverloadRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ModuleFacade -> applyModuleFacade(spec)
                 is RuntimeBackingSpec.InterfaceStaticForwarders -> interfaceStaticForwarders += spec
+                is RuntimeBackingSpec.CompanionCreators -> companionCreators += spec
+            }
+        }
+
+        /** After every spec that adds constructors to an owner, so each creator is checked against the final set. */
+        fun applyCompanionCreators() {
+            for (spec in companionCreators) {
+                val companionFile = rootDir.resolve(spec.rootInternalName.toString() + ".class")
+                val ownerFile = rootDir.resolve(spec.ownerInternalName.toString() + ".class")
+                val ownerBytes = ownerFile.takeIf(store::exists)?.let(store::read)
+                when (val result = CompanionCreatorsRuntimeBacking.apply(spec, store.read(companionFile), ownerBytes)) {
+                    is BackingResult.Backed -> {
+                        store.write(companionFile, result.value.rootBytes)
+                        backedFiles.add(companionFile)
+                        skippedReasons += result.value.skipped
+                    }
+
+                    is BackingResult.Skipped -> skippedReasons += result.reason
+                }
             }
         }
 

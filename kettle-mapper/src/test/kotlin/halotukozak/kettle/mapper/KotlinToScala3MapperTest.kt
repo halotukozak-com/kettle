@@ -13,6 +13,7 @@ import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KPropertyDecl
+import halotukozak.kettle.model.intermediate.KSecondaryConstructor
 import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
@@ -281,6 +282,8 @@ class KotlinToScala3MapperTest {
             simpleName = NES("Pair"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            secondaryConstructors = [KSecondaryConstructor(params = [])],
             nested = [companion],
         )
         val result = fileWith(PKG, decl).mapped()

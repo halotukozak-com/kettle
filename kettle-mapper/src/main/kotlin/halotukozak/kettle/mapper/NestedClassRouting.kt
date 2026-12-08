@@ -149,10 +149,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit>
     }
 }.orEmpty()
 
-/**
- * Whether Scala can construct this class with `Owner(...)`. That creator application needs a module `Owner` without
- * its own `apply`, so a class that can be constructed keeps a real companion module.
- */
+/** Whether Scala can construct this class, which then needs `apply` members on its companion for `Owner(...)`. */
 private val KClassDecl.isConstructible: Boolean
     get() = kind == KDeclKind.CLASS && !isAbstract &&
         (
@@ -606,7 +603,7 @@ private fun KClassDecl.withCompanionRepresentation(
     hostsNothing: Boolean,
 ): ClassWithCompanion {
     val companion = companion ?: return ClassWithCompanion(classDef, objectDef)
-    val instance = mapCompanionInstance(pkg, companion, hostsNothing)
+    val instance = mapCompanionInstance(pkg, companion, classDef, hostsNothing)
     return if (instance != null) {
         ClassWithCompanion(classDef, instance.namespace, instance.holder)
     } else {
@@ -616,23 +613,30 @@ private fun KClassDecl.withCompanionRepresentation(
 
 /**
  * The companion as its own instance, or null when this class keeps a companion module: it hosts nested declarations,
- * is a data, value or sealed class, can be constructed, or shares its name with a top-level function or property.
+ * is a data, value or sealed class, has no public primary constructor although it can be constructed, or shares its
+ * name with a top-level function or property.
  */
 context(mapper: KotlinToScala3Mapper, _: BreakContext)
 private fun KClassDecl.mapCompanionInstance(
     pkg: NonEmptyString?,
     companion: KClassDecl,
+    classDef: Scala3ClassDef,
     hostsNothing: Boolean,
 ): CompanionInstance? {
-    val keepsModule = isData || isValueClass || isSealed || isConstructible || !hostsNothing ||
-        fullName in mapper.topLevelMemberNames
+    val keepsModule = isData || isValueClass || isSealed || !hostsNothing || fullName in mapper.topLevelMemberNames
     if (keepsModule) return null
+    val creators = if (isConstructible) {
+        constructorApplies(classDef, primaryConstructorVisibility == KVisibility.PUBLIC) ?: return null
+    } else {
+        []
+    }
     val companionName = NES(companion.simpleName.toString().substringAfterLast('.'))
     return companionInstance(
         pkg,
         simpleName,
         companionName,
         mapObjectDef(pkg, simpleName, companion, isSynthetic = false).nn(),
+        creators,
     )
 }
 

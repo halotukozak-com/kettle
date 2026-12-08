@@ -11,6 +11,8 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.EnumClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ModuleFacade
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.PlainAccessors
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
+import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3ConstructorApply
 import halotukozak.kettle.model.scala3.Scala3CopyOverload
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
@@ -156,11 +158,16 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
 
                 // The companion's instance is the owner's static `Companion` field, not an `INSTANCE` of its own.
                 cls.isKotlinCompanion -> {
-                    listOfNotNull(
-                        cls.owner?.let {
-                            kotlinObjectSpec(nestedRootInternalName, cls, JvmDescriptors.internalNameOf(it))
-                        },
-                    )
+                    val owner = cls.owner
+                    if (owner == null) {
+                        []
+                    } else {
+                        val ownerInternalName = JvmDescriptors.internalNameOf(owner)
+                        listOfNotNull(
+                            kotlinObjectSpec(nestedRootInternalName, cls, ownerInternalName),
+                            companionCreatorsSpec(nestedRootInternalName, ownerInternalName, cls),
+                        )
+                    }
                 }
 
                 cls.isEnum -> {
@@ -231,4 +238,22 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
             if (nestedCompanion != null) callRecursive(NestedWalk(nestedCompanion, cls.owner, null, out))
         }
         standaloneNestedModuleSpecsForFunction.callRecursive(walk)
+    }
+
+private fun companionCreatorsSpec(
+    rootInternalName: JvmInternalName,
+    ownerInternalName: JvmInternalName,
+    companionClass: Scala3ClassDef,
+): RuntimeBackingSpec? = companionClass.methods
+    .filter { it.synthesis is Scala3ConstructorApply }
+    .map { JvmDescriptors.methodDescriptor(it.params.map { param -> param.type }, Scala3TypeRef.UNIT) }
+    .takeIf { it.isNotEmpty() }
+    ?.let {
+        RuntimeBackingSpec.CompanionCreators(
+            rootInternalName = rootInternalName,
+            moduleInternalName = null,
+            simpleName = companionClass.simpleName,
+            ownerInternalName = ownerInternalName,
+            constructorDescriptors = it,
+        )
     }
