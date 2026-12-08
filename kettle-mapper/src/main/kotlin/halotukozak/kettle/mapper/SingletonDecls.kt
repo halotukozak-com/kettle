@@ -5,6 +5,7 @@ import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3ClassUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3KotlinObject
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3ObjectUnit
@@ -38,9 +39,11 @@ internal fun singletonDecls(
     selfRef: Scala3TypeRef,
     owner: Scala3TypeRef?,
 ): SingletonDecls {
-    // A `@JvmStatic` member leaves no room for an instance method of the same signature on the real class.
+    // A `@JvmStatic` member, and each reduced-arity overload `@JvmOverloads` gave it, leaves no room for an instance
+    // method of the same signature on the real class.
     val methods = members.methods.map {
-        if (it.jvmOwnerIsStatic && it.synthesis == null && it.targetName == null) {
+        val renamable = it.synthesis == null || it.synthesis is Scala3DefaultForward
+        if (it.jvmOwnerIsStatic && renamable && it.targetName == null) {
             it.copy(targetName = NES("${it.name}\$static"))
         } else {
             it

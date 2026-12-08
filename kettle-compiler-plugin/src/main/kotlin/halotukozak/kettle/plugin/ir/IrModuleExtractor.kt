@@ -590,11 +590,12 @@ internal class IrModuleExtractor {
             // Pre-JVM-lowering IR names a getter `<get-x>`; the real compiled name follows kotlinc's
             // own getX/isX convention (JvmAbi.getterName), not the IR symbol's raw name. A `const val`
             // compiles to a public static field and no getter at all, which the metadata front end reports
-            // as the field name with no getter name, so the IR route reports the same.
-            jvmGetterName = ifOrNull(!property.isConst) {
+            // as the field name with no getter name, so the IR route reports the same. A `@JvmField` property has no
+            // accessors either.
+            jvmGetterName = ifOrNull(!property.isConst && !property.isJvmField()) {
                 property.getter?.let { JvmAbi.getterName(property.name.asString()) }?.toNonEmpty()
             },
-            jvmFieldName = ifOrNull(property.isConst) { NES(property.name.asString()) },
+            jvmFieldName = ifOrNull(property.isConst || property.isJvmField()) { NES(property.name.asString()) },
             isOverride = property.getter
                 ?.overriddenSymbols
                 .orEmpty()
@@ -616,6 +617,11 @@ internal class IrModuleExtractor {
     private fun IrProperty.hasExtensionReceiver(): Boolean = (getter ?: setter)?.extensionReceiver != null
 
     private val IrClass.isPlainObject: Boolean get() = kind == ClassKind.OBJECT && !isCompanion
+
+    /** True when [this] property, or its backing field, carries `@kotlin.jvm.JvmField`. */
+    private fun IrProperty.isJvmField(): Boolean = (annotations + backingField?.annotations.orEmpty()).any {
+        it.type.classFqName?.asString() == "kotlin.jvm.JvmField"
+    }
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
     private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic || getter?.hasJvmStatic == true

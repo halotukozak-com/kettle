@@ -16,6 +16,7 @@ import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
@@ -135,5 +136,25 @@ class JvmStaticObjectMemberMappingTest {
             .filter { it.name == NES("get") }
         methods.size shouldBeGreaterThanOrEqual 2
         methods.forAll { it.jvmOwnerIsStatic.shouldBeTrue() }
+    }
+
+    @Test
+    fun `every static method of an object, reduced-arity overloads included, gets a name that cannot meet Kotlin's static one`() {
+        val get = KFunctionDecl(
+            name = NES("get"),
+            returnType = KTypeRef.ANY,
+            valueParameters = [
+                KValueParam(NES("clazz"), KTypeRef.ANY),
+                KValueParam(NES("qualifier"), KTypeRef.ANY.copy(isNullable = true), hasDefault = true),
+            ],
+            jvmOwnerInternalName = JvmInternalName("kettle/jvmstatic/Registry"),
+            hasDispatchableTwin = false,
+        )
+        val registry = KClassDecl(packageName = PKG, simpleName = NES("Registry"), shape = KObject(), functions = [get])
+        val result = KModule([KFileDecl(PKG, NES("Registry.kt"), classes = [registry])]).mapped()
+
+        val methods = result.objectClass().methods.filter { it.name == NES("get") }
+        methods.size shouldBeGreaterThanOrEqual 2
+        methods.forAll { it.targetName shouldEqual NES("get\$static") }
     }
 }

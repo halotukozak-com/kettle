@@ -238,6 +238,8 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
     // versions).
     val setterForwarders = objectDef.values.mapNullable { value ->
         assume(value.isMutable && value.directBridgeUnderlying == null)
+        // A getter-less `@JvmField var` has no Kotlin setter either; fieldSetters below writes its field.
+        assume(value.jvmGetterName != null || value.jvmFieldName == null)
         val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
         val descriptor = catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT) }.nn()
         Forwarder(
@@ -273,6 +275,20 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             descriptor = descriptor,
             fieldOwnerInternalName = hoistedOwner ?: host,
             fieldName = value.jvmFieldName.nn(),
+        )
+    }
+    // The assignment of a mutable `@JvmField`: the Scala setter writes the same static field.
+    val fieldSetters = objectDef.values.mapNullable { value ->
+        assume(value.jvmGetterName == null && value.isMutable)
+        assumeNotNull(value.jvmFieldName)
+        val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
+        val descriptor = catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT) }.nn()
+        FieldForwarder(
+            name = scalaJvmName(NES("${value.name}_=")),
+            descriptor = descriptor,
+            fieldOwnerInternalName = companionOuterInternalName ?: host,
+            fieldName = value.jvmFieldName.nn(),
+            isSetter = true,
         )
     }
     // One DefaultForwarder per trailing-default-suffix overload
@@ -422,7 +438,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         forwarders = collisionsResolved.forwarders,
         defaultForwarders = defaultForwarders,
         operatorAliases = operatorAliases,
-        fieldForwarders = fieldForwarders,
+        fieldForwarders = fieldForwarders + fieldSetters,
         varargCollisionDiagnostics = collisionsResolved.varargCollisionDiagnostics,
         suspendForwarders = suspendForwarders,
         directBoxBridges = directBoxBridges + getterBridges + setterBridges,

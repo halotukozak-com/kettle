@@ -145,7 +145,7 @@ internal fun buildDefaultForwarder(
                 }
             )
         DefaultForwarder(
-            name = scalaJvmName(def.name),
+            name = scalaJvmName(def.targetName ?: def.name),
             descriptor = descriptor,
             hostInternalName = host,
             defaultMethodDescriptor = defaultMethodDescriptor.toDescriptor(),

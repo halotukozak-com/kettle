@@ -11,7 +11,7 @@
 9 vararg: 6
 9 val: lbl
 9 var: 9 9
-9 jvmfield: THREW java.lang.NoSuchMethodError: 'void kettle.sample.Members.field_$eq(int)'
+9 jvmfield: 4
 9 const: 42
 9 jvmstatic: static
 9 type: 11

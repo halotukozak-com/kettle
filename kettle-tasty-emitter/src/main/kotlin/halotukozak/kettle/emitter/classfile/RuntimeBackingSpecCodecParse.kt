@@ -282,12 +282,15 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
 
             line.startsWith("fieldforwarder ") -> {
                 val parts = line.removePrefix("fieldforwarder ").split(" ")
-                require(parts.size == 4) { "malformed fieldforwarder line '$line'" }
+                require(parts.size == 4 || (parts.size == 5 && parts[4] == "setter")) {
+                    "malformed fieldforwarder line '$line'"
+                }
                 fieldForwarders += FieldForwarder(
                     name = NES(parts[0]),
                     descriptor = parts[1].toDescriptor(),
                     fieldOwnerInternalName = JvmInternalName(parts[2]),
                     fieldName = NES(parts[3]),
+                    isSetter = parts.size == 5,
                 )
             }
 

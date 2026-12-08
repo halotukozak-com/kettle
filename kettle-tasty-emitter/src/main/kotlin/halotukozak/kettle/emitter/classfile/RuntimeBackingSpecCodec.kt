@@ -132,8 +132,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     }
     // One line per getter-less, @JvmField-hoisted companion val -- no companion/mangled
     // suffix needed, since fieldOwnerInternalName already carries the resolved outer-vs-host rule.
-    for ((name, descriptor, fieldOwnerInternalName, fieldName) in facade?.fieldForwarders.orEmpty()) {
-        this += "fieldforwarder $name $descriptor $fieldOwnerInternalName $fieldName"
+    for ((name, descriptor, fieldOwnerInternalName, fieldName, isSetter) in facade?.fieldForwarders.orEmpty()) {
+        this += "fieldforwarder $name $descriptor $fieldOwnerInternalName $fieldName" + if (isSetter) " setter" else ""
     }
     // One line per trailing-default-suffix overload (default-value half). Descriptors
     // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never

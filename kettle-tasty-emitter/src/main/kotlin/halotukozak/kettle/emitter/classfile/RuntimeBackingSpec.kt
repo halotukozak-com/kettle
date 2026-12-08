@@ -647,9 +647,18 @@ public sealed interface RuntimeBackingSpec {
         val fieldOwnerInternalName: JvmInternalName,
         /** The real field name ([halotukozak.kettle.model.scala3.Scala3ValDef.jvmFieldName]). */
         val fieldName: NonEmptyString,
+        /** True for the assignment of a mutable `@JvmField`: the method takes the value and writes the field. */
+        val isSetter: Boolean = false,
     ) {
-        /** The field's own descriptor -- always [descriptor]'s return type. */
-        val fieldDescriptor: Descriptor get() = Descriptor(descriptor.toString().substringAfter(')'))
+        /** The field's own descriptor: [descriptor]'s return type, or for a setter its one parameter. */
+        val fieldDescriptor: Descriptor
+            get() = Descriptor(
+                if (isSetter) {
+                    descriptor.toString().substringAfter('(').substringBefore(')')
+                } else {
+                    descriptor.toString().substringAfter(')')
+                },
+            )
     }
 
     companion {
