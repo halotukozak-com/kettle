@@ -44,6 +44,16 @@ Refused:
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Unsigned values cannot be written as literals in Scala; use `toUInt`.
 
+## Object and companion shapes
+
+A Kotlin `object` is its own class plus one stable value, so `Foo === Foo` holds from both languages. These corners differ:
+
+- A member with the same name as a nested class or object of the same `object` (`fun Name(...)` next to `data class Name`): the member is the one `Registry.Name(...)` selects. The nested type stays usable as `new Registry.Name(...)` and in type positions, but its companion or object value, and so a `case Registry.Name(v)` pattern, is not reachable.
+- A `typealias` nested in an `object` is not exposed; members that mention it are typed with the aliased type.
+- A companion of an `enum class`: its members compile but fail at run time with `NoSuchMethodError`, and the bare enum name is not the companion instance.
+- A companion that declares `@JvmStatic`, `const` or `@JvmField` members, or a class that hosts nested declarations, data, value and sealed classes: the bare owner name is a Scala companion module, not Kotlin's own companion instance.
+- A class with a `private` primary constructor cannot be created or extended from Scala. A public secondary constructor derives only when it has a defaulted parameter, as in the secondary-constructor rule below.
+
 ## Default argument
 
 Defaults work for functions, methods and constructors. Two cases give no shorter overload:
