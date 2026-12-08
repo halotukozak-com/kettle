@@ -1,0 +1,200 @@
+# Publishes a release: Gradle libraries and plugins, the sbt and Mill plugins, the GitHub release. Starts from a `v*` tag
+# or by hand. The only job that reads a secret is `publish`, and it waits for approval of the `release` environment.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, MAJOR.MINOR.PATCH[-prerelease], without the leading v
+        required: true
+        type: string
+      upload:
+        description: Upload to Maven Central and the Gradle plugin portal; off builds and checks only
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
+  # The sbt and Mill daemons resolve through coursier; Maven Central answers shared addresses with HTTP 429.
+  COURSIER_REPOSITORIES: ivy2Local|https://cache-redirector.jetbrains.com/maven-central
+
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve the version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_TYPE" = "tag" ]; then version="${REF_NAME#v}"; else version="$INPUT_VERSION"; fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$version' is not MAJOR.MINOR.PATCH[-prerelease]"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check the commit is on main and the docs pin matches
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_SHA is not on main"; exit 1; }
+          pinned="$(sed -n 's/^kettleDocsReleaseVersion=//p' gradle.properties)"
+          [ "$pinned" = "$VERSION" ] || { echo "::error::kettleDocsReleaseVersion is '$pinned', the release is '$VERSION'"; exit 1; }
+
+      - name: Check CI passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          passed="$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)"
+          [ "$passed" -ge 1 ] || { echo "::error::no successful ci.yml run for $GITHUB_SHA"; exit 1; }
+
+  publish:
+    name: publish
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.gate.outputs.version }}
+      UPLOAD: ${{ github.ref_type == 'tag' || inputs.upload }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          cache-read-only: true
+
+      - name: Set up sbt
+        uses: sbt/setup-sbt@20cf087132cf939c160f0e53f87ba33634003e3e # v1
+
+      - name: Set up the Mill launcher
+        run: |
+          set -euo pipefail
+          seed="$RUNNER_TEMP/mill-seed"
+          python3 -I .github/scripts/prefetch_pins.py fetch \
+            --manifest .github/tool-pins/mill-dist.tsv \
+            --base https://repo1.maven.org/maven2 \
+            --dest "$seed" \
+            --arch "$RUNNER_ARCH"
+          dist="$seed/com/lihaoyi/mill-dist/1.1.10"
+          mkdir -p "$RUNNER_TEMP/mill-download"
+          cp "$dist/mill-dist-1.1.10.exe" "$RUNNER_TEMP/mill-download/1.1.10"
+          chmod +x "$dist/mill-dist-1.1.10-mill.sh" "$RUNNER_TEMP/mill-download/1.1.10"
+          {
+            echo "MILL_LAUNCHER=$dist/mill-dist-1.1.10-mill.sh"
+            echo "MILL_FINAL_DOWNLOAD_FOLDER=$RUNNER_TEMP/mill-download"
+          } >> "$GITHUB_ENV"
+
+      - name: Import the signing key
+        env:
+          PGP_PRIVATE_KEY: ${{ secrets.PGP_PRIVATE_KEY }}
+          PGP_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          [ -n "$PGP_PRIVATE_KEY" ] || { echo "::error::secret PGP_PRIVATE_KEY is empty"; exit 1; }
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$PGP_PRIVATE_KEY" | gpg --batch --import
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          # The Gradle, sbt and Mill builds read the key and the passphrase from these two variables.
+          delimiter="KETTLE_EOF_$(openssl rand -hex 8)"
+          {
+            echo "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword=$PGP_PASSPHRASE"
+            echo "ORG_GRADLE_PROJECT_signingInMemoryKey<<$delimiter"
+            printf '%s\n' "$PGP_PRIVATE_KEY"
+            echo "$delimiter"
+          } >> "$GITHUB_ENV"
+
+      - name: Publish the Gradle artifacts to the staging repository
+        run: |
+          set -euo pipefail
+          tasks=()
+          for module in model util mapper tasty-emitter compiler-plugin gradle-plugin consumer metadata-frontend consumer-support runtime runtime-reflect; do
+            tasks+=(":kettle-$module:publishAllPublicationsToKettleTestRepoRepository")
+          done
+          ./gradlew --no-daemon --console=plain "-PreleaseVersion=$VERSION" "${tasks[@]}"
+
+      - name: Publish the sbt and Mill plugins into the same repository
+        run: |
+          set -euo pipefail
+          (cd kettle-sbt-plugin && sbt "-DreleaseVersion=$VERSION" publish)
+          sbt2_home="$(mktemp -d /tmp/sbt2.XXXXXX)"
+          (cd kettle-sbt-plugin && SBT_GLOBAL_SERVER_DIR="$sbt2_home/srv" sbt -Dsbt.version=2.0.4 \
+            "-Dsbt.global.base=$sbt2_home/g" "-DreleaseVersion=$VERSION" publish)
+          (cd kettle-mill-plugin && "$MILL_LAUNCHER" --no-daemon "-DreleaseVersion=$VERSION" publishM2Local --m2RepoPath ../build/kettle-test-repo)
+
+      - name: Check the published tree
+        run: >-
+          python3 -I .github/scripts/check_publication.py --repo build/kettle-test-repo --group com.halotukozak
+          --require-signatures --verify-gpg
+          --require-artifact kettle-sbt-plugin_2.12_1.0 --require-artifact kettle-sbt-plugin_sbt2_3
+
+      - name: Upload to Maven Central
+        if: env.UPLOAD == 'true'
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SONATYPE_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SONATYPE_PASSWORD }}
+        run: >-
+          ./gradlew --no-daemon --console=plain "-PreleaseVersion=$VERSION" -Pkettle.publish.remote=true
+          nmcpPublishAggregationToCentralPortal
+
+      - name: Publish the Gradle plugins to the plugin portal
+        if: env.UPLOAD == 'true'
+        env:
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+        run: >-
+          ./gradlew --no-daemon --console=plain "-PreleaseVersion=$VERSION" -Pkettle.publish.remote=true
+          :kettle-gradle-plugin:publishPlugins
+
+      - name: Create the GitHub release
+        if: env.UPLOAD == 'true' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          flags=()
+          case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$TAG" --verify-tag --title "Kettle $VERSION" --generate-notes "${flags[@]}"
