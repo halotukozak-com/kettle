@@ -6,16 +6,22 @@ can also be made by hand.
 
 ## The release workflow
 
-It starts when a `v*` tag is pushed, or by hand with `gh workflow run release.yml -f version=<version> -f upload=<bool>`.
+It starts when a `v*` tag is pushed, or by hand with `gh workflow run release.yml -f version=<version> -f upload=<none|central|all>`.
 
 | Job       | What it does |
 |-----------|--------------|
-| `gate`    | Takes the version from the tag (or the `version` input) and requires `MAJOR.MINOR.PATCH[-prerelease]`. The commit must be on `main`, `kettleDocsReleaseVersion` must equal the version, and `ci.yml` must have a successful run on that commit. Reads no secret. |
+| `gate`    | Takes the version from the tag (or the `version` input) and requires `MAJOR.MINOR.PATCH[-prerelease]`. The commit must be on `main`, `kettleDocsReleaseVersion` must equal the version unless it is a pre-release, and `ci.yml` must have a successful run on that commit. Reads no secret. |
 | `publish` | Waits for approval of the `release` environment, then runs the commands in "Command order", uploads, and creates the GitHub release with generated notes (marked pre-release when the version has a suffix). The only job that reads a secret. |
 
-A tag push always uploads. A manual run uploads only with `upload=true`; with `upload=false` it builds, signs and checks
-everything and stops before the two uploads, which rehearses a release with the real key. The Central deployment is of
-type `USER_MANAGED`, so the maintainer still publishes it in the portal.
+A tag push uploads everything. A manual run does what `upload` says:
+
+| `upload`  | Effect |
+|-----------|--------|
+| `none`    | Builds, signs and checks, then stops. |
+| `central` | Also stages the bundle on Central. The rehearsal: run it with a pre-release such as `1.0.0-rc.1` and drop the deployment in the portal. |
+| `all`     | Also publishes the Gradle plugins, which the plugin portal does at once. |
+
+The Central deployment is of type `USER_MANAGED`, so the maintainer still publishes or drops it in the portal.
 
 Repository secrets, all read by `publish` only:
 
