@@ -1,4 +1,5 @@
 import re
+import re
 import unittest
 from pathlib import Path
 
@@ -43,8 +44,13 @@ class DraftPullRequestSkip(unittest.TestCase):
     def test_pull_request_trigger_includes_ready_for_review(self):
         self.assertRegex(
             self.text,
-            r"(?m)^  pull_request:\n    types: \[ opened, synchronize, reopened, ready_for_review \]\n    paths:",
+            r"(?m)^  pull_request:\n(    #.*\n)*    types: \[ opened, synchronize, reopened, ready_for_review \]$",
         )
+
+    def test_required_check_waits_for_every_other_job(self):
+        jobs = re.findall(r"(?m)^  ([\w-]+):$", self.text.split("\njobs:\n", 1)[1])
+        needs = re.search(r"needs: \[ (.*) \]", job_block(self.text, "ci")).group(1).split(", ")
+        self.assertEqual([job for job in jobs if job != "ci"], needs)
 
     def test_root_jobs_skip_draft_pull_requests(self):
         for name in ["matrix", "lint", "detekt"]:
