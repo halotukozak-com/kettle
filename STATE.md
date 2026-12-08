@@ -30,8 +30,8 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 Updated 2026-12-08.
 
-- **Public release:** the repository is public, the site is live at kettle.halotukozak.com, `v1.0.0-RC1` is on Maven Central. `release.yml` publishes on a `v*` tag after approval of the `release` environment; the Central deployment is AUTOMATIC. The first publication of the two Gradle plugin ids waits for approval by Gradle engineers. No `v1.0.0` tag yet.
-- **v0.28:** Phases 195, 196 and 197 verified and ticked. Phase 198 waits for the Gradle approval; PUBLISH-04 stays open until then.
+- **Public release:** the repository is public, the site is live at kettle.halotukozak.com, `v1.0.0-RC1` is on Maven Central. `release.yml` publishes on a `v*` tag after approval of the `release` environment; the Central deployment is AUTOMATIC. Both Gradle plugin ids are approved and resolve from the plugin portal at `1.0.0-RC1` (checked 2026-12-08). No `v1.0.0` tag yet.
+- **v0.28:** Phases 195, 196 and 197 verified and ticked. The Gradle approval has arrived; PUBLISH-04 stays open until the rehearsal and runbook are verified.
 - **v0.31:** closed PARTIAL 2026-12-08 (SITE-05 and SITE-06 open).
 - **v0.32:** Phase 207 ticked. Verified PARTIAL on 2026-12-08: 206, 208, 209, 214 (see each `*-VERIFICATION.md`); no ARROW requirement is ticked beyond ARROW-01 and ARROW-03. Phases 210, 211, 213 and 215 have no plans. Phase 243 (OBJECT-INSTANCE-01, design B chosen 2026-12-08) has 5 plans; plan 01 is done on a local branch, plan 02 is running.
 - **v0.34:** Phase 222 NOT VERIFIED, its work is in draft PR #137 and not on main. Scope of v0.34, v0.35, v0.36 and v0.37 is not approved.
@@ -64,7 +64,7 @@ rename, single force-push, needs explicit user consent); real ktlint wiring; IDE
 
 ## Session Continuity
 
-Last session: 2026-12-08. Resume by checking the plan 243-02 executor result on branch `feat/kotlin-object-instance`, then plan 243-03. Open: Gradle approval of the plugin ids, the scope decision for v0.34-v0.37, and the 243-01 SUMMARY self-check (file is uncommitted).
+Last session: 2026-12-08. Resume by checking the plan 243-02 executor result on branch `feat/kotlin-object-instance`, then plan 243-03. Open: the scope decision for v0.34-v0.37, and the 243-01 SUMMARY self-check (file is uncommitted).
 
 ### Roadmap Evolution
 
