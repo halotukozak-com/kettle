@@ -15,9 +15,9 @@ runs it again on the same tag.
 | `gate`    | Takes the version from the tag, `vMAJOR.MINOR.PATCH[-prerelease]`. The commit must be on `main`. Without a suffix, `kettleDocsReleaseVersion` must also equal the version and `ci.yml` must have a successful run on that commit. Reads no secret. |
 | `publish` | Waits for approval of the `release` environment, then runs the commands in "Command order", uploads to Central and the Gradle plugin portal, and creates the GitHub release with generated notes (marked pre-release when the version has a suffix). The only job that reads a secret. |
 
-A trial run is an ordinary pre-release such as `v1.0.0-RC1`. The Central deployment is of type `USER_MANAGED`, so the
-maintainer publishes or drops it in the portal. The Gradle plugins are public at once, and a tag cannot be moved or
-deleted.
+A trial run is an ordinary pre-release such as `v1.0.0-RC1`. The Central deployment is of type `AUTOMATIC`: once the
+portal validates it, it is public, and Central keeps every version for good. The first publication of each Gradle plugin
+id is approved by Gradle engineers by hand, which takes days. A tag cannot be moved or deleted.
 
 Repository secrets, all read by `publish` only:
 
@@ -101,8 +101,7 @@ An upload runs only when all three hold; otherwise the task is skipped and print
 | Gradle plugin portal  | `gradle.publish.key`, `gradle.publish.secret` (`GRADLE_PUBLISH_KEY`, `GRADLE_PUBLISH_SECRET`) | `:kettle-gradle-plugin:publishPlugins` |
 
 The Central upload goes through [nmcp](https://github.com/GradleUp/nmcp). It bundles every Gradle publication plus the
-sbt and Mill release directories into one deployment of type `USER_MANAGED`: the portal validates it, and the
-maintainer publishes or drops it in the portal. `:kettle-gradle-plugin:publishPlugins --validate-only` uploads nothing
+sbt and Mill release directories into one deployment of type `AUTOMATIC`: the portal validates it and publishes it. `:kettle-gradle-plugin:publishPlugins --validate-only` uploads nothing
 and needs no flag, but it does contact the portal and so needs the real key and secret.
 
 ## Publication checks
@@ -144,5 +143,5 @@ self-bootstrapping Mill 1.1.10, pinned in `.github/tool-pins/mill-dist.tsv`.
    equal it; update those snippets and run `npm test` in `site/`.
 3. Merge to `main` with CI and the publishing dry run green.
 4. Push the tag `v<version>` on that commit and approve the `release` environment. The workflow uploads to Central and
-   the plugin portal and creates the GitHub release; publish the validated deployment in the Central Publisher Portal.
+   the plugin portal and creates the GitHub release.
 5. Publish the docs site (build it in `site/` with `npm run build`), so the docs and the release appear together.

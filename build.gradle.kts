@@ -174,7 +174,8 @@ subprojects {
 }
 
 // A release build gathers every publication above into one Central Publisher Portal bundle. The upload stays
-// USER_MANAGED (validated, then published by hand in the portal) and runs only with the remote flag and credentials.
+// AUTOMATIC (the portal publishes it once it validates, as in the other repositories) and runs only with the remote flag
+// and credentials.
 if (releaseVersion != null) {
     apply(plugin = "com.gradleup.nmcp.aggregation")
     // Without this the nmcp-tasks classpath is not found on a clean machine, where no mirror init script adds Maven Central.
@@ -187,7 +188,7 @@ if (releaseVersion != null) {
             // failing the whole task graph.
             username = mavenCentralUsername.orEmpty()
             password = mavenCentralPassword.orEmpty()
-            publishingType = "USER_MANAGED"
+            publishingType = "AUTOMATIC"
         }
     }
     dependencies {
