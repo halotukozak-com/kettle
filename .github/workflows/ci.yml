@@ -14,11 +14,8 @@ on:
       - 'README.md'
   # Draft pull requests run nothing: the root jobs skip them, and every other job depends on matrix. ready_for_review starts the run.
   pull_request:
+    # No path filter: the `ci` job is a required check, and a pull request that skips the workflow could never report it.
     types: [ opened, synchronize, reopened, ready_for_review ]
-    paths:
-      - '**'
-      - '!**.md'
-      - 'docs/COMPATIBILITY.md'
   # Scheduled and manual runs take no path filter and run every job on every Scala leg.
   schedule:
     - cron: '17 3 * * *'
@@ -619,3 +616,17 @@ jobs:
           set -euo pipefail
           ( cd examples/feature-showcase/kotlin-lib && ./gradlew publishIvyPublicationToIvyLocalRepository )
           scala-cli run examples/feature-showcase/scala-consumer/Main.scala --scala ${{ matrix.scala3-version }}
+
+  # The one check branch protection requires. It stays stable when job names carry a new Scala or Kotlin version.
+  ci:
+    name: ci
+    needs: [ matrix, lint, detekt, build, test-kt, test-plugin, test-rest, test-gradle-plugin, test-launchers, showcase ]
+    if: ${{ always() && github.event.pull_request.draft != true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require that no job failed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case "$RESULTS" in *failure*|*cancelled*) exit 1 ;; esac
