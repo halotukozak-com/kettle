@@ -30,7 +30,7 @@ object Nada : Opt<Nothing>()
 data class Some<out T>(val value: T) : Opt<T>()
 
 fun <A> fold(o: Opt<A>): String = when (o) {
-    Nada -> "none"
+    is Nada -> "none"
     is Some -> "some ${o.value}"
 }
 

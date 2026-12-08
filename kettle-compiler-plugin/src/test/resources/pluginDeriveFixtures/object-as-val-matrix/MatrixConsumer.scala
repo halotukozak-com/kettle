@@ -9,7 +9,9 @@ class ScalaSource extends Source:
 object MatrixConsumer:
   private def row(name: String)(value: => Any): Unit =
     try println(s"$name: $value")
-    catch case e: Throwable => println(s"$name: THREW $e")
+    catch
+      case e: Exception => println(s"$name: THREW $e")
+      case e: LinkageError => println(s"$name: THREW $e")
 
   private def maybe(m: Maybe): String = m match
     case Maybe.Empty => "case-empty"
