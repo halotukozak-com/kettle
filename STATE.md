@@ -28,12 +28,12 @@ directly from Kettle-generated TASTY, no Java-interop fallback needed.
 
 ## Current Position
 
-Updated 2026-12-08.
+Updated 2026-12-09.
 
-- **Public release:** the repository is public, the site is live at kettle.halotukozak.com, `v1.0.0-RC1` is on Maven Central. `release.yml` publishes on a `v*` tag after approval of the `release` environment; the Central deployment is AUTOMATIC. Both Gradle plugin ids are approved and resolve from the plugin portal at `1.0.0-RC1` (checked 2026-12-08). No `v1.0.0` tag yet.
+- **Public release:** the repository is public, the site is live at kettle.halotukozak.com, `v1.0.0-RC1` is on Maven Central. `release.yml` publishes on a `v*` tag after approval of the `release` environment; the Central deployment is AUTOMATIC. `v1.0.0-RC2` ran the whole workflow on 2026-12-09. The Gradle plugins are NOT yet on the plugin portal: the plugin page returns "not found" and RC1 was submitted for approval by Gradle (the earlier `resolves at plugins.gradle.org/m2` check only followed a redirect to Maven Central); the `gradle-verification` TXT record is on halotukozak.com. No `v1.0.0` tag yet.
 - **v0.28:** Phases 195, 196 and 197 verified and ticked. The Gradle approval has arrived; PUBLISH-04 stays open until the rehearsal and runbook are verified.
 - **v0.31:** closed PARTIAL 2026-12-08 (SITE-05 and SITE-06 open).
-- **v0.32:** Phase 207 ticked. Verified PARTIAL on 2026-12-08: 206, 208, 209, 214 (see each `*-VERIFICATION.md`); no ARROW requirement is ticked beyond ARROW-01 and ARROW-03. Phases 210, 211, 213 and 215 have no plans. Phase 243 (OBJECT-INSTANCE-01, design B chosen 2026-12-08) has 5 plans; plan 01 is done on a local branch, plan 02 is running.
+- **v0.32:** Phase 207 ticked. Verified PARTIAL on 2026-12-08: 206, 208, 209, 214 (see each `*-VERIFICATION.md`); no ARROW requirement is ticked beyond ARROW-01 and ARROW-03. Phases 210, 211, 213 and 215 have no plans. Phases 243 (OBJECT-INSTANCE-01, PR #402) and 208 (plan 208-04, PR #407) are closed 2026-12-09, with ARROW-04 and OBJ-01..04 ticked. The `@Serializable object` proof is PR #405.
 - **v0.34:** Phase 222 NOT VERIFIED, its work is in draft PR #137 and not on main. Scope of v0.34, v0.35, v0.36 and v0.37 is not approved.
 - **v0.29:** Phase 152 PARTIAL (only the push deferral stands).
 - Main is protected by the required check `ci`; CI runs on GitHub-hosted runners only.

@@ -700,7 +700,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 205: ARROW-MEASURE-01** (v0.32) — extend the census to every `io.arrow-kt` module from Maven metadata.
 - [ ] **Phase 206: ARROW-MEASURE-02** (v0.32) — scalac over the whole derived surface, JVM smoke per module, Gradle/sbt/Mill on Arrow, dashboard JSON as ratchet source. PARTIAL 2026-12-08: surface references, three lanes and a CI-readable ratchet missing (206-VERIFICATION.md).
 - [x] **Phase 207: ARROW-VALUE-01** (v0.32) — value class in direct position (existing plans 151-62, 151-64).
-- [ ] **Phase 208: ARROW-DEFAULT-01** (v0.32) — default-argument JVM-signature collision; plans 208-01..04 (the old plan 151-34 is stale, its default-getter mechanism was proven impossible). PARTIAL 2026-12-08: plan 208-04 not executed (208-VERIFICATION.md).
+- [x] **Phase 208: ARROW-DEFAULT-01** (v0.32) — default-argument JVM-signature collision; plans 208-01..04 (the old plan 151-34 is stale, its default-getter mechanism was proven impossible). Closed 2026-12-09: plan 208-04 executed (PR #407): `default argument` is 0 in every lane on three Scala legs, and 504 of 520 real-jar entries are byte-identical to the pre-fix derivation (208-04-SUMMARY.md).
 - [ ] **Phase 209: ARROW-REIFIED-01** (v0.32) — reified type parameters (existing plans 151-65..69, PR #79). PARTIAL 2026-12-08: three refusals remain, plans 05 and 06 not executed (209-VERIFICATION.md).
 - [ ] **Phase 210: ARROW-ANNOT-01** (v0.32) — Kotlin annotation classes (no plan yet, design first).
 - [ ] **Phase 211: ARROW-CTOR-01** (v0.32) — non-public value-class constructor (151-63, decided 2026-11-15: `private[pkg]`; depends on 207).
@@ -727,7 +727,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [ ] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker.
 - [x] **Phase 236: ARROW-OBJECT-TYPE-01** (v0.32) — Kotlin object used as a type: extension functions and members on objects derive and are callable (user decision 2026-11-20; the refusal PR #251 was closed).
 - [ ] **Phase 242: PARITY-01** (v0.32) — plugin mode and jar mode derive the same surface: `@JvmName` accessors and renamed overloads, `T` inside type arguments, suspend function-typed parameters, delegation and `@JvmStatic` twins, `when` switch heuristic, marker-holding object expressions and suspend lambdas, cross-module reified callees; plan in `phases/242-plugin-jar-parity/242-PLAN.md` (user decision 2026-11-25).
-- [ ] **Phase 243: OBJECT-INSTANCE-01** (v0.32) — a Kotlin object has one instance in Scala and Kotlin (design B, user decision 2026-12-08; #369, #380, #381, #396).
+- [x] **Phase 243: OBJECT-INSTANCE-01** (v0.32) — a Kotlin object has one instance in Scala and Kotlin (design B, user decision 2026-12-08; #369, #380, #381, #396). Closed 2026-12-09: PR #402 merged, main green on three Scala legs; the serialization and `javaClass` evidence is PR #405 (see 243-VERIFICATION.md).
 - [ ] **Phase 228: SUPPRESS-CENSUS-01** (v0.35) — census of every remaining suppress by rule and file, each classified removable by model change, removable by config, or irremovable, with the reason.
 - [ ] **Phase 229: SUPPRESS-REMOVE-01** (v0.35) — removal slices for the removable groups, test first, bytes unchanged, budget lowered with each slice.
 - [ ] **Phase 230: SUPPRESS-CLOSE-01** (v0.35) — closing census, the reason recorded for every suppress that stays, docs, closure.
@@ -998,10 +998,10 @@ Plans:
 **Plans:** 4 plans
 
 Plans:
-- [ ] 208-01-PLAN.md — measure and classify the 13 default-arg refusals (declared-wins vs Long/Duration pair), probe a unique-JVM-name overload, verdict for 02/03
+- [x] 208-01-PLAN.md — measure and classify the 13 default-arg refusals (declared-wins vs Long/Duration pair), probe a unique-JVM-name overload, verdict for 02/03
 - [x] 208-02-PLAN.md — a synthesized default overload whose signature a declared overload already occupies is dropped silently, as Kotlin resolves it (raceN and parZip, 10 of 13)
-- [ ] 208-03-PLAN.md — the fixedRate Long/Duration pair (3 of 13): lift by the measured mechanism, or write up as a proposed intended negative for approval (gated on the 208-01 verdict and merged 208-02)
-- [ ] 208-04-PLAN.md — closure: census re-run on three legs, real arrow-fx-coroutines smoke omitting the defaulted argument, docs section 5, baseline check
+- [x] 208-03-PLAN.md — the fixedRate Long/Duration pair (3 of 13): lifted by other work (the Duration overload keeps its own type, owner decision `duration-type`)
+- [x] 208-04-PLAN.md — closure: census re-run on three legs, real arrow-fx-coroutines smoke omitting the defaulted argument, docs section 5, baseline check
 
 
 ### Phase 209: ARROW-REIFIED-01 — Reified Type Parameters
@@ -1367,7 +1367,7 @@ Closed partial 2026-12-08. Delivered outside the written wording: `docs/COMPATIB
 - [x] **ARROW-01** (Phase 205): Every in-scope `io.arrow-kt` module at the pinned release is listed from Maven metadata and measured in the consumer lane, with a per-module, per-cause table; NEW causes are listed.
 - [ ] **ARROW-02** (Phase 206): scalac compiles the whole derived surface of every in-scope module, a real-JVM smoke call per module passes, Gradle, sbt and Mill derive Arrow, and one JSON schema is the ratchet source.
 - [x] **ARROW-03** (Phase 207): A generic `@JvmInline value class` works in direct parameter, return, receiver and property positions (plans 151-62, 151-64). — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
-- [ ] **ARROW-04** (Phase 208): Default-argument overloads that collide on the JVM derive and run (plan 151-34).
+- [x] **ARROW-04** (Phase 208): Default-argument overloads that collide on the JVM derive and run (plan 151-34).
 - [ ] **ARROW-05** (Phase 209): Reified inline functions work or are approved intended negatives, and no ClassTag variant throws at runtime (plans 151-65..69, PR #79).
 - [ ] **ARROW-06** (Phase 210): Kotlin annotation classes are derived and applicable from Scala.
 - [ ] **ARROW-07** (Phase 211): An `internal` value-class constructor keeps a factory (plan 151-63), with `internal` mapped to `private[pkg]` (user decision 2026-11-15).
@@ -1385,10 +1385,10 @@ Closed partial 2026-12-08. Delivered outside the written wording: `docs/COMPATIB
 Shipped 2026-11-20; PERF-01..04 are archived in [`.planning/milestones/v0.33-REQUIREMENTS.md`](milestones/v0.33-REQUIREMENTS.md).
 
 
-- [ ] **OBJ-01** (Phase 243): A Kotlin object passed from Scala is Kotlin's own instance, including objects with nested declarations, and a Scala override taking or returning an object is reached from Kotlin.
-- [ ] **OBJ-02** (Phase 243): Static members of objects and companions, and a bare companion name passed to Kotlin, work.
-- [ ] **OBJ-03** (Phase 243): The remaining object shapes work or are documented limits.
-- [ ] **OBJ-04** (Phase 243): The old second-instance code is gone, the docs say what changed, and main is green on every Scala leg.
+- [x] **OBJ-01** (Phase 243): A Kotlin object passed from Scala is Kotlin's own instance, including objects with nested declarations, and a Scala override taking or returning an object is reached from Kotlin.
+- [x] **OBJ-02** (Phase 243): Static members of objects and companions, and a bare companion name passed to Kotlin, work.
+- [x] **OBJ-03** (Phase 243): The remaining object shapes work or are documented limits.
+- [x] **OBJ-04** (Phase 243): The old second-instance code is gone, the docs say what changed, and main is green on every Scala leg.
 
 ## v0.34 Requirements
 
